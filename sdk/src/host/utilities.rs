@@ -11,7 +11,12 @@ pub fn run<T: DeserializeOwned>(name: &str, input: &impl Serialize) -> Result<T,
         name: &'a str,
         input: &'a I,
     }
-    super::exchange(&Envelope { op: "utility", version: 1, name, input })
+    super::exchange(&Envelope {
+        op: "utility",
+        version: 1,
+        name,
+        input,
+    })
 }
 
 /// Each field selects the first matching descendant (empty selects the row)
@@ -30,7 +35,15 @@ pub fn html_rows(
         fields: &'a [(&'a str, &'a str)],
         limit: u32,
     }
-    run("html_rows", &Input { html, rows, fields, limit })
+    run(
+        "html_rows",
+        &Input {
+            html,
+            rows,
+            fields,
+            limit,
+        },
+    )
 }
 
 /// Chapter upload times in milliseconds. Use a response Date header as
@@ -53,7 +66,10 @@ pub fn xpath(text: &str, path: &str) -> Result<Vec<String>, String> {
 }
 
 pub fn captures(text: &str, pattern: &str, group: u32) -> Result<Vec<String>, String> {
-    run("regex", &json!({ "text": text, "pattern": pattern, "group": group }))
+    run(
+        "regex",
+        &json!({ "text": text, "pattern": pattern, "group": group }),
+    )
 }
 
 pub fn join(base: &str, reference: &str) -> Result<String, String> {
@@ -61,7 +77,10 @@ pub fn join(base: &str, reference: &str) -> Result<String, String> {
 }
 
 pub fn query(base: &str, key: &str, value: &str) -> Result<String, String> {
-    run("query", &json!({ "base": base, "key": key, "value": value }))
+    run(
+        "query",
+        &json!({ "base": base, "key": key, "value": value }),
+    )
 }
 
 /// Project a selected chapter fragment into reader paragraphs and inline images.
@@ -81,7 +100,15 @@ pub fn chapter(
         skip_selector: &'a str,
         image_origins: &'a [&'a str],
     }
-    run("chapter_html", &Input { html, base_url, skip_selector, image_origins })
+    run(
+        "chapter_html",
+        &Input {
+            html,
+            base_url,
+            skip_selector,
+            image_origins,
+        },
+    )
 }
 
 pub fn cleanup(text: &str) -> Result<String, String> {
@@ -108,12 +135,18 @@ pub struct Pagination {
 }
 
 pub fn pagination(page: u32, size: u32, total: u32) -> Result<Pagination, String> {
-    run("pagination", &json!({ "page": page, "size": size, "total": total }))
+    run(
+        "pagination",
+        &json!({ "page": page, "size": size, "total": total }),
+    )
 }
 
 pub fn decode(bytes: &[u8], encoding: &str) -> Result<String, String> {
     #[derive(Serialize)]
-    struct Input<'a> { bytes: &'a [u8], encoding: &'a str }
+    struct Input<'a> {
+        bytes: &'a [u8],
+        encoding: &'a str,
+    }
     run("decode", &Input { bytes, encoding })
 }
 
@@ -126,8 +159,21 @@ pub struct Image {
 
 pub fn image(bytes: &[u8], width: u32, height: u32, rotate: u16) -> Result<Image, String> {
     #[derive(Serialize)]
-    struct Input<'a> { bytes: &'a [u8], width: u32, height: u32, rotate: u16 }
-    run("image", &Input { bytes, width, height, rotate })
+    struct Input<'a> {
+        bytes: &'a [u8],
+        width: u32,
+        height: u32,
+        rotate: u16,
+    }
+    run(
+        "image",
+        &Input {
+            bytes,
+            width,
+            height,
+            rotate,
+        },
+    )
 }
 
 #[derive(Deserialize)]
@@ -147,7 +193,13 @@ pub fn archive_list(bytes: &[u8]) -> Result<Vec<ArchiveEntry>, String> {
 }
 
 pub fn archive_entry(bytes: &[u8], entry: &str) -> Result<Vec<u8>, String> {
-    run("archive_entry", &Archive { bytes, entry: Some(entry) })
+    run(
+        "archive_entry",
+        &Archive {
+            bytes,
+            entry: Some(entry),
+        },
+    )
 }
 
 #[derive(Deserialize)]

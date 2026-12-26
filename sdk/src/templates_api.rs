@@ -24,7 +24,10 @@ pub fn graphql(endpoint: &str, query: &str, variables: &impl Serialize) -> Resul
         variables: &'a T,
     }
     Request::new("POST", endpoint)
-        .header("accept", "application/graphql-response+json, application/json")
+        .header(
+            "accept",
+            "application/graphql-response+json, application/json",
+        )
         .json(&Payload { query, variables })
 }
 
@@ -40,7 +43,13 @@ pub struct Catalog<'a> {
 
 impl Catalog<'_> {
     pub fn rest() -> Self {
-        Self { root: "$", rows: "/items", next: Some("/next"), has_more: None, errors: None }
+        Self {
+            root: "$",
+            rows: "/items",
+            next: Some("/next"),
+            has_more: None,
+            errors: None,
+        }
     }
 
     pub fn graphql() -> Self {
@@ -54,7 +63,11 @@ impl Catalog<'_> {
     }
 
     pub fn opds() -> Self {
-        Self { rows: "/publications", next: None, ..Self::rest() }
+        Self {
+            rows: "/publications",
+            next: None,
+            ..Self::rest()
+        }
     }
 
     pub fn parse(&self, text: &str) -> Result<Value, String> {
@@ -72,24 +85,38 @@ impl Catalog<'_> {
         item: impl FnMut(&Value) -> Result<T, String>,
     ) -> Result<Page<T>, String> {
         if let Some(errors) = self.errors.and_then(|path| root.pointer(path))
-            && !errors.is_null() && !errors.as_array().is_some_and(Vec::is_empty)
+            && !errors.is_null()
+            && !errors.as_array().is_some_and(Vec::is_empty)
         {
             return Err(INVALID.into());
         }
-        let rows = root.pointer(self.rows).and_then(Value::as_array).ok_or(INVALID)?;
+        let rows = root
+            .pointer(self.rows)
+            .and_then(Value::as_array)
+            .ok_or(INVALID)?;
         if rows.len() > 256 {
             return Err(LIMIT.into());
         }
-        let more = self.has_more.map(|path| {
-            root.pointer(path).and_then(Value::as_bool).ok_or(INVALID)
-        }).transpose()?;
-        let next = if more == Some(false) { None } else { field(root, self.next) };
+        let more = self
+            .has_more
+            .map(|path| root.pointer(path).and_then(Value::as_bool).ok_or(INVALID))
+            .transpose()?;
+        let next = if more == Some(false) {
+            None
+        } else {
+            field(root, self.next)
+        };
         if (more == Some(true) && next.is_none())
-            || next.as_ref().is_some_and(|s| rows.is_empty() || s.len() > 4096)
+            || next
+                .as_ref()
+                .is_some_and(|s| rows.is_empty() || s.len() > 4096)
         {
             return Err(INVALID.into());
         }
-        Ok(Page { items: rows.iter().map(item).collect::<Result<_, _>>()?, next })
+        Ok(Page {
+            items: rows.iter().map(item).collect::<Result<_, _>>()?,
+            next,
+        })
     }
 }
 
@@ -115,8 +142,13 @@ pub struct Fields<'a> {
 impl Default for Fields<'_> {
     fn default() -> Self {
         Self {
-            key: "/id", title: "/title", author: Some("/author"), cover: Some("/cover"),
-            description: Some("/description"), number: None, date: None,
+            key: "/id",
+            title: "/title",
+            author: Some("/author"),
+            cover: Some("/cover"),
+            description: Some("/description"),
+            number: None,
+            date: None,
         }
     }
 }
@@ -138,30 +170,40 @@ impl Fields<'_> {
             key: field(row, Some(self.key)).ok_or(INVALID)?,
             title: field(row, Some(self.title)).ok_or(INVALID)?,
             author: field(row, self.author),
-            cover_url: field(row, self.cover).map(|s| utilities::join(base, &s)).transpose()?,
+            cover_url: field(row, self.cover)
+                .map(|s| utilities::join(base, &s))
+                .transpose()?,
         })
     }
 
     pub fn details(&self, row: &Value, base: &str) -> Result<BookDetails, String> {
         let book = self.book(row, base)?;
         Ok(BookDetails {
-            key: book.key, title: book.title, author: book.author, cover_url: book.cover_url,
-            description: field(row, self.description), status: None, genres: Vec::new(),
+            key: book.key,
+            title: book.title,
+            author: book.author,
+            cover_url: book.cover_url,
+            description: field(row, self.description),
+            status: None,
+            genres: Vec::new(),
         })
     }
 
     pub fn chapter(&self, row: &Value) -> Result<ChapterItem, String> {
-        let number = field(row, self.number).map(|s| utilities::number(&s, '.')).transpose()?;
+        let number = field(row, self.number)
+            .map(|s| utilities::number(&s, '.'))
+            .transpose()?;
         if number.is_some_and(|n| !n.is_finite() || n.abs() > f32::MAX as f64) {
             return Err(INVALID.into());
         }
-        let date_upload = field(row, self.date).map(|s| {
-            s.parse::<i64>().map_or_else(|_| utilities::date(&s), Ok)
-        }).transpose()?;
+        let date_upload = field(row, self.date)
+            .map(|s| s.parse::<i64>().map_or_else(|_| utilities::date(&s), Ok))
+            .transpose()?;
         Ok(ChapterItem {
             key: field(row, Some(self.key)).ok_or(INVALID)?,
             title: field(row, Some(self.title)).ok_or(INVALID)?,
-            number: number.map(|n| n as f32), date_upload,
+            number: number.map(|n| n as f32),
+            date_upload,
         })
     }
 }

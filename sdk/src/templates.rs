@@ -31,13 +31,19 @@ pub struct Page<T> {
 
 impl From<Page<BookItem>> for BookPage {
     fn from(page: Page<BookItem>) -> Self {
-        Self { books: page.items, has_next_page: page.next.is_some() }
+        Self {
+            books: page.items,
+            has_next_page: page.next.is_some(),
+        }
     }
 }
 
 impl From<Page<ChapterItem>> for ChapterPage {
     fn from(page: Page<ChapterItem>) -> Self {
-        Self { chapters: page.items, has_next_page: page.next.is_some() }
+        Self {
+            chapters: page.items,
+            has_next_page: page.next.is_some(),
+        }
     }
 }
 

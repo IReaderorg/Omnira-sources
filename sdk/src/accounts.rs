@@ -38,10 +38,15 @@ pub(crate) fn dispatch<S: ExtendedSource>(input: &[u8]) -> Result<Vec<u8>, Failu
     let request: Request = serde_json::from_slice(input).map_err(|_| Failure::InvalidResponse)?;
     let source = S::default();
     let capabilities = source.capabilities();
-    if request.op != "accounts" || request.version != VERSION
-        || ![(ID, VERSION), ("host.http", 2), ("host.http.bearer", 1)].iter().all(|(id, version)| {
-            capabilities.iter().any(|entry| entry.id == *id && entry.version == *version)
-        })
+    if request.op != "accounts"
+        || request.version != VERSION
+        || ![(ID, VERSION), ("host.http", 2), ("host.http.bearer", 1)]
+            .iter()
+            .all(|(id, version)| {
+                capabilities
+                    .iter()
+                    .any(|entry| entry.id == *id && entry.version == *version)
+            })
     {
         return Err(Failure::Unsupported);
     }
@@ -49,6 +54,10 @@ pub(crate) fn dispatch<S: ExtendedSource>(input: &[u8]) -> Result<Vec<u8>, Failu
     if !(1..=8).contains(&accounts.len()) {
         return Err(Failure::InvalidResponse);
     }
-    serde_json::to_vec(&Reply { kind: "accounts", version: VERSION, accounts })
-        .map_err(|_| Failure::InvalidResponse)
+    serde_json::to_vec(&Reply {
+        kind: "accounts",
+        version: VERSION,
+        accounts,
+    })
+    .map_err(|_| Failure::InvalidResponse)
 }

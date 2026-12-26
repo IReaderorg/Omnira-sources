@@ -16,12 +16,22 @@ struct Request<'a> {
 /// Page 1 invalidates the previous chain. A later page may miss after
 /// eviction or a session change. Never guess a token or claim an end page.
 pub fn resume(path: &str, page: u32) -> Result<Option<String>, String> {
-    super::exchange(&Request { op: "pagination", version: 1, path, page, cursor: None })
+    super::exchange(&Request {
+        op: "pagination",
+        version: 1,
+        path,
+        page,
+        cursor: None,
+    })
 }
 
 /// Store only the continuation returned by the public page just read.
 pub fn remember(path: &str, next_page: u32, cursor: &str) -> Result<(), String> {
     super::exchange(&Request {
-        op: "pagination", version: 1, path, page: next_page, cursor: Some(cursor),
+        op: "pagination",
+        version: 1,
+        path,
+        page: next_page,
+        cursor: Some(cursor),
     })
 }

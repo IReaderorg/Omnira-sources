@@ -40,8 +40,12 @@ pub(crate) fn dispatch<S: ExtendedSource>(input: &[u8]) -> Result<Vec<u8>, Failu
     }
     let request: Request = serde_json::from_slice(input).map_err(|_| Failure::InvalidResponse)?;
     let source = S::default();
-    if request.op != "dependencies" || request.version != VERSION
-        || !source.capabilities().iter().any(|entry| entry.required && DEPENDENCIES.matches(entry))
+    if request.op != "dependencies"
+        || request.version != VERSION
+        || !source
+            .capabilities()
+            .iter()
+            .any(|entry| entry.required && DEPENDENCIES.matches(entry))
     {
         return Err(Failure::Unsupported);
     }
@@ -49,6 +53,10 @@ pub(crate) fn dispatch<S: ExtendedSource>(input: &[u8]) -> Result<Vec<u8>, Failu
     if !(1..=16).contains(&requirements.len()) {
         return Err(Failure::InvalidResponse);
     }
-    serde_json::to_vec(&Reply { kind: "dependencies", version: VERSION, requirements })
-        .map_err(|_| Failure::InvalidResponse)
+    serde_json::to_vec(&Reply {
+        kind: "dependencies",
+        version: VERSION,
+        requirements,
+    })
+    .map_err(|_| Failure::InvalidResponse)
 }

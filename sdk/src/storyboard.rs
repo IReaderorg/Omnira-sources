@@ -1,7 +1,10 @@
 //! Optional source.storyboard v1 metadata for a source.content video segment.
 //! Advertise it as optional. Without support the same track plays normally.
 //! A sheet is one anonymous HTTPS JPEG/PNG on the selected video's origin.
-use crate::{capabilities::Failure, content::{MetadataValue, Segment}};
+use crate::{
+    capabilities::Failure,
+    content::{MetadataValue, Segment},
+};
 use std::collections::BTreeMap;
 
 pub const ID: &str = "source.storyboard";
@@ -27,17 +30,40 @@ impl Storyboard {
         if !self.preview_allowed {
             return Err(Failure::Permission);
         }
-        let authority = self.url.strip_prefix("https://")
-            .and_then(|s| s.split_once('/')).map(|(host, _)| host).unwrap_or_default();
-        if segment.kind != "video" || segment.metadata.contains_key(ID) || segment.metadata.len() >= 32
-            || self.id.len() > 96 || !self.id.as_bytes().first().is_some_and(u8::is_ascii_alphanumeric)
-            || !self.id.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'.' | b'-'))
-            || authority.is_empty() || authority.contains(['@', '?']) || self.url.len() > 1024
-            || self.url.contains(['\\', '#']) || self.url.chars().any(|c| c.is_control() || c.is_whitespace())
-            || !(1..=16).contains(&self.columns) || !(1..=16).contains(&self.rows)
+        let authority = self
+            .url
+            .strip_prefix("https://")
+            .and_then(|s| s.split_once('/'))
+            .map(|(host, _)| host)
+            .unwrap_or_default();
+        if segment.kind != "video"
+            || segment.metadata.contains_key(ID)
+            || segment.metadata.len() >= 32
+            || self.id.len() > 96
+            || !self
+                .id
+                .as_bytes()
+                .first()
+                .is_some_and(u8::is_ascii_alphanumeric)
+            || !self
+                .id
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'.' | b'-'))
+            || authority.is_empty()
+            || authority.contains(['@', '?'])
+            || self.url.len() > 1024
+            || self.url.contains(['\\', '#'])
+            || self
+                .url
+                .chars()
+                .any(|c| c.is_control() || c.is_whitespace())
+            || !(1..=16).contains(&self.columns)
+            || !(1..=16).contains(&self.rows)
             || !(1..=self.columns * self.rows).contains(&self.frames)
             || !(500..=3_600_000).contains(&self.interval_ms)
-            || self.expires_at.is_some_and(|s| !(1..=253_402_300_799).contains(&s))
+            || self
+                .expires_at
+                .is_some_and(|s| !(1..=253_402_300_799).contains(&s))
         {
             return Err(Failure::InvalidResponse);
         }
@@ -53,7 +79,13 @@ impl Storyboard {
         if let Some(deadline) = self.expires_at {
             values.insert("expires_at".into(), deadline.to_string());
         }
-        segment.metadata.insert(ID.into(), MetadataValue { version: VERSION, values });
+        segment.metadata.insert(
+            ID.into(),
+            MetadataValue {
+                version: VERSION,
+                values,
+            },
+        );
         Ok(())
     }
 }

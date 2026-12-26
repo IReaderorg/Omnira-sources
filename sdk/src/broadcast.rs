@@ -2,7 +2,10 @@
 //! Advertise both source.content v1 and source.broadcast v1 as required when
 //! serving broadcasts. Older hosts must not fall back to unrestricted media.
 //! Guide-only entries can omit segments. All times are UTC Unix seconds.
-use crate::{capabilities::Failure, content::{MetadataValue, Part}};
+use crate::{
+    capabilities::Failure,
+    content::{MetadataValue, Part},
+};
 use std::collections::BTreeMap;
 
 pub const ID: &str = "source.broadcast";
@@ -33,11 +36,15 @@ impl Programme {
     /// Preserve its stable key, title, segments and unrelated metadata. Never
     /// authorize an offline download from a broadcast, even during replay.
     pub fn attach(self, part: &mut Part) -> Result<(), Failure> {
-        if part.metadata.contains_key(ID) || (!part.kind.is_empty() && part.kind != "programme")
-            || self.channel.is_empty() || self.channel.len() > 160
-            || self.channel.trim() != self.channel || self.channel.contains("://")
-            || self.channel.chars().any(|c| c.is_control()
-                || matches!(c, '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}'))
+        if part.metadata.contains_key(ID)
+            || (!part.kind.is_empty() && part.kind != "programme")
+            || self.channel.is_empty()
+            || self.channel.len() > 160
+            || self.channel.trim() != self.channel
+            || self.channel.contains("://")
+            || self.channel.chars().any(|c| {
+                c.is_control() || matches!(c, '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+            })
             || self.kind == ChannelKind::Radio && part.segments.iter().any(|s| s.kind == "video")
         {
             return Err(Failure::InvalidResponse);
@@ -66,7 +73,13 @@ impl Programme {
             _ => return Err(Failure::InvalidResponse),
         }
         part.kind = "programme".into();
-        part.metadata.insert(ID.into(), MetadataValue { version: VERSION, values });
+        part.metadata.insert(
+            ID.into(),
+            MetadataValue {
+                version: VERSION,
+                values,
+            },
+        );
         Ok(())
     }
 }

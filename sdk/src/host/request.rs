@@ -1,7 +1,7 @@
 //! Optional HTTP v2. The host chooses policy, DNS, rate limits and secrets.
 //! Use Capability::required("host.http", 2) for guests depending on this path.
-use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 #[derive(Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -82,7 +82,9 @@ impl Request {
         if self.method != "GET" || length == 0 || length > 256 * 1024 {
             return Err("source.limit".into());
         }
-        let end = start.checked_add(u64::from(length - 1)).ok_or("source.limit")?;
+        let end = start
+            .checked_add(u64::from(length - 1))
+            .ok_or("source.limit")?;
         self.bytes = true;
         Ok(self.header("range", format!("bytes={start}-{end}")))
     }
@@ -92,7 +94,9 @@ impl Request {
     /// multi-chunk transfer pins a strong ETag and never follows redirects.
     /// Treat the sink as provisional until this function succeeds.
     pub fn read_chunks(
-        mut self, limit: u64, mut consume: impl FnMut(&[u8]) -> Result<(), String>,
+        mut self,
+        limit: u64,
+        mut consume: impl FnMut(&[u8]) -> Result<(), String>,
     ) -> Result<u64, String> {
         const STEP: u64 = 256 * 1024;
         const MAX_STEPS: u64 = 32;
@@ -100,7 +104,9 @@ impl Request {
         if limit == 0 || limit > STEP * MAX_STEPS {
             return Err("source.limit".into());
         }
-        if self.method != "GET" || self.body.is_some() || self.allow_redirects
+        if self.method != "GET"
+            || self.body.is_some()
+            || self.allow_redirects
             || self.headers.keys().any(|key| {
                 key.eq_ignore_ascii_case("range") || key.to_ascii_lowercase().starts_with("if-")
             })
@@ -125,14 +131,21 @@ impl Request {
             }
             // The import rejects a range that does not start at offset or
             // whose returned span differs from the number of bytes.
-            let size = chunk.headers.get("content-range")
+            let size = chunk
+                .headers
+                .get("content-range")
                 .and_then(|value| value.rsplit_once('/'))
-                .and_then(|(_, n)| n.parse::<u64>().ok()).ok_or(INVALID)?;
-            if size > limit { return Err("source.limit".into()); }
+                .and_then(|(_, n)| n.parse::<u64>().ok())
+                .ok_or(INVALID)?;
+            if size > limit {
+                return Err("source.limit".into());
+            }
             if total.is_some_and(|previous| size != previous) {
                 return Err("source.stale".into());
             }
-            let end = offset.checked_add(chunk.bytes.len() as u64).ok_or(INVALID)?;
+            let end = offset
+                .checked_add(chunk.bytes.len() as u64)
+                .ok_or(INVALID)?;
             if end <= offset || end > size || (end - offset) > u64::from(length) {
                 return Err(INVALID.into());
             }
@@ -141,14 +154,24 @@ impl Request {
                     return Err("source.stale".into());
                 }
             } else if end != size {
-                let tag = chunk.headers.get("etag").filter(|tag| {
-                    (2..=1024).contains(&tag.len()) && tag.starts_with('"') && tag.ends_with('"')
-                        && tag[1..tag.len() - 1].bytes().all(|b| (33..=126).contains(&b) && b != b'"')
-                }).ok_or("source.unsupported")?;
+                let tag = chunk
+                    .headers
+                    .get("etag")
+                    .filter(|tag| {
+                        (2..=1024).contains(&tag.len())
+                            && tag.starts_with('"')
+                            && tag.ends_with('"')
+                            && tag[1..tag.len() - 1]
+                                .bytes()
+                                .all(|b| (33..=126).contains(&b) && b != b'"')
+                    })
+                    .ok_or("source.unsupported")?;
                 self.headers.insert("if-match".into(), tag.clone());
             }
             consume(&chunk.bytes)?;
-            if end == size { return Ok(size); }
+            if end == size {
+                return Ok(size);
+            }
             total = Some(size);
             offset = end;
         }
@@ -167,7 +190,9 @@ impl Request {
     }
 
     pub fn send_text(&self) -> Result<crate::protocol::HostHttpResponse, String> {
-        if self.bytes { return Err("source.unsupported".into()); }
+        if self.bytes {
+            return Err("source.unsupported".into());
+        }
         let response = self.send()?;
         Ok(crate::protocol::HostHttpResponse {
             status: response.status,
@@ -184,7 +209,11 @@ impl Request {
             version: u32,
             request: &'a Request,
         }
-        super::exchange(&Envelope { op: "request", version: 2, request: self })
+        super::exchange(&Envelope {
+            op: "request",
+            version: 2,
+            request: self,
+        })
     }
 }
 
@@ -211,7 +240,11 @@ pub struct Events {
 
 impl Events {
     pub fn new(url: impl Into<String>) -> Self {
-        Self { url: url.into(), timeout_ms: 3000, max_events: 1 }
+        Self {
+            url: url.into(),
+            timeout_ms: 3000,
+            max_events: 1,
+        }
     }
 
     pub fn read(&self) -> Result<Vec<Event>, String> {
@@ -224,7 +257,11 @@ impl Events {
             version: u32,
             request: &'a Events,
         }
-        super::exchange(&Envelope { op: "events", version: 1, request: self })
+        super::exchange(&Envelope {
+            op: "events",
+            version: 1,
+            request: self,
+        })
     }
 }
 
@@ -243,7 +280,11 @@ pub struct WebSocket {
 
 impl WebSocket {
     pub fn new(url: impl Into<String>) -> Self {
-        Self { url: url.into(), timeout_ms: 3000, max_messages: 1 }
+        Self {
+            url: url.into(),
+            timeout_ms: 3000,
+            max_messages: 1,
+        }
     }
 
     pub fn read(&self) -> Result<Vec<String>, String> {
@@ -256,6 +297,10 @@ impl WebSocket {
             version: u32,
             request: &'a WebSocket,
         }
-        super::exchange(&Envelope { op: "websocket", version: 1, request: self })
+        super::exchange(&Envelope {
+            op: "websocket",
+            version: 1,
+            request: self,
+        })
     }
 }

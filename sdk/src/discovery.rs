@@ -46,7 +46,11 @@ pub struct Choice {
 
 impl Choice {
     pub fn new(key: impl Into<String>, kind: impl Into<String>, label: impl Into<String>) -> Self {
-        Self { key: key.into(), kind: kind.into(), label: label.into() }
+        Self {
+            key: key.into(),
+            kind: kind.into(),
+            label: label.into(),
+        }
     }
 }
 
@@ -173,7 +177,10 @@ pub(crate) fn dispatch<S: ExtendedSource>(input: &[u8]) -> Result<Vec<u8>, Failu
     let input: Input = serde_json::from_slice(input).map_err(|_| Failure::InvalidResponse)?;
     let source = S::default();
     if input.version != VERSION
-        || !source.capabilities().iter().any(|entry| entry.id == ID && entry.version == VERSION)
+        || !source
+            .capabilities()
+            .iter()
+            .any(|entry| entry.id == ID && entry.version == VERSION)
     {
         return Err(Failure::Unsupported);
     }
@@ -187,6 +194,11 @@ pub(crate) fn dispatch<S: ExtendedSource>(input: &[u8]) -> Result<Vec<u8>, Failu
         (Request::Query(_), Response::Page(page)) => (None, Some(page)),
         _ => return Err(Failure::InvalidResponse),
     };
-    serde_json::to_vec(&Output { kind: "discovery", version: VERSION, schema, page })
-        .map_err(|_| Failure::InvalidResponse)
+    serde_json::to_vec(&Output {
+        kind: "discovery",
+        version: VERSION,
+        schema,
+        page,
+    })
+    .map_err(|_| Failure::InvalidResponse)
 }

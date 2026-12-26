@@ -1,5 +1,7 @@
 use crate::{
-    Source, capabilities::{Capability, Failure}, content, dispatch, media, page,
+    Source,
+    capabilities::{Capability, Failure},
+    content, dispatch, media, page,
     protocol::{BookDetails, ChapterPage, HostHttpResponse, SourceManifest, SourceResponse},
 };
 use serde::{Deserialize, Serialize};
@@ -117,7 +119,10 @@ fn encode_manifest(
         manifest: SourceManifest,
         extensions: Extensions,
     }
-    if capabilities.iter().any(|entry| entry.id == crate::dependencies::ID && !entry.required) {
+    if capabilities
+        .iter()
+        .any(|entry| entry.id == crate::dependencies::ID && !entry.required)
+    {
         return error("source.incompatible");
     }
     // Older ABI 1 readers ignore unknown manifest fields. Refuse to
@@ -137,7 +142,11 @@ fn encode_manifest(
     encode(&Manifest {
         kind: "manifest",
         manifest,
-        extensions: Extensions { media, page, capabilities },
+        extensions: Extensions {
+            media,
+            page,
+            capabilities,
+        },
     })
 }
 
@@ -156,9 +165,15 @@ fn aliases(input: &[u8], ids: &[i64]) -> Option<Vec<u8>> {
         ids: &'a [i64],
     }
     let req: Request<'_> = serde_json::from_slice(input).ok()?;
-    if req.op != "ireader" { return None; }
+    if req.op != "ireader" {
+        return None;
+    }
     Some(if req.version == Some(1) {
-        encode(&Reply { kind: "ireader", version: 1, ids })
+        encode(&Reply {
+            kind: "ireader",
+            version: 1,
+            ids,
+        })
     } else {
         error("source.unsupported")
     })
@@ -166,10 +181,18 @@ fn aliases(input: &[u8], ids: &[i64]) -> Option<Vec<u8>> {
 
 #[doc(hidden)]
 pub fn dispatch_ireader<S: Source>(input: &[u8], ids: &[i64]) -> Vec<u8> {
-    if let Some(reply) = aliases(input, ids) { return reply; }
-    if matches!(serde_json::from_slice(input), Ok(crate::protocol::SourceRequest::Manifest)) {
+    if let Some(reply) = aliases(input, ids) {
+        return reply;
+    }
+    if matches!(
+        serde_json::from_slice(input),
+        Ok(crate::protocol::SourceRequest::Manifest)
+    ) {
         return encode_manifest(
-            S::default().manifest(), None, Vec::new(), vec![crate::capabilities::IREADER.optional()],
+            S::default().manifest(),
+            None,
+            Vec::new(),
+            vec![crate::capabilities::IREADER.optional()],
         );
     }
     dispatch::<S>(input)
@@ -177,7 +200,9 @@ pub fn dispatch_ireader<S: Source>(input: &[u8], ids: &[i64]) -> Vec<u8> {
 
 #[doc(hidden)]
 pub fn dispatch_extended_ireader<S: ExtendedSource>(input: &[u8], ids: &[i64]) -> Vec<u8> {
-    if let Some(reply) = aliases(input, ids) { return reply; }
+    if let Some(reply) = aliases(input, ids) {
+        return reply;
+    }
     dispatch_with::<S>(input, true)
 }
 
@@ -199,7 +224,9 @@ fn dispatch_with<S: ExtendedSource>(input: &[u8], ireader: bool) -> Vec<u8> {
         "manifest" => {
             let source = S::default();
             let mut capabilities = source.capabilities();
-            if ireader { capabilities.push(crate::capabilities::IREADER.optional()); }
+            if ireader {
+                capabilities.push(crate::capabilities::IREADER.optional());
+            }
             encode_manifest(
                 source.manifest(),
                 source.media_advertisement(),
@@ -207,28 +234,45 @@ fn dispatch_with<S: ExtendedSource>(input: &[u8], ireader: bool) -> Vec<u8> {
                 capabilities,
             )
         }
-        "updates" => crate::updates::dispatch::<S>(input)
-            .unwrap_or_else(|issue| error(issue.code())),
-        "discovery" => crate::discovery::dispatch::<S>(input)
-            .unwrap_or_else(|issue| error(issue.code())),
-        "dependencies" => crate::dependencies::dispatch::<S>(input)
-            .unwrap_or_else(|issue| error(issue.code())),
-        "accounts" => crate::accounts::dispatch::<S>(input)
-            .unwrap_or_else(|issue| error(issue.code())),
+        "updates" => {
+            crate::updates::dispatch::<S>(input).unwrap_or_else(|issue| error(issue.code()))
+        }
+        "discovery" => {
+            crate::discovery::dispatch::<S>(input).unwrap_or_else(|issue| error(issue.code()))
+        }
+        "dependencies" => {
+            crate::dependencies::dispatch::<S>(input).unwrap_or_else(|issue| error(issue.code()))
+        }
+        "accounts" => {
+            crate::accounts::dispatch::<S>(input).unwrap_or_else(|issue| error(issue.code()))
+        }
         "preferences" => {
-            use crate::preferences::{ID, VERSION, Schema};
+            use crate::preferences::{ID, Schema, VERSION};
             #[derive(Deserialize)]
-            struct Input { version: u32 }
+            struct Input {
+                version: u32,
+            }
             #[derive(Serialize)]
-            struct Output { kind: &'static str, version: u32, schema: Schema }
+            struct Output {
+                kind: &'static str,
+                version: u32,
+                schema: Schema,
+            }
             let source = S::default();
             if !serde_json::from_slice::<Input>(input).is_ok_and(|c| c.version == VERSION)
-                || !source.capabilities().iter().any(|entry| entry.id == ID && entry.version == VERSION)
+                || !source
+                    .capabilities()
+                    .iter()
+                    .any(|entry| entry.id == ID && entry.version == VERSION)
             {
                 return error(Failure::Unsupported.code());
             }
             match source.preferences() {
-                Ok(schema) => encode(&Output { kind: "preferences", version: VERSION, schema }),
+                Ok(schema) => encode(&Output {
+                    kind: "preferences",
+                    version: VERSION,
+                    schema,
+                }),
                 Err(issue) => error(issue.code()),
             }
         }
@@ -253,16 +297,20 @@ fn dispatch_with<S: ExtendedSource>(input: &[u8], ireader: bool) -> Vec<u8> {
             };
             let resolving = header.op == "resolve";
             let capabilities = source.capabilities();
-            let declares = |id: &str| capabilities.iter().any(|entry| {
-                entry.id == id && entry.version == content::VERSION
-            });
-            if command.version != content::VERSION || !declares(content::ID)
-                || (resolving && (!declares(content::RESOLVE_ID)
-                    || (command.request.asset_key.is_none()
-                        && !declares(content::EXTRACTOR_ID)
-                        && !declares(content::ILLUSTRATED_ID)
-                        && !(command.request.part_key.is_none()
-                            && declares(content::PLAYBACK_INDEX_ID)))))
+            let declares = |id: &str| {
+                capabilities
+                    .iter()
+                    .any(|entry| entry.id == id && entry.version == content::VERSION)
+            };
+            if command.version != content::VERSION
+                || !declares(content::ID)
+                || (resolving
+                    && (!declares(content::RESOLVE_ID)
+                        || (command.request.asset_key.is_none()
+                            && !declares(content::EXTRACTOR_ID)
+                            && !declares(content::ILLUSTRATED_ID)
+                            && !(command.request.part_key.is_none()
+                                && declares(content::PLAYBACK_INDEX_ID)))))
             {
                 return error(Failure::Unsupported.code());
             }

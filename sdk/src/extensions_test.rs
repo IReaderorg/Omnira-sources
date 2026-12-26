@@ -24,7 +24,7 @@ fn additive_fields_leave_v1_manifest_readable() {
     let original = SourceResponse::Manifest {
         manifest: manifest.clone(),
     };
-    let raw = encode_manifest(manifest.clone(), None, vec![]);
+    let raw = encode_manifest(manifest.clone(), None, vec![], vec![]);
     assert_eq!(raw, serde_json::to_vec(&original).expect("v1"));
     let ad = media::Advertisement {
         version: 1,
@@ -32,7 +32,7 @@ fn additive_fields_leave_v1_manifest_readable() {
         capabilities: vec!["text".into(), "images".into()],
         required: false,
     };
-    let ext = encode_manifest(manifest, Some(ad), actions());
+    let ext = encode_manifest(manifest, Some(ad), actions(), vec![]);
     assert_eq!(
         serde_json::from_slice::<SourceResponse>(&ext).expect("legacy reader"),
         original

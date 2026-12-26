@@ -28,8 +28,8 @@ mod ffi {
     }
 }
 
-pub mod request;
 pub mod pagination;
+pub mod request;
 pub mod utilities;
 
 fn exchange<T: serde::de::DeserializeOwned>(input: &impl serde::Serialize) -> Result<T, String> {
@@ -51,7 +51,6 @@ fn exchange<T: serde::de::DeserializeOwned>(input: &impl serde::Serialize) -> Re
     }
 }
 
-
 pub(crate) fn contract(id: Option<&str>, revision: Option<u32>) -> bool {
     #[derive(serde::Serialize)]
     struct Probe<'a> {
@@ -62,7 +61,13 @@ pub(crate) fn contract(id: Option<&str>, revision: Option<u32>) -> bool {
     }
     // A legacy host will reject this envelope before attempting a request.
     // The operation has no URL, headers or body.
-    exchange::<bool>(&Probe { op: "contract", version: 1, id, revision }).unwrap_or(false)
+    exchange::<bool>(&Probe {
+        op: "contract",
+        version: 1,
+        id,
+        revision,
+    })
+    .unwrap_or(false)
 }
 
 pub mod http {

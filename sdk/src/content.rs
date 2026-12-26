@@ -28,9 +28,11 @@ fn opaque(value: &str) -> bool {
 
 /// Construct the opaque reference for an independently installed extractor.
 pub fn extractor_reference(source_id: &str, reference: &str) -> Result<String, String> {
-    if !(1..=120).contains(&source_id.len()) || !source_id.bytes().all(handle_char)
+    if !(1..=120).contains(&source_id.len())
+        || !source_id.bytes().all(handle_char)
         || !source_id.as_bytes()[0].is_ascii_alphanumeric()
-        || !opaque(reference) || source_id.len() + reference.len() > 247
+        || !opaque(reference)
+        || source_id.len() + reference.len() > 247
     {
         return Err("source.invalid_response".into());
     }
@@ -44,7 +46,9 @@ impl Work {
     /// the pages of a selected chapter through ExtendedSource::resolve.
     /// Keep a normal static content response for hosts without this feature.
     pub fn illustrated_catalog(
-        key: impl Into<String>, kind: impl Into<String>, title: impl Into<String>,
+        key: impl Into<String>,
+        kind: impl Into<String>,
+        title: impl Into<String>,
     ) -> Self {
         Self::online_catalog("nextreader.illustrated", key, kind, title)
     }
@@ -53,20 +57,27 @@ impl Work {
     /// host supports PLAYBACK_INDEX v1. A selected deferred track still uses
     /// its own part and asset keys and requires separate access.
     pub fn playback_catalog(
-        key: impl Into<String>, kind: impl Into<String>, title: impl Into<String>,
+        key: impl Into<String>,
+        kind: impl Into<String>,
+        title: impl Into<String>,
     ) -> Self {
         Self::online_catalog("nextreader.playback", key, kind, title)
     }
 
     fn online_catalog(
-        namespace: &str, key: impl Into<String>, kind: impl Into<String>, title: impl Into<String>,
+        namespace: &str,
+        key: impl Into<String>,
+        kind: impl Into<String>,
+        title: impl Into<String>,
     ) -> Self {
         let marker = MetadataValue {
             version: VERSION,
             values: BTreeMap::from([("catalog".into(), "online".into())]),
         };
         Self {
-            key: key.into(), kind: kind.into(), title: title.into(),
+            key: key.into(),
+            kind: kind.into(),
+            title: title.into(),
             metadata: BTreeMap::from([(namespace.into(), marker)]),
             ..Self::default()
         }
@@ -100,7 +111,10 @@ pub struct Page {
 
 impl From<Work> for Page {
     fn from(work: Work) -> Self {
-        Self { work, next_cursor: None }
+        Self {
+            work,
+            next_cursor: None,
+        }
     }
 }
 
@@ -261,7 +275,11 @@ impl Track {
     /// Delegate lookup without transferring an origin, session or URL.
     /// The reader intersects this track's rights with the extractor result.
     pub fn extracted(
-        key: &str, kind: &str, label: &str, source_id: &str, reference: &str,
+        key: &str,
+        kind: &str,
+        label: &str,
+        source_id: &str,
+        reference: &str,
     ) -> Result<Self, String> {
         let handle = extractor_reference(source_id, reference)?;
         Ok(Self::deferred(key, kind, label, handle))

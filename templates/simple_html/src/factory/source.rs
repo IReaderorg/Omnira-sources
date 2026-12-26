@@ -6,8 +6,9 @@ use nextreader_source_sdk::protocol::{
     HostHttpRequest, HostHttpResponse, Listing, SourceManifest,
 };
 use nextreader_source_sdk::{
-    ExtendedSource, Source, capabilities::{Capability, Failure}, content, discovery, media, page,
-    preferences,
+    ExtendedSource, Source,
+    capabilities::{Capability, Failure},
+    content, discovery, media, page, preferences,
 };
 use std::collections::BTreeMap;
 
@@ -201,9 +202,12 @@ pub trait Site: Sized {
 
     /// Keep the built-in parsers while customizing one approved v2 request.
     fn scoped_request(
-        &self, request: &HostHttpRequest,
+        &self,
+        request: &HostHttpRequest,
     ) -> Result<nextreader_source_sdk::host::request::Request, String> {
-        Ok(nextreader_source_sdk::host::request::Request::from_text(request))
+        Ok(nextreader_source_sdk::host::request::Request::from_text(
+            request,
+        ))
     }
 
     /// Parse only the supplied response. A JSON or hybrid site can replace
@@ -249,7 +253,8 @@ pub trait Site: Sized {
         Vec::new()
     }
     fn updates(
-        &self, _request: &nextreader_source_sdk::updates::Request,
+        &self,
+        _request: &nextreader_source_sdk::updates::Request,
     ) -> Result<nextreader_source_sdk::updates::Response, Failure> {
         Err(Failure::Unsupported)
     }
@@ -262,7 +267,9 @@ pub trait Site: Sized {
     fn discover(&self, _request: &discovery::Request) -> Result<discovery::Response, Failure> {
         Err(Failure::Unsupported)
     }
-    fn dependencies(&self) -> Result<Vec<nextreader_source_sdk::dependencies::Requirement>, Failure> {
+    fn dependencies(
+        &self,
+    ) -> Result<Vec<nextreader_source_sdk::dependencies::Requirement>, Failure> {
         Err(Failure::Unsupported)
     }
     fn accounts(&self) -> Result<Vec<nextreader_source_sdk::accounts::DeviceAccount>, Failure> {
@@ -388,7 +395,8 @@ impl<S: Site + Default> ExtendedSource for Factory<S> {
         self.0.capabilities()
     }
     fn updates(
-        &self, request: &nextreader_source_sdk::updates::Request,
+        &self,
+        request: &nextreader_source_sdk::updates::Request,
     ) -> Result<nextreader_source_sdk::updates::Response, Failure> {
         self.0.updates(request)
     }
@@ -401,7 +409,9 @@ impl<S: Site + Default> ExtendedSource for Factory<S> {
     fn discovery(&self, request: &discovery::Request) -> Result<discovery::Response, Failure> {
         self.0.discover(request)
     }
-    fn dependencies(&self) -> Result<Vec<nextreader_source_sdk::dependencies::Requirement>, Failure> {
+    fn dependencies(
+        &self,
+    ) -> Result<Vec<nextreader_source_sdk::dependencies::Requirement>, Failure> {
         self.0.dependencies()
     }
     fn accounts(&self) -> Result<Vec<nextreader_source_sdk::accounts::DeviceAccount>, Failure> {

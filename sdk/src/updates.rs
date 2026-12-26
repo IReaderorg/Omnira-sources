@@ -35,7 +35,11 @@ impl Response {
     /// Also suitable for a poll with no changes. If a prior checkpoint is
     /// obsolete, return Failure::Expired instead to request a full refresh.
     pub fn seed(cursor: impl Into<String>) -> Self {
-        Self { cursor: cursor.into(), chapters: Vec::new(), has_more: false }
+        Self {
+            cursor: cursor.into(),
+            chapters: Vec::new(),
+            has_more: false,
+        }
     }
 }
 
@@ -56,7 +60,10 @@ pub(crate) fn dispatch<S: ExtendedSource>(input: &[u8]) -> Result<Vec<u8>, Failu
     let input: Input = serde_json::from_slice(input).map_err(|_| Failure::InvalidResponse)?;
     let source = S::default();
     if input.version != VERSION
-        || !source.capabilities().iter().any(|entry| entry.id == ID && entry.version == VERSION)
+        || !source
+            .capabilities()
+            .iter()
+            .any(|entry| entry.id == ID && entry.version == VERSION)
     {
         return Err(Failure::Unsupported);
     }
@@ -70,6 +77,10 @@ pub(crate) fn dispatch<S: ExtendedSource>(input: &[u8]) -> Result<Vec<u8>, Failu
     if response.chapters.len() > input.request.limit as usize {
         return Err(Failure::InvalidResponse);
     }
-    serde_json::to_vec(&Output { kind: "updates", version: VERSION, response })
-        .map_err(|_| Failure::InvalidResponse)
+    serde_json::to_vec(&Output {
+        kind: "updates",
+        version: VERSION,
+        response,
+    })
+    .map_err(|_| Failure::InvalidResponse)
 }

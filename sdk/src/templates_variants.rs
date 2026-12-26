@@ -18,19 +18,31 @@ pub struct Variant {
 
 impl Variant {
     pub fn source<S: Source>() -> Self {
-        Self { manifest: S::default().manifest(), call: dispatch::<S> }
+        Self {
+            manifest: S::default().manifest(),
+            call: dispatch::<S>,
+        }
     }
 
     pub fn extended<S: ExtendedSource>() -> Self {
-        Self { manifest: S::default().manifest(), call: dispatch_extended::<S> }
+        Self {
+            manifest: S::default().manifest(),
+            call: dispatch_extended::<S>,
+        }
     }
 }
 
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 enum Command {
-    Variants { version: u32 },
-    Variant { version: u32, source_id: String, request: Value },
+    Variants {
+        version: u32,
+    },
+    Variant {
+        version: u32,
+        source_id: String,
+        request: Value,
+    },
 }
 
 #[derive(Serialize)]
@@ -52,10 +64,15 @@ fn route<B: Variants>(raw: &[u8]) -> Result<Vec<u8>, &'static str> {
     let mut ids = std::collections::BTreeSet::new();
     for variant in &variants {
         let manifest = &variant.manifest;
-        if manifest.id.len() > 120 || !manifest.id.starts_with(|c: char| c.is_ascii_alphanumeric())
-            || !manifest.id.bytes().all(|c| c.is_ascii_alphanumeric() || b"._-".contains(&c))
+        if manifest.id.len() > 120
+            || !manifest.id.starts_with(|c: char| c.is_ascii_alphanumeric())
+            || !manifest
+                .id
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || b"._-".contains(&c))
             || !ids.insert(manifest.id.to_ascii_lowercase())
-            || manifest.name.trim().is_empty() || manifest.lang.trim().is_empty()
+            || manifest.name.trim().is_empty()
+            || manifest.lang.trim().is_empty()
             || manifest.version == 0
         {
             return Err(INVALID);
@@ -75,8 +92,14 @@ fn route<B: Variants>(raw: &[u8]) -> Result<Vec<u8>, &'static str> {
             }
             Ok(encoded)
         }
-        Command::Variant { version: 1, source_id, request } => {
-            let variant = variants.iter().find(|row| row.manifest.id == source_id)
+        Command::Variant {
+            version: 1,
+            source_id,
+            request,
+        } => {
+            let variant = variants
+                .iter()
+                .find(|row| row.manifest.id == source_id)
                 .ok_or("source.removed")?;
             let op = request.get("op").and_then(Value::as_str).ok_or(INVALID)?;
             if matches!(op, "variant" | "variants") {
@@ -84,7 +107,8 @@ fn route<B: Variants>(raw: &[u8]) -> Result<Vec<u8>, &'static str> {
             }
             let result = (variant.call)(&serde_json::to_vec(&request).map_err(|_| INVALID)?);
             if op == "manifest" {
-                let Ok(SourceResponse::Manifest { manifest }) = serde_json::from_slice(&result) else {
+                let Ok(SourceResponse::Manifest { manifest }) = serde_json::from_slice(&result)
+                else {
                     return Err(INVALID);
                 };
                 if manifest != variant.manifest {
@@ -98,7 +122,6 @@ fn route<B: Variants>(raw: &[u8]) -> Result<Vec<u8>, &'static str> {
 }
 
 pub fn dispatch_variants<B: Variants>(input: &[u8]) -> Vec<u8> {
-    route::<B>(input).unwrap_or_else(|code| {
-        format!(r#"{{"kind":"error","message":"{code}"}}"#).into_bytes()
-    })
+    route::<B>(input)
+        .unwrap_or_else(|code| format!(r#"{{"kind":"error","message":"{code}"}}"#).into_bytes())
 }

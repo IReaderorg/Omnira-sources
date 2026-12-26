@@ -11,11 +11,19 @@ pub struct Capability {
 
 impl Capability {
     pub fn optional(id: impl Into<String>, version: u32) -> Self {
-        Self { id: id.into(), version, required: false }
+        Self {
+            id: id.into(),
+            version,
+            required: false,
+        }
     }
 
     pub fn required(id: impl Into<String>, version: u32) -> Self {
-        Self { id: id.into(), version, required: true }
+        Self {
+            id: id.into(),
+            version,
+            required: true,
+        }
     }
 }
 
@@ -32,9 +40,13 @@ impl Feature {
         Self { id, version }
     }
 
-    pub fn optional(self) -> Capability { Capability::optional(self.id, self.version) }
+    pub fn optional(self) -> Capability {
+        Capability::optional(self.id, self.version)
+    }
 
-    pub fn required(self) -> Capability { Capability::required(self.id, self.version) }
+    pub fn required(self) -> Capability {
+        Capability::required(self.id, self.version)
+    }
 
     /// Does this host understand the feature? Actual permissions are checked
     /// on each operation. In particular this is never consent for a request.
@@ -50,8 +62,10 @@ impl Feature {
 pub const IREADER: Feature = Feature::new("source.ireader", 1);
 pub const UPDATES: Feature = Feature::new(crate::updates::ID, crate::updates::VERSION);
 pub const RESOLVE: Feature = Feature::new(crate::content::RESOLVE_ID, crate::content::VERSION);
-pub const ILLUSTRATED: Feature = Feature::new(crate::content::ILLUSTRATED_ID, crate::content::VERSION);
-pub const PLAYBACK_INDEX: Feature = Feature::new(crate::content::PLAYBACK_INDEX_ID, crate::content::VERSION);
+pub const ILLUSTRATED: Feature =
+    Feature::new(crate::content::ILLUSTRATED_ID, crate::content::VERSION);
+pub const PLAYBACK_INDEX: Feature =
+    Feature::new(crate::content::PLAYBACK_INDEX_ID, crate::content::VERSION);
 pub const STORYBOARD: Feature = Feature::new("source.storyboard", 1);
 pub const CONTENT: Feature = Feature::new(crate::content::ID, crate::content::VERSION);
 pub const BROADCAST: Feature = Feature::new(crate::broadcast::ID, crate::broadcast::VERSION);
@@ -69,7 +83,8 @@ pub const CHAPTER_HTML: Feature = Feature::new("host.chapter_html", 1);
 pub const HTTP_V2: Feature = Feature::new("host.http", 2);
 pub const ACCOUNTS: Feature = Feature::new(crate::accounts::ID, crate::accounts::VERSION);
 /// Declare with .required() so older readers reject incomplete installations.
-pub const DEPENDENCIES: Feature = Feature::new(crate::dependencies::ID, crate::dependencies::VERSION);
+pub const DEPENDENCIES: Feature =
+    Feature::new(crate::dependencies::ID, crate::dependencies::VERSION);
 pub const EVENTS: Feature = Feature::new("host.http.sse", 1);
 pub const WEBSOCKET: Feature = Feature::new("host.http.websocket", 1);
 pub const WRITES: Feature = Feature::new("host.http.write", 1);
