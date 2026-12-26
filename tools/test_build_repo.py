@@ -241,6 +241,27 @@ class PackagingTests(unittest.TestCase):
                         repo.build_repo(self.out, BASE, "Test")
             build.assert_not_called()
 
+    def test_invalid_later_variant_prevents_every_build(self):
+        manifest = (self.src / "source.toml").read_text(encoding="utf-8")
+        later = self.root / "later"
+        later.mkdir()
+        variant = '\n[[variants]]\nid="test.variant"\nname="Variant"\nlang="ar"\nversion=1\n'
+        for invalid in (
+            'origins=[]',
+            f'origins=["{BASE}"]\ncover_origins=["{BASE}", "{BASE}"]',
+            f'origins=["{BASE}"]\nabi=2',
+        ):
+            (later / "source.toml").write_text(
+                manifest.replace(SOURCE_ID, "test.later") + variant + invalid, encoding="utf-8"
+            )
+            with self.subTest(invalid=invalid), patch.object(
+                repo, "discover_sources", return_value=[self.src, later]
+            ), patch.object(repo, "compile_source") as build:
+                with self.assertRaises(ValueError):
+                    repo.build_repo(self.out, BASE, "Test")
+                build.assert_not_called()
+                self.assertFalse(self.out.exists())
+
     def test_locked_cargo_uses_root_relative_and_absolute_targets(self):
         for target in ["isolated", str(self.root / "separate"), ""]:
             with self.subTest(target=target), patch.dict(os.environ, {"CARGO_TARGET_DIR": target}):

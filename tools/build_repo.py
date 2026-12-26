@@ -700,6 +700,7 @@ def write_package(out_dir: Path, base_url: str, repo_name: str, *, gzip_transfer
 
     seen_ids: set[str] = set()
     entries: list[dict] = []
+    packages: list[tuple[Path, list[dict]]] = []
 
     for src_dir in source_dirs:
         with (src_dir / "source.toml").open("rb") as f:
@@ -719,7 +720,6 @@ def write_package(out_dir: Path, base_url: str, repo_name: str, *, gzip_transfer
         if (not isinstance(extra, list) or len(extra) > 31
                 or any(not isinstance(it, dict) or "draft" in it for it in extra)):
             raise ValueError("Expected at most 31 additional variant tables")
-        package_id = meta["id"]
         manifests = [meta, *extra]
         for variant in manifests:
             source_id = variant["id"]
@@ -729,6 +729,24 @@ def write_package(out_dir: Path, base_url: str, repo_name: str, *, gzip_transfer
                 raise ValueError(f"Duplicate source id {source_id!r}")
             seen_ids.add(source_id.lower())
             release_references(variant)
+            abi = variant.get("abi", SUPPORTED_ABI)
+            if type(abi) is not int or abi != SUPPORTED_ABI:
+                raise ValueError(f"{source_id}: unsupported ABI {abi} (expected {SUPPORTED_ABI})")
+            origins = variant.get("origins")
+            if not origins:
+                raise ValueError(f"{source_id}: at least one origin is required")
+            for group in (origins, variant.get("cover_origins", [])):
+                if not isinstance(group, list) or len(group) > 32:
+                    raise ValueError(f"{source_id}: expected at most 32 origins per list")
+                for origin in group:
+                    validate_origin(origin)
+                if len(set(group)) != len(group):
+                    raise ValueError(f"{source_id}: duplicate origin")
+        packages.append((src_dir, manifests))
+
+    # Validate the entire catalog before invoking Cargo for even the first guest.
+    for src_dir, manifests in packages:
+        package_id = manifests[0]["id"]
         pkg = cargo_package_name(src_dir)
         compiled = compile_source(pkg, release=True)
 
@@ -752,22 +770,6 @@ def write_package(out_dir: Path, base_url: str, repo_name: str, *, gzip_transfer
         for meta in manifests:
             source_id = meta["id"]
 
-            abi = int(meta.get("abi", SUPPORTED_ABI))
-            if abi != SUPPORTED_ABI:
-                raise ValueError(f"{source_id}: unsupported ABI {abi} (expected {SUPPORTED_ABI})")
-
-            origins = meta["origins"]
-            cover_origins = meta.get("cover_origins", [])
-            if not origins:
-                raise ValueError(f"{source_id}: at least one origin is required")
-            for group in (origins, cover_origins):
-                if not isinstance(group, list) or len(group) > 32:
-                    raise ValueError(f"{source_id}: expected at most 32 origins per list")
-                for origin in group:
-                    validate_origin(origin)
-                if len(set(group)) != len(group):
-                    raise ValueError(f"{source_id}: duplicate origin")
-
             icon_url = None
             icon_metadata = {}
             icon_src = src_dir / "icon.png"
@@ -783,10 +785,10 @@ def write_package(out_dir: Path, base_url: str, repo_name: str, *, gzip_transfer
                 "name": meta["name"],
                 "lang": meta["lang"],
                 "version": int(meta["version"]),
-                "abi": abi,
+                "abi": meta.get("abi", SUPPORTED_ABI),
                 "nsfw": bool(meta.get("nsfw", False)),
-                "origins": origins,
-                "cover_origins": cover_origins,
+                "origins": meta["origins"],
+                "cover_origins": meta.get("cover_origins", []),
                 "wasm_url": f"{base_url}/wasm/{wasm_filename}",
                 "sha256": digest,
                 "icon_url": icon_url,
