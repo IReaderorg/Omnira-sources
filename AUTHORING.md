@@ -13,6 +13,12 @@ Start with the ABI 1 interface in [the public SDK](sdk/src/lib.rs). This reposit
 
 The SDK crate's `0.1.0`, the tool's `0.1.0`, the module's integer release version, CLI protocol 1 and WASM ABI 1 are independent. Treat a reviewed immutable SDK revision and its Cargo.lock as a pair. A crate version alone does not identify a draft.
 
+## Frozen novel API
+
+The established ABI 1 novel surface above is frozen for compatibility. The reference checkout is `9ada51dc6fc6b0cf203bbcad4fdc02272fca16d6` with its matching `Cargo.lock`. This identifies the source snapshot only. Provisional additions in that checkout remain outside the freeze.
+
+Existing novel sources must keep building without edits. Preserve public signatures, struct literals, default behavior, wire formats, IDs, keys and grants. Direct SDK use, independent factory overrides and delegation stay supported. New capabilities must be optional, separately versioned and safe to omit. A breaking change requires a separate major contract, a migration guide and continued ABI 1 support. Keep bulk migrations that rely on provisional features on hold until compatibility checks pass.
+
 ## Start with the existing checkout
 
 Open a terminal at the root of `nextreader-sources`. Use Rustup with the [pinned toolchain](rust-toolchain.toml). The first two commands install the toolchain and WASM target. Fetch locked dependencies once when online. The optional helper scripts use Python 3.11 or newer.
