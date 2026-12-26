@@ -135,10 +135,10 @@ impl Site for Rainofsnow {
                 if label.contains("author") {
                     author = clean(&node.text());
                 }
-                if label.contains("genre") {
-                    if let Some(genre) = clean(&node.text()) {
-                        genres.push(genre);
-                    }
+                if label.contains("genre")
+                    && let Some(genre) = clean(&node.text())
+                {
+                    genres.push(genre);
                 }
                 label.clear();
             }

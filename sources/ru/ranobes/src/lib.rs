@@ -144,7 +144,7 @@ impl Site for Ranobes {
         &self,
         def: &Definition<'_>,
         key: &str,
-        page: Option<u32>,
+        _page: Option<u32>,
         response: &HostHttpResponse,
     ) -> Result<ChapterPage, String> {
         let prefix = format!("{BASE}/chapters/{}/", slug(key).ok_or(INVALID)?);

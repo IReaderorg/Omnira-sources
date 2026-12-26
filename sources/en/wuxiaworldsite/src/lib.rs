@@ -16,9 +16,7 @@ use nextreader_source_sdk::{
 };
 use nextreader_template_madara::{self as madara, Profile};
 use nextreader_template_serial_fiction::{Grid, document};
-use nextreader_template_simple_html::factory::{
-    Browse, Definition, Factory, Operation, Site, novel,
-};
+use nextreader_template_simple_html::factory::{Browse, Definition, Factory, Operation, Site};
 
 const BASE: &str = "https://wuxiaworld.site";
 const INVALID: &str = "source.invalid_response";

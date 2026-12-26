@@ -125,10 +125,12 @@ impl Site for Novelight {
                         };
                     }
                 }
-                Some("Translation") if details.status.is_none() => {
-                    if text(&item, "div.info")?.is_some_and(|s| s.eq_ignore_ascii_case("ongoing")) {
-                        details.status = status("ongoing");
-                    }
+                Some("Translation")
+                    if details.status.is_none()
+                        && text(&item, "div.info")?
+                            .is_some_and(|s| s.eq_ignore_ascii_case("ongoing")) =>
+                {
+                    details.status = status("ongoing");
                 }
                 _ => {}
             }

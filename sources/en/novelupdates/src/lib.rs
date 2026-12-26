@@ -78,24 +78,24 @@ impl Site for NovelUpdates {
         }
         let html = get(self, &public_key(ORIGIN, key)?)?;
         let doc = Node::parse(&html)?;
-        if doc.select_first("li.sp_li_chp")?.is_none() {
-            if let Some(id) = attr(&doc, "#mypostid", "value")? {
-                if id.len() > 20 || !id.bytes().all(|b| b.is_ascii_digit()) {
-                    return Err(INVALID.into());
-                }
-                let popup = form(
-                    self,
-                    &format!("{ORIGIN}/wp-admin/admin-ajax.php"),
-                    &[
-                        ("action", "nd_getchapters"),
-                        ("mygrr", "0"),
-                        ("mypostid", &id),
-                    ],
-                )?;
-                match releases(&Node::parse(&popup)?) {
-                    Err(code) if code == "source.authentication" => {}
-                    result => return result,
-                }
+        if doc.select_first("li.sp_li_chp")?.is_none()
+            && let Some(id) = attr(&doc, "#mypostid", "value")?
+        {
+            if id.len() > 20 || !id.bytes().all(|b| b.is_ascii_digit()) {
+                return Err(INVALID.into());
+            }
+            let popup = form(
+                self,
+                &format!("{ORIGIN}/wp-admin/admin-ajax.php"),
+                &[
+                    ("action", "nd_getchapters"),
+                    ("mygrr", "0"),
+                    ("mypostid", &id),
+                ],
+            )?;
+            match releases(&Node::parse(&popup)?) {
+                Err(code) if code == "source.authentication" => {}
+                result => return result,
             }
         }
         releases(&doc)

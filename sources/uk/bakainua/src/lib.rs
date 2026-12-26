@@ -259,7 +259,7 @@ impl Site for BakaInUA {
     fn parse_chapters(
         &self,
         def: &Definition<'_>,
-        key: &str,
+        _key: &str,
         _: Option<u32>,
         response: &HostHttpResponse,
     ) -> Result<ChapterPage, String> {

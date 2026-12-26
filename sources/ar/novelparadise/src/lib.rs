@@ -172,7 +172,7 @@ impl Profile for Novel {
         require_page(&Node::parse(html)?)?;
         let fields = [("", "href"), ("", ""), ("time", ""), ("time", "datetime")];
         let mut rows = utilities::html_rows(
-            &html,
+            html,
             concat!(
                 "section.chapter-list a.chapter-row[href], section.chapter-list a[href*='chapter-'], ",
                 ".eplisterfull ul li a[href], .eplister ul li a[href], ul.list-chapters li a[href]",
@@ -182,7 +182,7 @@ impl Profile for Novel {
         )?;
         if rows.is_empty() {
             rows = utilities::html_rows(
-                &html,
+                html,
                 "a[href*='/chapter-'], a[href^='chapter-']",
                 &fields,
                 10_000,
