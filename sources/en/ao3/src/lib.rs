@@ -16,10 +16,14 @@ pub struct ArchiveOfOurOwn;
 impl Site for ArchiveOfOurOwn {
     fn definition(&self) -> Definition<'_> {
         Definition::custom(SourceManifest {
-            id: "org.nextreader.en.ao3".into(), name: "Archive Of Our Own".into(),
-            lang: "en".into(), version: 1, nsfw: true,
+            id: "org.nextreader.en.ao3".into(),
+            name: "Archive Of Our Own".into(),
+            lang: "en".into(),
+            version: 1,
+            nsfw: true,
             base_urls: vec![ORIGIN.into()],
-            supports_latest: false, description: "Read novels from Archive Of Our Own.".into(),
+            supports_latest: false,
+            description: "Read novels from Archive Of Our Own.".into(),
         })
     }
 
@@ -32,9 +36,10 @@ impl Site for ArchiveOfOurOwn {
     }
 
     fn listings(&self) -> Vec<Listing> {
-        vec![
-            Listing { id: "popular".into(), label: "Popular".into() },
-        ]
+        vec![Listing {
+            id: "popular".into(),
+            label: "Popular".into(),
+        }]
     }
 
     fn filters(&self) -> Vec<FilterDef> {
@@ -42,12 +47,16 @@ impl Site for ArchiveOfOurOwn {
     }
 
     fn list(&self, id: &str, page: u32, filters: &[FilterValue]) -> Result<BookPage, String> {
-        if !matches!(id, "popular") { return Err(UNSUPPORTED.into()); }
+        if !matches!(id, "popular") {
+            return Err(UNSUPPORTED.into());
+        }
         self.browse(id, page, "", filters)
     }
 
     fn search(&self, query: &str, page: u32, filters: &[FilterValue]) -> Result<BookPage, String> {
-        if query.len() > 1024 { return Err(LIMIT.into()); }
+        if query.len() > 1024 {
+            return Err(LIMIT.into());
+        }
         self.browse("popular", page, query.trim(), filters)
     }
 
@@ -56,10 +65,14 @@ impl Site for ArchiveOfOurOwn {
     }
 
     fn request(
-        &self, _def: &Definition<'_>, action: Operation<'_>,
+        &self,
+        _def: &Definition<'_>,
+        action: Operation<'_>,
     ) -> Result<HostHttpRequest, String> {
         let url = match action {
-            Operation::Details(key) | Operation::Chapters(key, None | Some(1)) => route(key, false)?,
+            Operation::Details(key) | Operation::Chapters(key, None | Some(1)) => {
+                route(key, false)?
+            }
             Operation::Content(key) => route(key, true)?,
             _ => return Err(UNSUPPORTED.into()),
         };
@@ -67,7 +80,10 @@ impl Site for ArchiveOfOurOwn {
     }
 
     fn parse_details(
-        &self, _def: &Definition<'_>, key: &str, response: &HostHttpResponse,
+        &self,
+        _def: &Definition<'_>,
+        key: &str,
+        response: &HostHttpResponse,
     ) -> Result<BookDetails, String> {
         let doc = read_page(&response.body)?;
         let mut description = Vec::new();
@@ -80,12 +96,16 @@ impl Site for ArchiveOfOurOwn {
             ("Characters", "dd.character.tags li a.tag"),
         ] {
             let value = texts(&doc, selector)?.join(", ");
-            if !value.is_empty() { description.push(format!("{name}: {value}")); }
+            if !value.is_empty() {
+                description.push(format!("{name}: {value}"));
+            }
         }
         let updated = text(&doc, "dt.status")?.is_some_and(|s| s.contains("Updated"));
         Ok(BookDetails {
-            key: route(key, false)?, title: text(&doc, "h2.title")?.ok_or(UNAVAILABLE)?,
-            author: clean(&texts(&doc, "a[rel=author]")?.join(", ")), cover_url: None,
+            key: route(key, false)?,
+            title: text(&doc, "h2.title")?.ok_or(UNAVAILABLE)?,
+            author: clean(&texts(&doc, "a[rel=author]")?.join(", ")),
+            cover_url: None,
             genres: texts(&doc, "dd.freeform.tags li a.tag")?,
             status: status(if updated { "Ongoing" } else { "Completed" }),
             description: clean(&description.join("\n\n")),
@@ -93,23 +113,48 @@ impl Site for ArchiveOfOurOwn {
     }
 
     fn parse_chapters(
-        &self, _def: &Definition<'_>, key: &str, _page: Option<u32>, response: &HostHttpResponse,
+        &self,
+        _def: &Definition<'_>,
+        key: &str,
+        _page: Option<u32>,
+        response: &HostHttpResponse,
     ) -> Result<ChapterPage, String> {
         let book = route(key, false)?;
         let html = &response.body;
         let doc = read_page(html)?;
         let mut out = Vec::new();
-        for row in rows(html, "#chapter_index select option", &[("", "value"), ("", "")], 10000)? {
+        for row in rows(
+            html,
+            "#chapter_index select option",
+            &[("", "value"), ("", "")],
+            10000,
+        )? {
             let id = cell(&row, 0);
-            if id.is_empty() { continue; }
-            if !numeric(id) { return Err(INVALID.into()); }
-            out.push(chapter(format!("{book}/chapters/{id}"), cell(&row, 1).into()));
+            if id.is_empty() {
+                continue;
+            }
+            if !numeric(id) {
+                return Err(INVALID.into());
+            }
+            out.push(chapter(
+                format!("{book}/chapters/{id}"),
+                cell(&row, 1).into(),
+            ));
         }
         if out.is_empty() {
-            for row in rows(html, "#chapters h3.title", &[("a", "href"), ("", "")], 10000)? {
-                let Some((_, id)) = cell(&row, 0).split_once("/chapters/") else { continue; };
+            for row in rows(
+                html,
+                "#chapters h3.title",
+                &[("a", "href"), ("", "")],
+                10000,
+            )? {
+                let Some((_, id)) = cell(&row, 0).split_once("/chapters/") else {
+                    continue;
+                };
                 let id = id.split(['?', '#', '/']).next().unwrap_or_default();
-                if !numeric(id) { return Err(INVALID.into()); }
+                if !numeric(id) {
+                    return Err(INVALID.into());
+                }
                 let title = cell(&row, 1);
                 let name = title.split_once(':').map_or(title, |(_, name)| name.trim());
                 let name = if name.is_empty() {
@@ -121,27 +166,39 @@ impl Site for ArchiveOfOurOwn {
             }
         }
         if out.is_empty() {
-            out.push(chapter(book, text(&doc, "h2.title.heading, h2.title")?.ok_or(UNAVAILABLE)?));
+            out.push(chapter(
+                book,
+                text(&doc, "h2.title.heading, h2.title")?.ok_or(UNAVAILABLE)?,
+            ));
         }
         chapters(out, false)
     }
 
     fn parse_content(
-        &self, _def: &Definition<'_>, key: &str, response: &HostHttpResponse,
+        &self,
+        _def: &Definition<'_>,
+        key: &str,
+        response: &HostHttpResponse,
     ) -> Result<Vec<Part>, String> {
         let doc = read_page(&response.body)?;
         let key = route(key, true)?;
         for selector in [
-            "div#chapters div.userstuff.module", "div.userstuff.module",
-            "div#chapters > div", "div#chapters",
+            "div#chapters div.userstuff.module",
+            "div.userstuff.module",
+            "div#chapters > div",
+            "div#chapters",
         ] {
-            let Some(root) = doc.select_first(selector)? else { continue; };
+            let Some(root) = doc.select_first(selector)? else {
+                continue;
+            };
             let skip = "h3.title, h3.heading, .landmark.heading, div.preface, .meta, .notes, #feedback, .kudos, .secondary, #notes";
             let mut parts = prose(&root.outer_html(), &key, ORIGIN, skip)?;
             parts.retain(|part| !matches!(part,
                 Part::Text { text } if text.starts_with("See the end of the chapter for more notes")
             ));
-            if !parts.is_empty() { return Ok(parts); }
+            if !parts.is_empty() {
+                return Ok(parts);
+            }
         }
         Err(UNAVAILABLE.into())
     }
@@ -149,18 +206,33 @@ impl Site for ArchiveOfOurOwn {
 
 impl ArchiveOfOurOwn {
     fn browse(
-        &self, _id: &str, page: u32, query: &str, filters: &[FilterValue],
+        &self,
+        _id: &str,
+        page: u32,
+        query: &str,
+        filters: &[FilterValue],
     ) -> Result<BookPage, String> {
-        if !(1..=100).contains(&page) { return Err(LIMIT.into()); }
+        if !(1..=100).contains(&page) {
+            return Err(LIMIT.into());
+        }
         let html = get(self, &filters::url(page, query, filters)?)?;
         let doc = read_page(&html)?;
         let mut list = Vec::new();
         let link = "h4.heading > a";
-        for row in rows(&html, "li.work", &[(link, "href"), (link, ""), ("a[rel=author]", "")], 1024)? {
-            if cell(&row, 0).is_empty() || cell(&row, 1).is_empty() { continue; }
+        for row in rows(
+            &html,
+            "li.work",
+            &[(link, "href"), (link, ""), ("a[rel=author]", "")],
+            1024,
+        )? {
+            if cell(&row, 0).is_empty() || cell(&row, 1).is_empty() {
+                continue;
+            }
             list.push(BookItem {
-                key: route(cell(&row, 0), false)?, title: cell(&row, 1).to_owned(),
-                author: clean(cell(&row, 2)), cover_url: None,
+                key: route(cell(&row, 0), false)?,
+                title: cell(&row, 1).to_owned(),
+                author: clean(cell(&row, 2)),
+                cover_url: None,
             });
         }
         books(list, doc.select_first("li.next a")?.is_some())
@@ -172,11 +244,21 @@ fn numeric(id: &str) -> bool {
 }
 
 fn route(raw: &str, content: bool) -> Result<String, String> {
-    let path = raw.split(['?', '#']).next().unwrap_or_default().trim_end_matches('/');
+    let path = raw
+        .split(['?', '#'])
+        .next()
+        .unwrap_or_default()
+        .trim_end_matches('/');
     let url = public_key(ORIGIN, path)?;
-    let work = url.strip_prefix(ORIGIN).and_then(|p| p.strip_prefix("/works/")).ok_or(DENIED)?;
-    if numeric(work) || content && work.split_once("/chapters/")
-        .is_some_and(|(book, section)| numeric(book) && numeric(section))
+    let work = url
+        .strip_prefix(ORIGIN)
+        .and_then(|p| p.strip_prefix("/works/"))
+        .ok_or(DENIED)?;
+    if numeric(work)
+        || content
+            && work
+                .split_once("/chapters/")
+                .is_some_and(|(book, section)| numeric(book) && numeric(section))
     {
         Ok(url)
     } else {
@@ -186,10 +268,16 @@ fn route(raw: &str, content: bool) -> Result<String, String> {
 
 fn read_page(html: &str) -> Result<Node, String> {
     let doc = Node::parse(html)?;
-    if doc.select_first("#main .caution.notice, #main #adult")?.is_some() {
+    if doc
+        .select_first("#main .caution.notice, #main #adult")?
+        .is_some()
+    {
         return Err("source.verification".into());
     }
-    if doc.select_first("#main form#new_user, #main form#signin, #main .restricted.notice")?.is_some() {
+    if doc
+        .select_first("#main form#new_user, #main form#signin, #main .restricted.notice")?
+        .is_some()
+    {
         return Err("source.authentication".into());
     }
     Ok(doc)

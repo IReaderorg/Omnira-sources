@@ -15,10 +15,14 @@ pub struct Fenrir;
 impl Site for Fenrir {
     fn definition(&self) -> Definition<'_> {
         Definition::custom(SourceManifest {
-            id: "org.nextreader.en.fenrir".into(), name: "Fenrir Realm".into(),
-            lang: "en".into(), version: 1, nsfw: false,
+            id: "org.nextreader.en.fenrir".into(),
+            name: "Fenrir Realm".into(),
+            lang: "en".into(),
+            version: 1,
+            nsfw: false,
             base_urls: vec![ORIGIN.into()],
-            supports_latest: true, description: "Read novels from Fenrir Realm.".into(),
+            supports_latest: true,
+            description: "Read novels from Fenrir Realm.".into(),
         })
     }
 
@@ -32,19 +36,32 @@ impl Site for Fenrir {
 
     fn listings(&self) -> Vec<Listing> {
         vec![
-            Listing { id: "popular".into(), label: "Popular".into() },
-            Listing { id: "latest".into(), label: "Latest".into() },
-            Listing { id: "updated".into(), label: "Updated".into() },
+            Listing {
+                id: "popular".into(),
+                label: "Popular".into(),
+            },
+            Listing {
+                id: "latest".into(),
+                label: "Latest".into(),
+            },
+            Listing {
+                id: "updated".into(),
+                label: "Updated".into(),
+            },
         ]
     }
 
     fn list(&self, id: &str, page: u32, filters: &[FilterValue]) -> Result<BookPage, String> {
-        if !matches!(id, "popular" | "latest" | "updated") { return Err(UNSUPPORTED.into()); }
+        if !matches!(id, "popular" | "latest" | "updated") {
+            return Err(UNSUPPORTED.into());
+        }
         self.browse(id, page, "", filters)
     }
 
     fn search(&self, query: &str, page: u32, filters: &[FilterValue]) -> Result<BookPage, String> {
-        if query.len() > 1024 { return Err(LIMIT.into()); }
+        if query.len() > 1024 {
+            return Err(LIMIT.into());
+        }
         self.browse("popular", page, query.trim(), filters)
     }
 
@@ -53,7 +70,9 @@ impl Site for Fenrir {
     }
 
     fn request(
-        &self, _def: &Definition<'_>, action: Operation<'_>,
+        &self,
+        _def: &Definition<'_>,
+        action: Operation<'_>,
     ) -> Result<HostHttpRequest, String> {
         let key = match action {
             Operation::Details(key) | Operation::Content(key) => key,
@@ -64,7 +83,10 @@ impl Site for Fenrir {
     }
 
     fn parse_details(
-        &self, def: &Definition<'_>, key: &str, response: &HostHttpResponse,
+        &self,
+        def: &Definition<'_>,
+        key: &str,
+        response: &HostHttpResponse,
     ) -> Result<BookDetails, String> {
         let doc = Node::parse(&response.body)?;
         let cover_url = cover(def, &doc, key, "img.rounded-md")?.or_else(|| {
@@ -74,7 +96,9 @@ impl Site for Fenrir {
         });
         let meta = "div.flex-1 > div.mb-3 > span.rounded-md";
         Ok(BookDetails {
-            key: key.to_owned(), title: text(&doc, "h1.my-2")?.ok_or(INVALID)?, cover_url,
+            key: key.to_owned(),
+            title: text(&doc, "h1.my-2")?.ok_or(INVALID)?,
+            cover_url,
             author: text(&doc, "div.flex-1 > div.mb-3 > a.inline-flex")?,
             genres: texts(&doc, "div.flex-1 > div.flex:not(.mb-3):not(.mt-5) > a")?,
             description: clean(&texts(&doc, "div.overflow-hidden.transition-all p")?.join("\n\n")),
@@ -83,10 +107,15 @@ impl Site for Fenrir {
     }
 
     fn chapters(&self, key: &str, page: Option<u32>) -> Result<ChapterPage, String> {
-        if page.unwrap_or(1) != 1 { return Err(UNSUPPORTED.into()); }
+        if page.unwrap_or(1) != 1 {
+            return Err(UNSUPPORTED.into());
+        }
         let base = public_key(ORIGIN, key)?;
         let base = base.trim_end_matches('/');
-        let path = slug(base.strip_prefix("https://fenrirealm.com/series/").ok_or(DENIED)?)?;
+        let path = slug(
+            base.strip_prefix("https://fenrirealm.com/series/")
+                .ok_or(DENIED)?,
+        )?;
         let response = data(self, &format!("{ORIGIN}/api/novels/chapter-list/{path}"))?;
         let mut list = Vec::new();
         for row in array(&response)? {
@@ -98,13 +127,18 @@ impl Site for Fenrir {
                 url.push_str(slug(&group)?);
             }
             let mut title = String::new();
-            if !row["locked"]["price"].is_null() { title.push_str("🔒 "); }
-            if let Some(volume) = index { title.push_str(&format!("Vol {volume} ")); }
+            if !row["locked"]["price"].is_null() {
+                title.push_str("🔒 ");
+            }
+            if let Some(volume) = index {
+                title.push_str(&format!("Vol {volume} "));
+            }
             let label = format!("Chapter {chapter_no}");
             title.push_str(&label);
             let suffix = string(&row["title"]);
             if !suffix.is_empty() && !suffix.eq_ignore_ascii_case(&label) {
-                let suffix = suffix.split_once(" - ")
+                let suffix = suffix
+                    .split_once(" - ")
                     .filter(|(prefix, _)| prefix.eq_ignore_ascii_case(&label))
                     .map_or(suffix, |(_, rest)| rest);
                 title.push_str(" - ");
@@ -119,20 +153,40 @@ impl Site for Fenrir {
     }
 
     fn parse_content(
-        &self, _def: &Definition<'_>, key: &str, response: &HostHttpResponse,
+        &self,
+        _def: &Definition<'_>,
+        key: &str,
+        response: &HostHttpResponse,
     ) -> Result<Vec<Part>, String> {
-        article(&response.body, key, ORIGIN, "[id^='reader-area-']", ".ads, .advertisement")
+        article(
+            &response.body,
+            key,
+            ORIGIN,
+            "[id^='reader-area-']",
+            ".ads, .advertisement",
+        )
     }
 }
 
 impl Fenrir {
     fn browse(
-        &self, id: &str, page: u32, query: &str, filters: &[FilterValue],
+        &self,
+        id: &str,
+        page: u32,
+        query: &str,
+        filters: &[FilterValue],
     ) -> Result<BookPage, String> {
-        if !(1..=100).contains(&page) { return Err(LIMIT.into()); }
-        if !filters.is_empty() { return Err(UNSUPPORTED.into()); }
-        let mut url = format!("{ORIGIN}/api/series/filter?page={page}&per_page=20&status=any&order={id}");
-        if !query.is_empty() { url.push_str(&format!("&search={}", encode(query))); }
+        if !(1..=100).contains(&page) {
+            return Err(LIMIT.into());
+        }
+        if !filters.is_empty() {
+            return Err(UNSUPPORTED.into());
+        }
+        let mut url =
+            format!("{ORIGIN}/api/series/filter?page={page}&per_page=20&status=any&order={id}");
+        if !query.is_empty() {
+            url.push_str(&format!("&search={}", encode(query)));
+        }
         let response = data(self, &url)?;
         let def = self.definition();
         let mut result = Vec::new();
@@ -141,7 +195,8 @@ impl Fenrir {
             let path = slug(string(&item["slug"]))?;
             result.push(BookItem {
                 key: format!("{ORIGIN}/series/{path}"),
-                title: string(&item["title"]).into(), author: None,
+                title: string(&item["title"]).into(),
+                author: None,
                 cover_url: def.link(ORIGIN, string(&item["cover"]), Use::Cover).ok(),
             });
         }

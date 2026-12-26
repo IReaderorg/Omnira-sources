@@ -19,14 +19,19 @@ impl Profile for EpikNovel {
     const SEARCH: &'static str = "/seri-listesi?q={query}";
     const MAX_PAGE: u32 = 30;
     const GRID: Grid = Grid {
-        row: "div.col-lg-12.col-md-12", anchor: "h3 > a", title: "h3",
-        use_title_attr: false, cover: "img",
+        row: "div.col-lg-12.col-md-12",
+        anchor: "h3 > a",
+        title: "h3",
+        use_title_attr: false,
+        cover: "img",
     };
     const TITLE: &'static str = "h1#tables";
     const COVER: &'static str = "img.manga-cover";
-    const DESCRIPTION: &'static str = "#wrapper > div.row > div.col-md-9 > div:nth-child(6) > p:nth-child(3)";
+    const DESCRIPTION: &'static str =
+        "#wrapper > div.row > div.col-md-9 > div:nth-child(6) > p:nth-child(3)";
     const AUTHOR: &'static str = "#NovelInfo > p:nth-child(4)";
-    const STATUS: &'static str = "#wrapper > div.row > div.col-md-9 > div.row > div.col-md-9 > h4:nth-child(3) > a";
+    const STATUS: &'static str =
+        "#wrapper > div.row > div.col-md-9 > div.row > div.col-md-9 > h4:nth-child(3) > a";
     const LINKS: &'static str = "table tr td:nth-child(1) > a[href]";
     const ARTICLE: &'static str = "div#icerik";
 }

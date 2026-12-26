@@ -33,7 +33,9 @@ impl Site for MtlNovelEs {
     }
 
     fn request(
-        &self, def: &Definition<'_>, action: Operation<'_>,
+        &self,
+        def: &Definition<'_>,
+        action: Operation<'_>,
     ) -> Result<HostHttpRequest, String> {
         let mut request = def.request(action)?;
         request.use_cookies = false;
@@ -50,14 +52,21 @@ impl Site for MtlNovelEs {
     }
 
     fn parse_catalog(
-        &self, def: &Definition<'_>, browse: Browse<'_>, number: u32,
-        _filters: &[FilterValue], response: &HostHttpResponse,
+        &self,
+        def: &Definition<'_>,
+        browse: Browse<'_>,
+        number: u32,
+        _filters: &[FilterValue],
+        response: &HostHttpResponse,
     ) -> Result<BookPage, String> {
         mtl::catalog(self, def, browse, number, response)
     }
 
     fn parse_details(
-        &self, def: &Definition<'_>, key: &str, response: &HostHttpResponse,
+        &self,
+        def: &Definition<'_>,
+        key: &str,
+        response: &HostHttpResponse,
     ) -> Result<BookDetails, String> {
         mtl::details(self, def, key, response)
     }
@@ -67,13 +76,20 @@ impl Site for MtlNovelEs {
     }
 
     fn parse_chapters(
-        &self, def: &Definition<'_>, key: &str, _page: Option<u32>, response: &HostHttpResponse,
+        &self,
+        def: &Definition<'_>,
+        key: &str,
+        _page: Option<u32>,
+        response: &HostHttpResponse,
     ) -> Result<ChapterPage, String> {
         mtl::chapters(self, def, key, response)
     }
 
     fn parse_content(
-        &self, def: &Definition<'_>, key: &str, response: &HostHttpResponse,
+        &self,
+        def: &Definition<'_>,
+        key: &str,
+        response: &HostHttpResponse,
     ) -> Result<Vec<ChapterPageContent>, String> {
         mtl::content(self, def, key, response)
     }

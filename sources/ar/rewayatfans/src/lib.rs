@@ -3,8 +3,8 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-use nextreader_template_novel_profiles::*;
 use nextreader_template_novel_profiles::fans::*;
+use nextreader_template_novel_profiles::*;
 
 #[derive(Default)]
 pub struct Novel;
@@ -17,7 +17,9 @@ impl Profile for Novel {
     const DESCRIPTION: &'static str = "ترجمة روايات الويب";
     const PAGES: &'static [Action] = BOTH;
     const FEEDS: &'static [(&'static str, &'static str)] = &[
-        ("latest", "الأحدث"), ("all", "جميع الروايات"), ("completed", "الروايات المكتملة"),
+        ("latest", "الأحدث"),
+        ("all", "جميع الروايات"),
+        ("completed", "الروايات المكتملة"),
     ];
 
     fn catalog(feed: &str, n: u32, query: Option<&str>, _: &[FilterValue]) -> R<BookPage> {
@@ -25,11 +27,15 @@ impl Profile for Novel {
     }
 
     fn book_html(key: &str, html: &str) -> R<BookDetails> {
-        let mut book = details::<Self>(key, html, Info {
-            title: "h1",
-            cover: ".entry-content figure.wp-block-image img, .entry-content > img",
-            ..Info::default()
-        })?;
+        let mut book = details::<Self>(
+            key,
+            html,
+            Info {
+                title: "h1",
+                cover: ".entry-content figure.wp-block-image img, .entry-content > img",
+                ..Info::default()
+            },
+        )?;
         let doc = Node::parse(html)?;
         if let Some(raw) = attr(&doc, ".entry-content img", "src")? {
             book.cover_url = fans_cover::<Self>(&raw).or(book.cover_url);
@@ -38,12 +44,20 @@ impl Profile for Novel {
     }
 
     fn index_html(_: &str, html: &str) -> R<ChapterPage> {
-        chapter_page(anchors::<Self>(html, ".has-huge-font-size a[href]", "", "")?, false)
+        chapter_page(
+            anchors::<Self>(html, ".has-huge-font-size a[href]", "", "")?,
+            false,
+        )
     }
 
     fn read(key: &str) -> R<Vec<Part>> {
         let doc = Node::parse(&Self::get(key)?.body)?;
-        selected::<Self>(key, &doc, ".entry-content p", "script, style, button, iframe")
+        selected::<Self>(
+            key,
+            &doc,
+            ".entry-content p",
+            "script, style, button, iframe",
+        )
     }
 }
 

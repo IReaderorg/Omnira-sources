@@ -15,16 +15,27 @@ use std::collections::BTreeSet;
 /// The archive endpoint returns bare anchors or options. Ordinary book pages
 /// may contain advertisements and navigation, so only read their catalog.
 pub fn chapter_links(
-    site: &impl Site, def: &Definition<'_>, key: &str, response: &HostHttpResponse, archive: bool,
+    site: &impl Site,
+    def: &Definition<'_>,
+    key: &str,
+    response: &HostHttpResponse,
+    archive: bool,
 ) -> Result<ChapterPage, String> {
     let rules = def.chapters.as_ref().ok_or(INVALID)?;
     let doc = Node::parse(&response.body)?;
-    if doc.select_first(
-        "#list-chapter .pagination a, .list-chapter .pagination a, #idData .pagination a",
-    )?.is_some() {
+    if doc
+        .select_first(
+            "#list-chapter .pagination a, .list-chapter .pagination a, #idData .pagination a",
+        )?
+        .is_some()
+    {
         return Err("page.incomplete".into());
     }
-    let selector = if archive { "a[href], option[value]" } else { rules.rows.row };
+    let selector = if archive {
+        "a[href], option[value]"
+    } else {
+        rules.rows.row
+    };
     let links = doc.select(selector)?;
     if links.len() > 4096 {
         return Err(LIMIT.into());
@@ -34,7 +45,11 @@ pub fn chapter_links(
     let mut bytes = 0;
     for link in links {
         let href = link.attr("href").and_then(non_blank).or_else(|| {
-            if archive { link.attr("value").and_then(non_blank) } else { None }
+            if archive {
+                link.attr("value").and_then(non_blank)
+            } else {
+                None
+            }
         });
         let Some(href) = href else { continue };
         if href.starts_with('#') {
@@ -48,32 +63,50 @@ pub fn chapter_links(
             Some(css) if !archive => link.select_first(css)?.and_then(|n| non_blank(n.text())),
             _ => None,
         };
-        let title = nested.or_else(|| link.attr("title").and_then(non_blank))
-            .or_else(|| non_blank(link.text())).ok_or(INVALID)?;
+        let title = nested
+            .or_else(|| link.attr("title").and_then(non_blank))
+            .or_else(|| non_blank(link.text()))
+            .ok_or(INVALID)?;
         bytes += url.len() + title.len();
         if bytes > 1024 * 1024 || title.len() > 2048 {
             return Err(LIMIT.into());
         }
-        chapters.push(ChapterItem { key: url, title, number: None, date_upload: None });
+        chapters.push(ChapterItem {
+            key: url,
+            title,
+            number: None,
+            date_upload: None,
+        });
     }
     if chapters.is_empty() && !archive {
         return Err(INVALID.into());
     }
     site.order(rules.order).apply(&mut chapters);
-    Ok(ChapterPage { chapters, has_next_page: false })
+    Ok(ChapterPage {
+        chapters,
+        has_next_page: false,
+    })
 }
 
 pub fn prose(
-    def: &Definition<'_>, key: &str, response: &HostHttpResponse,
+    def: &Definition<'_>,
+    key: &str,
+    response: &HostHttpResponse,
 ) -> Result<Vec<Part>, String> {
     let selector = def.content.as_ref().ok_or(INVALID)?.selector;
     let doc = Node::parse(&response.body)?;
     let root = doc.select_first(selector)?.ok_or(INVALID)?;
-    let title = doc.select_first(".chr-title, .chapter-title, h2")?
+    let title = doc
+        .select_first(".chr-title, .chapter-title, h2")?
         .and_then(|n| non_blank(n.text()));
     let mut parts = if CHAPTER_HTML.supported() {
         let origin = def.manifest.base_urls.first().ok_or(INVALID)?;
-        utilities::chapter(&root.outer_html(), key, ".ads, .advertisement", &[origin.as_str()])?
+        utilities::chapter(
+            &root.outer_html(),
+            key,
+            ".ads, .advertisement",
+            &[origin.as_str()],
+        )?
     } else {
         plain_text(&root)?
     };
@@ -94,9 +127,12 @@ pub fn prose(
 // Older ABI 1 hosts have DOM operations. Avoid flattening images or hidden
 // markup into a fabricated text-only result when the richer helper is absent.
 fn plain_text(root: &Node) -> Result<Vec<Part>, String> {
-    if root.select_first(
-        "img, script, style, noscript, template, iframe, [hidden], .ads, .advertisement",
-    )?.is_some() {
+    if root
+        .select_first(
+            "img, script, style, noscript, template, iframe, [hidden], .ads, .advertisement",
+        )?
+        .is_some()
+    {
         return Err("source.unsupported".into());
     }
     let html = root.outer_html();

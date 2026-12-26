@@ -15,15 +15,23 @@ pub struct KdtNovels;
 impl Site for KdtNovels {
     fn definition(&self) -> Definition<'_> {
         Definition::custom(SourceManifest {
-            id: "org.nextreader.en.kdtnovels".into(), name: "KDT Novels".into(),
-            lang: "en".into(), version: 1, nsfw: false,
+            id: "org.nextreader.en.kdtnovels".into(),
+            name: "KDT Novels".into(),
+            lang: "en".into(),
+            version: 1,
+            nsfw: false,
             base_urls: vec![ORIGIN.into()],
-            supports_latest: true, description: "Read novels from KDT Novels.".into(),
+            supports_latest: true,
+            description: "Read novels from KDT Novels.".into(),
         })
     }
 
     fn capabilities(&self) -> Vec<Capability> {
-        vec![CHAPTER_HTML.optional(), HTML_ROWS.optional(), DATES.optional()]
+        vec![
+            CHAPTER_HTML.optional(),
+            HTML_ROWS.optional(),
+            DATES.optional(),
+        ]
     }
 
     fn page_actions(&self) -> Vec<Action> {
@@ -32,18 +40,28 @@ impl Site for KdtNovels {
 
     fn listings(&self) -> Vec<Listing> {
         vec![
-            Listing { id: "views".into(), label: "Views".into() },
-            Listing { id: "latest".into(), label: "Latest".into() },
+            Listing {
+                id: "views".into(),
+                label: "Views".into(),
+            },
+            Listing {
+                id: "latest".into(),
+                label: "Latest".into(),
+            },
         ]
     }
 
     fn list(&self, id: &str, page: u32, filters: &[FilterValue]) -> Result<BookPage, String> {
-        if !matches!(id, "views" | "latest") { return Err(UNSUPPORTED.into()); }
+        if !matches!(id, "views" | "latest") {
+            return Err(UNSUPPORTED.into());
+        }
         self.browse(id, page, "", filters)
     }
 
     fn search(&self, query: &str, page: u32, filters: &[FilterValue]) -> Result<BookPage, String> {
-        if query.len() > 1024 { return Err(LIMIT.into()); }
+        if query.len() > 1024 {
+            return Err(LIMIT.into());
+        }
         self.browse("views", page, query.trim(), filters)
     }
 
@@ -52,14 +70,23 @@ impl Site for KdtNovels {
     }
 
     fn request(
-        &self, _def: &Definition<'_>, action: Operation<'_>,
+        &self,
+        _def: &Definition<'_>,
+        action: Operation<'_>,
     ) -> Result<HostHttpRequest, String> {
         match action {
-            Operation::Details(key) | Operation::Content(key) => Ok(request(&public_key(ORIGIN, key)?, None)),
+            Operation::Details(key) | Operation::Content(key) => {
+                Ok(request(&public_key(ORIGIN, key)?, None))
+            }
             Operation::Chapters(key, None | Some(1)) => {
                 let url = public_key(ORIGIN, key)?;
-                if url.contains('?') { return Err(DENIED.into()); }
-                let mut req = request(&format!("{}/ajax/chapters/", url.trim_end_matches('/')), None);
+                if url.contains('?') {
+                    return Err(DENIED.into());
+                }
+                let mut req = request(
+                    &format!("{}/ajax/chapters/", url.trim_end_matches('/')),
+                    None,
+                );
                 req.method = "POST".into();
                 Ok(req)
             }
@@ -68,35 +95,64 @@ impl Site for KdtNovels {
     }
 
     fn parse_details(
-        &self, def: &Definition<'_>, key: &str, response: &HostHttpResponse,
+        &self,
+        def: &Definition<'_>,
+        key: &str,
+        response: &HostHttpResponse,
     ) -> Result<BookDetails, String> {
         let doc = Node::parse(&response.body)?;
         Ok(BookDetails {
-            key: key.to_owned(), title: text(&doc, ".manga-title")?.ok_or(INVALID)?,
-            cover_url: cover(def, &doc, key, "div.summary_image img")?, author: None,
+            key: key.to_owned(),
+            title: text(&doc, ".manga-title")?.ok_or(INVALID)?,
+            cover_url: cover(def, &doc, key, "div.summary_image img")?,
+            author: None,
             description: clean(&texts(&doc, "div.manga-excerpt p")?.join("\n\n")),
             genres: texts(&doc, "div.genres-content a")?,
-            status: text(&doc, "div.manga-status span:nth-child(2)")?.as_deref().and_then(status),
+            status: text(&doc, "div.manga-status span:nth-child(2)")?
+                .as_deref()
+                .and_then(status),
         })
     }
 
     fn parse_chapters(
-        &self, _def: &Definition<'_>, _key: &str, _page: Option<u32>, response: &HostHttpResponse,
+        &self,
+        _def: &Definition<'_>,
+        _key: &str,
+        _page: Option<u32>,
+        response: &HostHttpResponse,
     ) -> Result<ChapterPage, String> {
-        if Node::parse(&response.body)?.select_first(".load-more, .load-ajax")?.is_some() {
+        if Node::parse(&response.body)?
+            .select_first(".load-more, .load-ajax")?
+            .is_some()
+        {
             return Err("page.incomplete".into());
         }
-        let data = rows(&response.body, "li.free-chap:not(.locked):not(.premium)", &[
-            ("a[href]", "href"), ("a[href]", ""), ("span.chapter-release-date", ""),
-        ], 10000)?;
+        let data = rows(
+            &response.body,
+            "li.free-chap:not(.locked):not(.premium)",
+            &[
+                ("a[href]", "href"),
+                ("a[href]", ""),
+                ("span.chapter-release-date", ""),
+            ],
+            10000,
+        )?;
         let mut list = Vec::new();
         for row in &data {
-            list.push(chapter(public_key(ORIGIN, cell(row, 0))?, cell(row, 1).into()));
+            list.push(chapter(
+                public_key(ORIGIN, cell(row, 0))?,
+                cell(row, 1).into(),
+            ));
         }
         if DATES.supported() && data.iter().any(|r| !cell(r, 2).is_empty()) {
-            let dates = data.iter().map(|r| cell(r, 2)).map(|d| if d.len() <= 128 { d } else { "" })
+            let dates = data
+                .iter()
+                .map(|r| cell(r, 2))
+                .map(|d| if d.len() <= 128 { d } else { "" })
                 .collect::<Vec<_>>();
-            let reference = response.headers.iter()
+            let reference = response
+                .headers
+                .iter()
                 .find_map(|(k, v)| k.eq_ignore_ascii_case("date").then_some(v.as_str()));
             for (item, date) in list.iter_mut().zip(utilities::dates(&dates, reference)?) {
                 item.date_upload = date;
@@ -107,18 +163,35 @@ impl Site for KdtNovels {
     }
 
     fn parse_content(
-        &self, _def: &Definition<'_>, key: &str, response: &HostHttpResponse,
+        &self,
+        _def: &Definition<'_>,
+        key: &str,
+        response: &HostHttpResponse,
     ) -> Result<Vec<Part>, String> {
-        article(&response.body, key, ORIGIN, "div.reading-content", ".ads, .chapter-nav")
+        article(
+            &response.body,
+            key,
+            ORIGIN,
+            "div.reading-content",
+            ".ads, .chapter-nav",
+        )
     }
 }
 
 impl KdtNovels {
     fn browse(
-        &self, id: &str, page: u32, query: &str, filters: &[FilterValue],
+        &self,
+        id: &str,
+        page: u32,
+        query: &str,
+        filters: &[FilterValue],
     ) -> Result<BookPage, String> {
-        if !(1..=100).contains(&page) { return Err(LIMIT.into()); }
-        if !filters.is_empty() { return Err(UNSUPPORTED.into()); }
+        if !(1..=100).contains(&page) {
+            return Err(LIMIT.into());
+        }
+        if !filters.is_empty() {
+            return Err(UNSUPPORTED.into());
+        }
         let fields = if query.is_empty() {
             format!("s&post_type=wp-manga&m_orderby={id}")
         } else {
@@ -129,14 +202,21 @@ impl KdtNovels {
         let def = self.definition();
         let mut result = Vec::new();
         for row in doc.select("div.c-tabs-item__content")? {
-            let Some(a) = row.select_first("div.post-title > h3 > a[href]")? else { continue };
+            let Some(a) = row.select_first("div.post-title > h3 > a[href]")? else {
+                continue;
+            };
             let key = public_key(ORIGIN, &a.attr("href").ok_or(INVALID)?)?;
             result.push(BookItem {
-                key: key.trim_end_matches('/').into(), title: a.text().trim().into(), author: None,
+                key: key.trim_end_matches('/').into(),
+                title: a.text().trim().into(),
+                author: None,
                 cover_url: cover(&def, &row, &url, "div.tab-thumb img")?,
             });
         }
-        books(result, page < 100 && doc.select_first(".nav-previous")?.is_some())
+        books(
+            result,
+            page < 100 && doc.select_first(".nav-previous")?.is_some(),
+        )
     }
 }
 

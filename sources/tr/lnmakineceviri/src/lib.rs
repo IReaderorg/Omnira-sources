@@ -41,7 +41,10 @@ impl Site for LnMakineCeviri {
     }
 
     fn listings(&self) -> Vec<Listing> {
-        vec![Listing { id: "series".into(), label: "Seriler".into() }]
+        vec![Listing {
+            id: "series".into(),
+            label: "Seriler".into(),
+        }]
     }
 
     fn list(&self, id: &str, page: u32, filters: &[FilterValue]) -> Result<BookPage, String> {
@@ -67,12 +70,18 @@ impl Site for LnMakineCeviri {
     }
 
     fn request(
-        &self, def: &Definition<'_>, action: Operation<'_>,
+        &self,
+        def: &Definition<'_>,
+        action: Operation<'_>,
     ) -> Result<HostHttpRequest, String> {
         // Only a public post can be used as chapter content. The separate
         // blogger.com grant is restricted to fixed feed URLs in the template.
         let mut request = def.request(action)?;
-        if !request.url.strip_prefix(BLOG.origin).is_some_and(|p| p.starts_with('/')) {
+        if !request
+            .url
+            .strip_prefix(BLOG.origin)
+            .is_some_and(|p| p.starts_with('/'))
+        {
             return Err("source.permission".into());
         }
         request.use_cookies = false;
@@ -81,7 +90,10 @@ impl Site for LnMakineCeviri {
     }
 
     fn parse_content(
-        &self, def: &Definition<'_>, key: &str, response: &HostHttpResponse,
+        &self,
+        def: &Definition<'_>,
+        key: &str,
+        response: &HostHttpResponse,
     ) -> Result<Vec<ChapterPageContent>, String> {
         BLOG.content(self, def, key, response)
     }

@@ -19,12 +19,18 @@ impl Profile for NovelDeGlace {
     const SEARCH: &'static str = "/search?x=0&y=0&name={query}";
     const MAX_PAGE: u32 = 1;
     const GRID: Grid = Grid {
-        row: "article", anchor: "h2 > a", title: "h2",
-        use_title_attr: false, cover: "img",
+        row: "article",
+        anchor: "h2 > a",
+        title: "h2",
+        use_title_attr: false,
+        cover: "img",
     };
     const RESULTS: Grid = Grid {
-        row: "#content li", anchor: ".news-list-tit h5 a", title: "",
-        use_title_attr: true, cover: "img",
+        row: "#content li",
+        anchor: ".news-list-tit h5 a",
+        title: "",
+        use_title_attr: true,
+        cover: "img",
     };
     const TITLE: &'static str = "div.entry-content > div > strong";
     const COVER: &'static str = ".su-row > div > div > img";

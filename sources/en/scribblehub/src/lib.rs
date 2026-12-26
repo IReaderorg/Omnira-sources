@@ -12,7 +12,9 @@ use nextreader_source_sdk::protocol::{
     FilterValue, HostHttpRequest, HostHttpResponse, Listing, SourceManifest,
 };
 use nextreader_source_sdk::simple::{encode_query_component, extract_details};
-use nextreader_template_simple_html::factory::{Browse, Definition, Factory, Operation, Site, Use, novel};
+use nextreader_template_simple_html::factory::{
+    Browse, Definition, Factory, Operation, Site, Use, novel,
+};
 use std::collections::BTreeSet;
 
 const BASE: &str = "https://www.scribblehub.com";
@@ -27,14 +29,22 @@ fn numeric(id: &str) -> bool {
 }
 
 fn series(key: &str) -> Option<&str> {
-    let path = key.strip_prefix(BASE)?.strip_prefix("/series/")?.split('?').next()?;
+    let path = key
+        .strip_prefix(BASE)?
+        .strip_prefix("/series/")?
+        .split('?')
+        .next()?;
     let mut parts = path.trim_end_matches('/').split('/');
     let id = parts.next()?;
     (numeric(id) && parts.count() <= 1).then_some(id)
 }
 
 fn chapter_series(key: &str) -> Option<&str> {
-    let path = key.strip_prefix(BASE)?.strip_prefix("/read/")?.split('?').next()?;
+    let path = key
+        .strip_prefix(BASE)?
+        .strip_prefix("/read/")?
+        .split('?')
+        .next()?;
     let (book, chapter) = path.split_once("/chapter/")?;
     let id = book.split('-').next()?;
     let chapter = chapter.trim_end_matches('/');
@@ -97,8 +107,8 @@ impl Site for ScribbleHub {
                         _ => format!("{BASE}/series-ranking/?sort=1&order=4&pg={page}"),
                     },
                     // Title search takes precedence over the browse sort in IReader.
-                    Browse::Search(title) if page == 1 && !title.trim().is_empty()
-                        && title.len() <= 1024 =>
+                    Browse::Search(title)
+                        if page == 1 && !title.trim().is_empty() && title.len() <= 1024 =>
                     {
                         let query = encode_query_component(title.trim());
                         format!("{BASE}/?s={query}&post_type=fictionposts")
@@ -138,11 +148,17 @@ impl Site for ScribbleHub {
         response: &HostHttpResponse,
     ) -> Result<BookPage, String> {
         let url = &response.final_url;
-        let latest = url.strip_prefix(BASE).is_some_and(|path| path.starts_with("/?pg="));
+        let latest = url
+            .strip_prefix(BASE)
+            .is_some_and(|path| path.starts_with("/?pg="));
         let (cards, title_link, image) = if latest {
             ("tr.toc_w", "a.fp_title", "img")
         } else {
-            ("div.search_main_box", "div.search_title > a", "div.search_img > img")
+            (
+                "div.search_main_box",
+                "div.search_title > a",
+                "div.search_img > img",
+            )
         };
         let doc = Node::parse(&response.body)?;
         let mut books = Vec::new();
@@ -179,7 +195,10 @@ impl Site for ScribbleHub {
             && !books.is_empty()
             && page < 100
             && novel::has_next(def, &doc, url, "a[href*='pg=']", "pg", page)?;
-        Ok(BookPage { books, has_next_page })
+        Ok(BookPage {
+            books,
+            has_next_page,
+        })
     }
 
     fn parse_details(
@@ -193,13 +212,21 @@ impl Site for ScribbleHub {
         }
         let doc = Node::parse(&response.body)?;
         let mut details = extract_details(
-            &doc, BASE, key, "div.fic_title", Some("span.auth_name_fic"),
-            Some("div.wi_fic_desc"), None,
+            &doc,
+            BASE,
+            key,
+            "div.fic_title",
+            Some("span.auth_name_fic"),
+            Some("div.wi_fic_desc"),
+            None,
         )?;
         details.cover_url = novel::cover(def, &doc, key, "div.fic_image > img")?;
-        details.genres = doc.select("span.wi_fic_genre span")?.into_iter()
+        details.genres = doc
+            .select("span.wi_fic_genre span")?
+            .into_iter()
             .map(|node| node.text().trim().to_owned())
-            .filter(|genre| !genre.is_empty()).collect();
+            .filter(|genre| !genre.is_empty())
+            .collect();
         details.status = doc.select("span.rnd_stats")?.iter().find_map(|node| {
             match node.text().trim().to_ascii_lowercase().as_str() {
                 "ongoing" => Some("Ongoing".into()),
@@ -239,7 +266,10 @@ impl Site for ScribbleHub {
             return Err(INVALID.into());
         }
         chapters.reverse();
-        Ok(ChapterPage { chapters, has_next_page: false })
+        Ok(ChapterPage {
+            chapters,
+            has_next_page: false,
+        })
     }
 
     fn parse_content(

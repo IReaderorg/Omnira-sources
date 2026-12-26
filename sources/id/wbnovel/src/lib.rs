@@ -14,8 +14,8 @@ use nextreader_source_sdk::{
     },
 };
 use nextreader_template_simple_html::factory::{
-    Browse, Cards, Chapters, Content, Definition, Details, Factory, ListingRoute, Media,
-    Operation, Order, Route, Rows, Site, Use,
+    Browse, Cards, Chapters, Content, Definition, Details, Factory, ListingRoute, Media, Operation,
+    Order, Route, Rows, Site, Use,
 };
 use std::collections::BTreeSet;
 
@@ -24,17 +24,42 @@ const INVALID: &str = "source.invalid_response";
 const NEXT: &str = ".nav-previous a, .pagination a, a.next";
 
 const fn listing(
-    id: &'static str, label: &'static str, pattern: &'static str,
+    id: &'static str,
+    label: &'static str,
+    pattern: &'static str,
 ) -> ListingRoute<'static> {
-    ListingRoute { id, label, route: Route { pattern, next: Some(NEXT) } }
+    ListingRoute {
+        id,
+        label,
+        route: Route {
+            pattern,
+            next: Some(NEXT),
+        },
+    }
 }
 
 const LISTINGS: &[ListingRoute<'static>] = &[
-    listing("latest", "Latest", "/all-novel/page/{page}/?m_orderby=latest"),
-    listing("popular", "Trending", "/all-novel/page/{page}/?m_orderby=trending"),
+    listing(
+        "latest",
+        "Latest",
+        "/all-novel/page/{page}/?m_orderby=latest",
+    ),
+    listing(
+        "popular",
+        "Trending",
+        "/all-novel/page/{page}/?m_orderby=trending",
+    ),
     listing("new", "New", "/all-novel/page/{page}/?m_orderby=new-manga"),
-    listing("views", "Most Views", "/all-novel/page/{page}/?m_orderby=views"),
-    listing("rating", "Rating", "/all-novel/page/{page}/?m_orderby=rating"),
+    listing(
+        "views",
+        "Most Views",
+        "/all-novel/page/{page}/?m_orderby=views",
+    ),
+    listing(
+        "rating",
+        "Rating",
+        "/all-novel/page/{page}/?m_orderby=rating",
+    ),
 ];
 
 #[derive(Default)]
@@ -58,20 +83,32 @@ impl Site for WbNovel {
             next: Some(NEXT),
         });
         def.cards = Some(Cards {
-            rows: Rows { row: ".page-item-detail .item-thumb", title: None, link: Some("a") },
-            author: None, cover: Some("a img"),
+            rows: Rows {
+                row: ".page-item-detail .item-thumb",
+                title: None,
+                link: Some("a"),
+            },
+            author: None,
+            cover: Some("a img"),
         });
         def.details = Some(Details {
-            title: ".post-title", author: Some(".author-content a"),
+            title: ".post-title",
+            author: Some(".author-content a"),
             summary: Some(".summary__content p, summary__content p"),
             cover: Some(".summary_image a img"),
         });
         def.chapters = Some(Chapters {
-            rows: Rows { row: ".wp-manga-chapter a", title: None, link: None },
-            paging: None, order: Order::Document,
+            rows: Rows {
+                row: ".wp-manga-chapter a",
+                title: None,
+                link: None,
+            },
+            paging: None,
+            order: Order::Document,
         });
         def.content = Some(Content {
-            selector: ".reading-content p, .reading-content img", media: Media::Mixed,
+            selector: ".reading-content p, .reading-content img",
+            media: Media::Mixed,
         });
         def
     }
@@ -85,7 +122,9 @@ impl Site for WbNovel {
     }
 
     fn request(
-        &self, def: &Definition<'_>, action: Operation<'_>,
+        &self,
+        def: &Definition<'_>,
+        action: Operation<'_>,
     ) -> Result<HostHttpRequest, String> {
         if matches!(action, Operation::Catalog(Browse::Listing(_), page, _) if page > 50) {
             return Err("factory.page".into());
@@ -96,8 +135,12 @@ impl Site for WbNovel {
     }
 
     fn parse_catalog(
-        &self, def: &Definition<'_>, browse: Browse<'_>, page: u32,
-        _filters: &[FilterValue], response: &HostHttpResponse,
+        &self,
+        def: &Definition<'_>,
+        browse: Browse<'_>,
+        page: u32,
+        _filters: &[FilterValue],
+        response: &HostHttpResponse,
     ) -> Result<BookPage, String> {
         let url = &response.final_url;
         let doc = Node::parse(&response.body)?;
@@ -113,32 +156,59 @@ impl Site for WbNovel {
         let mut books = Vec::new();
         let mut seen = BTreeSet::new();
         for row in rows {
-            let Some(link) = row.select_first("a[href]")? else { continue };
+            let Some(link) = row.select_first("a[href]")? else {
+                continue;
+            };
             let key = def.link(url, &link.attr("href").ok_or(INVALID)?, Use::Page)?;
             if !seen.insert(key.clone()) {
                 continue;
             }
-            let title = link.attr("title").and_then(text)
+            let title = link
+                .attr("title")
+                .and_then(text)
                 .or_else(|| text(link.text()))
-                .or(row.select_first(".post-title a, h3 a, h4 a")?.and_then(|a| text(a.text())))
+                .or(row
+                    .select_first(".post-title a, h3 a, h4 a")?
+                    .and_then(|a| text(a.text())))
                 .ok_or(INVALID)?;
             let cover_url = cover(def, url, &row, cards.cover.ok_or(INVALID)?)?;
-            books.push(BookItem { key, title, author: None, cover_url });
+            books.push(BookItem {
+                key,
+                title,
+                author: None,
+                cover_url,
+            });
         }
-        if books.is_empty() && doc.select_first(".c-tabs-item, .no-results, .page-listing-item")?.is_none() {
+        if books.is_empty()
+            && doc
+                .select_first(".c-tabs-item, .no-results, .page-listing-item")?
+                .is_none()
+        {
             return Err(INVALID.into());
         }
         let mut has_next_page = false;
         if !books.is_empty() && page < max {
             let next = def.catalog_page(browse, page + 1)?;
-            has_next_page = doc.select(NEXT)?.into_iter().filter_map(|a| a.attr("href"))
-                .any(|raw| def.link(url, &raw, Use::Page).is_ok_and(|link| link == next.url()));
+            has_next_page = doc
+                .select(NEXT)?
+                .into_iter()
+                .filter_map(|a| a.attr("href"))
+                .any(|raw| {
+                    def.link(url, &raw, Use::Page)
+                        .is_ok_and(|link| link == next.url())
+                });
         }
-        Ok(BookPage { books, has_next_page })
+        Ok(BookPage {
+            books,
+            has_next_page,
+        })
     }
 
     fn parse_details(
-        &self, def: &Definition<'_>, key: &str, response: &HostHttpResponse,
+        &self,
+        def: &Definition<'_>,
+        key: &str,
+        response: &HostHttpResponse,
     ) -> Result<BookDetails, String> {
         let doc = Node::parse(&response.body)?;
         let rules = def.details.as_ref().ok_or(INVALID)?;
@@ -147,11 +217,22 @@ impl Site for WbNovel {
         let description = text(values(&doc, rules.summary.ok_or(INVALID)?)?.join("\n"));
         let genres = values(&doc, ".genres-content a")?;
         let cover_url = cover(def, key, &doc, rules.cover.ok_or(INVALID)?)?;
-        Ok(BookDetails { key: key.to_owned(), title, author, description, cover_url, genres, status: None })
+        Ok(BookDetails {
+            key: key.to_owned(),
+            title,
+            author,
+            description,
+            cover_url,
+            genres,
+            status: None,
+        })
     }
 
     fn parse_content(
-        &self, def: &Definition<'_>, key: &str, response: &HostHttpResponse,
+        &self,
+        def: &Definition<'_>,
+        key: &str,
+        response: &HostHttpResponse,
     ) -> Result<Vec<Part>, String> {
         let doc = Node::parse(&response.body)?;
         let mut pages = if CHAPTER_HTML.supported() {
@@ -168,12 +249,17 @@ impl Site for WbNovel {
 }
 
 fn cover(
-    def: &Definition<'_>, key: &str, node: &Node, css: &str,
+    def: &Definition<'_>,
+    key: &str,
+    node: &Node,
+    css: &str,
 ) -> Result<Option<String>, String> {
-    let Some(img) = node.select_first(css)? else { return Ok(None) };
-    Ok(["data-src", "src"].into_iter().find_map(|attr| {
-        def.link(key, &img.attr(attr)?, Use::Cover).ok()
-    }))
+    let Some(img) = node.select_first(css)? else {
+        return Ok(None);
+    };
+    Ok(["data-src", "src"]
+        .into_iter()
+        .find_map(|attr| def.link(key, &img.attr(attr)?, Use::Cover).ok()))
 }
 
 fn text(raw: String) -> Option<String> {
@@ -182,7 +268,11 @@ fn text(raw: String) -> Option<String> {
 }
 
 fn values(doc: &Node, selector: &str) -> Result<Vec<String>, String> {
-    Ok(doc.select(selector)?.into_iter().filter_map(|n| text(n.text())).collect())
+    Ok(doc
+        .select(selector)?
+        .into_iter()
+        .filter_map(|n| text(n.text()))
+        .collect())
 }
 
 export_extended_source!(Factory<WbNovel>);

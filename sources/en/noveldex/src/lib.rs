@@ -48,8 +48,14 @@ impl Site for NovelDex {
         vec![
             Listing::popular(),
             Listing::latest(),
-            Listing { id: "updated".into(), label: "Updated".into() },
-            Listing { id: "trending".into(), label: "Trending".into() },
+            Listing {
+                id: "updated".into(),
+                label: "Updated".into(),
+            },
+            Listing {
+                id: "trending".into(),
+                label: "Trending".into(),
+            },
         ]
     }
 
@@ -57,7 +63,11 @@ impl Site for NovelDex {
         filters::definitions()
     }
 
-    fn request(&self, _: &Definition<'_>, action: Operation<'_>) -> Result<HostHttpRequest, String> {
+    fn request(
+        &self,
+        _: &Definition<'_>,
+        action: Operation<'_>,
+    ) -> Result<HostHttpRequest, String> {
         let url = match action {
             Operation::Catalog(browse, page, filters) if (1..=100).contains(&page) => {
                 let options = Query::from_filters(filters)?;
@@ -105,7 +115,12 @@ impl Site for NovelDex {
     ) -> Result<BookPage, String> {
         let catalog: Catalog = decode(response)?;
         let search = matches!(browse, Browse::Search(_));
-        let rows = if search { catalog.results } else { catalog.data }.ok_or(INVALID)?;
+        let rows = if search {
+            catalog.results
+        } else {
+            catalog.data
+        }
+        .ok_or(INVALID)?;
         let options = Query::from_filters(filters)?;
         let mut books = Vec::new();
         let mut seen = BTreeSet::new();
@@ -117,13 +132,27 @@ impl Site for NovelDex {
             if search && !options.matches(status, &row.labels()) {
                 continue;
             }
-            let BookDetails { key, title, author, cover_url, .. } = row.details(def)?;
+            let BookDetails {
+                key,
+                title,
+                author,
+                cover_url,
+                ..
+            } = row.details(def)?;
             if seen.insert(key.clone()) {
-                books.push(BookItem { key, title, author, cover_url });
+                books.push(BookItem {
+                    key,
+                    title,
+                    author,
+                    cover_url,
+                });
             }
         }
         let has_next_page = !search && page < 100 && catalog.pagination.is_some_and(|p| p.has_more);
-        Ok(BookPage { books, has_next_page })
+        Ok(BookPage {
+            books,
+            has_next_page,
+        })
     }
 
     fn parse_details(
@@ -160,7 +189,9 @@ impl Site for NovelDex {
         let mut chapters = Vec::new();
         let mut seen = BTreeSet::new();
         let mut published = Vec::new();
-        if index.chapters.len() > 100 { return Err("source.limit".into()); }
+        if index.chapters.len() > 100 {
+            return Err("source.limit".into());
+        }
         for row in index.chapters {
             if row.is_free != Some(true) {
                 continue;
@@ -188,17 +219,27 @@ impl Site for NovelDex {
             }
             let title = nonempty(row.title).unwrap_or_else(|| format!("Chapter {label}"));
             published.push(row.published_at.unwrap_or_default());
-            chapters.push(ChapterItem { key, title, number: Some(number), date_upload: None });
+            chapters.push(ChapterItem {
+                key,
+                title,
+                number: Some(number),
+                date_upload: None,
+            });
         }
         if DATES.supported() && published.iter().any(|s| !s.is_empty()) {
             let input: Vec<_> = published.iter().map(String::as_str).collect();
             if let Ok(dates) = utilities::dates(&input, None)
                 && dates.len() == chapters.len()
             {
-                for (chapter, date) in chapters.iter_mut().zip(dates) { chapter.date_upload = date; }
+                for (chapter, date) in chapters.iter_mut().zip(dates) {
+                    chapter.date_upload = date;
+                }
             }
         }
-        Ok(ChapterPage { chapters, has_next_page })
+        Ok(ChapterPage {
+            chapters,
+            has_next_page,
+        })
     }
 
     fn parse_content(
@@ -211,14 +252,22 @@ impl Site for NovelDex {
         // substitute adjacent sections, subscription previews or app payloads.
         let (_, number) = chapter_key(key).ok_or(INVALID)?;
         let doc = Node::parse(&response.body)?;
-        let canonical = doc.select_first("link[rel=canonical]")?
-            .and_then(|link| link.attr("href")).ok_or("source.unsupported")?;
-        if def.link(key, canonical.trim(), Use::Page)?.trim_end_matches('/') != key.trim_end_matches('/') {
+        let canonical = doc
+            .select_first("link[rel=canonical]")?
+            .and_then(|link| link.attr("href"))
+            .ok_or("source.unsupported")?;
+        if def
+            .link(key, canonical.trim(), Use::Page)?
+            .trim_end_matches('/')
+            != key.trim_end_matches('/')
+        {
             return Err(INVALID.into());
         }
         let mut selected = None;
         for section in doc.select("article[data-reader-flow] section[data-chapter-number]")? {
-            let id = section.attr("data-chapter-number").and_then(|s| chapter_number(s.trim()));
+            let id = section
+                .attr("data-chapter-number")
+                .and_then(|s| chapter_number(s.trim()));
             if id != Some(number) {
                 continue;
             }
@@ -230,12 +279,18 @@ impl Site for NovelDex {
         let section = selected.ok_or("source.unsupported")?;
         if section.attr("data-locked").is_some_and(|v| v != "false")
             || section.attr("data-free").is_some_and(|v| v != "true")
-            || section.select_first("[data-paywall], [data-preview], [data-locked=true], .paywall")?.is_some()
+            || section
+                .select_first("[data-paywall], [data-preview], [data-locked=true], .paywall")?
+                .is_some()
         {
             return Err("source.subscription".into());
         }
         let mut html = String::from("<article>");
-        for (index, node) in section.select("div[data-reader-prose]")?.into_iter().enumerate() {
+        for (index, node) in section
+            .select("div[data-reader-prose]")?
+            .into_iter()
+            .enumerate()
+        {
             let fragment = node.outer_html();
             if index >= 64 || html.len() + fragment.len() > 1024 * 1024 {
                 return Err("source.limit".into());
@@ -257,9 +312,12 @@ impl Site for NovelDex {
 fn book_slug(key: &str) -> Option<&str> {
     let path = key.strip_prefix("https://noveldex.io/series/novel/")?;
     let slug = path.strip_suffix('/').unwrap_or(path);
-    (!slug.is_empty() && slug.len() <= 512
-        && slug.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_')))
-        .then_some(slug)
+    (!slug.is_empty()
+        && slug.len() <= 512
+        && slug
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_')))
+    .then_some(slug)
 }
 
 fn chapter_number(value: &str) -> Option<f32> {
@@ -322,27 +380,39 @@ struct Series {
 #[serde(untagged)]
 enum Label {
     Text(String),
-    Object { name: Option<String>, title: Option<String> },
+    Object {
+        name: Option<String>,
+        title: Option<String>,
+    },
 }
 
 impl Series {
     fn eligible(&self) -> bool {
         self.is_nsfw != Some(true)
-            && !self.kind.as_deref().is_some_and(|v| v.eq_ignore_ascii_case("comic"))
+            && !self
+                .kind
+                .as_deref()
+                .is_some_and(|v| v.eq_ignore_ascii_case("comic"))
             && !self.title.trim().is_empty()
             && !self.slug.trim().is_empty()
     }
 
     fn labels(&self) -> Vec<String> {
         let mut seen = BTreeSet::new();
-        self.genres.iter().chain(&self.tags).flatten().filter_map(|label| {
-            let text = match label {
-                Label::Text(text) => text,
-                Label::Object { name, title } => name.as_ref().or(title.as_ref())?,
-            };
-            let text = text.trim();
-            (!text.is_empty() && seen.insert(text.to_ascii_lowercase())).then(|| text.to_owned())
-        }).collect()
+        self.genres
+            .iter()
+            .chain(&self.tags)
+            .flatten()
+            .filter_map(|label| {
+                let text = match label {
+                    Label::Text(text) => text,
+                    Label::Object { name, title } => name.as_ref().or(title.as_ref())?,
+                };
+                let text = text.trim();
+                (!text.is_empty() && seen.insert(text.to_ascii_lowercase()))
+                    .then(|| text.to_owned())
+            })
+            .collect()
     }
 
     fn details(self, def: &Definition<'_>) -> Result<BookDetails, String> {
@@ -354,14 +424,17 @@ impl Series {
         if book_slug(&key) != Some(self.slug.as_str()) {
             return Err(INVALID.into());
         }
-        let cover_url = nonempty(self.cover_image).and_then(|v| def.link(BASE, &v, Use::Cover).ok());
-        let status = self.status.and_then(|s| match s.trim().to_ascii_uppercase().as_str() {
-            "ONGOING" => Some("Ongoing".into()),
-            "COMPLETED" => Some("Completed".into()),
-            "HIATUS" => Some("Hiatus".into()),
-            "DROPPED" | "CANCELLED" | "DISCONTINUED" => Some("Cancelled".into()),
-            _ => None,
-        });
+        let cover_url =
+            nonempty(self.cover_image).and_then(|v| def.link(BASE, &v, Use::Cover).ok());
+        let status = self
+            .status
+            .and_then(|s| match s.trim().to_ascii_uppercase().as_str() {
+                "ONGOING" => Some("Ongoing".into()),
+                "COMPLETED" => Some("Completed".into()),
+                "HIATUS" => Some("Hiatus".into()),
+                "DROPPED" | "CANCELLED" | "DISCONTINUED" => Some("Cancelled".into()),
+                _ => None,
+            });
         Ok(BookDetails {
             key,
             title: self.title.trim().into(),

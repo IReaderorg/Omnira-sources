@@ -12,7 +12,9 @@ use nextreader_source_sdk::protocol::{
     HostHttpRequest, HostHttpResponse, Listing, SourceManifest,
 };
 use nextreader_source_sdk::simple::{encode_query_component, extract_details};
-use nextreader_template_simple_html::factory::{Browse, Definition, Factory, Operation, Site, Use, novel};
+use nextreader_template_simple_html::factory::{
+    Browse, Definition, Factory, Operation, Site, Use, novel,
+};
 use std::collections::BTreeSet;
 
 const BASE: &str = "https://www.royalroad.com";
@@ -44,17 +46,23 @@ fn fiction(key: &str) -> Option<&str> {
 
 fn book(key: &str) -> bool {
     fiction(key).is_some()
-        && key.split('?').next().is_some_and(|path| !path.contains("/chapter/"))
+        && key
+            .split('?')
+            .next()
+            .is_some_and(|path| !path.contains("/chapter/"))
 }
 
 fn chapter(key: &str) -> bool {
-    let Some(path) = key.strip_prefix(BASE).and_then(|path| path.split('?').next()) else {
+    let Some(path) = key
+        .strip_prefix(BASE)
+        .and_then(|path| path.split('?').next())
+    else {
         return false;
     };
     (fiction(key).is_some() || path.starts_with("/fiction/chapter/"))
-        && path.split_once("/chapter/").is_some_and(|(_, tail)| {
-            tail.split(['/', '?']).next().is_some_and(numeric)
-        })
+        && path
+            .split_once("/chapter/")
+            .is_some_and(|(_, tail)| tail.split(['/', '?']).next().is_some_and(numeric))
 }
 
 impl Site for RoyalRoad {
@@ -82,10 +90,13 @@ impl Site for RoyalRoad {
     }
 
     fn listings(&self) -> Vec<Listing> {
-        LISTINGS.iter().map(|&(id, label, _)| Listing {
-            id: id.into(),
-            label: label.into(),
-        }).collect()
+        LISTINGS
+            .iter()
+            .map(|&(id, label, _)| Listing {
+                id: id.into(),
+                label: label.into(),
+            })
+            .collect()
     }
 
     fn request(
@@ -150,9 +161,17 @@ impl Site for RoyalRoad {
         let has_next_page = !books.is_empty()
             && page < 2000
             && novel::has_next(
-                def, &doc, url, ".pagination a[href], a[rel=next]", "page", page,
+                def,
+                &doc,
+                url,
+                ".pagination a[href], a[rel=next]",
+                "page",
+                page,
             )?;
-        Ok(BookPage { books, has_next_page })
+        Ok(BookPage {
+            books,
+            has_next_page,
+        })
     }
 
     fn parse_details(
@@ -166,16 +185,28 @@ impl Site for RoyalRoad {
         }
         let doc = Node::parse(&response.body)?;
         let mut details = extract_details(
-            &doc, BASE, key, "h1.font-white", Some("h4.font-white"), None, None,
+            &doc,
+            BASE,
+            key,
+            "h1.font-white",
+            Some("h4.font-white"),
+            None,
+            None,
         )?;
-        let description = doc.select(".description p")?.into_iter()
+        let description = doc
+            .select(".description p")?
+            .into_iter()
             .map(|p| p.text().trim().to_owned())
             .filter(|text| !text.is_empty())
-            .collect::<Vec<_>>().join("\n");
+            .collect::<Vec<_>>()
+            .join("\n");
         details.description = (!description.is_empty()).then_some(description);
-        details.genres = doc.select(".margin-bottom-10 span a.label")?.into_iter()
+        details.genres = doc
+            .select(".margin-bottom-10 span a.label")?
+            .into_iter()
             .map(|a| a.text().trim().to_owned())
-            .filter(|name| !name.is_empty()).collect();
+            .filter(|name| !name.is_empty())
+            .collect();
         details.cover_url = novel::cover(def, &doc, key, ".thumbnail")?;
         Ok(details)
     }
@@ -201,7 +232,8 @@ impl Site for RoyalRoad {
             let href = anchor.attr("href").ok_or(INVALID)?;
             let chapter_key = def.link(key, href.trim(), Use::Page)?;
             let title = anchor.text().trim().to_owned();
-            if !chapter(&chapter_key) || title.is_empty()
+            if !chapter(&chapter_key)
+                || title.is_empty()
                 || fiction(&chapter_key).is_some_and(|id| Some(id) != fiction(key))
             {
                 return Err(INVALID.into());
@@ -216,7 +248,10 @@ impl Site for RoyalRoad {
         if rows == 0 || chapters.len() != rows {
             return Err("page.incomplete".into());
         }
-        Ok(ChapterPage { chapters, has_next_page: false })
+        Ok(ChapterPage {
+            chapters,
+            has_next_page: false,
+        })
     }
 
     fn parse_content(

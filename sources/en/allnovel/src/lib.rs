@@ -23,7 +23,10 @@ const ORIGIN: &str = "https://allnovel.org";
 const LISTINGS: &[ListingRoute<'static>] = &[ListingRoute {
     id: "latest",
     label: "Latest",
-    route: Route { pattern: "/latest-release-novel?page={page}", next: Some(".pagination a") },
+    route: Route {
+        pattern: "/latest-release-novel?page={page}",
+        next: Some(".pagination a"),
+    },
 }];
 
 #[derive(Default)]
@@ -42,7 +45,10 @@ impl Site for AllNovel {
             description: "Reads English web novels from AllNovel.".into(),
         };
         let mut def = family::definition(manifest, LISTINGS);
-        def.search = Some(Route { pattern: "/search?keyword={query}", next: None });
+        def.search = Some(Route {
+            pattern: "/search?keyword={query}",
+            next: None,
+        });
         def
     }
 
@@ -60,20 +66,31 @@ impl Site for AllNovel {
     }
 
     fn parse_catalog(
-        &self, def: &Definition<'_>, browse: Browse<'_>, page: u32,
-        filters: &[FilterValue], response: &HostHttpResponse,
+        &self,
+        def: &Definition<'_>,
+        browse: Browse<'_>,
+        page: u32,
+        filters: &[FilterValue],
+        response: &HostHttpResponse,
     ) -> Result<BookPage, String> {
         family::catalog(self, def, browse, page, filters, response)
     }
 
     fn parse_details(
-        &self, def: &Definition<'_>, key: &str, response: &HostHttpResponse,
+        &self,
+        def: &Definition<'_>,
+        key: &str,
+        response: &HostHttpResponse,
     ) -> Result<BookDetails, String> {
         family::details(self, def, key, response)
     }
 
     fn parse_chapters(
-        &self, def: &Definition<'_>, key: &str, _page: Option<u32>, response: &HostHttpResponse,
+        &self,
+        def: &Definition<'_>,
+        key: &str,
+        _page: Option<u32>,
+        response: &HostHttpResponse,
     ) -> Result<ChapterPage, String> {
         family::chapter_links(self, def, key, response, false)
     }
@@ -99,7 +116,10 @@ impl Site for AllNovel {
     }
 
     fn parse_content(
-        &self, def: &Definition<'_>, key: &str, response: &HostHttpResponse,
+        &self,
+        def: &Definition<'_>,
+        key: &str,
+        response: &HostHttpResponse,
     ) -> Result<Vec<ChapterPageContent>, String> {
         family::prose(def, key, response)
     }
@@ -119,7 +139,10 @@ fn archive_id(key: &str, html: &str) -> Result<Option<String>, String> {
         }
     }
     // Some editions put the numeric ID only in the public book path.
-    Ok(key.split('?').next().unwrap_or_default()
+    Ok(key
+        .split('?')
+        .next()
+        .unwrap_or_default()
         .split(|c: char| !c.is_ascii_digit())
         .find(|part| !part.is_empty() && part.len() <= 20)
         .map(str::to_owned))

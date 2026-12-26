@@ -14,7 +14,8 @@ impl Profile for Origin {
     const ORIGIN: &'static str = "https://tunovelaligera.com";
     const ARCHIVE: &'static str = "novelas";
     const ADULT: bool = true;
-    const INDEX: nextreader_template_madara::Index = nextreader_template_madara::Index::ListCategoryPosts;
+    const INDEX: nextreader_template_madara::Index =
+        nextreader_template_madara::Index::ListCategoryPosts;
 }
 
 nextreader_source_sdk::export_extended_source!(Factory<Madara<Origin>>);

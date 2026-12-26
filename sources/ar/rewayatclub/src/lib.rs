@@ -17,16 +17,26 @@ impl Profile for Novel {
     const API: &'static [&'static str] = &["https://api.rewayat.club"];
     const ROWS: bool = false;
     const PAGES: &'static [Action] = DETAILS;
-    const FEEDS: &'static [(&'static str, &'static str)] = &[
-        ("latest", "أحدث فصول الأسبوع"), ("novels", "جميع الروايات"),
-    ];
+    const FEEDS: &'static [(&'static str, &'static str)] =
+        &[("latest", "أحدث فصول الأسبوع"), ("novels", "جميع الروايات")];
 
     fn filters() -> Vec<FilterDef> {
         vec![
-            select("sort", "الترتيب", &[
-                "عدد الفصول (تنازلي)", "عدد الفصول (تصاعدي)", "الاسم (أ-ي)", "الاسم (ي-أ)",
-            ]),
-            select("category", "الفئات", &["جميع الروايات", "مترجمة", "مؤلفة", "مكتملة"]),
+            select(
+                "sort",
+                "الترتيب",
+                &[
+                    "عدد الفصول (تنازلي)",
+                    "عدد الفصول (تصاعدي)",
+                    "الاسم (أ-ي)",
+                    "الاسم (ي-أ)",
+                ],
+            ),
+            select(
+                "category",
+                "الفئات",
+                &["جميع الروايات", "مترجمة", "مؤلفة", "مكتملة"],
+            ),
         ]
     }
 
@@ -46,15 +56,25 @@ impl Profile for Novel {
                 Some("الاسم (ي-أ)") => "-english",
                 _ => "-num_chapters",
             };
-            let term = query.map(|q| format!("&search={}", encode(q))).unwrap_or_default();
+            let term = query
+                .map(|q| format!("&search={}", encode(q)))
+                .unwrap_or_default();
             format!("{HOST}/api/novels/?type={category}&ordering={order}&page={n}{term}")
         };
         let data = Self::json(&path)?;
         let mut books = Vec::new();
         for row in array(&data["results"])? {
-            let item = if row["novel"].is_object() { &row["novel"] } else { row };
-            let Ok(slug) = segment(string(item, "slug")) else { continue };
-            let Some(title) = optional(string(item, "arabic")) else { continue };
+            let item = if row["novel"].is_object() {
+                &row["novel"]
+            } else {
+                row
+            };
+            let Ok(slug) = segment(string(item, "slug")) else {
+                continue;
+            };
+            let Some(title) = optional(string(item, "arabic")) else {
+                continue;
+            };
             let cover_url = ["poster_url", "poster"].iter().find_map(|k| {
                 let poster = optional(string(item, k))?;
                 if poster.contains("://") || poster.starts_with("//") {
@@ -64,45 +84,65 @@ impl Profile for Novel {
                 }
             });
             books.push(BookItem {
-                key: Self::key(&format!("/novel/{slug}"))?, title, cover_url, author: None,
+                key: Self::key(&format!("/novel/{slug}"))?,
+                title,
+                cover_url,
+                author: None,
             });
         }
         Ok(book_page(books, !string(&data, "next").is_empty()))
     }
 
     fn book_html(key: &str, html: &str) -> R<BookDetails> {
-        let mut info = details::<Self>(key, html, Info {
-            title: "h1.primary--text span, h1",
-            author: ".novel-author",
-            summary: "div.text-pre-line span",
-            genres: ".v-slide-group__content a",
-            cover: "meta[property='og:image'], .novel-cover img",
-            ..Info::default()
-        })?;
-        info.status = values(&Node::parse(html)?, ".v-slide-group__content span.v-chip__content")?
-            .iter().find_map(|s| status(s));
+        let mut info = details::<Self>(
+            key,
+            html,
+            Info {
+                title: "h1.primary--text span, h1",
+                author: ".novel-author",
+                summary: "div.text-pre-line span",
+                genres: ".v-slide-group__content a",
+                cover: "meta[property='og:image'], .novel-cover img",
+                ..Info::default()
+            },
+        )?;
+        info.status = values(
+            &Node::parse(html)?,
+            ".v-slide-group__content span.v-chip__content",
+        )?
+        .iter()
+        .find_map(|s| status(s));
         Ok(info)
     }
 
     fn chapters(key: &str, n: u32) -> R<ChapterPage> {
         let slug = segment(path(key, Self::BASE, "/novel/")?)?;
-        let data = Self::json(&format!("{HOST}/api/chapters/{slug}/?ordering=number&page={n}"))?;
+        let data = Self::json(&format!(
+            "{HOST}/api/chapters/{slug}/?ordering=number&page={n}"
+        ))?;
         let mut chapters = Vec::new();
         for row in array(&data["results"])? {
             let value = scalar(&row["number"]);
-            if !digits(&value) { return Err(INVALID.into()); }
+            if !digits(&value) {
+                return Err(INVALID.into());
+            }
             chapters.push(ChapterItem {
                 key: Self::key(&format!("/novel/{slug}/{value}"))?,
                 title: optional(string(row, "title")).unwrap_or_else(|| format!("الفصل {value}")),
-                number: number(&value), date_upload: None,
+                number: number(&value),
+                date_upload: None,
             });
         }
         chapter_page(chapters, !string(&data, "next").is_empty())
     }
 
     fn read(key: &str) -> R<Vec<Part>> {
-        let (slug, id) = path(key, Self::BASE, "/novel/")?.split_once('/').ok_or(INVALID)?;
-        if !digits(id) { return Err(INVALID.into()); }
+        let (slug, id) = path(key, Self::BASE, "/novel/")?
+            .split_once('/')
+            .ok_or(INVALID)?;
+        if !digits(id) {
+            return Err(INVALID.into());
+        }
         let row = Self::json(&format!("{HOST}/api/chapters/{}/{id}/", segment(slug)?))?;
         public_chapter(&row)?;
         let mut parts = Vec::new();
@@ -112,7 +152,9 @@ impl Profile for Novel {
             } else if value.is_array() {
                 parts.extend(array(value)?.iter().filter_map(Value::as_str));
             }
-            if parts.len() > 8192 { return Err(LIMIT.into()); }
+            if parts.len() > 8192 {
+                return Err(LIMIT.into());
+            }
         }
         prose::<Self>(key, &parts.join("\n"))
     }

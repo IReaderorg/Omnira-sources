@@ -24,21 +24,63 @@ const LISTINGS: &[ListingRoute<'static>] = &[
     ListingRoute {
         id: "popular",
         label: "Most Popular",
-        route: Route { pattern: "/most-popular/{page}", next: Some(".pagination a") },
+        route: Route {
+            pattern: "/most-popular/{page}",
+            next: Some(".pagination a"),
+        },
     },
     ListingRoute {
         id: "latest",
         label: "Latest Novels",
-        route: Route { pattern: "/sort/latest-novels/{page}", next: Some(".pagination a") },
+        route: Route {
+            pattern: "/sort/latest-novels/{page}",
+            next: Some(".pagination a"),
+        },
     },
 ];
-const TYPES: &[&str] = &["Chinese Novel", "Korean Novel", "Japanese Novel", "English Novel"];
+const TYPES: &[&str] = &[
+    "Chinese Novel",
+    "Korean Novel",
+    "Japanese Novel",
+    "English Novel",
+];
 const GENRES: &[&str] = &[
-    "Action", "Adult", "Adventure", "Comedy", "Drama", "Eastern", "Ecchi", "Fantasy", "Game",
-    "Gender Bender", "Harem", "Historical", "Horror", "Josei", "Martial Arts", "Mature",
-    "Mecha", "Mystery", "Psychological", "Reincarnation", "Romance", "School Life", "Sci-fi",
-    "Seinen", "Shoujo", "Shounen Ai", "Shounen", "Slice of Life", "Smut", "Sports",
-    "Supernatural", "Tragedy", "Wuxia", "Xianxia", "Xuanhuan", "Yaoi",
+    "Action",
+    "Adult",
+    "Adventure",
+    "Comedy",
+    "Drama",
+    "Eastern",
+    "Ecchi",
+    "Fantasy",
+    "Game",
+    "Gender Bender",
+    "Harem",
+    "Historical",
+    "Horror",
+    "Josei",
+    "Martial Arts",
+    "Mature",
+    "Mecha",
+    "Mystery",
+    "Psychological",
+    "Reincarnation",
+    "Romance",
+    "School Life",
+    "Sci-fi",
+    "Seinen",
+    "Shoujo",
+    "Shounen Ai",
+    "Shounen",
+    "Slice of Life",
+    "Smut",
+    "Sports",
+    "Supernatural",
+    "Tragedy",
+    "Wuxia",
+    "Xianxia",
+    "Xuanhuan",
+    "Yaoi",
 ];
 
 #[derive(Default)]
@@ -64,15 +106,22 @@ impl Site for LibRead {
     }
 
     fn filters(&self) -> Vec<FilterDef> {
-        let options = std::iter::once("All").chain(TYPES.iter().copied())
-            .chain(GENRES.iter().copied()).map(str::to_owned).collect();
+        let options = std::iter::once("All")
+            .chain(TYPES.iter().copied())
+            .chain(GENRES.iter().copied())
+            .map(str::to_owned)
+            .collect();
         vec![FilterDef::Select {
-            id: "category".into(), label: "Novel Type/Genre".into(), options,
+            id: "category".into(),
+            label: "Novel Type/Genre".into(),
+            options,
         }]
     }
 
     fn request(
-        &self, def: &Definition<'_>, action: Operation<'_>,
+        &self,
+        def: &Definition<'_>,
+        action: Operation<'_>,
     ) -> Result<HostHttpRequest, String> {
         let Operation::Catalog(browse, page, filters) = action else {
             return def.request(action);
@@ -96,7 +145,10 @@ impl Site for LibRead {
                 }
                 let body = format!("searchkey={}", encode_query_component(query.trim()));
                 let mut request = HostHttpRequest::post(format!("{ORIGIN}/search/"), body);
-                request.headers.insert("content-type".into(), "application/x-www-form-urlencoded".into());
+                request.headers.insert(
+                    "content-type".into(),
+                    "application/x-www-form-urlencoded".into(),
+                );
                 request.allow_redirects = false;
                 Ok(request)
             }
@@ -123,26 +175,40 @@ impl Site for LibRead {
     }
 
     fn parse_catalog(
-        &self, def: &Definition<'_>, browse: Browse<'_>, page: u32,
-        filters: &[FilterValue], response: &HostHttpResponse,
+        &self,
+        def: &Definition<'_>,
+        browse: Browse<'_>,
+        page: u32,
+        filters: &[FilterValue],
+        response: &HostHttpResponse,
     ) -> Result<BookPage, String> {
         family::catalog(self, def, browse, page, filters, response)
     }
 
     fn parse_details(
-        &self, def: &Definition<'_>, key: &str, response: &HostHttpResponse,
+        &self,
+        def: &Definition<'_>,
+        key: &str,
+        response: &HostHttpResponse,
     ) -> Result<BookDetails, String> {
         family::details(self, def, key, response)
     }
 
     fn parse_chapters(
-        &self, def: &Definition<'_>, key: &str, _page: Option<u32>, response: &HostHttpResponse,
+        &self,
+        def: &Definition<'_>,
+        key: &str,
+        _page: Option<u32>,
+        response: &HostHttpResponse,
     ) -> Result<ChapterPage, String> {
         family::chapter_links(self, def, key, response, false)
     }
 
     fn parse_content(
-        &self, def: &Definition<'_>, key: &str, response: &HostHttpResponse,
+        &self,
+        def: &Definition<'_>,
+        key: &str,
+        response: &HostHttpResponse,
     ) -> Result<Vec<ChapterPageContent>, String> {
         let mut pages = family::prose(def, key, response)?;
         // The direct source omits the short trailing site signature.

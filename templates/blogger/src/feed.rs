@@ -47,7 +47,10 @@ pub(super) struct Entry {
 
 impl Entry {
     pub fn article(&self) -> &str {
-        self.link.iter().find(|l| l.rel == "alternate").map_or("", |l| l.href.as_str())
+        self.link
+            .iter()
+            .find(|l| l.rel == "alternate")
+            .map_or("", |l| l.href.as_str())
     }
 
     pub fn book_title(&self) -> &str {
@@ -58,8 +61,11 @@ impl Entry {
     pub fn label(&self) -> &str {
         let title = self.book_title();
         let needle = search_key(title);
-        self.category.iter().map(|c| c.term.as_str())
-            .find(|t| search_key(t) == needle).unwrap_or(title)
+        self.category
+            .iter()
+            .map(|c| c.term.as_str())
+            .find(|t| search_key(t) == needle)
+            .unwrap_or(title)
     }
 }
 
@@ -81,7 +87,9 @@ struct Feed {
 // One response at a time. Blogger may return fewer entries than advertised
 // by its next link. Advance only by the actual row count, including duplicates.
 pub(super) fn visit(
-    site: &impl Site, def: &Definition<'_>, path: &str,
+    site: &impl Site,
+    def: &Definition<'_>,
+    path: &str,
     mut receive: impl FnMut(Entry) -> Result<(), String>,
 ) -> Result<(), String> {
     let mut start = 1;
@@ -110,7 +118,8 @@ pub(super) fn visit(
         expected = Some(total);
         start += feed.entry.len();
         for entry in feed.entry {
-            if entry.title.value.len() > 2048 || entry.category.len() > 128
+            if entry.title.value.len() > 2048
+                || entry.category.len() > 128
                 || entry.category.iter().any(|c| c.term.len() > 512)
             {
                 return Err(LIMIT.into());

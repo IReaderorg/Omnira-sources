@@ -9,12 +9,14 @@ use nextreader_source_sdk::{
     host::{html::Node, utilities},
     page::Action,
     protocol::{
-        BookDetails, BookItem, BookPage, ChapterItem, ChapterPage, ChapterPageContent,
-        FilterValue, HostHttpRequest, HostHttpResponse, Listing, SourceManifest,
+        BookDetails, BookItem, BookPage, ChapterItem, ChapterPage, ChapterPageContent, FilterValue,
+        HostHttpRequest, HostHttpResponse, Listing, SourceManifest,
     },
     simple::{encode_query_component, extract_details},
 };
-use nextreader_template_simple_html::factory::{Browse, Definition, Factory, Operation, Site, Use, novel};
+use nextreader_template_simple_html::factory::{
+    Browse, Definition, Factory, Operation, Site, Use, novel,
+};
 use std::collections::BTreeSet;
 
 const BASE: &str = "https://novelfull.com";
@@ -49,7 +51,11 @@ impl Site for NovelFull {
         vec![Action::BookDetails]
     }
 
-    fn request(&self, _: &Definition<'_>, action: Operation<'_>) -> Result<HostHttpRequest, String> {
+    fn request(
+        &self,
+        _: &Definition<'_>,
+        action: Operation<'_>,
+    ) -> Result<HostHttpRequest, String> {
         let url = match action {
             Operation::Catalog(browse, page, []) if (1..=100).contains(&page) => match browse {
                 Browse::Listing("latest") => format!("{BASE}/latest-release-novel?page={page}"),
@@ -89,19 +95,31 @@ impl Site for NovelFull {
         let mut books = Vec::new();
         let mut seen = BTreeSet::new();
         for row in doc.select("div.archive div.row")? {
-            let Some(link) = row.select_first("h3.truyen-title a[href]")? else { continue };
+            let Some(link) = row.select_first("h3.truyen-title a[href]")? else {
+                continue;
+            };
             let href = link.attr("href").ok_or(INVALID)?;
-            let Ok(key) = def.link(BASE, href.trim(), Use::Page) else { continue };
+            let Ok(key) = def.link(BASE, href.trim(), Use::Page) else {
+                continue;
+            };
             let title = title(&link);
             if title.is_empty() || book_slug(&key).is_none() || !seen.insert(key.clone()) {
                 continue;
             }
             let cover_url = novel::cover(def, &row, BASE, ".col-xs-3 img")?;
-            books.push(BookItem { key, title, author: None, cover_url });
+            books.push(BookItem {
+                key,
+                title,
+                author: None,
+                cover_url,
+            });
         }
-        let has_next_page = !books.is_empty() && page < 100
-            && more(def, &doc, &response.final_url, page)?;
-        Ok(BookPage { books, has_next_page })
+        let has_next_page =
+            !books.is_empty() && page < 100 && more(def, &doc, &response.final_url, page)?;
+        Ok(BookPage {
+            books,
+            has_next_page,
+        })
     }
 
     fn parse_details(
@@ -115,13 +133,21 @@ impl Site for NovelFull {
             return Err(INVALID.into());
         }
         let mut details = extract_details(
-            &doc, BASE, key, ".info-holder h3.title", Some(".info a"), None, None,
-        ).map_err(|_| INVALID)?;
+            &doc,
+            BASE,
+            key,
+            ".info-holder h3.title",
+            Some(".info a"),
+            None,
+            None,
+        )
+        .map_err(|_| INVALID)?;
         details.cover_url = novel::cover(def, &doc, BASE, ".book img")?;
         let description = texts(&doc, ".desc-text p")?.join("\n");
         details.description = (!description.is_empty()).then_some(description);
         details.genres = texts(&doc, "div.info > div:nth-child(3) a")?;
-        details.status = doc.select_first("div.info > div:nth-child(5) a")?
+        details.status = doc
+            .select_first("div.info > div:nth-child(5) a")?
             .and_then(|v| match v.text().trim().to_ascii_lowercase().as_str() {
                 "ongoing" => Some("Ongoing".into()),
                 "complete" | "completed" => Some("Completed".into()),
@@ -154,7 +180,12 @@ impl Site for NovelFull {
             if title.is_empty() {
                 return Err(INVALID.into());
             }
-            chapters.push(ChapterItem { key, title, number: None, date_upload: None });
+            chapters.push(ChapterItem {
+                key,
+                title,
+                number: None,
+                date_upload: None,
+            });
         }
         if chapters.is_empty() {
             return Err(INVALID.into());
@@ -164,7 +195,10 @@ impl Site for NovelFull {
         if has_next_page && page >= 100 {
             return Err("source.limit".into());
         }
-        Ok(ChapterPage { chapters, has_next_page })
+        Ok(ChapterPage {
+            chapters,
+            has_next_page,
+        })
     }
 
     fn parse_content(
@@ -182,7 +216,10 @@ impl Site for NovelFull {
             return Err(INVALID.into());
         }
         let pages = utilities::chapter(
-            &root.outer_html(), key, ".ads, .adsbygoogle, .chapter-nav, .chapter-control", &[BASE],
+            &root.outer_html(),
+            key,
+            ".ads, .adsbygoogle, .chapter-nav, .chapter-control",
+            &[BASE],
         )?;
         if pages.is_empty() {
             return Err(INVALID.into());
@@ -206,19 +243,29 @@ fn chapter_parent(key: &str) -> Option<&str> {
 }
 
 fn title(link: &Node) -> String {
-    link.attr("title").filter(|v| !v.trim().is_empty())
-        .unwrap_or_else(|| link.text()).trim().to_owned()
+    link.attr("title")
+        .filter(|v| !v.trim().is_empty())
+        .unwrap_or_else(|| link.text())
+        .trim()
+        .to_owned()
 }
 
 fn texts(doc: &Node, css: &str) -> Result<Vec<String>, String> {
-    Ok(doc.select(css)?.into_iter().map(|n| n.text().trim().to_owned())
-        .filter(|s| !s.is_empty()).collect())
+    Ok(doc
+        .select(css)?
+        .into_iter()
+        .map(|n| n.text().trim().to_owned())
+        .filter(|s| !s.is_empty())
+        .collect())
 }
 
 // NovelFull's data-page is zero-based. The endpoint and ABI use one-based pages.
 fn more(def: &Definition<'_>, doc: &Node, url: &str, page: u32) -> Result<bool, String> {
     if let Some(last) = doc.select_first("ul > li.last > a[data-page]")? {
-        let index = last.attr("data-page").and_then(|s| s.parse::<u32>().ok()).ok_or(INVALID)?;
+        let index = last
+            .attr("data-page")
+            .and_then(|s| s.parse::<u32>().ok())
+            .ok_or(INVALID)?;
         return Ok(index >= page);
     }
     novel::has_next(def, doc, url, ".pagination a[href]", "page", page)

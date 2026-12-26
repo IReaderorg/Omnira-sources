@@ -24,7 +24,9 @@ impl Profile for Novel {
 
     fn catalog(feed: &str, n: u32, query: Option<&str>, fields: &[FilterValue]) -> R<BookPage> {
         let url = if let Some(q) = query {
-            if n != 1 { return Err(INVALID.into()); }
+            if n != 1 {
+                return Err(INVALID.into());
+            }
             format!("/?s={}&post_type=wp-manga", encode(q))
         } else {
             let popular = choice(fields, "sort").map_or(feed == "popular", |s| s == "Popular");
@@ -33,41 +35,83 @@ impl Profile for Novel {
         };
         let html = Self::get(&url)?.body;
         let mut books = cards::<Self>(
-            &html, ".page-item-detail", ".post-title a", ".post-title a", ".item-thumb img",
+            &html,
+            ".page-item-detail",
+            ".post-title a",
+            ".post-title a",
+            ".item-thumb img",
         )?;
         if books.is_empty() {
-            books = cards::<Self>(&html, ".c-tabs-item__content", "a[href*='/manga/']",
-                ".post-title a, h3 a, h4 a, a[href*='/manga/']:not(.item-thumb)", "img")?;
+            books = cards::<Self>(
+                &html,
+                ".c-tabs-item__content",
+                "a[href*='/manga/']",
+                ".post-title a, h3 a, h4 a, a[href*='/manga/']:not(.item-thumb)",
+                "img",
+            )?;
         }
-        books.retain(|b| path(&b.key, Self::BASE, "/manga/").and_then(segment).is_ok());
+        books.retain(|b| {
+            path(&b.key, Self::BASE, "/manga/")
+                .and_then(segment)
+                .is_ok()
+        });
         Ok(book_page(books, query.is_none() && n < 100))
     }
 
     fn book_html(key: &str, html: &str) -> R<BookDetails> {
         segment(path(key, Self::BASE, "/manga/")?)?;
-        details::<Self>(key, html, Info {
-            title: ".manga-title h2, .post-title h1",
-            author: ".manga-author", summary: ".excerpt-content p", cover: ".summary_image img",
-            genres: ".genres-content a", ..Info::default()
-        })
+        details::<Self>(
+            key,
+            html,
+            Info {
+                title: ".manga-title h2, .post-title h1",
+                author: ".manga-author",
+                summary: ".excerpt-content p",
+                cover: ".summary_image img",
+                genres: ".genres-content a",
+                ..Info::default()
+            },
+        )
     }
 
     fn index_html(key: &str, html: &str) -> R<ChapterPage> {
         let prefix = format!("{}/", key.trim_end_matches('/'));
         let mut chapters = Vec::new();
-        for row in utilities::html_rows(html, "a[href*='/manga/']", &[("", "href"), ("", "")], 10_000)? {
+        for row in utilities::html_rows(
+            html,
+            "a[href*='/manga/']",
+            &[("", "href"), ("", "")],
+            10_000,
+        )? {
             let title = field(&row, 1);
-            if !title.contains("الفصل") && !title.to_ascii_lowercase().contains("chapter") { continue; }
+            if !title.contains("الفصل") && !title.to_ascii_lowercase().contains("chapter") {
+                continue;
+            }
             let url = Self::key(field(&row, 0))?;
-            if !url.starts_with(&prefix) || url == prefix { continue; }
-            chapters.push(ChapterItem { key: url, title: title.into(), number: None, date_upload: None });
+            if !url.starts_with(&prefix) || url == prefix {
+                continue;
+            }
+            chapters.push(ChapterItem {
+                key: url,
+                title: title.into(),
+                number: None,
+                date_upload: None,
+            });
         }
         chapter_page(chapters, false)
     }
 
     fn read(key: &str) -> R<Vec<Part>> {
-        if !path(key, Self::BASE, "/manga/")?.contains('/') { return Err(INVALID.into()); }
-        body::<Self>(key, &Self::get(key)?.body, &[".reading-content"], "", "nav, .ads, button")
+        if !path(key, Self::BASE, "/manga/")?.contains('/') {
+            return Err(INVALID.into());
+        }
+        body::<Self>(
+            key,
+            &Self::get(key)?.body,
+            &[".reading-content"],
+            "",
+            "nav, .ads, button",
+        )
     }
 }
 

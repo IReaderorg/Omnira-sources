@@ -8,7 +8,12 @@ use nextreader_template_novel_pages::*;
 use nextreader_template_simple_html::factory::Factory;
 
 const ORIGIN: &str = "https://novelight.net";
-const SORTS: &[&str] = &["Popularity", "Latest Update", "Publication Date", "Title (A-Z)"];
+const SORTS: &[&str] = &[
+    "Popularity",
+    "Latest Update",
+    "Publication Date",
+    "Title (A-Z)",
+];
 
 #[derive(Default)]
 pub struct Novelight;
@@ -16,10 +21,14 @@ pub struct Novelight;
 impl Site for Novelight {
     fn definition(&self) -> Definition<'_> {
         Definition::custom(SourceManifest {
-            id: "org.nextreader.en.novelight".into(), name: "Novelight".into(),
-            lang: "en".into(), version: 1, nsfw: false,
+            id: "org.nextreader.en.novelight".into(),
+            name: "Novelight".into(),
+            lang: "en".into(),
+            version: 1,
+            nsfw: false,
             base_urls: vec![ORIGIN.into()],
-            supports_latest: true, description: "Read novels from Novelight.".into(),
+            supports_latest: true,
+            description: "Read novels from Novelight.".into(),
         })
     }
 
@@ -33,10 +42,22 @@ impl Site for Novelight {
 
     fn listings(&self) -> Vec<Listing> {
         vec![
-            Listing { id: "popular".into(), label: "Popularity".into() },
-            Listing { id: "latest".into(), label: "Latest Update".into() },
-            Listing { id: "published".into(), label: "Publication Date".into() },
-            Listing { id: "title".into(), label: "Title (A-Z)".into() },
+            Listing {
+                id: "popular".into(),
+                label: "Popularity".into(),
+            },
+            Listing {
+                id: "latest".into(),
+                label: "Latest Update".into(),
+            },
+            Listing {
+                id: "published".into(),
+                label: "Publication Date".into(),
+            },
+            Listing {
+                id: "title".into(),
+                label: "Title (A-Z)".into(),
+            },
         ]
     }
 
@@ -45,12 +66,16 @@ impl Site for Novelight {
     }
 
     fn list(&self, id: &str, page: u32, filters: &[FilterValue]) -> Result<BookPage, String> {
-        if !matches!(id, "popular" | "latest" | "published" | "title") { return Err(UNSUPPORTED.into()); }
+        if !matches!(id, "popular" | "latest" | "published" | "title") {
+            return Err(UNSUPPORTED.into());
+        }
         self.browse(id, page, "", filters)
     }
 
     fn search(&self, query: &str, page: u32, filters: &[FilterValue]) -> Result<BookPage, String> {
-        if query.len() > 1024 { return Err(LIMIT.into()); }
+        if query.len() > 1024 {
+            return Err(LIMIT.into());
+        }
         self.browse("popular", page, query.trim(), filters)
     }
 
@@ -59,7 +84,9 @@ impl Site for Novelight {
     }
 
     fn request(
-        &self, _def: &Definition<'_>, action: Operation<'_>,
+        &self,
+        _def: &Definition<'_>,
+        action: Operation<'_>,
     ) -> Result<HostHttpRequest, String> {
         let key = match action {
             Operation::Details(key) | Operation::Content(key) => key,
@@ -70,14 +97,20 @@ impl Site for Novelight {
     }
 
     fn parse_details(
-        &self, def: &Definition<'_>, key: &str, response: &HostHttpResponse,
+        &self,
+        def: &Definition<'_>,
+        key: &str,
+        response: &HostHttpResponse,
     ) -> Result<BookDetails, String> {
         let doc = Node::parse(&response.body)?;
         let mut details = BookDetails {
-            key: key.into(), title: text(&doc, "h1")?.ok_or(INVALID)?,
+            key: key.into(),
+            title: text(&doc, "h1")?.ok_or(INVALID)?,
             cover_url: cover(def, &doc, key, ".poster > img")?,
             description: text(&doc, "section.text-info.section > p")?,
-            author: None, genres: Vec::new(), status: None,
+            author: None,
+            genres: Vec::new(),
+            status: None,
         };
         for item in doc.select("div.mini-info > .item")? {
             match text(&item, ".sub-header")?.as_deref() {
@@ -87,7 +120,9 @@ impl Site for Novelight {
                     if let Some(value) = text(&item, "div.info")? {
                         details.status = if value.eq_ignore_ascii_case("releasing") {
                             status("ongoing")
-                        } else { status(&value).or(details.status) };
+                        } else {
+                            status(&value).or(details.status)
+                        };
                     }
                 }
                 Some("Translation") if details.status.is_none() => {
@@ -102,48 +137,97 @@ impl Site for Novelight {
     }
 
     fn parse_chapters(
-        &self, _def: &Definition<'_>, _key: &str, _page: Option<u32>, response: &HostHttpResponse,
+        &self,
+        _def: &Definition<'_>,
+        _key: &str,
+        _page: Option<u32>,
+        response: &HostHttpResponse,
     ) -> Result<ChapterPage, String> {
         let mut list = Vec::new();
         let mut locked = false;
-        for row in rows(&response.body, "a[href*='/chapter/']", &[("", "href"), (".title", ""), (".cost", "")], 10000)? {
-            if !cell(&row, 2).is_empty() { locked = true; continue; }
+        for row in rows(
+            &response.body,
+            "a[href*='/chapter/']",
+            &[("", "href"), (".title", ""), (".cost", "")],
+            10000,
+        )? {
+            if !cell(&row, 2).is_empty() {
+                locked = true;
+                continue;
+            }
             let title = clean(cell(&row, 1)).unwrap_or_else(|| "Chapter".into());
             list.push(chapter(public_key(ORIGIN, cell(&row, 0))?, title));
         }
-        if list.is_empty() && locked { return Err(PAID.into()); }
+        if list.is_empty() && locked {
+            return Err(PAID.into());
+        }
         chapters(list, false)
     }
 
     fn parse_content(
-        &self, _def: &Definition<'_>, key: &str, response: &HostHttpResponse,
+        &self,
+        _def: &Definition<'_>,
+        key: &str,
+        response: &HostHttpResponse,
     ) -> Result<Vec<Part>, String> {
         let doc = Node::parse(&response.body)?;
-        if doc.select_first(".chapter-locked, .paywall, article .cost")?.is_some() { return Err(PAID.into()); }
-        let html = doc.select("div.chapter-content p, article p")?.iter()
-            .map(Node::outer_html).collect::<String>();
+        if doc
+            .select_first(".chapter-locked, .paywall, article .cost")?
+            .is_some()
+        {
+            return Err(PAID.into());
+        }
+        let html = doc
+            .select("div.chapter-content p, article p")?
+            .iter()
+            .map(Node::outer_html)
+            .collect::<String>();
         prose(&html, key, ORIGIN, ".advertisment")
     }
 }
 
 impl Novelight {
     fn browse(
-        &self, id: &str, page: u32, query: &str, filters: &[FilterValue],
+        &self,
+        id: &str,
+        page: u32,
+        query: &str,
+        filters: &[FilterValue],
     ) -> Result<BookPage, String> {
-        if !(1..=100).contains(&page) { return Err(LIMIT.into()); }
-        let initial = match id { "latest" => 1, "published" => 2, "title" => 3, _ => 0 };
+        if !(1..=100).contains(&page) {
+            return Err(LIMIT.into());
+        }
+        let initial = match id {
+            "latest" => 1,
+            "published" => 2,
+            "title" => 3,
+            _ => 0,
+        };
         let [sort] = selections(filters, [("sort", SORTS, initial)])?;
         let url = if query.is_empty() {
             let order = ["popularity", "-time_updated", "-time_created", "title"][sort];
             format!("{ORIGIN}/catalog/?ordering={order}&page={page}")
         } else {
             let mut url = format!("{ORIGIN}/catalog/?search={}", encode(query));
-            if page > 1 { url.push_str(&format!("&page={page}")); }
+            if page > 1 {
+                url.push_str(&format!("&page={page}"));
+            }
             url
         };
         let html = get(self, &url)?;
-        let list = cards(&self.definition(), &html, &url, "a.item", "", "div.title", Some(("img", "src")))?;
-        let more = page < 100 && Node::parse(&html)?.select_first("a.next, a[rel=next]")?.is_some();
+        let list = cards(
+            &self.definition(),
+            &html,
+            &url,
+            "a.item",
+            "",
+            "div.title",
+            Some(("img", "src")),
+        )?;
+        let more = page < 100
+            && Node::parse(&html)?
+                .select_first("a.next, a[rel=next]")?
+                .is_some();
         books(list, more)
     }
 }

@@ -5,8 +5,8 @@
 
 //! Common ABI 1 plumbing for public novel sites. URLs returned by a site
 //! are metadata only. Every actual request still runs through the host.
-mod html;
 pub mod fans;
+mod html;
 
 pub use html::*;
 pub use nextreader_source_sdk::{
@@ -27,7 +27,10 @@ use nextreader_source_sdk::{
     capabilities::{CHAPTER_HTML, Capability, DATES, HTML_ROWS},
     host::http,
 };
-use nextreader_template_simple_html::{address, factory::{Definition, Factory, Site}};
+use nextreader_template_simple_html::{
+    address,
+    factory::{Definition, Factory, Site},
+};
 
 pub type R<T> = Result<T, String>;
 pub type Source<P> = Factory<NovelSite<P>>;
@@ -61,7 +64,9 @@ pub fn scalar(v: &Value) -> String {
 
 pub fn array(value: &Value) -> R<&[Value]> {
     let rows = value.as_array().ok_or(INVALID)?;
-    if rows.len() > 10_000 { return Err(LIMIT.into()); }
+    if rows.len() > 10_000 {
+        return Err(LIMIT.into());
+    }
     Ok(rows)
 }
 
@@ -70,7 +75,11 @@ pub fn parse(body: &str) -> R<Value> {
 }
 
 pub fn number(input: &str) -> Option<f32> {
-    input.trim().parse::<f32>().ok().filter(|n| n.is_finite() && *n >= 0.0)
+    input
+        .trim()
+        .parse::<f32>()
+        .ok()
+        .filter(|n| n.is_finite() && *n >= 0.0)
 }
 
 pub fn digits(value: &str) -> bool {
@@ -80,7 +89,8 @@ pub fn digits(value: &str) -> bool {
 pub fn status(value: &str) -> Option<String> {
     let value = value.trim().to_ascii_lowercase();
     let matches = |words: &[&str]| words.iter().any(|s| value.contains(s));
-    if matches(&["مكتمل", "مُكتمل", "منتهي", "منتهية", "complete", "finished"]) {
+    if matches(&["مكتمل", "مُكتمل", "منتهي", "منتهية", "complete", "finished"])
+    {
         Some("Completed".into())
     } else if matches(&["متوقف", "معلّق", "معلق", "hiatus", "paused"]) {
         Some("Hiatus".into())
@@ -95,32 +105,50 @@ pub fn status(value: &str) -> Option<String> {
 
 pub fn select(id: &str, label: &str, options: &[&str]) -> FilterDef {
     FilterDef::Select {
-        id: id.into(), label: label.into(),
+        id: id.into(),
+        label: label.into(),
         options: options.iter().map(|s| (*s).into()).collect(),
     }
 }
 
 pub fn choice<'a>(fields: &'a [FilterValue], key: &str) -> Option<&'a str> {
-    fields.iter().find(|f| f.id == key).map(|f| f.value.as_str())
+    fields
+        .iter()
+        .find(|f| f.id == key)
+        .map(|f| f.value.as_str())
 }
 
 pub fn book_page(mut books: Vec<BookItem>, more: bool) -> BookPage {
     let mut keys = BTreeSet::new();
     books.retain(|b| !b.title.is_empty() && keys.insert(b.key.clone()));
-    BookPage { has_next_page: more && !books.is_empty(), books }
+    BookPage {
+        has_next_page: more && !books.is_empty(),
+        books,
+    }
 }
 
 pub fn chapter_page(mut chapters: Vec<ChapterItem>, more: bool) -> R<ChapterPage> {
-    if chapters.len() > 10_000 { return Err(LIMIT.into()); }
+    if chapters.len() > 10_000 {
+        return Err(LIMIT.into());
+    }
     let mut keys = BTreeSet::new();
     chapters.retain(|c| !c.title.is_empty() && keys.insert(c.key.clone()));
-    if chapters.is_empty() { return Err(OFFLINE.into()); }
-    Ok(ChapterPage { chapters, has_next_page: more })
+    if chapters.is_empty() {
+        return Err(OFFLINE.into());
+    }
+    Ok(ChapterPage {
+        chapters,
+        has_next_page: more,
+    })
 }
 
 pub fn dates(rows: &mut [ChapterItem], fields: &[String], reference: Option<&str>) -> R<()> {
-    if fields.len() != rows.len() { return Err(INVALID.into()); }
-    if fields.iter().all(String::is_empty) || !DATES.supported() { return Ok(()); }
+    if fields.len() != rows.len() {
+        return Err(INVALID.into());
+    }
+    if fields.iter().all(String::is_empty) || !DATES.supported() {
+        return Ok(());
+    }
     let refs = fields.iter().map(String::as_str).collect::<Vec<_>>();
     for (row, timestamp) in rows.iter_mut().zip(utilities::dates(&refs, reference)?) {
         row.date_upload = timestamp;
@@ -129,7 +157,8 @@ pub fn dates(rows: &mut [ChapterItem], fields: &[String], reference: Option<&str
 }
 
 pub fn path<'a>(key: &'a str, base: &str, prefix: &str) -> R<&'a str> {
-    key.strip_prefix(base).and_then(|v| v.strip_prefix(prefix))
+    key.strip_prefix(base)
+        .and_then(|v| v.strip_prefix(prefix))
         .map(|s| s.trim_end_matches('/'))
         .filter(|s| !s.is_empty() && !s.contains(['?', '#']))
         .ok_or_else(|| INVALID.into())
@@ -147,7 +176,9 @@ pub fn segment(value: &str) -> R<&str> {
 fn reference(raw: &str) -> R<String> {
     use std::fmt::Write as _;
     let raw = raw.trim().split('#').next().ok_or(INVALID)?;
-    if raw.is_empty() || raw.len() > 4096 { return Err(INVALID.into()); }
+    if raw.is_empty() || raw.len() > 4096 {
+        return Err(INVALID.into());
+    }
     let mut result = String::with_capacity(raw.len());
     for byte in raw.bytes() {
         if byte.is_ascii() && byte != b' ' {
@@ -160,7 +191,8 @@ fn reference(raw: &str) -> R<String> {
 }
 
 pub fn same_origin(base: &str, url: &str) -> bool {
-    url.strip_prefix(base).is_some_and(|tail| tail.starts_with('/'))
+    url.strip_prefix(base)
+        .is_some_and(|tail| tail.starts_with('/'))
 }
 
 pub trait Profile: Default {
@@ -176,11 +208,15 @@ pub trait Profile: Default {
     const ROWS: bool = true;
     const CURSORS: bool = false;
 
-    fn filters() -> Vec<FilterDef> { Vec::new() }
+    fn filters() -> Vec<FilterDef> {
+        Vec::new()
+    }
 
     fn key(raw: &str) -> R<String> {
         let url = address::resolve(Self::BASE, &reference(raw)?)?;
-        if !same_origin(Self::BASE, &url) { return Err(DENIED.into()); }
+        if !same_origin(Self::BASE, &url) {
+            return Err(DENIED.into());
+        }
         Ok(url)
     }
 
@@ -188,21 +224,29 @@ pub trait Profile: Default {
         let url = address::resolve(Self::BASE, &reference(raw).ok()?).ok()?;
         (same_origin(Self::BASE, &url)
             || Self::COVERS.iter().any(|origin| same_origin(origin, &url))
-            || Self::API.iter().any(|origin| same_origin(origin, &url))).then_some(url)
+            || Self::API.iter().any(|origin| same_origin(origin, &url)))
+        .then_some(url)
     }
 
     fn request(mut request: HostHttpRequest) -> R<HostHttpResponse> {
         let url = address::resolve(Self::BASE, &reference(&request.url)?)?;
-        let allowed = |url: &str| same_origin(Self::BASE, url)
-            || Self::API.iter().any(|origin| same_origin(origin, url));
-        if !allowed(&url) { return Err(DENIED.into()); }
+        let allowed = |url: &str| {
+            same_origin(Self::BASE, url) || Self::API.iter().any(|origin| same_origin(origin, url))
+        };
+        if !allowed(&url) {
+            return Err(DENIED.into());
+        }
         request.url = url;
         request.use_cookies = false;
         request.allow_redirects = request.method == "GET";
         let result = http::request(&request)?;
-        if !allowed(&result.final_url) { return Err(DENIED.into()); }
+        if !allowed(&result.final_url) {
+            return Err(DENIED.into());
+        }
         match result.status {
-            200 if !result.body.trim().is_empty() && result.body.len() <= 4 * 1024 * 1024 => Ok(result),
+            200 if !result.body.trim().is_empty() && result.body.len() <= 4 * 1024 * 1024 => {
+                Ok(result)
+            }
             401 => Err("source.authentication".into()),
             402 => Err(LOCKED.into()),
             403 => Err(DENIED.into()),
@@ -222,10 +266,16 @@ pub trait Profile: Default {
     }
 
     fn form(url: &str, fields: &[(&str, &str)]) -> R<HostHttpResponse> {
-        let body = fields.iter().map(|(key, value)| format!("{}={}", encode(key), encode(value)))
-            .collect::<Vec<_>>().join("&");
+        let body = fields
+            .iter()
+            .map(|(key, value)| format!("{}={}", encode(key), encode(value)))
+            .collect::<Vec<_>>()
+            .join("&");
         let mut req = HostHttpRequest::post(url, body);
-        req.headers.insert("content-type".into(), "application/x-www-form-urlencoded".into());
+        req.headers.insert(
+            "content-type".into(),
+            "application/x-www-form-urlencoded".into(),
+        );
         Self::request(req)
     }
 
@@ -240,7 +290,9 @@ pub trait Profile: Default {
     }
 
     fn chapters(key: &str, page: u32) -> R<ChapterPage> {
-        if page != 1 { return Err(INVALID.into()); }
+        if page != 1 {
+            return Err(INVALID.into());
+        }
         Self::index_html(key, &Self::get(key)?.body)
     }
 
@@ -262,10 +314,14 @@ impl<P: Profile> NovelSite<P> {
         let filters = P::filters();
         let mut seen = BTreeSet::new();
         for field in fields {
-            if !seen.insert(&field.id) || !filters.iter().any(|f| {
-                matches!(f, FilterDef::Select { id, options, .. }
+            if !seen.insert(&field.id)
+                || !filters.iter().any(|f| {
+                    matches!(f, FilterDef::Select { id, options, .. }
                     if id == &field.id && options.contains(&field.value))
-            }) { return Err(INVALID.into()); }
+                })
+            {
+                return Err(INVALID.into());
+            }
         }
         P::catalog(feed, n, q, fields)
     }
@@ -274,11 +330,17 @@ impl<P: Profile> NovelSite<P> {
 impl<P: Profile> Site for NovelSite<P> {
     fn definition(&self) -> Definition<'_> {
         let mut def = Definition::custom(SourceManifest {
-            id: P::ID.into(), name: P::NAME.into(), description: P::DESCRIPTION.into(),
-            lang: P::LANG.into(), nsfw: false, version: 1,
+            id: P::ID.into(),
+            name: P::NAME.into(),
+            description: P::DESCRIPTION.into(),
+            lang: P::LANG.into(),
+            nsfw: false,
+            version: 1,
             supports_latest: P::FEEDS.iter().any(|entry| entry.0 == "latest"),
-            base_urls: std::iter::once(P::BASE).chain(P::API.iter().copied())
-                .map(str::to_owned).collect(),
+            base_urls: std::iter::once(P::BASE)
+                .chain(P::API.iter().copied())
+                .map(str::to_owned)
+                .collect(),
         });
         def.cover_origins = P::COVERS;
         def
@@ -286,17 +348,31 @@ impl<P: Profile> Site for NovelSite<P> {
 
     fn capabilities(&self) -> Vec<Capability> {
         let mut features = vec![CHAPTER_HTML.required(), DATES.optional()];
-        if P::ROWS { features.push(HTML_ROWS.required()); }
-        if P::CURSORS { features.push(nextreader_source_sdk::capabilities::PAGINATION.optional()); }
+        if P::ROWS {
+            features.push(HTML_ROWS.required());
+        }
+        if P::CURSORS {
+            features.push(nextreader_source_sdk::capabilities::PAGINATION.optional());
+        }
         features
     }
 
     fn listings(&self) -> Vec<Listing> {
-        P::FEEDS.iter().map(|&(id, label)| Listing { id: id.into(), label: label.into() }).collect()
+        P::FEEDS
+            .iter()
+            .map(|&(id, label)| Listing {
+                id: id.into(),
+                label: label.into(),
+            })
+            .collect()
     }
 
-    fn page_actions(&self) -> Vec<Action> { P::PAGES.to_vec() }
-    fn filters(&self) -> Vec<FilterDef> { P::filters() }
+    fn page_actions(&self) -> Vec<Action> {
+        P::PAGES.to_vec()
+    }
+    fn filters(&self) -> Vec<FilterDef> {
+        P::filters()
+    }
 
     fn list(&self, id: &str, page: u32, fields: &[FilterValue]) -> R<BookPage> {
         Self::browse(id, page, None, fields)
@@ -314,38 +390,57 @@ impl<P: Profile> Site for NovelSite<P> {
         P::details(&P::key(key)?)
     }
 
-    fn parse_details(&self, _: &Definition<'_>, key: &str, page: &HostHttpResponse) -> R<BookDetails> {
+    fn parse_details(
+        &self,
+        _: &Definition<'_>,
+        key: &str,
+        page: &HostHttpResponse,
+    ) -> R<BookDetails> {
         P::book_html(&P::key(key)?, &page.body)
     }
 
     fn chapters(&self, key: &str, page: Option<u32>) -> R<ChapterPage> {
         let n = page.unwrap_or(1);
-        if !(1..=100).contains(&n) { return Err(LIMIT.into()); }
+        if !(1..=100).contains(&n) {
+            return Err(LIMIT.into());
+        }
         P::chapters(&P::key(key)?, n)
     }
 
-    fn parse_chapters(&self, _: &Definition<'_>, key: &str, _: Option<u32>, page: &HostHttpResponse)
-        -> R<ChapterPage>
-    {
+    fn parse_chapters(
+        &self,
+        _: &Definition<'_>,
+        key: &str,
+        _: Option<u32>,
+        page: &HostHttpResponse,
+    ) -> R<ChapterPage> {
         P::index_html(&P::key(key)?, &page.body)
     }
 
     fn content(&self, key: &str) -> R<Vec<Part>> {
         let pages = P::read(&P::key(key)?)?;
-        if pages.is_empty() { return Err(OFFLINE.into()); }
-        if pages.len() > 8192 { return Err(LIMIT.into()); }
+        if pages.is_empty() {
+            return Err(OFFLINE.into());
+        }
+        if pages.len() > 8192 {
+            return Err(LIMIT.into());
+        }
         Ok(pages)
     }
 }
 
 /// Arrays of labels can contain strings or named records, in display order.
 pub fn labels(value: &Value, property: &str) -> R<Vec<String>> {
-    if value.is_null() { return Ok(Vec::new()); }
+    if value.is_null() {
+        return Ok(Vec::new());
+    }
     let mut labels = Vec::new();
     let mut seen = BTreeSet::new();
     for row in array(value)? {
         let name = row.as_str().unwrap_or_else(|| string(row, property)).trim();
-        if !name.is_empty() && seen.insert(name) { labels.push(name.to_owned()); }
+        if !name.is_empty() && seen.insert(name) {
+            labels.push(name.to_owned());
+        }
     }
     Ok(labels)
 }
@@ -362,9 +457,18 @@ pub fn flag(value: &Value) -> Option<bool> {
 }
 
 pub fn public_chapter(value: &Value) -> R<()> {
-    if ["locked", "is_locked", "isLocked", "is_premium", "isPremium", "paywalled"].iter()
-        .any(|k| flag(&value[*k]) == Some(true))
-        || ["isAccessible", "can_read", "is_free", "isFree"].iter()
+    if [
+        "locked",
+        "is_locked",
+        "isLocked",
+        "is_premium",
+        "isPremium",
+        "paywalled",
+    ]
+    .iter()
+    .any(|k| flag(&value[*k]) == Some(true))
+        || ["isAccessible", "can_read", "is_free", "isFree"]
+            .iter()
             .any(|k| flag(&value[*k]) == Some(false))
     {
         return Err(LOCKED.into());
@@ -378,7 +482,9 @@ pub fn prose<P: Profile>(key: &str, content: &str) -> R<Vec<Part>> {
     }
     let mut pages = Vec::new();
     for line in content.lines().filter_map(optional) {
-        if pages.len() == 8192 { return Err(LIMIT.into()); }
+        if pages.len() == 8192 {
+            return Err(LIMIT.into());
+        }
         pages.push(Part::Text { text: line });
     }
     Ok(pages)
@@ -386,15 +492,19 @@ pub fn prose<P: Profile>(key: &str, content: &str) -> R<Vec<Part>> {
 
 pub fn ordered(chapters: &mut [ChapterItem]) {
     if chapters.iter().all(|c| c.number.is_some()) {
-        chapters.sort_by(|l, r| l.number.partial_cmp(&r.number).unwrap_or(std::cmp::Ordering::Equal));
+        chapters.sort_by(|l, r| {
+            l.number
+                .partial_cmp(&r.number)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
     }
 }
 
 pub fn first_number(label: &str) -> Option<f32> {
-    label.split(|c: char| !c.is_ascii_digit() && c != '.')
+    label
+        .split(|c: char| !c.is_ascii_digit() && c != '.')
         .find_map(|s| number(s.trim_matches('.')))
 }
-
 
 /// Reading-page cleanup shared by the Chinese article layouts.
 pub const READER_SKIP: &str = concat!(

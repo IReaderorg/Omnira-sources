@@ -35,15 +35,22 @@ pub struct Reader<F>(pub F);
 pub type ReadWn<F> = Factory<Reader<F>>;
 
 fn novel_path<'a>(base: &str, key: &'a str) -> Option<&'a str> {
-    let path = key.strip_prefix(base)?.strip_prefix("/novel/")?.strip_suffix(".html")?;
+    let path = key
+        .strip_prefix(base)?
+        .strip_prefix("/novel/")?
+        .strip_suffix(".html")?;
     (!path.is_empty() && !path.contains(['/', '?', '#'])).then_some(path)
 }
 
 fn chapter_key(base: &str, key: &str) -> bool {
-    novel_path(base, key).and_then(|path| path.rsplit_once('_')).is_some_and(|(book, n)| {
-        !book.is_empty() && n.bytes().all(|b| b.is_ascii_digit())
-            && n.parse::<usize>().is_ok_and(|value| (1..=CHAPTER_LIMIT).contains(&value))
-    })
+    novel_path(base, key)
+        .and_then(|path| path.rsplit_once('_'))
+        .is_some_and(|(book, n)| {
+            !book.is_empty()
+                && n.bytes().all(|b| b.is_ascii_digit())
+                && n.parse::<usize>()
+                    .is_ok_and(|value| (1..=CHAPTER_LIMIT).contains(&value))
+        })
 }
 
 fn public_get(url: impl Into<String>) -> HostHttpRequest {
@@ -76,7 +83,10 @@ impl<F: Flavor> Site for Reader<F> {
     }
 
     fn listings(&self) -> Vec<Listing> {
-        vec![Listing { id: "popular".into(), label: "Trending".into() }]
+        vec![Listing {
+            id: "popular".into(),
+            label: "Trending".into(),
+        }]
     }
 
     fn request(
@@ -85,11 +95,14 @@ impl<F: Flavor> Site for Reader<F> {
         action: Operation<'_>,
     ) -> Result<HostHttpRequest, String> {
         match action {
-            Operation::Catalog(Browse::Listing("popular"), page @ 1..=LAST_LIST_PAGE, []) => {
-                Ok(public_get(format!("{}/list/all/all-onclick-{page}.html", F::BASE)))
-            }
+            Operation::Catalog(Browse::Listing("popular"), page @ 1..=LAST_LIST_PAGE, []) => Ok(
+                public_get(format!("{}/list/all/all-onclick-{page}.html", F::BASE)),
+            ),
             Operation::Details(key) | Operation::Chapters(key, _)
-                if novel_path(F::BASE, key).is_some() => Ok(public_get(key)),
+                if novel_path(F::BASE, key).is_some() =>
+            {
+                Ok(public_get(key))
+            }
             Operation::Content(key) if chapter_key(F::BASE, key) => Ok(public_get(key)),
             _ => Err(INVALID.into()),
         }
@@ -120,7 +133,9 @@ impl<F: Flavor> Site for Reader<F> {
         let mut url = endpoint;
         if matches!(response.status, 302 | 303) {
             let location = response.headers.get("location").ok_or(INVALID)?;
-            url = def.link(&url, location, Use::Page).map_err(|_| "source.permission")?;
+            url = def
+                .link(&url, location, Use::Page)
+                .map_err(|_| "source.permission")?;
             response = self.send(&public_get(&url))?;
         }
         def.check_response(&url, &response)?;
@@ -144,10 +159,16 @@ impl<F: Flavor> Site for Reader<F> {
         let mut seen = BTreeSet::new();
         let mut books = Vec::new();
         for row in doc.select("li.novel-item")? {
-            let Some(title) = novel::text(&row, "h4")? else { continue };
-            let Some(link) = row.select_first("a[href]")? else { continue };
+            let Some(title) = novel::text(&row, "h4")? else {
+                continue;
+            };
+            let Some(link) = row.select_first("a[href]")? else {
+                continue;
+            };
             let href = link.attr("href").ok_or(INVALID)?;
-            let Ok(key) = def.link(url, href.trim(), Use::Page) else { continue };
+            let Ok(key) = def.link(url, href.trim(), Use::Page) else {
+                continue;
+            };
             if novel_path(F::BASE, &key).is_none() || !seen.insert(key.clone()) {
                 continue;
             }
@@ -158,9 +179,12 @@ impl<F: Flavor> Site for Reader<F> {
                 cover_url: novel::cover(def, &row, url, cover)?,
             });
         }
-        let has_next_page = matches!(browse, Browse::Listing(_))
-            && page < LAST_LIST_PAGE && !books.is_empty();
-        Ok(BookPage { books, has_next_page })
+        let has_next_page =
+            matches!(browse, Browse::Listing(_)) && page < LAST_LIST_PAGE && !books.is_empty();
+        Ok(BookPage {
+            books,
+            has_next_page,
+        })
     }
 
     fn parse_details(
@@ -181,7 +205,9 @@ impl<F: Flavor> Site for Reader<F> {
             None,
         )?;
         details.cover_url = novel::cover(def, &doc, key, "figure.cover > img")?;
-        details.genres = doc.select("div.categories > ul > li")?.into_iter()
+        details.genres = doc
+            .select("div.categories > ul > li")?
+            .into_iter()
             .map(|node| node.text().trim().to_owned())
             .filter(|text| !text.is_empty())
             .collect();
@@ -221,16 +247,21 @@ impl<F: Flavor> Site for Reader<F> {
         let stem = key.strip_suffix(".html").ok_or(INVALID)?;
         let per_page = 1024 * 1024 / (key.len() + 128);
         let (window, has_next_page) = page_window(count, page.unwrap_or(1), per_page)?;
-        let chapters = window.map(|index| {
-            let number = index + 1;
-            ChapterItem {
-                key: format!("{stem}_{number}.html"),
-                title: format!("Chapter {number}"),
-                number: Some(number as f32),
-                date_upload: None,
-            }
-        }).collect();
-        Ok(ChapterPage { chapters, has_next_page })
+        let chapters = window
+            .map(|index| {
+                let number = index + 1;
+                ChapterItem {
+                    key: format!("{stem}_{number}.html"),
+                    title: format!("Chapter {number}"),
+                    number: Some(number as f32),
+                    date_upload: None,
+                }
+            })
+            .collect();
+        Ok(ChapterPage {
+            chapters,
+            has_next_page,
+        })
     }
 
     fn parse_content(

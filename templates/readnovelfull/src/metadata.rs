@@ -6,20 +6,30 @@
 
 use crate::{INVALID, LIMIT, non_blank};
 use nextreader_source_sdk::host::html::Node;
-use nextreader_source_sdk::protocol::{BookDetails, BookItem, BookPage, FilterValue, HostHttpResponse};
+use nextreader_source_sdk::protocol::{
+    BookDetails, BookItem, BookPage, FilterValue, HostHttpResponse,
+};
 use nextreader_template_simple_html::factory::{Browse, Definition, Operation, Site, Use};
 use std::collections::BTreeSet;
 
 fn field(node: &Node, css: Option<&str>) -> Result<Option<String>, String> {
     let Some(css) = css else { return Ok(None) };
-    Ok(node.select_first(css)?.and_then(|item| non_blank(item.text())))
+    Ok(node
+        .select_first(css)?
+        .and_then(|item| non_blank(item.text())))
 }
 
 fn cover(
-    site: &impl Site, def: &Definition<'_>, url: &str, node: &Node, selector: Option<&str>,
+    site: &impl Site,
+    def: &Definition<'_>,
+    url: &str,
+    node: &Node,
+    selector: Option<&str>,
 ) -> Result<Option<String>, String> {
     let Some(css) = selector else { return Ok(None) };
-    let Some(image) = node.select_first(css)? else { return Ok(None) };
+    let Some(image) = node.select_first(css)? else {
+        return Ok(None);
+    };
     // A blocked CDN cover must not hide an otherwise readable book.
     Ok(["data-src", "src"].into_iter().find_map(|name| {
         let raw = image.attr(name).and_then(non_blank)?;
@@ -28,8 +38,12 @@ fn cover(
 }
 
 pub fn catalog(
-    site: &impl Site, def: &Definition<'_>, browse: Browse<'_>, page: u32,
-    filters: &[FilterValue], response: &HostHttpResponse,
+    site: &impl Site,
+    def: &Definition<'_>,
+    browse: Browse<'_>,
+    page: u32,
+    filters: &[FilterValue],
+    response: &HostHttpResponse,
 ) -> Result<BookPage, String> {
     let cards = def.cards.as_ref().ok_or(INVALID)?;
     let doc = Node::parse(&response.body)?;
@@ -41,8 +55,12 @@ pub fn catalog(
     let mut books = Vec::new();
     let mut seen = BTreeSet::new();
     for row in rows {
-        let Some(link) = row.select_first(cards.rows.link.ok_or(INVALID)?)? else { continue };
-        let Some(raw) = link.attr("href").and_then(non_blank) else { continue };
+        let Some(link) = row.select_first(cards.rows.link.ok_or(INVALID)?)? else {
+            continue;
+        };
+        let Some(raw) = link.attr("href").and_then(non_blank) else {
+            continue;
+        };
         let key = def.link(url, &raw, Use::Page)?;
         if !seen.insert(key.clone()) {
             continue;
@@ -62,7 +80,9 @@ pub fn catalog(
         });
     }
     if books.is_empty()
-        && doc.select_first(".archive, .col-content, .list-novel, .ul-list1, .no-results")?.is_none()
+        && doc
+            .select_first(".archive, .col-content, .list-novel, .ul-list1, .no-results")?
+            .is_none()
     {
         return Err(INVALID.into());
     }
@@ -72,45 +92,63 @@ pub fn catalog(
     if matches!(browse, Browse::Listing(_)) && !books.is_empty() && page < 100 {
         match site.request(def, Operation::Catalog(browse, page + 1, filters)) {
             Ok(next) => {
-                has_next_page = doc.select(".pagination a, .pages a, .page a, a[rel=next]")?
-                    .into_iter().filter_map(|a| a.attr("href"))
-                    .any(|href| def.link(url, &href, Use::Page).is_ok_and(|link| link == next.url));
+                has_next_page = doc
+                    .select(".pagination a, .pages a, .page a, a[rel=next]")?
+                    .into_iter()
+                    .filter_map(|a| a.attr("href"))
+                    .any(|href| {
+                        def.link(url, &href, Use::Page)
+                            .is_ok_and(|link| link == next.url)
+                    });
             }
             Err(error) if error == "factory.page" => {}
             Err(error) => return Err(error),
         }
     }
-    Ok(BookPage { books, has_next_page })
+    Ok(BookPage {
+        books,
+        has_next_page,
+    })
 }
 
 pub fn details(
-    site: &impl Site, def: &Definition<'_>, key: &str, response: &HostHttpResponse,
+    site: &impl Site,
+    def: &Definition<'_>,
+    key: &str,
+    response: &HostHttpResponse,
 ) -> Result<BookDetails, String> {
     let rules = def.details.as_ref().ok_or(INVALID)?;
     let doc = Node::parse(&response.body)?;
     let title = field(&doc, Some(rules.title))?.ok_or(INVALID)?;
-    let author = field(&doc, Some(rules.author.unwrap_or(
-        ".info span[title=Author], .info a[href*=author], span.author, dt[title=Author] + dd",
-    )))?;
+    let author = field(
+        &doc,
+        Some(rules.author.unwrap_or(
+            ".info span[title=Author], .info a[href*=author], span.author, dt[title=Author] + dd",
+        )),
+    )?;
     let description = field(&doc, rules.summary)?;
-    if title.len() > 2048 || author.as_ref().is_some_and(|s| s.len() > 2048)
+    if title.len() > 2048
+        || author.as_ref().is_some_and(|s| s.len() > 2048)
         || description.as_ref().is_some_and(|s| s.len() > 256 * 1024)
     {
         return Err(LIMIT.into());
     }
-    let status = field(&doc, Some(".info span[title=Status], .info span.status, dt[title=Status] + dd"))?
-        .and_then(|value| {
-            let lower = value.to_ascii_lowercase();
-            if lower.contains("ongoing") {
-                Some("Ongoing".into())
-            } else if lower.contains("complete") {
-                Some("Completed".into())
-            } else if lower.contains("hiatus") {
-                Some("Hiatus".into())
-            } else {
-                None
-            }
-        });
+    let status = field(
+        &doc,
+        Some(".info span[title=Status], .info span.status, dt[title=Status] + dd"),
+    )?
+    .and_then(|value| {
+        let lower = value.to_ascii_lowercase();
+        if lower.contains("ongoing") {
+            Some("Ongoing".into())
+        } else if lower.contains("complete") {
+            Some("Completed".into())
+        } else if lower.contains("hiatus") {
+            Some("Hiatus".into())
+        } else {
+            None
+        }
+    });
     let mut genre_nodes = doc.select(
         ".info span[title=Genre] a, .info a[href*=genre], .genres a, dt[title=Genre] + dd a",
     )?;
@@ -119,11 +157,19 @@ pub fn details(
     }
     let mut genres = Vec::new();
     for node in genre_nodes {
-        for genre in node.text().split(',').map(str::trim).filter(|s| !s.is_empty()) {
+        for genre in node
+            .text()
+            .split(',')
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
             if genre.len() > 256 || genres.len() >= 128 {
                 return Err(LIMIT.into());
             }
-            if !genres.iter().any(|g: &String| g.eq_ignore_ascii_case(genre)) {
+            if !genres
+                .iter()
+                .any(|g: &String| g.eq_ignore_ascii_case(genre))
+            {
                 genres.push(genre.to_owned());
             }
         }

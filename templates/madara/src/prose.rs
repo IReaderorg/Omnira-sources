@@ -7,9 +7,14 @@ use nextreader_source_sdk::host::{html::Node, utilities};
 use nextreader_template_simple_html::factory::novel::text;
 
 pub fn content<P: Profile>(key: &str, body: &str) -> Result<Vec<ChapterPageContent>, String> {
-    if !chapter::<P>(key) { return Err(invalid()); }
+    if !chapter::<P>(key) {
+        return Err(invalid());
+    }
     let doc = Node::parse(body)?;
-    if doc.select_first(".chapter-protected, .chapter-locked, .post-password-form")?.is_some() {
+    if doc
+        .select_first(".chapter-protected, .chapter-locked, .post-password-form")?
+        .is_some()
+    {
         return Err(Failure::Subscription.into());
     }
     let mut result = Vec::new();
@@ -19,9 +24,15 @@ pub fn content<P: Profile>(key: &str, body: &str) -> Result<Vec<ChapterPageConte
     let before = result.len();
     let mut bodies = doc.select(".reading-content > .text-left, .reading-content > .text-right")?;
     if bodies.is_empty() {
-        for selector in [".reading-content", ".entry-content_wrap", ".text-left, .text-right"] {
+        for selector in [
+            ".reading-content",
+            ".entry-content_wrap",
+            ".text-left, .text-right",
+        ] {
             bodies = doc.select(selector)?;
-            if !bodies.is_empty() { break; }
+            if !bodies.is_empty() {
+                break;
+            }
         }
     }
     let ordered = CHAPTER_HTML.supported();
@@ -38,10 +49,14 @@ pub fn content<P: Profile>(key: &str, body: &str) -> Result<Vec<ChapterPageConte
             }
             for paragraph in root.select("p")? {
                 let text = paragraph.text().trim().to_owned();
-                if !text.is_empty() { result.push(ChapterPageContent::Text { text }); }
+                if !text.is_empty() {
+                    result.push(ChapterPageContent::Text { text });
+                }
             }
         }
     }
-    if result.len() == before { return Err(Failure::Unavailable.into()); }
+    if result.len() == before {
+        return Err(Failure::Unavailable.into());
+    }
     Ok(result)
 }

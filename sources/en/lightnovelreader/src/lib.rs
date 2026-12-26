@@ -15,10 +15,14 @@ pub struct LightNovelReader;
 impl Site for LightNovelReader {
     fn definition(&self) -> Definition<'_> {
         Definition::custom(SourceManifest {
-            id: "org.nextreader.en.lightnovelreader".into(), name: "LightNovelReader".into(),
-            lang: "en".into(), version: 1, nsfw: false,
+            id: "org.nextreader.en.lightnovelreader".into(),
+            name: "LightNovelReader".into(),
+            lang: "en".into(),
+            version: 1,
+            nsfw: false,
             base_urls: vec![ORIGIN.into()],
-            supports_latest: false, description: "Read novels from LightNovelReader.".into(),
+            supports_latest: false,
+            description: "Read novels from LightNovelReader.".into(),
         })
     }
 
@@ -31,18 +35,23 @@ impl Site for LightNovelReader {
     }
 
     fn listings(&self) -> Vec<Listing> {
-        vec![
-            Listing { id: "ranking".into(), label: "Ranking".into() },
-        ]
+        vec![Listing {
+            id: "ranking".into(),
+            label: "Ranking".into(),
+        }]
     }
 
     fn list(&self, id: &str, page: u32, filters: &[FilterValue]) -> Result<BookPage, String> {
-        if !matches!(id, "ranking") { return Err(UNSUPPORTED.into()); }
+        if !matches!(id, "ranking") {
+            return Err(UNSUPPORTED.into());
+        }
         self.browse(id, page, "", filters)
     }
 
     fn search(&self, query: &str, page: u32, filters: &[FilterValue]) -> Result<BookPage, String> {
-        if query.len() > 1024 { return Err(LIMIT.into()); }
+        if query.len() > 1024 {
+            return Err(LIMIT.into());
+        }
         self.browse("ranking", page, query.trim(), filters)
     }
 
@@ -51,7 +60,9 @@ impl Site for LightNovelReader {
     }
 
     fn request(
-        &self, _def: &Definition<'_>, action: Operation<'_>,
+        &self,
+        _def: &Definition<'_>,
+        action: Operation<'_>,
     ) -> Result<HostHttpRequest, String> {
         let key = match action {
             Operation::Details(key) | Operation::Content(key) => key,
@@ -62,11 +73,17 @@ impl Site for LightNovelReader {
     }
 
     fn parse_details(
-        &self, def: &Definition<'_>, key: &str, response: &HostHttpResponse,
+        &self,
+        def: &Definition<'_>,
+        key: &str,
+        response: &HostHttpResponse,
     ) -> Result<BookDetails, String> {
         let doc = Node::parse(&response.body)?;
         let right = ".novels-detail-right > ul > li";
-        let state = text(&doc, &format!("{right}:nth-child(2) > .novels-detail-right-in-right"))?;
+        let state = text(
+            &doc,
+            &format!("{right}:nth-child(2) > .novels-detail-right-in-right"),
+        )?;
         Ok(BookDetails {
             key: key.into(), title: text(&doc, ".novel-title")?.ok_or(INVALID)?,
             cover_url: cover(def, &doc, key, ".novels-detail-left img")?,
@@ -78,15 +95,27 @@ impl Site for LightNovelReader {
     }
 
     fn parse_chapters(
-        &self, _def: &Definition<'_>, _key: &str, _page: Option<u32>, response: &HostHttpResponse,
+        &self,
+        _def: &Definition<'_>,
+        _key: &str,
+        _page: Option<u32>,
+        response: &HostHttpResponse,
     ) -> Result<ChapterPage, String> {
-        let mut list = links(ORIGIN, &response.body, ".cm-tabs-content > ul > li a", false)?;
+        let mut list = links(
+            ORIGIN,
+            &response.body,
+            ".cm-tabs-content > ul > li a",
+            false,
+        )?;
         list.reverse();
         chapters(list, false)
     }
 
     fn parse_content(
-        &self, _def: &Definition<'_>, key: &str, response: &HostHttpResponse,
+        &self,
+        _def: &Definition<'_>,
+        key: &str,
+        response: &HostHttpResponse,
     ) -> Result<Vec<Part>, String> {
         article(&response.body, key, ORIGIN, "#chapterText", ".ads, .ad")
     }
@@ -94,29 +123,57 @@ impl Site for LightNovelReader {
 
 impl LightNovelReader {
     fn browse(
-        &self, _id: &str, page: u32, query: &str, filters: &[FilterValue],
+        &self,
+        _id: &str,
+        page: u32,
+        query: &str,
+        filters: &[FilterValue],
     ) -> Result<BookPage, String> {
-        if !(1..=100).contains(&page) { return Err(LIMIT.into()); }
-        if !filters.is_empty() { return Err(UNSUPPORTED.into()); }
+        if !(1..=100).contains(&page) {
+            return Err(LIMIT.into());
+        }
+        if !filters.is_empty() {
+            return Err(UNSUPPORTED.into());
+        }
         let def = self.definition();
         if !query.is_empty() {
-            if page > 1 { return books(Vec::new(), false); }
+            if page > 1 {
+                return books(Vec::new(), false);
+            }
             let url = format!("{ORIGIN}/detailed-search-lnr");
             let data = parse(&form(self, &url, &[("keyword", query)])?)?;
             let mut list = Vec::new();
             for row in array(&data["results"])? {
-                let Some(title) = clean(string(&row["original_title"])) else { continue };
+                let Some(title) = clean(string(&row["original_title"])) else {
+                    continue;
+                };
                 let key = public_key(ORIGIN, string(&row["link"]))?;
-                let cover_url = clean(string(&row["image"])).and_then(|v| def.link(&url, &v, Use::Cover).ok());
-                list.push(BookItem { key, title, cover_url, author: None });
+                let cover_url =
+                    clean(string(&row["image"])).and_then(|v| def.link(&url, &v, Use::Cover).ok());
+                list.push(BookItem {
+                    key,
+                    title,
+                    cover_url,
+                    author: None,
+                });
             }
             return books(list, false);
         }
         let url = format!("{ORIGIN}/ranking/top-rated/{page}");
         let html = get(self, &url)?;
-        let list = cards(&def, &html, &url, ".category-items.ranking-category.cm-list > ul > li",
-            "a", ".category-name a", Some((".category-img img", "src")))?;
-        let more = page < 100 && Node::parse(&html)?.select_first(".cm-pagination")?.is_some();
+        let list = cards(
+            &def,
+            &html,
+            &url,
+            ".category-items.ranking-category.cm-list > ul > li",
+            "a",
+            ".category-name a",
+            Some((".category-img img", "src")),
+        )?;
+        let more = page < 100
+            && Node::parse(&html)?
+                .select_first(".cm-pagination")?
+                .is_some();
         books(list, more)
     }
 }

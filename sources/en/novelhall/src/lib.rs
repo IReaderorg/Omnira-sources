@@ -15,10 +15,14 @@ pub struct NovelHall;
 impl Site for NovelHall {
     fn definition(&self) -> Definition<'_> {
         Definition::custom(SourceManifest {
-            id: "org.nextreader.en.novelhall".into(), name: "Novel Hall".into(),
-            lang: "en".into(), version: 1, nsfw: false,
+            id: "org.nextreader.en.novelhall".into(),
+            name: "Novel Hall".into(),
+            lang: "en".into(),
+            version: 1,
+            nsfw: false,
             base_urls: vec![ORIGIN.into()],
-            supports_latest: false, description: "Read novels from Novel Hall.".into(),
+            supports_latest: false,
+            description: "Read novels from Novel Hall.".into(),
         })
     }
 
@@ -31,18 +35,23 @@ impl Site for NovelHall {
     }
 
     fn listings(&self) -> Vec<Listing> {
-        vec![
-            Listing { id: "popular".into(), label: "Popular".into() },
-        ]
+        vec![Listing {
+            id: "popular".into(),
+            label: "Popular".into(),
+        }]
     }
 
     fn list(&self, id: &str, page: u32, filters: &[FilterValue]) -> Result<BookPage, String> {
-        if !matches!(id, "popular") { return Err(UNSUPPORTED.into()); }
+        if !matches!(id, "popular") {
+            return Err(UNSUPPORTED.into());
+        }
         self.browse(id, page, "", filters)
     }
 
     fn search(&self, query: &str, page: u32, filters: &[FilterValue]) -> Result<BookPage, String> {
-        if query.len() > 1024 { return Err(LIMIT.into()); }
+        if query.len() > 1024 {
+            return Err(LIMIT.into());
+        }
         self.browse("popular", page, query.trim(), filters)
     }
 
@@ -51,7 +60,9 @@ impl Site for NovelHall {
     }
 
     fn request(
-        &self, _def: &Definition<'_>, action: Operation<'_>,
+        &self,
+        _def: &Definition<'_>,
+        action: Operation<'_>,
     ) -> Result<HostHttpRequest, String> {
         let key = match action {
             Operation::Details(key) | Operation::Content(key) => key,
@@ -62,7 +73,10 @@ impl Site for NovelHall {
     }
 
     fn parse_details(
-        &self, def: &Definition<'_>, key: &str, response: &HostHttpResponse,
+        &self,
+        def: &Definition<'_>,
+        key: &str,
+        response: &HostHttpResponse,
     ) -> Result<BookDetails, String> {
         let doc = Node::parse(&response.body)?;
         let mut author = None;
@@ -79,20 +93,34 @@ impl Site for NovelHall {
         let cover_url = attr(&doc, "meta[property='og:image']", "content")?
             .and_then(|href| def.link(key, &href, Use::Cover).ok());
         Ok(BookDetails {
-            key: key.into(), title: text(&doc, ".book-info > h1")?.ok_or(INVALID)?,
-            cover_url, author, description: text(&doc, ".intro")?,
-            genres: texts(&doc, ".total a")?, status: state,
+            key: key.into(),
+            title: text(&doc, ".book-info > h1")?.ok_or(INVALID)?,
+            cover_url,
+            author,
+            description: text(&doc, ".intro")?,
+            genres: texts(&doc, ".total a")?,
+            status: state,
         })
     }
 
     fn parse_chapters(
-        &self, _def: &Definition<'_>, _key: &str, _page: Option<u32>, response: &HostHttpResponse,
+        &self,
+        _def: &Definition<'_>,
+        _key: &str,
+        _page: Option<u32>,
+        response: &HostHttpResponse,
     ) -> Result<ChapterPage, String> {
-        chapters(links(ORIGIN, &response.body, "#morelist ul > li a[href]", false)?, false)
+        chapters(
+            links(ORIGIN, &response.body, "#morelist ul > li a[href]", false)?,
+            false,
+        )
     }
 
     fn parse_content(
-        &self, _def: &Definition<'_>, key: &str, response: &HostHttpResponse,
+        &self,
+        _def: &Definition<'_>,
+        key: &str,
+        response: &HostHttpResponse,
     ) -> Result<Vec<Part>, String> {
         article(&response.body, key, ORIGIN, "#htmlContent", "")
     }
@@ -100,15 +128,31 @@ impl Site for NovelHall {
 
 impl NovelHall {
     fn browse(
-        &self, _id: &str, page: u32, query: &str, filters: &[FilterValue],
+        &self,
+        _id: &str,
+        page: u32,
+        query: &str,
+        filters: &[FilterValue],
     ) -> Result<BookPage, String> {
-        if !(1..=100).contains(&page) { return Err(LIMIT.into()); }
-        if !filters.is_empty() { return Err(UNSUPPORTED.into()); }
-        if !query.is_empty() && page > 1 { return books(Vec::new(), false); }
+        if !(1..=100).contains(&page) {
+            return Err(LIMIT.into());
+        }
+        if !filters.is_empty() {
+            return Err(UNSUPPORTED.into());
+        }
+        if !query.is_empty() && page > 1 {
+            return books(Vec::new(), false);
+        }
         let (url, selector) = if query.is_empty() {
             (format!("{ORIGIN}/all2022-{page}.html"), "li.btm")
         } else {
-            (format!("{ORIGIN}/index.php?s=so&module=book&keyword={}", encode(query)), "table tr td:nth-child(2)")
+            (
+                format!(
+                    "{ORIGIN}/index.php?s=so&module=book&keyword={}",
+                    encode(query)
+                ),
+                "table tr td:nth-child(2)",
+            )
         };
         let html = get(self, &url)?;
         let mut list = cards(&self.definition(), &html, &url, selector, "a", "", None)?;
