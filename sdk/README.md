@@ -5,9 +5,24 @@ The app owns network access, parsing utilities, storage and media playback.
 The guest exports ABI 1. This checkout is a development package. A registry
 release is pending, and publishing is disabled.
 
-Inside the source workspace depend on `nextreader_source_sdk.workspace = true`
-under `[dependencies]`. For a separate local project use the SDK directory as
-a Cargo path dependency. No Flutter checkout or native host build is needed.
+Inside the source workspace use `nextreader_source_sdk.workspace = true`
+under `[dependencies]`. A separate Rust project next to the source checkout
+can use the same SDK directly in its `Cargo.toml` today.
+
+```toml
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+nextreader_source_sdk = { path = "../nextreader-sources/sdk" }
+```
+
+Adjust the path relative to the guest manifest. Keep the SDK revision and
+the guest's Cargo.lock together. Build with
+`cargo build --locked --release --target wasm32-unknown-unknown` after
+resolving dependencies once. No Flutter checkout or native host build is
+needed. Version `0.1.0` identifies this development crate. The guest ABI,
+source version and negotiated capabilities are versioned separately.
 
 * Implement `Source` directly and use `export_source!` for a novel.
 * Add `ExtendedSource` and use `export_extended_source!` for versioned
