@@ -21,7 +21,10 @@ Existing novel sources must keep building without edits. Preserve public signatu
 
 ## Omnira 1.0 media contract
 
-The public surface is being stabilized. Verification and publication are pending.
+The 1.0 API shape is frozen for stabilization. Verification and publication
+are pending. Keep the existing function signatures, payload names and key
+meanings. Extend content through optional versioned capabilities. Fixes to
+the release candidate must preserve the frozen novel surface and ABI 1.
 Keep existing novel implementations unchanged. Import the SDK once, then use
 either the direct types or any of the independent helpers below.
 
@@ -176,6 +179,7 @@ Use `ExtendedSource` and `export_extended_source!` for negotiated operations. Ke
 | `source.content` | 1 | Use [content](sdk/src/content.rs) or factory `work_page`. Work, part and asset keys remain separate from temporary fetch URLs. Use `..Default::default()` for additive models. |
 | `source.metadata`, `source.extractor`, `source.broadcast` | 1 | Require content v1. Extractors have independent grants. A programme must require both content and broadcast, with explicit live, replay and seek rights. |
 | `source.illustrated` | 1 | Declare `CONTENT`, `RESOLVE` and `ILLUSTRATED`. For an online chapter index return `Work::illustrated_catalog(key, kind, title).into()` from offline `content`. After consent, `resolve` without a part returns chapter headers with empty segments. With a part key, return only that chapter’s ordered image and text segments. Keep work and chapter keys, kinds and chapter titles stable. Images have their own approval. For static catalogs use ordinary `content` without this feature. |
+| `source.playback_index` | 1 | Declare `CONTENT`, `RESOLVE` and `PLAYBACK_INDEX`. Return `Work::playback_catalog(key, kind, title).into()` offline for an online movie, series, anime, serial, audiobook, podcast or mixed catalog. Once approved, `resolve` with that work key and optional cursor returns the same work kind and title with real parts and playable audio or video descriptors. Keep track lookup and playback separately authorized. |
 | `source.extractor_only` | 1 | Require `CONTENT`, `EXTRACTOR` and `EXTRACTOR_ONLY` together for a dedicated service. It stays in source management and has no catalog. A source that also offers books omits only the last marker. |
 | `source.resolve` | 1 | Declare `CONTENT` and `RESOLVE`. Keep `content` or factory `work_page` offline. Override `resolve` only for an explicitly selected asset, installed extractor or approved illustrated lookup. Use the same keys, kinds, edition and language when returning a fresh URL. The reader uses an anonymous context for each lookup, with up to four requests, two MiB per response and a 12-second deadline. |
 | `source.storyboard` | 1 | Requires content v1. Use [Storyboard](sdk/src/storyboard.rs) for optional same-origin preview sheets. Give each a stable segment-local ID, independent preview permission and an expiry where applicable. Unsupported readers omit previews. |
@@ -185,6 +189,16 @@ Use `ExtendedSource` and `export_extended_source!` for negotiated operations. Ke
 | Multiple source identities | 1 | `templates::Variants` plus `export_source!(Package, dispatch_variants)`. Each `[[variants]]` metadata row has a distinct ID. Older readers cannot select an identity and must not install a default variant. |
 
 For a dedicated extractor, provide `manifest()` with `supports_latest: false` and call `nextreader_source_sdk::extractor_catalog!();` inside `impl Source`. In `impl ExtendedSource`, start `capabilities()` with `templates::extractor::required()` and implement `content`. For approved network resolution add `RESOLVE` and implement `resolve`. Export with `export_extended_source!`. Both helpers are optional. Omit listing, filter, legacy media, supplied-page, metadata-provider, illustrated-catalog, discovery and update declarations. Older readers without the required role must reject activation. Never change an existing catalog's identity into a dedicated service.
+
+An online playback catalog accepts up to four pages, 512 unique parts,
+1,024 audio/video choices and 4 MiB of normalized descriptors total.
+Repeat the original key, kind, title, language and all referenced collections
+on each page. For an audio-only work use audio segments.
+Use disjoint work keys when combining multiple resolver roles. A work can
+advertise at most one online index. Require the feature when no static path
+exists. An optional declaration needs an ordinary nonempty offline response
+when `PLAYBACK_INDEX.supported()` is false. A listing action
+does not authorize playback, downloads, extractor access or private requests.
 
 For a deferred item, keep the work, part, segment and track keys stable. The ordinary asset request identifies the part and track. An extractor receives only a private opaque work key and its own cursor. A resolver returns the same `content::Page` shape as the offline operation. Never use a temporary URL as a key. An older host can still read direct eligible entries. If a capability is essential for correctness, require it along with its prerequisites.
 

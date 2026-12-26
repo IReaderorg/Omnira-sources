@@ -51,6 +51,7 @@ pub const IREADER: Feature = Feature::new("source.ireader", 1);
 pub const UPDATES: Feature = Feature::new(crate::updates::ID, crate::updates::VERSION);
 pub const RESOLVE: Feature = Feature::new(crate::content::RESOLVE_ID, crate::content::VERSION);
 pub const ILLUSTRATED: Feature = Feature::new(crate::content::ILLUSTRATED_ID, crate::content::VERSION);
+pub const PLAYBACK_INDEX: Feature = Feature::new(crate::content::PLAYBACK_INDEX_ID, crate::content::VERSION);
 pub const STORYBOARD: Feature = Feature::new("source.storyboard", 1);
 pub const CONTENT: Feature = Feature::new(crate::content::ID, crate::content::VERSION);
 pub const BROADCAST: Feature = Feature::new(crate::broadcast::ID, crate::broadcast::VERSION);

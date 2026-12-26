@@ -260,7 +260,9 @@ fn dispatch_with<S: ExtendedSource>(input: &[u8], ireader: bool) -> Vec<u8> {
                 || (resolving && (!declares(content::RESOLVE_ID)
                     || (command.request.asset_key.is_none()
                         && !declares(content::EXTRACTOR_ID)
-                        && !declares(content::ILLUSTRATED_ID))))
+                        && !declares(content::ILLUSTRATED_ID)
+                        && !(command.request.part_key.is_none()
+                            && declares(content::PLAYBACK_INDEX_ID)))))
             {
                 return error(Failure::Unsupported.code());
             }

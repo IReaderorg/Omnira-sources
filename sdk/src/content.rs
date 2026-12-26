@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 pub const ID: &str = "source.content";
 pub const RESOLVE_ID: &str = "source.resolve";
 pub const ILLUSTRATED_ID: &str = "source.illustrated";
+pub const PLAYBACK_INDEX_ID: &str = "source.playback_index";
 pub const VERSION: u32 = 1;
 
 /// A separately installed extension may implement content() for these opaque keys.
@@ -45,13 +46,28 @@ impl Work {
     pub fn illustrated_catalog(
         key: impl Into<String>, kind: impl Into<String>, title: impl Into<String>,
     ) -> Self {
+        Self::online_catalog("nextreader.illustrated", key, kind, title)
+    }
+
+    /// Ask for a separate, approved episode or track list. Use only if the
+    /// host supports PLAYBACK_INDEX v1. A selected deferred track still uses
+    /// its own part and asset keys and requires separate access.
+    pub fn playback_catalog(
+        key: impl Into<String>, kind: impl Into<String>, title: impl Into<String>,
+    ) -> Self {
+        Self::online_catalog("nextreader.playback", key, kind, title)
+    }
+
+    fn online_catalog(
+        namespace: &str, key: impl Into<String>, kind: impl Into<String>, title: impl Into<String>,
+    ) -> Self {
         let marker = MetadataValue {
             version: VERSION,
             values: BTreeMap::from([("catalog".into(), "online".into())]),
         };
         Self {
             key: key.into(), kind: kind.into(), title: title.into(),
-            metadata: BTreeMap::from([("nextreader.illustrated".into(), marker)]),
+            metadata: BTreeMap::from([(namespace.into(), marker)]),
             ..Self::default()
         }
     }
