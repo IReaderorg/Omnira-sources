@@ -17,12 +17,19 @@ pub const EXTRACTOR_ID: &str = "source.extractor";
 pub const EXTRACTOR_ONLY_ID: &str = "source.extractor_only";
 pub const METADATA_ID: &str = "source.metadata";
 
+fn handle_char(b: u8) -> bool {
+    b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.')
+}
+
+fn opaque(value: &str) -> bool {
+    !matches!(value, "" | "." | "..") && value.len() <= 246 && value.bytes().all(handle_char)
+}
+
+/// Construct the opaque reference for an independently installed extractor.
 pub fn extractor_reference(source_id: &str, reference: &str) -> Result<String, String> {
-    let valid = |b: u8| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.');
-    if !(1..=120).contains(&source_id.len()) || !source_id.bytes().all(valid)
+    if !(1..=120).contains(&source_id.len()) || !source_id.bytes().all(handle_char)
         || !source_id.as_bytes()[0].is_ascii_alphanumeric()
-        || reference.is_empty() || reference == "." || reference == ".."
-        || !reference.bytes().all(valid) || source_id.len() + reference.len() > 247
+        || !opaque(reference) || source_id.len() + reference.len() > 247
     {
         return Err("source.invalid_response".into());
     }
@@ -56,6 +63,17 @@ pub struct Request {
     pub cursor: Option<String>,
     pub part_key: Option<String>,
     pub asset_key: Option<String>,
+}
+
+impl Request {
+    /// Validate the shape before using a request for a dedicated extractor.
+    /// The caller receives a private key and its own continuation only.
+    pub fn extraction(&self) -> Result<(&str, Option<&str>), crate::capabilities::Failure> {
+        if self.part_key.is_some() || self.asset_key.is_some() || !opaque(&self.work_key) {
+            return Err(crate::capabilities::Failure::InvalidResponse);
+        }
+        Ok((&self.work_key, self.cursor.as_deref()))
+    }
 }
 
 #[derive(Default)]
@@ -224,6 +242,15 @@ pub struct MetadataValue {
 }
 
 impl Track {
+    /// Delegate lookup without transferring an origin, session or URL.
+    /// The reader intersects this track's rights with the extractor result.
+    pub fn extracted(
+        key: &str, kind: &str, label: &str, source_id: &str, reference: &str,
+    ) -> Result<Self, String> {
+        let handle = extractor_reference(source_id, reference)?;
+        Ok(Self::deferred(key, kind, label, handle))
+    }
+
     /// Direct transport. Seeking, offline storage and casting are opt-in.
     pub fn file(key: &str, kind: &str, label: &str, url: String) -> Self {
         Self {

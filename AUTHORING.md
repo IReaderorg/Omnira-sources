@@ -19,6 +19,33 @@ The established ABI 1 novel surface above is frozen for compatibility. The refer
 
 Existing novel sources must keep building without edits. Preserve public signatures, struct literals, default behavior, wire formats, IDs, keys and grants. Direct SDK use, independent factory overrides and delegation stay supported. New capabilities must be optional, separately versioned and safe to omit. A breaking change requires a separate major contract, a migration guide and continued ABI 1 support. Keep bulk migrations that rely on provisional features on hold until compatibility checks pass.
 
+## Omnira 1.0 media contract
+
+The public surface is being stabilized. Verification and publication are pending.
+Keep existing novel implementations unchanged. Import the SDK once, then use
+either the direct types or any of the independent helpers below.
+
+| Workflow | Direct contract | Optional helper |
+| --- | --- | --- |
+| Manga, manhwa, manhua | Content v1 with stable chapters, direction and ordered image or text segments | `templates::media::Edition::{manga,manhwa,manhua}`, `volume`, `part_in`, `pages` |
+| Movie, series, audio | Content v1 with movie, episode, chapter or track parts and stable, individually selectable tracks | `Edition::{movie,series,video,audiobook,audio,podcast}`, `season`, `part_in`, `rendition`, `subtitle` |
+| Deferred content | Provide the page for the requested cursor and resolve just the intended asset | `media::select_page` or `media::select_illustrated` for approved illustrated lookups |
+| Separate extractor | `Track::extracted` stores an opaque reference. `Request::extraction` returns the checked key and cursor. | `templates::extractor::respond` rejects a different work, cursor loops and unresolvable nested references. |
+
+Use the direct work, collection, part, segment and track types to replace any
+default. Direction, language and all rights remain explicit author choices.
+The host always enforces the grants. Direct files and manifest URLs are
+different. A DASH representation URL pointing to a single file is a direct
+track. Keep an actual MPD or HLS master URL when adaptation is required.
+Embed a separate audio language in the adaptive manifest or media container
+if it must play together with video. An independent audio track is a
+separate playback choice.
+
+An extractor returns the requested opaque key as its work key. Give image or
+document handles a single unambiguous result. Audio/video results may expose
+multiple renditions. Keep URLs, request headers and credentials out of the
+reference. Resolving a reference never transfers a provider login.
+
 ## Start with the existing checkout
 
 Open a terminal at the root of `nextreader-sources`. Use Rustup with the [pinned toolchain](rust-toolchain.toml). The first two commands install the toolchain and WASM target. Fetch locked dependencies once when online. The optional helper scripts use Python 3.11 or newer.
