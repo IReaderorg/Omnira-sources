@@ -125,6 +125,25 @@ fn encode_manifest(
     {
         return error("source.incompatible");
     }
+    // A dedicated extractor has no ABI 1 catalog fallback. Check this before
+    // advertising its role, including to a host without capability negotiation.
+    if capabilities
+        .iter()
+        .any(|entry| entry.id == content::EXTRACTOR_ONLY_ID && entry.version == content::VERSION)
+        && [
+            content::ID,
+            content::EXTRACTOR_ID,
+            content::EXTRACTOR_ONLY_ID,
+        ]
+        .iter()
+        .any(|id| {
+            !capabilities
+                .iter()
+                .any(|entry| entry.id == *id && entry.version == content::VERSION && entry.required)
+        })
+    {
+        return error("source.incompatible");
+    }
     // Older ABI 1 readers ignore unknown manifest fields. Refuse to
     // advertise a required feature when they cannot enforce negotiation.
     // A guest with only optional features retains normal legacy dispatch.

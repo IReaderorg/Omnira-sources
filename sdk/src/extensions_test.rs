@@ -9,9 +9,8 @@ fn actions() -> Vec<Action> {
     vec![Action::BookDetails, Action::Chapters]
 }
 
-#[test]
-fn additive_fields_leave_v1_manifest_readable() {
-    let manifest = SourceManifest {
+fn test_manifest() -> SourceManifest {
+    SourceManifest {
         id: "org.nextreader.en.freewebnovel".into(),
         name: "FreeWebNovel".into(),
         lang: "en".into(),
@@ -20,7 +19,38 @@ fn additive_fields_leave_v1_manifest_readable() {
         nsfw: false,
         supports_latest: true,
         description: String::new(),
+    }
+}
+
+#[test]
+fn dedicated_extractors_cannot_advertise_a_legacy_catalog_fallback() {
+    use crate::capabilities::{CONTENT, EXTRACTOR, EXTRACTOR_ONLY};
+    let encode_role = |features| {
+        let mut manifest = test_manifest();
+        manifest.supports_latest = false;
+        encode_manifest(manifest, None, vec![], features)
     };
+    let invalid = error("source.incompatible");
+    let required = vec![
+        CONTENT.required(),
+        EXTRACTOR.required(),
+        EXTRACTOR_ONLY.required(),
+    ];
+    for i in 0..3 {
+        let mut partial = required.clone();
+        partial[i].required = false;
+        assert_eq!(encode_role(partial), invalid);
+    }
+    assert_ne!(encode_role(required), invalid);
+    let mut mixed = vec![CONTENT.optional(), EXTRACTOR.optional()];
+    assert_ne!(encode_role(mixed.clone()), invalid);
+    mixed.push(Capability::optional(EXTRACTOR_ONLY.id, 2));
+    assert_ne!(encode_role(mixed), invalid);
+}
+
+#[test]
+fn additive_fields_leave_v1_manifest_readable() {
+    let manifest = test_manifest();
     let original = SourceResponse::Manifest {
         manifest: manifest.clone(),
     };
