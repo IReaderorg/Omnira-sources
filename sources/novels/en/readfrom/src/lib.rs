@@ -28,7 +28,8 @@ impl Profile for ReadFrom {
     const NAME: &'static str = "Read From Net";
     const LANG: &'static str = "en";
     const BASE: &'static str = "https://readfrom.net";
-    const DESCRIPTION: &'static str = "Browse English books and read their numbered public pages on Read From Net.";
+    const DESCRIPTION: &'static str =
+        "Browse English books and read their numbered public pages on Read From Net.";
     const FEEDS: &'static [(&'static str, &'static str)] = &[("all", "All Books")];
     const PAGES: &'static [Action] = BOTH;
 
@@ -36,18 +37,25 @@ impl Profile for ReadFrom {
         let (html, rows) = match query {
             Some(_) if page != 1 => return Ok(book_page(Vec::new(), false)),
             Some(q) => (search(q)?, "div.text > article.box"),
-            None => (Self::get(&format!("/allbooks/page/{page}/"))?.body, "#dle-content > article.box"),
+            None => (
+                Self::get(&format!("/allbooks/page/{page}/"))?.body,
+                "#dle-content > article.box",
+            ),
         };
         let books = cards::<Self>(&html, rows, "h2.title > a", "h2.title", "img")?;
         Ok(book_page(books, query.is_none() && page < 100))
     }
 
     fn book_html(key: &str, html: &str) -> R<BookDetails> {
-        details::<Self>(key, html, Info {
-            title: "center > h2.title",
-            cover: "article.box > div > center > div > a > img",
-            ..Info::default()
-        })
+        details::<Self>(
+            key,
+            html,
+            Info {
+                title: "center > h2.title",
+                cover: "article.box > div > center > div > a > img",
+                ..Info::default()
+            },
+        )
     }
 
     fn details(key: &str) -> R<BookDetails> {
@@ -55,7 +63,9 @@ impl Profile for ReadFrom {
         // The catalog holds the byline and synopsis. Accept only an exact work link.
         let doc = Node::parse(&search(&book.title)?)?;
         for card in doc.select("div.text > article.box")? {
-            let Some(href) = attr(&card, "h2.title > a", "href")? else { continue };
+            let Some(href) = attr(&card, "h2.title > a", "href")? else {
+                continue;
+            };
             if Self::key(&href).as_deref() != Ok(key) {
                 continue;
             }
@@ -76,8 +86,14 @@ impl Profile for ReadFrom {
 
     fn index_html(key: &str, html: &str) -> R<ChapterPage> {
         let doc = reader_document(html)?;
-        if doc.select_first(&reader_selector("#textToRead:not([hidden]):not([hidden] *)"))?.is_none()
-            || doc.select_first("div.pages[aria-busy=true], [aria-busy=true] div.pages")?.is_some()
+        if doc
+            .select_first(&reader_selector(
+                "#textToRead:not([hidden]):not([hidden] *)",
+            ))?
+            .is_none()
+            || doc
+                .select_first("div.pages[aria-busy=true], [aria-busy=true] div.pages")?
+                .is_some()
         {
             return Err(OFFLINE.into());
         }

@@ -40,4 +40,7 @@ impl Profile for Chireads {
     const HEADING: &'static str = ".article-title";
 }
 
-export_extended_source!(Factory<Serial<Chireads>>, ireader_ids = [79, 1419695535768666529]);
+export_extended_source!(
+    Factory<Serial<Chireads>>,
+    ireader_ids = [79, 1419695535768666529]
+);

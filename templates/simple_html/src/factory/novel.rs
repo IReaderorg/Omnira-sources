@@ -142,8 +142,10 @@ pub fn status(value: &str) -> Option<String> {
     let normalized = label.to_lowercase();
     let state = match normalized.as_str() {
         "ongoing" | "on-going" | "on going" | "active" | "in progress" | "serializing"
-        | "publishing" | "serialization" | "updating" | "continue" | "en cours" | "em andamento"
-        | "devam ediyor" | "مستمر" | "مستمرة" | "连载中" => "Ongoing",
+        | "publishing" | "serialization" | "updating" | "continue" | "en cours"
+        | "em andamento" | "devam ediyor" | "مستمر" | "مستمرة" | "连载中" => {
+            "Ongoing"
+        }
         "completed" | "complete" | "finished" | "end" | "ended" | "terminé" | "completo"
         | "concluído" | "tamamlandı" | "مكتمل" | "مكتملة" | "完结" => "Completed",
         "hiatus" | "on hiatus" | "on_hiatus" | "on hold" | "paused" | "suspended" | "en pause"

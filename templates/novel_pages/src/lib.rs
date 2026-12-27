@@ -145,12 +145,7 @@ fn check_status(status: u16) -> Result<(), String> {
 /// Optional foreground extension for sites that require an approved session.
 /// Both the public referring page and the response URL must match the site.
 /// A custom source can call SessionGet directly, or skip the helper entirely.
-pub fn session_get(
-    site: &impl Site,
-    page: &str,
-    url: &str,
-    csrf: Csrf,
-) -> Result<String, String> {
+pub fn session_get(site: &impl Site, page: &str, url: &str, csrf: Csrf) -> Result<String, String> {
     use nextreader_source_sdk::host::request::SessionGet;
     let def = site.definition();
     def.validate()?;

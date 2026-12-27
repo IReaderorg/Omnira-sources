@@ -45,11 +45,16 @@ fn challenge(response: &HostHttpResponse) -> Result<(), String> {
 pub fn index_document(response: &HostHttpResponse) -> Result<Node, String> {
     challenge(response)?;
     let doc = Node::parse(&response.body)?;
-    if doc.select_first("#challenge-form, #cf-challenge-running")?.is_some() {
+    if doc
+        .select_first("#challenge-form, #cf-challenge-running")?
+        .is_some()
+    {
         return Err(Failure::Verification.into());
     }
     if doc.select_first(".post-password-form")?.is_some()
-        || (doc.select_first(".chapter-protected, .chapter-locked")?.is_some()
+        || (doc
+            .select_first(".chapter-protected, .chapter-locked")?
+            .is_some()
             && doc.select_first("li.wp-manga-chapter")?.is_none())
     {
         return Err(Failure::Subscription.into());
@@ -84,8 +89,12 @@ pub(super) fn fetch<P: Profile>(
                 form(def.link(key, "/ajax/chapters/", Use::Page)?, &body),
             ])
         } else if P::BOOK_POST_FALLBACK
-            && doc.select_first(".rating-post-id, li.wp-manga-chapter")?.is_none()
-            && doc.select_first(".post-title h1, #manga-chapters-holder")?.is_some()
+            && doc
+                .select_first(".rating-post-id, li.wp-manga-chapter")?
+                .is_none()
+            && doc
+                .select_first(".post-title h1, #manga-chapters-holder")?
+                .is_some()
         {
             Some([book_form(key), form(key.into(), "")])
         } else {
@@ -145,15 +154,18 @@ fn posted<P: Profile>(
 }
 
 fn complete_index(doc: &Node) -> Result<(), String> {
-    if doc.select_first(concat!(
-        ".chapter-listing .load-more, .chapter-listing .load-ajax, ",
-        ".listing-chapters_wrap .load-more, .listing-chapters_wrap .load-ajax, ",
-        "#manga-chapters-holder:empty, #manga-chapters-holder[aria-busy=true], ",
-        ".chapter-listing[aria-busy=true], .chapter-listing [aria-busy=true], ",
-        ".listing-chapters_wrap[aria-busy=true], .listing-chapters_wrap [aria-busy=true], ",
-        "li.wp-manga-chapter[aria-busy=true], [aria-busy=true] li.wp-manga-chapter, ",
-        ".lcp_prevlink[href], .lcp_nextlink[href]"
-    ))?.is_some() {
+    if doc
+        .select_first(concat!(
+            ".chapter-listing .load-more, .chapter-listing .load-ajax, ",
+            ".listing-chapters_wrap .load-more, .listing-chapters_wrap .load-ajax, ",
+            "#manga-chapters-holder:empty, #manga-chapters-holder[aria-busy=true], ",
+            ".chapter-listing[aria-busy=true], .chapter-listing [aria-busy=true], ",
+            ".listing-chapters_wrap[aria-busy=true], .listing-chapters_wrap [aria-busy=true], ",
+            "li.wp-manga-chapter[aria-busy=true], [aria-busy=true] li.wp-manga-chapter, ",
+            ".lcp_prevlink[href], .lcp_nextlink[href]"
+        ))?
+        .is_some()
+    {
         return Err("page.incomplete".into());
     }
     Ok(())

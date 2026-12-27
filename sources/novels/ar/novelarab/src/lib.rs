@@ -139,7 +139,11 @@ impl Profile for Novel {
             }
             return Ok(pages);
         }
-        project::<Self>(key, &root.outer_html(), "nav, .ads, button, [aria-busy=true]")
+        project::<Self>(
+            key,
+            &root.outer_html(),
+            "nav, .ads, button, [aria-busy=true]",
+        )
     }
 }
 

@@ -202,4 +202,7 @@ impl GenesisStudio {
     }
 }
 
-export_extended_source!(Factory<GenesisStudio>, ireader_ids = [78, 8503963922947879196]);
+export_extended_source!(
+    Factory<GenesisStudio>,
+    ireader_ids = [78, 8503963922947879196]
+);

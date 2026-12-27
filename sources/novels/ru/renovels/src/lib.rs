@@ -255,8 +255,7 @@ impl Site for Renovels {
                 continue;
             }
             let tome = integer(&row["tome"]).unwrap_or_default();
-            let index = integer(&row["index"])
-                .unwrap_or(u64::from(offset) + chapters.len() as u64);
+            let index = integer(&row["index"]).unwrap_or(u64::from(offset) + chapters.len() as u64);
             let number = text(row, "chapter")
                 .map(str::to_owned)
                 .or_else(|| row["chapter"].as_f64().map(|n| n.to_string()))

@@ -14,7 +14,8 @@ impl Profile for CoolNovel {
     const NAME: &'static str = "Cool Novel";
     const LANG: &'static str = "en";
     const BASE: &'static str = "https://www.novelcool.com";
-    const DESCRIPTION: &'static str = "English novel listings and public text chapters from NovelCool.";
+    const DESCRIPTION: &'static str =
+        "English novel listings and public text chapters from NovelCool.";
     const FEEDS: &'static [(&'static str, &'static str)] =
         &[("latest", "Latest"), ("popular", "Popular"), ("new", "New")];
     const PAGES: &'static [Action] = BOTH;
@@ -30,11 +31,19 @@ impl Profile for CoolNovel {
             (_, "new") => "/new_list.html".into(),
             _ => return Err(INVALID.into()),
         };
-        let fields = [(".book-pic", "title"), (".book-pic a", "href"), (".book-pic img", "src")];
+        let fields = [
+            (".book-pic", "title"),
+            (".book-pic a", "href"),
+            (".book-pic img", "src"),
+        ];
         let mut books = Vec::new();
         for row in utilities::html_rows(&Self::get(&url)?.body, ".book-item", &fields, 512)? {
-            let Some(title) = optional(field(&row, 0)) else { continue };
-            let Ok(key) = Self::key(field(&row, 1)) else { continue };
+            let Some(title) = optional(field(&row, 0)) else {
+                continue;
+            };
+            let Ok(key) = Self::key(field(&row, 1)) else {
+                continue;
+            };
             books.push(BookItem {
                 key,
                 title,
@@ -46,12 +55,16 @@ impl Profile for CoolNovel {
     }
 
     fn book_html(key: &str, html: &str) -> R<BookDetails> {
-        details::<Self>(key, html, Info {
-            title: ".bookinfo-title, bookinfo-title",
-            summary: ".bk-summary-txt",
-            cover: ".bookinfo-pic img",
-            ..Info::default()
-        })
+        details::<Self>(
+            key,
+            html,
+            Info {
+                title: ".bookinfo-title, bookinfo-title",
+                summary: ".bk-summary-txt",
+                cover: ".bookinfo-pic img",
+                ..Info::default()
+            },
+        )
     }
 
     fn index_html(_: &str, html: &str) -> R<ChapterPage> {

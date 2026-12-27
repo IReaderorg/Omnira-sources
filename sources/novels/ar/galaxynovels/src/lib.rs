@@ -156,9 +156,9 @@ impl Profile for Novel {
             "",
             "nav, .hidden, [hidden], .ad",
         )?;
-        pages.retain(|part| {
-            !matches!(part, Part::Text { text } if text.contains("يرجى تفعيل JavaScript"))
-        });
+        pages.retain(
+            |part| !matches!(part, Part::Text { text } if text.contains("يرجى تفعيل JavaScript")),
+        );
         Ok(pages)
     }
 }

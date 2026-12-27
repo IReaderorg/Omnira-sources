@@ -303,7 +303,10 @@ pub fn chapters(
 ) -> Result<ChapterPage, String> {
     let config = def.chapters.as_ref().ok_or(INVALID)?;
     let doc = Node::parse(&response.body)?;
-    if doc.select_first("div.ch-list[aria-busy=true], div.ch-list [aria-busy=true]")?.is_some() {
+    if doc
+        .select_first("div.ch-list[aria-busy=true], div.ch-list [aria-busy=true]")?
+        .is_some()
+    {
         return Err("page.incomplete".into());
     }
     let rows = doc.select(config.rows.row)?;
@@ -361,7 +364,11 @@ pub fn content(
         utilities::chapter(&html, key, "[aria-busy=true]", &[origin.as_str()])?
     } else {
         if doc.select_first("div.par")?.is_none()
-            || doc.select_first("[aria-busy=true] div.par, div.par[aria-busy=true], div.par [aria-busy=true]")?.is_some()
+            || doc
+                .select_first(
+                    "[aria-busy=true] div.par, div.par[aria-busy=true], div.par [aria-busy=true]",
+                )?
+                .is_some()
         {
             return Err(INVALID.into());
         }
@@ -370,5 +377,8 @@ pub fn content(
     if pages.is_empty() {
         return Err(INVALID.into());
     }
-    novel::with_title(pages, novel::text(&doc, &novel::reader_selector("h1.main-title"))?)
+    novel::with_title(
+        pages,
+        novel::text(&doc, &novel::reader_selector("h1.main-title"))?,
+    )
 }

@@ -85,8 +85,11 @@ impl Site for MtlArchive {
         )?;
         Ok(BookDetails {
             key: key.into(),
-            title: text(&doc, &reader_selector("h1.q-mt-xs, section.content-novel-mobile h1"))?
-                .ok_or(UNAVAILABLE)?,
+            title: text(
+                &doc,
+                &reader_selector("h1.q-mt-xs, section.content-novel-mobile h1"),
+            )?
+            .ok_or(UNAVAILABLE)?,
             cover_url: cover(def, &doc, key, ".text-center img")?,
             author: text(
                 &doc,
@@ -107,12 +110,26 @@ impl Site for MtlArchive {
     ) -> Result<ChapterPage, String> {
         let doc = document(&response.body)?;
         let book = public_key(ORIGIN, key)?;
-        if response.final_url.split('?').next().unwrap_or_default().trim_end_matches('/')
-            != book.split('?').next().unwrap_or_default().trim_end_matches('/')
+        if response
+            .final_url
+            .split('?')
+            .next()
+            .unwrap_or_default()
+            .trim_end_matches('/')
+            != book
+                .split('?')
+                .next()
+                .unwrap_or_default()
+                .trim_end_matches('/')
         {
             return Err(INVALID.into());
         }
-        if doc.select_first(".chapters[aria-busy=true], [aria-busy=true] .chapters, .chapters [aria-busy=true]")?.is_some() {
+        if doc
+            .select_first(
+                ".chapters[aria-busy=true], [aria-busy=true] .chapters, .chapters [aria-busy=true]",
+            )?
+            .is_some()
+        {
             return Err(UNAVAILABLE.into());
         }
         let mut list = Vec::new();
@@ -126,7 +143,10 @@ impl Site for MtlArchive {
             if href.is_empty() || href.starts_with('#') {
                 continue;
             }
-            list.push(novel::named_chapter(public_key(ORIGIN, href)?, cell(&row, 1).into()));
+            list.push(novel::named_chapter(
+                public_key(ORIGIN, href)?,
+                cell(&row, 1).into(),
+            ));
         }
         list.reverse();
         chapters(list, false)
@@ -141,7 +161,13 @@ impl Site for MtlArchive {
         let doc = document(&response.body)?;
         let title = text(&doc, &reader_selector("#item-0 > div:nth-child(2)"))?
             .map(|value| value.replace("\\r", ""));
-        chapter_paragraphs(&doc, key, ORIGIN, ".font-poppins p:not([hidden]):not([hidden] *)", title)
+        chapter_paragraphs(
+            &doc,
+            key,
+            ORIGIN,
+            ".font-poppins p:not([hidden]):not([hidden] *)",
+            title,
+        )
     }
 }
 

@@ -16,21 +16,57 @@ impl Profile for LightNovelPub {
     const BASE: &'static str = "https://www.webnovelpub.me";
     const API: &'static [&'static str] = &["https://www.lightnovelpub.com"];
     const DESCRIPTION: &'static str = "Browse English translations by genre and status and read open chapters from LightNovelPub.";
-    const FEEDS: &'static [(&'static str, &'static str)] =
-        &[("popular", "Popular"), ("new", "New"), ("latest", "Updated")];
+    const FEEDS: &'static [(&'static str, &'static str)] = &[
+        ("popular", "Popular"),
+        ("new", "New"),
+        ("latest", "Updated"),
+    ];
     const PAGES: &'static [Action] = DETAILS;
 
     fn filters() -> Vec<FilterDef> {
         vec![
             select("status", "Status", &["All", "Completed", "Ongoing"]),
-            select("genre", "Genre", &[
-                "All", "Action", "Adventure", "Drama", "Fantasy", "Harem", "Martial Arts",
-                "Romance", "Tragedy", "Xuanhuan", "Comedy", "Slice of Life", "Mystery",
-                "Supernatural", "Psychological", "Sci-Fi", "Xianxia", "School Life", "Josei",
-                "Wuxia", "Shounen", "Horror", "Mecha", "Historical", "Shoujo", "Seinen",
-                "Sports", "Gender Bender", "Shounen Ai", "Video Games", "Eastern Fantasy",
-                "Contemporary Romance", "Fantasy Romance", "Shoujo Ai", "Yuri",
-            ]),
+            select(
+                "genre",
+                "Genre",
+                &[
+                    "All",
+                    "Action",
+                    "Adventure",
+                    "Drama",
+                    "Fantasy",
+                    "Harem",
+                    "Martial Arts",
+                    "Romance",
+                    "Tragedy",
+                    "Xuanhuan",
+                    "Comedy",
+                    "Slice of Life",
+                    "Mystery",
+                    "Supernatural",
+                    "Psychological",
+                    "Sci-Fi",
+                    "Xianxia",
+                    "School Life",
+                    "Josei",
+                    "Wuxia",
+                    "Shounen",
+                    "Horror",
+                    "Mecha",
+                    "Historical",
+                    "Shoujo",
+                    "Seinen",
+                    "Sports",
+                    "Gender Bender",
+                    "Shounen Ai",
+                    "Video Games",
+                    "Eastern Fantasy",
+                    "Contemporary Romance",
+                    "Fantasy Romance",
+                    "Shoujo Ai",
+                    "Yuri",
+                ],
+            ),
         ]
     }
 
@@ -39,7 +75,10 @@ impl Profile for LightNovelPub {
             if page != 1 {
                 return Ok(book_page(Vec::new(), false));
             }
-            let reply = Self::form(&format!("{}/lnsearchlive", Self::API[0]), &[("inputContent", q)])?;
+            let reply = Self::form(
+                &format!("{}/lnsearchlive", Self::API[0]),
+                &[("inputContent", q)],
+            )?;
             let data = parse(&reply.body)?;
             let html = data["resultview"].as_str().ok_or(INVALID)?;
             return Ok(book_page(
@@ -47,27 +86,44 @@ impl Profile for LightNovelPub {
                 false,
             ));
         }
-        let genre = choice(fields, "genre").unwrap_or("All").to_ascii_lowercase().replace(' ', "-");
-        let state = choice(fields, "status").unwrap_or("All").to_ascii_lowercase();
+        let genre = choice(fields, "genre")
+            .unwrap_or("All")
+            .to_ascii_lowercase()
+            .replace(' ', "-");
+        let state = choice(fields, "status")
+            .unwrap_or("All")
+            .to_ascii_lowercase();
         let order = if feed == "latest" { "updated" } else { feed };
         let html = Self::get(&format!("/browse/{genre}/{order}/{state}/{page}"))?.body;
-        let books = cards::<Self>(&html, ".novel-item", ".novel-title > a", ".novel-title", "img")?;
+        let books = cards::<Self>(
+            &html,
+            ".novel-item",
+            ".novel-title > a",
+            ".novel-title",
+            "img",
+        )?;
         let more = page < 100
             && Node::parse(&html)?
-                .select_first(".pagination li.PagedList-skipToNext:not(.disabled, [aria-disabled=true])")?
+                .select_first(
+                    ".pagination li.PagedList-skipToNext:not(.disabled, [aria-disabled=true])",
+                )?
                 .is_some();
         Ok(book_page(books, more))
     }
 
     fn book_html(key: &str, html: &str) -> R<BookDetails> {
-        details::<Self>(key, html, Info {
-            title: "h1.novel-title",
-            author: ".author > a > span",
-            summary: ".summary > .content",
-            genres: "div.categories > ul > li",
-            cover: "figure.cover img",
-            state: "div.header-stats > span:last-child",
-        })
+        details::<Self>(
+            key,
+            html,
+            Info {
+                title: "h1.novel-title",
+                author: ".author > a > span",
+                summary: ".summary > .content",
+                genres: "div.categories > ul > li",
+                cover: "figure.cover img",
+                state: "div.header-stats > span:last-child",
+            },
+        )
     }
 
     fn chapters(key: &str, page: u32) -> R<ChapterPage> {
@@ -92,8 +148,13 @@ impl Profile for LightNovelPub {
         }
         let prefix = format!("{}/", key.trim_end_matches('/'));
         let fields = [
-            ("a:not(.locked, .paid, [hidden], [aria-disabled=true])", "href"),
-            (".chapter-title", ""), (".chapter-no", ""), (".chapter-update", ""),
+            (
+                "a:not(.locked, .paid, [hidden], [aria-disabled=true])",
+                "href",
+            ),
+            (".chapter-title", ""),
+            (".chapter-no", ""),
+            (".chapter-update", ""),
         ];
         let mut rows = Vec::new();
         let mut times = Vec::new();
@@ -149,8 +210,14 @@ impl Profile for LightNovelPub {
             )),
             "script, style, nav, .ads, [hidden], [aria-hidden=true], [aria-busy=true]",
         )?;
-        with_title(pages, text(&doc, "#chapter-article .titles h1 .chapter-title")?)
+        with_title(
+            pages,
+            text(&doc, "#chapter-article .titles h1 .chapter-title")?,
+        )
     }
 }
 
-export_extended_source!(Source<LightNovelPub>, ireader_ids = [24, 1730623472997427810]);
+export_extended_source!(
+    Source<LightNovelPub>,
+    ireader_ids = [24, 1730623472997427810]
+);

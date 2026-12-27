@@ -25,7 +25,10 @@ fn novel_tag(mut code: u64) -> u64 {
 }
 
 fn posts(tag: u64, page: u32) -> R<(Value, u32)> {
-    let url = format!("{}/wp-json/wp/v2/posts?tags={tag}&per_page=500&page={page}", Mvlempyr::API[0]);
+    let url = format!(
+        "{}/wp-json/wp/v2/posts?tags={tag}&per_page=500&page={page}",
+        Mvlempyr::API[0]
+    );
     let response = Mvlempyr::get(&url)?;
     let data = parse(&response.body)?;
     let count = array(&data)?.len();
@@ -50,21 +53,31 @@ impl Profile for Mvlempyr {
     const BASE: &'static str = "https://www.mvlempyr.io";
     const API: &'static [&'static str] = &["https://chap.heliosarchive.online"];
     const COVERS: &'static [&'static str] = &["https://assets.mvlempyr.app"];
-    const DESCRIPTION: &'static str = "Find MVLEMPYR titles by review, rating, chapter count or date and read public chapters.";
+    const DESCRIPTION: &'static str =
+        "Find MVLEMPYR titles by review, rating, chapter count or date and read public chapters.";
     const FEEDS: &'static [(&'static str, &'static str)] = &[
-        ("reviews", "Most Reviewed"), ("rating", "Best Rated"),
-        ("chapters", "Chapter Count"), ("latest", "Latest Added"),
+        ("reviews", "Most Reviewed"),
+        ("rating", "Best Rated"),
+        ("chapters", "Chapter Count"),
+        ("latest", "Latest Added"),
     ];
     const PAGES: &'static [Action] = BOTH;
 
     fn catalog(feed: &str, page: u32, query: Option<&str>, _: &[FilterValue]) -> R<BookPage> {
-        let data = Self::json(&format!("{}/wp-json/wp/v2/mvl-novels?per_page=10000", Self::API[0]))?;
+        let data = Self::json(&format!(
+            "{}/wp-json/wp/v2/mvl-novels?per_page=10000",
+            Self::API[0]
+        ))?;
         let needle = query.unwrap_or_default().to_lowercase();
-        let mut matches: Vec<_> = array(&data)?.iter().filter(|item| {
-            let title = string(item, "name");
-            !title.is_empty() && !string(item, "slug").is_empty()
-                && (needle.is_empty() || title.to_lowercase().contains(&needle))
-        }).collect();
+        let mut matches: Vec<_> = array(&data)?
+            .iter()
+            .filter(|item| {
+                let title = string(item, "name");
+                !title.is_empty()
+                    && !string(item, "slug").is_empty()
+                    && (needle.is_empty() || title.to_lowercase().contains(&needle))
+            })
+            .collect();
         if feed == "latest" {
             matches.sort_by(|a, b| string(b, "createdOn").cmp(string(a, "createdOn")));
         } else {
@@ -74,8 +87,11 @@ impl Profile for Mvlempyr {
                 _ => "total-reviews",
             };
             let rank = |item: &Value| {
-                item[field].as_f64().or_else(|| string(item, field).parse::<f64>().ok())
-                    .filter(|rank| rank.is_finite()).unwrap_or_default()
+                item[field]
+                    .as_f64()
+                    .or_else(|| string(item, field).parse::<f64>().ok())
+                    .filter(|rank| rank.is_finite())
+                    .unwrap_or_default()
             };
             matches.sort_by(|a, b| rank(b).total_cmp(&rank(a)));
         }
@@ -100,14 +116,18 @@ impl Profile for Mvlempyr {
     }
 
     fn book_html(key: &str, html: &str) -> R<BookDetails> {
-        let mut book = details::<Self>(key, html, Info {
-            title: "h1.novel-title",
-            author: "",
-            summary: "div.synopsis.w-richtext",
-            cover: "img.novel-image",
-            state: ".novelstatustextlarge",
-            genres: ".genre-tags",
-        })?;
+        let mut book = details::<Self>(
+            key,
+            html,
+            Info {
+                title: "h1.novel-title",
+                author: "",
+                summary: "div.synopsis.w-richtext",
+                cover: "img.novel-image",
+                state: ".novelstatustextlarge",
+                genres: ".genre-tags",
+            },
+        )?;
         for row in Node::parse(html)?.select("div.additionalinfo.tm10 > div.textwrapper")? {
             if text(&row, "div:first-child")?.is_some_and(|s| s.contains("Author:")) {
                 book.author = text(&row, "div:nth-child(2)")?;
@@ -173,7 +193,10 @@ impl Profile for Mvlempyr {
             if total == 1 {
                 return Err(LOCKED.into());
             }
-            return Ok(ChapterPage { chapters: rows, has_next_page: page < total });
+            return Ok(ChapterPage {
+                chapters: rows,
+                has_next_page: page < total,
+            });
         }
         chapter_page(rows, page < total)
     }
@@ -183,7 +206,13 @@ impl Profile for Mvlempyr {
         if response.final_url.trim_end_matches('/') != key.trim_end_matches('/') {
             return Err(INVALID.into());
         }
-        body::<Self>(key, &response.body, &["#chapter > span", "#chapter"], "", "script, style, nav, button")
+        body::<Self>(
+            key,
+            &response.body,
+            &["#chapter > span", "#chapter"],
+            "",
+            "script, style, nav, button",
+        )
     }
 }
 

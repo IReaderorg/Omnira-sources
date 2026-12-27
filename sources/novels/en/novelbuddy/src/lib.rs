@@ -228,7 +228,9 @@ fn legacy_number(slug: &str) -> Option<f64> {
         let token = rest.strip_prefix('-').unwrap_or(rest).split('-').next()?;
         let digits = |s: &str| !s.is_empty() && s.bytes().all(|c| c.is_ascii_digit());
         if !digits(token)
-            && !token.split_once('.').is_some_and(|(a, b)| digits(a) && digits(b))
+            && !token
+                .split_once('.')
+                .is_some_and(|(a, b)| digits(a) && digits(b))
         {
             return None;
         }

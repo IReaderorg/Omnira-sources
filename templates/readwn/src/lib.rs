@@ -293,6 +293,9 @@ impl<F: Flavor> Site for Reader<F> {
         if pages.is_empty() {
             return Err(INVALID.into());
         }
-        novel::with_title(pages, novel::text(&doc, &novel::reader_selector(".titles h2"))?)
+        novel::with_title(
+            pages,
+            novel::text(&doc, &novel::reader_selector(".titles h2"))?,
+        )
     }
 }

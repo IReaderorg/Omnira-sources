@@ -244,7 +244,10 @@ impl Site for BakaInUA {
         let mut sections = doc.select("main h4, main h4 + div")?.into_iter();
         while let Some(section) = sections.next() {
             if section.text().contains("Жанри") && section.outer_html().starts_with("<h4") {
-                if let Some(body) = sections.next().filter(|n| n.outer_html().starts_with("<div")) {
+                if let Some(body) = sections
+                    .next()
+                    .filter(|n| n.outer_html().starts_with("<div"))
+                {
                     genres = texts(&body, "span")?;
                 }
                 break;

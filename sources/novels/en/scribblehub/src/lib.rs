@@ -8,8 +8,8 @@ use nextreader_source_sdk::export_extended_source;
 use nextreader_source_sdk::host::{html::Node, utilities};
 use nextreader_source_sdk::page::Action;
 use nextreader_source_sdk::protocol::{
-    BookDetails, BookItem, BookPage, ChapterPage, ChapterPageContent, FilterDef,
-    FilterValue, HostHttpRequest, HostHttpResponse, Listing, SourceManifest,
+    BookDetails, BookItem, BookPage, ChapterPage, ChapterPageContent, FilterDef, FilterValue,
+    HostHttpRequest, HostHttpResponse, Listing, SourceManifest,
 };
 use nextreader_source_sdk::simple::{encode_query_component, extract_details};
 use nextreader_template_simple_html::factory::{
@@ -288,4 +288,7 @@ impl Site for ScribbleHub {
     }
 }
 
-export_extended_source!(Factory<ScribbleHub>, ireader_ids = [30, 1532879115917586894]);
+export_extended_source!(
+    Factory<ScribbleHub>,
+    ireader_ids = [30, 1532879115917586894]
+);

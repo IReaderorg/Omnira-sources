@@ -66,8 +66,7 @@ pub fn fans<P: Profile>(net: bool, feed: &str, n: u32, query: Option<&str>) -> R
         let Some(title) = optional(field(&row, 0)).or_else(|| {
             let path = key.strip_prefix(P::BASE)?.split('?').next()?;
             decode_slug(path.trim_end_matches('/').rsplit('/').next()?)
-        })
-        else {
+        }) else {
             continue;
         };
         let cover_url = (4..=6).find_map(|i| fans_cover::<P>(field(&row, i)));

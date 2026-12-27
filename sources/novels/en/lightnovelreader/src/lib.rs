@@ -192,4 +192,7 @@ impl LightNovelReader {
     }
 }
 
-export_extended_source!(Factory<LightNovelReader>, ireader_ids = [21, 7759389819889940161]);
+export_extended_source!(
+    Factory<LightNovelReader>,
+    ireader_ids = [21, 7759389819889940161]
+);

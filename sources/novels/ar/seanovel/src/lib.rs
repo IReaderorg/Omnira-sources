@@ -127,7 +127,10 @@ impl Profile for Novel {
         match body::<Self>(
             key,
             &html,
-            &["article.reader-content", ".chapter-content, .reader-content"],
+            &[
+                "article.reader-content",
+                ".chapter-content, .reader-content",
+            ],
             "",
             ".hidden, .sr-only, [hidden], .skeleton, nav",
         ) {
@@ -149,13 +152,15 @@ impl Profile for Novel {
                 continue;
             };
             if text.chars().take(2).count() < 2
-                || text.strip_prefix("$L").is_some_and(|id| {
-                    !id.is_empty() && id.bytes().all(|b| b.is_ascii_hexdigit())
-                })
+                || text
+                    .strip_prefix("$L")
+                    .is_some_and(|id| !id.is_empty() && id.bytes().all(|b| b.is_ascii_hexdigit()))
             {
                 continue;
             }
-            parts.push(Part::Text { text: text.to_owned() });
+            parts.push(Part::Text {
+                text: text.to_owned(),
+            });
         }
         Ok(parts)
     }

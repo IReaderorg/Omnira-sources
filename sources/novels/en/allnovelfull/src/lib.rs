@@ -236,4 +236,7 @@ fn canonical(raw: &str) -> Result<String, String> {
     public_key(ORIGIN, raw)
 }
 
-export_extended_source!(Factory<AllNovelFull>, ireader_ids = [36, 3273374795580060030]);
+export_extended_source!(
+    Factory<AllNovelFull>,
+    ireader_ids = [36, 3273374795580060030]
+);

@@ -139,7 +139,8 @@ fn project(def: &Definition<'_>, key: &str, fragment: &str) -> Result<Vec<Part>,
     } else {
         plain_text(fragment)?
     };
-    if parts.is_empty() || matches!(parts.as_slice(), [Part::Text { text }]
+    if parts.is_empty()
+        || matches!(parts.as_slice(), [Part::Text { text }]
         if text.trim().trim_end_matches(['.', '…']).eq_ignore_ascii_case("loading"))
     {
         return Err(INVALID.into());

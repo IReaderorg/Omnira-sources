@@ -185,7 +185,13 @@ impl Site for ArchiveOfOurOwn {
         // IReader removes notes and prefaces before choosing the reader.
         // Once a node is detached, filtering its HTML cannot see those ancestors.
         let excluded = [
-            ".preface", ".meta", ".notes", "#notes", "#feedback", ".kudos", ".secondary",
+            ".preface",
+            ".meta",
+            ".notes",
+            "#notes",
+            "#feedback",
+            ".kudos",
+            ".secondary",
         ];
         let mut eligible = String::new();
         for css in excluded {
@@ -297,4 +303,7 @@ fn read_page(html: &str) -> Result<Node, String> {
     Ok(doc)
 }
 
-export_extended_source!(Factory<ArchiveOfOurOwn>, ireader_ids = [81, 4202601623907093252]);
+export_extended_source!(
+    Factory<ArchiveOfOurOwn>,
+    ireader_ids = [81, 4202601623907093252]
+);

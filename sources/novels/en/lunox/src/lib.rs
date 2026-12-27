@@ -291,8 +291,13 @@ fn more(result: &Value, page: u32) -> Result<bool, String> {
     if json_u64(&meta["current_page"]) != Some(current) {
         return Err(INVALID.into());
     }
-    let last = json_u64(&meta["last_page"]).filter(|&n| n >= current).ok_or(INVALID)?;
+    let last = json_u64(&meta["last_page"])
+        .filter(|&n| n >= current)
+        .ok_or(INVALID)?;
     Ok(current < last)
 }
 
-export_extended_source!(Factory<Lunox>, ireader_ids = [1308104313510455836, 6459012212363382280]);
+export_extended_source!(
+    Factory<Lunox>,
+    ireader_ids = [1308104313510455836, 6459012212363382280]
+);

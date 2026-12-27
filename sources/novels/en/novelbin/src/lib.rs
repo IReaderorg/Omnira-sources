@@ -276,7 +276,9 @@ impl Site for NovelBin {
             return Err("source.subscription".into());
         }
         let root = doc
-            .select_first(&novel::reader_selector("#chr-content, .chr-c, .chapter-content"))?
+            .select_first(&novel::reader_selector(
+                "#chr-content, .chr-c, .chapter-content",
+            ))?
             .ok_or(INVALID)?;
         let pages = utilities::chapter(
             &root.outer_html(),

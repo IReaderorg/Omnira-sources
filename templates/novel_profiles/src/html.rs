@@ -4,7 +4,9 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 use super::*;
-pub use nextreader_template_simple_html::factory::novel::{reader_selector, section_html, with_title};
+pub use nextreader_template_simple_html::factory::novel::{
+    reader_selector, section_html, with_title,
+};
 
 pub fn field(row: &[Option<String>], index: usize) -> &str {
     row.get(index)

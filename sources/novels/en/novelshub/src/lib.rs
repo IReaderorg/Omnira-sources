@@ -12,7 +12,15 @@ use std::collections::BTreeSet;
 
 const BASE: &str = "https://noveldex.io";
 const SORTS: &[&str] = &["Popular", "Latest", "Updated", "Trending"];
-const STATES: &[&str] = &["Any", "Ongoing", "Completed", "Hiatus", "Dropped", "Discontinued", "Upcoming"];
+const STATES: &[&str] = &[
+    "Any",
+    "Ongoing",
+    "Completed",
+    "Hiatus",
+    "Dropped",
+    "Discontinued",
+    "Upcoming",
+];
 const ORIGINS: &[&str] = &["Any", "Korean", "Japanese", "Chinese", "Other"];
 const ADULT: &[&str] = &["Exclude", "Include", "Only"];
 
@@ -21,23 +29,39 @@ pub struct Novelshub;
 
 // Historical URLs identify existing books. Only BASE is a request destination.
 fn series(key: &str) -> Result<&str, String> {
-    let path = [BASE, "https://novelshub.org", "https://www.novelshub.org", ""]
-        .iter()
-        .find_map(|root| key.strip_prefix(*root)?.strip_prefix("/series/novel/"))
-        .ok_or(DENIED)?;
+    let path = [
+        BASE,
+        "https://novelshub.org",
+        "https://www.novelshub.org",
+        "",
+    ]
+    .iter()
+    .find_map(|root| key.strip_prefix(*root)?.strip_prefix("/series/novel/"))
+    .ok_or(DENIED)?;
     slug(path.trim_end_matches('/'))
 }
 
 fn position(raw: &str) -> Result<&str, String> {
     let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
-    if raw.len() > 16 || !raw.split_once('.').map_or_else(|| digits(raw), |(a, b)| digits(a) && digits(b)) {
+    if raw.len() > 16
+        || !raw
+            .split_once('.')
+            .map_or_else(|| digits(raw), |(a, b)| digits(a) && digits(b))
+    {
         return Err(INVALID.into());
     }
-    Ok(if raw.contains('.') { raw.trim_end_matches('0').trim_end_matches('.') } else { raw })
+    Ok(if raw.contains('.') {
+        raw.trim_end_matches('0').trim_end_matches('.')
+    } else {
+        raw
+    })
 }
 
 fn chapter_key(key: &str) -> Result<(&str, &str), String> {
-    let (book, n) = key.trim_end_matches('/').split_once("/chapter/").ok_or(INVALID)?;
+    let (book, n) = key
+        .trim_end_matches('/')
+        .split_once("/chapter/")
+        .ok_or(INVALID)?;
     Ok((series(book)?, position(n)?))
 }
 
@@ -49,7 +73,8 @@ fn has_more(result: &Value) -> Result<bool, String> {
 }
 
 fn passes_adult_exclusion(row: &Value) -> bool {
-    row.get("is_nsfw").is_none_or(|flag| json_flag(flag) == Some(false))
+    row.get("is_nsfw")
+        .is_none_or(|flag| json_flag(flag) == Some(false))
 }
 
 fn item(row: &Value) -> Result<BookItem, String> {
@@ -84,10 +109,13 @@ impl Site for Novelshub {
     }
 
     fn listings(&self) -> Vec<Listing> {
-        SORTS.iter().map(|label| Listing {
-            id: label.to_ascii_lowercase(),
-            label: (*label).into(),
-        }).collect()
+        SORTS
+            .iter()
+            .map(|label| Listing {
+                id: label.to_ascii_lowercase(),
+                label: (*label).into(),
+            })
+            .collect()
     }
 
     fn filters(&self) -> Vec<FilterDef> {
@@ -102,11 +130,18 @@ impl Site for Novelshub {
         if !(1..=100).contains(&page) || !SORTS.iter().any(|s| s.to_ascii_lowercase() == id) {
             return Err(INVALID.into());
         }
-        let [state, origin, adult] = selections(filters, [
-            ("status", STATES, 0), ("origin", ORIGINS, 0), ("nsfw", ADULT, 0),
-        ])?;
-        let mut url = format!("{BASE}/api/ai/series?page={page}&limit=20&sort={id}&nsfw={}&type=novel",
-            ADULT[adult].to_ascii_lowercase());
+        let [state, origin, adult] = selections(
+            filters,
+            [
+                ("status", STATES, 0),
+                ("origin", ORIGINS, 0),
+                ("nsfw", ADULT, 0),
+            ],
+        )?;
+        let mut url = format!(
+            "{BASE}/api/ai/series?page={page}&limit=20&sort={id}&nsfw={}&type=novel",
+            ADULT[adult].to_ascii_lowercase()
+        );
         if state != 0 {
             url.push_str(&format!("&status={}", STATES[state].to_ascii_uppercase()));
         }
@@ -130,7 +165,10 @@ impl Site for Novelshub {
         }
         let more = page < 100 && has_more(&result)?;
         if more && filtered && rows.is_empty() {
-            return Ok(BookPage { books: rows, has_next_page: true });
+            return Ok(BookPage {
+                books: rows,
+                has_next_page: true,
+            });
         }
         books(rows, more)
     }
@@ -140,12 +178,21 @@ impl Site for Novelshub {
         if page != 1 || term.chars().count() < 2 || term.chars().any(char::is_control) {
             return Err("factory.query".into());
         }
-        let [state, origin, adult] = selections(filters, [
-            ("status", STATES, 0), ("origin", ORIGINS, 0), ("nsfw", ADULT, 0),
-        ])?;
-        let url = format!("{BASE}/api/ai/search?q={}&limit=20&nsfw=exclude", encode(&term));
+        let [state, origin, adult] = selections(
+            filters,
+            [
+                ("status", STATES, 0),
+                ("origin", ORIGINS, 0),
+                ("nsfw", ADULT, 0),
+            ],
+        )?;
+        let url = format!(
+            "{BASE}/api/ai/search?q={}&limit=20&nsfw=exclude",
+            encode(&term)
+        );
         let result = data(self, &url)?;
-        let rows = array(&result["results"])?.iter()
+        let rows = array(&result["results"])?
+            .iter()
             .filter(|r| passes_adult_exclusion(r) && adult != 2)
             .filter(|r| state == 0 || string(&r["status"]).eq_ignore_ascii_case(STATES[state]))
             .filter(|r| origin == 0 || string(&r["origin"]).eq_ignore_ascii_case(ORIGINS[origin]))
@@ -166,9 +213,14 @@ impl Site for Novelshub {
         for field in ["genres", "tags"] {
             if let Some(values) = row[field].as_array() {
                 for value in values {
-                    let label = value.as_str().or_else(|| value["name"].as_str())
-                        .or_else(|| value["title"].as_str()).and_then(clean);
-                    if let Some(label) = label && seen.insert(label.to_lowercase()) {
+                    let label = value
+                        .as_str()
+                        .or_else(|| value["name"].as_str())
+                        .or_else(|| value["title"].as_str())
+                        .and_then(clean);
+                    if let Some(label) = label
+                        && seen.insert(label.to_lowercase())
+                    {
                         genres.push(label);
                     }
                 }
@@ -229,7 +281,10 @@ impl Site for Novelshub {
                 item.date_upload = date;
             }
         }
-        Ok(ChapterPage { chapters: items, has_next_page: more })
+        Ok(ChapterPage {
+            chapters: items,
+            has_next_page: more,
+        })
     }
 
     fn content(&self, key: &str) -> Result<Vec<Part>, String> {
@@ -244,13 +299,19 @@ impl Site for Novelshub {
         if public_key(BASE, &canonical)?.trim_end_matches('/') != url {
             return Err(INVALID.into());
         }
-        if doc.select_first(concat!(
-            "article[data-paywall], article[data-preview], article[data-locked=true], ",
-            "article[data-free=false], article.paywall, article[hidden]"
-        ))?.is_some() {
+        if doc
+            .select_first(concat!(
+                "article[data-paywall], article[data-preview], article[data-locked=true], ",
+                "article[data-free=false], article.paywall, article[hidden]"
+            ))?
+            .is_some()
+        {
             return Err(PAID.into());
         }
-        if doc.select_first("article [data-chapter-number] [data-chapter-number]")?.is_some() {
+        if doc
+            .select_first("article [data-chapter-number] [data-chapter-number]")?
+            .is_some()
+        {
             return Err(INVALID.into());
         }
         let mut body = None;
@@ -271,17 +332,24 @@ impl Site for Novelshub {
             }
             if section.attr("data-locked").is_some_and(|v| v != "false")
                 || section.attr("hidden").is_some()
-                || section.attr("data-preview").is_some() || section.attr("data-paywall").is_some()
-                || section.select_first(concat!(
-                    "[data-paywall], [data-preview], [data-locked=true], [data-free=false], ",
-                    ".paywall, .locked, .chapter-locked, [hidden] [data-reader-prose], ",
-                    "[hidden][data-reader-prose]"
-                ))?.is_some()
+                || section.attr("data-preview").is_some()
+                || section.attr("data-paywall").is_some()
+                || section
+                    .select_first(concat!(
+                        "[data-paywall], [data-preview], [data-locked=true], [data-free=false], ",
+                        ".paywall, .locked, .chapter-locked, [hidden] [data-reader-prose], ",
+                        "[hidden][data-reader-prose]"
+                    ))?
+                    .is_some()
             {
                 return Err(PAID.into());
             }
             let mut fragment = String::new();
-            for (index, node) in section.select(&reader_selector("[data-reader-prose]"))?.into_iter().enumerate() {
+            for (index, node) in section
+                .select(&reader_selector("[data-reader-prose]"))?
+                .into_iter()
+                .enumerate()
+            {
                 let part = node.outer_html();
                 if index >= 64 || fragment.len() + part.len() > 1024 * 1024 {
                     return Err(LIMIT.into());
@@ -290,7 +358,12 @@ impl Site for Novelshub {
             }
             body = Some(fragment);
         }
-        prose(&body.ok_or(UNSUPPORTED)?, &url, BASE, "nav, footer, .ads, [aria-busy=true]")
+        prose(
+            &body.ok_or(UNSUPPORTED)?,
+            &url,
+            BASE,
+            "nav, footer, .ads, [aria-busy=true]",
+        )
     }
 }
 

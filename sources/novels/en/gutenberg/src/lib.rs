@@ -213,7 +213,10 @@ impl Gutenberg {
             });
         }
         let next = string(&result["next"]);
-        books(list, !next.is_empty() && !next.eq_ignore_ascii_case("null") && page < 100)
+        books(
+            list,
+            !next.is_empty() && !next.eq_ignore_ascii_case("null") && page < 100,
+        )
     }
 }
 

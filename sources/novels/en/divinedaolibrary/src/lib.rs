@@ -202,4 +202,7 @@ impl DivineDaoLibrary {
     }
 }
 
-export_extended_source!(Factory<DivineDaoLibrary>, ireader_ids = [95, 7019907018868891697]);
+export_extended_source!(
+    Factory<DivineDaoLibrary>,
+    ireader_ids = [95, 7019907018868891697]
+);

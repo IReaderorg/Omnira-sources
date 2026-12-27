@@ -24,7 +24,9 @@ pub fn content<P: Profile>(key: &str, body: &str) -> Result<Vec<ChapterPageConte
     // includes nested promos, and falling back from one root loses siblings.
     let paragraphs = match P::INDEX {
         Index::Archive => Some(".reading-content > .text-left > p, .reading-content > p"),
-        Index::ListCategoryPosts => Some(".entry-content_wrap > p, .reading-content > .text-left > p"),
+        Index::ListCategoryPosts => {
+            Some(".entry-content_wrap > p, .reading-content > .text-left > p")
+        }
         _ => None,
     };
     let mut bodies = doc.select(&reader_selector(

@@ -230,4 +230,7 @@ fn book(key: &str) -> bool {
             .is_some_and(|s| !s.is_empty() && !s.trim_end_matches('/').contains('/'))
 }
 
-export_extended_source!(Factory<WebNovelSite>, ireader_ids = [44, 9209566972422369682]);
+export_extended_source!(
+    Factory<WebNovelSite>,
+    ireader_ids = [44, 9209566972422369682]
+);

@@ -204,9 +204,16 @@ impl Site for Ranobes {
             return Err("source.subscription".into());
         }
         let root = doc
-            .select_first(&novel::reader_selector(".text, .chapter-content, .entry-content"))?
+            .select_first(&novel::reader_selector(
+                ".text, .chapter-content, .entry-content",
+            ))?
             .ok_or("source.unavailable")?;
-        article(&root, key, "nav, .ads, .comments, [aria-busy=true]", &[BASE])
+        article(
+            &root,
+            key,
+            "nav, .ads, .comments, [aria-busy=true]",
+            &[BASE],
+        )
     }
 }
 

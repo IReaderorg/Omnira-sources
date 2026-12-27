@@ -41,9 +41,12 @@ impl Profile for LightNovel {
     const NAME: &'static str = "LightNovel.me";
     const LANG: &'static str = "en";
     const BASE: &'static str = "https://lightnovels.me";
-    const DESCRIPTION: &'static str = "English releases, completed novels and public chapters on LightNovel.me.";
+    const DESCRIPTION: &'static str =
+        "English releases, completed novels and public chapters on LightNovel.me.";
     const FEEDS: &'static [(&'static str, &'static str)] = &[
-        ("latest", "Latest Release"), ("hot", "Hot Novel"), ("completed", "Complete Novel"),
+        ("latest", "Latest Release"),
+        ("hot", "Hot Novel"),
+        ("completed", "Complete Novel"),
     ];
     const ROWS: bool = false;
     const PAGES: &'static [Action] = DETAILS;
@@ -52,7 +55,10 @@ impl Profile for LightNovel {
         let limit = if query.is_some() { 200 } else { 20 };
         let offset = u64::from(page - 1) * limit;
         let url = match query {
-            Some(q) => format!("/api/search?keyword={}&index={offset}&limit={limit}", encode(q)),
+            Some(q) => format!(
+                "/api/search?keyword={}&index={offset}&limit={limit}",
+                encode(q)
+            ),
             None => {
                 let route = match feed {
                     "hot" => "hot-novel",
@@ -73,7 +79,9 @@ impl Profile for LightNovel {
         }
         let mut books = Vec::new();
         for row in rows {
-            let Some(title) = optional(string(row, "novel_name")) else { continue };
+            let Some(title) = optional(string(row, "novel_name")) else {
+                continue;
+            };
             let Ok(key) = book_key(row) else { continue };
             books.push(BookItem {
                 key,
@@ -105,7 +113,9 @@ impl Profile for LightNovel {
         let offset = u64::from(page - 1) * LIMIT_ROWS;
         let data = props(&Self::get(key)?.body)?;
         let id = novel(&data, key)?["novel_id"].as_u64().ok_or(INVALID)?;
-        let index = Self::json(&format!("/api/chapters?id={id}&index={offset}&limit={LIMIT_ROWS}"))?;
+        let index = Self::json(&format!(
+            "/api/chapters?id={id}&index={offset}&limit={LIMIT_ROWS}"
+        ))?;
         let rows = array(&index["results"])?;
         let start = index["start"].as_u64();
         if (page > 1 || !index["start"].is_null()) && start != Some(offset) {
@@ -114,7 +124,9 @@ impl Profile for LightNovel {
         let count = rows.len() as u64;
         let total = index["total"].as_u64();
         if total.is_some_and(|n| n < offset + count)
-            || index.get("size").is_some_and(|v| page_total(v) != Some(count))
+            || index
+                .get("size")
+                .is_some_and(|v| page_total(v) != Some(count))
         {
             return Err(INVALID.into());
         }
@@ -122,8 +134,10 @@ impl Profile for LightNovel {
         // gap when a short response claims additional chapters.
         let more = total.is_some_and(|n| n > offset + count);
         if count > LIMIT_ROWS
-            || ((more || page > 1) && (index["limit"].as_u64() != Some(LIMIT_ROWS)
-                || start.is_none() || total.is_none()))
+            || ((more || page > 1)
+                && (index["limit"].as_u64() != Some(LIMIT_ROWS)
+                    || start.is_none()
+                    || total.is_none()))
             || (more && (count != LIMIT_ROWS || page == 100))
         {
             return Err(LIMIT.into());
@@ -146,7 +160,10 @@ impl Profile for LightNovel {
             if page == 1 && !more {
                 return Err(LOCKED.into());
             }
-            return Ok(ChapterPage { chapters: items, has_next_page: more });
+            return Ok(ChapterPage {
+                chapters: items,
+                has_next_page: more,
+            });
         }
         dates(&mut items, &times, None)?;
         ordered(&mut items);
@@ -188,8 +205,10 @@ impl Profile for LightNovel {
         }
         let raw = required(string(chapter, "content"))?;
         let html = raw.replace("\\u003c", "<").replace("\\u003e", ">");
-        if html.contains('<') && Node::parse(&html)?
-            .select_first(".chapter-locked, .locked-chapter, .paywall, .chapter-paywall")?.is_some()
+        if html.contains('<')
+            && Node::parse(&html)?
+                .select_first(".chapter-locked, .locked-chapter, .paywall, .chapter-paywall")?
+                .is_some()
         {
             return Err(LOCKED.into());
         }

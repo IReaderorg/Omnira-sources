@@ -201,7 +201,8 @@ impl Profile for Novel {
             }
             let link = if raw.starts_with("chapter-") {
                 Self::key(&format!("{parent}{raw}"))
-            } else if let Some(path) = raw.strip_prefix("https://novelsparadise.site/np-light/series/")
+            } else if let Some(path) =
+                raw.strip_prefix("https://novelsparadise.site/np-light/series/")
             {
                 // Old absolute links use the bare domain. Requests still use BASE.
                 Self::key(&format!("/np-light/series/{path}"))
@@ -209,7 +210,9 @@ impl Profile for Novel {
                 Self::key(raw)
             };
             let Ok(url) = link else { continue };
-            let Some(tail) = url.strip_prefix(parent.as_str()).map(|s| s.trim_end_matches('/'))
+            let Some(tail) = url
+                .strip_prefix(parent.as_str())
+                .map(|s| s.trim_end_matches('/'))
             else {
                 continue;
             };

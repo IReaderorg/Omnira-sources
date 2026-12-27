@@ -141,7 +141,13 @@ impl Site for MyDramaNovel {
         response: &HostHttpResponse,
     ) -> Result<Vec<Part>, String> {
         let doc = Node::parse(&response.body)?;
-        chapter_paragraphs(&doc, key, ORIGIN, ".tdb_single_content p, .td-post-content p", None)
+        chapter_paragraphs(
+            &doc,
+            key,
+            ORIGIN,
+            ".tdb_single_content p, .td-post-content p",
+            None,
+        )
     }
 }
 
@@ -194,4 +200,7 @@ fn page_url(key: &str, page: u32) -> Result<String, String> {
     })
 }
 
-export_extended_source!(Factory<MyDramaNovel>, ireader_ids = [42, 6394637986413384415]);
+export_extended_source!(
+    Factory<MyDramaNovel>,
+    ireader_ids = [42, 6394637986413384415]
+);

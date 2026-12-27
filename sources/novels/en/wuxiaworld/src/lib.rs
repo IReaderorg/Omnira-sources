@@ -30,7 +30,8 @@ impl Profile for Wuxiaworld {
     const NAME: &'static str = "Wuxiaworld";
     const LANG: &'static str = "en";
     const BASE: &'static str = "https://www.wuxiaworld.com";
-    const DESCRIPTION: &'static str = "Find English Wuxiaworld titles and read chapters shown on public book pages.";
+    const DESCRIPTION: &'static str =
+        "Find English Wuxiaworld titles and read chapters shown on public book pages.";
     const FEEDS: &'static [(&'static str, &'static str)] = &[("popular", "Popular")];
     const PAGES: &'static [Action] = BOTH;
 
@@ -39,12 +40,15 @@ impl Profile for Wuxiaworld {
             Some(q) => Self::json(&format!("/api/novels/search?query={}", encode(q)))?,
             None => Self::json("/api/novels")?,
         };
-        let entries: Vec<_> = array(&data["items"])?.iter().filter(|row| {
-            row["active"].as_bool() == Some(true)
-                && row["visible"].as_bool() == Some(true)
-                && row["isFree"].as_bool() == Some(true)
-                && public_chapter(row).is_ok()
-        }).collect();
+        let entries: Vec<_> = array(&data["items"])?
+            .iter()
+            .filter(|row| {
+                row["active"].as_bool() == Some(true)
+                    && row["visible"].as_bool() == Some(true)
+                    && row["isFree"].as_bool() == Some(true)
+                    && public_chapter(row).is_ok()
+            })
+            .collect();
         let (range, more) = page_window(entries.len(), page, 100)?;
         let mut books = Vec::new();
         for row in &entries[range] {
@@ -60,14 +64,18 @@ impl Profile for Wuxiaworld {
     }
 
     fn book_html(key: &str, html: &str) -> R<BookDetails> {
-        details::<Self>(key, html, Info {
-            title: "h1.MuiTypography-root",
-            author: "div.mx-auto.text-center.my-0:nth-child(2)",
-            summary: ".fr-view.prose p:first-child",
-            genres: ".flex-wrap.justify-center a",
-            cover: ".MuiGrid-container .MuiGrid-root img",
-            state: "#full-width-tabpanel-0 div p:nth-child(2)",
-        })
+        details::<Self>(
+            key,
+            html,
+            Info {
+                title: "h1.MuiTypography-root",
+                author: "div.mx-auto.text-center.my-0:nth-child(2)",
+                summary: ".fr-view.prose p:first-child",
+                genres: ".flex-wrap.justify-center a",
+                cover: ".MuiGrid-container .MuiGrid-root img",
+                state: "#full-width-tabpanel-0 div p:nth-child(2)",
+            },
+        )
     }
 
     fn index_html(key: &str, html: &str) -> R<ChapterPage> {
@@ -88,8 +96,13 @@ impl Profile for Wuxiaworld {
         let fields = [("", "href"), ("span span", ""), ("", "title")];
         let mut rows = Vec::new();
         for row in utilities::html_rows(html, selector, &fields, 10_000)? {
-            let Ok(link) = Self::key(field(&row, 0)) else { continue };
-            if !link.strip_prefix(&prefix).is_some_and(|tail| !tail.is_empty() && !tail.starts_with('?')) {
+            let Ok(link) = Self::key(field(&row, 0)) else {
+                continue;
+            };
+            if !link
+                .strip_prefix(&prefix)
+                .is_some_and(|tail| !tail.is_empty() && !tail.starts_with('?'))
+            {
                 continue;
             }
             let Some(title) = optional(field(&row, 1)).or_else(|| optional(field(&row, 2))) else {

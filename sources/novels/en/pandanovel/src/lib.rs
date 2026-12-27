@@ -112,7 +112,13 @@ impl Site for PandaNovel {
         for row in rows(
             &response.body,
             ".chapter-list > ul:first-child li:not(.locked, .paid, .disabled, [hidden], [hidden] *, [aria-disabled=true])",
-            &[("a:not(.locked, .paid, .disabled, [hidden], [aria-disabled=true])", "href"), ("span", "")],
+            &[
+                (
+                    "a:not(.locked, .paid, .disabled, [hidden], [aria-disabled=true])",
+                    "href",
+                ),
+                ("span", ""),
+            ],
             10000,
         )? {
             let href = cell(&row, 0);
@@ -135,7 +141,13 @@ impl Site for PandaNovel {
     ) -> Result<Vec<Part>, String> {
         let doc = document(&response.body)?;
         let title = text(&doc, &reader_selector(".novel-content h2"))?;
-        chapter_paragraphs(&doc, key, ORIGIN, "#novelArticle2 > p:not([hidden]):not([hidden] *)", title)
+        chapter_paragraphs(
+            &doc,
+            key,
+            ORIGIN,
+            "#novelArticle2 > p:not([hidden]):not([hidden] *)",
+            title,
+        )
     }
 }
 
@@ -187,7 +199,10 @@ impl PandaNovel {
         // Search filters one public directory page locally. Later pages
         // remain reachable even when this one contains no matching title.
         if more && filtered && list.is_empty() {
-            return Ok(BookPage { books: list, has_next_page: true });
+            return Ok(BookPage {
+                books: list,
+                has_next_page: true,
+            });
         }
         books(list, more)
     }
@@ -211,7 +226,10 @@ fn document(html: &str) -> Result<Node, String> {
         return Err("source.verification".into());
     }
     let doc = Node::parse(html)?;
-    if doc.select_first("#challenge-form, #cf-challenge-running")?.is_some() {
+    if doc
+        .select_first("#challenge-form, #cf-challenge-running")?
+        .is_some()
+    {
         return Err("source.verification".into());
     }
     Ok(doc)

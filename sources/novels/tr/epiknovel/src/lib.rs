@@ -37,4 +37,7 @@ impl Profile for EpikNovel {
     const HEADING: &'static str = "#icerik > center > h4 > b";
 }
 
-export_extended_source!(Factory<Serial<EpikNovel>>, ireader_ids = [84, 4844890656048697396]);
+export_extended_source!(
+    Factory<Serial<EpikNovel>>,
+    ireader_ids = [84, 4844890656048697396]
+);

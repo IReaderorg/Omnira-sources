@@ -304,7 +304,12 @@ impl Site for ReadNovelFull {
         key: &str,
         response: &HostHttpResponse,
     ) -> Result<Vec<ChapterPageContent>, String> {
-        family::reader(def, key, &response.body, "#chr-content, .chr-c, .chapter-content")
+        family::reader(
+            def,
+            key,
+            &response.body,
+            "#chr-content, .chr-c, .chapter-content",
+        )
     }
 }
 

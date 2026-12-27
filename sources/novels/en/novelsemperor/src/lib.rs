@@ -181,4 +181,7 @@ impl NovelsEmperor {
     }
 }
 
-export_extended_source!(Factory<NovelsEmperor>, ireader_ids = [90, 8742112884893980531]);
+export_extended_source!(
+    Factory<NovelsEmperor>,
+    ireader_ids = [90, 8742112884893980531]
+);

@@ -42,4 +42,7 @@ impl Profile for NovelDeGlace {
     const HEADING: &'static str = "h2.western";
 }
 
-export_extended_source!(Factory<Serial<NovelDeGlace>>, ireader_ids = [80, 4140598854940859954]);
+export_extended_source!(
+    Factory<Serial<NovelDeGlace>>,
+    ireader_ids = [80, 4140598854940859954]
+);

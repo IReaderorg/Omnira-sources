@@ -110,7 +110,11 @@ impl Profile for Novel {
             let Ok(relative) = path(&url, Self::BASE, "/") else {
                 continue;
             };
-            let file = match relative.strip_prefix("amp/").unwrap_or(relative).split_once('/') {
+            let file = match relative
+                .strip_prefix("amp/")
+                .unwrap_or(relative)
+                .split_once('/')
+            {
                 Some(("n", rest)) => match rest.split_once('/') {
                     Some((owner, file)) if owner == slug => file,
                     _ => continue,

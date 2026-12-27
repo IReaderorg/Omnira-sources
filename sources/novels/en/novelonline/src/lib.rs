@@ -227,10 +227,16 @@ impl NovelOnline {
         }
         let more = query.is_empty() && page < 100;
         if more && filtered && list.is_empty() {
-            return Ok(BookPage { books: list, has_next_page: true });
+            return Ok(BookPage {
+                books: list,
+                has_next_page: true,
+            });
         }
         books(list, more)
     }
 }
 
-export_extended_source!(Factory<NovelOnline>, ireader_ids = [88, 8534783734268209516]);
+export_extended_source!(
+    Factory<NovelOnline>,
+    ireader_ids = [88, 8534783734268209516]
+);

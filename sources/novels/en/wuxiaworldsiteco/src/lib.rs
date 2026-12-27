@@ -251,14 +251,19 @@ impl Site for WuxiaWorld {
         response: &HostHttpResponse,
     ) -> Result<Vec<ChapterPageContent>, String> {
         let doc = Node::parse(&response.body)?;
-        if doc.select_first(concat!(
-            ".locked .content-story, .paywall .content-story, ",
-            ".content-story.locked, .content-story.paywall, ",
-            ".content-story .locked, .content-story .paywall"
-        ))?.is_some() {
+        if doc
+            .select_first(concat!(
+                ".locked .content-story, .paywall .content-story, ",
+                ".content-story.locked, .content-story.paywall, ",
+                ".content-story .locked, .content-story .paywall"
+            ))?
+            .is_some()
+        {
             return Err("source.subscription".into());
         }
-        let root = doc.select_first(&novel::reader_selector(".content-story"))?.ok_or(INVALID)?;
+        let root = doc
+            .select_first(&novel::reader_selector(".content-story"))?
+            .ok_or(INVALID)?;
         article(
             &root,
             key,

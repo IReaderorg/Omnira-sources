@@ -99,7 +99,9 @@ impl Profile for Novel {
         {
             return Err(LOCKED.into());
         }
-        let root = doc.select_first(&reader_selector(".chapter-content"))?.ok_or(OFFLINE)?;
+        let root = doc
+            .select_first(&reader_selector(".chapter-content"))?
+            .ok_or(OFFLINE)?;
         let mut pages = project::<Self>(
             key,
             &root.outer_html(),

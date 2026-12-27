@@ -188,8 +188,11 @@ impl Profile for Novel {
         let page = if descending { total - n } else { n - 1 };
         if page > 0 {
             let next = load(page)?;
-            if text(&Node::parse(&next.body)?, "ul.pagination a[aria-current=page]")?
-                .is_some_and(|label| label.parse::<u32>() != Ok(page + 1))
+            if text(
+                &Node::parse(&next.body)?,
+                "ul.pagination a[aria-current=page]",
+            )?
+            .is_some_and(|label| label.parse::<u32>() != Ok(page + 1))
             {
                 return Err(OFFLINE.into());
             }
@@ -219,7 +222,8 @@ impl Profile for Novel {
             let Some(root) = doc.select_first(selector)? else {
                 continue;
             };
-            let mut pages = project::<Self>(key, &root.outer_html(), ".d-none, nav, script, style, h2")?;
+            let mut pages =
+                project::<Self>(key, &root.outer_html(), ".d-none, nav, script, style, h2")?;
             pages.retain(|p| {
                 !matches!(p, Part::Text { text } if text.contains("شمس الروايات")
                     || text.to_ascii_lowercase().contains("tahtoh") || text.starts_with('©'))
@@ -250,16 +254,22 @@ fn chapter_rows(html: &str, key: &str) -> R<Vec<ChapterItem>> {
         let Some(tail) = url.strip_prefix(&prefix) else {
             continue;
         };
-        let Some(title) = optional(field(&row, 1))
-            .or_else(|| optional(field(&row, 2)))
-        else {
+        let Some(title) = optional(field(&row, 1)).or_else(|| optional(field(&row, 2))) else {
             continue;
         };
-        let path = tail.split('?').next().unwrap_or_default().trim_end_matches('/');
+        let path = tail
+            .split('?')
+            .next()
+            .unwrap_or_default()
+            .trim_end_matches('/');
         if path.is_empty() {
             continue;
         }
-        let n = path.rsplit('/').next().and_then(number).or_else(|| first_number(&title));
+        let n = path
+            .rsplit('/')
+            .next()
+            .and_then(number)
+            .or_else(|| first_number(&title));
         chapters.push(ChapterItem {
             key: url,
             title,

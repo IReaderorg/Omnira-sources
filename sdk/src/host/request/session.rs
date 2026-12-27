@@ -62,10 +62,13 @@ mod tests {
         for (csrf, name) in [(Csrf::Query, "query"), (Csrf::Cookie, "cookie")] {
             let call = SessionGet { page, url, csrf };
             let wire = serde_json::to_value(call.envelope()).expect("wire format");
-            assert_eq!(wire, serde_json::json!({
-                "op":"session_get", "version":1,
-                "request":{"page":page,"url":url,"csrf":name}
-            }));
+            assert_eq!(
+                wire,
+                serde_json::json!({
+                    "op":"session_get", "version":1,
+                    "request":{"page":page,"url":url,"csrf":name}
+                })
+            );
             assert!(wire.get("url").is_none());
         }
     }

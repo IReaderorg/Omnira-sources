@@ -171,7 +171,8 @@ impl Site for Novebo {
             (".cc", ""),
             (".purchasable", ""),
         ];
-        let rows = utilities::html_rows(&response.body, ".book-chapters .chapters", &fields, 10_000)?;
+        let rows =
+            utilities::html_rows(&response.body, ".book-chapters .chapters", &fields, 10_000)?;
         let mut paid_only = !rows.is_empty();
         for row in rows {
             let [Some(href), Some(name), label, paid] = row.as_slice() else {

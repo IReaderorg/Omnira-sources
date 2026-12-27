@@ -146,7 +146,10 @@ impl Site for Fenrir {
                 title.push_str("🔒 ");
             }
             if let Some((index, segment)) = group {
-                if volumes.insert(segment, index).is_some_and(|old| old != index) {
+                if volumes
+                    .insert(segment, index)
+                    .is_some_and(|old| old != index)
+                {
                     return Err(INVALID.into());
                 }
                 url.push('/');

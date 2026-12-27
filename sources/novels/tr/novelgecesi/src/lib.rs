@@ -14,7 +14,9 @@ use nextreader_source_sdk::{
     },
     simple::encode_query_component,
 };
-use nextreader_template_serial_fiction::{Grid, article, bolum_number, document, texts, with_heading};
+use nextreader_template_serial_fiction::{
+    Grid, article, bolum_number, document, texts, with_heading,
+};
 use nextreader_template_simple_html::factory::{
     Browse, Definition, Factory, Operation, Site, Use, novel,
 };
@@ -313,7 +315,9 @@ fn has_next_index(def: &Definition<'_>, key: &str, doc: &Node, page: u32) -> Res
         if path.trim_end_matches('/') != key.trim_end_matches('/') {
             continue;
         }
-        let mut numbers = query.split('&').filter_map(|pair| pair.strip_prefix("chaptersPage="));
+        let mut numbers = query
+            .split('&')
+            .filter_map(|pair| pair.strip_prefix("chaptersPage="));
         let Some(n) = numbers.next() else { continue };
         if numbers.next().is_some() {
             return Err("page.incomplete".into());
@@ -321,7 +325,9 @@ fn has_next_index(def: &Definition<'_>, key: &str, doc: &Node, page: u32) -> Res
         if n == expected {
             found = true;
         } else if link.text().trim().eq_ignore_ascii_case("Sonraki sayfa")
-            || link.attr("rel").is_some_and(|s| s.split_whitespace().any(|v| v == "next"))
+            || link
+                .attr("rel")
+                .is_some_and(|s| s.split_whitespace().any(|v| v == "next"))
         {
             return Err("page.incomplete".into());
         }

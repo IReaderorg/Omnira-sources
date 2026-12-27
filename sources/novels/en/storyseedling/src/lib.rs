@@ -32,8 +32,11 @@ fn public_document(html: &str) -> R<Node> {
 }
 
 fn form_value(value: &str) -> R<&str> {
-    if value.is_empty() || value.len() > 128
-        || !value.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
+    if value.is_empty()
+        || value.len() > 128
+        || !value
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
     {
         return Err(INVALID.into());
     }
@@ -53,7 +56,9 @@ fn catalog_form(fields: &[(&str, &str)]) -> R<Value> {
 
 fn visible(row: &Value) -> bool {
     public_chapter(row).is_ok()
-        && ["private", "paid"].iter().all(|key| row.get(*key).is_none_or(|v| flag(v) == Some(false)))
+        && ["private", "paid"]
+            .iter()
+            .all(|key| row.get(*key).is_none_or(|v| flag(v) == Some(false)))
 }
 
 impl Profile for StorySeedling {
@@ -77,7 +82,10 @@ impl Profile for StorySeedling {
             _ => "recent",
         };
         if let Some(args) = attr(&doc, "div[ax-load][x-data^='browse(']", "x-data")? {
-            let post = args.strip_prefix("browse('").and_then(|s| s.strip_suffix("')")).ok_or(INVALID)?;
+            let post = args
+                .strip_prefix("browse('")
+                .and_then(|s| s.strip_suffix("')"))
+                .ok_or(INVALID)?;
             let response = catalog_form(&[
                 ("search", query.unwrap_or_default()),
                 ("orderBy", order),
@@ -101,7 +109,10 @@ impl Profile for StorySeedling {
             // fetch_browse paginates before the public-only projection.
             let more = page < 100 && rows.len() >= 20;
             if more && books.is_empty() {
-                return Ok(BookPage { books, has_next_page: true });
+                return Ok(BookPage {
+                    books,
+                    has_next_page: true,
+                });
             }
             if books.is_empty() && !rows.is_empty() {
                 return Err(LOCKED.into());
@@ -112,7 +123,13 @@ impl Profile for StorySeedling {
         if order != "recent" {
             return Err(OFFLINE.into());
         }
-        let mut books = cards::<Self>(&html, "div.grid.grid-cols-2.gap-4 > div", "a.block", "h3", "img")?;
+        let mut books = cards::<Self>(
+            &html,
+            "div.grid.grid-cols-2.gap-4 > div",
+            "a.block",
+            "h3",
+            "img",
+        )?;
         if books.is_empty() {
             return Err(OFFLINE.into());
         }
@@ -139,9 +156,12 @@ impl Profile for StorySeedling {
         )?;
         // The nearby action panel shares the summary's layout classes.
         let doc = Node::parse(html)?;
-        if let Some(summary) = doc.select_first("div.mb-4.order-2:not([class~='lg:grid-in-buttons'])")? {
+        if let Some(summary) =
+            doc.select_first("div.mb-4.order-2:not([class~='lg:grid-in-buttons'])")?
+        {
             let paragraphs = values(&summary, "p")?;
-            info.description = optional(&paragraphs.join("\n\n")).or_else(|| optional(&summary.text()));
+            info.description =
+                optional(&paragraphs.join("\n\n")).or_else(|| optional(&summary.text()));
         }
         Ok(info)
     }
@@ -154,7 +174,8 @@ impl Profile for StorySeedling {
         let Some(args) = attr(&doc, ".bg-accent div[ax-load][x-data^='toc(']", "x-data")? else {
             return visible_index(&html);
         };
-        let (id, post) = args.strip_prefix("toc('")
+        let (id, post) = args
+            .strip_prefix("toc('")
             .and_then(|s| s.strip_suffix("')"))
             .and_then(|s| s.split_once("',"))
             .ok_or(INVALID)?;
@@ -197,7 +218,9 @@ impl Profile for StorySeedling {
         selected::<Self>(
             key,
             &root,
-            &reader_selector("p:not([hidden]):not([hidden] *):not([aria-hidden=true]):not([aria-hidden=true] *):not(nav *)"),
+            &reader_selector(
+                "p:not([hidden]):not([hidden] *):not([aria-hidden=true]):not([aria-hidden=true] *):not(nav *)",
+            ),
             "script, style, nav, [hidden], [aria-hidden=true], [aria-busy=true]",
         )
     }
@@ -213,4 +236,7 @@ fn visible_index(html: &str) -> R<ChapterPage> {
     chapter_page(chapters, false)
 }
 
-export_extended_source!(Source<StorySeedling>, ireader_ids = [500, 1923878708529299131]);
+export_extended_source!(
+    Source<StorySeedling>,
+    ireader_ids = [500, 1923878708529299131]
+);

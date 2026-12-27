@@ -121,8 +121,13 @@ impl Site for ChrysanthemumGarden {
         _page: Option<u32>,
         response: &HostHttpResponse,
     ) -> Result<ChapterPage, String> {
-        let mut list =
-            links_with_fallback(ORIGIN, &response.body, "div.chapter-item > a", false, "Chapter")?;
+        let mut list = links_with_fallback(
+            ORIGIN,
+            &response.body,
+            "div.chapter-item > a",
+            false,
+            "Chapter",
+        )?;
         for item in &mut list {
             item.key = canonical(&item.key)?;
         }
@@ -223,4 +228,7 @@ fn artwork(def: &Definition<'_>, root: &Node, key: &str) -> Result<Option<String
         .and_then(|url| def.link(key, &url, Use::Cover).ok()))
 }
 
-export_extended_source!(Factory<ChrysanthemumGarden>, ireader_ids = [88, 1604161563211314815]);
+export_extended_source!(
+    Factory<ChrysanthemumGarden>,
+    ireader_ids = [88, 1604161563211314815]
+);

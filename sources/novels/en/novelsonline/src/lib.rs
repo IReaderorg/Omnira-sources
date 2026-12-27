@@ -156,4 +156,7 @@ impl NovelsOnline {
     }
 }
 
-export_extended_source!(Factory<NovelsOnline>, ireader_ids = [86, 3828938891924570401]);
+export_extended_source!(
+    Factory<NovelsOnline>,
+    ireader_ids = [86, 3828938891924570401]
+);

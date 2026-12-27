@@ -41,4 +41,7 @@ impl Profile for IndoWebNovel {
     const HEADING: &'static str = ".title-chapter";
 }
 
-export_extended_source!(Factory<Serial<IndoWebNovel>>, ireader_ids = [71, 971142529064073327]);
+export_extended_source!(
+    Factory<Serial<IndoWebNovel>>,
+    ireader_ids = [71, 971142529064073327]
+);

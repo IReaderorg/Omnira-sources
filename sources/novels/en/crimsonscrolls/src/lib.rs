@@ -259,4 +259,7 @@ fn canonical(raw: &str, prefix: &str) -> Result<String, String> {
     ))
 }
 
-export_extended_source!(Factory<CrimsonScrolls>, ireader_ids = [81, 8732862213507720601]);
+export_extended_source!(
+    Factory<CrimsonScrolls>,
+    ireader_ids = [81, 8732862213507720601]
+);

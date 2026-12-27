@@ -305,4 +305,7 @@ fn decode(encoded: &str) -> Result<String, String> {
     Ok(slug)
 }
 
-export_extended_source!(Factory<UaRanobeClub>, ireader_ids = [88, 5998737044107821420]);
+export_extended_source!(
+    Factory<UaRanobeClub>,
+    ireader_ids = [88, 5998737044107821420]
+);

@@ -19,7 +19,9 @@ fn props(doc: &Node) -> R<Value> {
 }
 
 fn raw_id(key: &str) -> R<&str> {
-    let (id, slug) = path(key, WtrLab::BASE, "/en/novel/")?.split_once('/').ok_or(INVALID)?;
+    let (id, slug) = path(key, WtrLab::BASE, "/en/novel/")?
+        .split_once('/')
+        .ok_or(INVALID)?;
     segment(slug)?;
     if !digits(id) {
         return Err(INVALID.into());
@@ -62,7 +64,9 @@ fn web_chapter(doc: &Node, url: &str, order: &str) -> R<Vec<Part>> {
         return Err(LOCKED.into());
     }
     let bodies = section.select(&reader_selector(".chapter-body[data-chapter-id]"))?;
-    let mut ids = bodies.iter().filter_map(|body| body.attr("data-chapter-id"));
+    let mut ids = bodies
+        .iter()
+        .filter_map(|body| body.attr("data-chapter-id"));
     let id = ids.next().filter(|s| !s.trim().is_empty()).ok_or(OFFLINE)?;
     if ids.any(|other| other != id) {
         return Err(INVALID.into());
@@ -80,7 +84,8 @@ impl Profile for WtrLab {
     const NAME: &'static str = "WTRLab";
     const LANG: &'static str = "en";
     const BASE: &'static str = "https://wtr-lab.com";
-    const DESCRIPTION: &'static str = "English novel listings and unlocked web translation chapters from WTRLab.";
+    const DESCRIPTION: &'static str =
+        "English novel listings and unlocked web translation chapters from WTRLab.";
     const FEEDS: &'static [(&'static str, &'static str)] = &[("latest", "Latest")];
     const ROWS: bool = false;
     const PAGES: &'static [Action] = DETAILS;
@@ -92,15 +97,22 @@ impl Profile for WtrLab {
             }
             let body = serde_json::json!({"text": q}).to_string();
             let mut req = HostHttpRequest::post(format!("{}/api/search", Self::BASE), body);
-            req.headers.insert("content-type".into(), "application/json".into());
+            req.headers
+                .insert("content-type".into(), "application/json".into());
             (parse(&Self::request(req)?.body)?, "data")
         } else {
             let html = Self::get(&format!("/en/novel-list?page={page}"))?.body;
             (props(&Node::parse(&html)?)?, "series")
         };
-        let entries = array(&result[field])?.iter().filter_map(|v| book(v).ok()).collect();
+        let entries = array(&result[field])?
+            .iter()
+            .filter_map(|v| book(v).ok())
+            .collect();
         let count = scalar(&result["count"]).parse::<u32>().unwrap_or_default();
-        Ok(book_page(entries, query.is_none() && page < 100 && page * 10 < count))
+        Ok(book_page(
+            entries,
+            query.is_none() && page < 100 && page * 10 < count,
+        ))
     }
 
     fn book_html(key: &str, html: &str) -> R<BookDetails> {
@@ -141,7 +153,9 @@ impl Profile for WtrLab {
             if row["locked"] != false || public_chapter(row).is_err() {
                 continue;
             }
-            let Ok(n) = scalar(&row["order"]).parse::<u32>() else { continue };
+            let Ok(n) = scalar(&row["order"]).parse::<u32>() else {
+                continue;
+            };
             chapters.push(ChapterItem {
                 key: format!("{key}/chapter-{n}?service=web"),
                 title: optional(string(row, "title")).unwrap_or_else(|| format!("Chapter {n}")),

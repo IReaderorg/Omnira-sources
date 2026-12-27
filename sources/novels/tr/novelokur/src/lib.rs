@@ -14,7 +14,9 @@ use nextreader_source_sdk::{
     },
     simple::encode_query_component,
 };
-use nextreader_template_serial_fiction::{Grid, archive, bolum_number, document, public_article, texts};
+use nextreader_template_serial_fiction::{
+    Grid, archive, bolum_number, document, public_article, texts,
+};
 use nextreader_template_simple_html::factory::{
     Browse, Definition, Factory, Operation, Site, Use, novel,
 };

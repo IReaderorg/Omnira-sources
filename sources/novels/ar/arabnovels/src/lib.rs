@@ -131,7 +131,11 @@ impl Profile for Novel {
         if let Some(container) = doc.select_first(&reader_selector("#chapter-body"))?
             && !container.text().trim().is_empty()
         {
-            return project::<Self>(key, &container.outer_html(), "nav, button, [aria-busy=true]");
+            return project::<Self>(
+                key,
+                &container.outer_html(),
+                "nav, button, [aria-busy=true]",
+            );
         }
         let data = flight(&html)?;
         let (_, reader) = data.split_once("chapter-body").ok_or(OFFLINE)?;

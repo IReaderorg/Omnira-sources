@@ -141,7 +141,10 @@ impl Profile for Novel {
         }
         let html = section_html(&doc, &sections)?;
         let pages = project::<Self>(key, &html, ".reader-chapter-title, [aria-busy=true]")?;
-        with_title(pages, text(&doc, &reader_selector(".reader-chapter-title"))?)
+        with_title(
+            pages,
+            text(&doc, &reader_selector(".reader-chapter-title"))?,
+        )
     }
 }
 

@@ -8,8 +8,8 @@ use nextreader_source_sdk::export_extended_source;
 use nextreader_source_sdk::host::{html::Node, utilities};
 use nextreader_source_sdk::page::Action;
 use nextreader_source_sdk::protocol::{
-    BookDetails, BookItem, BookPage, ChapterPage, ChapterPageContent, FilterValue,
-    HostHttpRequest, HostHttpResponse, Listing, SourceManifest,
+    BookDetails, BookItem, BookPage, ChapterPage, ChapterPageContent, FilterValue, HostHttpRequest,
+    HostHttpResponse, Listing, SourceManifest,
 };
 use nextreader_source_sdk::simple::{encode_query_component, extract_details};
 use nextreader_template_simple_html::factory::{

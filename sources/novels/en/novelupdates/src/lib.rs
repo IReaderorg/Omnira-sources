@@ -238,4 +238,7 @@ fn releases(doc: &Node) -> Result<ChapterPage, String> {
     chapters(list, false)
 }
 
-export_extended_source!(Factory<NovelUpdates>, ireader_ids = [25, 1332093254752367666]);
+export_extended_source!(
+    Factory<NovelUpdates>,
+    ireader_ids = [25, 1332093254752367666]
+);

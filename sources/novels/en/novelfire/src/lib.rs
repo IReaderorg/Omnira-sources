@@ -12,9 +12,15 @@ pub struct NovelFire;
 // Stop at a challenge. Never substitute a browser identity or retry it.
 fn reject_challenge(html: &str) -> R<()> {
     let lower = html.to_ascii_lowercase();
-    if ["cf-challenge", "challenges.cloudflare.com", "_cf_chl_opt",
-        "<title>just a moment", "<title>attention required"]
-        .iter().any(|marker| lower.contains(*marker))
+    if [
+        "cf-challenge",
+        "challenges.cloudflare.com",
+        "_cf_chl_opt",
+        "<title>just a moment",
+        "<title>attention required",
+    ]
+    .iter()
+    .any(|marker| lower.contains(*marker))
     {
         return Err("source.verification".into());
     }
@@ -53,13 +59,18 @@ fn chapter_list(book: &str, html: &str, requested: Option<u32>) -> R<ChapterPage
     let more = total.is_some_and(|n| n > page * 100) || has_next(&doc, page)?;
     // A supplied capture cannot fetch earlier or later pages. Never replace
     // a complete chapter index with only the portion visible in that capture.
-    if requested.is_none() && (page != 1 || more || doc.select_first(".pagination a[rel=prev]")?.is_some()) {
+    if requested.is_none()
+        && (page != 1 || more || doc.select_first(".pagination a[rel=prev]")?.is_some())
+    {
         return Err(OFFLINE.into());
     }
     if more && page == 100 {
         return Err(LIMIT.into());
     }
-    let prefix = format!("{}/", book.split('?').next().ok_or(INVALID)?.trim_end_matches('/'));
+    let prefix = format!(
+        "{}/",
+        book.split('?').next().ok_or(INVALID)?.trim_end_matches('/')
+    );
     let anchor = "a:not(.locked, .paid, .disabled, [hidden], [aria-disabled=true])";
     let fields = [(anchor, "href"), (anchor, "title"), (anchor, "")];
     let mut chapters = Vec::new();
@@ -76,7 +87,9 @@ fn chapter_list(book: &str, html: &str, requested: Option<u32>) -> R<ChapterPage
         }
         chapters.push(ChapterItem {
             key,
-            title: optional(field(&row, 1)).or_else(|| optional(field(&row, 2))).ok_or(INVALID)?,
+            title: optional(field(&row, 1))
+                .or_else(|| optional(field(&row, 2)))
+                .ok_or(INVALID)?,
             number: None,
             date_upload: None,
         });
@@ -97,7 +110,8 @@ impl Profile for NovelFire {
     const NAME: &'static str = "Novelfire";
     const LANG: &'static str = "en";
     const BASE: &'static str = "https://novelfire.net";
-    const DESCRIPTION: &'static str = "Read open NovelFire chapters and browse latest or popular titles.";
+    const DESCRIPTION: &'static str =
+        "Read open NovelFire chapters and browse latest or popular titles.";
     const FEEDS: &'static [(&'static str, &'static str)] =
         &[("latest", "Latest"), ("popular", "Popular")];
     const PAGES: &'static [Action] = BOTH;
@@ -106,27 +120,41 @@ impl Profile for NovelFire {
         let url = if let Some(q) = query {
             format!("/search?keyword={}&page={page}", encode(q))
         } else {
-            let sort = if feed == "popular" { "rank-top" } else { "date&tagcon=and" };
-            format!("/search-adv?ctgcon=and&totalchapter=0&ratcon=min&rating=0&status=-1&sort={sort}&page={page}")
+            let sort = if feed == "popular" {
+                "rank-top"
+            } else {
+                "date&tagcon=and"
+            };
+            format!(
+                "/search-adv?ctgcon=and&totalchapter=0&ratcon=min&rating=0&status=-1&sort={sort}&page={page}"
+            )
         };
         let html = Self::get(&url)?.body;
         reject_challenge(&html)?;
         let doc = Node::parse(&html)?;
-        let rows = if query.is_some() { ".novel-list.chapters .novel-item" } else { ".novel-item" };
+        let rows = if query.is_some() {
+            ".novel-list.chapters .novel-item"
+        } else {
+            ".novel-item"
+        };
         let books = cards::<Self>(&html, rows, "a", "h4.novel-title", ".novel-cover img")?;
         Ok(book_page(books, has_next(&doc, page)?))
     }
 
     fn book_html(key: &str, html: &str) -> R<BookDetails> {
         reject_challenge(html)?;
-        details::<Self>(key, html, Info {
-            title: ".novel-title",
-            author: ".author .property-item > span",
-            summary: ".summary .content",
-            genres: ".categories .property-item",
-            cover: ".cover > img",
-            state: ".header-stats .ongoing, .header-stats .completed, .header-stats .hiatus, .header-stats span:last-child strong",
-        })
+        details::<Self>(
+            key,
+            html,
+            Info {
+                title: ".novel-title",
+                author: ".author .property-item > span",
+                summary: ".summary .content",
+                genres: ".categories .property-item",
+                cover: ".cover > img",
+                state: ".header-stats .ongoing, .header-stats .completed, .header-stats .hiatus, .header-stats span:last-child strong",
+            },
+        )
     }
 
     fn chapters(key: &str, page: u32) -> R<ChapterPage> {
@@ -149,7 +177,9 @@ impl Profile for NovelFire {
         selected::<Self>(
             key,
             &doc,
-            &reader_selector("#content p:not(nav p):not(.ads p):not(.ads):not([hidden]):not([hidden] p)"),
+            &reader_selector(
+                "#content p:not(nav p):not(.ads p):not(.ads):not([hidden]):not([hidden] p)",
+            ),
             "script, style, nav, .ads, [aria-busy=true]",
         )
     }

@@ -224,4 +224,7 @@ impl Site for LibRead {
     }
 }
 
-export_extended_source!(Factory<LibRead>, ireader_ids = [90, 1004, 560439935624956734]);
+export_extended_source!(
+    Factory<LibRead>,
+    ireader_ids = [90, 1004, 560439935624956734]
+);

@@ -276,4 +276,7 @@ impl InternetArchive {
     }
 }
 
-export_extended_source!(Factory<InternetArchive>, ireader_ids = [6705451448575376165]);
+export_extended_source!(
+    Factory<InternetArchive>,
+    ireader_ids = [6705451448575376165]
+);

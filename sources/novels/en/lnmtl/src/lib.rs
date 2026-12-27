@@ -11,7 +11,8 @@ pub struct LnMtl;
 
 fn search(q: &str, page: u32) -> R<BookPage> {
     let home = LnMtl::get("/")?.body;
-    let path = home.split_once("prefetch: '/")
+    let path = home
+        .split_once("prefetch: '/")
         .and_then(|(_, rest)| rest.split_once('\''))
         .map(|(path, _)| path)
         .filter(|path| path.ends_with(".json") && path.split('/').all(|s| segment(s).is_ok()))
@@ -50,7 +51,10 @@ fn volume(html: &str, page: u32) -> R<ChapterPage> {
     let (_, payload) = html.split_once("lnmtl.firstResponse").ok_or(INVALID)?;
     let (first, rest) = json_prefix(payload.trim_start().strip_prefix('=').ok_or(INVALID)?)?;
     let rest = rest.trim_start().strip_prefix(';').ok_or(INVALID)?;
-    let rest = rest.trim_start().strip_prefix("lnmtl.volumes").ok_or(INVALID)?;
+    let rest = rest
+        .trim_start()
+        .strip_prefix("lnmtl.volumes")
+        .ok_or(INVALID)?;
     let (volumes, rest) = json_prefix(rest.trim_start().strip_prefix('=').ok_or(INVALID)?)?;
     if !rest.trim_start().starts_with(';') {
         return Err(INVALID.into());
@@ -76,9 +80,10 @@ fn volume(html: &str, page: u32) -> R<ChapterPage> {
         first["data"][0]["volume_id"].as_u64()
     } else {
         volumes.get(position).and_then(|v| v["id"].as_u64())
-    }.ok_or(INVALID)?;
-    let has_first = volume_page(&first) == Some(1)
-        && first["data"][0]["volume_id"].as_u64() == Some(id);
+    }
+    .ok_or(INVALID)?;
+    let has_first =
+        volume_page(&first) == Some(1) && first["data"][0]["volume_id"].as_u64() == Some(id);
     let mut rows = Vec::new();
     let mut current = 1;
     let mut last_page = None;
@@ -96,13 +101,18 @@ fn volume(html: &str, page: u32) -> R<ChapterPage> {
         if last > 8 {
             return Err(LIMIT.into());
         }
-        if current > last || *last_page.get_or_insert(last) != last || volume_page(data) != Some(current) {
+        if current > last
+            || *last_page.get_or_insert(last) != last
+            || volume_page(data) != Some(current)
+        {
             return Err(INVALID.into());
         }
         // LNMTLResponse counts all rows, including those not available to read.
         let entries = array(&data["data"])?;
         if entries.is_empty()
-            || data["from"].as_u64().is_some_and(|start| start != received + 1)
+            || data["from"]
+                .as_u64()
+                .is_some_and(|start| start != received + 1)
         {
             return Err(INVALID.into());
         }
@@ -116,13 +126,16 @@ fn volume(html: &str, page: u32) -> R<ChapterPage> {
             return Err(INVALID.into());
         }
         if data["to"].as_u64().is_some_and(|end| end != received)
-            || total.is_some_and(|count| received > count || (current == last) != (received == count))
+            || total
+                .is_some_and(|count| received > count || (current == last) != (received == count))
         {
             return Err(INVALID.into());
         }
         for entry in entries {
             if entry["volume_id"].as_u64() != Some(id)
-                || entry["novel_id"].as_u64().is_some_and(|owner| *novel.get_or_insert(owner) != owner)
+                || entry["novel_id"]
+                    .as_u64()
+                    .is_some_and(|owner| *novel.get_or_insert(owner) != owner)
             {
                 return Err(INVALID.into());
             }
@@ -146,7 +159,10 @@ fn volume(html: &str, page: u32) -> R<ChapterPage> {
         if page == 1 && !has_next_page {
             return Err(LOCKED.into());
         }
-        return Ok(ChapterPage { chapters: rows, has_next_page });
+        return Ok(ChapterPage {
+            chapters: rows,
+            has_next_page,
+        });
     }
     ordered(&mut rows);
     chapter_page(rows, has_next_page)
@@ -157,9 +173,13 @@ impl Profile for LnMtl {
     const NAME: &'static str = "LnMtl";
     const LANG: &'static str = "en";
     const BASE: &'static str = "https://lnmtl.com";
-    const DESCRIPTION: &'static str = "Browse English machine translations by date, name or favourites and read public volumes.";
-    const FEEDS: &'static [(&'static str, &'static str)] =
-        &[("favourites", "Favourites"), ("latest", "Date"), ("name", "Name")];
+    const DESCRIPTION: &'static str =
+        "Browse English machine translations by date, name or favourites and read public volumes.";
+    const FEEDS: &'static [(&'static str, &'static str)] = &[
+        ("favourites", "Favourites"),
+        ("latest", "Date"),
+        ("name", "Name"),
+    ];
     const PAGES: &'static [Action] = DETAILS;
 
     fn filters() -> Vec<FilterDef> {
@@ -179,20 +199,31 @@ impl Profile for LnMtl {
             None if feed == "name" => "asc",
             _ => "desc",
         };
-        let filter = choice(fields, "status").unwrap_or("All").to_ascii_lowercase();
-        let html = Self::get(&format!("/novel?orderBy={by}&order={order}&filter={filter}&page={page}"))?.body;
+        let filter = choice(fields, "status")
+            .unwrap_or("All")
+            .to_ascii_lowercase();
+        let html = Self::get(&format!(
+            "/novel?orderBy={by}&order={order}&filter={filter}&page={page}"
+        ))?
+        .body;
         let books = cards::<Self>(&html, ".media", ".media-title a", ".media-title a", "img")?;
-        let more = Node::parse(&html)?.select_first(".pagination li:last-child:not(.disabled)")?.is_some();
+        let more = Node::parse(&html)?
+            .select_first(".pagination li:last-child:not(.disabled)")?
+            .is_some();
         Ok(book_page(books, more))
     }
 
     fn book_html(key: &str, html: &str) -> R<BookDetails> {
-        details::<Self>(key, html, Info {
-            title: "span.novel-name",
-            summary: ".description p",
-            cover: ".media-left img",
-            ..Info::default()
-        })
+        details::<Self>(
+            key,
+            html,
+            Info {
+                title: "span.novel-name",
+                summary: ".description p",
+                cover: ".media-left img",
+                ..Info::default()
+            },
+        )
     }
 
     fn chapters(key: &str, page: u32) -> R<ChapterPage> {
@@ -209,10 +240,11 @@ impl Profile for LnMtl {
             return Err(INVALID.into());
         }
         let doc = reader_document(&response.body)?;
-        let lines = values(&doc, &reader_selector(".translated:not([hidden]):not([hidden] *)"))?;
-        let pages = lines.into_iter()
-            .map(|text| Part::Text { text })
-            .collect();
+        let lines = values(
+            &doc,
+            &reader_selector(".translated:not([hidden]):not([hidden] *)"),
+        )?;
+        let pages = lines.into_iter().map(|text| Part::Text { text }).collect();
         with_title(pages, text(&doc, &reader_selector(".chapter-title"))?)
     }
 }

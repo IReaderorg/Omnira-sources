@@ -144,8 +144,7 @@ impl Site for KaysTranslations {
                     && volume.bytes().all(|c| c.is_ascii_digit())
                     && tail.starts_with(|c: char| c.is_ascii_digit()))
                 .then_some(volume)
-            })
-                && !title.to_ascii_lowercase().starts_with("volume ")
+            }) && !title.to_ascii_lowercase().starts_with("volume ")
             {
                 title = format!("Volume {volume} {title}");
             }
@@ -267,4 +266,7 @@ fn toc(doc: &Node) -> Result<Value, String> {
     parse(body)
 }
 
-export_extended_source!(Factory<KaysTranslations>, ireader_ids = [6907172317408571137]);
+export_extended_source!(
+    Factory<KaysTranslations>,
+    ireader_ids = [6907172317408571137]
+);

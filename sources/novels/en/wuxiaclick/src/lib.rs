@@ -10,7 +10,9 @@ use nextreader_template_novel_profiles::*;
 pub struct WuxiaClick;
 
 fn properties(html: &str) -> R<Value> {
-    let data = Node::parse(html)?.select_first("script#__NEXT_DATA__")?.ok_or(INVALID)?;
+    let data = Node::parse(html)?
+        .select_first("script#__NEXT_DATA__")?
+        .ok_or(INVALID)?;
     parse(&data.text())?
         .pointer_mut("/props/pageProps")
         .filter(|p| p.is_object())
@@ -27,7 +29,8 @@ fn book(row: &Value) -> R<BookItem> {
     Ok(BookItem {
         key: WuxiaClick::key(&format!("/novel/{slug}"))?,
         title: required(string(row, "title"))?,
-        author: optional(string(&row["author"], "name")).or_else(|| optional(string(row, "authorName"))),
+        author: optional(string(&row["author"], "name"))
+            .or_else(|| optional(string(row, "authorName"))),
         cover_url,
     })
 }
@@ -91,7 +94,10 @@ fn entries(slug: &str, toc: &Value, page: u32, more: bool) -> R<ChapterPage> {
         if page == 1 && !more {
             return Err(LOCKED.into());
         }
-        return Ok(ChapterPage { chapters, has_next_page: more });
+        return Ok(ChapterPage {
+            chapters,
+            has_next_page: more,
+        });
     }
     dates(&mut chapters, &times, None)?;
     ordered(&mut chapters);
@@ -104,24 +110,37 @@ impl Profile for WuxiaClick {
     const LANG: &'static str = "en";
     const BASE: &'static str = "https://wuxia.click";
     const COVERS: &'static [&'static str] = &["https://cdn.wuxiaworld.eu"];
-    const DESCRIPTION: &'static str = "English novel listings and public chapter text from WuxiaClick.";
-    const FEEDS: &'static [(&'static str, &'static str)] =
-        &[("popular", "Popular"), ("latest", "Latest"), ("rating", "Rating")];
+    const DESCRIPTION: &'static str =
+        "English novel listings and public chapter text from WuxiaClick.";
+    const FEEDS: &'static [(&'static str, &'static str)] = &[
+        ("popular", "Popular"),
+        ("latest", "Latest"),
+        ("rating", "Rating"),
+    ];
     const ROWS: bool = false;
     const PAGES: &'static [Action] = BOTH;
 
     fn catalog(feed: &str, page: u32, query: Option<&str>, _: &[FilterValue]) -> R<BookPage> {
         let (url, name) = match query {
-            Some(q) => (format!("/search/{}?page={page}", encode(segment(q)?)), "result"),
+            Some(q) => (
+                format!("/search/{}?page={page}", encode(segment(q)?)),
+                "result",
+            ),
             None => (format!("/browse?order_by={feed}&page={page}"), "listing"),
         };
         let props = properties(&Self::get(&url)?.body)?;
         let listing = &props[name];
-        let items = array(&listing["items"])?.iter().filter_map(|row| book(row).ok()).collect();
+        let items = array(&listing["items"])?
+            .iter()
+            .filter_map(|row| book(row).ok())
+            .collect();
         if page_number(&listing["page"]).is_some_and(|n| n != page) {
             return Err(INVALID.into());
         }
-        Ok(book_page(items, page_number(&listing["totalPages"]).is_some_and(|n| n > page)))
+        Ok(book_page(
+            items,
+            page_number(&listing["totalPages"]).is_some_and(|n| n > page),
+        ))
     }
 
     fn book_html(key: &str, html: &str) -> R<BookDetails> {
@@ -189,8 +208,12 @@ impl Profile for WuxiaClick {
         {
             return Err(INVALID.into());
         }
-        Ok(array(&data["paragraphs"])?.iter().filter_map(Value::as_str)
-            .filter_map(optional).map(|text| Part::Text { text }).collect())
+        Ok(array(&data["paragraphs"])?
+            .iter()
+            .filter_map(Value::as_str)
+            .filter_map(optional)
+            .map(|text| Part::Text { text })
+            .collect())
     }
 }
 

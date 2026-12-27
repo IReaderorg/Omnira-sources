@@ -167,8 +167,8 @@ fn chapter_rows(key: &str, html: &str) -> R<Vec<ChapterItem>> {
 
 // Read only the two public chapter form fields, never evaluate a script.
 fn chapter_form(doc: &Node) -> R<Option<(String, String)>> {
-    let mut post = attr(doc, "[data-post-id]", "data-post-id")?
-        .or(attr(doc, "[data-post]", "data-post")?);
+    let mut post =
+        attr(doc, "[data-post-id]", "data-post-id")?.or(attr(doc, "[data-post]", "data-post")?);
     let mut nonce = None;
     for tag in doc.select("script:not([src])")? {
         let html = tag.outer_html();
@@ -188,7 +188,9 @@ fn chapter_form(doc: &Node) -> R<Option<(String, String)>> {
     let post = post.filter(|n| digits(n) && n.parse::<u32>().is_ok_and(|id| id > 0));
     if nonce.is_empty()
         || nonce.len() > 128
-        || !nonce.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_'))
+        || !nonce
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_'))
     {
         return Err(INVALID.into());
     }

@@ -50,22 +50,26 @@ fn non_blank(text: String) -> Option<String> {
 }
 
 fn chapter_number(title: &str) -> Option<f32> {
-    title.to_lowercase().split("bölüm").skip(1).find_map(|part| {
-        let raw = part.trim_start();
-        if raw.len() == part.len() || !raw.as_bytes().first()?.is_ascii_digit() {
-            return None;
-        }
-        let tail = raw.trim_start_matches(|c: char| c.is_ascii_digit());
-        let rest = tail
-            .strip_prefix([',', '.'])
-            .filter(|s| s.as_bytes().first().is_some_and(u8::is_ascii_digit))
-            .map_or(tail, |s| s.trim_start_matches(|c: char| c.is_ascii_digit()));
-        raw[..raw.len() - rest.len()]
-            .replace(',', ".")
-            .parse::<f32>()
-            .ok()
-            .filter(|n| n.is_finite())
-    })
+    title
+        .to_lowercase()
+        .split("bölüm")
+        .skip(1)
+        .find_map(|part| {
+            let raw = part.trim_start();
+            if raw.len() == part.len() || !raw.as_bytes().first()?.is_ascii_digit() {
+                return None;
+            }
+            let tail = raw.trim_start_matches(|c: char| c.is_ascii_digit());
+            let rest = tail
+                .strip_prefix([',', '.'])
+                .filter(|s| s.as_bytes().first().is_some_and(u8::is_ascii_digit))
+                .map_or(tail, |s| s.trim_start_matches(|c: char| c.is_ascii_digit()));
+            raw[..raw.len() - rest.len()]
+                .replace(',', ".")
+                .parse::<f32>()
+                .ok()
+                .filter(|n| n.is_finite())
+        })
 }
 
 impl Blog {

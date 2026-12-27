@@ -158,8 +158,8 @@ impl<P: Profile> Site for Serial<P> {
                 novel::text(&doc, css)
             }
         };
-        let status = field(P::STATUS)?
-            .map(|s| novel::status(&s).unwrap_or_else(|| "Ongoing".into()));
+        let status =
+            field(P::STATUS)?.map(|s| novel::status(&s).unwrap_or_else(|| "Ongoing".into()));
         let description = texts(&doc, P::DESCRIPTION)?.join("\n");
         Ok(BookDetails {
             key: key.into(),

@@ -293,7 +293,9 @@ fn public_section(
     };
     let canonical = link.attr("href").ok_or(INVALID)?;
     if canonical.trim().is_empty()
-        || def.link(key, canonical.trim(), Use::Page)?.trim_end_matches('/')
+        || def
+            .link(key, canonical.trim(), Use::Page)?
+            .trim_end_matches('/')
             != key.trim_end_matches('/')
     {
         return Err(INVALID.into());
@@ -340,7 +342,10 @@ fn public_section(
     }
     // The ABI 1 selector sees the fragment's outer element too. Match a
     // nested pair in the document, including a target inside another chapter.
-    if doc.select_first("article [data-chapter-number] [data-chapter-number]")?.is_some() {
+    if doc
+        .select_first("article [data-chapter-number] [data-chapter-number]")?
+        .is_some()
+    {
         return Err(INVALID.into());
     }
     Ok(section)
@@ -370,7 +375,11 @@ fn chapter_number(value: &str) -> Option<&str> {
         _ => return None,
     };
     let significant = decimal.trim_start_matches('0');
-    Some(if significant.is_empty() { "0" } else { significant })
+    Some(if significant.is_empty() {
+        "0"
+    } else {
+        significant
+    })
 }
 
 fn chapter_key(key: &str) -> Option<(&str, &str)> {

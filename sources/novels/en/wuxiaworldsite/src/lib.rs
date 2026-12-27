@@ -27,7 +27,8 @@ impl Profile for WuxiaWorld {
     const ORIGIN: &'static str = BASE;
     const INDEX: madara::Index = madara::Index::PerBook;
     const BOOK_POST_FALLBACK: bool = true;
-    const HEADING: &'static str = "div.read-container .reading-content h3, #chapter-heading, .reading-content .text-center";
+    const HEADING: &'static str =
+        "div.read-container .reading-content h3, #chapter-heading, .reading-content .text-center";
 }
 
 #[derive(Default)]

@@ -148,4 +148,7 @@ impl Profile for Novel {
     }
 }
 
-export_extended_source!(Source<Novel>, ireader_ids = [842746329, 1441955874798897327]);
+export_extended_source!(
+    Source<Novel>,
+    ireader_ids = [842746329, 1441955874798897327]
+);

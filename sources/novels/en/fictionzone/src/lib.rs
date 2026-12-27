@@ -248,4 +248,7 @@ impl FictionZone {
     }
 }
 
-export_extended_source!(Factory<FictionZone>, ireader_ids = [91, 6938628683888032691]);
+export_extended_source!(
+    Factory<FictionZone>,
+    ireader_ids = [91, 6938628683888032691]
+);
