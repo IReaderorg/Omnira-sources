@@ -70,7 +70,8 @@ class CliVersionTests(unittest.TestCase):
         self.enterContext(patch.dict(os.environ, {
             "NEXTREADER_SOURCE_CLI": str(self.binary.resolve()),
         }, clear=True))
-        self.enterContext(patch.object(source, "target", return_value="linux-x86_64"))
+        self.system = self.enterContext(patch.object(source.platform, "system", return_value="Linux"))
+        self.machine = self.enterContext(patch.object(source.platform, "machine", return_value="x86_64"))
         self.pins = {"linux-x86_64": self.digest}
         self.enterContext(patch.dict(source.PINS, {"sha256": self.pins}))
         self.launch = self.enterContext(patch.object(source.subprocess, "run"))
@@ -85,6 +86,44 @@ class CliVersionTests(unittest.TestCase):
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             status = source.main(["version"])
         return status, out.getvalue(), err.getvalue()
+
+    def test_blank_windows_machine_uses_only_the_matching_build_pin(self):
+        self.system.return_value = "Windows"
+        self.machine.return_value = ""
+        os.environ["CI"] = "true"
+        for build, target in (("win-amd64", "windows-x86_64"), ("win-arm64", "windows-aarch64")):
+            with self.subTest(build=build), patch("sysconfig.get_platform", return_value=build):
+                self.launch.reset_mock()
+                status, out, err = self.version()
+                self.assertEqual((status, out), (2, ""))
+                self.assertIn("No approved SHA-256", err)
+                self.assertIn(target, err)
+                self.assertEqual(self.launch.call_count, 0)
+                with patch.dict(self.pins, {target: self.digest}):
+                    self.assertEqual(self.version()[0], 0)
+                    self.assertEqual(self.launch.call_count, 1)
+
+    def test_windows_machine_aliases_take_precedence_over_build(self):
+        self.system.return_value = "Windows"
+        for machine, suffix in (("AMD64", "x86_64"), ("x86_64", "x86_64"),
+                                ("ARM64", "aarch64"), ("aarch64", "aarch64")):
+            with self.subTest(machine=machine), patch("sysconfig.get_platform") as build:
+                self.machine.return_value = machine
+                self.assertEqual(source.target(), "windows-" + suffix)
+                build.assert_not_called()
+
+    def test_unknown_targets_fail_before_launch(self):
+        for system, machine, build in (("Windows", "riscv64", "win-amd64"),
+                                       ("Windows", "", "win32"), ("Windows", "", "win-unknown"),
+                                       ("Linux", "", "win-amd64"), ("Other", "AMD64", "win-amd64")):
+            with self.subTest(system=system, machine=machine, build=build), patch(
+                "sysconfig.get_platform", return_value=build
+            ):
+                self.system.return_value = system
+                self.machine.return_value = machine
+                with self.assertRaisesRegex(ValueError, "No compatible CLI platform"):
+                    source.resolve_cli()
+                self.assertEqual(self.launch.call_count, 0)
 
     def test_version_discloses_authenticated_report(self):
         status, out, err = self.version()

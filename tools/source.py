@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import sys
+import sysconfig
 from pathlib import Path
 
 try:
@@ -50,6 +51,10 @@ def target() -> str:
     architecture = platform.machine().lower()
     architecture = {"amd64": "x86_64", "arm64": "aarch64"}.get(architecture, architecture)
     system = {"Darwin": "macos", "Windows": "windows", "Linux": "linux"}.get(platform.system())
+    if system == "windows" and not architecture:
+        # WMI can time out in restricted sessions without PROCESSOR_* variables.
+        # Use the interpreter build only when Windows supplied no machine type.
+        architecture = {"win-amd64": "x86_64", "win-arm64": "aarch64"}.get(sysconfig.get_platform())
     if not system or architecture not in ("x86_64", "aarch64"):
         raise ValueError("No compatible CLI platform. See AUTHORING.md.")
     return f"{system}-{architecture}"
