@@ -1,0 +1,9 @@
+id = "org.nextreader.local.allmovieland"
+name = "AllMovieLandProvider (offline trial)"
+lang = "en"
+version = 16
+abi = 1
+nsfw = false
+origins = ["https://allmovieland.example.test"]
+cover_origins = []
+description = "Offline synthetic replay of Phisher98's AllMovieLandProvider v16. No live provider access."
