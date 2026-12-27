@@ -61,7 +61,7 @@ cargo fetch --locked --target wasm32-unknown-unknown
 
 You can edit the SDK-based code without a CLI. The [direct template](tools/templates/direct.rs.in) uses the SDK alone. The [HTML template](tools/templates/simple_html.rs.in) adds the optional factory. These are unregistered templates. No package is activated by opening them.
 
-When builds resume, the independent SDK and both existing modules can be built with Cargo alone. The optional shortcut `python tools/source.py build testsource --wasm-only` selects one existing package and runs the same locked offline Cargo build with path remapping. It does not invoke a host, check behavior or publish anything.
+Cargo can build the independent SDK and both existing modules. The optional shortcut `python tools/source.py build testsource --wasm-only` selects one existing package and runs a locked offline Cargo build with path remapping. It selects the WASM library reported by Cargo for that manifest. This step runs no host checks and publishes nothing.
 
 ```sh
 cargo build --offline --locked --target wasm32-unknown-unknown -p nextreader_source_sdk
@@ -108,7 +108,7 @@ python tools/source.py list
 
 On macOS or Linux use `export NEXTREADER_SOURCE_CLI=...` and `export NEXTREADER_SOURCE_CLI_SHA256=...`. The helper rejects an unpinned binary in CI and refuses an incompatible handshake. Verify the raw executable before first use if you skip the Python helper. Do not store absolute paths in the repository.
 
-When verification resumes, run one of these workflows. The helper accepts a unique folder name, a language/slug pair, a Cargo package or a source ID. Use the exact ID for a bundled variant.
+With a trusted compatible CLI, run one of these workflows. The helper accepts a unique folder name, a language/slug pair, a Cargo package or a source ID. Use the exact ID for a bundled variant.
 
 ```sh
 python tools/source.py inspect testsource
@@ -141,6 +141,8 @@ The routes and selectors in a new scaffold are generic. Customize them for your 
 Offline replay uses a UTF-8 JSON object with `version: 1`, the exact `source` ID and up to 64 named cases. Each case supplies an ABI request, ordered synthetic responses and a nested expected result or a stable `expectError` code. A case must consume its own responses. Names select one workflow with `--case`. Arrays in expectations match an ordered prefix, and an empty expected array means an empty result. Add sentinel records or separate page assertions where length matters. `--trace` is for redacted request information. With no case file only manifest, listings and filters are exercised. Passing a URL in a fixture never grants network access.
 
 For repeated edits use `nextreader-source build PACKAGE --watch --cases tools/cases/NAME.json`. Keep the case file in the checkout. The command watches the selected package, its local dependencies and the selected case file. Rebuild explicitly after changing a custom build script’s external inputs.
+
+Use Cargo's default library name for the CLI build and watch commands. If a manifest overrides `[lib].name`, build with `--wasm-only` and pass the resulting file with `--artifact` to the commands that accept it. Use the default target directory or set `CARGO_TARGET_DIR` explicitly so both tools resolve the same output.
 
 ### Reader operations
 

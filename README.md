@@ -116,7 +116,7 @@ tools/
   source.py                # Optional pinned CLI selector
   cases/                   # Synthetic offline replays of the existing pair
 .github/workflows/
-  build-and-publish.yml    # Verifies PRs & pushes, and publishes repo/ to the `repo` branch on main
+  build-and-publish.yml    # Verifies pull requests. A push to main or a manual run can publish to the repo branch.
 ```
 
 ## Quick Start for Contributors
