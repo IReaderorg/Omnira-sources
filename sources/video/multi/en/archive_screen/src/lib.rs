@@ -26,7 +26,11 @@ fn work_id(key: &str) -> Result<&str, Failure> {
 }
 
 fn book_id(key: &str) -> Result<&str, Failure> {
-    work_id(key.strip_prefix(ORIGIN).and_then(|s| s.strip_prefix('/')).ok_or(Failure::Permission)?)
+    work_id(
+        key.strip_prefix(ORIGIN)
+            .and_then(|s| s.strip_prefix('/'))
+            .ok_or(Failure::Permission)?,
+    )
 }
 
 fn catalog(
@@ -51,7 +55,9 @@ fn catalog(
     q.push(')');
     if let Some(value) = query {
         let value = value.trim();
-        if value.is_empty() || value.len() > 256 || value.contains(['"', '\\'])
+        if value.is_empty()
+            || value.len() > 256
+            || value.contains(['"', '\\'])
             || value.chars().any(char::is_control)
         {
             return Err(Failure::InvalidResponse);
@@ -60,8 +66,19 @@ fn catalog(
     }
     let mut path = format!("/advancedsearch.php?q={}", encode_query_component(&q));
     for field in [
-        "identifier", "title", "creator", "mediatype", "licenseurl", "is_dark", "dark", "private",
-        "restricted", "access-restricted-item", "access_restricted_item", "noindex", "login-required",
+        "identifier",
+        "title",
+        "creator",
+        "mediatype",
+        "licenseurl",
+        "is_dark",
+        "dark",
+        "private",
+        "restricted",
+        "access-restricted-item",
+        "access_restricted_item",
+        "noindex",
+        "login-required",
         "is_access_restricted",
     ] {
         path.push_str("&fl[]=");
@@ -73,9 +90,13 @@ fn catalog(
     ));
     let data = records::get(&path)?;
     let response = &data["response"];
-    let docs = response["docs"].as_array().ok_or(Failure::InvalidResponse)?;
+    let docs = response["docs"]
+        .as_array()
+        .ok_or(Failure::InvalidResponse)?;
     let start = u64::from(page - 1) * ROWS;
-    let total = response["numFound"].as_u64().ok_or(Failure::InvalidResponse)?;
+    let total = response["numFound"]
+        .as_u64()
+        .ok_or(Failure::InvalidResponse)?;
     if response["start"].as_u64() != Some(start)
         || docs.len() as u64 != ROWS.min(total.saturating_sub(start))
     {
@@ -84,8 +105,15 @@ fn catalog(
     let mut books = Vec::new();
     let mut seen = BTreeSet::new();
     for row in docs.iter().filter(|row| records::eligible(row)) {
-        let Some(id) = row["identifier"].as_str().and_then(|id| identifier(id).ok()) else { continue };
-        let Some(title) = text(&row["title"]) else { continue };
+        let Some(id) = row["identifier"]
+            .as_str()
+            .and_then(|id| identifier(id).ok())
+        else {
+            continue;
+        };
+        let Some(title) = text(&row["title"]) else {
+            continue;
+        };
         if seen.insert(id) {
             books.push(BookItem {
                 key: format!("{ORIGIN}/details/{id}"),
@@ -95,7 +123,10 @@ fn catalog(
             });
         }
     }
-    Ok(BookPage { books, has_next_page: page < 500 && start + ROWS < total })
+    Ok(BookPage {
+        books,
+        has_next_page: page < 500 && start + ROWS < total,
+    })
 }
 
 impl Source for Screen {
@@ -112,7 +143,12 @@ impl Source for Screen {
         }
     }
 
-    fn get_book_list(&self, listing: &str, page: u32, filters: &[FilterValue]) -> Result<BookPage, String> {
+    fn get_book_list(
+        &self,
+        listing: &str,
+        page: u32,
+        filters: &[FilterValue],
+    ) -> Result<BookPage, String> {
         let sort = match listing {
             "popular" => "downloads desc",
             "latest" => "publicdate desc",
@@ -133,7 +169,9 @@ impl Source for Screen {
         let license = records::license(record).ok_or(Failure::Permission)?;
         Ok(BookDetails {
             key: key.into(),
-            title: text(&record["title"]).ok_or(Failure::InvalidResponse)?.into(),
+            title: text(&record["title"])
+                .ok_or(Failure::InvalidResponse)?
+                .into(),
             author: Some(creator.into()),
             description: Some(format!("{creator}\n{license}\n{ORIGIN}/details/{id}")),
             status: None,
@@ -144,7 +182,10 @@ impl Source for Screen {
 
     fn get_chapters(&self, key: &str, _: Option<u32>) -> Result<ChapterPage, String> {
         book_id(key)?;
-        Ok(ChapterPage { chapters: Vec::new(), has_next_page: false })
+        Ok(ChapterPage {
+            chapters: Vec::new(),
+            has_next_page: false,
+        })
     }
 
     fn get_chapter_content(&self, _: &str) -> Result<Vec<ChapterPageContent>, String> {
@@ -155,8 +196,11 @@ impl Source for Screen {
 impl ExtendedSource for Screen {
     fn capabilities(&self) -> Vec<Capability> {
         vec![
-            CONTENT.required(), RESOLVE.required(), PLAYBACK_INDEX.required(),
-            METADATA.required(), DEPENDENCIES.required(),
+            CONTENT.required(),
+            RESOLVE.required(),
+            PLAYBACK_INDEX.required(),
+            METADATA.required(),
+            DEPENDENCIES.required(),
         ]
     }
 
@@ -182,7 +226,11 @@ impl ExtendedSource for Screen {
             return Err(Failure::Unsupported);
         }
         let id = work_id(&request.work_key)?;
-        let next = request.cursor.as_deref().map(records::selection).transpose()?;
+        let next = request
+            .cursor
+            .as_deref()
+            .map(records::selection)
+            .transpose()?;
         if next.is_some_and(|(owner, _)| owner != id) {
             return Err(Failure::Permission);
         }
@@ -192,27 +240,49 @@ impl ExtendedSource for Screen {
         const WINDOW: usize = 128;
         let start = match next {
             None => 0,
-            Some((_, key)) => items.iter().position(|item| item.id == key)
-                .filter(|n| *n > 0 && n.is_multiple_of(WINDOW)).ok_or(Failure::Stale)?,
+            Some((_, key)) => items
+                .iter()
+                .position(|item| item.id == key)
+                .filter(|n| *n > 0 && n.is_multiple_of(WINDOW))
+                .ok_or(Failure::Stale)?,
         };
         let mut groups = BTreeMap::new();
         let mut parts = Vec::new();
         for (index, item) in items.iter().enumerate().skip(start).take(WINDOW) {
             let field = |name: &str| {
                 records::number(&item.source[name]).or_else(|| {
-                    (items.len() == 1).then(|| records::number(&data["metadata"][name])).flatten()
+                    (items.len() == 1)
+                        .then(|| records::number(&data["metadata"][name]))
+                        .flatten()
                 })
             };
             let episode = field("episode");
-            let edition = if episode.is_some() { Edition::series() } else { Edition::movie() };
-            let title = text(&item.source["title"]).or_else(|| {
-                if items.len() == 1 { text(&data["metadata"]["title"]) } else { None }
-            }).map(str::to_owned).unwrap_or_else(|| format!("Original {}", index + 1));
+            let edition = if episode.is_some() {
+                Edition::series()
+            } else {
+                Edition::movie()
+            };
+            let title = text(&item.source["title"])
+                .or_else(|| {
+                    if items.len() == 1 {
+                        text(&data["metadata"]["title"])
+                    } else {
+                        None
+                    }
+                })
+                .map(str::to_owned)
+                .unwrap_or_else(|| format!("Original {}", index + 1));
             let mut track = Track::extracted(
-                "archive", "video", "Internet Archive", SERVICE, &format!("{id}.{}", item.id),
-            ).map_err(|_| Failure::InvalidResponse)?;
+                "archive",
+                "video",
+                "Internet Archive",
+                SERVICE,
+                &format!("{id}.{}", item.id),
+            )
+            .map_err(|_| Failure::InvalidResponse)?;
             track.seekable = true;
-            let mut part = edition.part(item.id, &title, vec![edition.segment("video", vec![track])]);
+            let mut part =
+                edition.part(item.id, &title, vec![edition.segment("video", vec![track])]);
             if let Some(n) = episode {
                 part.number = Some(n.to_string());
                 if let Some(s) = field("season") {
@@ -233,7 +303,9 @@ impl ExtendedSource for Screen {
                 parts,
                 ..Work::default()
             },
-            next_cursor: items.get(start + WINDOW).map(|item| format!("{id}.{}", item.id)),
+            next_cursor: items
+                .get(start + WINDOW)
+                .map(|item| format!("{id}.{}", item.id)),
         })
     }
 }

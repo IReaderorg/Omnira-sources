@@ -34,27 +34,36 @@ pub struct Title<'a> {
 
 impl<'a> Title<'a> {
     fn from_pair(kind: &str, id: &'a str) -> Option<Self> {
-        let kind = match kind {
-            "movie" | "series" if id.strip_prefix("tt").is_some_and(digits) => {
-                if kind == "movie" { "movie" } else { "series" }
-            }
-            "anime" if id.strip_prefix("kitsu:").is_some_and(digits) => "anime",
-            _ => return None,
-        };
-        Some(Self { kind, id: id.strip_prefix("kitsu:").unwrap_or(id) })
+        let kind =
+            match kind {
+                "movie" | "series" if id.strip_prefix("tt").is_some_and(digits) => {
+                    if kind == "movie" { "movie" } else { "series" }
+                }
+                "anime" if id.strip_prefix("kitsu:").is_some_and(digits) => "anime",
+                _ => return None,
+            };
+        Some(Self {
+            kind,
+            id: id.strip_prefix("kitsu:").unwrap_or(id),
+        })
     }
 
     pub fn parse(path: &'a str) -> Result<Self, Failure> {
-        if let Some(id) = path.strip_prefix("anime/").and_then(|id| id.strip_suffix('/'))
+        if let Some(id) = path
+            .strip_prefix("anime/")
+            .and_then(|id| id.strip_suffix('/'))
             && digits(id)
         {
             return Ok(Self { kind: "anime", id });
         }
-        let (kind, id) = path.strip_prefix("meta/")
+        let (kind, id) = path
+            .strip_prefix("meta/")
             .and_then(|s| s.strip_suffix(".json"))
             .and_then(|s| s.split_once('/'))
             .ok_or(Failure::Permission)?;
-        Self::from_pair(kind, id).filter(|x| x.kind != "anime").ok_or(Failure::Permission)
+        Self::from_pair(kind, id)
+            .filter(|x| x.kind != "anime")
+            .ok_or(Failure::Permission)
     }
 
     pub fn path(self) -> String {
@@ -96,7 +105,10 @@ pub fn field(v: &Value) -> Option<&str> {
 }
 
 pub fn title(row: &Value) -> Option<&str> {
-    row["aliases"].as_array().and_then(|a| a.first()).and_then(field)
+    row["aliases"]
+        .as_array()
+        .and_then(|a| a.first())
+        .and_then(field)
         .or_else(|| field(&row["name"]))
 }
 
@@ -108,7 +120,9 @@ fn get(url: String) -> Result<Value, Failure> {
     let mut request = HostHttpRequest::get(url);
     request.use_cookies = false;
     request.allow_redirects = false;
-    request.headers.insert("Accept".into(), "application/json".into());
+    request
+        .headers
+        .insert("Accept".into(), "application/json".into());
     let response = http::request(&request).map_err(|e| match e.as_str() {
         "source.verification" => Failure::Verification,
         "source.rate_limited" => Failure::RateLimited,
@@ -132,7 +146,8 @@ fn get(url: String) -> Result<Value, Failure> {
 }
 
 pub fn details(url: &str) -> Result<BookDetails, Failure> {
-    let raw = [META, KITSU].into_iter()
+    let raw = [META, KITSU]
+        .into_iter()
         .find_map(|base| url.strip_prefix(base)?.strip_prefix('/'))
         .ok_or(Failure::Permission)?;
     let item = Title::parse(raw)?;
@@ -140,13 +155,23 @@ pub fn details(url: &str) -> Result<BookDetails, Failure> {
         return Err(Failure::Permission);
     }
     let meta = item.load()?;
-    let genres = meta["genres"].as_array().or_else(|| meta["genre"].as_array())
-        .into_iter().flatten().filter_map(field).take(32).map(str::to_owned).collect();
+    let genres = meta["genres"]
+        .as_array()
+        .or_else(|| meta["genre"].as_array())
+        .into_iter()
+        .flatten()
+        .filter_map(field)
+        .take(32)
+        .map(str::to_owned)
+        .collect();
     Ok(BookDetails {
         key: url.to_owned(),
         title: title(&meta).ok_or(Failure::InvalidResponse)?.to_owned(),
-        description: meta["description"].as_str().map(str::trim)
-            .filter(|s| !s.is_empty() && s.len() <= 16_384).map(str::to_owned),
+        description: meta["description"]
+            .as_str()
+            .map(str::trim)
+            .filter(|s| !s.is_empty() && s.len() <= 16_384)
+            .map(str::to_owned),
         genres,
         status: field(&meta["status"]).map(str::to_owned),
         author: None,
@@ -169,7 +194,12 @@ fn entries(body: &Value, expected: &str) -> Result<(Vec<BookItem>, u32), Failure
         let Some(name) = title(row) else { continue };
         let key = work.url();
         if keys.insert(key.clone()) {
-            items.push(BookItem { key, title: name.into(), author: None, cover_url: None });
+            items.push(BookItem {
+                key,
+                title: name.into(),
+                author: None,
+                cover_url: None,
+            });
         }
     }
     Ok((items, rows.len() as u32))
@@ -180,7 +210,10 @@ pub fn browse(section: &str, offset: u32) -> Result<(Vec<BookItem>, Option<u32>)
         "popular" => (format!("{HOME}/top/catalog/movie/top"), "movie"),
         "series" => (format!("{HOME}/top/catalog/series/top"), "series"),
         "latest" => (format!("{ANIME}/catalog/anime/kitsu-anime-airing"), "anime"),
-        "trending" => (format!("{ANIME}/catalog/anime/kitsu-anime-trending"), "anime"),
+        "trending" => (
+            format!("{ANIME}/catalog/anime/kitsu-anime-trending"),
+            "anime",
+        ),
         _ => return Err(Failure::Unsupported),
     };
     if !routes::has_kind(kind) {
@@ -203,11 +236,14 @@ pub fn search(query: &str) -> Result<Vec<BookItem>, Failure> {
     let encoded = encode_query_component(query.trim());
     let mut pages = Vec::new();
     for (root, kind, section) in [
-        (META, "movie", "top"), (META, "series", "top"),
+        (META, "movie", "top"),
+        (META, "series", "top"),
         (ANIME, "anime", "kitsu-anime-airing"),
     ] {
         if routes::has_kind(kind) {
-            let body = get(format!("{root}/catalog/{kind}/{section}/search={encoded}.json"))?;
+            let body = get(format!(
+                "{root}/catalog/{kind}/{section}/search={encoded}.json"
+            ))?;
             pages.push(entries(&body, kind)?.0.into_iter());
         }
     }

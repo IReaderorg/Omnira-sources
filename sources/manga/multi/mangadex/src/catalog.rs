@@ -20,8 +20,12 @@ pub(super) const AUDIENCE: Select<'static> = Select {
     id: "demographic",
     label: "Publication demographic",
     options: &[
-        ("All", ""), ("Shounen", "shounen"), ("Shoujo", "shoujo"),
-        ("Seinen", "seinen"), ("Josei", "josei"), ("Unspecified", "none"),
+        ("All", ""),
+        ("Shounen", "shounen"),
+        ("Shoujo", "shoujo"),
+        ("Seinen", "seinen"),
+        ("Josei", "josei"),
+        ("Unspecified", "none"),
     ],
 };
 
@@ -101,8 +105,12 @@ pub(super) fn search(text: &str, page: u32, filters: &[FilterValue]) -> Result<B
         let kind = pieces.next().ok_or(DENIED)?;
         let id = pieces.next().filter(|s| uuid(s)).ok_or(DENIED)?;
         let tail = pieces.next().unwrap_or_default();
-        if pieces.next().is_some() || tail == "." || tail == ".."
-            || !tail.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_'))
+        if pieces.next().is_some()
+            || tail == "."
+            || tail == ".."
+            || !tail
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_'))
         {
             return Err(DENIED.into());
         }
@@ -138,7 +146,10 @@ pub(super) fn search(text: &str, page: u32, filters: &[FilterValue]) -> Result<B
             return Err("source.unsupported".into());
         }
         if page != 1 {
-            return Ok(BookPage { books: vec![], has_next_page: false });
+            return Ok(BookPage {
+                books: vec![],
+                has_next_page: false,
+            });
         }
         let row = chapters::lookup(id)?;
         let (book, lang) = chapters::parent(&row)?;
@@ -167,7 +178,10 @@ fn edition_page(
             return Err("source.unsupported".into());
         }
         selected = filters.to_vec();
-        selected.push(FilterValue { id: "language".into(), value: lang.into() });
+        selected.push(FilterValue {
+            id: "language".into(),
+            value: lang.into(),
+        });
         query(page, &selected)?
     };
     request.path.push_str(&format!("&ids%5B%5D={id}"));
@@ -182,7 +196,12 @@ pub(super) fn search_suffix(query: &str, filters: &[FilterValue]) -> Result<Stri
         ("id:", "ids%5B%5D"),
     ] {
         if let Some(id) = query.strip_prefix(prefix) {
-            if !uuid(id) || (field == "group" && filters.iter().any(|f| f.id == "group" && !f.value.is_empty())) {
+            if !uuid(id)
+                || (field == "group"
+                    && filters
+                        .iter()
+                        .any(|f| f.id == "group" && !f.value.is_empty()))
+            {
                 return Err("source.unsupported".into());
             }
             return Ok(format!("{field}={id}"));

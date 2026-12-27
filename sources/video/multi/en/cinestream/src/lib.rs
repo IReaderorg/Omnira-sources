@@ -5,7 +5,9 @@ mod routes;
 
 use nextreader_source_sdk::{
     ExtendedSource, Source,
-    capabilities::{CONTENT, Capability, DISCOVERY, Failure, METADATA, PAGINATION, PLAYBACK_INDEX, RESOLVE},
+    capabilities::{
+        CONTENT, Capability, DISCOVERY, Failure, METADATA, PAGINATION, PLAYBACK_INDEX, RESOLVE,
+    },
     content, discovery,
     host::pagination,
     protocol::*,
@@ -32,11 +34,21 @@ impl Source for CineStream {
     }
 
     fn listings(&self) -> Vec<Listing> {
-        catalog::SECTIONS.into_iter()
-            .map(|(id, label)| Listing { id: id.into(), label: label.into() }).collect()
+        catalog::SECTIONS
+            .into_iter()
+            .map(|(id, label)| Listing {
+                id: id.into(),
+                label: label.into(),
+            })
+            .collect()
     }
 
-    fn get_book_list(&self, id: &str, page: u32, filters: &[FilterValue]) -> Result<BookPage, String> {
+    fn get_book_list(
+        &self,
+        id: &str,
+        page: u32,
+        filters: &[FilterValue],
+    ) -> Result<BookPage, String> {
         if !filters.is_empty() || !catalog::SECTIONS.iter().any(|(name, _)| *name == id) {
             return Err(Failure::Unsupported.into());
         }
@@ -48,20 +60,28 @@ impl Source for CineStream {
         let offset = if page == 1 {
             0
         } else {
-            saved.and_then(|v| v.parse::<u32>().ok()).ok_or(Failure::Stale)?
+            saved
+                .and_then(|v| v.parse::<u32>().ok())
+                .ok_or(Failure::Stale)?
         };
         let (books, next) = catalog::browse(id, offset)?;
         if let Some(n) = next {
             pagination::remember(&scope, page + 1, &n.to_string())?;
         }
-        Ok(BookPage { books, has_next_page: next.is_some() })
+        Ok(BookPage {
+            books,
+            has_next_page: next.is_some(),
+        })
     }
 
     fn search(&self, query: &str, page: u32, filters: &[FilterValue]) -> Result<BookPage, String> {
         if !filters.is_empty() || page != 1 {
             return Err(Failure::Unsupported.into());
         }
-        Ok(BookPage { books: catalog::search(query)?, has_next_page: false })
+        Ok(BookPage {
+            books: catalog::search(query)?,
+            has_next_page: false,
+        })
     }
 
     fn get_book_details(&self, key: &str) -> Result<BookDetails, String> {
@@ -69,7 +89,10 @@ impl Source for CineStream {
     }
 
     fn get_chapters(&self, _: &str, _: Option<u32>) -> Result<ChapterPage, String> {
-        Ok(ChapterPage { chapters: vec![], has_next_page: false })
+        Ok(ChapterPage {
+            chapters: vec![],
+            has_next_page: false,
+        })
     }
 
     fn get_chapter_content(&self, _: &str) -> Result<Vec<ChapterPageContent>, String> {
@@ -80,8 +103,12 @@ impl Source for CineStream {
 impl ExtendedSource for CineStream {
     fn capabilities(&self) -> Vec<Capability> {
         vec![
-            CONTENT.required(), METADATA.required(), RESOLVE.required(), PLAYBACK_INDEX.required(),
-            PAGINATION.required(), DISCOVERY.optional(),
+            CONTENT.required(),
+            METADATA.required(),
+            RESOLVE.required(),
+            PLAYBACK_INDEX.required(),
+            PAGINATION.required(),
+            DISCOVERY.optional(),
         ]
     }
 
@@ -97,27 +124,41 @@ impl ExtendedSource for CineStream {
         use discovery::{Choice, Item, Page, Request, Response, Schema};
         let q = match request {
             Request::Schema => {
-                let sections = catalog::SECTIONS.into_iter()
-                    .map(|(id, label)| Choice::new(id, "home", label)).collect();
-                return Ok(Response::Schema(Schema { sections, ..Schema::default() }));
+                let sections = catalog::SECTIONS
+                    .into_iter()
+                    .map(|(id, label)| Choice::new(id, "home", label))
+                    .collect();
+                return Ok(Response::Schema(Schema {
+                    sections,
+                    ..Schema::default()
+                }));
             }
             Request::Query(query) => query,
         };
-        if q.book_url.is_some() || q.query.is_some() || q.target.is_some() || q.sort.is_some()
-            || q.variant.is_some() || q.preferred_edition.is_some()
-            || !q.include.is_empty() || !q.exclude.is_empty()
+        if q.book_url.is_some()
+            || q.query.is_some()
+            || q.target.is_some()
+            || q.sort.is_some()
+            || q.variant.is_some()
+            || q.preferred_edition.is_some()
+            || !q.include.is_empty()
+            || !q.exclude.is_empty()
         {
             return Err(Failure::Unsupported);
         }
         let prefix = format!("{}-", q.section);
         let offset = match q.cursor.as_deref() {
             None => 0,
-            Some(s) => s.strip_prefix(&prefix).and_then(|n| n.parse().ok()).ok_or(Failure::Stale)?,
+            Some(s) => s
+                .strip_prefix(&prefix)
+                .and_then(|n| n.parse().ok())
+                .ok_or(Failure::Stale)?,
         };
         let (books, next) = catalog::browse(&q.section, offset)?;
         let mut items = Vec::new();
         for book in books {
-            let path = [catalog::META, catalog::KITSU].into_iter()
+            let path = [catalog::META, catalog::KITSU]
+                .into_iter()
                 .find_map(|base| book.key.strip_prefix(base)?.strip_prefix('/'))
                 .ok_or(Failure::InvalidResponse)?;
             let title = catalog::Title::parse(path)?;

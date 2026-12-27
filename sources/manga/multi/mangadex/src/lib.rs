@@ -238,7 +238,10 @@ impl Source for MangaDex {
             return Err("source.unavailable".into());
         }
         let response = chapters::at_home(id)?;
-        if response["chapter"]["data"].as_array().map(Vec::len).map(|n| n as u64)
+        if response["chapter"]["data"]
+            .as_array()
+            .map(Vec::len)
+            .map(|n| n as u64)
             != row["attributes"]["pages"].as_u64()
         {
             return Err("source.stale".into());

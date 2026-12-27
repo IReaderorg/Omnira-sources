@@ -31,13 +31,18 @@ pub fn has_work(key: &str) -> bool {
 }
 
 pub fn has_kind(kind: &str) -> bool {
-    APPROVED.iter().any(|entry| Title::parse(entry.work).is_ok_and(|work| work.kind == kind))
+    APPROVED
+        .iter()
+        .any(|entry| Title::parse(entry.work).is_ok_and(|work| work.kind == kind))
 }
 
 fn tracks(key: &str, episode: Option<(&str, u32, u32)>) -> Result<Vec<Track>, Failure> {
     let mut tracks = Vec::new();
     let mut seen = BTreeSet::new();
-    for route in APPROVED.iter().filter(|r| r.work == key && r.episode == episode) {
+    for route in APPROVED
+        .iter()
+        .filter(|r| r.work == key && r.episode == episode)
+    {
         let reference = extractor_reference(route.extractor, route.handle)
             .map_err(|_| Failure::InvalidResponse)?;
         let id = format!("{}-{}-{}", route.extractor, route.edition, route.language);
@@ -55,7 +60,9 @@ fn tracks(key: &str, episode: Option<(&str, u32, u32)>) -> Result<Vec<Track>, Fa
 }
 
 fn number(raw: &Value) -> Result<u32, Failure> {
-    raw.as_u64().and_then(|n| u32::try_from(n).ok()).ok_or(Failure::InvalidResponse)
+    raw.as_u64()
+        .and_then(|n| u32::try_from(n).ok())
+        .ok_or(Failure::InvalidResponse)
 }
 
 pub fn index(request: &Request, online: bool) -> Result<Page, Failure> {
@@ -101,7 +108,9 @@ pub fn index(request: &Request, online: bool) -> Result<Page, Failure> {
                 continue;
             }
             let n = number(&ep["episode"])?;
-            let Some(id) = catalog::field(&ep["id"]) else { continue };
+            let Some(id) = catalog::field(&ep["id"]) else {
+                continue;
+            };
             let servers = tracks(key, Some((id, s, n)))?;
             if servers.is_empty() {
                 continue;
@@ -109,11 +118,13 @@ pub fn index(request: &Request, online: bool) -> Result<Page, Failure> {
             if !identities.insert(id) || ordered.len() >= 512 {
                 return Err(Failure::InvalidResponse);
             }
-            let group = seasons.entry(s).or_insert_with(|| {
-                season(&format!("season-{s}"), &format!("Season {s}"), Some(s))
-            });
-            let title = catalog::field(&ep["title"]).or_else(|| catalog::field(&ep["name"]))
-                .map(str::to_owned).unwrap_or_else(|| format!("Episode {n}"));
+            let group = seasons
+                .entry(s)
+                .or_insert_with(|| season(&format!("season-{s}"), &format!("Season {s}"), Some(s)));
+            let title = catalog::field(&ep["title"])
+                .or_else(|| catalog::field(&ep["name"]))
+                .map(str::to_owned)
+                .unwrap_or_else(|| format!("Episode {n}"));
             let part = edition.part_in(
                 group,
                 &format!("s{s}-e{n}"),

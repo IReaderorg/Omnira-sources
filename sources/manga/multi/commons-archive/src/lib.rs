@@ -49,7 +49,10 @@ impl Source for Archive {
     }
 
     fn listings(&self) -> Vec<Listing> {
-        vec![Listing { id: "popular".into(), label: "Library scans".into() }]
+        vec![Listing {
+            id: "popular".into(),
+            label: "Library scans".into(),
+        }]
     }
 
     fn filters(&self) -> Vec<FilterDef> {
@@ -66,7 +69,12 @@ impl Source for Archive {
         .collect()
     }
 
-    fn get_book_list(&self, listing: &str, page: u32, filters: &[FilterValue]) -> Result<BookPage, String> {
+    fn get_book_list(
+        &self,
+        listing: &str,
+        page: u32,
+        filters: &[FilterValue],
+    ) -> Result<BookPage, String> {
         if listing != "popular" {
             return Err(Failure::Unsupported.into());
         }
@@ -81,7 +89,11 @@ impl Source for Archive {
         let (id, kind) = identity(relative(key)?)?;
         let (scan, row) = Scan::fetch(id, Some(kind))?;
         let cover = scan.template(&row)?.to_owned();
-        let note = if scan.offline() { "Check local rights before saving." } else { "Online reading only." };
+        let note = if scan.offline() {
+            "Check local rights before saving."
+        } else {
+            "Online reading only."
+        };
         Ok(BookDetails {
             key: key.into(),
             title: scan.title,
@@ -111,7 +123,10 @@ impl Source for Archive {
                 date_upload: None,
             });
         }
-        Ok(ChapterPage { chapters, has_next_page: false })
+        Ok(ChapterPage {
+            chapters,
+            has_next_page: false,
+        })
     }
 
     fn get_chapter_content(&self, key: &str) -> Result<Vec<ChapterPageContent>, String> {
@@ -120,18 +135,25 @@ impl Source for Archive {
         if !scan.offline() {
             return Err("source.limit".into());
         }
-        Ok(scan.urls(&row)?.into_iter().enumerate().map(|(index, url)| {
-            ChapterPageContent::ImageUrl {
+        Ok(scan
+            .urls(&row)?
+            .into_iter()
+            .enumerate()
+            .map(|(index, url)| ChapterPageContent::ImageUrl {
                 url,
                 alt: Some(format!("{} · Page {}", scan.title, index + 1)),
-            }
-        }).collect())
+            })
+            .collect())
     }
 }
 
 impl ExtendedSource for Archive {
     fn capabilities(&self) -> Vec<Capability> {
-        vec![CONTENT.optional(), RESOLVE.optional(), ILLUSTRATED.optional()]
+        vec![
+            CONTENT.optional(),
+            RESOLVE.optional(),
+            ILLUSTRATED.optional(),
+        ]
     }
 
     fn content(&self, query: &Request) -> Result<Page, Failure> {
@@ -139,7 +161,8 @@ impl ExtendedSource for Archive {
             return Err(Failure::Unsupported);
         }
         let (_, kind) = identity(&query.work_key)?;
-        let mut work = Work::illustrated_catalog(&query.work_key, kind.label(), "Commons Comic Archive");
+        let mut work =
+            Work::illustrated_catalog(&query.work_key, kind.label(), "Commons Comic Archive");
         work.language = Some(kind.lang().into());
         Ok(work.into())
     }
@@ -164,10 +187,16 @@ impl ExtendedSource for Archive {
         let mut part = edition.part(&key, &scan.label(), Vec::new());
         if query.part_key.is_some() {
             part.segments = edition.numbered_images(0, scan.urls(&row)?)?;
-            for track in part.segments.iter_mut().flat_map(|segment| &mut segment.tracks) {
+            for track in part
+                .segments
+                .iter_mut()
+                .flat_map(|segment| &mut segment.tracks)
+            {
                 track.download = scan.offline();
             }
         }
-        Ok(edition.work(&query.work_key, &scan.title, vec![part]).into())
+        Ok(edition
+            .work(&query.work_key, &scan.title, vec![part])
+            .into())
     }
 }

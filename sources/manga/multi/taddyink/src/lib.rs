@@ -92,7 +92,11 @@ fn directory_filters(filters: &[FilterValue]) -> Result<String, String> {
             "genre" if GENRES.contains(&v) => {
                 if v != "All" {
                     params.push_str("&genre=COMICSERIES_");
-                    params.push_str(&v.trim_end_matches('+').to_ascii_uppercase().replace(' ', "_"));
+                    params.push_str(
+                        &v.trim_end_matches('+')
+                            .to_ascii_uppercase()
+                            .replace(' ', "_"),
+                    );
                 }
             }
             "creator" | "tags" => {

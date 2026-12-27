@@ -12,7 +12,9 @@ pub fn identifier(value: &str) -> Result<&str, Failure> {
         || value.len() > 140
         || value.starts_with('.')
         || value.contains("..")
-        || !value.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.'))
+        || !value
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.'))
     {
         return Err(Failure::Permission);
     }
@@ -23,7 +25,8 @@ pub fn get(path: &str) -> Result<Value, Failure> {
     let mut req = HostHttpRequest::get(format!("{ORIGIN}{path}"));
     req.allow_redirects = false;
     req.use_cookies = false;
-    req.headers.insert("Accept".into(), "application/json".into());
+    req.headers
+        .insert("Accept".into(), "application/json".into());
     let response = http::request(&req).map_err(|error| match error.as_str() {
         "source.permission" => Failure::Permission,
         "source.verification" => Failure::Verification,
@@ -59,23 +62,38 @@ pub fn text(value: &Value) -> Option<&str> {
 
 pub fn public(value: &Value) -> bool {
     value.is_object()
-        && ["is_dark", "dark", "private", "restricted", "access-restricted-item",
-            "access_restricted_item", "noindex", "login-required", "is_access_restricted"]
-            .iter()
-            .all(|k| match value.get(*k) {
-                None | Some(Value::Bool(false)) => true,
-                Some(v) => v.as_u64() == Some(0)
-                    || v.as_str().is_some_and(|s| s == "0" || s.eq_ignore_ascii_case("false")),
-            })
+        && [
+            "is_dark",
+            "dark",
+            "private",
+            "restricted",
+            "access-restricted-item",
+            "access_restricted_item",
+            "noindex",
+            "login-required",
+            "is_access_restricted",
+        ]
+        .iter()
+        .all(|k| match value.get(*k) {
+            None | Some(Value::Bool(false)) => true,
+            Some(v) => {
+                v.as_u64() == Some(0)
+                    || v.as_str()
+                        .is_some_and(|s| s == "0" || s.eq_ignore_ascii_case("false"))
+            }
+        })
 }
 
 pub fn license(record: &Value) -> Option<&str> {
     let url = text(&record["licenseurl"])?;
-    let license = url.strip_prefix("https://").or_else(|| url.strip_prefix("http://"))?;
+    let license = url
+        .strip_prefix("https://")
+        .or_else(|| url.strip_prefix("http://"))?;
     matches!(
         license.strip_suffix('/').unwrap_or(license),
         "creativecommons.org/licenses/by/4.0" | "creativecommons.org/licenses/by-sa/4.0"
-    ).then_some(url)
+    )
+    .then_some(url)
 }
 
 pub fn eligible(record: &Value) -> bool {
@@ -95,7 +113,9 @@ pub fn metadata(id: &str) -> Result<Value, Failure> {
         return Err(Failure::Permission);
     }
     if text(&record["title"]).is_none()
-        || envelope["files"].as_array().is_none_or(|rows| rows.len() > 4096)
+        || envelope["files"]
+            .as_array()
+            .is_none_or(|rows| rows.len() > 4096)
     {
         return Err(Failure::InvalidResponse);
     }
@@ -108,8 +128,10 @@ pub fn file_name(file: &Value) -> Option<&str> {
         && name.len() <= 400
         && !name.contains(['\\', '?', '#', '%', ':'])
         && !name.chars().any(char::is_control)
-        && name.split('/').all(|s| !s.is_empty() && !s.starts_with('.') && s.trim() == s)
-    ).then_some(name)
+        && name
+            .split('/')
+            .all(|s| !s.is_empty() && !s.starts_with('.') && s.trim() == s))
+    .then_some(name)
 }
 
 // Preserve the identity supplied by the archive. Never use an ordinal, a
@@ -119,7 +141,10 @@ pub fn file_id(file: &Value) -> Option<&str> {
 }
 
 fn valid_id(value: &str) -> bool {
-    value.len() == 40 && value.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+    value.len() == 40
+        && value
+            .bytes()
+            .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
 }
 
 // The archive ID may contain dots. Only the last component is the original's
@@ -134,7 +159,9 @@ pub fn selection(handle: &str) -> Result<(&str, &str), Failure> {
 
 pub fn permitted_file<'a>(envelope: &Value, file: &'a Value) -> Option<&'a str> {
     fn terms(url: &str) -> Option<&str> {
-        url.trim_end_matches('/').split_once("://").map(|(_, path)| path)
+        url.trim_end_matches('/')
+            .split_once("://")
+            .map(|(_, path)| path)
     }
     if file.get("licenseurl").is_some()
         && terms(license(file)?) != terms(license(&envelope["metadata"])?)
@@ -170,7 +197,9 @@ pub struct Original<'a> {
 
 pub fn originals(envelope: &Value) -> Result<Vec<Original<'_>>, Failure> {
     use std::collections::{BTreeMap, HashSet};
-    let rows = envelope["files"].as_array().ok_or(Failure::InvalidResponse)?;
+    let rows = envelope["files"]
+        .as_array()
+        .ok_or(Failure::InvalidResponse)?;
     let mut by_name = BTreeMap::new();
     let mut identities = HashSet::new();
     let mut groups = Vec::new();
@@ -182,7 +211,9 @@ pub fn originals(envelope: &Value) -> Result<Vec<Original<'_>>, Failure> {
         {
             return Err(Failure::InvalidResponse);
         }
-        let Some(name) = permitted_file(envelope, file) else { continue };
+        let Some(name) = permitted_file(envelope, file) else {
+            continue;
+        };
         if file["source"].as_str() != Some("original") {
             continue;
         }
@@ -190,12 +221,19 @@ pub fn originals(envelope: &Value) -> Result<Vec<Original<'_>>, Failure> {
         if !identities.insert(id) {
             return Err(Failure::InvalidResponse);
         }
-        let original = Original { source: file, name, id, videos: Vec::new() };
+        let original = Original {
+            source: file,
+            name,
+            id,
+            videos: Vec::new(),
+        };
         by_name.insert(original.name, groups.len());
         groups.push(original);
     }
     for file in rows {
-        let Some(name) = permitted_file(envelope, file) else { continue };
+        let Some(name) = permitted_file(envelope, file) else {
+            continue;
+        };
         if video(name).is_none() || file_id(file).is_none() {
             continue;
         }

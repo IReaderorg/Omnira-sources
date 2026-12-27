@@ -79,15 +79,21 @@ impl ExtendedSource for Taddy {
         }
         let start = match &q.cursor {
             None => 0,
-            Some(id) => feed.issues.iter()
+            Some(id) => feed
+                .issues
+                .iter()
                 .position(|i| i.identifier == *id)
                 .map(|i| i + 1)
                 .filter(|i| *i < feed.issues.len() && *i % ISSUES_PER_PAGE == 0)
                 .ok_or(Failure::Stale)?,
         };
         let end = (start + ISSUES_PER_PAGE).min(feed.issues.len());
-        work.parts = feed.issues[start..end].iter().map(|i| chapter(i, language)).collect();
-        let next_cursor = (end < feed.issues.len()).then(|| feed.issues[end - 1].identifier.clone());
+        work.parts = feed.issues[start..end]
+            .iter()
+            .map(|i| chapter(i, language))
+            .collect();
+        let next_cursor =
+            (end < feed.issues.len()).then(|| feed.issues[end - 1].identifier.clone());
         Ok(Page { work, next_cursor })
     }
 }

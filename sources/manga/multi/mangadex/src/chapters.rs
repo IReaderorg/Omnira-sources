@@ -20,15 +20,19 @@ pub(super) fn lookup(id: &str) -> Result<Value, String> {
 
 pub(super) fn parent(row: &Value) -> Result<(&str, &str), String> {
     let mut parents = row["relationships"]
-        .as_array().ok_or(INVALID)?
-        .iter().filter(|r| r["type"] == "manga");
+        .as_array()
+        .ok_or(INVALID)?
+        .iter()
+        .filter(|r| r["type"] == "manga");
     let parent = parents.next().ok_or(INVALID)?;
     if parents.next().is_some() || parent["attributes"]["contentRating"] != "safe" {
         return Err(DENIED.into());
     }
     let book = parent["id"].as_str().filter(|s| uuid(s)).ok_or(INVALID)?;
     let lang = row["attributes"]["translatedLanguage"]
-        .as_str().filter(|s| LANGUAGES.contains(s)).ok_or(DENIED)?;
+        .as_str()
+        .filter(|s| LANGUAGES.contains(s))
+        .ok_or(DENIED)?;
     Ok((book, lang))
 }
 

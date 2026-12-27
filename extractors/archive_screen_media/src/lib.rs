@@ -8,7 +8,10 @@ use nextreader_source_sdk::{
     content::{Page, Request, Track},
     protocol::SourceManifest,
     simple::encode_query_component,
-    templates::{extractor, media::{self, Edition}},
+    templates::{
+        extractor,
+        media::{self, Edition},
+    },
 };
 use records::{ORIGIN, file_id, number, permitted_file, text};
 use std::collections::BTreeSet;
@@ -36,15 +39,21 @@ impl Source for ArchiveMedia {
 }
 
 fn locator(item: &str, name: &str) -> String {
-    let path = name.split('/').map(encode_query_component).collect::<Vec<_>>().join("/");
+    let path = name
+        .split('/')
+        .map(encode_query_component)
+        .collect::<Vec<_>>()
+        .join("/");
     format!("{ORIGIN}/download/{item}/{path}")
 }
 
 fn selected(key: &str) -> Result<Page, Failure> {
     let (item, id) = records::selection(key)?;
     let data = records::metadata(item)?;
-    let original = records::originals(&data)?.into_iter()
-        .find(|group| group.id == id).ok_or(Failure::Stale)?;
+    let original = records::originals(&data)?
+        .into_iter()
+        .find(|group| group.id == id)
+        .ok_or(Failure::Stale)?;
     let mut tracks = Vec::new();
     let mut seen = BTreeSet::new();
     for file in &original.videos {
@@ -77,21 +86,30 @@ fn selected(key: &str) -> Result<Page, Failure> {
         if file["source"] != "derivative" || file["original"].as_str() != Some(original.name) {
             continue;
         }
-        let Some(name) = permitted_file(&data, file) else { continue };
-        let Some((_, ext)) = name.rsplit_once('.') else { continue };
+        let Some(name) = permitted_file(&data, file) else {
+            continue;
+        };
+        let Some((_, ext)) = name.rsplit_once('.') else {
+            continue;
+        };
         let format = match ext.to_ascii_lowercase().as_str() {
             "vtt" => "vtt",
             "srt" => "srt",
             _ => continue,
         };
-        let Some(digest) = file_id(file) else { continue };
+        let Some(digest) = file_id(file) else {
+            continue;
+        };
         if !seen.insert(digest) {
             return Err(Failure::InvalidResponse);
         }
-        let lang = text(&file["language"]).filter(|s| {
-            s.len() <= 64 && s.split(['-', '_'])
-                .all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_alphanumeric()))
-        }).unwrap_or("und");
+        let lang = text(&file["language"])
+            .filter(|s| {
+                s.len() <= 64
+                    && s.split(['-', '_'])
+                        .all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_alphanumeric()))
+            })
+            .unwrap_or("und");
         tracks.push(media::subtitle(digest, lang, format, locator(item, name)));
         captions += 1;
         if captions == 8 {
