@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "source": "org.nextreader.local.allmovieland",
+  "cases": [
+    {
+      "name": "identity",
+      "request": {"op":"manifest"},
+      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.local.allmovieland","lang":"en","base_urls":["https://allmovieland.example.test"]}}
+    },
+    {
+      "name": "movie-listing",
+      "request": {"op":"book_list","listing_id":"popular","page":1,"filters":[]},
+      "responses": [{"url":"https://allmovieland.example.test/films/","body":"<article class=\"short-mid\"><a href=\"https://allmovieland.example.test/films/1-light.html\"><h3>Light</h3></a><span class=\"new-short__cats\">Films</span><div class=\"new-short__poster\"><a class=\"new-short__poster--link\" href=\"https://allmovieland.example.test/films/1-light.html\"><img data-src=\"https://allmovieland.example.test/images/movie.jpg\"></a></div></article>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://allmovieland.example.test/films/1-light.html","title":"Light","cover_url":"https://allmovieland.example.test/images/movie.jpg"}],"has_next_page":false}}
+    },
+    {
+      "name": "movie-details",
+      "request": {"op":"book_details","book_key":"https://allmovieland.example.test/films/1-light.html"},
+      "responses": [{"url":"https://allmovieland.example.test/films/1-light.html","body":"<h1 class=\"fs__title\">Light</h1><img class=\"fs__poster-img\" src=\"https://allmovieland.example.test/images/movie.jpg\"><div class=\"xfs__item--value\" itemprop=\"genre\"><a href=\"/genre/adventure/\">Adventure</a></div><div class=\"fs__descr--text\"><p>A lighthouse wakes after a silent winter.</p></div>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://allmovieland.example.test/films/1-light.html","title":"Light","cover_url":"https://allmovieland.example.test/images/movie.jpg","description":"A lighthouse wakes after a silent winter.","genres":["Adventure"]}}
+    },
+    {
+      "name": "movie-offline-marker",
+      "request": {"op":"content","version":1,"work_key":"films/1-light.html"},
+      "expect": {"kind":"content","version":1,"work":{"key":"films/1-light.html","kind":"movie","metadata":{"nextreader.playback":{"version":1,"values":{"catalog":"online"}}},"parts":[]}}
+    },
+    {
+      "name": "movie-playback-index",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"films/1-light.html"},
+      "responses": [{"url":"https://allmovieland.example.test/fixtures/films/1-light.html.json","body":"[{\"id\":\"v1\",\"title\":\"720p\",\"file\":\"https://allmovieland.example.test/media/one.m3u8\"},{\"id\":\"v2\",\"title\":\"1080p\",\"file\":\"https://allmovieland.example.test/media/one-hd.m3u8\"}]"}],
+      "expect": {"kind":"content","version":1,"work":{"key":"films/1-light.html","kind":"movie","parts":[{"key":"movie","segments":[{"key":"main","tracks":[{"key":"v1","kind":"video","label":"720p","format":"hls","adaptive":true,"url":null,"deferred_key":"v1"},{"key":"v2","kind":"video","label":"1080p","format":"hls","adaptive":true,"url":null,"deferred_key":"v2"}]}]}]}}
+    },
+    {
+      "name": "movie-selected-track",
+      "request": {"op":"resolve","version":1,"work_key":"films/1-light.html","part_key":"movie","asset_key":"v1"},
+      "responses": [{"url":"https://allmovieland.example.test/fixtures/films/1-light.html.json","body":"[{\"id\":\"v1\",\"title\":\"720p\",\"file\":\"https://allmovieland.example.test/media/one.m3u8\"},{\"id\":\"v2\",\"title\":\"1080p\",\"file\":\"https://allmovieland.example.test/media/one-hd.m3u8\"}]"}],
+      "expect": {"kind":"content","version":1,"work":{"key":"films/1-light.html","kind":"movie","parts":[{"key":"movie","segments":[{"key":"main","tracks":[{"key":"v1","kind":"video","label":"720p","format":"hls","adaptive":true,"url":"https://allmovieland.example.test/media/one.m3u8","deferred_key":null}]}]}]}}
+    },
+    {
+      "name": "deny-foreign-track",
+      "request": {"op":"resolve","version":1,"work_key":"films/1-light.html","part_key":"movie","asset_key":"v1"},
+      "responses": [{"url":"https://allmovieland.example.test/fixtures/films/1-light.html.json","body":"[{\"id\":\"v1\",\"title\":\"720p\",\"file\":\"https://unapproved.invalid/media/one.m3u8\"},{\"id\":\"v2\",\"title\":\"1080p\",\"file\":\"https://allmovieland.example.test/media/one-hd.m3u8\"}]"}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "series-listing",
+      "request": {"op":"book_list","listing_id":"series","page":1,"filters":[]},
+      "responses": [{"url":"https://allmovieland.example.test/series/","body":"<article class=\"short-mid\"><a href=\"https://allmovieland.example.test/series/2-west.html\"><h3>West</h3></a><span class=\"new-short__cats\">Series</span><div class=\"new-short__poster\"><a class=\"new-short__poster--link\" href=\"https://allmovieland.example.test/series/2-west.html\"><img data-src=\"https://allmovieland.example.test/images/series.jpg\"></a></div></article>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://allmovieland.example.test/series/2-west.html","title":"West","cover_url":"https://allmovieland.example.test/images/series.jpg"}],"has_next_page":false}}
+    },
+    {
+      "name": "series-details",
+      "request": {"op":"book_details","book_key":"https://allmovieland.example.test/series/2-west.html"},
+      "responses": [{"url":"https://allmovieland.example.test/series/2-west.html","body":"<h1 class=\"fs__title\">West</h1><img class=\"fs__poster-img\" src=\"https://allmovieland.example.test/images/series.jpg\"><div class=\"xfs__item--value\" itemprop=\"genre\"><a href=\"/genre/adventure/\">Adventure</a></div><div class=\"fs__descr--text\"><p>Two hikers trace a forgotten ridge.</p></div>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://allmovieland.example.test/series/2-west.html","title":"West","cover_url":"https://allmovieland.example.test/images/series.jpg","description":"Two hikers trace a forgotten ridge.","genres":["Adventure"]}}
+    },
+    {
+      "name": "series-offline-marker",
+      "request": {"op":"content","version":1,"work_key":"series/2-west.html"},
+      "expect": {"kind":"content","version":1,"work":{"key":"series/2-west.html","kind":"series","metadata":{"nextreader.playback":{"version":1,"values":{"catalog":"online"}}},"parts":[]}}
+    },
+    {
+      "name": "series-playback-index",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"series/2-west.html"},
+      "responses": [{"url":"https://allmovieland.example.test/fixtures/series/2-west.html.json","body":"[{\"id\":\"1\",\"folder\":[{\"episode\":\"2\",\"title\":\"West\",\"folder\":[{\"id\":\"v1\",\"title\":\"Original\",\"file\":\"https://allmovieland.example.test/media/two.m3u8\"}]}]},{\"id\":\"2\",\"folder\":[{\"episode\":\"1\",\"title\":\"Summit\",\"folder\":[{\"id\":\"v2\",\"title\":\"Original\",\"file\":\"https://allmovieland.example.test/media/three.m3u8\"}]}]}]"}],
+      "expect": {"kind":"content","version":1,"work":{"key":"series/2-west.html","kind":"series","collections":[{"key":"s1"},{"key":"s2"}],"parts":[{"key":"s1-e2","collection_key":"s1","segments":[{"key":"main","tracks":[{"key":"v1","kind":"video","label":"Original","format":"hls","adaptive":true,"url":null,"deferred_key":"v1"}]}]},{"key":"s2-e1","collection_key":"s2","segments":[{"key":"main","tracks":[{"key":"v2","kind":"video","label":"Original","format":"hls","adaptive":true,"url":null,"deferred_key":"v2"}]}]}]}}
+    },
+    {
+      "name": "series-selected-track",
+      "request": {"op":"resolve","version":1,"work_key":"series/2-west.html","part_key":"s1-e2","asset_key":"v1"},
+      "responses": [{"url":"https://allmovieland.example.test/fixtures/series/2-west.html.json","body":"[{\"id\":\"1\",\"folder\":[{\"episode\":\"2\",\"title\":\"West\",\"folder\":[{\"id\":\"v1\",\"title\":\"Original\",\"file\":\"https://allmovieland.example.test/media/two.m3u8\"}]}]},{\"id\":\"2\",\"folder\":[{\"episode\":\"1\",\"title\":\"Summit\",\"folder\":[{\"id\":\"v2\",\"title\":\"Original\",\"file\":\"https://allmovieland.example.test/media/three.m3u8\"}]}]}]"}],
+      "expect": {"kind":"content","version":1,"work":{"key":"series/2-west.html","kind":"series","parts":[{"key":"s1-e2","collection_key":"s1","segments":[{"key":"main","tracks":[{"key":"v1","kind":"video","label":"Original","format":"hls","adaptive":true,"url":"https://allmovieland.example.test/media/two.m3u8","deferred_key":null}]}]}]}}
+    }
+  ]
+}

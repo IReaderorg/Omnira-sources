@@ -1,0 +1,12 @@
+Local AllMovieLandProvider trial
+Adapted from Phisher98's AllMovieLandProvider version 16 (2025-08-01).
+https://github.com/Phisher98/cloudstream-extensions-phisher/tree/1e020195431c03b2f2a22e7d51429c20797a8c37/AllMovieLandProvider
+Original licensing statement:
+https://github.com/Phisher98/cloudstream-extensions-phisher/blob/1e020195431c03b2f2a22e7d51429c20797a8c37/README.md#L43-L49
+SPDX-License-Identifier: GPL-3.0-or-later
+https://www.gnu.org/licenses/gpl-3.0.html
+
+Modified for private ABI 1 replay. Rust code interprets the film and series metadata
+and nested choice records. Invented HTML and authorized synthetic JSON replace the
+remote site and player. No player scripts or media are included. The synthetic
+origin does not represent a third-party access or redistribution grant.

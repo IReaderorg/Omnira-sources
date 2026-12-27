@@ -1,0 +1,9 @@
+id = "org.nextreader.local.mangadex"
+name = "MangaDex"
+lang = "multi"
+version = 1
+abi = 1
+nsfw = false
+origins = ["https://mangadex.org", "https://api.mangadex.org", "https://uploads.mangadex.org"]
+cover_origins = ["https://uploads.mangadex.org"]
+description = "Local MangaDex trial for safe-rated titles. Chapter credits are shown with the chapter title."

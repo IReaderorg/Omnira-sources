@@ -1,0 +1,171 @@
+//! Private ABI 1 trial. Public catalog data only, with no account or session.
+//! The title key includes the translation so refreshes keep the linked edition.
+use nextreader_source_sdk::{Source, host, protocol::*, simple::encode_query_component};
+use serde_json::Value;
+
+mod catalog;
+mod chapters;
+#[cfg(test)]
+mod tests;
+
+const SITE: &str = "https://mangadex.org";
+const API: &str = "https://api.mangadex.org";
+const UPLOADS: &str = "https://uploads.mangadex.org";
+const INVALID: &str = "source.invalid_response";
+const DENIED: &str = "source.permission";
+const LANGUAGES: &[&str] = &[
+    "en", "es", "es-la", "fr", "pt-br", "de", "it", "ar", "fa", "id", "ru", "ja", "ko", "zh",
+];
+const STATUS: &[&str] = &["all", "ongoing", "completed", "hiatus", "cancelled"];
+const INCLUDES: &str = "includes%5B%5D=author&includes%5B%5D=cover_art";
+
+#[derive(Default)]
+struct MangaDex;
+
+nextreader_source_sdk::export_source!(MangaDex);
+
+fn uuid(id: &str) -> bool {
+    id.len() == 36
+        && id.bytes().enumerate().all(|(i, b)| {
+            if matches!(i, 8 | 13 | 18 | 23) {
+                b == b'-'
+            } else {
+                b.is_ascii_hexdigit() && !b.is_ascii_uppercase()
+            }
+        })
+}
+
+fn book_parts(key: &str) -> Result<(&str, &str), String> {
+    key.strip_prefix("https://mangadex.org/title/")
+        .and_then(|rest| rest.split_once("?lang="))
+        .filter(|(id, lang)| uuid(id) && LANGUAGES.contains(lang))
+        .ok_or_else(|| DENIED.into())
+}
+
+fn request(path: &str) -> Result<Value, String> {
+    let mut req = HostHttpRequest::get(format!("{API}{path}"));
+    req.allow_redirects = false;
+    req.use_cookies = false;
+    req.headers
+        .insert("Accept".into(), "application/json".into());
+    let response = host::http::request(&req)?;
+    if response.final_url != req.url {
+        return Err(DENIED.into());
+    }
+    match response.status {
+        200 => {}
+        401 | 403 => return Err(DENIED.into()),
+        429 => return Err("source.rate_limited".into()),
+        _ => return Err("source.unavailable".into()),
+    }
+    let value: Value = serde_json::from_str(&response.body).map_err(|_| INVALID)?;
+    if value["result"] != "ok" {
+        return Err(INVALID.into());
+    }
+    Ok(value)
+}
+
+fn offset(page: u32, limit: u32) -> Result<u32, String> {
+    page.checked_sub(1)
+        .and_then(|p| p.checked_mul(limit))
+        .filter(|n| *n < 10_000)
+        .ok_or_else(|| "source.limit".into())
+}
+
+fn collection(value: &Value, start: u32, limit: u32) -> Result<(&[Value], bool), String> {
+    let rows = value["data"].as_array().ok_or(INVALID)?;
+    let total = value["total"].as_u64().ok_or(INVALID)?;
+    let end = u64::from(start) + rows.len() as u64;
+    if value["offset"] != start
+        || value["limit"] != limit
+        || rows.len() > limit as usize
+        || (end < total && rows.len() != limit as usize)
+        || (!rows.is_empty() && end > total)
+    {
+        return Err(INVALID.into());
+    }
+    Ok((rows, end < total))
+}
+
+fn filename(value: &str) -> bool {
+    !value.is_empty()
+        && value.len() <= 200
+        && !value.starts_with('.')
+        && !value.contains("..")
+        && value
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
+}
+
+impl Source for MangaDex {
+    fn manifest(&self) -> SourceManifest {
+        SourceManifest {
+            id: "org.nextreader.local.mangadex".into(), name:"MangaDex".into(), lang:"multi".into(),
+            version:1, nsfw:false, base_urls:vec![SITE.into(), API.into(), UPLOADS.into()],
+            supports_latest:true,
+            description:"Local MangaDex trial for safe-rated titles. Chapter credits are shown with the chapter title.".into(),
+        }
+    }
+
+    fn filters(&self) -> Vec<FilterDef> {
+        [
+            ("language", "Translation language", LANGUAGES),
+            ("status", "Publication status", STATUS),
+        ]
+        .into_iter()
+        .map(|(id, label, values)| FilterDef::Select {
+            id: id.into(),
+            label: label.into(),
+            options: values.iter().map(|v| (*v).to_owned()).collect(),
+        })
+        .collect()
+    }
+
+    fn get_book_list(
+        &self,
+        listing_id: &str,
+        page: u32,
+        filters: &[FilterValue],
+    ) -> Result<BookPage, String> {
+        let order = match listing_id {
+            "popular" => "followedCount",
+            "latest" => "latestUploadedChapter",
+            _ => return Err("source.unsupported".into()),
+        };
+        catalog::list(page, filters, &format!("order%5B{order}%5D=desc"))
+    }
+
+    fn search(&self, query: &str, page: u32, filters: &[FilterValue]) -> Result<BookPage, String> {
+        if query.trim().is_empty() || query.len() > 512 {
+            return Err("source.limit".into());
+        }
+        catalog::list(
+            page,
+            filters,
+            &format!("title={}", encode_query_component(query.trim())),
+        )
+    }
+
+    fn get_book_details(&self, book_key: &str) -> Result<BookDetails, String> {
+        let (id, lang) = book_parts(book_key)?;
+        let response = request(&format!("/manga/{id}?{INCLUDES}"))?;
+        if response["data"]["id"] != id {
+            return Err(INVALID.into());
+        }
+        catalog::details(&response["data"], lang)
+    }
+
+    fn get_chapters(&self, book_key: &str, page: Option<u32>) -> Result<ChapterPage, String> {
+        let (id, lang) = book_parts(book_key)?;
+        chapters::feed(id, lang, page.unwrap_or(1))
+    }
+
+    fn get_chapter_content(&self, chapter_key: &str) -> Result<Vec<ChapterPageContent>, String> {
+        let id = chapter_key
+            .strip_prefix("https://mangadex.org/chapter/")
+            .filter(|id| uuid(id))
+            .ok_or(DENIED)?;
+        let response = request(&format!("/at-home/server/{id}?forcePort443=true"))?;
+        chapters::images(&response)
+    }
+}

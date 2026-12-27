@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "source": "org.nextreader.local.mangadex",
+  "cases": [
+    {
+      "name": "identity",
+      "request": {"op":"manifest"},
+      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.local.mangadex","version":1,"nsfw":false,"supports_latest":true}}
+    },
+    {
+      "name": "popular",
+      "request": {"op":"book_list","listing_id":"popular","page":1,"filters":[]},
+      "responses": [{"url":"https://api.mangadex.org/manga?limit=20&offset=0&availableTranslatedLanguage%5B%5D=en&contentRating%5B%5D=safe&includes%5B%5D=author&includes%5B%5D=cover_art&order%5BfollowedCount%5D=desc","body":"{\"result\":\"ok\",\"limit\":20,\"offset\":0,\"total\":0,\"data\":[]}"}],
+      "expect": {"kind":"book_page","page":{"books":[],"has_next_page":false}}
+    },
+    {
+      "name": "latest",
+      "request": {"op":"book_list","listing_id":"latest","page":1,"filters":[]},
+      "responses": [{"url":"https://api.mangadex.org/manga?limit=20&offset=0&availableTranslatedLanguage%5B%5D=en&contentRating%5B%5D=safe&includes%5B%5D=author&includes%5B%5D=cover_art&order%5BlatestUploadedChapter%5D=desc","body":"{\"result\":\"ok\",\"limit\":20,\"offset\":0,\"total\":0,\"data\":[]}"}],
+      "expect": {"kind":"book_page","page":{"books":[],"has_next_page":false}}
+    },
+    {
+      "name": "search-spanish",
+      "request": {"op":"search","query":"Blue Sky","page":1,"filters":[{"id":"language","value":"es"},{"id":"status","value":"completed"}]},
+      "responses": [{"url":"https://api.mangadex.org/manga?limit=20&offset=0&availableTranslatedLanguage%5B%5D=es&contentRating%5B%5D=safe&includes%5B%5D=author&includes%5B%5D=cover_art&status%5B%5D=completed&title=Blue%20Sky","body":"{\"result\":\"ok\",\"limit\":20,\"offset\":0,\"total\":1,\"data\":[{\"id\":\"11111111-1111-4111-8111-111111111111\",\"type\":\"manga\",\"attributes\":{\"title\":{\"en\":\"Blue Sky\",\"es\":\"Cielo azul\"},\"description\":{\"en\":\"A kite over the harbor.\",\"es\":\"Una cometa sobre el puerto.\"},\"status\":\"completed\",\"tags\":[],\"contentRating\":\"safe\"},\"relationships\":[]}]}"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://mangadex.org/title/11111111-1111-4111-8111-111111111111?lang=es","title":"Cielo azul"}],"has_next_page":false}}
+    },
+    {
+      "name": "details-spanish",
+      "request": {"op":"book_details","book_key":"https://mangadex.org/title/11111111-1111-4111-8111-111111111111?lang=es"},
+      "responses": [{"url":"https://api.mangadex.org/manga/11111111-1111-4111-8111-111111111111?includes%5B%5D=author&includes%5B%5D=cover_art","body":"{\"result\":\"ok\",\"data\":{\"id\":\"11111111-1111-4111-8111-111111111111\",\"type\":\"manga\",\"attributes\":{\"title\":{\"en\":\"Blue Sky\",\"es\":\"Cielo azul\"},\"description\":{\"en\":\"A kite over the harbor.\",\"es\":\"Una cometa sobre el puerto.\"},\"status\":\"completed\",\"tags\":[],\"contentRating\":\"safe\"},\"relationships\":[]}}"}],
+      "expect": {"kind":"book_details","details":{"key":"https://mangadex.org/title/11111111-1111-4111-8111-111111111111?lang=es","title":"Cielo azul","description":"Una cometa sobre el puerto."}}
+    },
+    {
+      "name": "skip-external-chapter",
+      "request": {"op":"chapters","book_key":"https://mangadex.org/title/11111111-1111-4111-8111-111111111111?lang=es","page":1},
+      "responses": [{"url":"https://api.mangadex.org/manga/11111111-1111-4111-8111-111111111111/feed?limit=100&offset=0&translatedLanguage%5B%5D=es&contentRating%5B%5D=safe&order%5Bvolume%5D=asc&order%5Bchapter%5D=asc&includeExternalUrl=0&includes%5B%5D=scanlation_group","body":"{\"result\":\"ok\",\"limit\":100,\"offset\":0,\"total\":2,\"data\":[{\"id\":\"33333333-3333-4333-8333-333333333333\",\"type\":\"chapter\",\"attributes\":{\"translatedLanguage\":\"es\",\"chapter\":\"1\",\"title\":\"Fuera\",\"externalUrl\":\"https://external.invalid/first\",\"pages\":2,\"volume\":null},\"relationships\":[{\"type\":\"manga\",\"id\":\"11111111-1111-4111-8111-111111111111\"},{\"type\":\"scanlation_group\",\"id\":\"44444444-4444-4444-8444-444444444444\",\"attributes\":{\"name\":\"Taller del Faro\"}}]},{\"id\":\"22222222-2222-4222-8222-222222222222\",\"type\":\"chapter\",\"attributes\":{\"translatedLanguage\":\"es\",\"chapter\":\"2\",\"title\":\"El faro\",\"externalUrl\":null,\"pages\":2,\"volume\":null},\"relationships\":[{\"type\":\"manga\",\"id\":\"11111111-1111-4111-8111-111111111111\"},{\"type\":\"scanlation_group\",\"id\":\"44444444-4444-4444-8444-444444444444\",\"attributes\":{\"name\":\"Taller del Faro\"}}]}]}"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://mangadex.org/chapter/22222222-2222-4222-8222-222222222222"}],"has_next_page":false}}
+    },
+    {
+      "name": "chapter-pages",
+      "request": {"op":"chapter_content","chapter_key":"https://mangadex.org/chapter/22222222-2222-4222-8222-222222222222"},
+      "responses": [{"url":"https://api.mangadex.org/at-home/server/22222222-2222-4222-8222-222222222222?forcePort443=true","body":"{\"result\":\"ok\",\"baseUrl\":\"https://uploads.mangadex.org\",\"chapter\":{\"hash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"data\":[\"001-a.jpg\",\"002-b.jpg\"]}}"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://uploads.mangadex.org/data/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/001-a.jpg"},{"kind":"image_url","url":"https://uploads.mangadex.org/data/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/002-b.jpg"}]}
+    },
+    {
+      "name": "deny-unapproved-origin",
+      "request": {"op":"chapter_content","chapter_key":"https://mangadex.org/chapter/22222222-2222-4222-8222-222222222222"},
+      "responses": [{"url":"https://api.mangadex.org/at-home/server/22222222-2222-4222-8222-222222222222?forcePort443=true","body":"{\"result\":\"ok\",\"baseUrl\":\"https://unapproved.invalid\",\"chapter\":{\"hash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"data\":[\"001-a.jpg\",\"002-b.jpg\"]}}"}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "retry-chapter",
+      "request": {"op":"chapter_content","chapter_key":"https://mangadex.org/chapter/22222222-2222-4222-8222-222222222222"},
+      "responses": [{"url":"https://api.mangadex.org/at-home/server/22222222-2222-4222-8222-222222222222?forcePort443=true","body":"{\"result\":\"ok\",\"baseUrl\":\"https://uploads.mangadex.org\",\"chapter\":{\"hash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"data\":[\"001-a.jpg\",\"002-b.jpg\"]}}"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://uploads.mangadex.org/data/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/001-a.jpg"},{"kind":"image_url","url":"https://uploads.mangadex.org/data/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/002-b.jpg"}]}
+    },
+    {
+      "name": "reader-chapter-images",
+      "request": {"op":"reader_chapter","version":1,"chapter_key":"https://mangadex.org/chapter/22222222-2222-4222-8222-222222222222"},
+      "responses": [{"url":"https://api.mangadex.org/at-home/server/22222222-2222-4222-8222-222222222222?forcePort443=true","body":"{\"result\":\"ok\",\"baseUrl\":\"https://uploads.mangadex.org\",\"chapter\":{\"hash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"data\":[\"001-a.jpg\",\"002-b.jpg\"]}}"}],
+      "expect": {"kind":"reader_chapter","version":1,"text":"","images":[{"sequence":0,"textOffset":0,"alt":null},{"sequence":1,"textOffset":0,"alt":null}]}
+    },
+    {
+      "name": "reader-filters-spanish",
+      "request": {"op":"reader_filters","version":1,"selected":[{"id":"language","value":"es"}]},
+      "expect": {"kind":"reader_filters","version":1,"filters":[{"id":"language","options":["en","es"]},{"id":"status","options":["all","ongoing","completed"]}],"selected":[{"id":"language","value":"es"}]}
+    },
+    {
+      "name": "refresh-edited-and-new-chapters",
+      "request": {"op":"chapters","book_key":"https://mangadex.org/title/11111111-1111-4111-8111-111111111111?lang=es","page":1},
+      "responses": [{"url":"https://api.mangadex.org/manga/11111111-1111-4111-8111-111111111111/feed?limit=100&offset=0&translatedLanguage%5B%5D=es&contentRating%5B%5D=safe&order%5Bvolume%5D=asc&order%5Bchapter%5D=asc&includeExternalUrl=0&includes%5B%5D=scanlation_group","body":"{\"result\":\"ok\",\"limit\":100,\"offset\":0,\"total\":2,\"data\":[{\"id\":\"22222222-2222-4222-8222-222222222222\",\"type\":\"chapter\",\"attributes\":{\"translatedLanguage\":\"es\",\"chapter\":\"2\",\"title\":\"El faro azul\",\"externalUrl\":null,\"pages\":2,\"volume\":null},\"relationships\":[{\"type\":\"manga\",\"id\":\"11111111-1111-4111-8111-111111111111\"},{\"type\":\"scanlation_group\",\"id\":\"44444444-4444-4444-8444-444444444444\",\"attributes\":{\"name\":\"Taller del Faro\"}}]},{\"id\":\"55555555-5555-4555-8555-555555555555\",\"type\":\"chapter\",\"attributes\":{\"translatedLanguage\":\"es\",\"chapter\":\"3\",\"title\":\"La boya\",\"externalUrl\":null,\"pages\":2,\"volume\":null},\"relationships\":[{\"type\":\"manga\",\"id\":\"11111111-1111-4111-8111-111111111111\"},{\"type\":\"scanlation_group\",\"id\":\"44444444-4444-4444-8444-444444444444\",\"attributes\":{\"name\":\"Taller del Faro\"}}]}]}"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://mangadex.org/chapter/22222222-2222-4222-8222-222222222222","title":"Ch. 2 \u00b7 El faro azul \u00b7 Taller del Faro","number":2},{"key":"https://mangadex.org/chapter/55555555-5555-4555-8555-555555555555","title":"Ch. 3 \u00b7 La boya \u00b7 Taller del Faro","number":3}],"has_next_page":false}}
+    },
+    {
+      "name": "chapter-rate-limited",
+      "request": {"op":"chapter_content","chapter_key":"https://mangadex.org/chapter/22222222-2222-4222-8222-222222222222"},
+      "responses": [{"url":"https://api.mangadex.org/at-home/server/22222222-2222-4222-8222-222222222222?forcePort443=true","status":429,"body":"{\"result\":\"error\",\"errors\":[]}"}],
+      "expectError": "source.rate_limited"
+    }
+  ]
+}
