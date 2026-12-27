@@ -500,6 +500,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_en_flamecomics"
+version = "1.0.0"
+dependencies = [
+ "nextreader_source_sdk",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "source_en_freefullnovel"
 version = "1.0.0"
 dependencies = [
@@ -550,6 +559,15 @@ dependencies = [
  "nextreader_source_sdk",
  "nextreader_template_novel_pages",
  "nextreader_template_simple_html",
+]
+
+[[package]]
+name = "source_en_internetarchive_movies"
+version = "1.0.0"
+dependencies = [
+ "nextreader_source_sdk",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -628,6 +646,15 @@ dependencies = [
  "nextreader_source_sdk",
  "nextreader_template_novel_pages",
  "nextreader_template_simple_html",
+]
+
+[[package]]
+name = "source_en_manhwaz"
+version = "1.0.0"
+dependencies = [
+ "nextreader_source_sdk",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

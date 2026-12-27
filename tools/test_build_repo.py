@@ -133,6 +133,31 @@ class CliVersionTests(unittest.TestCase):
         self.assertEqual(self.launch.call_count, 1)
         self.assertEqual(self.launch.call_args.args[0][1:], ["--version", "--json"])
 
+    def test_missing_local_cli_reports_trusted_install_locations_without_launch(self):
+        os.environ.pop("NEXTREADER_SOURCE_CLI")
+        with patch.object(source, "TOOLS", self.binary.parent / "tools"), patch.object(
+            source.shutil, "which", return_value=None
+        ):
+            status, out, err = self.version()
+        self.launch.assert_not_called()
+        self.assertEqual((status, out), (2, ""))
+        self.assertEqual(
+            err,
+            f"source: Place the trusted {source.PINS['version']} tool at tools/bin/linux-x86_64/{source.BIN}, "
+            "put it on PATH or set NEXTREADER_SOURCE_CLI.\n",
+        )
+
+    def test_local_cli_without_development_digest_refuses_before_launch(self):
+        self.pins.clear()
+        status, out, err = self.version()
+        self.launch.assert_not_called()
+        self.assertEqual((status, out), (2, ""))
+        self.assertEqual(
+            err,
+            f"source: No approved SHA-256 for nextreader-source {source.PINS['version']} on linux-x86_64. "
+            "See AUTHORING.md for the trusted prebuilt CLI prerequisites. No file was run.\n",
+        )
+
     def test_digest_mismatch_prevents_launch(self):
         self.binary.write_bytes(b"changed synthetic CLI")
         status, out, err = self.version()

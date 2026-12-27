@@ -1,23 +1,28 @@
 # NextReader Sources
 
-External Rust WebAssembly (`.wasm`) sources and optional JSON plugins for **NextReader**.
+External Rust WebAssembly (`.wasm`) sources and optional JSON plugins for **Omnira**.
 
-Sources target `wasm32-unknown-unknown` and ABI 1. NextReader runs them inside its Rust `wasmi` sandbox. Availability of reader features depends on the host version and platform.
+Sources target `wasm32-unknown-unknown` and ABI 1. Omnira runs them inside its Rust `wasmi` sandbox. Availability of reader features depends on the host version and platform.
 
-## Add This Repository in NextReader
+## Add this repository in Omnira
 
-In NextReader, open **Sources → Add source** (or **Sources → Repositories**) and enter:
+Open **Sources**. On the **Browse** toolbar, open **More source options** (⋮)
+and choose **Repositories → Add repository**. Enter a name and paste this
+URL into **Repository HTTPS URL (index.json)**.
 
 ```text
 https://raw.githubusercontent.com/IReaderorg/nextreader-sources/repo/index.min.json
 ```
 
-NextReader downloads `index.min.json`, verifies ABI v1 and exact SHA-256 digests, and prompts you to approve each source's website origins before installing.
+Choose **Save repository**. Select the saved repository, then choose
+**Open repository → Review repository** to load the catalog. Select a source
+and review the website origins it requests before approving installation.
+Omnira checks ABI v1 and the source's SHA-256 digest.
 
 ## Optional plugins
 
-On a NextReader version that supports plugins, open **More → Plugins → Browse repository**
-and use the same `index.min.json` URL as above. Pick a theme, reading timer,
+If your version of Omnira supports plugins, open **More → Plugins → Browse repository**
+and choose the saved repository or paste the same index URL. Pick a theme, reading timer,
 speech preset or translation provider to install. **More → Plugins → Install from file** also
 accepts one plugin JSON file. Adding a source never installs a plugin.
 
@@ -106,7 +111,7 @@ templates/
   simple_html/             # Reusable CSS-selector template for standard HTML sites
 sources/
   en/
-    testsource/            # Dummy source for offline/online NextReader verification
+    testsource/            # Dummy source for offline/online Omnira verification
       Cargo.toml
       source.toml          # Source metadata (id, version, origins, cover_origins, nsfw)
       src/lib.rs

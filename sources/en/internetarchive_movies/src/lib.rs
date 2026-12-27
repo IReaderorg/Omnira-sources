@@ -1,0 +1,778 @@
+//! Internet Archive Movies Rust WASM source adapted from
+//! `recloudstream/extensions@cf16b3b` (`InternetArchiveProvider`).
+//! Supports ABI 1 discovery/details plus Content v1 playback index
+//! (`source.content`, `source.resolve`, `source.playback_index`).
+use nextreader_source_sdk::{
+    ExtendedSource, Source,
+    capabilities::{CONTENT, Capability, Failure, PLAYBACK_INDEX, RESOLVE},
+    content::{Page, Part, Request, Track, Work},
+    host::http,
+    protocol::*,
+    simple::encode_query_component,
+    templates::media::{self, Edition},
+};
+use serde::Deserialize;
+use serde_json::Value;
+use std::collections::{BTreeMap, HashSet};
+
+const SITE: &str = "https://archive.org";
+const INVALID: &str = "source.invalid_response";
+const DENIED: &str = "source.permission";
+const MAX_BODY_BYTES: usize = 2 * 1024 * 1024;
+const PAGE_SIZE: u32 = 26;
+
+#[derive(Default)]
+struct InternetArchiveMovies;
+
+nextreader_source_sdk::export_extended_source!(InternetArchiveMovies);
+
+#[derive(Deserialize)]
+struct SearchEnvelope {
+    response: SearchDocs,
+}
+
+#[derive(Deserialize)]
+struct SearchDocs {
+    #[serde(rename = "numFound", default)]
+    num_found: u64,
+    #[serde(default)]
+    docs: Vec<SearchDoc>,
+}
+
+#[derive(Deserialize)]
+struct SearchDoc {
+    identifier: String,
+    #[serde(default)]
+    title: Option<Value>,
+}
+
+#[derive(Deserialize)]
+struct MetadataEnvelope {
+    #[serde(default)]
+    metadata: Value,
+    #[serde(default)]
+    files: Vec<ArchiveFile>,
+}
+
+#[derive(Deserialize)]
+struct ArchiveFile {
+    name: String,
+    #[serde(default)]
+    format: Option<String>,
+    #[serde(default)]
+    original: Option<String>,
+    #[serde(default)]
+    length: Option<Value>,
+    #[serde(default)]
+    size: Option<Value>,
+    #[serde(default)]
+    width: Option<Value>,
+    #[serde(default)]
+    height: Option<Value>,
+}
+
+fn is_safe_identifier(id: &str) -> bool {
+    !id.is_empty()
+        && id.len() <= 160
+        && !matches!(id, "." | "..")
+        && !id.contains("..")
+        && !id.starts_with('.')
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'))
+}
+
+fn is_safe_file_path(path: &str) -> bool {
+    !path.is_empty()
+        && path.len() <= 400
+        && !path.starts_with('/')
+        && !path.contains(['\\', '\r', '\n', '\t', '?', '#'])
+        && path
+            .split('/')
+            .all(|seg| !seg.is_empty() && !matches!(seg, "." | ".."))
+}
+
+fn encode_path_segments(path: &str) -> String {
+    path.split('/')
+        .map(encode_query_component)
+        .collect::<Vec<_>>()
+        .join("/")
+}
+
+fn parse_book_key(book_key: &str) -> Result<&str, String> {
+    let id = book_key
+        .strip_prefix("https://archive.org/details/")
+        .ok_or(DENIED)?;
+    if !is_safe_identifier(id) {
+        return Err(DENIED.into());
+    }
+    Ok(id)
+}
+
+fn parse_work_key(work_key: &str) -> Result<&str, Failure> {
+    let id = work_key
+        .strip_prefix("details/")
+        .ok_or(Failure::Permission)?;
+    if !is_safe_identifier(id) {
+        return Err(Failure::Permission);
+    }
+    Ok(id)
+}
+
+fn work_title_from_id(id: &str) -> String {
+    let cleaned = id.replace(['_', '-'], " ");
+    let trimmed = cleaned.trim();
+    if trimmed.is_empty() {
+        "Internet Archive Movies".into()
+    } else {
+        trimmed.to_owned()
+    }
+}
+
+fn value_strings(value: &Value) -> Vec<String> {
+    match value {
+        Value::String(s) => {
+            let trimmed = s.trim();
+            if trimmed.is_empty() {
+                Vec::new()
+            } else {
+                vec![trimmed.to_owned()]
+            }
+        }
+        Value::Array(items) => items
+            .iter()
+            .filter_map(|v| v.as_str())
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned)
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+fn first_string(value: &Value) -> Option<String> {
+    value_strings(value).into_iter().next()
+}
+
+fn strip_html(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    let mut in_tag = false;
+    for ch in raw.chars() {
+        match ch {
+            '<' => in_tag = true,
+            '>' => in_tag = false,
+            _ if !in_tag => out.push(ch),
+            _ => {}
+        }
+    }
+    out.replace("&nbsp;", " ")
+        .replace("&amp;", "&")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .trim()
+        .to_owned()
+}
+
+fn parse_u32_value(value: Option<&Value>) -> Option<u32> {
+    match value? {
+        Value::Number(n) => n
+            .as_u64()
+            .and_then(|v| u32::try_from(v).ok())
+            .or_else(|| n.as_f64().filter(|v| *v >= 0.0).map(|v| v.round() as u32)),
+        Value::String(s) => s.trim().parse::<u32>().ok().or_else(|| {
+            s.trim()
+                .parse::<f64>()
+                .ok()
+                .filter(|v| *v >= 0.0)
+                .map(|v| v.round() as u32)
+        }),
+        _ => None,
+    }
+}
+
+fn parse_u64_value(value: Option<&Value>) -> Option<u64> {
+    match value? {
+        Value::Number(n) => n.as_u64(),
+        Value::String(s) => s.trim().parse::<u64>().ok(),
+        _ => None,
+    }
+}
+
+fn parse_length_seconds(value: Option<&Value>) -> f64 {
+    let Some(v) = value else {
+        return 0.0;
+    };
+    match v {
+        Value::Number(n) => n
+            .as_f64()
+            .filter(|s| s.is_finite() && *s >= 0.0)
+            .unwrap_or(0.0),
+        Value::String(s) => {
+            let trimmed = s.trim();
+            if let Ok(sec) = trimmed.parse::<f64>() {
+                return if sec.is_finite() && sec >= 0.0 {
+                    sec
+                } else {
+                    0.0
+                };
+            }
+            let parts: Vec<&str> = trimmed.split(':').collect();
+            match parts.as_slice() {
+                [m, s] => {
+                    let mm = m.parse::<f64>().unwrap_or(0.0);
+                    let ss = s.parse::<f64>().unwrap_or(0.0);
+                    (mm * 60.0 + ss).max(0.0)
+                }
+                [h, m, s] => {
+                    let hh = h.parse::<f64>().unwrap_or(0.0);
+                    let mm = m.parse::<f64>().unwrap_or(0.0);
+                    let ss = s.parse::<f64>().unwrap_or(0.0);
+                    (hh * 3600.0 + mm * 60.0 + ss).max(0.0)
+                }
+                _ => 0.0,
+            }
+        }
+        _ => 0.0,
+    }
+}
+
+fn video_format(name: &str) -> Option<&'static str> {
+    let lower = name.to_ascii_lowercase();
+    if lower.ends_with(".mp4") {
+        Some("mp4")
+    } else if lower.ends_with(".m4v") {
+        Some("m4v")
+    } else if lower.ends_with(".webm") {
+        Some("webm")
+    } else {
+        None
+    }
+}
+
+fn subtitle_format(name: &str) -> Option<&'static str> {
+    let lower = name.to_ascii_lowercase();
+    if lower.ends_with(".vtt") {
+        Some("vtt")
+    } else if lower.ends_with(".srt") {
+        Some("srt")
+    } else {
+        None
+    }
+}
+
+fn cleaned_name(file_name: &str) -> String {
+    let base = file_name.rsplit('/').next().unwrap_or(file_name);
+    let stem = base.rsplit_once('.').map_or(base, |(s, _)| s);
+    stem.replace('_', " ").trim().to_owned()
+}
+
+fn unique_group_name(file_name: &str) -> String {
+    let cleaned = cleaned_name(file_name);
+    let stem = cleaned
+        .rsplit_once('.')
+        .map_or(cleaned.as_str(), |(s, _)| s);
+    stem.replace("512kb", "").trim().to_owned()
+}
+
+fn sanitize_key(raw: &str, fallback: &str) -> String {
+    let mut out = String::new();
+    let mut prev_dash = false;
+    for b in raw.bytes() {
+        if b.is_ascii_alphanumeric() {
+            out.push((b as char).to_ascii_lowercase());
+            prev_dash = false;
+        } else if !prev_dash && !out.is_empty() {
+            out.push('-');
+            prev_dash = true;
+        }
+        if out.len() >= 64 {
+            break;
+        }
+    }
+    let trimmed = out.trim_matches('-');
+    if trimmed.is_empty() {
+        fallback.to_owned()
+    } else {
+        trimmed.to_owned()
+    }
+}
+
+fn make_unique_key(base: String, seen: &mut HashSet<String>) -> String {
+    if seen.insert(base.clone()) {
+        return base;
+    }
+    for n in 2..=512u32 {
+        let candidate = format!("{base}-{n}");
+        if seen.insert(candidate.clone()) {
+            return candidate;
+        }
+    }
+    format!("{base}-x")
+}
+
+fn api_get<T: for<'de> Deserialize<'de>>(path_and_query: &str) -> Result<T, String> {
+    let url = format!("{SITE}{path_and_query}");
+    let mut req = HostHttpRequest::get(url);
+    req.allow_redirects = false;
+    req.use_cookies = false;
+    req.headers
+        .insert("Accept".into(), "application/json".into());
+    let response = http::request(&req)?;
+    if response.final_url != req.url {
+        return Err(DENIED.into());
+    }
+    match response.status {
+        200 => {}
+        401 | 403 => return Err(DENIED.into()),
+        429 => return Err("source.rate_limited".into()),
+        _ => return Err("source.unavailable".into()),
+    }
+    if response.body.len() > MAX_BODY_BYTES {
+        return Err("source.limit".into());
+    }
+    serde_json::from_str(&response.body).map_err(|_| INVALID.into())
+}
+
+fn search_archive(query: &str, sort: Option<&str>, page: u32) -> Result<BookPage, String> {
+    if page == 0 || page > 500 {
+        return Err("source.limit".into());
+    }
+    let mut qs = format!(
+        "/advancedsearch.php?q={}&fl[]=identifier&fl[]=title&fl[]=mediatype&rows={PAGE_SIZE}&page={page}&output=json",
+        encode_query_component(query)
+    );
+    if let Some(order) = sort {
+        qs.push_str("&sort[]=");
+        qs.push_str(&encode_query_component(order));
+    }
+    let res: SearchEnvelope = api_get(&qs)?;
+    let mut books = Vec::with_capacity(res.response.docs.len());
+    for doc in res.response.docs {
+        if !is_safe_identifier(&doc.identifier) {
+            continue;
+        }
+        let title = doc
+            .title
+            .as_ref()
+            .and_then(first_string)
+            .unwrap_or_else(|| doc.identifier.clone());
+        books.push(BookItem {
+            key: format!("{SITE}/details/{}", doc.identifier),
+            title,
+            author: None,
+            cover_url: Some(format!("{SITE}/services/img/{}", doc.identifier)),
+        });
+    }
+    let shown = u64::from(page).saturating_mul(u64::from(PAGE_SIZE));
+    Ok(BookPage {
+        books,
+        has_next_page: shown < res.response.num_found,
+    })
+}
+
+fn build_video_track(
+    id: &str,
+    file: &ArchiveFile,
+    format: &'static str,
+    track_key: String,
+    selected: Option<&str>,
+) -> Track {
+    let height = parse_u32_value(file.height.as_ref());
+    let width = parse_u32_value(file.width.as_ref());
+    let size = parse_u64_value(file.size.as_ref());
+    let duration_sec = parse_length_seconds(file.length.as_ref());
+    let format_label = file
+        .format
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or(format);
+    let label = match height.filter(|h| *h > 0) {
+        Some(h) => format!("{h}p ({format_label})"),
+        None => format!("Internet Archive ({format_label})"),
+    };
+    let url = format!("{SITE}/download/{id}/{}", encode_path_segments(&file.name));
+    let mut track = if selected.is_none() || selected == Some(track_key.as_str()) {
+        Track::file(&track_key, "video", &label, url)
+    } else {
+        Track::deferred(&track_key, "video", &label, track_key.clone())
+    };
+    track.format = Some(format.into());
+    if let (Some(w), Some(h)) = (
+        width.filter(|v| (1..=65_536).contains(v)),
+        height.filter(|v| (1..=65_536).contains(v)),
+    ) {
+        track.width = Some(w);
+        track.height = Some(h);
+    }
+    track.size = size.filter(|v| *v > 0);
+    if duration_sec >= 1.0 {
+        track.duration_ms = Some((duration_sec * 1000.0).round() as u64);
+    }
+    track.seekable = true;
+    track
+}
+
+fn build_playback_page(
+    request: &Request,
+    id: &str,
+    envelope: &MetadataEnvelope,
+) -> Result<Page, Failure> {
+    let desired_part = request.part_key.as_deref();
+    let selected_asset = request.asset_key.as_deref();
+
+    let mut videos: Vec<(&ArchiveFile, &'static str)> = Vec::new();
+    let mut subtitles: Vec<(&ArchiveFile, &'static str)> = Vec::new();
+
+    for file in &envelope.files {
+        if !is_safe_file_path(&file.name) {
+            continue;
+        }
+        if let Some(fmt) = video_format(&file.name) {
+            let duration = parse_length_seconds(file.length.as_ref());
+            if duration >= 10.0 || file.length.is_none() {
+                videos.push((file, fmt));
+            }
+        } else if let Some(sub_fmt) = subtitle_format(&file.name) {
+            subtitles.push((file, sub_fmt));
+        }
+    }
+
+    if videos.is_empty() {
+        return Err(Failure::Unavailable);
+    }
+
+    // Group renditions by their underlying episode/film stem.
+    let mut groups: BTreeMap<String, Vec<(&ArchiveFile, &'static str)>> = BTreeMap::new();
+    for (file, fmt) in videos {
+        let group_source = file.original.as_deref().unwrap_or(&file.name);
+        let group = unique_group_name(group_source);
+        groups.entry(group).or_default().push((file, fmt));
+    }
+
+    let work_title = work_title_from_id(id);
+    let edition = Edition::movie();
+    let mut subtitle_tracks = Vec::new();
+    let mut sub_keys = HashSet::new();
+    for (idx, (sub, sub_fmt)) in subtitles.into_iter().take(8).enumerate() {
+        let key = make_unique_key(
+            format!("sub-{}", sanitize_key(&sub.name, &format!("{}", idx + 1))),
+            &mut sub_keys,
+        );
+        let url = format!("{SITE}/download/{id}/{}", encode_path_segments(&sub.name));
+        subtitle_tracks.push(media::subtitle(&key, "en", sub_fmt, url));
+    }
+
+    let mut parts = Vec::new();
+    let mut part_keys = HashSet::new();
+    let is_single = groups.len() == 1;
+
+    for (idx, (group_name, mut files)) in groups.into_iter().enumerate() {
+        let part_key = if is_single {
+            "movie".to_owned()
+        } else {
+            make_unique_key(
+                format!("ep-{}", sanitize_key(&group_name, &format!("{}", idx + 1))),
+                &mut part_keys,
+            )
+        };
+        if desired_part.is_some_and(|want| want != part_key) {
+            continue;
+        }
+        files.sort_by(|(a, _), (b, _)| {
+            let ah = parse_u32_value(a.height.as_ref()).unwrap_or(0);
+            let bh = parse_u32_value(b.height.as_ref()).unwrap_or(0);
+            let asz = parse_u64_value(a.size.as_ref()).unwrap_or(0);
+            let bsz = parse_u64_value(b.size.as_ref()).unwrap_or(0);
+            bh.cmp(&ah).then_with(|| bsz.cmp(&asz))
+        });
+
+        let mut track_keys = HashSet::new();
+        let mut tracks = Vec::new();
+        let mut matched_asset = selected_asset.is_none();
+
+        for (t_idx, (file, fmt)) in files.into_iter().take(16).enumerate() {
+            let t_key = make_unique_key(
+                format!("v-{}", sanitize_key(&file.name, &format!("{}", t_idx + 1))),
+                &mut track_keys,
+            );
+            if selected_asset == Some(t_key.as_str()) {
+                matched_asset = true;
+            }
+            tracks.push(build_video_track(id, file, fmt, t_key, selected_asset));
+        }
+
+        if !matched_asset {
+            return Err(Failure::Removed);
+        }
+
+        if is_single {
+            tracks.extend(subtitle_tracks.clone());
+        }
+
+        let part_title = if is_single {
+            first_string(&envelope.metadata["title"]).unwrap_or_else(|| work_title.clone())
+        } else if group_name.is_empty() {
+            format!("Part {}", idx + 1)
+        } else {
+            group_name
+        };
+
+        let segment = edition.segment("main", tracks);
+        parts.push(Part {
+            key: part_key,
+            kind: if is_single {
+                "movie".into()
+            } else {
+                "episode".into()
+            },
+            title: part_title,
+            segments: vec![segment],
+            ..Part::default()
+        });
+    }
+
+    if parts.is_empty() {
+        return Err(Failure::Removed);
+    }
+
+    Ok(edition.work(&request.work_key, &work_title, parts).into())
+}
+
+fn map_failure(err: String) -> Failure {
+    match err.as_str() {
+        DENIED => Failure::Permission,
+        INVALID => Failure::InvalidResponse,
+        "source.rate_limited" => Failure::RateLimited,
+        "source.unavailable" => Failure::Unavailable,
+        "source.unsupported" => Failure::Unsupported,
+        _ => Failure::Network,
+    }
+}
+
+impl Source for InternetArchiveMovies {
+    fn manifest(&self) -> SourceManifest {
+        SourceManifest {
+            id: "org.nextreader.en.internetarchive.movies".into(),
+            name: "Internet Archive Movies".into(),
+            lang: "en".into(),
+            version: 1,
+            nsfw: false,
+            base_urls: vec![SITE.into()],
+            supports_latest: true,
+            description:
+                "Browse and stream public-domain and open movies from the Internet Archive (archive.org)."
+                    .into(),
+        }
+    }
+
+    fn listings(&self) -> Vec<Listing> {
+        vec![
+            Listing {
+                id: "popular".into(),
+                label: "Popular Films".into(),
+            },
+            Listing {
+                id: "latest".into(),
+                label: "Latest Films".into(),
+            },
+            Listing {
+                id: "featured".into(),
+                label: "All Movies".into(),
+            },
+        ]
+    }
+
+    fn get_book_list(
+        &self,
+        listing_id: &str,
+        page: u32,
+        _filters: &[FilterValue],
+    ) -> Result<BookPage, String> {
+        match listing_id {
+            "popular" => search_archive(
+                "collection:(feature_films) AND mediatype:(movies)",
+                Some("downloads desc"),
+                page,
+            ),
+            "latest" => search_archive(
+                "collection:(feature_films) AND mediatype:(movies)",
+                Some("publicdate desc"),
+                page,
+            ),
+            "featured" => search_archive("mediatype:(movies)", None, page),
+            _ => Err("source.unsupported".into()),
+        }
+    }
+
+    fn search(&self, query: &str, page: u32, _filters: &[FilterValue]) -> Result<BookPage, String> {
+        let trimmed = query.trim();
+        if trimmed.is_empty() || trimmed.len() > 256 {
+            return Err("source.limit".into());
+        }
+        let full = format!("{trimmed} mediatype:(movies)");
+        search_archive(&full, None, page)
+    }
+
+    fn get_book_details(&self, book_key: &str) -> Result<BookDetails, String> {
+        let id = parse_book_key(book_key)?;
+        let env: MetadataEnvelope = api_get(&format!("/metadata/{id}"))?;
+        let title = first_string(&env.metadata["title"]).unwrap_or_else(|| id.to_owned());
+        let creators = value_strings(&env.metadata["creator"]);
+        let author = (!creators.is_empty()).then(|| creators.join(", "));
+        let description = first_string(&env.metadata["description"])
+            .map(|raw| strip_html(&raw))
+            .filter(|s| !s.is_empty());
+        let mut genres = Vec::new();
+        for item in value_strings(&env.metadata["subject"]) {
+            for piece in item.split(';') {
+                let tag = piece.trim();
+                if !tag.is_empty() && !genres.iter().any(|g| g == tag) {
+                    genres.push(tag.to_owned());
+                }
+            }
+        }
+        Ok(BookDetails {
+            key: format!("{SITE}/details/{id}"),
+            title,
+            author,
+            status: Some("Completed".into()),
+            cover_url: Some(format!("{SITE}/services/img/{id}")),
+            description,
+            genres,
+        })
+    }
+
+    fn get_chapters(&self, book_key: &str, _page: Option<u32>) -> Result<ChapterPage, String> {
+        let _ = parse_book_key(book_key)?;
+        Ok(ChapterPage {
+            chapters: Vec::new(),
+            has_next_page: false,
+        })
+    }
+
+    fn get_chapter_content(&self, _chapter_key: &str) -> Result<Vec<ChapterPageContent>, String> {
+        Err("source.unsupported".into())
+    }
+}
+
+impl ExtendedSource for InternetArchiveMovies {
+    fn capabilities(&self) -> Vec<Capability> {
+        vec![
+            CONTENT.required(),
+            RESOLVE.required(),
+            PLAYBACK_INDEX.required(),
+        ]
+    }
+
+    fn content(&self, request: &Request) -> Result<Page, Failure> {
+        let id = parse_work_key(&request.work_key)?;
+        if request.cursor.is_some() || request.part_key.is_some() || request.asset_key.is_some() {
+            return Err(Failure::Unsupported);
+        }
+        Ok(Work::playback_catalog(&request.work_key, "movie", work_title_from_id(id)).into())
+    }
+
+    fn resolve(&self, request: &Request) -> Result<Page, Failure> {
+        let id = parse_work_key(&request.work_key)?;
+        if request.cursor.is_some() || request.asset_key.is_some() && request.part_key.is_none() {
+            return Err(Failure::Unsupported);
+        }
+        let env: MetadataEnvelope = api_get(&format!("/metadata/{id}")).map_err(map_failure)?;
+        build_playback_page(request, id, &env)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn validates_archive_identifiers_and_work_keys() {
+        assert_eq!(
+            parse_book_key("https://archive.org/details/TheFast_1954.rip").ok(),
+            Some("TheFast_1954.rip")
+        );
+        assert!(parse_book_key("https://archive.org/details/..").is_err());
+        assert!(parse_book_key("https://evil.example/details/abc").is_err());
+
+        assert_eq!(
+            parse_work_key("details/classic_film").ok(),
+            Some("classic_film")
+        );
+        assert!(parse_work_key("other/classic_film").is_err());
+    }
+
+    #[test]
+    fn parses_archive_length_formats() {
+        assert!((parse_length_seconds(Some(&json!("4356.10"))) - 4356.10).abs() < 1e-6);
+        assert!((parse_length_seconds(Some(&json!("01:12:30"))) - 4350.0).abs() < 1e-6);
+        assert!((parse_length_seconds(Some(&json!("12:05"))) - 725.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn builds_single_movie_with_qualities_and_subtitles() {
+        let env: MetadataEnvelope = serde_json::from_value(json!({
+            "metadata": { "title": "Night Classic" },
+            "files": [
+                { "name": "classic.mp4", "format": "h.264", "height": "720", "width": "1280", "length": "5400", "size": "900000000" },
+                { "name": "classic_512kb.mp4", "format": "512Kb MPEG4", "height": "240", "width": "320", "length": "5400", "size": "250000000", "original": "classic.mp4" },
+                { "name": "classic.vtt", "format": "WebVTT" },
+                { "name": "classic.ogv", "format": "Ogg Video", "length": "5400" }
+            ]
+        }))
+        .expect("envelope");
+        let req = Request {
+            work_key: "details/night_classic".into(),
+            ..Request::default()
+        };
+        let page = build_playback_page(&req, "night_classic", &env).expect("playback");
+        assert_eq!(page.work.kind, "movie");
+        assert_eq!(page.work.parts.len(), 1);
+        assert_eq!(page.work.parts[0].key, "movie");
+        let tracks = &page.work.parts[0].segments[0].tracks;
+        assert_eq!(tracks.len(), 3);
+        assert_eq!(tracks[0].height, Some(720));
+        assert_eq!(tracks[1].height, Some(240));
+        assert_eq!(tracks[2].kind, "subtitle");
+        assert_eq!(tracks[2].format.as_deref(), Some("vtt"));
+    }
+
+    #[test]
+    fn offline_content_matches_resolved_work_identity() {
+        let req = Request {
+            work_key: "details/night_classic".into(),
+            ..Request::default()
+        };
+        let offline = InternetArchiveMovies.content(&req).expect("offline");
+        assert_eq!(offline.work.key, "details/night_classic");
+        assert_eq!(offline.work.kind, "movie");
+        assert_eq!(offline.work.title, "night classic");
+        assert_eq!(
+            offline.work.metadata["nextreader.playback"].values["catalog"],
+            "online"
+        );
+    }
+
+    #[test]
+    fn omits_partial_dimensions_to_satisfy_host_contract() {
+        let env: MetadataEnvelope = serde_json::from_value(json!({
+            "metadata": { "title": "Height Only" },
+            "files": [
+                { "name": "clip.mp4", "format": "h.264", "height": "480", "length": "120" }
+            ]
+        }))
+        .expect("envelope");
+        let req = Request {
+            work_key: "details/height_only".into(),
+            ..Request::default()
+        };
+        let page = build_playback_page(&req, "height_only", &env).expect("playback");
+        let track = &page.work.parts[0].segments[0].tracks[0];
+        assert_eq!((track.width, track.height), (None, None));
+        assert_eq!(track.label, "480p (h.264)");
+    }
+}

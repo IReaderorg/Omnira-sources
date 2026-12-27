@@ -1,0 +1,9 @@
+id = "org.nextreader.en.internetarchive.movies"
+name = "Internet Archive Movies"
+lang = "en"
+version = 1
+abi = 1
+nsfw = false
+origins = ["https://archive.org"]
+cover_origins = ["https://archive.org"]
+description = "Browse and stream public-domain and open movies from the Internet Archive (archive.org)."

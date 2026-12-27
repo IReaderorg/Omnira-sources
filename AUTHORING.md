@@ -61,7 +61,7 @@ cargo fetch --locked --target wasm32-unknown-unknown
 
 You can edit the SDK-based code without a CLI. The [direct template](tools/templates/direct.rs.in) uses the SDK alone. The [HTML template](tools/templates/simple_html.rs.in) adds the optional factory. These are unregistered templates. No package is activated by opening them.
 
-Cargo can build the independent SDK and both existing modules. The optional shortcut `python tools/source.py build testsource --wasm-only` selects one existing package and runs a locked offline Cargo build with path remapping. It selects the WASM library reported by Cargo for that manifest. This step runs no host checks and publishes nothing.
+Cargo can build the independent SDK and both existing modules. The optional shortcut `python tools/source.py build testsource --wasm-only` selects one existing package and runs a locked offline Cargo build with path remapping. It selects the WASM library reported by Cargo for that manifest. This step skips host execution and compatibility checks and publishes nothing.
 
 ```sh
 cargo build --offline --locked --target wasm32-unknown-unknown -p nextreader_source_sdk
@@ -239,7 +239,14 @@ nextreader-source compare PREVIOUS.wasm PROPOSED.wasm --source ID --previous-sou
 
 Keep the previous module outside the build output. The helper builds only the proposed package. The direct command reads two compiled files and matches bundle variants by ID. Use `--source ID` for one selection and `--previous-source OLD_ID` only for an intentional identity comparison. A changed ID still needs explicit migration. The offline JSON describes host acceptance, skipped optional features, origin and size changes, setting keys, missing aliases and rollback risks. With `--cases FILE`, both modules receive identical synthetic responses. Use the proposed source ID in the fixture. Add `--case NAME` to isolate one workflow. The `replay` summary reports counts and categories of changes without printing response bodies. Changed behavior or unmet expectations cause a nonzero exit. The module release number alone does not count as a behavior change. Without cases, a zero exit means both contracts were accepted by this host. Neither mode certifies saved data, release signatures, granted access or behavior on older hosts.
 
-`nextreader-source package MODULE.wasm --out FILE` and `nextreader-source validate MODULE.wasm` operate on a local artifact. Use `python tools/build_repo.py --out-dir FOLDER --gzip` for an entire local repository. Validate the final optimized module against the generated index with `nextreader-source validate MODULE.wasm --index INDEX.json --repo-url HTTPS_URL`. For a signed index add `--public-key KEY --signature FILE` and supply the trusted public key and detached signature separately. A local signature check has no installed profile's replay history. Repeat by ID for every variant. Compare decoded bytes, metadata, size, permissions and stable results. Repository signing and release are separate, explicit operations.
+`nextreader-source package MODULE.wasm --out FILE` and `nextreader-source validate MODULE.wasm` operate on a local artifact.
+
+After caching the locked dependencies, build the entire local repository offline. Keep `publish = false` in the guest manifests. These commands set Cargo's offline mode for this build only.
+
+- On macOS or Linux, run `CARGO_NET_OFFLINE=true python tools/build_repo.py --out-dir FOLDER --gzip`.
+- In Windows PowerShell or Command Prompt, run `cmd.exe /d /c "set CARGO_NET_OFFLINE=true&& python tools/build_repo.py --out-dir FOLDER --gzip"`.
+
+Validate the final optimized module against the generated index with `nextreader-source validate MODULE.wasm --index INDEX.json --repo-url HTTPS_URL`. For a signed index add `--public-key KEY --signature FILE` and supply the trusted public key and detached signature separately. A local signature check has no installed profile's replay history. Repeat by ID for every variant. Compare decoded bytes, metadata, size, permissions and stable results. Repository signing and release are separate, explicit operations.
 
 **Package requirements (provisional).** Omit `source.dependencies` for standalone guests. A guest that depends on another package declares this capability as required v1. Its offline `{"op":"dependencies","version":1}` operation returns `{"kind":"dependencies","version":1,"requirements":[...]}`. Older hosts without this capability must reject it.
 
