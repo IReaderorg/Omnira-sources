@@ -5,6 +5,8 @@
 //! POST also requires host.http.write v1 and an explicit host grant.
 #[path = "templates_api.rs"]
 pub mod api;
+#[path = "templates_catalog.rs"]
+pub mod catalog;
 #[path = "templates_extractor.rs"]
 pub mod extractor;
 #[path = "templates_feed.rs"]
@@ -13,6 +15,8 @@ pub mod feed;
 pub mod html;
 #[path = "templates_media.rs"]
 pub mod media;
+#[path = "templates_playback.rs"]
+pub mod playback;
 #[path = "templates_variants.rs"]
 mod variants;
 pub use variants::{Variant, Variants, dispatch_variants};

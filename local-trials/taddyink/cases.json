@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "source": "org.nextreader.local.taddyink",
+  "cases": [
+    {
+      "name": "identity",
+      "request": {"op":"manifest"},
+      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.local.taddyink","version":1,"nsfw":false,"supports_latest":false}}
+    },
+    {
+      "name": "directory-next-page",
+      "request": {"op":"book_list","listing_id":"popular","page":2,"filters":[]},
+      "responses": [{"url":"https://taddy.org/feeds/directory/list?lang=&taddyType=comicseries&ua=omnira&page=2&limit=25","body":"{\"status\":\"success\",\"comicseries\":[{\"identifier\":\"11111111-1111-4111-8111-111111111111\",\"name\":\"Tide\",\"url\":\"https://taddy.org/feeds/sss/comicseries/11111111-1111-4111-8111-111111111111\",\"creators\":[{\"name\":\"Studio A\"}]}]}","expectRequest":{"headers":{"accept":"application/json"},"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://taddy.org/feeds/sss/comicseries/11111111-1111-4111-8111-111111111111","title":"Tide","author":"Studio A"}],"has_next_page":false}}
+    },
+    {
+      "name": "search-genre",
+      "request": {"op":"search","query":"Tide & Waves","page":1,"filters":[{"id":"genre","value":"Action"}]},
+      "responses": [{"url":"https://taddy.org/feeds/directory/search?q=Tide%20%26%20Waves&lang=&taddyType=comicseries&ua=omnira&page=1&limit=25&genre=COMICSERIES_ACTION","body":"{\"status\":\"success\",\"comicseries\":[{\"identifier\":\"11111111-1111-4111-8111-111111111111\",\"name\":\"Tide\",\"url\":\"https://taddy.org/feeds/sss/comicseries/11111111-1111-4111-8111-111111111111\",\"creators\":[{\"name\":\"Studio A\"}]}]}","expectRequest":{"headers":{"accept":"application/json"},"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://taddy.org/feeds/sss/comicseries/11111111-1111-4111-8111-111111111111","title":"Tide","author":"Studio A"}],"has_next_page":false}}
+    },
+    {
+      "name": "feed-credits",
+      "request": {"op":"book_details","book_key":"https://taddy.org/feeds/sss/comicseries/11111111-1111-4111-8111-111111111111"},
+      "responses": [{"url":"https://taddy.org/feeds/sss/comicseries/11111111-1111-4111-8111-111111111111","body":"{\"@type\":\"ComicSeries\",\"identifier\":\"11111111-1111-4111-8111-111111111111\",\"name\":\"Tide\",\"url\":\"https://taddy.org/feeds/sss/comicseries/11111111-1111-4111-8111-111111111111\",\"creators\":[{\"name\":\"Studio A\"}],\"contentRating\":\"COMICSERIES_TEENS\",\"copyrightNotice\":\"Studio A\",\"issues\":[{\"identifier\":\"22222222-2222-4222-8222-222222222222\",\"name\":\"Arrival\",\"stories\":[{\"storyImage\":{\"base_url\":\"https://ay1.taddy.org/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222/33333333-3333-4333-8333-333333333333/\",\"story\":\"story.webp\"}}]},{\"identifier\":\"33333333-3333-4333-8333-333333333333\",\"name\":\"Locked\",\"stories\":[]}]}","expectRequest":{"headers":{"accept":"application/json"},"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_details","details":{"key":"https://taddy.org/feeds/sss/comicseries/11111111-1111-4111-8111-111111111111","title":"Tide","description":"Studio A"}}
+    },
+    {
+      "name": "feed-adult-denied",
+      "request": {"op":"book_details","book_key":"https://taddy.org/feeds/sss/comicseries/11111111-1111-4111-8111-111111111111"},
+      "responses": [{"url":"https://taddy.org/feeds/sss/comicseries/11111111-1111-4111-8111-111111111111","body":"{\"@type\":\"ComicSeries\",\"identifier\":\"11111111-1111-4111-8111-111111111111\",\"name\":\"Tide\",\"url\":\"https://taddy.org/feeds/sss/comicseries/11111111-1111-4111-8111-111111111111\",\"creators\":[{\"name\":\"Studio A\"}],\"contentRating\":\"COMICSERIES_ADULTS\",\"copyrightNotice\":\"Studio A\",\"issues\":[{\"identifier\":\"22222222-2222-4222-8222-222222222222\",\"name\":\"Arrival\",\"stories\":[{\"storyImage\":{\"base_url\":\"https://ay1.taddy.org/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222/33333333-3333-4333-8333-333333333333/\",\"story\":\"story.webp\"}}]},{\"identifier\":\"33333333-3333-4333-8333-333333333333\",\"name\":\"Locked\",\"stories\":[]}]}","expectRequest":{"headers":{"accept":"application/json"},"credential":"none","cookie":false}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "public-issues-only",
+      "request": {"op":"chapters","book_key":"https://taddy.org/feeds/sss/comicseries/11111111-1111-4111-8111-111111111111","page":1},
+      "responses": [{"url":"https://taddy.org/feeds/sss/comicseries/11111111-1111-4111-8111-111111111111","body":"{\"@type\":\"ComicSeries\",\"identifier\":\"11111111-1111-4111-8111-111111111111\",\"name\":\"Tide\",\"url\":\"https://taddy.org/feeds/sss/comicseries/11111111-1111-4111-8111-111111111111\",\"creators\":[{\"name\":\"Studio A\"}],\"contentRating\":\"COMICSERIES_TEENS\",\"copyrightNotice\":\"Studio A\",\"issues\":[{\"identifier\":\"22222222-2222-4222-8222-222222222222\",\"name\":\"Arrival\",\"stories\":[{\"storyImage\":{\"base_url\":\"https://ay1.taddy.org/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222/33333333-3333-4333-8333-333333333333/\",\"story\":\"story.webp\"}}]},{\"identifier\":\"33333333-3333-4333-8333-333333333333\",\"name\":\"Locked\",\"stories\":[]}]}","expectRequest":{"headers":{"accept":"application/json"},"credential":"none","cookie":false}}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://taddy.org/feeds/sss/comicseries/11111111-1111-4111-8111-111111111111#22222222-2222-4222-8222-222222222222","title":"Arrival"}],"has_next_page":false}}
+    },
+    {
+      "name": "public-page",
+      "request": {"op":"chapter_content","chapter_key":"https://taddy.org/feeds/sss/comicseries/11111111-1111-4111-8111-111111111111#22222222-2222-4222-8222-222222222222"},
+      "responses": [{"url":"https://taddy.org/feeds/sss/comicseries/11111111-1111-4111-8111-111111111111","body":"{\"@type\":\"ComicSeries\",\"identifier\":\"11111111-1111-4111-8111-111111111111\",\"name\":\"Tide\",\"url\":\"https://taddy.org/feeds/sss/comicseries/11111111-1111-4111-8111-111111111111\",\"creators\":[{\"name\":\"Studio A\"}],\"contentRating\":\"COMICSERIES_TEENS\",\"copyrightNotice\":\"Studio A\",\"issues\":[{\"identifier\":\"22222222-2222-4222-8222-222222222222\",\"name\":\"Arrival\",\"stories\":[{\"storyImage\":{\"base_url\":\"https://ay1.taddy.org/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222/33333333-3333-4333-8333-333333333333/\",\"story\":\"story.webp\"}}]},{\"identifier\":\"33333333-3333-4333-8333-333333333333\",\"name\":\"Locked\",\"stories\":[]}]}","expectRequest":{"headers":{"accept":"application/json"},"credential":"none","cookie":false}}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://ay1.taddy.org/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222/33333333-3333-4333-8333-333333333333/story.webp"}]}
+    },
+    {
+      "name": "offline-index-hint",
+      "request": {"op":"content","version":1,"work_key":"feeds/sss/comicseries/11111111-1111-4111-8111-111111111111"},
+      "expect": {"kind":"content","version":1,"work":{"kind":"comic","key":"feeds/sss/comicseries/11111111-1111-4111-8111-111111111111","parts":[],"metadata":{"nextreader.illustrated":{"version":1,"values":{"catalog":"online"}}}}}
+    },
+    {
+      "name": "illustrated-issues",
+      "request": {"op":"resolve","version":1,"work_key":"feeds/sss/comicseries/11111111-1111-4111-8111-111111111111"},
+      "responses": [{"url":"https://taddy.org/feeds/sss/comicseries/11111111-1111-4111-8111-111111111111","body":"{\"@type\":\"ComicSeries\",\"identifier\":\"11111111-1111-4111-8111-111111111111\",\"name\":\"Tide\",\"url\":\"https://taddy.org/feeds/sss/comicseries/11111111-1111-4111-8111-111111111111\",\"creators\":[{\"name\":\"Studio A\"}],\"contentRating\":\"COMICSERIES_TEENS\",\"copyrightNotice\":\"Studio A\",\"issues\":[{\"identifier\":\"22222222-2222-4222-8222-222222222222\",\"name\":\"Arrival\",\"stories\":[{\"storyImage\":{\"base_url\":\"https://ay1.taddy.org/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222/33333333-3333-4333-8333-333333333333/\",\"story\":\"story.webp\"}}]},{\"identifier\":\"33333333-3333-4333-8333-333333333333\",\"name\":\"Locked\",\"stories\":[]}]}","expectRequest":{"headers":{"accept":"application/json"},"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"kind":"comic","key":"feeds/sss/comicseries/11111111-1111-4111-8111-111111111111","title":"Tide","parts":[{"key":"22222222-2222-4222-8222-222222222222","kind":"chapter","title":"Arrival","segments":[]}]}}
+    },
+    {
+      "name": "selected-public-pages",
+      "grants": ["https://ay1.taddy.org"],
+      "request": {"op":"resolve","version":1,"work_key":"feeds/sss/comicseries/11111111-1111-4111-8111-111111111111","part_key":"22222222-2222-4222-8222-222222222222"},
+      "responses": [{"url":"https://taddy.org/feeds/sss/comicseries/11111111-1111-4111-8111-111111111111","body":"{\"@type\":\"ComicSeries\",\"identifier\":\"11111111-1111-4111-8111-111111111111\",\"name\":\"Tide\",\"url\":\"https://taddy.org/feeds/sss/comicseries/11111111-1111-4111-8111-111111111111\",\"creators\":[{\"name\":\"Studio A\"}],\"contentRating\":\"COMICSERIES_TEENS\",\"copyrightNotice\":\"Studio A\",\"issues\":[{\"identifier\":\"22222222-2222-4222-8222-222222222222\",\"name\":\"Arrival\",\"stories\":[{\"storyImage\":{\"base_url\":\"https://ay1.taddy.org/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222/33333333-3333-4333-8333-333333333333/\",\"story\":\"story.webp\"}}]},{\"identifier\":\"33333333-3333-4333-8333-333333333333\",\"name\":\"Locked\",\"stories\":[]}]}","expectRequest":{"headers":{"accept":"application/json"},"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"kind":"comic","key":"feeds/sss/comicseries/11111111-1111-4111-8111-111111111111","title":"Tide","parts":[{"key":"22222222-2222-4222-8222-222222222222","kind":"chapter","title":"Arrival","segments":[{"key":"page-1","kind":"image","tracks":[{"key":"image-1","kind":"image","url":"https://ay1.taddy.org/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222/33333333-3333-4333-8333-333333333333/story.webp","download":false}]}]}]}}
+    },
+    {
+      "name": "selected-wrong-host",
+      "grants": ["https://ay1.taddy.org"],
+      "request": {"op":"resolve","version":1,"work_key":"feeds/sss/comicseries/11111111-1111-4111-8111-111111111111","part_key":"22222222-2222-4222-8222-222222222222"},
+      "responses": [{"url":"https://taddy.org/feeds/sss/comicseries/11111111-1111-4111-8111-111111111111","body":"{\"@type\":\"ComicSeries\",\"identifier\":\"11111111-1111-4111-8111-111111111111\",\"name\":\"Tide\",\"url\":\"https://taddy.org/feeds/sss/comicseries/11111111-1111-4111-8111-111111111111\",\"creators\":[{\"name\":\"Studio A\"}],\"contentRating\":\"COMICSERIES_TEENS\",\"copyrightNotice\":\"Studio A\",\"issues\":[{\"identifier\":\"22222222-2222-4222-8222-222222222222\",\"name\":\"Arrival\",\"stories\":[{\"storyImage\":{\"base_url\":\"https://ay1.taddy.org.invalid/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222/33333333-3333-4333-8333-333333333333/\",\"story\":\"story.webp\"}}]}]}","expectRequest":{"headers":{"accept":"application/json"},"credential":"none","cookie":false}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "selected-without-image-grant",
+      "request": {"op":"resolve","version":1,"work_key":"feeds/sss/comicseries/11111111-1111-4111-8111-111111111111","part_key":"22222222-2222-4222-8222-222222222222"},
+      "responses": [{"url":"https://taddy.org/feeds/sss/comicseries/11111111-1111-4111-8111-111111111111","body":"{\"@type\":\"ComicSeries\",\"identifier\":\"11111111-1111-4111-8111-111111111111\",\"name\":\"Tide\",\"url\":\"https://taddy.org/feeds/sss/comicseries/11111111-1111-4111-8111-111111111111\",\"creators\":[{\"name\":\"Studio A\"}],\"contentRating\":\"COMICSERIES_TEENS\",\"copyrightNotice\":\"Studio A\",\"issues\":[{\"identifier\":\"22222222-2222-4222-8222-222222222222\",\"name\":\"Arrival\",\"stories\":[{\"storyImage\":{\"base_url\":\"https://ay1.taddy.org/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222/33333333-3333-4333-8333-333333333333/\",\"story\":\"story.webp\"}}]},{\"identifier\":\"33333333-3333-4333-8333-333333333333\",\"name\":\"Locked\",\"stories\":[]}]}","expectRequest":{"headers":{"accept":"application/json"},"credential":"none","cookie":false}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-feed-permission",
+      "request": {"op":"resolve","version":1,"work_key":"feeds/sss/comicseries/11111111-1111-4111-8111-111111111111","part_key":"22222222-2222-4222-8222-222222222222"},
+      "grants": ["https://ay1.taddy.org"],
+      "expectError": "source.permission"
+    }
+  ]
+}

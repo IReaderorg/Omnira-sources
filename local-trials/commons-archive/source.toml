@@ -1,0 +1,9 @@
+id = "org.nextreader.local.commons.archive"
+name = "Commons Comic Archive"
+lang = "multi"
+version = 1
+abi = 1
+nsfw = false
+origins = ["https://commons.wikimedia.org", "https://thumb.wikimedia.org"]
+cover_origins = ["https://thumb.wikimedia.org"]
+description = "Search historical Japanese manga and Chinese manhua scans on Wikimedia Commons. Search terms go to Commons. Check local rights."

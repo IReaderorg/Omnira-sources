@@ -1,0 +1,274 @@
+{
+  "version": 1,
+  "source": "org.nextreader.en.manhwaz",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {"op": "manifest"},
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.nextreader.en.manhwaz",
+          "lang": "en",
+          "version": 2,
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "listings",
+      "request": {"op": "listings"},
+      "expect": {"kind": "listings", "listings": [{"id": "popular"}, {"id": "latest"}]}
+    },
+    {
+      "name": "filters",
+      "request": {"op": "filters"},
+      "expect": {
+        "kind": "filters",
+        "filters": [
+          {"kind": "select", "id": "sort", "options": ["Default", "Latest", "Popular"]},
+          {"kind": "select", "id": "status", "options": ["All", "Ongoing", "Completed"]}
+        ]
+      }
+    },
+    {
+      "name": "popular",
+      "request": {"op": "book_list", "listing_id": "popular", "page": 1, "filters": []},
+      "responses": [
+        {
+          "url": "https://api.qtoon.ai/api/v1/series?page=1&page_size=60&sort=popular",
+          "contentType": "application/json",
+          "body": "{\"items\":[{\"slug\":\"north-wind\",\"title\":\"North Wind\",\"cover_image_url\":\"https://img.qtoon.ai/covers/nw.webp\",\"authors\":[{\"name\":\"Park\",\"roles\":[\"author\"]}]}],\"total_pages\":3}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://manhwaz.cc/webtoon/north-wind",
+              "title": "North Wind",
+              "author": "Park",
+              "cover_url": "https://img.qtoon.ai/covers/nw.webp"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "search-with-filters",
+      "request": {
+        "op": "search",
+        "query": "North Wind",
+        "page": 1,
+        "filters": [
+          {"id": "sort", "value": "Rating"},
+          {"id": "status", "value": "Ongoing"}
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://api.qtoon.ai/api/v1/series?page=1&page_size=60&sort=rating&q=North%20Wind&status=ongoing",
+          "contentType": "application/json",
+          "body": "{\"items\":[{\"slug\":\"north-wind\",\"title\":\"North Wind\"}],\"total_pages\":1}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [{"key": "https://manhwaz.cc/webtoon/north-wind", "title": "North Wind"}],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {"op": "book_details", "book_key": "https://manhwaz.cc/webtoon/north-wind"},
+      "responses": [
+        {
+          "url": "https://api.qtoon.ai/api/v1/series/north-wind",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"north-wind\",\"title\":\"North Wind\",\"cover_image_url\":\"https://img.qtoon.ai/covers/nw.webp\",\"description\":\"Across the frozen sea.\",\"status\":\"ongoing\",\"genres\":[\"Action\",\"Drama\"],\"authors\":[{\"name\":\"Park\",\"roles\":[\"author\"]}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://manhwaz.cc/webtoon/north-wind",
+          "title": "North Wind",
+          "author": "Park",
+          "status": "Ongoing",
+          "description": "Across the frozen sea.",
+          "genres": ["Action", "Drama"]
+        }
+      }
+    },
+    {
+      "name": "chapters",
+      "request": {"op": "chapters", "book_key": "https://manhwaz.cc/webtoon/north-wind", "page": 1},
+      "responses": [
+        {
+          "url": "https://api.qtoon.ai/api/v1/series/north-wind/chapters?page=1&page_size=200&order=asc",
+          "contentType": "application/json",
+          "body": "{\"items\":[{\"id\":101,\"slug\":\"chapter-1\",\"title\":\"Chapter 1\",\"chapter_number\":1},{\"id\":102,\"slug\":\"chapter-2\",\"title\":\"Chapter 2\",\"chapter_number\":2}],\"total_pages\":2}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {"key": "https://manhwaz.cc/webtoon/north-wind/chapter-1", "title": "Chapter 1", "number": 1},
+            {"key": "https://manhwaz.cc/webtoon/north-wind/chapter-2", "title": "Chapter 2", "number": 2}
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "chapter-pages",
+      "request": {"op": "chapter_content", "chapter_key": "https://manhwaz.cc/webtoon/north-wind/chapter-1"},
+      "responses": [
+        {
+          "url": "https://api.qtoon.ai/api/v1/series/north-wind/chapters/chapter-1",
+          "contentType": "application/json",
+          "body": "{\"id\":101,\"slug\":\"chapter-1\",\"title\":\"Chapter 1\",\"chapter_number\":1}"
+        },
+        {
+          "url": "https://api.qtoon.ai/api/v1/chapters/101/pages",
+          "contentType": "application/json",
+          "body": "{\"pages\":[{\"image_url\":\"https://img.qtoon.ai/ch/101/01.webp\"},{\"image_url\":\"https://img.qtoon.ai/ch/101/02.webp\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {"kind": "image_url", "url": "https://img.qtoon.ai/ch/101/01.webp"},
+          {"kind": "image_url", "url": "https://img.qtoon.ai/ch/101/02.webp"}
+        ]
+      }
+    },
+    {
+      "name": "deny-unapproved-image-host",
+      "request": {"op": "chapter_content", "chapter_key": "https://manhwaz.cc/webtoon/north-wind/chapter-1"},
+      "responses": [
+        {
+          "url": "https://api.qtoon.ai/api/v1/series/north-wind/chapters/chapter-1",
+          "contentType": "application/json",
+          "body": "{\"id\":101,\"slug\":\"chapter-1\",\"title\":\"Chapter 1\",\"chapter_number\":1}"
+        },
+        {
+          "url": "https://api.qtoon.ai/api/v1/chapters/101/pages",
+          "contentType": "application/json",
+          "body": "{\"pages\":[{\"image_url\":\"https://unapproved.invalid/01.webp\"}]}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "offline-illustrated-catalog",
+      "request": {"op": "content", "version": 1, "work_key": "webtoon/north-wind"},
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "webtoon/north-wind",
+          "kind": "manhwa",
+          "parts": [],
+          "metadata": {"nextreader.illustrated": {"version": 1, "values": {"catalog": "online"}}}
+        }
+      }
+    },
+    {
+      "name": "resolve-illustrated-chapters",
+      "request": {"op": "resolve", "version": 1, "work_key": "webtoon/north-wind"},
+      "responses": [
+        {
+          "url": "https://api.qtoon.ai/api/v1/series/north-wind/chapters?page=1&page_size=200&order=asc",
+          "contentType": "application/json",
+          "body": "{\"items\":[{\"id\":101,\"slug\":\"chapter-1\",\"title\":\"Chapter 1\",\"chapter_number\":1}],\"total_pages\":2}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "next_cursor": "2",
+        "work": {
+          "key": "webtoon/north-wind",
+          "kind": "manhwa",
+          "parts": [
+            {
+              "key": "webtoon/north-wind/chapter-1",
+              "kind": "chapter",
+              "title": "Chapter 1",
+              "direction": "vertical",
+              "segments": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "resolve-illustrated-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/north-wind",
+        "part_key": "webtoon/north-wind/chapter-1"
+      },
+      "grants": ["https://img.qtoon.ai"],
+      "responses": [
+        {
+          "url": "https://api.qtoon.ai/api/v1/series/north-wind/chapters/chapter-1",
+          "contentType": "application/json",
+          "body": "{\"id\":101,\"slug\":\"chapter-1\",\"title\":\"Chapter 1\",\"chapter_number\":1}"
+        },
+        {
+          "url": "https://api.qtoon.ai/api/v1/chapters/101/pages",
+          "contentType": "application/json",
+          "body": "{\"pages\":[{\"image_url\":\"https://img.qtoon.ai/ch/101/01.webp\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "webtoon/north-wind",
+          "kind": "manhwa",
+          "parts": [
+            {
+              "key": "webtoon/north-wind/chapter-1",
+              "kind": "chapter",
+              "title": "Chapter 1",
+              "direction": "vertical",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-1",
+                      "kind": "image",
+                      "url": "https://img.qtoon.ai/ch/101/01.webp"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "reject-cross-series-part",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/north-wind",
+        "part_key": "webtoon/other/chapter-1"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

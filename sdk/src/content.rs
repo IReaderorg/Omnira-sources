@@ -9,6 +9,8 @@ pub const ID: &str = "source.content";
 pub const RESOLVE_ID: &str = "source.resolve";
 pub const ILLUSTRATED_ID: &str = "source.illustrated";
 pub const PLAYBACK_INDEX_ID: &str = "source.playback_index";
+pub const PLAYBACK_LINKS_ID: &str = "source.playback_links";
+const LINKS_PREFIX: &str = "links.v1.";
 pub const VERSION: u32 = 1;
 
 /// A separately installed extension may implement content() for these opaque keys.
@@ -93,6 +95,19 @@ pub struct Request {
 }
 
 impl Request {
+    /// Distinguish a selected server from an episode catalog, a single asset
+    /// or an independent extractor. A successful match makes no network call.
+    pub fn playback_links(&self) -> Result<Option<&str>, crate::capabilities::Failure> {
+        let Some(handle) = self.work_key.strip_prefix(LINKS_PREFIX) else {
+            return Ok(None);
+        };
+        self.extraction()?;
+        if !opaque(handle) {
+            return Err(crate::capabilities::Failure::InvalidResponse);
+        }
+        Ok(Some(handle))
+    }
+
     /// Validate the shape before using a request for a dedicated extractor.
     /// The caller receives a private key and its own continuation only.
     pub fn extraction(&self) -> Result<(&str, Option<&str>), crate::capabilities::Failure> {
@@ -272,6 +287,26 @@ pub struct MetadataValue {
 }
 
 impl Track {
+    /// A server supplied by this installation. With PLAYBACK_LINKS v1 the host
+    /// calls resolve only after selection. The same handle can paginate direct
+    /// qualities. Use extracted for an independently approved service.
+    pub fn playback_server(
+        key: &str,
+        kind: &str,
+        label: &str,
+        handle: &str,
+    ) -> Result<Self, crate::capabilities::Failure> {
+        if !matches!(kind, "audio" | "video")
+            || !opaque(handle)
+            || LINKS_PREFIX.len() + handle.len() > 246
+        {
+            return Err(crate::capabilities::Failure::InvalidResponse);
+        }
+        let mut track = Self::deferred(key, kind, label, format!("{LINKS_PREFIX}{handle}"));
+        track.server = Some(label.to_owned());
+        Ok(track)
+    }
+
     /// Delegate lookup without transferring an origin, session or URL.
     /// The reader intersects this track's rights with the extractor result.
     pub fn extracted(

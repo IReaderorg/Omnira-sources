@@ -1,0 +1,16 @@
+[
+  {"name":"ep01_Clouds","total_pages":4,"translated_languages":["kr"]},
+  {"name":"ep02_Sun","total_pages":2,"translated_languages":["en"]},
+  {"name":"ep03_Trees","total_pages":9,"translated_languages":["kr"]},
+  {"name":"ep04_Rain","total_pages":9,"translated_languages":["kr"]},
+  {"name":"ep05_Oceans","total_pages":9,"translated_languages":["kr"]},
+  {"name":"ep06_Stones","total_pages":9,"translated_languages":["kr"]},
+  {"name":"ep07_Caves","total_pages":9,"translated_languages":["kr"]},
+  {"name":"ep08_Forest","total_pages":9,"translated_languages":["kr"]},
+  {"name":"ep09_Stream","total_pages":9,"translated_languages":["kr"]},
+  {"name":"ep10_Sky","total_pages":9,"translated_languages":["kr"]},
+  {"name":"ep11_Ice","total_pages":9,"translated_languages":["kr"]},
+  {"name":"ep12_Snow","total_pages":9,"translated_languages":["kr"]},
+  {"name":"ep13_Stars","total_pages":9,"translated_languages":["kr"]},
+  {"name":"ep14_Moon-Light","total_pages":9,"translated_languages":["kr"]}
+]

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build all Rust WASM sources in `sources/*/*` and publish a NextReader repo directory.
+"""Build non-draft Rust WASM sources under sources/ into a NextReader repository.
 
 Produces:
   <out-dir>/wasm/<source-id>.wasm
@@ -42,8 +42,15 @@ SUPPORTED_ABI = 1
 DEFAULT_BASE_URL = "https://raw.githubusercontent.com/IReaderorg/nextreader-sources/repo"
 DEFAULT_REPO_NAME = "NextReader Official Sources"
 SOURCE_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,120}$")
+SOURCE_CATEGORIES = (
+    "novels", "manga", "video/movies", "video/series", "video/anime", "video/multi",
+    "audio", "universal",
+)
+SUPPORTED_TYPES = frozenset(("novel", "manga", "manhwa", "manhua", "movie", "series", "anime", "audio"))
 MAX_INDEX_BYTES = 2 * 1024 * 1024
 MAX_WASM_BYTES = 8 * 1024 * 1024
+TYPES_SECTION = b"omnira.types.v1"
+MAX_TYPES_BYTES = 32 * 1024
 MAX_ICON_BYTES = 128 * 1024
 MAX_ICON_SIDE = 256
 MAX_PLUGIN_BYTES = 32 * 1024
@@ -60,12 +67,73 @@ THEME_FIELDS = {
 }
 
 
+def source_base(category: str) -> Path:
+    """Only use known category directories inside this checkout."""
+    if category and category not in SOURCE_CATEGORIES:
+        raise ValueError("Unknown source category")
+    base = ROOT
+    for part in ("sources", *Path(category).parts):
+        base = base / part
+        if redirected(base):
+            raise ValueError("Use source directories inside this checkout.")
+    return base
+
+
 def discover_sources() -> list[Path]:
-    sources_dir = ROOT / "sources"
-    if not sources_dir.exists():
-        return []
-    found = sorted(sources_dir.glob("*/*/source.toml"))
-    return [p.parent for p in found]
+    """Visit the legacy language roots and the named categories, never trial trees."""
+    found = []
+    for category in ("", *SOURCE_CATEGORIES):
+        base = source_base(category)
+        if not base.is_dir():
+            continue
+        for language in base.iterdir():
+            if not re.fullmatch(r"[a-z]{2,3}", language.name):
+                continue
+            if redirected(language):
+                raise ValueError("Use source directories inside this checkout.")
+            if not language.is_dir():
+                continue
+            for folder in language.iterdir():
+                if redirected(folder):
+                    raise ValueError("Use source directories inside this checkout.")
+                if folder.is_dir() and (folder / "source.toml").is_file():
+                    found.append(folder)
+    return sorted(found)
+
+
+def validate_source_metadata(row: dict, types_key: str) -> None:
+    version = row.get("version")
+    if type(version) is not int or not 1 <= version <= 0xFFFFFFFF:
+        raise ValueError("Use a positive integer source version within the ABI 1 range")
+    if types_key not in row:
+        return
+    kinds = row[types_key]
+    if (not isinstance(kinds, list) or not 1 <= len(kinds) <= len(SUPPORTED_TYPES)
+            or any(not isinstance(kind, str) or kind not in SUPPORTED_TYPES for kind in kinds)
+            or len(set(kinds)) != len(kinds)):
+        raise ValueError(f"Use a nonempty list of distinct supported source types in {types_key}")
+
+
+def source_manifests(meta: dict, seen_ids: set[str] | None = None) -> list[dict]:
+    """An extra identity has its own metadata, never the primary row's defaults."""
+    extra = meta.get("variants", [])
+    if (not isinstance(extra, list) or len(extra) > 31
+            or any(not isinstance(it, dict) or "draft" in it for it in extra)):
+        raise ValueError("Expected at most 31 additional variant tables")
+    manifests = [meta, *extra]
+    if seen_ids is None:
+        seen_ids = set()
+    for row in manifests:
+        sid = row.get("id")
+        if not isinstance(sid, str) or not SOURCE_ID_RE.fullmatch(sid):
+            raise ValueError("Invalid source package id")
+        if sid.lower() in seen_ids:
+            raise ValueError(f"Duplicate source id {sid!r}")
+        seen_ids.add(sid.lower())
+        if "supportedTypes" in row:
+            raise ValueError("Use supported_types in source.toml")
+        validate_source_metadata(row, "supported_types")
+    return manifests
 
 
 def validate_origin(origin: str) -> None:
@@ -96,8 +164,7 @@ def validate_origin(origin: str) -> None:
 
 def cargo_package_name(source_dir: Path) -> str:
     cargo_toml = source_dir / "Cargo.toml"
-    with cargo_toml.open("rb") as f:
-        data = tomllib.load(f)
+    data = tomllib.loads(bounded_file(cargo_toml, 128 * 1024).decode("utf-8"))
     return data["package"]["name"]
 
 
@@ -199,6 +266,66 @@ def optimize_wasm(src: Path, dst: Path) -> None:
         )
     else:
         shutil.copy2(src, dst)
+
+
+def _wasm_size(value: int) -> bytes:
+    encoded = bytearray()
+    while value >= 128:
+        encoded.append(128 | (value & 127))
+        value >>= 7
+    encoded.append(value)
+    return bytes(encoded)
+
+
+def _read_size(data: bytes, offset: int, end: int) -> tuple[int, int]:
+    """Read one bounded WebAssembly varuint32, including legal padded encodings."""
+    value = 0
+    for shift in range(0, 35, 7):
+        if offset >= end:
+            break
+        byte = data[offset]
+        offset += 1
+        if shift == 28 and byte > 15:
+            break
+        value |= (byte & 127) << shift
+        if byte < 128:
+            return value, offset
+    raise ValueError("Invalid WASM section length")
+
+
+def require_untyped_wasm(data: bytes) -> None:
+    """Inspect section framing only. The native host owns guest validation."""
+    if not data.startswith(b"\0asm\x01\0\0\0"):
+        raise ValueError("Expected a WebAssembly v1 module")
+    offset = 8
+    while offset < len(data):
+        kind = data[offset]
+        length, start = _read_size(data, offset + 1, len(data))
+        offset = start + length
+        if offset > len(data):
+            raise ValueError("Truncated WASM section")
+        if kind == 0:
+            size, name = _read_size(data, start, offset)
+            if name + size > offset:
+                raise ValueError("Truncated WASM custom section name")
+            if size == len(TYPES_SECTION) and data.startswith(TYPES_SECTION, name):
+                raise ValueError("Use untagged WASM input. omnira.types.v1 is reserved for packaging.")
+
+
+def packaged_wasm(data: bytes, manifests: list[dict]) -> bytes:
+    """Append a single author-derived section to the final copy before hashing."""
+    require_untyped_wasm(data)
+    types = {row["id"]: row["supported_types"] for row in manifests if "supported_types" in row}
+    if all(kinds == ["novel"] for kinds in types.values()):
+        return data
+    payload = json.dumps(types, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    if len(payload) > MAX_TYPES_BYTES:
+        raise ValueError("Source type metadata exceeds 32 KiB")
+    body = _wasm_size(len(TYPES_SECTION)) + TYPES_SECTION + payload
+    section = b"\0" + _wasm_size(len(body)) + body
+    if len(data) + len(section) > MAX_WASM_BYTES:
+        raise ValueError("Packaged WASM exceeds the module size limit")
+    return data + section
 
 
 def precompress(data: bytes) -> bytes:
@@ -437,6 +564,56 @@ def package_plugins(folder: Path, base_url: str, *, destination: Path | None = N
     return entries
 
 
+def catalog_versions(index: dict) -> dict[tuple[str, str], dict[int, str]]:
+    """Index immutable releases by source and channel, independent of their folder."""
+    if (not isinstance(index, dict) or index.get("repo_version") != 1
+            or not isinstance(index.get("sources"), list) or not index["sources"]
+            or not isinstance(index.get("releases", []), list)):
+        raise ValueError("Expected a v1 source index")
+    versions = {}
+    heads = {}
+    for archived, rows in ((False, index["sources"]), (True, index.get("releases", []))):
+        for row in rows:
+            sid = row.get("id") if isinstance(row, dict) else None
+            if not isinstance(sid, str) or not SOURCE_ID_RE.fullmatch(sid):
+                raise ValueError("Invalid source package id")
+            validate_source_metadata(row, "supportedTypes")
+            channel = row.get("channel", "stable")
+            digest = row.get("sha256")
+            if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+                raise ValueError("Invalid source digest")
+            version = row["version"]
+            if not archived:
+                if sid.lower() in heads or channel != "stable":
+                    raise ValueError(f"Duplicate or non-stable source head {sid!r}")
+                heads[sid.lower()] = row
+            elif (heads.get(sid.lower(), {}).get("id") != sid or channel not in ("stable", "beta", "development")
+                    or (channel == "stable" and version >= heads[sid.lower()]["version"])):
+                raise ValueError("Use a known source and an older version for stable rollback")
+            releases = versions.setdefault((sid, channel), {})
+            if version in releases:
+                raise ValueError("Repeated source version on this channel")
+            releases[version] = digest
+    return versions
+
+
+def validate_update(previous: dict, proposed: dict) -> None:
+    """Permit metadata-only rebuilds and independent updates, keeping rollback bytes immutable."""
+    before, after = catalog_versions(previous), catalog_versions(proposed)
+    ids = {sid.lower(): sid for sid, _ in before}
+    for (sid, channel), versions in after.items():
+        if ids.get(sid.lower(), sid) != sid:
+            raise ValueError(f"Keep the exact existing source id for {sid!r}")
+        prior = before.get((sid, channel))
+        if not prior:
+            continue
+        if max(versions) < max(prior):
+            raise ValueError(f"{sid}: source version decreased on {channel}")
+        for version in versions.keys() & prior.keys():
+            if versions[version] != prior[version]:
+                raise ValueError(f"{sid}: changed WASM requires a new version on {channel}")
+
+
 def check_output(path: Path) -> bool:
     """Only replace an empty directory or a complete, unedited package."""
     refused = "Choose a fresh output directory or an intact generated repository"
@@ -445,7 +622,7 @@ def check_output(path: Path) -> bool:
     if path == ROOT or path in ROOT.parents or Path.cwd().is_relative_to(path):
         raise ValueError(refused)
     if path.is_relative_to(ROOT) and path.relative_to(ROOT).parts[0] in {
-        ".git", ".github", "sdk", "sources", "templates", "tools", "plugins",
+        ".git", ".github", "sdk", "sources", "templates", "tools", "plugins", "local-trials", "extractors",
     }:
         raise ValueError(refused)
     if not path.exists():
@@ -461,23 +638,17 @@ def check_output(path: Path) -> bool:
         raise ValueError(refused)
     index = json.loads(bounded_file(path / "index.json", MAX_INDEX_BYTES))
     compact = json.loads(bounded_file(path / "index.min.json", MAX_INDEX_BYTES))
-    if index != compact or not isinstance(index, dict) or index.get("repo_version") != 1:
+    if index != compact:
         raise ValueError(refused)
-    entries = index.get("sources")
-    if not isinstance(entries, list) or not entries:
-        raise ValueError(refused)
-    modules, icons, ids = set(), set(), set()
+    catalog_versions(index)
+    entries = index["sources"]
+    modules, icons = set(), set()
     owners = {
         f"{it.get('id')}.wasm": (it.get("wasm_url"), it.get("sha256"))
         for it in entries if isinstance(it, dict)
     }
     for entry in entries:
-        sid = entry.get("id") if isinstance(entry, dict) else None
-        if not isinstance(sid, str) or not SOURCE_ID_RE.fullmatch(sid):
-            raise ValueError(refused)
-        if sid.lower() in ids:
-            raise ValueError(refused)
-        ids.add(sid.lower())
+        sid = entry["id"]
         address = entry.get("wasm_url")
         if not isinstance(address, str) or "/wasm/" not in address:
             raise ValueError(refused)
@@ -665,7 +836,7 @@ def apply_release_plan(folder: Path, index: dict, base: str, plan_file: Path) ->
 
 
 def build_repo(out_dir: Path, base_url: str, repo_name: str, *, gzip_transfer: bool = False,
-               release_plan: Path | None = None) -> None:
+               release_plan: Path | None = None, previous_index: Path | None = None) -> None:
     out_dir = Path(os.path.abspath(out_dir))
     check_output(out_dir)
     if target_directory().resolve().is_relative_to(out_dir):
@@ -679,7 +850,13 @@ def build_repo(out_dir: Path, base_url: str, repo_name: str, *, gzip_transfer: b
         count = write_package(staged, base_url, repo_name, gzip_transfer=gzip_transfer,
                               **({"release_plan": release_plan} if release_plan else {}))
         check_output(staged)
-        if check_output(out_dir):
+        replace = check_output(out_dir)
+        proposed = json.loads(bounded_file(staged / "index.json", MAX_INDEX_BYTES))
+        if previous_index is not None:
+            validate_update(json.loads(bounded_file(previous_index, MAX_INDEX_BYTES)), proposed)
+        if replace and (out_dir / "index.json").exists():
+            validate_update(json.loads(bounded_file(out_dir / "index.json", MAX_INDEX_BYTES)), proposed)
+        if replace:
             rename_package(out_dir, previous)
         try:
             rename_package(staged, out_dir)
@@ -697,11 +874,19 @@ def build_repo(out_dir: Path, base_url: str, repo_name: str, *, gzip_transfer: b
 
 
 def write_package(out_dir: Path, base_url: str, repo_name: str, *, gzip_transfer: bool,
-                  release_plan: Path | None = None) -> int:
+                  release_plan: Path | None = None, source_dirs: list[Path] | None = None) -> int:
     base_url = base_url.rstrip("/")
-    source_dirs = discover_sources()
-    if not source_dirs:
-        raise RuntimeError("No sources found under sources/*/*/source.toml")
+    discovered = discover_sources()
+    if not discovered:
+        raise RuntimeError("No source manifests found under sources/")
+    selected = None
+    if source_dirs is not None:
+        if (not isinstance(source_dirs, list) or not source_dirs
+                or any(not isinstance(folder, Path) for folder in source_dirs)):
+            raise ValueError("Select a nonempty list of discovered source directories")
+        selected = set(source_dirs)
+        if len(selected) != len(source_dirs) or not selected.issubset(discovered):
+            raise ValueError("Select distinct source directories from this checkout")
 
     wasm_out_dir = out_dir / "wasm"
     icons_out_dir = out_dir / "icons"
@@ -711,16 +896,17 @@ def write_package(out_dir: Path, base_url: str, repo_name: str, *, gzip_transfer
     plugins = ROOT / "plugins"
     plugin_entries = (
         package_plugins(plugins, base_url, destination=out_dir / "plugins")
-        if os.path.lexists(plugins) else []
+        if selected is None and os.path.lexists(plugins) else []
     )
 
     seen_ids: set[str] = set()
     entries: list[dict] = []
     packages: list[tuple[Path, list[dict]]] = []
 
-    for src_dir in source_dirs:
-        with (src_dir / "source.toml").open("rb") as f:
-            meta = tomllib.load(f)
+    # Iterate trusted discovery paths even for a private subset, checking all
+    # shipping identities before invoking Cargo for any selected package.
+    for src_dir in discovered:
+        meta = tomllib.loads(bounded_file(src_dir / "source.toml", 128 * 1024).decode("utf-8"))
 
         # Drafts are authoring inputs only. Never compile them into a catalog,
         # write a transport artifact or make a release-plan reference valid.
@@ -728,22 +914,23 @@ def write_package(out_dir: Path, base_url: str, repo_name: str, *, gzip_transfer
         if type(draft) is not bool:
             raise ValueError("Source draft must be a boolean")
         if draft:
+            if selected is not None and src_dir in selected:
+                raise ValueError("Draft sources cannot be packaged")
             continue
 
-        # Additional language / provider entries never inherit the first
-        # manifest's origins, maturity flags or account configuration.
-        extra = meta.pop("variants", [])
-        if (not isinstance(extra, list) or len(extra) > 31
-                or any(not isinstance(it, dict) or "draft" in it for it in extra)):
-            raise ValueError("Expected at most 31 additional variant tables")
-        manifests = [meta, *extra]
+        manifests = source_manifests(meta, seen_ids)
         for variant in manifests:
             source_id = variant["id"]
-            if not isinstance(source_id, str) or not SOURCE_ID_RE.fullmatch(source_id):
-                raise ValueError("Invalid source package id")
-            if source_id.lower() in seen_ids:
-                raise ValueError(f"Duplicate source id {source_id!r}")
-            seen_ids.add(source_id.lower())
+            # Validate the fields used to render each index row before Cargo
+            # runs. An additional identity cannot inherit the primary's labels.
+            for field in ("name", "lang"):
+                value = variant.get(field)
+                if not isinstance(value, str) or not value.strip():
+                    raise ValueError(f"{source_id}: expected a nonempty {field}")
+            if type(variant.get("nsfw", False)) is not bool:
+                raise ValueError(f"{source_id}: nsfw must be a boolean")
+            if not isinstance(variant.get("description", ""), str):
+                raise ValueError(f"{source_id}: description must be a string")
             release_references(variant)
             abi = variant.get("abi", SUPPORTED_ABI)
             if type(abi) is not int or abi != SUPPORTED_ABI:
@@ -758,7 +945,8 @@ def write_package(out_dir: Path, base_url: str, repo_name: str, *, gzip_transfer
                     validate_origin(origin)
                 if len(set(group)) != len(group):
                     raise ValueError(f"{source_id}: duplicate origin")
-        packages.append((src_dir, manifests))
+        if selected is None or src_dir in selected:
+            packages.append((src_dir, manifests))
 
     # Validate the entire catalog before invoking Cargo for even the first guest.
     for src_dir, manifests in packages:
@@ -767,8 +955,16 @@ def write_package(out_dir: Path, base_url: str, repo_name: str, *, gzip_transfer
 
         wasm_filename = f"{package_id}.wasm"
         dest_wasm = wasm_out_dir / wasm_filename
+        # An optimizer may strip custom sections. Refuse reserved input before
+        # optimizing and examine the actual output again before appending.
+        require_untyped_wasm(bounded_file(compiled, MAX_WASM_BYTES))
         optimize_wasm(compiled, dest_wasm)
-        data = bounded_file(dest_wasm, MAX_WASM_BYTES)
+        optimized = bounded_file(dest_wasm, MAX_WASM_BYTES)
+        data = packaged_wasm(optimized, manifests)
+        if data is not optimized:
+            if dest_wasm.samefile(compiled):
+                raise ValueError("Use a separate output for the packaged guest")
+            dest_wasm.write_bytes(data)
         # Panic locations can retain workstation paths even in stripped WASM.
         if any(
             prefix.encode() in data for path, _ in build_roots()
@@ -799,15 +995,16 @@ def write_package(out_dir: Path, base_url: str, repo_name: str, *, gzip_transfer
                 "id": source_id,
                 "name": meta["name"],
                 "lang": meta["lang"],
-                "version": int(meta["version"]),
+                "version": meta["version"],
                 "abi": meta.get("abi", SUPPORTED_ABI),
-                "nsfw": bool(meta.get("nsfw", False)),
+                "nsfw": meta.get("nsfw", False),
                 "origins": meta["origins"],
                 "cover_origins": meta.get("cover_origins", []),
                 "wasm_url": f"{base_url}/wasm/{wasm_filename}",
                 "sha256": digest,
                 "icon_url": icon_url,
                 **icon_metadata,
+                **({"supportedTypes": meta["supported_types"]} if "supported_types" in meta else {}),
                 **{key: meta[key] for key in ("dependencies", "requirements") if meta.get(key)},
                 "description": meta.get("description", ""),
             }
@@ -842,13 +1039,14 @@ def main() -> int:
     parser.add_argument("--base-url", default=DEFAULT_BASE_URL)
     parser.add_argument("--repo-name", default=DEFAULT_REPO_NAME)
     parser.add_argument("--release-plan", type=Path, help="Local TOML release metadata and archived packages")
+    parser.add_argument("--previous-index", type=Path, help="Compare each source with a prior local v1 index")
     parser.add_argument(
         "--gzip", action="store_true",
         help="Also write smaller .wasm.gz siblings for servers negotiating Content-Encoding gzip",
     )
     args = parser.parse_args()
     build_repo(args.out_dir, args.base_url, args.repo_name, gzip_transfer=args.gzip,
-               release_plan=args.release_plan)
+               release_plan=args.release_plan, previous_index=args.previous_index)
     return 0
 
 

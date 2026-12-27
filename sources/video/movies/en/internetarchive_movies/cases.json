@@ -1,0 +1,241 @@
+{
+  "version": 1,
+  "source": "org.nextreader.en.internetarchive.movies",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {"op": "manifest"},
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.nextreader.en.internetarchive.movies",
+          "lang": "en",
+          "version": 2,
+          "nsfw": false,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "listings",
+      "request": {"op": "listings"},
+      "expect": {
+        "kind": "listings",
+        "listings": [
+          {"id": "popular"},
+          {"id": "latest"},
+          {"id": "featured"}
+        ]
+      }
+    },
+    {
+      "name": "popular",
+      "request": {"op": "book_list", "listing_id": "popular", "page": 1, "filters": []},
+      "responses": [
+        {
+          "url": "https://archive.org/advancedsearch.php?q=collection%3A%28feature_films%29%20AND%20mediatype%3A%28movies%29&fl[]=identifier&fl[]=title&fl[]=mediatype&rows=26&page=1&output=json&sort[]=downloads%20desc",
+          "contentType": "application/json",
+          "body": "{\"response\":{\"numFound\":50,\"docs\":[{\"identifier\":\"classic_film_1954\",\"title\":\"Classic Film\",\"mediatype\":\"movies\"}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://archive.org/details/classic_film_1954",
+              "title": "Classic Film",
+              "cover_url": "https://archive.org/services/img/classic_film_1954"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {"op": "search", "query": "chaplin", "page": 1, "filters": []},
+      "responses": [
+        {
+          "url": "https://archive.org/advancedsearch.php?q=chaplin%20mediatype%3A%28movies%29&fl[]=identifier&fl[]=title&fl[]=mediatype&rows=26&page=1&output=json",
+          "contentType": "application/json",
+          "body": "{\"response\":{\"numFound\":1,\"docs\":[{\"identifier\":\"chaplin_1915\",\"title\":[\"Chaplin Short\"],\"mediatype\":\"movies\"}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://archive.org/details/chaplin_1915",
+              "title": "Chaplin Short"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {"op": "book_details", "book_key": "https://archive.org/details/classic_film_1954"},
+      "responses": [
+        {
+          "url": "https://archive.org/metadata/classic_film_1954",
+          "contentType": "application/json",
+          "body": "{\"metadata\":{\"title\":\"Classic Film\",\"creator\":[\"Jane Doe\"],\"description\":\"<p>Public domain &amp; restored.</p>\",\"subject\":[\"Drama; Classic\"]},\"files\":[]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://archive.org/details/classic_film_1954",
+          "title": "Classic Film",
+          "author": "Jane Doe",
+          "status": "Completed",
+          "description": "Public domain & restored.",
+          "genres": ["Drama", "Classic"]
+        }
+      }
+    },
+    {
+      "name": "offline-playback-catalog",
+      "request": {"op": "content", "version": 1, "work_key": "details/classic_film_1954"},
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "details/classic_film_1954",
+          "kind": "movie",
+          "title": "classic film 1954",
+          "parts": [],
+          "metadata": {"nextreader.playback": {"version": 1, "values": {"catalog": "online"}}}
+        }
+      }
+    },
+    {
+      "name": "resolve-movie-tracks-and-subtitles",
+      "request": {"op": "resolve", "version": 1, "work_key": "details/classic_film_1954"},
+      "responses": [
+        {
+          "url": "https://archive.org/metadata/classic_film_1954",
+          "contentType": "application/json",
+          "body": "{\"metadata\":{\"title\":\"Classic Film\"},\"files\":[{\"name\":\"film.mp4\",\"format\":\"h.264\",\"height\":\"720\",\"width\":\"1280\",\"length\":\"4320\",\"size\":\"500000000\"},{\"name\":\"film_512kb.mp4\",\"format\":\"512Kb MPEG4\",\"height\":\"240\",\"width\":\"320\",\"length\":\"4320\",\"size\":\"150000000\",\"original\":\"film.mp4\"},{\"name\":\"film.vtt\",\"format\":\"WebVTT\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "details/classic_film_1954",
+          "kind": "movie",
+          "title": "classic film 1954",
+          "parts": [
+            {
+              "key": "movie",
+              "kind": "movie",
+              "title": "Classic Film",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "key": "v-film-mp4",
+                      "kind": "video",
+                      "url": "https://archive.org/download/classic_film_1954/film.mp4",
+                      "height": 720,
+                      "seekable": true
+                    },
+                    {
+                      "key": "v-film-512kb-mp4",
+                      "kind": "video",
+                      "url": "https://archive.org/download/classic_film_1954/film_512kb.mp4",
+                      "height": 240,
+                      "seekable": true
+                    },
+                    {
+                      "key": "sub-film-vtt",
+                      "kind": "subtitle",
+                      "url": "https://archive.org/download/classic_film_1954/film.vtt",
+                      "format": "vtt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "resolve-selected-movie-track",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "details/classic_film_1954",
+        "part_key": "movie",
+        "asset_key": "v-film-512kb-mp4"
+      },
+      "responses": [
+        {
+          "url": "https://archive.org/metadata/classic_film_1954",
+          "contentType": "application/json",
+          "body": "{\"metadata\":{\"title\":\"Classic Film\"},\"files\":[{\"name\":\"film.mp4\",\"format\":\"h.264\",\"height\":\"720\",\"width\":\"1280\",\"length\":\"4320\",\"size\":\"500000000\"},{\"name\":\"film_512kb.mp4\",\"format\":\"512Kb MPEG4\",\"height\":\"240\",\"width\":\"320\",\"length\":\"4320\",\"size\":\"150000000\",\"original\":\"film.mp4\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "details/classic_film_1954",
+          "kind": "movie",
+          "parts": [
+            {
+              "key": "movie",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {"key": "v-film-mp4", "deferred_key": "v-film-mp4"},
+                    {
+                      "key": "v-film-512kb-mp4",
+                      "url": "https://archive.org/download/classic_film_1954/film_512kb.mp4"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "resolve-multi-episode-playlist",
+      "request": {"op": "resolve", "version": 1, "work_key": "details/serial_collection"},
+      "responses": [
+        {
+          "url": "https://archive.org/metadata/serial_collection",
+          "contentType": "application/json",
+          "body": "{\"metadata\":{\"title\":\"Serial Collection\"},\"files\":[{\"name\":\"Episode_01.mp4\",\"format\":\"h.264\",\"height\":\"480\",\"length\":\"1200\",\"size\":\"100000\"},{\"name\":\"Episode_02.mp4\",\"format\":\"h.264\",\"height\":\"480\",\"length\":\"1200\",\"size\":\"100000\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "details/serial_collection",
+          "kind": "movie",
+          "parts": [
+            {"key": "ep-episode-01", "kind": "episode", "title": "Episode 01"},
+            {"key": "ep-episode-02", "kind": "episode", "title": "Episode 02"}
+          ]
+        }
+      }
+    },
+    {
+      "name": "reject-invalid-work-key",
+      "request": {"op": "content", "version": 1, "work_key": "invalid/classic"},
+      "expectError": "source.permission"
+    }
+  ]
+}

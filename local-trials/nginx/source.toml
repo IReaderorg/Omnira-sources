@@ -1,0 +1,9 @@
+id = "org.nextreader.local.nginx"
+name = "Nginx operator library"
+lang = "en"
+version = 1
+abi = 1
+nsfw = false
+origins = []
+cover_origins = []
+description = "Film and series folders on a single operator-authorized HTTPS origin."

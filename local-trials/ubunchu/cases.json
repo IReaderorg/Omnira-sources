@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "source": "org.nextreader.local.ubunchu",
+  "cases": [
+    {
+      "name": "identity",
+      "request": {"op":"manifest"},
+      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.local.ubunchu","version":1,"lang":"ja","nsfw":false,"supports_latest":false,"base_urls":["https://seotch.wordpress.com","https://raw.githubusercontent.com"]}}
+    },
+    {
+      "name": "catalog",
+      "request": {"op":"book_list","listing_id":"popular","page":1,"filters":[]},
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://seotch.wordpress.com/ubunchu/","title":"Ubunchu! (うぶんちゅ！) · Japanese","author":"Hiroshi Seo (Seotch)"}],"has_next_page":false}}
+    },
+    {
+      "name": "japanese-search",
+      "request": {"op":"search","query":"うぶんちゅ","page":1,"filters":[]},
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://seotch.wordpress.com/ubunchu/","title":"Ubunchu! (うぶんちゅ！) · Japanese"}],"has_next_page":false}}
+    },
+    {
+      "name": "no-unrelated-results",
+      "request": {"op":"search","query":"unrelated","page":1,"filters":[]},
+      "expect": {"kind":"book_page","page":{"books":[],"has_next_page":false}}
+    },
+    {
+      "name": "details",
+      "request": {"op":"book_details","book_key":"https://seotch.wordpress.com/ubunchu/"},
+      "expect": {"kind":"book_details","details":{"key":"https://seotch.wordpress.com/ubunchu/","title":"Ubunchu! (うぶんちゅ！) · Japanese","author":"Hiroshi Seo (Seotch)"}}
+    },
+    {
+      "name": "reader-catalog",
+      "request": {"op":"reader_catalog","version":1,"book_key":"https://seotch.wordpress.com/ubunchu/"},
+      "expect": {"kind":"reader_catalog","version":1,"pageCount":1,"chapterCount":8}
+    },
+    {
+      "name": "offline-index",
+      "request": {"op":"content","version":1,"work_key":"ubunchu/"},
+      "expect": {"kind":"content","version":1,"work":{"key":"ubunchu/","kind":"manga","language":"ja","parts":[{"key":"chapter/01","kind":"chapter","direction":"rtl","segments":[]},
+        {"key":"chapter/02","kind":"chapter","direction":"rtl","segments":[]},
+        {"key":"chapter/03","kind":"chapter","direction":"rtl","segments":[]},
+        {"key":"chapter/04","kind":"chapter","direction":"rtl","segments":[]},
+        {"key":"chapter/05","kind":"chapter","direction":"rtl","segments":[]},
+        {"key":"chapter/06","kind":"chapter","direction":"rtl","segments":[]},
+        {"key":"chapter/07","kind":"chapter","direction":"rtl","segments":[]},
+        {"key":"chapter/08","kind":"chapter","direction":"rtl","segments":[]}]}}
+    },
+    {
+      "name": "original-pages",
+      "request": {"op":"content","version":1,"work_key":"ubunchu/","part_key":"chapter/02"},
+      "expect": {"kind":"content","version":1,"work":{"key":"ubunchu/","language":"ja","parts":[{"key":"chapter/02","direction":"rtl","segments":[{"key":"page-1","kind":"image","tracks":[{"key":"image-1","kind":"image","url":"https://raw.githubusercontent.com/ubunchu-translators/ubunchu/f3c6473206a8a8b6f1a946e8c60b4cdaff5ea71b/chapters/02/ubunchu02_ja_release/ubunchu01_00.png","download":true}]},
+        {"key":"page-2","kind":"image","tracks":[{"key":"image-2","kind":"image","url":"https://raw.githubusercontent.com/ubunchu-translators/ubunchu/f3c6473206a8a8b6f1a946e8c60b4cdaff5ea71b/chapters/02/ubunchu02_ja_release/ubunchu02_01.png","download":true}]},
+        {"key":"page-3","kind":"image","tracks":[{"key":"image-3","kind":"image","url":"https://raw.githubusercontent.com/ubunchu-translators/ubunchu/f3c6473206a8a8b6f1a946e8c60b4cdaff5ea71b/chapters/02/ubunchu02_ja_release/ubunchu02_02.png","download":true}]},
+        {"key":"page-4","kind":"image","tracks":[{"key":"image-4","kind":"image","url":"https://raw.githubusercontent.com/ubunchu-translators/ubunchu/f3c6473206a8a8b6f1a946e8c60b4cdaff5ea71b/chapters/02/ubunchu02_ja_release/ubunchu02_03.png","download":true}]},
+        {"key":"page-5","kind":"image","tracks":[{"key":"image-5","kind":"image","url":"https://raw.githubusercontent.com/ubunchu-translators/ubunchu/f3c6473206a8a8b6f1a946e8c60b4cdaff5ea71b/chapters/02/ubunchu02_ja_release/ubunchu02_04.png","download":true}]},
+        {"key":"page-6","kind":"image","tracks":[{"key":"image-6","kind":"image","url":"https://raw.githubusercontent.com/ubunchu-translators/ubunchu/f3c6473206a8a8b6f1a946e8c60b4cdaff5ea71b/chapters/02/ubunchu02_ja_release/ubunchu02_05.png","download":true}]},
+        {"key":"page-7","kind":"image","tracks":[{"key":"image-7","kind":"image","url":"https://raw.githubusercontent.com/ubunchu-translators/ubunchu/f3c6473206a8a8b6f1a946e8c60b4cdaff5ea71b/chapters/02/ubunchu02_ja_release/ubunchu02_06.png","download":true}]},
+        {"key":"page-8","kind":"image","tracks":[{"key":"image-8","kind":"image","url":"https://raw.githubusercontent.com/ubunchu-translators/ubunchu/f3c6473206a8a8b6f1a946e8c60b4cdaff5ea71b/chapters/02/ubunchu02_ja_release/ubunchu02_07.png","download":true}]},
+        {"key":"page-9","kind":"image","tracks":[{"key":"image-9","kind":"image","url":"https://raw.githubusercontent.com/ubunchu-translators/ubunchu/f3c6473206a8a8b6f1a946e8c60b4cdaff5ea71b/chapters/02/ubunchu02_ja_release/ubunchu02_08.png","download":true}]},
+        {"key":"page-10","kind":"image","tracks":[{"key":"image-10","kind":"image","url":"https://raw.githubusercontent.com/ubunchu-translators/ubunchu/f3c6473206a8a8b6f1a946e8c60b4cdaff5ea71b/chapters/02/ubunchu02_ja_release/ubunchu02_09.png","download":true}]},
+        {"key":"page-11","kind":"image","tracks":[{"key":"image-11","kind":"image","url":"https://raw.githubusercontent.com/ubunchu-translators/ubunchu/f3c6473206a8a8b6f1a946e8c60b4cdaff5ea71b/chapters/02/ubunchu02_ja_release/ubunchu02_10.png","download":true}]},
+        {"key":"page-12","kind":"image","tracks":[{"key":"image-12","kind":"image","url":"https://raw.githubusercontent.com/ubunchu-translators/ubunchu/f3c6473206a8a8b6f1a946e8c60b4cdaff5ea71b/chapters/02/ubunchu02_ja_release/ubunchu02_11.png","download":true}]}]}]}}
+    },
+    {
+      "name": "unlisted-chapter",
+      "request": {"op":"content","version":1,"work_key":"ubunchu/","part_key":"chapter/15"},
+      "expectError": "source.permission"
+    },
+    {
+      "name": "wrong-article",
+      "request": {"op":"chapter_content","chapter_key":"https://seotch.wordpress.com/ubunchu/"},
+      "expectError": "source.permission"
+    }
+  ]
+}

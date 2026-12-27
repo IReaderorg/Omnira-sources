@@ -1,0 +1,10 @@
+id = "org.nextreader.en.freewebnovel"
+name = "FreeWebNovel"
+lang = "en"
+supported_types = ["novel"]
+version = 2
+abi = 1
+nsfw = false
+origins = ["https://freewebnovel.com"]
+cover_origins = []
+description = "Reads English web novels from FreeWebNovel."

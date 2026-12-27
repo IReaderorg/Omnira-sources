@@ -3,7 +3,9 @@ resolver = "3"
 members = [
     "sdk",
     "templates/*",
-    "sources/*/*",
+    "sources/novels/*/*",
+    "sources/manga/*/*",
+    "sources/video/movies/*/*",
 ]
 
 [workspace.package]

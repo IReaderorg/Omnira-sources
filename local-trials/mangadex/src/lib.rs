@@ -16,8 +16,19 @@ const INVALID: &str = "source.invalid_response";
 const DENIED: &str = "source.permission";
 const LANGUAGES: &[&str] = &[
     "en", "es", "es-la", "fr", "pt-br", "de", "it", "ar", "fa", "id", "ru", "ja", "ko", "zh",
+    "zh-hk", "pt", "vi", "th", "tr", "uk", "pl", "nl", "ms", "tl", "hi", "bn", "ta", "te", "ur",
+    "he", "el", "bg", "cs", "hu", "ro", "sr", "sk", "hr", "fi", "sv", "da", "no", "ca", "af", "sq",
+    "az", "eu", "be", "my", "cv", "eo", "et", "ka", "ga", "jv", "kk", "la", "lt", "mn", "ne", "uz",
 ];
 const STATUS: &[&str] = &["all", "ongoing", "completed", "hiatus", "cancelled"];
+// Original language is a discovery constraint, never the saved translation.
+const ORIGINALS: &[(&str, &[&str])] = &[
+    ("all", &[]),
+    ("Japanese (manga)", &["ja"]),
+    ("Korean (manhwa)", &["ko"]),
+    ("Chinese (manhua)", &["zh", "zh-hk"]),
+];
+const RESULT_WINDOW: u32 = 10_000;
 const INCLUDES: &str = "includes%5B%5D=author&includes%5B%5D=cover_art";
 
 #[derive(Default)]
@@ -97,7 +108,7 @@ fn request(path: &str) -> Result<Value, String> {
 fn offset(page: u32, limit: u32) -> Result<u32, String> {
     page.checked_sub(1)
         .and_then(|p| p.checked_mul(limit))
-        .filter(|n| *n < 10_000)
+        .filter(|n| *n < RESULT_WINDOW)
         .ok_or_else(|| "source.limit".into())
 }
 
@@ -129,10 +140,18 @@ fn filename(value: &str) -> bool {
 impl Source for MangaDex {
     fn manifest(&self) -> SourceManifest {
         SourceManifest {
-            id: "org.nextreader.local.mangadex".into(), name:"MangaDex".into(), lang:"multi".into(),
-            version:2, nsfw:false, base_urls:vec![SITE.into(), API.into(), UPLOADS.into()],
-            supports_latest:true,
-            description:"Local MangaDex trial for safe-rated titles. Chapter credits are shown with the chapter title.".into(),
+            id: "org.nextreader.local.mangadex".into(),
+            name: "MangaDex".into(),
+            lang: "multi".into(),
+            version: 4,
+            nsfw: false,
+            base_urls: vec![SITE.into(), API.into(), UPLOADS.into()],
+            supports_latest: true,
+            description: concat!(
+                "Local MangaDex trial for safe-rated titles. ",
+                "Chapter credits are shown with the chapter title."
+            )
+            .into(),
         }
     }
 
@@ -147,6 +166,22 @@ impl Source for MangaDex {
             label: label.into(),
             options: values.iter().map(|v| (*v).to_owned()).collect(),
         })
+        .chain([
+            FilterDef::Select {
+                id: "original".into(),
+                label: "Original language".into(),
+                options: ORIGINALS.iter().map(|(name, _)| (*name).into()).collect(),
+            },
+            FilterDef::Text {
+                id: "group".into(),
+                label: "Find titles by scanlation group UUID".into(),
+            },
+            FilterDef::Toggle {
+                id: "available".into(),
+                label: "Only titles with available chapters".into(),
+                default: false,
+            },
+        ])
         .collect()
     }
 
@@ -168,11 +203,8 @@ impl Source for MangaDex {
         if query.trim().is_empty() || query.len() > 512 {
             return Err("source.limit".into());
         }
-        catalog::list(
-            page,
-            filters,
-            &format!("title={}", encode_query_component(query.trim())),
-        )
+        let suffix = catalog::search_suffix(query.trim(), filters)?;
+        catalog::list(page, filters, &suffix)
     }
 
     fn get_book_details(&self, book_key: &str) -> Result<BookDetails, String> {
@@ -189,7 +221,7 @@ impl Source for MangaDex {
 
     fn get_chapters(&self, book_key: &str, page: Option<u32>) -> Result<ChapterPage, String> {
         let (id, lang) = book_parts(book_key)?;
-        chapters::feed(id, lang, page.unwrap_or(1))
+        chapters::feed(id, lang, page.unwrap_or(1), 100)
     }
 
     fn get_chapter_content(&self, chapter_key: &str) -> Result<Vec<ChapterPageContent>, String> {

@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "source": "org.nextreader.local.commons",
+  "cases": [
+    {
+      "name": "identity",
+      "request": {"op":"manifest"},
+      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.local.commons","version":1,"nsfw":false,"supports_latest":false}}
+    },
+    {
+      "name": "browse-archive",
+      "request": {"op":"book_list","listing_id":"popular","page":1,"filters":[]},
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://commons.wikimedia.org/w/rest.php/v1/revision/1064642407/html"},{"key":"https://commons.wikimedia.org/w/rest.php/v1/revision/1295622157/html"},{"key":"https://commons.wikimedia.org/w/rest.php/v1/revision/1177508621/html"}],"has_next_page":false}}
+    },
+    {
+      "name": "manhua-author",
+      "request": {"op":"search","query":"黃文農","page":1,"filters":[{"id":"format","value":"manhua"},{"id":"language","value":"zh"}]},
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://commons.wikimedia.org/w/rest.php/v1/revision/1295622157/html","author":"黃文農 · Huang Wennong"}],"has_next_page":false}}
+    },
+    {
+      "name": "catalog-marker",
+      "request": {"op":"content","version":1,"work_key":"w/rest.php/v1/revision/1295622157/html"},
+      "expect": {"kind":"content","version":1,"work":{"key":"w/rest.php/v1/revision/1295622157/html","kind":"manhua","language":"zh","parts":[],"metadata":{"nextreader.illustrated":{"version":1,"values":{"catalog":"online"}}}}}
+    },
+    {
+      "name": "anthology-index",
+      "request": {"op":"resolve","version":1,"work_key":"w/rest.php/v1/revision/1295622157/html"},
+      "expect": {"kind":"content","version":1,"work":{"key":"w/rest.php/v1/revision/1295622157/html","kind":"manhua","parts":[{"key":"w/rest.php/v1/revision/1295622157","kind":"chapter","title":"文農諷刺畫集 · 210 scans","segments":[]}]}},
+      "grants": ["https://commons.wikimedia.org"]
+    },
+    {
+      "name": "different-edition",
+      "request": {"op":"resolve","version":1,"work_key":"w/rest.php/v1/revision/1295622157/html","part_key":"w/rest.php/v1/revision/1064642407"},
+      "expectError": "source.permission",
+      "grants": ["https://commons.wikimedia.org"]
+    },
+    {
+      "name": "no-partial-download",
+      "request": {"op":"chapter_content","chapter_key":"https://commons.wikimedia.org/w/rest.php/v1/revision/1295622157"},
+      "expectError": "source.limit"
+    },
+    {
+      "name": "changed-rights",
+      "request": {"op":"resolve","version":1,"work_key":"w/rest.php/v1/revision/1064642407/html","part_key":"w/rest.php/v1/revision/1064642407"},
+      "responses": [{"url":"https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&pageids=141286754&prop=imageinfo&iiprop=url%7Csize%7Cmime%7Csha1%7Cextmetadata&iiextmetadatafilter=LicenseShortName%7CLicense%7CCopyrighted%7CRestrictions&iiurlwidth=1280","body":"{\"query\":{\"pages\":[{\"pageid\":141286754,\"ns\":6,\"title\":\"File:NDL915160 ノンキナトウサン文庫 映画の巻.pdf\",\"imageinfo\":[{\"mime\":\"application/pdf\",\"sha1\":\"ac2265ed2a90eb057f093198bd4b19283006dbda\",\"pagecount\":19,\"thumburl\":\"https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/NDL915160_%E3%83%8E%E3%83%B3%E3%82%AD%E3%83%8A%E3%83%88%E3%82%A6%E3%82%B5%E3%83%B3%E6%96%87%E5%BA%AB_%E6%98%A0%E7%94%BB%E3%81%AE%E5%B7%BB.pdf/page1-1280px-NDL915160_%E3%83%8E%E3%83%B3%E3%82%AD%E3%83%8A%E3%83%88%E3%82%A6%E3%82%B5%E3%83%B3%E6%96%87%E5%BA%AB_%E6%98%A0%E7%94%BB%E3%81%AE%E5%B7%BB.pdf.jpg\",\"extmetadata\":{\"License\":{\"value\":\"unknown\"},\"LicenseShortName\":{\"value\":\"Public domain\"},\"Copyrighted\":{\"value\":\"False\"},\"Restrictions\":{\"value\":\"\"}}}]}]}}"}],
+      "expectError": "source.permission",
+      "grants": ["https://thumb.wikimedia.org"]
+    },
+    {
+      "name": "approved-booklet",
+      "request": {"op":"resolve","version":1,"work_key":"w/rest.php/v1/revision/1064642407/html","part_key":"w/rest.php/v1/revision/1064642407"},
+      "responses": [{"url":"https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&pageids=141286754&prop=imageinfo&iiprop=url%7Csize%7Cmime%7Csha1%7Cextmetadata&iiextmetadatafilter=LicenseShortName%7CLicense%7CCopyrighted%7CRestrictions&iiurlwidth=1280","body":"{\"query\":{\"pages\":[{\"pageid\":141286754,\"ns\":6,\"title\":\"File:NDL915160 ノンキナトウサン文庫 映画の巻.pdf\",\"imageinfo\":[{\"mime\":\"application/pdf\",\"sha1\":\"ac2265ed2a90eb057f093198bd4b19283006dbda\",\"pagecount\":19,\"thumburl\":\"https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/NDL915160_%E3%83%8E%E3%83%B3%E3%82%AD%E3%83%8A%E3%83%88%E3%82%A6%E3%82%B5%E3%83%B3%E6%96%87%E5%BA%AB_%E6%98%A0%E7%94%BB%E3%81%AE%E5%B7%BB.pdf/page1-1280px-NDL915160_%E3%83%8E%E3%83%B3%E3%82%AD%E3%83%8A%E3%83%88%E3%82%A6%E3%82%B5%E3%83%B3%E6%96%87%E5%BA%AB_%E6%98%A0%E7%94%BB%E3%81%AE%E5%B7%BB.pdf.jpg\",\"extmetadata\":{\"License\":{\"value\":\"pd\"},\"LicenseShortName\":{\"value\":\"Public domain\"},\"Copyrighted\":{\"value\":\"False\"},\"Restrictions\":{\"value\":\"\"}}}]}]}}"}],
+      "expect": {"kind":"content","version":1,"work":{"key":"w/rest.php/v1/revision/1064642407/html","parts":[{"key":"w/rest.php/v1/revision/1064642407","title":"ノンキナトウサン文庫 映画の巻 · 19 scans","segments":[{"key":"page-1","kind":"image","tracks":[{"key":"image-1","download":true}]},{"key":"page-2","kind":"image","tracks":[{"key":"image-2","download":true}]},{"key":"page-3","kind":"image","tracks":[{"key":"image-3","download":true}]},{"key":"page-4","kind":"image","tracks":[{"key":"image-4","download":true}]},{"key":"page-5","kind":"image","tracks":[{"key":"image-5","download":true}]},{"key":"page-6","kind":"image","tracks":[{"key":"image-6","download":true}]},{"key":"page-7","kind":"image","tracks":[{"key":"image-7","download":true}]},{"key":"page-8","kind":"image","tracks":[{"key":"image-8","download":true}]},{"key":"page-9","kind":"image","tracks":[{"key":"image-9","download":true}]},{"key":"page-10","kind":"image","tracks":[{"key":"image-10","download":true}]},{"key":"page-11","kind":"image","tracks":[{"key":"image-11","download":true}]},{"key":"page-12","kind":"image","tracks":[{"key":"image-12","download":true}]},{"key":"page-13","kind":"image","tracks":[{"key":"image-13","download":true}]},{"key":"page-14","kind":"image","tracks":[{"key":"image-14","download":true}]},{"key":"page-15","kind":"image","tracks":[{"key":"image-15","download":true}]},{"key":"page-16","kind":"image","tracks":[{"key":"image-16","download":true}]},{"key":"page-17","kind":"image","tracks":[{"key":"image-17","download":true}]},{"key":"page-18","kind":"image","tracks":[{"key":"image-18","download":true}]},{"key":"page-19","kind":"image","tracks":[{"key":"image-19","download":true}]}]}]}},
+      "grants": ["https://thumb.wikimedia.org"]
+    },
+    {
+      "name": "unapproved-thumbnails",
+      "request": {"op":"resolve","version":1,"work_key":"w/rest.php/v1/revision/1064642407/html","part_key":"w/rest.php/v1/revision/1064642407"},
+      "responses": [{"url":"https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&pageids=141286754&prop=imageinfo&iiprop=url%7Csize%7Cmime%7Csha1%7Cextmetadata&iiextmetadatafilter=LicenseShortName%7CLicense%7CCopyrighted%7CRestrictions&iiurlwidth=1280","body":"{\"query\":{\"pages\":[{\"pageid\":141286754,\"ns\":6,\"title\":\"File:NDL915160 ノンキナトウサン文庫 映画の巻.pdf\",\"imageinfo\":[{\"mime\":\"application/pdf\",\"sha1\":\"ac2265ed2a90eb057f093198bd4b19283006dbda\",\"pagecount\":19,\"thumburl\":\"https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/NDL915160_%E3%83%8E%E3%83%B3%E3%82%AD%E3%83%8A%E3%83%88%E3%82%A6%E3%82%B5%E3%83%B3%E6%96%87%E5%BA%AB_%E6%98%A0%E7%94%BB%E3%81%AE%E5%B7%BB.pdf/page1-1280px-NDL915160_%E3%83%8E%E3%83%B3%E3%82%AD%E3%83%8A%E3%83%88%E3%82%A6%E3%82%B5%E3%83%B3%E6%96%87%E5%BA%AB_%E6%98%A0%E7%94%BB%E3%81%AE%E5%B7%BB.pdf.jpg\",\"extmetadata\":{\"License\":{\"value\":\"pd\"},\"LicenseShortName\":{\"value\":\"Public domain\"},\"Copyrighted\":{\"value\":\"False\"},\"Restrictions\":{\"value\":\"\"}}}]}]}}"}],
+      "expectError": "source.permission"
+    }
+  ]
+}

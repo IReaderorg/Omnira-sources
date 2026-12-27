@@ -1,7 +1,7 @@
 name: Build and Publish Sources
 
 on:
-  pull_request:
+  # Pull requests run the affected dependency graph in source-pr.yml.
   push:
     branches: [main]
   workflow_dispatch:
@@ -54,6 +54,7 @@ jobs:
           test -s "$release/source_en_testsource.wasm"
           test -s "$release/source_en_freewebnovel.wasm"
           python3 -B -m unittest discover -s tools -p 'test_build_repo.py' -v
+          python3 -B -m unittest discover -s tools -p 'test_pr_impact.py' -v
       - name: Upload repo/ artifact for publish
         if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
         uses: actions/upload-artifact@v7

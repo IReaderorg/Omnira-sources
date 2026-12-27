@@ -16,11 +16,19 @@ from pathlib import Path
 from unittest.mock import patch
 
 import build_repo as repo
+import new_source
 import source
 
 SOURCE_ID = "org.nextreader.testsource"
 PACKAGE = "source_en_testsource"
 BASE = "https://fixture.invalid"
+
+
+def wasm(payload):
+    # An otherwise empty v1 module with a custom section named x. Use a
+    # padded two-byte length to exercise section traversal independently.
+    size = len(payload) + 2
+    return b"\0asm\1\0\0\0\0" + bytes((128 | (size & 127), size >> 7)) + b"\1x" + payload
 
 
 def chunk(name, body=b""):
@@ -191,6 +199,157 @@ class CliVersionTests(unittest.TestCase):
                 self.assertIn("Incompatible CLI", err)
 
 
+class SourceLayoutTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        for owner in (repo, source, new_source):
+            self.enterContext(patch.object(owner, "ROOT", self.root))
+        self.enterContext(contextlib.redirect_stdout(io.StringIO()))
+
+    def guest(self, label, sid, *, draft=False):
+        folder = self.root / "sources" / label
+        folder.mkdir(parents=True)
+        (folder / "source.toml").write_text(
+            f'id="{sid}"\nname="Example"\nlang="en"\nversion=1\norigins=["{BASE}"]\n'
+            f'draft={str(draft).lower()}\n', encoding="utf-8",
+        )
+        (folder / "Cargo.toml").write_text(f'[package]\nname="source_{folder.name}"\n', encoding="utf-8")
+        return folder
+
+    def test_author_paths_and_legacy_aliases_keep_their_identity(self):
+        paths = ["en/old", "novels/en/testsource", "manga/mul/ink", "audio/es/sound",
+                 "universal/en/mixed", "video/movies/en/film", "video/series/en/show",
+                 "video/anime/ja/animated", "video/multi/en/both"]
+        guests = [self.guest(label, f"test.{n}") for n, label in enumerate(paths)]
+        for label in ("video/other/en/x", "video/en/x", "plugins/en/x", "extractors/en/x",
+                      "templates/en/x", "novels/en/testsource/nested"):
+            self.guest(label, "unlisted")
+        trial = self.root / "local-trials" / "private"
+        trial.mkdir(parents=True)
+        (trial / "source.toml").write_text('id="private"\n', encoding="utf-8")
+        self.assertEqual(repo.discover_sources(), sorted(guests))
+        for label, folder in zip(paths, guests):
+            self.assertEqual(source.select(label)[3], folder)
+        for key in ("test.1", "en/testsource", "sources/en/testsource", "source_testsource",
+                    "sources/novels/en/testsource", "testsource"):
+            self.assertEqual(source.select(key)[3], guests[1])
+        self.guest("manga/en/testsource", "test.other")
+        with self.assertRaises(ValueError):
+            source.select("en/testsource")
+        self.assertEqual(source.select("novels/en/testsource")[3], guests[1])
+
+    def test_linked_video_category_is_rejected_before_descent(self):
+        folder = self.guest("video/multi/en/series", "test.series")
+        for parent in (folder, folder.parent, folder.parents[1], folder.parents[2]):
+            with self.subTest(parent=parent), patch.object(repo, "redirected", side_effect=lambda p: p == parent):
+                with self.assertRaises(ValueError):
+                    repo.discover_sources()
+
+    def test_private_subset_uses_discovery_and_checks_unselected_ids(self):
+        selected = self.guest("video/multi/en/example", "test.show")
+        other = self.guest("en/other", "TEST.SHOW")
+        draft = self.guest("manga/en/draft", "test.draft", draft=True)
+        payload = self.root / "module.wasm"
+        payload.write_bytes(wasm(b"only selected"))
+        def write(name, dirs):
+            return repo.write_package(self.root / name, BASE, "Test", gzip_transfer=False, source_dirs=dirs)
+
+        with patch.object(repo, "compile_source", return_value=payload) as compile_guest, patch.object(
+            repo.shutil, "which", return_value=None
+        ):
+            with self.assertRaisesRegex(ValueError, "Duplicate source id"):
+                write("collision", [selected])
+            meta = other / "source.toml"
+            meta.write_text(meta.read_text(encoding="utf-8").replace("TEST.SHOW", "test.other"), encoding="utf-8")
+            for number, dirs in enumerate(([], [selected, selected], [self.root / "local-trials"], [draft],
+                                           [selected / ".." / selected.name])):
+                with self.subTest(dirs=dirs), self.assertRaises(ValueError):
+                    write(f"bad-{number}", dirs)
+            compile_guest.assert_not_called()
+            self.assertEqual(write("chosen", [selected]), 1)
+            compile_guest.assert_called_once_with(selected, release=True)
+            self.assertEqual([p.name for p in (self.root / "chosen/wasm").iterdir()], ["test.show.wasm"])
+
+    def test_local_package_passes_the_completed_bundle_to_the_pinned_cli(self):
+        folder = self.guest("universal/en/sample", "a")
+        with (folder / "source.toml").open("a", encoding="utf-8") as manifest:
+            manifest.write('supported_types=["novel"]\n[[variants]]\nid="b"\nversion=2\n'
+                           'supported_types=["anime","series"]\n[[variants]]\nid="c"\nversion=3\n')
+        artifact = self.root / "raw.wasm"
+        raw = wasm(b"omnira.types.v1")  # A string in another section is not a declaration.
+        artifact.write_bytes(raw)
+        cli = self.root / source.BIN
+        body = b'\x0fomnira.types.v1{"a":["novel"],"b":["anime","series"]}'
+        expected = raw + b"\0" + bytes([len(body)]) + body
+        seen = []
+        def invoke(command, **kwargs):
+            self.assertEqual(command[:2], [str(cli), "package"])
+            self.assertEqual(command[3:], ["--out", "final.wasm", "--source", "b"])
+            module = Path(command[2])
+            self.assertNotEqual(module, artifact)
+            seen.append(module.read_bytes())
+            return subprocess.CompletedProcess(command, 0)
+
+        args = ["package", "b", "--artifact", str(artifact), "--out", "final.wasm"]
+        with patch.object(source, "resolve_cli", return_value=(cli, {"commands": ["package"]}, "pin")), \
+                patch.object(source, "require_binary") as authenticate, \
+                patch.object(source.subprocess, "run", side_effect=invoke):
+            self.assertEqual(source.run(args), 0)
+            self.assertEqual(artifact.read_bytes(), raw)
+            artifact.write_bytes(expected)
+            with self.assertRaisesRegex(ValueError, "reserved"):
+                source.run(args)
+            authenticate.assert_called_once_with(cli, "pin")
+        self.assertEqual(seen, [expected])
+
+    def test_cross_layout_duplicate_is_rejected_before_compilation_and_drafts_stay_private(self):
+        old = self.guest("en/old", "test.one")
+        other = self.guest("universal/en/one", "TEST.ONE")
+        self.guest("video/series/ko/draft", "test.private", draft=True)
+        out = self.root / "repo"
+        with patch.object(repo, "compile_source") as compile_guest, patch.object(repo.shutil, "which", return_value=None):
+            with self.assertRaisesRegex(ValueError, "Duplicate source id"):
+                repo.build_repo(out, BASE, "Test")
+            compile_guest.assert_not_called()
+            (other / "source.toml").write_text("draft=true\n", encoding="utf-8")
+            compile_guest.return_value = old / "payload"
+            compile_guest.return_value.write_bytes(wasm(b"one"))
+            repo.build_repo(out, BASE, "Test")
+            compile_guest.assert_called_once_with(old, release=True)
+            self.assertEqual([p.name for p in (out / "wasm").iterdir()], ["test.one.wasm"])
+
+    def test_scaffolds_preserve_direct_and_template_paths_at_each_depth(self):
+        templates = self.root / "tools" / "templates"
+        templates.mkdir(parents=True)
+        for template in ("direct", "simple_html"):
+            (templates / f"{template}.rs.in").write_text("const ID: &str = @ID@;", encoding="utf-8")
+        for slug, category, template in (("defaultbook", "", "simple_html"), ("book", "novels", "simple_html"),
+                                         ("show", "video/multi", "simple_html"), ("ink", "manga", "direct")):
+            args = ["new_source.py", "en", slug, "Example", BASE, "--template", template]
+            if category:
+                args += ["--category", category]
+            if slug == "show":
+                args += ["--supported-types", "movie,series"]
+            with patch("sys.argv", args):
+                self.assertEqual(new_source.main(), 0)
+            folder = self.root / "sources" / (category or "novels") / "en" / slug
+            self.assertEqual(source.select(f"en/{slug}")[3], folder)
+            cargo = repo.tomllib.loads((folder / "Cargo.toml").read_text(encoding="utf-8"))
+            dependency = cargo["dependencies"].get("nextreader_template_simple_html")
+            if template == "direct":
+                self.assertIsNone(dependency)
+            else:
+                self.assertEqual((folder / dependency["path"]).resolve(), self.root / "templates/simple_html")
+            metadata = repo.tomllib.loads((folder / "source.toml").read_text(encoding="utf-8"))
+            self.assertTrue(metadata["draft"])
+            if slug == "show":
+                self.assertEqual(metadata["supported_types"], ["movie", "series"])
+            else:
+                self.assertNotIn("supported_types", metadata)
+
+
 class PackagingTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
@@ -204,7 +363,7 @@ class PackagingTests(unittest.TestCase):
         )
         self.out = self.root / "repo"
         self.payload = self.root / "opaque.bin"
-        self.payload.write_bytes(b"old payload")
+        self.payload.write_bytes(wasm(b"old payload"))
         self.enterContext(patch.object(repo, "ROOT", self.root))
         self.enterContext(patch.object(repo, "discover_sources", return_value=[self.src]))
         self.enterContext(patch.object(repo, "cargo_package_name", return_value=PACKAGE))
@@ -215,6 +374,12 @@ class PackagingTests(unittest.TestCase):
         with patch.object(repo, "compile_source", return_value=self.payload):
             repo.build_repo(self.out, BASE, "Test", **kwargs)
 
+    def version(self, number):
+        path = self.src / "source.toml"
+        lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+        path.write_text("".join(f"version={number}\n" if line.startswith("version=") else line
+                                for line in lines), encoding="utf-8")
+
     def contents(self):
         return {p.relative_to(self.out): p.read_bytes() for p in self.out.rglob("*") if p.is_file()}
 
@@ -223,6 +388,168 @@ class PackagingTests(unittest.TestCase):
         self.assertEqual(pretty, json.loads((self.out / "index.min.json").read_bytes()))
         self.assertEqual(pretty["repo_version"], 1)
         return pretty["sources"][0]
+
+    def test_supported_types_are_declared_per_variant_without_inheritance(self):
+        self.build()
+        original = self.entry()
+        self.assertNotIn("supportedTypes", original)
+        self.version(2)
+        with (self.src / "source.toml").open("a", encoding="utf-8") as manifest:
+            manifest.write('supported_types=["manhwa","manga","manhua"]\n')
+            for n, types in enumerate((None, ["novel", "audio", "movie", "series", "anime"])):
+                manifest.write(f'[[variants]]\nid="variant.{n}"\nname="Variant"\nlang="ko"\n'
+                               f'version=1\norigins=["{BASE}"]\n')
+                if types:
+                    manifest.write(f"supported_types={json.dumps(types)}\n")
+        self.build()
+        packed = (self.out / "wasm" / f"{SOURCE_ID}.wasm").read_bytes()
+        digest = hashlib.sha256(packed).hexdigest()
+        self.assertNotEqual(digest, original["sha256"])
+        self.assertEqual(self.entry(), {**original, "version": 2, "sha256": digest,
+                                        "supportedTypes": ["manhwa", "manga", "manhua"]})
+        rows = json.loads((self.out / "index.min.json").read_bytes())["sources"]
+        self.assertNotIn("supportedTypes", rows[1])
+        self.assertEqual(rows[2]["supportedTypes"], ["novel", "audio", "movie", "series", "anime"])
+        for row in rows:
+            self.assertEqual(row["wasm_url"], original["wasm_url"])
+            self.assertEqual(row["sha256"], digest)
+        self.assertEqual(self.payload.read_bytes(), wasm(b"old payload"))
+        expected = (b'{"org.nextreader.testsource":["manhwa","manga","manhua"],'
+                    b'"variant.1":["novel","audio","movie","series","anime"]}')
+        body = b"\x0fomnira.types.v1" + expected
+        self.assertEqual(packed, self.payload.read_bytes() + b"\0\x80\x01" + body)
+
+    def test_novel_only_and_omitted_types_keep_the_original_shipping_bytes(self):
+        original = self.payload.read_bytes()
+        self.build()
+        before = self.entry()
+        with (self.src / "source.toml").open("a", encoding="utf-8") as manifest:
+            manifest.write('supported_types=["novel"]\n[[variants]]\nid="test.other"\n'
+                           f'name="Other"\nlang="es"\nversion=1\norigins=["{BASE}"]\n')
+        self.build()
+        self.assertEqual(self.entry(), {**before, "supportedTypes": ["novel"]})
+        self.assertEqual((self.out / "wasm" / f"{SOURCE_ID}.wasm").read_bytes(), original)
+        self.assertEqual(before["sha256"], hashlib.sha256(original).hexdigest())
+
+    def test_type_section_follows_optimization_and_precedes_release_size_hash_and_gzip(self):
+        raw = self.payload.read_bytes()
+        with (self.src / "source.toml").open("a", encoding="utf-8") as manifest:
+            manifest.write('supported_types=["manga","manhwa"]\n')
+        plan = self.root / "release.toml"
+        plan.write_text("[head]\n", encoding="utf-8")
+        optimized = wasm(b"optimized" * 200)
+        body = b'\x0fomnira.types.v1{"org.nextreader.testsource":["manga","manhwa"]}'
+        expected = optimized + b"\0" + bytes([len(body)]) + body
+        with patch.object(repo, "optimize_wasm", side_effect=lambda _, dest: dest.write_bytes(optimized)):
+            self.build(gzip_transfer=True, release_plan=plan)
+        self.assertEqual(self.payload.read_bytes(), raw)
+        output = self.out / "wasm" / f"{SOURCE_ID}.wasm"
+        self.assertEqual(output.read_bytes(), expected)
+        self.assertEqual(gzip.decompress(output.with_suffix(".wasm.gz").read_bytes()), expected)
+        self.assertEqual(self.entry()["size"], len(expected))
+        self.assertEqual(self.entry()["sha256"], hashlib.sha256(expected).hexdigest())
+
+    def test_forged_duplicate_or_malformed_custom_sections_cannot_replace_a_package(self):
+        self.build()
+        previous = self.contents()
+        raw = self.payload.read_bytes()
+        forged = b"\0\x10\x0fomnira.types.v1"
+        for suffix in (forged, forged * 2, b"\0", b"\0\x80\x80\x80\x80\x10",
+                       b"\0\x03\x02x", b"\0\x01\x02", b"\0\x01\x80\0\0"):
+            self.payload.write_bytes(raw + suffix)
+            with self.subTest(suffix=suffix), patch.object(repo, "optimize_wasm") as optimize:
+                with self.assertRaises(ValueError):
+                    self.build()
+                optimize.assert_not_called()
+            self.assertEqual(self.contents(), previous)
+        self.payload.write_bytes(raw)
+        with patch.object(repo, "optimize_wasm", side_effect=lambda _, dest: dest.write_bytes(raw + forged)):
+            with self.assertRaisesRegex(ValueError, "reserved"):
+                self.build()
+        self.assertEqual(self.contents(), previous)
+
+    def test_types_and_final_module_have_separate_byte_limits(self):
+        raw = self.payload.read_bytes()
+        rows = [{"id": "a", "supported_types": ["movie"]}]
+        payload_size = len(b'{"a":["movie"]}')
+        with patch.object(repo, "MAX_TYPES_BYTES", payload_size):
+            packed = repo.packaged_wasm(raw, rows)
+        with patch.object(repo, "MAX_TYPES_BYTES", payload_size - 1), self.assertRaises(ValueError):
+            repo.packaged_wasm(raw, rows)
+        with patch.object(repo, "MAX_WASM_BYTES", len(packed) - 1), self.assertRaises(ValueError):
+            repo.packaged_wasm(raw, rows)
+
+    def test_invalid_types_and_versions_never_reach_cargo(self):
+        path = self.src / "source.toml"
+        manifest = path.read_text(encoding="utf-8")
+        invalid = [manifest + f"supported_types={value}\n" for value in (
+            '[]', '"manga"', '["Movie"]', '["unknown"]', '["anime","anime"]', '["novel",1]',
+        )]
+        invalid += [manifest.replace("version=1", f"version={value}")
+                    for value in ("0", "-1", "4294967296", "true", '"1"')]
+        invalid.append(manifest + 'supportedTypes=["manga"]\n')
+        for text in invalid:
+            with self.subTest(text=text), patch.object(repo, "compile_source") as compile_guest:
+                path.write_text(text, encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    repo.build_repo(self.out, BASE, "Test")
+                compile_guest.assert_not_called()
+
+    def test_versions_are_independent_and_changed_bytes_need_a_new_version(self):
+        other = self.root / "second"
+        other.mkdir()
+        (other / "source.toml").write_text(
+            f'id="test.other"\nname="Other"\nlang="en"\nversion=8\norigins=["{BASE}"]\n', encoding="utf-8"
+        )
+        unchanged = other / "payload"
+        unchanged.write_bytes(wasm(b"other"))
+        def build():
+            with patch.object(repo, "discover_sources", return_value=[self.src, other]), patch.object(
+                repo, "compile_source", side_effect=[self.payload, unchanged]
+            ):
+                repo.build_repo(self.out, BASE, "Test")
+
+        build()
+        original = self.contents()
+        self.payload.write_bytes(wasm(b"new"))
+        with self.assertRaisesRegex(ValueError, "changed WASM"):
+            build()
+        self.assertEqual(self.contents(), original)
+        self.version(2)
+        build()
+        self.assertEqual(self.entry()["version"], 2)
+        self.assertEqual(self.contents()[Path("wasm/test.other.wasm")], wasm(b"other"))
+        self.assertEqual(json.loads((self.out / "index.json").read_bytes())["sources"][1],
+                         json.loads(original[Path("index.json")])["sources"][1])
+        updated = self.contents()
+        self.version(1)
+        with self.assertRaisesRegex(ValueError, "decreased"):
+            build()
+        self.assertEqual(self.contents(), updated)
+
+    def test_fresh_output_checks_previous_index_and_keeps_exact_legacy_rollback(self):
+        old = self.root / "old"
+        with patch.object(repo, "compile_source", return_value=self.payload):
+            repo.build_repo(old, BASE + "/old", "Test")
+        prior = old / "index.json"
+        old_entry = json.loads(prior.read_bytes())["sources"][0]
+        self.payload.write_bytes(wasm(b"replacement"))
+        with self.assertRaisesRegex(ValueError, "changed WASM"):
+            self.build(previous_index=prior)
+        self.assertFalse(self.out.exists())
+        self.version(2)
+        with (self.src / "source.toml").open("a", encoding="utf-8") as manifest:
+            manifest.write('supported_types=["novel"]\n')
+        plan = self.root / "plan.toml"
+        plan.write_text(f'[[archive]]\nid="{SOURCE_ID}"\nfolder="old"\nchannel="stable"\n', encoding="utf-8")
+        self.build(previous_index=prior, release_plan=plan)
+        self.assertEqual(self.entry()["supportedTypes"], ["novel"])
+        index = json.loads((self.out / "index.json").read_bytes())
+        self.assertEqual(index["releases"], [{**old_entry, "channel": "stable", "size": len(wasm(b"old payload"))}])
+        for changed in ({"version": 3}, {"sha256": "0" * 64}):
+            altered = {**index, "releases": [{**index["releases"][0], **changed}]}
+            with self.assertRaises(ValueError):
+                repo.validate_update(index, altered)
 
     def add_plugin(self, **changes):
         item = {
@@ -262,6 +589,20 @@ class PackagingTests(unittest.TestCase):
         path.unlink()
         self.build()
         self.assertEqual(self.contents(), original)
+
+    def test_selected_crate_matches_full_optimized_bytes_without_unrelated_plugins(self):
+        self.add_plugin()
+        with (self.src / "source.toml").open("a", encoding="utf-8") as manifest:
+            manifest.write('supported_types=["audio"]\n')
+        self.build()
+        private = self.root / "selected"
+        with patch.object(repo, "compile_source", return_value=self.payload):
+            repo.write_package(private, BASE, "Test", gzip_transfer=False, source_dirs=[self.src])
+        index = json.loads((private / "index.json").read_bytes())
+        self.assertEqual(index["sources"], [self.entry()])
+        self.assertNotIn("plugins", index)
+        module = Path("wasm") / f"{SOURCE_ID}.wasm"
+        self.assertEqual((private / module).read_bytes(), (self.out / module).read_bytes())
 
     def test_invalid_plugin_cannot_replace_the_previous_package(self):
         self.build()
@@ -366,26 +707,44 @@ class PackagingTests(unittest.TestCase):
                 repo.validate_origin(invalid)
         repo.validate_origin(BASE)
         repo.validate_origin(BASE + ":8443")
-        with patch.object(repo, "compile_source") as build:
-            for invalid in ([BASE, BASE], [f"https://{i}.invalid" for i in range(33)]):
-                meta = (self.src / "source.toml").read_text(encoding="utf-8")
-                with patch.object(repo.tomllib, "load", return_value=dict(repo.tomllib.loads(meta), origins=invalid)):
-                    with self.assertRaises(ValueError):
-                        repo.build_repo(self.out, BASE, "Test")
-            build.assert_not_called()
+        path = self.src / "source.toml"
+        manifest = path.read_text(encoding="utf-8")
+        for origins, reason in (
+            ([BASE, BASE], "duplicate origin"),
+            ([f"https://{i}.invalid" for i in range(33)], "at most 32 origins"),
+        ):
+            with self.subTest(reason=reason), patch.object(repo, "compile_source") as build:
+                path.write_text(
+                    manifest.replace(f'origins=["{BASE}"]', f"origins={json.dumps(origins)}"),
+                    encoding="utf-8",
+                )
+                with self.assertRaisesRegex(ValueError, reason):
+                    repo.build_repo(self.out, BASE, "Test")
+                build.assert_not_called()
+                self.assertFalse(self.out.exists())
 
     def test_invalid_later_variant_prevents_every_build(self):
         manifest = (self.src / "source.toml").read_text(encoding="utf-8")
         later = self.root / "later"
         later.mkdir()
         variant = '\n[[variants]]\nid="test.variant"\nname="Variant"\nlang="ar"\nversion=1\n'
+        valid = variant + f'origins=["{BASE}"]\n'
         for invalid in (
-            'origins=[]',
-            f'origins=["{BASE}"]\ncover_origins=["{BASE}", "{BASE}"]',
-            f'origins=["{BASE}"]\nabi=2',
+            variant + 'origins=[]',
+            variant + f'origins=["{BASE}/path"]',
+            valid + f'cover_origins=["{BASE}", "{BASE}"]',
+            valid + 'abi=2',
+            valid.replace('name="Variant"\n', ''),
+            valid.replace('lang="ar"', 'lang=" "'),
+            valid + 'nsfw="false"',
+            valid + 'description=1',
+            valid + 'supported_types=["movie", "movie"]',
+            valid + 'dependencies=["TEST.VARIANT"]',
+            valid + 'requirements=[{id="test.media", min_version=0}]',
+            valid + 'dependencies=["test.other"]\nrequirements=[{id="test.media", min_version=1}]',
         ):
             (later / "source.toml").write_text(
-                manifest.replace(SOURCE_ID, "test.later") + variant + invalid, encoding="utf-8"
+                manifest.replace(SOURCE_ID, "test.later") + invalid, encoding="utf-8"
             )
             with self.subTest(invalid=invalid), patch.object(
                 repo, "discover_sources", return_value=[self.src, later]
@@ -437,7 +796,8 @@ class PackagingTests(unittest.TestCase):
     def test_failed_build_preserves_previous_then_retry_replaces(self):
         self.build()
         original = self.contents()
-        self.payload.write_bytes(b"new")
+        self.version(2)
+        self.payload.write_bytes(wasm(b"new"))
         with patch.object(repo, "optimize_wasm", side_effect=RuntimeError("test")):
             with self.assertRaises(RuntimeError):
                 self.build()
@@ -482,12 +842,13 @@ class PackagingTests(unittest.TestCase):
         with patch.dict(os.environ, {"CARGO_HOME": str(private), "CARGO_TARGET_DIR": str(target)}):
             for root in (self.root, private, repo.target_directory()):
                 for raw in {str(root), root.as_posix()}:
-                    self.payload.write_bytes(b"prefix\0" + raw.encode() + b"/source.rs")
+                    self.payload.write_bytes(wasm(b"prefix\0" + raw.encode() + b"/source.rs"))
                     with self.assertRaisesRegex(ValueError, "local build path") as error:
                         self.build(gzip_transfer=True)
                     self.assertFalse(raw in str(error.exception))
                     self.assertEqual(self.contents(), original)
-        self.payload.write_bytes(b"clean")
+        self.payload.write_bytes(wasm(b"clean"))
+        self.version(2)
         self.build()
         self.assertNotEqual(self.contents(), original)
 
@@ -519,7 +880,8 @@ class PackagingTests(unittest.TestCase):
     def test_replacement_failure_rolls_back(self):
         self.build()
         previous = self.contents()
-        self.payload.write_bytes(b"new")
+        self.version(2)
+        self.payload.write_bytes(wasm(b"new"))
         rename = Path.rename
         failed = False
 
@@ -586,7 +948,7 @@ class PackagingTests(unittest.TestCase):
                 self.build()
 
     def test_precompressed_transfer_is_opt_in_smaller_and_index_invariant(self):
-        body = b"test payload" * 1000
+        body = wasm(b"test payload" * 1000)
         self.payload.write_bytes(body)
         self.build()
         original = self.contents()
@@ -606,12 +968,13 @@ class PackagingTests(unittest.TestCase):
         self.assertEqual(sidecar.read_bytes(), packed)
         self.build()
         self.assertEqual(self.contents(), original)
-        self.payload.write_bytes(b"x")
+        self.payload.write_bytes(wasm(b"x"))
+        self.version(2)
         self.build(gzip_transfer=True)
         self.assertFalse(sidecar.exists())
 
     def test_foreign_compressed_sibling_is_never_discarded(self):
-        self.payload.write_bytes(b"x" * 8192)
+        self.payload.write_bytes(wasm(b"x" * 8192))
         self.build(gzip_transfer=True)
         sidecar = self.out / "wasm" / f"{SOURCE_ID}.wasm.gz"
         sidecar.write_bytes(gzip.compress(b"z" * 512000, mtime=0))
@@ -634,7 +997,8 @@ class PackagingTests(unittest.TestCase):
     def test_if_restore_is_blocked_the_original_remains_recoverable(self):
         self.build()
         original = self.contents()
-        self.payload.write_bytes(b"new")
+        self.version(2)
+        self.payload.write_bytes(wasm(b"new"))
         rename = Path.rename
 
         def block_destination(path, destination):
@@ -651,7 +1015,8 @@ class PackagingTests(unittest.TestCase):
     def test_windows_rename_contention_retries_and_stops_before_rollback(self):
         self.build()
         rename = Path.rename
-        self.payload.write_bytes(b"retry")
+        self.version(2)
+        self.payload.write_bytes(wasm(b"retry"))
 
         def blocked(path, destination):
             nonlocal attempts
@@ -668,7 +1033,8 @@ class PackagingTests(unittest.TestCase):
             self.build()
         self.assertEqual(attempts, 2)
         previous = self.contents()
-        self.payload.write_bytes(b"blocked")
+        self.version(3)
+        self.payload.write_bytes(wasm(b"blocked"))
         attempts, failures = 0, 100
         with patch.object(Path, "rename", blocked), self.assertRaises(PermissionError):
             self.build()

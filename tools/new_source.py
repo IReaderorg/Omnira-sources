@@ -8,7 +8,10 @@ import re
 import sys
 import unicodedata
 
-from build_repo import ROOT, bounded_file, redirected, validate_origin
+from build_repo import (
+    ROOT, SOURCE_CATEGORIES, SUPPORTED_TYPES, bounded_file, discover_sources, redirected,
+    source_base, validate_origin, validate_source_metadata,
+)
 
 
 def main() -> int:
@@ -19,6 +22,9 @@ def main() -> int:
     parser.add_argument("origin")
     parser.add_argument("--nsfw", action="store_true")
     parser.add_argument("--template", choices=("simple_html", "direct"), default="simple_html")
+    parser.add_argument("--category", choices=SOURCE_CATEGORIES, default="novels",
+                        help="Place the crate under this category (default: novels).")
+    parser.add_argument("--supported-types", help="Comma-separated list from " + ", ".join(sorted(SUPPORTED_TYPES)))
     args = parser.parse_args()
     lang, slug, name = args.lang.lower(), args.slug.lower(), args.name
     reserved = re.compile(r"(?:con|aux|nul|prn|com[0-9]|lpt[0-9])")
@@ -35,16 +41,29 @@ def main() -> int:
     except ValueError as error:
         parser.error(str(error))
 
-    source = ROOT / "sources" / lang / slug
+    try:
+        base = source_base(args.category)
+        source = base / lang / slug
+        existing = discover_sources()
+        duplicate = any(folder.parts[-2:] == (lang, slug) for folder in existing)
+    except ValueError as error:
+        parser.error(str(error))
     templates = ROOT / "tools" / "templates"
-    if any(redirected(p) for p in (source, source.parent, source.parent.parent,
-                                    templates, templates.parent)):
+    if any(redirected(p) for p in (source.parent, source, templates.parent, templates)):
         parser.error("Choose source and template directories in this checkout.")
+    if duplicate:
+        parser.error("Source already exists. Choose a different ID.")
     metadata = {
         "id": f"org.nextreader.{lang}.{slug}", "name": name, "lang": lang, "version": 1,
         "abi": 1, "nsfw": args.nsfw, "origins": [args.origin], "cover_origins": [],
-        "description": "",
+        "description": "", "draft": True,
     }
+    if args.supported_types is not None:
+        metadata["supported_types"] = args.supported_types.split(",")
+        try:
+            validate_source_metadata(metadata, "supported_types")
+        except ValueError as error:
+            parser.error(str(error))
     manifest = "".join(f"{key} = {json.dumps(value, ensure_ascii=False)}\n"
                        for key, value in metadata.items())
     template = bounded_file(templates / f"{args.template}.rs.in", 128 * 1024).decode("utf-8")
@@ -58,7 +77,8 @@ def main() -> int:
         '[lib]\ncrate-type = ["cdylib"]\n\n[dependencies]\nnextreader_source_sdk.workspace = true\n'
     )
     if args.template == "simple_html":
-        cargo += 'nextreader_template_simple_html = { path = "../../../templates/simple_html" }\n'
+        prefix = "../" * len(source.relative_to(ROOT).parts)
+        cargo += f'nextreader_template_simple_html = {{ path = "{prefix}templates/simple_html" }}\n'
     cargo += "\n[lints]\nworkspace = true\n"
     try:
         source.mkdir(parents=True, exist_ok=False)
@@ -68,7 +88,9 @@ def main() -> int:
     for path, data in (("source.toml", manifest), ("src/lib.rs", code), ("Cargo.toml", cargo)):
         with (source / path).open("x", encoding="utf-8", newline="\n") as f:
             f.write(data)
-    print(f"Created {metadata['id']} in sources/{lang}/{slug}. Customize the routes and selectors.")
+    print(f"Created {metadata['id']} in {source.relative_to(ROOT).as_posix()}. Customize the routes and selectors.")
+    if not any(folder.parent.parent == base for folder in existing):
+        print(f'Include "sources/{args.category}/*/*" in workspace.members for the first crate in this category.')
     print("Record the new local workspace member with cargo metadata --offline --format-version 1")
     return 0
 

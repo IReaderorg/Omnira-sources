@@ -1,0 +1,27 @@
+[package]
+name = "local_taddyink"
+version = "1.0.0"
+edition = "2024"
+publish = false
+license = "Apache-2.0"
+
+[workspace]
+resolver = "3"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+nextreader_source_sdk = { path = "../../sdk" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[lints.clippy]
+unwrap_used = "deny"

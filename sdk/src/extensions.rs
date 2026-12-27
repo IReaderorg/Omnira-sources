@@ -321,15 +321,19 @@ fn dispatch_with<S: ExtendedSource>(input: &[u8], ireader: bool) -> Vec<u8> {
                     .iter()
                     .any(|entry| entry.id == id && entry.version == content::VERSION)
             };
+            // A guest with an offline index can defer a chosen server without
+            // enabling general online catalog resolution.
+            let can_resolve = || {
+                command.request.asset_key.is_some()
+                    || declares(content::EXTRACTOR_ID)
+                    || declares(content::ILLUSTRATED_ID)
+                    || (command.request.part_key.is_none() && declares(content::PLAYBACK_INDEX_ID))
+                    || (declares(content::PLAYBACK_LINKS_ID)
+                        && matches!(command.request.playback_links(), Ok(Some(_))))
+            };
             if command.version != content::VERSION
                 || !declares(content::ID)
-                || (resolving
-                    && (!declares(content::RESOLVE_ID)
-                        || (command.request.asset_key.is_none()
-                            && !declares(content::EXTRACTOR_ID)
-                            && !declares(content::ILLUSTRATED_ID)
-                            && !(command.request.part_key.is_none()
-                                && declares(content::PLAYBACK_INDEX_ID)))))
+                || (resolving && (!declares(content::RESOLVE_ID) || !can_resolve()))
             {
                 return error(Failure::Unsupported.code());
             }

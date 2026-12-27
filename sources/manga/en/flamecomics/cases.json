@@ -1,0 +1,315 @@
+{
+  "version": 1,
+  "source": "org.nextreader.en.flamecomics",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {"op": "manifest"},
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.nextreader.en.flamecomics",
+          "lang": "en",
+          "version": 2,
+          "nsfw": false,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "listings",
+      "request": {"op": "listings"},
+      "expect": {"kind": "listings", "listings": [{"id": "popular"}, {"id": "latest"}]}
+    },
+    {
+      "name": "popular",
+      "request": {"op": "book_list", "listing_id": "popular", "page": 1, "filters": []},
+      "responses": [
+        {
+          "url": "https://flamecomics.xyz/",
+          "body": "<html><script id=\"__NEXT_DATA__\" type=\"application/json\">{\"buildId\":\"b123\"}</script></html>"
+        },
+        {
+          "url": "https://flamecomics.xyz/_next/data/b123/browse.json",
+          "contentType": "application/json",
+          "body": "{\"pageProps\":{\"series\":[{\"series_id\":20,\"title\":\"Second Blade\",\"cover\":\"b.webp\",\"last_edit\":200,\"popularityRank\":2},{\"series_id\":10,\"title\":\"First Tower\",\"cover\":\"a.webp\",\"last_edit\":100,\"popularityRank\":1}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://flamecomics.xyz/series/10",
+              "title": "First Tower",
+              "cover_url": "https://cdn.flamecomics.xyz/uploads/images/series/10/a.webp?100"
+            },
+            {
+              "key": "https://flamecomics.xyz/series/20",
+              "title": "Second Blade",
+              "cover_url": "https://cdn.flamecomics.xyz/uploads/images/series/20/b.webp?200"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "latest",
+      "request": {"op": "book_list", "listing_id": "latest", "page": 1, "filters": []},
+      "responses": [
+        {
+          "url": "https://flamecomics.xyz/",
+          "body": "<html><script id=\"__NEXT_DATA__\" type=\"application/json\">{\"buildId\":\"b123\"}</script></html>"
+        },
+        {
+          "url": "https://flamecomics.xyz/_next/data/b123/latest.json",
+          "contentType": "application/json",
+          "body": "{\"pageProps\":{\"allSeries\":[{\"series_id\":20,\"title\":\"Second Blade\",\"cover\":\"b.webp\",\"last_edit\":200}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [{"key": "https://flamecomics.xyz/series/20", "title": "Second Blade"}],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {"op": "search", "query": "first tower!", "page": 1, "filters": []},
+      "responses": [
+        {
+          "url": "https://flamecomics.xyz/",
+          "body": "<html><script id=\"__NEXT_DATA__\" type=\"application/json\">{\"buildId\":\"b123\"}</script></html>"
+        },
+        {
+          "url": "https://flamecomics.xyz/_next/data/b123/browse.json",
+          "contentType": "application/json",
+          "body": "{\"pageProps\":{\"series\":[{\"series_id\":20,\"title\":\"Second Blade\"},{\"series_id\":10,\"title\":\"First: Tower\"}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [{"key": "https://flamecomics.xyz/series/10", "title": "First: Tower"}],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {"op": "book_details", "book_key": "https://flamecomics.xyz/series/10"},
+      "responses": [
+        {
+          "url": "https://flamecomics.xyz/",
+          "body": "<html><script id=\"__NEXT_DATA__\" type=\"application/json\">{\"buildId\":\"b123\"}</script></html>"
+        },
+        {
+          "url": "https://flamecomics.xyz/_next/data/b123/series/10.json",
+          "contentType": "application/json",
+          "body": "{\"pageProps\":{\"series\":{\"series_id\":10,\"title\":\"First Tower\",\"description\":\"<p>Climb &amp; survive.</p>\",\"cover\":\"a.webp\",\"type\":\"Manhwa\",\"tags\":[\"Action\",\"Fantasy\"],\"author\":[\"Kim\"],\"status\":\"Ongoing\",\"last_edit\":100},\"chapters\":[]}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://flamecomics.xyz/series/10",
+          "title": "First Tower",
+          "author": "Kim",
+          "status": "Ongoing",
+          "description": "Climb & survive.",
+          "genres": ["Manhwa", "Action", "Fantasy"]
+        }
+      }
+    },
+    {
+      "name": "chapters",
+      "request": {"op": "chapters", "book_key": "https://flamecomics.xyz/series/10", "page": 1},
+      "responses": [
+        {
+          "url": "https://flamecomics.xyz/",
+          "body": "<html><script id=\"__NEXT_DATA__\" type=\"application/json\">{\"buildId\":\"b123\"}</script></html>"
+        },
+        {
+          "url": "https://flamecomics.xyz/_next/data/b123/series/10.json",
+          "contentType": "application/json",
+          "body": "{\"pageProps\":{\"series\":{\"series_id\":10,\"title\":\"First Tower\"},\"chapters\":[{\"series_id\":10,\"chapter\":\"2.00\",\"title\":\"Gate\",\"release_date\":1700000200,\"token\":\"tok2\"},{\"series_id\":10,\"chapter\":\"1.00\",\"title\":\"Prologue\",\"release_date\":1700000100,\"token\":\"tok1\"}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://flamecomics.xyz/series/10/tok1",
+              "title": "Chapter 1 - Prologue",
+              "number": 1
+            },
+            {
+              "key": "https://flamecomics.xyz/series/10/tok2",
+              "title": "Chapter 2 - Gate",
+              "number": 2
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "chapter-pages",
+      "request": {"op": "chapter_content", "chapter_key": "https://flamecomics.xyz/series/10/tok1"},
+      "responses": [
+        {
+          "url": "https://flamecomics.xyz/",
+          "body": "<html><script id=\"__NEXT_DATA__\" type=\"application/json\">{\"buildId\":\"b123\"}</script></html>"
+        },
+        {
+          "url": "https://flamecomics.xyz/_next/data/b123/series/10/tok1.json",
+          "contentType": "application/json",
+          "body": "{\"pageProps\":{\"chapter\":{\"series_id\":10,\"token\":\"tok1\",\"chapter\":\"1.00\",\"chapter_title\":\"Prologue\",\"release_date\":1700000100,\"images\":{\"10\":{\"name\":\"p10.jpg\"},\"2\":{\"name\":\"p02.jpg\"},\"0\":{\"name\":\"p00.jpg\"}}}}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {"kind": "image_url", "url": "https://cdn.flamecomics.xyz/uploads/images/series/10/tok1/p00.jpg?1700000100"},
+          {"kind": "image_url", "url": "https://cdn.flamecomics.xyz/uploads/images/series/10/tok1/p02.jpg?1700000100"},
+          {"kind": "image_url", "url": "https://cdn.flamecomics.xyz/uploads/images/series/10/tok1/p10.jpg?1700000100"}
+        ]
+      }
+    },
+    {
+      "name": "reader-chapter",
+      "request": {"op": "reader_chapter", "version": 1, "chapter_key": "https://flamecomics.xyz/series/10/tok1"},
+      "responses": [
+        {
+          "url": "https://flamecomics.xyz/",
+          "body": "<html><script id=\"__NEXT_DATA__\" type=\"application/json\">{\"buildId\":\"b123\"}</script></html>"
+        },
+        {
+          "url": "https://flamecomics.xyz/_next/data/b123/series/10/tok1.json",
+          "contentType": "application/json",
+          "body": "{\"pageProps\":{\"chapter\":{\"series_id\":10,\"token\":\"tok1\",\"chapter\":\"1.00\",\"chapter_title\":\"Prologue\",\"release_date\":1700000100,\"images\":{\"0\":{\"name\":\"p00.jpg\"},\"1\":{\"name\":\"p01.jpg\"}}}}}"
+        }
+      ],
+      "expect": {
+        "kind": "reader_chapter",
+        "version": 1,
+        "text": "",
+        "images": [
+          {"sequence": 0, "textOffset": 0, "alt": null},
+          {"sequence": 1, "textOffset": 0, "alt": null}
+        ]
+      }
+    },
+    {
+      "name": "offline-illustrated-catalog",
+      "request": {"op": "content", "version": 1, "work_key": "series/10"},
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "series/10",
+          "kind": "manhwa",
+          "parts": [],
+          "metadata": {"nextreader.illustrated": {"version": 1, "values": {"catalog": "online"}}}
+        }
+      }
+    },
+    {
+      "name": "resolve-illustrated-chapters",
+      "request": {"op": "resolve", "version": 1, "work_key": "series/10"},
+      "responses": [
+        {
+          "url": "https://flamecomics.xyz/",
+          "body": "<html><script id=\"__NEXT_DATA__\" type=\"application/json\">{\"buildId\":\"b123\"}</script></html>"
+        },
+        {
+          "url": "https://flamecomics.xyz/_next/data/b123/series/10.json",
+          "contentType": "application/json",
+          "body": "{\"pageProps\":{\"series\":{\"series_id\":10,\"title\":\"First Tower\"},\"chapters\":[{\"series_id\":10,\"chapter\":\"1.00\",\"title\":\"Prologue\",\"release_date\":1700000100,\"token\":\"tok1\"}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "series/10",
+          "kind": "manhwa",
+          "parts": [
+            {
+              "key": "series/10/tok1",
+              "kind": "chapter",
+              "title": "Chapter 1 - Prologue",
+              "direction": "vertical",
+              "segments": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "resolve-illustrated-pages",
+      "request": {"op": "resolve", "version": 1, "work_key": "series/10", "part_key": "series/10/tok1"},
+      "grants": ["https://cdn.flamecomics.xyz"],
+      "responses": [
+        {
+          "url": "https://flamecomics.xyz/",
+          "body": "<html><script id=\"__NEXT_DATA__\" type=\"application/json\">{\"buildId\":\"b123\"}</script></html>"
+        },
+        {
+          "url": "https://flamecomics.xyz/_next/data/b123/series/10/tok1.json",
+          "contentType": "application/json",
+          "body": "{\"pageProps\":{\"chapter\":{\"series_id\":10,\"token\":\"tok1\",\"chapter\":\"1.00\",\"chapter_title\":\"Prologue\",\"release_date\":1700000100,\"images\":{\"0\":{\"name\":\"p00.jpg\"},\"1\":{\"name\":\"p01.jpg\"}}}}}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "series/10",
+          "kind": "manhwa",
+          "parts": [
+            {
+              "key": "series/10/tok1",
+              "kind": "chapter",
+              "title": "Chapter 1 - Prologue",
+              "direction": "vertical",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-1",
+                      "kind": "image",
+                      "url": "https://cdn.flamecomics.xyz/uploads/images/series/10/tok1/p00.jpg?1700000100"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-2",
+                      "kind": "image",
+                      "url": "https://cdn.flamecomics.xyz/uploads/images/series/10/tok1/p01.jpg?1700000100"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "reject-cross-series-part",
+      "request": {"op": "resolve", "version": 1, "work_key": "series/10", "part_key": "series/99/tok1"},
+      "expectError": "source.permission"
+    }
+  ]
+}

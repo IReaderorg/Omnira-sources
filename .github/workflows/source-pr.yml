@@ -1,0 +1,153 @@
+name: Source pull request
+
+on:
+  pull_request:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+  pull_request_review:
+    types: [submitted, dismissed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: source-pr-${{ github.event.pull_request.number }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  impact:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      revision: ${{ steps.plan.outputs.revision }}
+      impact: ${{ steps.plan.outputs.impact }}
+      rust: ${{ steps.plan.outputs.rust }}
+    steps:
+      # Base tools only, including on forks. FETCH_HEAD is read as Git objects.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+      - id: plan
+        name: Read manifest and dependency changes
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git fetch --no-tags --no-recurse-submodules --depth=2 origin "refs/pull/$PR/merge"
+          python3 -B tools/pr_impact.py plan
+
+  labels:
+    if: github.event_name == 'pull_request_target'
+    needs: impact
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      # No checkout, candidate scripts, workflow artifacts or interpolated JS.
+      - uses: actions/github-script@v8
+        env:
+          LABELS: ${{ toJSON(fromJSON(needs.impact.outputs.impact).labels) }}
+        with:
+          script: |
+            const {owner, repo} = context.repo;
+            const pr = context.payload.pull_request;
+            const {data: current} = await github.rest.pulls.get({owner, repo, pull_number: pr.number});
+            if (current.state !== 'open' || current.head.sha !== pr.head.sha || current.base.sha !== pr.base.sha) return;
+            const owned = /^(media:(novel|manga|manhwa|manhua|movie|series|anime|audio|unspecified)|lang:[a-z]{2,3}(-[a-z0-9]{2,8}){0,2}|review:(sdk|permissions)|source:docs)$/;
+            const wanted = JSON.parse(process.env.LABELS);
+            if (!Array.isArray(wanted) || !wanted.every(l => typeof l === 'string' && owned.test(l))) {
+              throw new Error('Invalid source labels');
+            }
+            const issue = {owner, repo, issue_number: pr.number};
+            const existing = current.labels.map(l => l.name);
+            const add = wanted.filter(l => !existing.includes(l));
+            if (add.length) {
+              const {data} = await github.rest.issues.addLabels({...issue, labels: add});
+              if (!add.every(name => data.some(l => l.name === name))) {
+                throw new Error('Provision the managed source labels in the repository.');
+              }
+            }
+            for (const name of existing.filter(l => owned.test(l) && !wanted.includes(l))) {
+              await github.rest.issues.removeLabel({...issue, name});
+            }
+
+  approval:
+    name: ${{ github.event_name == 'pull_request_target' && 'Label event only' || 'Source review' }}
+    if: ${{ !cancelled() && github.event_name != 'pull_request_target' }}
+    needs: impact
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    steps:
+      - if: needs.impact.result != 'success'
+        run: exit 1
+      - name: Require a current maintainer review for SDK or permission changes
+        uses: actions/github-script@v8
+        env:
+          REQUIRED: ${{ toJSON(fromJSON(needs.impact.outputs.impact).review) }}
+        with:
+          script: |
+            if (process.env.REQUIRED === 'false') return;
+            const pr = context.payload.pull_request;
+            const params = {...context.repo, pull_number: pr.number};
+            const reviews = await github.paginate(github.rest.pulls.listReviews, {...params, per_page: 100});
+            const decisions = new Map();
+            for (const r of reviews) {
+              if (r.user?.type !== 'User' || r.user.id === pr.user.id) continue;
+              if (['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'].includes(r.state)) decisions.set(r.user.id, r);
+            }
+            for (const r of decisions.values()) {
+              if (r.state !== 'APPROVED' || r.commit_id !== pr.head.sha) continue;
+              const {data} = await github.rest.repos.getCollaboratorPermissionLevel({...context.repo, username: r.user.login});
+              if (['admin', 'maintain', 'write'].includes(data.permission)) {
+                const {data: current} = await github.rest.pulls.get(params);
+                if (current.head.sha === pr.head.sha && current.base.sha === pr.base.sha) return;
+              }
+            }
+            core.setFailed('A maintainer other than the author must approve the current PR head.');
+
+  verify:
+    name: ${{ github.event_name == 'pull_request' && 'verify' || 'No build on metadata events' }}
+    if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+    needs: impact
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - if: needs.impact.result != 'success'
+        run: exit 1
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.impact.outputs.revision }}
+          path: proposed
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        if: needs.impact.outputs.rust == 'true'
+        with:
+          toolchain: 1.98.1
+          targets: wasm32-unknown-unknown
+          components: rustfmt, clippy
+      - name: Prepare trusted locked dependencies and Binaryen
+        if: needs.impact.outputs.rust == 'true'
+        working-directory: base
+        run: |
+          cargo fetch --locked
+          BINARYEN_VERSION="version_134.a"
+          ARCHIVE="binaryen-${BINARYEN_VERSION}-x86_64-linux.tar.gz"
+          curl -fsSL "https://github.com/WebAssembly/binaryen/releases/download/${BINARYEN_VERSION}/${ARCHIVE}" -o "/tmp/${ARCHIVE}"
+          echo "1d36402f83ccef82f7d53ed5cc4a1f55b73b4e9e141e469397cdcdc33d46f6dd  /tmp/${ARCHIVE}" | sha256sum -c -
+          tar -xzf "/tmp/${ARCHIVE}" -C /tmp
+          echo "/tmp/binaryen-${BINARYEN_VERSION}/bin" >> "$GITHUB_PATH"
+      - name: Check the selected packages and compare exact optimized bytes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          IMPACT: ${{ needs.impact.outputs.impact }}
+          CARGO_NET_OFFLINE: 'true'
+          RUSTUP_TOOLCHAIN: 1.98.1
+        run: python3 -B base/tools/pr_impact.py check proposed

@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import sysconfig
+import tempfile
 from pathlib import Path
 
 try:
@@ -19,8 +20,8 @@ except ImportError:
     raise SystemExit("Use Python 3.11 or newer for tools/source.py.") from None
 
 from build_repo import (
-    ROOT, bounded_file, cargo_package_name, compile_source, compiler_environment, discover_sources,
-    redirected, target_directory,
+    MAX_WASM_BYTES, ROOT, bounded_file, cargo_package_name, compile_source, compiler_environment,
+    discover_sources, packaged_wasm, redirected, source_manifests, target_directory,
 )
 
 TOOLS = ROOT / "tools"
@@ -30,6 +31,7 @@ USAGE = """Run from the nextreader-sources root.
   python tools/source.py list
   python tools/source.py version
   python tools/source.py new LANG SLUG NAME ORIGIN [--template direct|simple_html] [--nsfw]
+                             [--category FOLDER] [--supported-types TYPE,TYPE]
   python tools/source.py build SOURCE [--wasm-only | --watch]
   python tools/source.py watch SOURCE [--case NAME] [--trace]
   python tools/source.py test SOURCE [--cases FILE] [--case NAME] [--trace]
@@ -40,10 +42,13 @@ USAGE = """Run from the nextreader-sources root.
   python tools/source.py package SOURCE --out FILE [--index FILE --repo-url HTTPS_URL]
   python tools/source.py validate SOURCE [--index FILE --repo-url HTTPS_URL] [--target-host legacy|FILE]
   python tools/source.py selector PAGE.html [CSS] [--attr NAME]
-SOURCE accepts an exact source ID, cargo package, language/slug or unique slug.
+SOURCE accepts an exact source ID, Cargo package, category/language/slug,
+language/slug or unique slug. A source path can include the sources/ prefix.
+New sources default to the novels category.
 build SOURCE --wasm-only uses locked offline Cargo without a native CLI.
 Add --artifact FILE to test, run, docs, inspect, compare, package or validate to
-use exact saved WASM bytes instead of rebuilding. Runtime operations need the pinned CLI.
+skip rebuilding. Package takes untagged input and embeds the selected crate's
+declared types in the output. Runtime operations need the pinned CLI.
 """
 
 
@@ -118,8 +123,6 @@ def resolve_cli() -> tuple[Path, dict, str]:
 
 def packages():
     for folder in discover_sources():
-        if any(redirected(p) for p in (folder, folder.parent, folder.parent.parent)):
-            raise ValueError("Use source directories inside this checkout.")
         entry = tomllib.loads(bounded_file(folder / "source.toml", 128 * 1024).decode("utf-8"))
         package = cargo_package_name(folder)
         if not re.fullmatch(r"[a-zA-Z0-9_][a-zA-Z0-9_-]*", package):
@@ -132,8 +135,10 @@ def packages():
 def select(name: str):
     rows = list(packages())
     by_id = [row for row in rows if name == row[2]]
+    path = name.removeprefix("sources/")
     matches = by_id or [
-        row for row in rows if name in (row[0], row[1], row[3].name)
+        row for row in rows
+        if name in (row[1], row[3].name) or path in (row[0], "/".join(row[3].parts[-2:]))
     ]
     if len(matches) != 1:
         raise ValueError("Choose one exact ID from 'python tools/source.py list'.")
@@ -185,6 +190,9 @@ def run(args: list[str]) -> int:
         require_binary(cli, expected)
         return subprocess.run([str(cli), command, *argv], cwd=ROOT, env=env).returncode
 
+    if operation == "new" and not any(
+            arg == "--category" or arg.startswith("--category=") for arg in args):
+        args.extend(("--category", "novels"))
     if operation in ("new", "selector"):
         return invoke(operation, *args)
     if not args or "--source" in args or "--live" in args:
@@ -230,6 +238,11 @@ def run(args: list[str]) -> int:
         if redirected(baseline) or not baseline.is_file():
             raise ValueError("Provide a regular, archived previous WASM module.")
         previous = baseline.resolve(strict=True)
+    if operation == "package":
+        metadata = tomllib.loads(bounded_file(folder / "source.toml", 128 * 1024).decode("utf-8"))
+        manifests = source_manifests(metadata)
+        if not any(row["id"] == source for row in manifests):
+            raise ValueError("Source selection changed. Select the package again.")
     filename = package.replace("-", "_") + ".wasm"
     module = artifact or output / "wasm32-unknown-unknown" / "release" / filename
     if previous is not None and (previous == module.resolve() or
@@ -243,6 +256,14 @@ def run(args: list[str]) -> int:
         raise ValueError("Cargo did not produce the expected cdylib WASM artifact.")
     if previous is not None:
         return invoke("compare", str(previous), str(module), "--source", source, *args)
+    if operation == "package":
+        # The native CLI validates, hashes and exclusively creates --out from
+        # these exact bytes. Never append metadata to its output afterwards.
+        data = packaged_wasm(bounded_file(module, MAX_WASM_BYTES), manifests)
+        with tempfile.TemporaryDirectory(prefix="source-package-") as temp:
+            final = Path(temp) / "package.wasm"
+            final.write_bytes(data)
+            return invoke("package", str(final), *args, "--source", source)
     return invoke(operation, str(module), *args, "--source", source)
 
 

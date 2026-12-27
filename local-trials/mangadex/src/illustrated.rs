@@ -79,20 +79,39 @@ impl ExtendedSource for MangaDex {
         }
 
         let page = page_number(query.cursor.as_deref())?;
-        let feed = chapters::feed(book, lang, page).map_err(failure)?;
-        if feed.chapters.is_empty() || (page == 4 && feed.has_next_page) {
-            return Err(Failure::Unavailable);
-        }
-        work.parts = feed
-            .chapters
-            .into_iter()
-            .map(|chapter| part(chapter, lang))
-            .collect();
-        Ok(Page {
-            work,
-            next_cursor: feed.has_next_page.then(|| (page + 1).to_string()),
-        })
+        let (items, next_cursor) = index_page(page, |n| chapters::feed(book, lang, n, INDEX_SIZE))?;
+        work.parts = items.into_iter().map(|item| part(item, lang)).collect();
+        Ok(Page { work, next_cursor })
     }
+}
+
+// Content v1 allows 256 parts per reply, with four replies per reviewed index.
+// Keep ordinary chapter pages at 100 to preserve their existing page numbers.
+const INDEX_SIZE: u32 = 256;
+
+fn index_page(
+    first: u32,
+    mut read: impl FnMut(u32) -> Result<ChapterPage, String>,
+) -> Result<(Vec<ChapterItem>, Option<String>), Failure> {
+    // A provider window can contain only unavailable or external releases.
+    // The host cannot accept an empty part list. Keep the original window
+    // budget even when skipping such rows, and never retry a failed request.
+    for page in first..=4 {
+        let feed = read(page).map_err(failure)?;
+        if page == 4 && feed.has_next_page {
+            break;
+        }
+        if !feed.chapters.is_empty() {
+            return Ok((
+                feed.chapters,
+                feed.has_next_page.then(|| (page + 1).to_string()),
+            ));
+        }
+        if !feed.has_next_page {
+            break;
+        }
+    }
+    Err(Failure::Unavailable)
 }
 
 fn page_number(cursor: Option<&str>) -> Result<u32, Failure> {
@@ -141,7 +160,7 @@ fn selected(row: &Value, id: &str, book: &str, lang: &str) -> Result<Part, Failu
 fn part_pages(row: &Value) -> Result<u64, Failure> {
     row["attributes"]["pages"]
         .as_u64()
-        .filter(|count| (1..=512).contains(count))
+        .filter(|count| (1..=chapters::MAX_PAGE_DESCRIPTORS).contains(count))
         .ok_or(Failure::InvalidResponse)
 }
 
@@ -170,10 +189,7 @@ fn segments(reply: &Value, expected: u64) -> Result<Vec<Segment>, Failure> {
     if review && !assigned(origin) {
         return Err(Failure::Permission);
     }
-    let pages = chapters::page_urls(reply, origin).map_err(failure)?;
-    if pages.len() as u64 != expected {
-        return Err(Failure::Stale);
-    }
+    let pages = chapters::page_urls(reply, origin, Some(expected)).map_err(failure)?;
     Ok(pages
         .into_iter()
         .enumerate()
@@ -268,6 +284,65 @@ mod tests {
     }
 
     #[test]
+    fn skipped_illustrated_rows_advance_without_reusing_a_page_or_losing_the_cursor() {
+        let mut starts = Vec::new();
+        let (rows, cursor) = index_page(1, |page| {
+            starts.push(offset(page, INDEX_SIZE)?);
+            let mut chapters = Vec::new();
+            if page == 3 {
+                chapters.push(ChapterItem {
+                    key: format!("{SITE}/chapter/{CHAPTER}"),
+                    title: "Ch. 513".into(),
+                    number: Some(513.0),
+                    date_upload: None,
+                });
+            }
+            Ok(ChapterPage {
+                chapters,
+                has_next_page: true,
+            })
+        })
+        .expect("readable third window");
+        assert_eq!(starts, [0, 256, 512]);
+        assert_eq!(rows[0].number, Some(513.0));
+        assert_eq!(cursor.as_deref(), Some("4"));
+        assert_eq!(offset(4, INDEX_SIZE), Ok(768));
+        for (more, ok) in [(false, true), (true, false)] {
+            let last = index_page(4, |n| {
+                assert_eq!(n, 4);
+                Ok(ChapterPage {
+                    chapters: rows.clone(),
+                    has_next_page: more,
+                })
+            });
+            assert_eq!(last.is_ok(), ok);
+        }
+    }
+
+    #[test]
+    fn no_extra_feed_request_after_verification_or_four_empty_windows() {
+        let mut calls = 0;
+        assert_eq!(
+            index_page(1, |_| {
+                calls += 1;
+                Err("source.verification".into())
+            }),
+            Err(Failure::Verification)
+        );
+        assert_eq!(calls, 1);
+        assert_eq!(
+            index_page(1, |page| {
+                assert!(page <= 4);
+                Ok(ChapterPage {
+                    chapters: Vec::new(),
+                    has_next_page: true,
+                })
+            }),
+            Err(Failure::Unavailable)
+        );
+    }
+
+    #[test]
     fn only_the_selected_safe_edition_can_request_pages() {
         let mut row = json!({
             "type":"chapter","id":CHAPTER,
@@ -281,6 +356,12 @@ mod tests {
         assert!(selected(&row, BOOK, BOOK, "es").is_err());
         assert!(selected(&row, CHAPTER, CHAPTER, "es").is_err());
         assert!(selected(&row, CHAPTER, BOOK, "en").is_err());
+        row["attributes"]["isUnavailable"] = json!(true);
+        assert!(matches!(
+            selected(&row, CHAPTER, BOOK, "es"),
+            Err(Failure::Stale)
+        ));
+        row["attributes"]["isUnavailable"] = json!(false);
         row["relationships"][0]["attributes"]["contentRating"] = json!("unknown");
         assert!(selected(&row, CHAPTER, BOOK, "es").is_err());
     }

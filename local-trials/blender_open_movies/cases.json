@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "source": "org.nextreader.local.blenderopenmovies",
+  "cases": [
+    {
+      "name": "three-reviewed-origins",
+      "request": {"op":"manifest"},
+      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.local.blenderopenmovies","base_urls":["https://video.blender.org","https://upload.wikimedia.org","https://durian.blender.org"]}}
+    },
+    {
+      "name": "all-titles",
+      "request": {"op":"book_list","listing_id":"popular","page":1,"filters":[]},
+      "expect": {"kind":"book_page","page":{"books":[{"title":"Big Buck Bunny","key":"https://video.blender.org/videos/watch/6402b77c-b61f-4a06-96ca-c8420a2becf4"},{"title":"Caminandes","key":"https://video.blender.org/videos/watch/23f3ef79-15dc-44c5-aa45-cf92e78a4509"},{"title":"Sintel","key":"https://video.blender.org/videos/watch/0eb052d0-fd51-43e6-aa33-ecdbf77a5d40"}],"has_next_page":false}}
+    },
+    {
+      "name": "filter-series",
+      "request": {"op":"book_list","listing_id":"popular","page":1,"filters":[{"id":"type","value":"Series"}]},
+      "expect": {"kind":"book_page","page":{"books":[{"title":"Caminandes"}],"has_next_page":false}}
+    },
+    {
+      "name": "episode-title-search",
+      "request": {"op":"search","query":"GRAN DILLAMA","page":1,"filters":[]},
+      "expect": {"kind":"book_page","page":{"books":[{"title":"Caminandes"}]}}
+    },
+    {
+      "name": "movie-filter-excludes-series",
+      "request": {"op":"search","query":"Llama Drama","page":1,"filters":[{"id":"type","value":"Movie"}]},
+      "expect": {"kind":"book_page","page":{"books":[],"has_next_page":false}}
+    },
+    {
+      "name": "movie-details",
+      "request": {"op":"book_details","book_key":"https://video.blender.org/videos/watch/6402b77c-b61f-4a06-96ca-c8420a2becf4"},
+      "expect": {"kind":"book_details","details":{"title":"Big Buck Bunny","author":"Blender Foundation","genres":["Animation","Movie"]}}
+    },
+    {
+      "name": "progressive-movie",
+      "request": {"op":"content","version":1,"work_key":"videos/watch/6402b77c-b61f-4a06-96ca-c8420a2becf4"},
+      "expect": {"kind":"content","work":{"kind":"movie","parts":[{"kind":"movie","key":"movie","segments":[{"kind":"video","tracks":[
+        {"key":"movie-240p","url":"https://video.blender.org/object-storage/web_videos/6402b77c-b61f-4a06-96ca-c8420a2becf4-240.mp4","format":"mp4","width":426,"height":240,"size":52991998,"seekable":true,"download":true},
+        {"height":360},{"height":480},{"height":720},{"height":1080,"frame_rate_milli":60000}
+      ]}]}]}}
+    },
+    {
+      "name": "three-episodes-one-season",
+      "request": {"op":"content","version":1,"work_key":"videos/watch/23f3ef79-15dc-44c5-aa45-cf92e78a4509"},
+      "expect": {"kind":"content","work":{"kind":"series","collections":[{"key":"s1","kind":"season","number":1}],"parts":[
+        {"key":"llama-drama","kind":"episode","collection_key":"s1","number":"1","title":"Llama Drama","segments":[{"tracks":[{"format":"webm","height":240,"size":2333333,"seekable":true,"download":true},{"height":480},{"height":1080}]}]},
+        {"key":"gran-dillama","collection_key":"s1","number":"2","title":"Gran Dillama","segments":[{"tracks":[{"key":"gran-dillama-240p","url":"https://upload.wikimedia.org/wikipedia/commons/transcoded/7/7c/Caminandes_-_Gran_Dillama_-_Blender_Foundation%27s_new_Open_Movie.webm/Caminandes_-_Gran_Dillama_-_Blender_Foundation%27s_new_Open_Movie.webm.240p.vp9.webm"}]}]},
+        {"key":"llamigos","collection_key":"s1","number":"3","title":"Llamigos","segments":[{"tracks":[{"format":"mp4","size":7498263,"frame_rate_milli":24000}]}]}
+      ]}}
+    },
+    {
+      "name": "episode-quality-selection",
+      "request": {"op":"content","version":1,"work_key":"videos/watch/23f3ef79-15dc-44c5-aa45-cf92e78a4509","part_key":"llama-drama","asset_key":"llama-drama-480p"},
+      "expect": {"kind":"content","work":{"parts":[{"key":"llama-drama","segments":[{"tracks":[{"height":240},{"height":480,"url":"https://upload.wikimedia.org/wikipedia/commons/transcoded/d/d0/Caminandes-_Llama_Drama_-_Short_Movie.ogv/Caminandes-_Llama_Drama_-_Short_Movie.ogv.480p.vp9.webm"}]}]}]}}
+    },
+    {
+      "name": "reject-cross-episode-track",
+      "request": {"op":"content","version":1,"work_key":"videos/watch/23f3ef79-15dc-44c5-aa45-cf92e78a4509","part_key":"llama-drama","asset_key":"gran-dillama-240p"},
+      "expectError": "source.removed"
+    },
+    {
+      "name": "sintel-movie-search",
+      "request": {"op":"search","query":"sintel","page":1,"filters":[{"id":"type","value":"Movie"}]},
+      "expect": {"kind":"book_page","page":{"books":[{"title":"Sintel","author":"Blender Foundation","key":"https://video.blender.org/videos/watch/0eb052d0-fd51-43e6-aa33-ecdbf77a5d40"}],"has_next_page":false}}
+    },
+    {
+      "name": "sintel-english-additional-caption",
+      "request": {"op":"content","version":1,"work_key":"videos/watch/0eb052d0-fd51-43e6-aa33-ecdbf77a5d40","part_key":"movie","asset_key":"sintel-en"},
+      "expect": {"kind":"content","work":{"kind":"movie","title":"Sintel","parts":[{"key":"movie","segments":[{"key":"main","kind":"video","tracks":[
+        {"key":"movie-240p","kind":"video","width":562,"height":240,"duration_ms":888000,"size":49205262,"url":"https://video.blender.org/object-storage/web_videos/0eb052d0-fd51-43e6-aa33-ecdbf77a5d40-240.mp4"},
+        {"width":844,"height":360},{"width":1126,"height":480},{"width":1688,"height":720},
+        {"width":1920,"height":818,"seekable":true,"size":239096915,"duration_ms":888000,"frame_rate_milli":24000},
+        {"key":"sintel-en","kind":"subtitle","label":"English","language":"en","format":"srt","size":1514,"url":"https://durian.blender.org/wp-content/content/subtitles/sintel_en.srt"}
+      ]}]}]}}
+    },
+    {
+      "name": "sintel-caption-not-on-bunny",
+      "request": {"op":"content","version":1,"work_key":"videos/watch/6402b77c-b61f-4a06-96ca-c8420a2becf4","part_key":"movie","asset_key":"sintel-en"},
+      "expectError": "source.removed"
+    },
+    {
+      "name": "reject-unknown-video",
+      "request": {"op":"content","version":1,"work_key":"videos/watch/unlisted"},
+      "expectError": "source.removed"
+    }
+  ]
+}

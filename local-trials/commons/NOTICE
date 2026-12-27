@@ -1,0 +1,27 @@
+Commons Comics (local ABI 1 trial)
+
+Original source implementation. No artwork, PDF, raw response or third-party
+software is bundled. This selection is independent of the Wikimedia Foundation.
+Discovery searches a reviewed catalog. Only the selected scan's identity and
+public metadata are requested from https://commons.wikimedia.org/w/api.php.
+The two approved hosts are Commons and its JPEG thumbnail server. No cookies,
+search terms, account details, page text or other reader data are sent.
+
+Japanese manga and sketchbooks, National Diet Library of Japan
+  ノンキナトウサン文庫, 田村書店 (1925), JPNO 42009621. NDL 915160–915164.
+  https://commons.wikimedia.org/wiki/Special:Redirect/page/141286754
+  北斎漫画, Katsushika Hokusai, NDL 851646–851660.
+  https://commons.wikimedia.org/wiki/Special:Redirect/page/143965486
+Chinese manhua, National Library of China
+  文農諷刺畫集, 黃文農, 光華書局 (1927), MG/948.1/169.
+  https://commons.wikimedia.org/wiki/Special:Redirect/page/132856446
+
+Commons identifies these scans as public domain. The Japanese records use
+PD-scan/PD-Japan. The Chinese collection includes prefaces by other writers.
+No worldwide clearance is implied. Review the individual file and local rules.
+Each ID in src/catalog.rs identifies its Commons file page under
+https://commons.wikimedia.org/wiki/Special:Redirect/page/<id>.
+Offline acquisition requires the same current metadata check as reading.
+When an archive revision, license or page template changes, review it again.
+https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia
+https://www.mediawiki.org/wiki/API:Imageinfo

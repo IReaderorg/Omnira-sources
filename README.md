@@ -110,21 +110,34 @@ sdk/                       # NextReader Source SDK (ABI v1)
 templates/
   simple_html/             # Reusable CSS-selector template for standard HTML sites
 sources/
-  en/
+  novels/en/
     testsource/            # Dummy source for offline/online Omnira verification
       Cargo.toml
       source.toml          # Source metadata (id, version, origins, cover_origins, nsfw)
       src/lib.rs
+    freewebnovel/
+  manga/en/
+    flamecomics/
+    manhwaz/
+  video/movies/en/
+    internetarchive_movies/
 tools/
   build_repo.py            # Compiles all sources, runs wasm-opt -Oz, writes repo/
   new_source.py            # Python scaffold with direct and factory templates
   source.py                # Optional pinned CLI selector
   cases/                   # Synthetic offline replays of the existing pair
 .github/workflows/
-  build-and-publish.yml    # Verifies pull requests. A push to main or a manual run can publish to the repo branch.
+  source-pr.yml            # Checks affected crates, grants and reviewed changes.
+  build-and-publish.yml    # Verifies the workspace before a main push or manual run can publish.
 ```
 
 ## Quick Start for Contributors
+
+Keep each guest in `sources/<category>/<language>/<slug>/`. The repository uses
+`novels`, `manga` and `video/movies` for prose, illustrated chapters and films.
+The directory groups implementations. Each manifest still owns its IDs,
+permissions, declared formats and draft status. Keep private trials outside
+these folders.
 
 Start with [the author guide](AUTHORING.md). Use this checkout alone with its pinned Rust toolchain, the WASM target and locked dependencies. The independent [SDK template](tools/templates/direct.rs.in) and [optional factory template](tools/templates/simple_html.rs.in) do not register sources. Use the existing Test Source and FreeWebNovel as examples.
 
@@ -132,6 +145,10 @@ The new standalone `nextreader-source` workflow is provisional. No verified preb
 
 ```sh
 python tools/source.py list
+python tools/source.py build novels/en/testsource --wasm-only
 ```
+
+The shorter `en/testsource` and `testsource` selectors still work. For a
+package with several variants, choose the exact source ID from the list.
 
 See [the setup and compatibility notes](AUTHORING.md#use-a-compatible-standalone-cli-when-available) for exact commands, offline cases, changes in optional contracts, migration and release gates.

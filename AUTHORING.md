@@ -2,12 +2,18 @@
 
 Start with the ABI 1 interface in [the public SDK](sdk/src/lib.rs). This repository is the only checkout a source author needs. The app supplies the sandbox and heavy libraries. The source ships one small WASM module and, optionally, a separate PNG icon.
 
+## One workspace and release history
+
+Branch from main for each change. Use `source/<type>/<name>`, `fix/<type>/<issue>` or `sdk/<change>`. Keep stable IDs across moves. Put reusable factories in `templates/`, shared extractors in `extractors/`, optional plugins in `plugins/` and unpublished trials in `local-trials/`. The category organizes code. Declare actual formats with `supported_types` in each identity's manifest. Limits and network grants still apply per identity.
+
+The [PR workflow](.github/workflows/source-pr.yml) uses tools from the trusted base to label languages and media, reject duplicate IDs and show package sizes and permission changes. A crate change includes transitive dependents in both revisions. An SDK edit requires the whole workspace, offline ABI replay and maintainer approval of the current commit. New grants and draft promotions also need review. Docs-only edits check local links. The full release workflow still runs for main and manual releases. A missing reviewed Linux CLI pin blocks SDK replay until a matching executable is provisioned.
+
 ## What you can depend on
 
 | Surface | Author guidance |
 | --- | --- |
 | Established ABI 1 | Use `Source`, `protocol`, `export_source!`, the original host HTTP/HTML/settings calls and stable IDs. The two existing sources used this contract before the current changes. |
-| Established optional factory | [Test Source](sources/en/testsource/src/lib.rs) replaces most default operations. [FreeWebNovel](sources/en/freewebnovel/src/lib.rs) mixes custom responses and the HTML factory. Both styles use the same ABI. |
+| Established optional factory | [Test Source](sources/novels/en/testsource/src/lib.rs) replaces most default operations. [FreeWebNovel](sources/novels/en/freewebnovel/src/lib.rs) mixes custom responses and the HTML factory. Both styles use the same ABI. |
 | Provisional additions | The new author CLI protocol, templates, typed extensions, HTTP v2, variants and signed repository metadata are local development work. Their acceptance tests and cross-version checks are outstanding. Keep new work on the established surface where possible. |
 | Distribution | No verified standalone CLI artifact or digest is pinned yet. Do not fetch a random binary or derive the expected digest from an untrusted download. The exact current SDK edits are also local until released. |
 
@@ -49,6 +55,50 @@ document handles a single unambiguous result. Audio/video results may expose
 multiple renditions. Keep URLs, request headers and credentials out of the
 reference. Resolving a reference never transfers a provider login.
 
+## Port a provider in stages
+
+For Cargo setup and exact exports start with [the SDK README](sdk/README.md). The examples below use synthetic inputs and do not create installable sources.
+
+| Provider pattern | Example |
+| --- | --- |
+| IReader listings, filter values, a delegated factory step and direct chapter content | [Novel catalog](templates/simple_html/tests/novel_catalog.rs) |
+| Mihon page order, deferred images and per-chapter origin review | [Illustrated chapter](sdk/tests/illustrated_chapter.rs) |
+| Cloudstream series, an offline catalog, server selection, audio and paged video tracks | [Playback catalog](sdk/tests/playback_catalog.rs) |
+| Scheduled TV, radio, live access and replay rights | [Broadcast programme](sdk/tests/broadcast_programme.rs) |
+| Multiple languages, settings and a separately granted extractor | [Portable extension](sdk/tests/portable_extension.rs) |
+
+Read [the pinned Kotlin call paths and known blockers](MIGRATIONS.md) before translating a provider. Port the provider logic you are allowed to reuse into Rust. Omnira runs small WASM guests. It cannot install a JVM extension, convert Kotlin automatically or confer playback rights. Keep declarative app add-ons in `plugins/`. A source variant is appropriate for a catalog or a resolver, not native UI or platform services.
+
+1. Use the setup below and keep the documented ABI 1 IDs and data keys. Implement `Source` directly or override individual stages of an optional factory. Map IReader's `Filter.Select` to [a label and value table](sdk/src/templates_catalog.rs), `getMainPage` to discovery sections, search to paged results, and `load` to details. Pass a query-specific key to `host::pagination::resume` and save only a returned continuation with `remember`. Never assume the size of a filtered page.
+2. Preserve the order of chapters, episodes and pages. For Mihon-style `pageListParse` use [the chapter example](sdk/tests/illustrated_chapter.rs). Keep chapter-relative keys across new CDN assignments. The host handles approved image requests and storage. Use `Edition::television()` or `Edition::radio()` with explicit `Programme::attach` data and broadcast negotiation for live media. Do not offer seeking, replay or download without rights.
+3. For Cloudstream-style `loadLinks`, put a descriptor in the chosen part. Resolve it on demand. Place the first snippet in the episode builder and import `content::Track` there. In `ExtendedSource::resolve` delegate only a playback handle to the second snippet. Route any catalog or asset request separately. The supplied `request` is a `&content::Request`. `permitted_urls` stands for your provider's approved, bounded lookup. The SDK supplies no playback endpoint.
+
+```rust
+let server = Track::playback_server("original", "video", "Original", "show.s2.e5")?;
+```
+
+```rust
+use nextreader_source_sdk::{
+    content::Track,
+    templates::{media::{Edition, subtitle}, playback::load_links},
+};
+load_links(request, Edition::anime(), "Episode 5", |key, cursor, links| {
+    let (video_url, caption_url, next) = permitted_urls(key, cursor)?;
+    links.add(Track::file("v720", "video", "720p", video_url))?;
+    if let Some(url) = caption_url {
+        links.add(subtitle("en", "en", "vtt", url))?;
+    }
+    Ok(next)
+})
+```
+
+Keep video resolutions together under the selected video descriptor. Use a separate audio descriptor for selectable audio-only playback. For each alternative supply its own stable key, format, language and real attributes. `Links` keeps the first result for a duplicate key. Preserve successful callbacks if another optional resolver fails. Keep permissions on both the descriptor and resolved track as restrictive as the underlying media requires. See [the callback example](sdk/src/templates_playback_tests.rs). With direct SDK calls, decode `request.playback_links()?`, echo `request.work_key` in a bounded content page and return direct tracks. The selected key identifies a server, never a temporary URL, cookie or credential.
+
+4. To split providers, implement `Variants` and export via `dispatch_variants`. The [two-language package example](sdk/tests/portable_extension.rs) uses distinct IDs, preferences, a versioned dependency and a separate extractor. Selecting one identity does not activate its siblings. Keep settings, login sessions and grants isolated. Use `templates::extractor::respond` for independently installed resolvers and keep direct use of `ExtendedSource` available.
+5. Use the [host request API](sdk/src/host/request.rs), host parsing and utilities. Request only the features and origins you need. Cookies, login and refresh belong to the scoped host session. Honor denial and user verification. Media redirects are a player operation. The host revalidates each destination and can ask for an exact additional origin. A catalog permission never grants a CDN. Chunked guest reads intentionally reject redirects. No decoder, HTTP stack or headless browser belongs in a guest.
+
+The new examples and `source.playback_links` are provisional until combined native, WASM and app verification. The frozen novel API is unchanged. Keep provisional ports out of publication until their real workflows pass.
+
 ## Start with the existing checkout
 
 Open a terminal at the root of `nextreader-sources`. Use Rustup with the [pinned toolchain](rust-toolchain.toml). The first two commands install the toolchain and WASM target. Fetch locked dependencies once when online. The optional helper scripts use Python 3.11 or newer.
@@ -69,6 +119,23 @@ cargo build --offline --locked --target wasm32-unknown-unknown --release -p sour
 ```
 
 ## Choose a stable authoring path
+
+Put a regular guest in `sources/<category>/<language>/<slug>/`. The language
+and slug stay together when a guest moves. Use the implementation's main
+reading or playback path to choose the category.
+
+| Category | Example |
+| --- | --- |
+| `novels` | [FreeWebNovel](sources/novels/en/freewebnovel/) provides prose chapters. A novel may also contain illustrations. |
+| `manga` | [ManhwaZ](sources/manga/en/manhwaz/) provides ordered illustrated pages. |
+| `video/movies` | [Internet Archive Movies](sources/video/movies/en/internetarchive_movies/) provides film playback descriptors. |
+
+Use workspace dependencies for the SDK. A local template path starts with
+`../../../../templates/` in a novel or manga crate and
+`../../../../../templates/` in a movie crate. Add a workspace member glob
+only when its category has a crate. For example, the first series crate would
+need `sources/video/series/*/*`. Keep trials in their separate workspaces.
+Folder names do not declare formats, change grants or release a draft.
 
 1. Keep the source ID, language, integer version, adult flag and origins in `source.toml` aligned with `SourceManifest`. Preserve existing source IDs verbatim. Keep only the approved website origins in `base_urls`. Declare separate cover origins when necessary.
 2. Keep work and chapter keys stable across pagination, searches, retries, sorting and domain moves. Use the same keys in details, the chapter list and content. Never use a display title, index, temporary URL, bearer value or redirect as an identifier. For existing v1 sources, retain the established URL key format.
@@ -108,7 +175,7 @@ python tools/source.py list
 
 On macOS or Linux use `export NEXTREADER_SOURCE_CLI=...` and `export NEXTREADER_SOURCE_CLI_SHA256=...`. The helper rejects an unpinned binary in CI and refuses an incompatible handshake. Verify the raw executable before first use if you skip the Python helper. Do not store absolute paths in the repository.
 
-With a trusted compatible CLI, run one of these workflows. The helper accepts a unique folder name, a language/slug pair, a Cargo package or a source ID. Use the exact ID for a bundled variant.
+With a trusted compatible CLI, run one of these workflows. The helper accepts a category path such as `novels/en/testsource` or `video/movies/en/internetarchive_movies`, with an optional `sources/` prefix. A language/slug pair, a unique slug, a Cargo package or a source ID also works. Use the exact ID for a bundled variant.
 
 ```sh
 python tools/source.py inspect testsource
@@ -134,7 +201,7 @@ For a resolver case use `{"op":"resolve","version":1,"work_key":"example"}` with
 
 ## Create and iterate later
 
-The current project keeps only Test Source and FreeWebNovel. For future authorized work, the scaffold syntax is `nextreader-source new LANG SLUG NAME ORIGIN --template direct` or `--template simple_html`. The legacy Python entry point `python tools/new_source.py` accepts the same arguments. No existing directory is replaced. A newly added local workspace member needs one intentional lock update. Use `cargo metadata --offline --format-version 1` and review only the expected local package changes before returning to locked builds. Never refresh dependencies as part of routine source edits.
+For authorized additions, use `python tools/source.py new LANG SLUG NAME ORIGIN --category novels --template direct` or select `--template simple_html`. The standalone helper and `python tools/new_source.py` default to `novels` when the category is omitted. Choose `--category manga` or `--category video/movies` for those layouts. No existing directory is replaced. A newly added local workspace member needs one intentional lock update. Use `cargo metadata --offline --format-version 1` and review only the expected local package changes before returning to locked builds. A move with the same package and dependencies keeps the existing lock. Never refresh dependencies as part of routine source edits.
 
 The routes and selectors in a new scaffold are generic. Customize them for your authorized content. Keep a short synthetic page outside user data and run `nextreader-source selector PAGE.html` to try CSS interactively. Enter `:quit` to leave. Pass a selector and `--attr href` for one attribute query. Do not save raw production HTML, secrets, cookies or user records.
 
@@ -181,6 +248,7 @@ Use `ExtendedSource` and `export_extended_source!` for negotiated operations. Ke
 | `source.content` | 1 | Use [content](sdk/src/content.rs) or factory `work_page`. Work, part and asset keys remain separate from temporary fetch URLs. Use `..Default::default()` for additive models. |
 | `source.metadata`, `source.extractor`, `source.broadcast` | 1 | Require content v1. Extractors have independent grants. A programme must require both content and broadcast, with explicit live, replay and seek rights. |
 | `source.illustrated` | 1 | Declare `CONTENT`, `RESOLVE` and `ILLUSTRATED`. For an online chapter index return `Work::illustrated_catalog(key, kind, title).into()` from offline `content`. After consent, `resolve` without a part returns chapter headers with empty segments. With a part key, return only that chapter’s ordered image and text segments. Keep work and chapter keys, kinds and chapter titles stable. Images have their own approval. For static catalogs use ordinary `content` without this feature. |
+| `source.playback_links` | 1 | Declare `CONTENT`, `RESOLVE` and `PLAYBACK_LINKS`. Require all three when no direct fallback exists. Otherwise test `PLAYBACK_LINKS.supported()` before emitting a deferred server and supply existing direct tracks on older hosts. Resolve only the chosen `links.v1.` key with no part or asset selector. The host bounds continuation and rejects nested delegation. Live programmes use the broadcast contract. |
 | `source.playback_index` | 1 | Declare `CONTENT`, `RESOLVE` and `PLAYBACK_INDEX`. Return `Work::playback_catalog(key, kind, title).into()` offline for an online movie, series, anime, serial, audiobook, podcast or mixed catalog. Once approved, `resolve` with that work key and optional cursor returns the same work kind and title with real parts and playable audio or video descriptors. Keep track lookup and playback separately authorized. |
 | `source.extractor_only` | 1 | Require `CONTENT`, `EXTRACTOR` and `EXTRACTOR_ONLY` together for a dedicated service. It stays in source management and has no catalog. A source that also offers books omits only the last marker. |
 | `source.resolve` | 1 | Declare `CONTENT` and `RESOLVE`. Keep `content` or factory `work_page` offline. Override `resolve` only for an explicitly selected asset, installed extractor or approved illustrated lookup. Use the same keys, kinds, edition and language when returning a fresh URL. The reader uses an anonymous context for each lookup, with up to four requests, two MiB per response and a 12-second deadline. |
@@ -189,6 +257,8 @@ Use `ExtendedSource` and `export_extended_source!` for negotiated operations. Ke
 | `source.preferences` | 1 | Offline [schema](sdk/src/preferences.rs) or `preference_schema`. Increment the schema version on changes, give renamed fields aliases, and never put secrets in saved preferences. |
 | `source.discovery` | 1 | [Schema and typed actions](sdk/src/discovery.rs) or factory `discover`. Schema requests are offline. Use explicit actions, stable item keys and reliable mappings. |
 | Multiple source identities | 1 | `templates::Variants` plus `export_source!(Package, dispatch_variants)`. Each `[[variants]]` metadata row has a distinct ID. Older readers cannot select an identity and must not install a default variant. |
+
+The optional Rust discovery callback still receives `&discovery::Request`. Match `Request::Query(query)` and read fields as before. Code that constructs a discovery request directly should use `Request::Query(Box::new(query))`. The v1 JSON, `Query` fields, schema operation and ABI 1 novel calls are unchanged.
 
 For a dedicated extractor, provide `manifest()` with `supports_latest: false` and call `nextreader_source_sdk::extractor_catalog!();` inside `impl Source`. In `impl ExtendedSource`, start `capabilities()` with `templates::extractor::required()` and implement `content`. For approved network resolution add `RESOLVE` and implement `resolve`. Export with `export_extended_source!`. Both helpers are optional. Omit listing, filter, legacy media, supplied-page, metadata-provider, illustrated-catalog, discovery and update declarations. Older readers without the required role must reject activation. Never change an existing catalog's identity into a dedicated service.
 
@@ -240,6 +310,10 @@ nextreader-source compare PREVIOUS.wasm PROPOSED.wasm --source ID --previous-sou
 Keep the previous module outside the build output. The helper builds only the proposed package. The direct command reads two compiled files and matches bundle variants by ID. Use `--source ID` for one selection and `--previous-source OLD_ID` only for an intentional identity comparison. A changed ID still needs explicit migration. The offline JSON describes host acceptance, skipped optional features, origin and size changes, setting keys, missing aliases and rollback risks. With `--cases FILE`, both modules receive identical synthetic responses. Use the proposed source ID in the fixture. Add `--case NAME` to isolate one workflow. The `replay` summary reports counts and categories of changes without printing response bodies. Changed behavior or unmet expectations cause a nonzero exit. The module release number alone does not count as a behavior change. Without cases, a zero exit means both contracts were accepted by this host. Neither mode certifies saved data, release signatures, granted access or behavior on older hosts.
 
 `nextreader-source package MODULE.wasm --out FILE` and `nextreader-source validate MODULE.wasm` operate on a local artifact.
+
+To declare formats, set `supported_types = ["anime", "series"]` in `source.toml` or in an individual `[[variants]]` row. Each row can list distinct values from `novel`, `manga`, `manhwa`, `manhua`, `movie`, `series`, `anime` and `audio`. The folder and other rows supply no defaults. The index uses `supportedTypes` only for declared rows. These labels grant no access.
+
+For a local install use `python tools/source.py package SOURCE --out FILE.wasm`. An optional `--artifact` must point to an untagged build. Both the helper and repository builder append one reserved `omnira.types.v1` custom section to the final copy before hashing. It contains compact UTF-8 JSON mapping declared IDs to lists, up to 32 KiB. The section is omitted if every row is absent or novel-only. Raw Cargo files stay unchanged. Use `validate` on finished packages.
 
 After caching the locked dependencies, build the entire local repository offline. Keep `publish = false` in the guest manifests. These commands set Cargo's offline mode for this build only.
 

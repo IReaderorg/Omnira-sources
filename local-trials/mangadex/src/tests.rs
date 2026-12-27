@@ -28,6 +28,12 @@ fn chapter_choices_keep_credits_and_reject_another_book() {
     assert_eq!(item.number, Some(2.5));
     assert!(chapters::chapter(&chapter, ID, "en").is_err());
     assert!(chapters::chapter(&chapter, "other", "es").is_err());
+    let mut ambiguous = chapter.clone();
+    ambiguous["relationships"]
+        .as_array_mut()
+        .expect("relationships")
+        .push(serde_json::json!({"type":"manga", "id":ID}));
+    assert!(chapters::chapter(&ambiguous, ID, "es").is_err());
     chapter["attributes"]["externalUrl"] = serde_json::json!("https://other.invalid/2");
     assert!(
         chapters::chapter(&chapter, ID, "es")
@@ -54,6 +60,25 @@ fn image_errors_do_not_return_a_partial_chapter() {
     }
     reply["baseUrl"] = serde_json::json!("https://uploads.mangadex.org.invalid");
     assert_eq!(chapters::images(&reply), Err(DENIED.into()));
+}
+
+#[test]
+fn legacy_image_limit_does_not_truncate_or_restrict_the_illustrated_reader() {
+    let files: Vec<_> = (1..=128).map(|n| format!("{n}.jpg")).collect();
+    let mut reply = serde_json::json!({"baseUrl":UPLOADS, "chapter":{
+        "hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "data":files }});
+    assert_eq!(chapters::images(&reply).expect("legacy limit").len(), 128);
+    reply["chapter"]["data"]
+        .as_array_mut()
+        .expect("files")
+        .push(serde_json::json!("129.jpg"));
+    assert_eq!(chapters::images(&reply), Err("source.limit".into()));
+    assert_eq!(
+        chapters::page_urls(&reply, UPLOADS, Some(129))
+            .expect("illustrated")
+            .len(),
+        129
+    );
 }
 
 #[test]
@@ -105,4 +130,131 @@ fn verification_requires_an_exact_site_and_challenge_path() {
     ] {
         assert!(!verification_page(url));
     }
+}
+
+#[test]
+fn originals_and_translations_are_independent_filters() {
+    let filters = |original: &str| {
+        [
+            FilterValue {
+                id: "original".into(),
+                value: original.into(),
+            },
+            FilterValue {
+                id: "language".into(),
+                value: "zh-hk".into(),
+            },
+            FilterValue {
+                id: "status".into(),
+                value: "ongoing".into(),
+            },
+        ]
+    };
+    for (name, codes) in ORIGINALS {
+        let fields = filters(name);
+        let catalog::Query {
+            path,
+            lang: edition,
+            originals: original,
+            ..
+        } = catalog::query(2, &fields).expect("query");
+        assert_eq!(edition, "zh-hk");
+        assert_eq!(original, *codes);
+        assert!(path.starts_with("/manga?limit=20&offset=20&availableTranslatedLanguage%5B%5D=zh-hk&contentRating%5B%5D=safe&"));
+        assert!(path.contains("&status%5B%5D=ongoing"));
+        assert_eq!(
+            path.matches("&originalLanguage%5B%5D=").count(),
+            codes.len()
+        );
+        for code in *codes {
+            assert!(path.contains(&format!("&originalLanguage%5B%5D={code}")));
+        }
+    }
+    let fields = filters("all");
+    assert!(catalog::query(1, &[fields[0].clone(), fields[0].clone()]).is_err());
+    assert!(catalog::query(1, &filters("ja&contentRating[]=unsafe")).is_err());
+    for lang in LANGUAGES {
+        assert_eq!(
+            book_parts(&format!("{SITE}/title/{ID}?lang={lang}")),
+            Ok((ID, *lang))
+        );
+        assert_eq!(work_parts(&format!("title/{ID}/{lang}")), Ok((ID, *lang)));
+    }
+}
+
+#[test]
+fn browse_window_does_not_offer_an_unreachable_page() {
+    assert!(catalog::has_more(9960, true));
+    assert!(!catalog::has_more(9960, false));
+    assert!(!catalog::has_more(9980, true));
+    assert!(catalog::query(501, &[]).is_err());
+}
+
+#[test]
+fn group_filter_preserves_the_edition_and_safe_rating() {
+    let fields = [
+        ("group", ID),
+        ("available", "true"),
+        ("language", "mn"),
+        ("original", "Korean (manhwa)"),
+    ]
+    .map(|(id, value)| FilterValue {
+        id: id.into(),
+        value: value.into(),
+    });
+    let q = catalog::query(2, &fields).expect("group and translation");
+    assert!(
+        q.path
+            .contains("offset=20&availableTranslatedLanguage%5B%5D=mn")
+    );
+    assert!(q.path.contains("&contentRating%5B%5D=safe&"));
+    assert!(q.path.ends_with(&format!(
+        "&originalLanguage%5B%5D=ko&group={ID}&hasAvailableChapters=true"
+    )));
+    assert_eq!(q.lang, "mn");
+    assert_eq!(q.originals, &["ko"]);
+    for field in &fields[..2] {
+        assert!(catalog::query(1, &[field.clone(), field.clone()]).is_err());
+        let mut invalid = field.clone();
+        invalid.value.push_str("&offset=0");
+        assert!(catalog::query(1, &[invalid]).is_err());
+    }
+    assert!(catalog::search_suffix(&format!("grp:{ID}"), &fields).is_err());
+}
+
+#[test]
+fn withdrawn_chapters_are_skipped_even_if_the_server_returns_pages() {
+    let mut row = serde_json::json!({
+        "type":"chapter", "id":"22222222-2222-4222-8222-222222222222",
+        "attributes":{"translatedLanguage":"en","pages":1,"isUnavailable":true},
+        "relationships":[{"type":"manga","id":ID}],
+    });
+    assert_eq!(chapters::chapter(&row, ID, "en"), Ok(None));
+    row["attributes"]["isUnavailable"] = serde_json::json!("false");
+    assert!(chapters::chapter(&row, ID, "en").is_err());
+    row["attributes"]["isUnavailable"] = serde_json::json!(false);
+    assert!(
+        chapters::chapter(&row, ID, "en")
+            .expect("chapter")
+            .is_some()
+    );
+}
+
+#[test]
+fn direct_search_uses_one_validated_id_and_never_appends_untrusted_parameters() {
+    for (prefix, field) in [
+        ("grp:", "group"),
+        ("author:", "authorOrArtist"),
+        ("id:", "ids%5B%5D"),
+    ] {
+        assert_eq!(
+            catalog::search_suffix(&format!("{prefix}{ID}"), &[]),
+            Ok(format!("{field}={ID}"))
+        );
+        assert!(catalog::search_suffix(&format!("{prefix}{ID}&limit=5"), &[]).is_err());
+    }
+    assert_eq!(
+        catalog::search_suffix("Paper & Ink", &[]),
+        Ok("title=Paper%20%26%20Ink".into())
+    );
 }

@@ -1,39 +1,109 @@
 # Omnira source SDK
 
-Implement a source or extractor in Rust and build for `wasm32-unknown-unknown`.
-The app owns network access, parsing utilities, storage and media playback.
-The guest exports ABI 1. This checkout is a development package. A registry
-release is pending, and publishing is disabled.
+Build a Rust catalog or extractor as one ABI 1 WebAssembly module. The reader
+runs it in a sandbox and owns networking, storage and playback. For a theme,
+timer, speech preset or translation provider, use [a JSON plugin](#json-plugins).
 
-Inside the source workspace use `nextreader_source_sdk.workspace = true`
-under `[dependencies]`. A separate Rust project next to the source checkout
-can use the same SDK directly in its `Cargo.toml` today.
+## Use this checkout
+
+In a guest crate in the [source workspace](../Cargo.toml), add these entries
+to `Cargo.toml`. The SDK is the only required guest dependency.
 
 ```toml
 [lib]
 crate-type = ["cdylib"]
 
 [dependencies]
-nextreader_source_sdk = { path = "../nextreader-sources/sdk" }
+nextreader_source_sdk.workspace = true
 ```
 
-Adjust the path relative to the guest manifest. Keep the SDK revision and
-the guest's Cargo.lock together. Build with
-`cargo build --locked --release --target wasm32-unknown-unknown` after
-resolving dependencies once. No Flutter checkout or native host build is
-needed. Version `0.1.0` identifies this development crate. The guest ABI,
-source version and negotiated capabilities are versioned separately.
+For a separate project beside this checkout, replace the dependency line with
+`nextreader_source_sdk = { path = "../nextreader-sources/sdk" }`. Paths are
+relative to the guest manifest. Keep the reviewed SDK revision and Cargo lock
+together. With the [pinned toolchain](../rust-toolchain.toml), WASM target
+and locked dependencies available, run this from the guest crate.
 
-* Implement `Source` directly and use `export_source!` for a novel.
-* Add `ExtendedSource` and use `export_extended_source!` for versioned
-  content, illustrated reading, playback or extraction. Declare every required
-  capability. A declaration never grants network access.
-* Keep work, collection, part, segment and track keys stable. Use
-  `content::Track::file`, `deferred` or `extracted` for direct, lazy or
-  delegated access. Playback rights are explicit on each track.
-* `simple` and `templates` are optional. A direct implementation can use any
-  individual builder, replace it, or call it before customizing the result.
+```sh
+cargo build --locked --release --target wasm32-unknown-unknown
+```
 
-Read the [source author guide](https://github.com/IReaderorg/nextreader-sources/blob/main/AUTHORING.md)
-for permissions, host requirements, offline development and package layout.
-Use only a trusted, version-compatible CLI for host execution.
+No Flutter checkout or native host build is needed. Start from the
+[direct template](../tools/templates/direct.rs.in) or the
+[HTML factory template](../tools/templates/simple_html.rs.in).
+
+## Choose one export
+
+Import the traits and macros from `nextreader_source_sdk`. Each macro exports
+the same ABI. For an in-memory example, call the matching dispatcher with
+the JSON request bytes.
+
+| Guest | Export at the crate root | Dispatcher |
+| --- | --- | --- |
+| [`Source`](src/lib.rs) with `Default`, a manifest, listings, filters, search, details, chapters and content | `export_source!(Site)` | `dispatch::<Site>` |
+| `Source` plus [`ExtendedSource`](src/extensions.rs) for negotiated operations | `export_extended_source!(Site)` | `dispatch_extended::<Site>` |
+| [`templates::Variants`](src/templates_variants.rs) with `Variant::source::<Site>()` or `Variant::extended::<Site>()` for each identity | `export_source!(Package, dispatch_variants)` | `dispatch_variants::<Package>` |
+
+For a single source, either export macro accepts `ireader_ids = […]` after
+the type. Supply only known legacy integer IDs as migration hints. Keep the
+source ID and work, chapter, edition and track keys stable across upgrades.
+For a package, give each `[[variants]]` entry in `source.toml` its own ID,
+language and actual `supported_types`. Settings and grants stay separate.
+See the [bilingual catalog and extractor example](tests/portable_extension.rs).
+
+## Implement just the operations you need
+
+Use [protocol types](src/protocol.rs) and [host calls](src/host.rs) directly,
+pick individual [helpers](src/templates.rs), or override one stage of the
+[HTML factory](../templates/simple_html/src/factory.rs). [Test Source](../sources/novels/en/testsource/src/lib.rs)
+replaces most defaults. [FreeWebNovel](../sources/novels/en/freewebnovel/src/lib.rs)
+combines factory parsing with custom requests. Both keep the same ABI.
+
+- For illustrated chapters, movies, series and audio, declare `CONTENT` and
+  implement `content` with [stable, ordered parts and tracks](src/content.rs).
+  Add `RESOLVE` for selected lookups. See [ordered chapter pages](tests/illustrated_chapter.rs)
+  and [playback callbacks](src/templates_playback_tests.rs) for deferred access.
+- For a dedicated extractor, use `extractor_catalog!()` inside `impl Source`
+  with `supports_latest: false`. Return [`templates::extractor::required()`](src/templates_extractor.rs)
+  from `capabilities` and handle the opaque key in `content`. For an approved
+  online lookup, add `RESOLVE` and implement `resolve`. A mixed catalog
+  offering extraction omits `EXTRACTOR_ONLY`.
+- Declare `PREFERENCES` for an offline `preferences` schema. For versioned
+  dependencies, declare `DEPENDENCIES.required()` and return the requirements
+  from `dependencies`. The reader reviews each dependency separately.
+- Use `media_advertisement` with `media` for the media v1 interface, or
+  `page_actions` with `page_details` or `page_chapters` for reader-supplied
+  documents. Omit unused advertisements.
+
+## Negotiate support and request access
+
+Return [named features](src/capabilities.rs) from `ExtendedSource::capabilities`.
+Use `.optional()` when you have a fallback and `.required()` when the guest
+cannot work without that version. A probe such as `PLAYBACK_LINKS.supported()`
+asks the host about the exact feature and version without contacting a site.
+If unsupported, use the fallback. Unknown required versions block activation.
+
+The reader approves HTTPS origins separately, including additional image
+and media hosts. [HTTP v2](src/host/request.rs) requires `HTTP_V2`. Writes,
+cookies, bearer access, event streams and WebSockets each need their own
+declaration and approval. Keep credentials in the host. Stop on denial or
+a verification challenge. Allow downloads, casting and seeking only where
+permitted. A source declaration or successful capability probe grants no access.
+
+## JSON plugins
+
+Use an ABI 1 file in [`plugins/`](../plugins/) with a stable ID and kind
+`theme`, `timer`, `tts` or `translation`. These configure existing reader
+features and use no WASM export. Readers with plugin support can install the
+JSON separately from a file or repository. Network providers still require
+consent. Omnira cannot import APK, JAR or Cloudstream extension binaries
+or run arbitrary native plugin code.
+
+## Development status
+
+[Port a provider in stages](../AUTHORING.md#port-a-provider-in-stages) and
+consult the [migration reference](../MIGRATIONS.md) for upstream entry points
+and access limits. The established novel ABI remains frozen. New templates,
+typed extensions, variants and HTTP v2 await compatibility verification.
+Keep provisional ports out of publication. Registry publishing is disabled
+in [this crate](Cargo.toml). There is no verified standalone CLI release or
+pinned distribution digest. Use a trusted compatible host for execution.

@@ -348,3 +348,54 @@ fn credentials_origins_and_status_are_checked_before_parsing() {
     response.body = "a".repeat(4 * 1024 * 1024 + 1);
     assert!(def.check_response(BOOK, &response).is_err());
 }
+
+#[test]
+fn discovery_preserves_v1_queries_without_inlining_them_in_schema_requests() {
+    use nextreader_source_sdk::{
+        capabilities::{Capability, DISCOVERY, Failure},
+        discovery::{Page, Request, Response, Schema},
+        dispatch_extended,
+    };
+
+    #[derive(Default)]
+    struct Discoverable;
+    impl Site for Discoverable {
+        fn definition(&self) -> Definition<'_> {
+            definition()
+        }
+
+        fn capabilities(&self) -> Vec<Capability> {
+            vec![DISCOVERY.optional()]
+        }
+
+        fn discover(&self, request: &Request) -> Result<Response, Failure> {
+            match request {
+                Request::Schema => Ok(Response::Schema(Schema::default())),
+                Request::Query(query) => {
+                    assert_eq!(query.section, "suggest");
+                    assert_eq!(query.include, ["art"]);
+                    assert!(query.exclude.is_empty());
+                    Ok(Response::Page(Page {
+                        suggestions: vec![query.query.clone().expect("search terms")],
+                        ..Page::default()
+                    }))
+                }
+            }
+        }
+    }
+
+    let call = dispatch_extended::<Factory<Discoverable>>;
+    assert_eq!(
+        call(br#"{"op":"discovery","version":1,"operation":"schema"}"#),
+        br#"{"kind":"discovery","version":1,"schema":{"sections":[],"facets":[],"sorts":[],"variants":[],"editions":[]}}"#
+    );
+    assert_eq!(
+        call(br#"{"op":"discovery","version":1,"operation":"query","query":{"section":"suggest","query":"rain","include":["art"]}}"#),
+        br#"{"kind":"discovery","version":1,"page":{"items":[],"suggestions":["rain"],"actions":[]}}"#
+    );
+    assert_eq!(
+        call(br#"{"op":"discovery","version":1,"operation":"query"}"#),
+        br#"{"kind":"error","message":"source.invalid_response"}"#
+    );
+    assert!(size_of::<Request>() <= 2 * size_of::<usize>());
+}

@@ -1,11 +1,16 @@
 use super::*;
 
-pub(super) fn feed(id: &str, lang: &str, page: u32) -> Result<ChapterPage, String> {
-    let start = offset(page, 100)?;
+// ABI 1 chapter assembly stores at most 128 images. The online illustrated
+// reader instead receives bounded descriptors for the selected chapter.
+const MAX_LEGACY_IMAGES: usize = 128;
+pub(super) const MAX_PAGE_DESCRIPTORS: u64 = 512;
+
+pub(super) fn feed(id: &str, lang: &str, page: u32, limit: u32) -> Result<ChapterPage, String> {
+    let start = offset(page, limit)?;
     let response = request(&format!(
-        "/manga/{id}/feed?limit=100&offset={start}&translatedLanguage%5B%5D={lang}&contentRating%5B%5D=safe&order%5Bvolume%5D=asc&order%5Bchapter%5D=asc&includeExternalUrl=0&includes%5B%5D=scanlation_group"
+        "/manga/{id}/feed?limit={limit}&offset={start}&translatedLanguage%5B%5D={lang}&contentRating%5B%5D=safe&order%5Bvolume%5D=asc&order%5Bchapter%5D=asc&includeExternalUrl=0&includeUnavailable=0&includeFuturePublishAt=0&includes%5B%5D=scanlation_group"
     ))?;
-    let (rows, has_next_page) = collection(&response, start, 100)?;
+    let (rows, has_next_page) = collection(&response, start, limit)?;
     let mut chapters = Vec::new();
     for row in rows {
         if let Some(item) = chapter(row, id, lang)? {
@@ -22,13 +27,20 @@ pub(super) fn chapter(row: &Value, book: &str, lang: &str) -> Result<Option<Chap
     let id = row["id"].as_str().filter(|s| uuid(s)).ok_or(INVALID)?;
     let attrs = &row["attributes"];
     let relations = row["relationships"].as_array().ok_or(INVALID)?;
+    let mut parents = relations.iter().filter(|r| r["type"] == "manga");
     if row["type"] != "chapter"
         || attrs["translatedLanguage"] != lang
-        || !relations
-            .iter()
-            .any(|r| r["type"] == "manga" && r["id"] == book)
+        || parents.next().is_none_or(|r| r["id"] != book)
+        || parents.next().is_some()
     {
         return Err(INVALID.into());
+    }
+    // A chapter may have been withdrawn since the catalog was displayed.
+    // Older responses omit isUnavailable altogether.
+    if let Some(flag) = attrs.get("isUnavailable")
+        && flag.as_bool().ok_or(INVALID)?
+    {
+        return Ok(None);
     }
     if !attrs["externalUrl"].is_null() || attrs["pages"].as_u64().ok_or(INVALID)? == 0 {
         return Ok(None);
@@ -81,13 +93,17 @@ pub(super) fn images(value: &Value) -> Result<Vec<ChapterPageContent>, String> {
     if value["baseUrl"] != UPLOADS {
         return Err(DENIED.into());
     }
-    Ok(page_urls(value, UPLOADS)?
+    Ok(page_urls(value, UPLOADS, None)?
         .into_iter()
         .map(|url| ChapterPageContent::ImageUrl { url, alt: None })
         .collect())
 }
 
-pub(super) fn page_urls(value: &Value, origin: &str) -> Result<Vec<String>, String> {
+pub(super) fn page_urls(
+    value: &Value,
+    origin: &str,
+    expected: Option<u64>,
+) -> Result<Vec<String>, String> {
     let chapter = &value["chapter"];
     let hash = chapter["hash"]
         .as_str()
@@ -95,8 +111,14 @@ pub(super) fn page_urls(value: &Value, origin: &str) -> Result<Vec<String>, Stri
         .ok_or(INVALID)?;
     let data = chapter["data"]
         .as_array()
-        .filter(|a| !a.is_empty() && a.len() <= 512)
+        .filter(|a| !a.is_empty())
         .ok_or(INVALID)?;
+    match expected {
+        None if data.len() > MAX_LEGACY_IMAGES => return Err("source.limit".into()),
+        Some(n) if n > MAX_PAGE_DESCRIPTORS => return Err(INVALID.into()),
+        Some(n) if n != data.len() as u64 => return Err("source.stale".into()),
+        _ => {}
+    }
     data.iter()
         .map(|item| {
             let file = item.as_str().filter(|f| filename(f)).ok_or(INVALID)?;

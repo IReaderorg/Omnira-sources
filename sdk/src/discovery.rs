@@ -9,7 +9,8 @@ pub const VERSION: u32 = 1;
 
 pub enum Request {
     Schema,
-    Query(Query),
+    /// Query data is allocated only for an interactive request.
+    Query(Box<Query>),
 }
 
 pub enum Response {
@@ -163,7 +164,7 @@ pub(crate) fn dispatch<S: ExtendedSource>(input: &[u8]) -> Result<Vec<u8>, Failu
     struct Input {
         version: u32,
         operation: String,
-        query: Option<Query>,
+        query: Option<Box<Query>>,
     }
     #[derive(Serialize)]
     struct Output {

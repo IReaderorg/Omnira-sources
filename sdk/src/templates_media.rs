@@ -1,6 +1,9 @@
 //! Content v1 builders. The caller supplies stable identities separately
 //! from temporary locations. Playback, seeking, casting and offline rights
 //! remain opt-in on each returned Track.
+#[path = "templates_media/illustrated.rs"]
+pub mod illustrated;
+
 use super::{INVALID, LIMIT};
 use crate::capabilities::Failure;
 use crate::content::{Collection, Page, Part, Request, Segment, Track, Work};
@@ -55,6 +58,30 @@ impl Edition<'_> {
 
     pub fn series() -> Self {
         Self::video()
+    }
+
+    pub fn anime() -> Self {
+        Self {
+            work_kind: "anime",
+            ..Self::series()
+        }
+    }
+
+    /// Attach a broadcast::Programme to every part before returning it.
+    pub fn television() -> Self {
+        Self {
+            work_kind: "tv",
+            part_kind: "programme",
+            ..Self::video()
+        }
+    }
+
+    pub fn radio() -> Self {
+        Self {
+            work_kind: "radio",
+            primary: "audio",
+            ..Self::television()
+        }
     }
 
     pub fn movie() -> Self {

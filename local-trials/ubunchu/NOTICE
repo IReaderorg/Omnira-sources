@@ -1,0 +1,14 @@
+Ubunchu! (うぶんちゅ！) — Japanese originals, episodes 1–8
+Written and drawn by Hiroshi Seo (Seotch). Publisher: ASCII MEDIA WORKS Inc.
+First published in KANTAN UBUNTU! (1–2), RAKUCHIN UBUNTU! (3–4)
+and Ubuntu Magazine Japan, volumes 01–04 (5–8).
+Author and license notice: https://seotch.wordpress.com/ubunchu/
+Creative Commons Attribution-NonCommercial 3.0 Unported
+https://creativecommons.org/licenses/by-nc/3.0/
+Release directories and per-episode license_en.txt notices:
+https://github.com/ubunchu-translators/ubunchu/tree/f3c6473206a8a8b6f1a946e8c60b4cdaff5ea71b/chapters
+
+This local trial links to the unmodified Japanese pages hosted by the Ubunchu
+translators. No artwork or translations are bundled. Retain attribution and
+the license link with copies. Use only for noncommercial reading.
+The crate's Apache-2.0 license applies to its Rust code only.

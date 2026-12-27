@@ -64,6 +64,9 @@ pub const UPDATES: Feature = Feature::new(crate::updates::ID, crate::updates::VE
 pub const RESOLVE: Feature = Feature::new(crate::content::RESOLVE_ID, crate::content::VERSION);
 pub const ILLUSTRATED: Feature =
     Feature::new(crate::content::ILLUSTRATED_ID, crate::content::VERSION);
+/// An optional callback returning one page of terminal links for a selected server.
+pub const PLAYBACK_LINKS: Feature =
+    Feature::new(crate::content::PLAYBACK_LINKS_ID, crate::content::VERSION);
 pub const PLAYBACK_INDEX: Feature =
     Feature::new(crate::content::PLAYBACK_INDEX_ID, crate::content::VERSION);
 pub const STORYBOARD: Feature = Feature::new("source.storyboard", 1);
