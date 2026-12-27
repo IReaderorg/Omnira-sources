@@ -16,6 +16,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import build_repo as repo
+import source
 
 SOURCE_ID = "org.nextreader.testsource"
 PACKAGE = "source_en_testsource"
@@ -56,6 +57,74 @@ class CompiledSizeTests(unittest.TestCase):
                     after = repo.bounded_file(candidate, repo.MAX_WASM_BYTES)
                     self.assertLess(len(after), len(before))
                     self.assertLess(len(repo.precompress(after)), len(repo.precompress(before)))
+
+
+class CliVersionTests(unittest.TestCase):
+    def setUp(self):
+        directory = self.enterContext(tempfile.TemporaryDirectory())
+        self.binary = Path(directory) / source.BIN
+        payload = b"synthetic CLI fixture"
+        self.digest = hashlib.sha256(payload).hexdigest()
+        self.binary.write_bytes(payload)
+        self.binary.chmod(0o700)
+        self.enterContext(patch.dict(os.environ, {
+            "NEXTREADER_SOURCE_CLI": str(self.binary.resolve()),
+        }, clear=True))
+        self.enterContext(patch.object(source, "target", return_value="linux-x86_64"))
+        self.pins = {"linux-x86_64": self.digest}
+        self.enterContext(patch.dict(source.PINS, {"sha256": self.pins}))
+        self.launch = self.enterContext(patch.object(source.subprocess, "run"))
+        self.report = {
+            "name": "nextreader-source", "version": source.PINS["version"],
+            "protocol": 1, "abi": 1, "commands": ["inspect", "test"],
+        }
+
+    def version(self, **changes):
+        self.launch.return_value.stdout = json.dumps(self.report | changes).encode()
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            status = source.main(["version"])
+        return status, out.getvalue(), err.getvalue()
+
+    def test_version_discloses_authenticated_report(self):
+        status, out, err = self.version()
+        self.assertEqual(status, 0)
+        self.assertEqual(err, "")
+        self.assertEqual(json.loads(out), self.report)
+        self.assertEqual(self.launch.call_count, 1)
+        self.assertEqual(self.launch.call_args.args[0][1:], ["--version", "--json"])
+
+    def test_digest_mismatch_prevents_launch(self):
+        self.binary.write_bytes(b"changed synthetic CLI")
+        status, out, err = self.version()
+        self.assertEqual(self.launch.call_count, 0)
+        self.assertEqual((status, out), (2, ""))
+        self.assertIn("CLI digest mismatch", err)
+
+    def test_ci_requires_a_pin_even_with_a_matching_override(self):
+        self.pins.clear()
+        os.environ["CI"] = "true"
+        for override in (False, True):
+            with self.subTest(override=override):
+                if override:
+                    os.environ["NEXTREADER_SOURCE_CLI_SHA256"] = self.digest
+                status, out, err = self.version()
+                self.assertEqual(self.launch.call_count, 0)
+                self.assertEqual((status, out), (2, ""))
+                self.assertIn("No approved SHA-256", err)
+
+    def test_incompatible_report_is_never_disclosed(self):
+        for field, value in (
+            ("name", "other"), ("version", "999.0.0"), ("abi", 2), ("protocol", 2),
+            ("abi", True), ("abi", 1.0), ("protocol", True), ("protocol", 1.0),
+            ("commands", ["inspect", 1]), ("commands", ["test", None]),
+            ("commands", [" "]), ("commands", "inspect"),
+        ):
+            with self.subTest(field=field, value=value):
+                status, out, err = self.version(**{field: value})
+                self.assertEqual(status, 2)
+                self.assertEqual(out, "")
+                self.assertIn("Incompatible CLI", err)
 
 
 class PackagingTests(unittest.TestCase):

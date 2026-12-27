@@ -97,9 +97,13 @@ def resolve_cli() -> tuple[Path, dict, str]:
         report = json.loads(info.stdout)
     except (subprocess.SubprocessError, ValueError, UnicodeError) as error:
         raise ValueError("CLI did not report its version. Install the compatible prebuilt CLI.") from error
+    # JSON true and 1.0 compare equal to 1 in Python. Neither is a version.
     if (not isinstance(report, dict) or report.get("name") != "nextreader-source"
-            or report.get("version") != version or report.get("protocol") != PINS["protocol"]
-            or report.get("abi") != PINS["abi"] or not isinstance(report.get("commands"), list)):
+            or report.get("version") != version
+            or any(type(report.get(key)) is not int or report[key] != PINS[key]
+                   for key in ("protocol", "abi"))
+            or not isinstance(report.get("commands"), list)
+            or any(not isinstance(name, str) or not name.strip() for name in report["commands"])):
         raise ValueError(
             f"Incompatible CLI. Use nextreader-source {version}, protocol {PINS['protocol']}, "
             f"ABI {PINS['abi']} for {system}."
