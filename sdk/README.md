@@ -44,7 +44,15 @@ the JSON request bytes.
 | [`templates::Variants`](src/templates_variants.rs) with `Variant::source::<Site>()` or `Variant::extended::<Site>()` for each identity | `export_source!(Package, dispatch_variants)` | `dispatch_variants::<Package>` |
 
 For a single source, either export macro accepts `ireader_ids = […]` after
-the type. Supply only known legacy integer IDs as migration hints. Keep the
+the type. Supply only known legacy integer IDs as migration hints. Put the
+same IDs in the same order in `source.toml` as decimal strings, for example
+`ireader_ids = ["38", "1838324541872303334"]`. The corresponding Rust export
+uses integers, for example
+`export_extended_source!(Guest, ireader_ids = [38, 1838324541872303334]);`.
+The host accepts one to eight distinct positive signed 64-bit values. These
+hints neither grant access nor identify a site on their own. Changing them
+requires review. The PR compatibility step compares the compiled guest's
+`ireaderIds` with its manifest when a trusted CLI is available. Keep the
 source ID and work, chapter, edition and track keys stable across upgrades.
 For a package, give each `[[variants]]` entry in `source.toml` its own ID,
 language and actual `supported_types`. Settings and grants stay separate.

@@ -4,6 +4,8 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 use super::*;
+pub use nextreader_template_simple_html::factory::novel::reader_selector;
+use nextreader_template_simple_html::factory::novel::with_title;
 
 pub fn texts(doc: &Node, css: &str) -> Result<Vec<String>, String> {
     Ok(doc
@@ -142,16 +144,7 @@ pub fn labeled_details(def: &Definition<'_>, key: &str, doc: &Node) -> Result<Bo
                 details.author =
                     clean(&texts(&value, "li")?.join(", ")).or_else(|| clean(&value.text()));
             }
-            "status" => {
-                let state = value.text().to_ascii_lowercase();
-                details.status = if state.contains("ongoing") {
-                    status("ongoing")
-                } else if state.contains("completed") {
-                    status("completed")
-                } else {
-                    status(&state)
-                };
-            }
+            "status" => details.status = status(&value.text()),
             _ => {}
         }
     }
@@ -164,12 +157,27 @@ pub fn links(
     css: &str,
     prefer_title: bool,
 ) -> Result<Vec<ChapterItem>, String> {
+    links_with_fallback(origin, html, css, prefer_title, "")
+}
+
+/// Some sources supply chapter links before the caption is available.
+/// A default label is opt-in and never substitutes for a missing URL.
+pub fn links_with_fallback(
+    origin: &str,
+    html: &str,
+    css: &str,
+    prefer_title: bool,
+    fallback: &str,
+) -> Result<Vec<ChapterItem>, String> {
     let mut list = Vec::new();
     for row in rows(html, css, &[("", "href"), ("", ""), ("", "title")], 10000)? {
         let href = cell(&row, 0);
         let mut title = cell(&row, 1);
         if (prefer_title || title.is_empty()) && !cell(&row, 2).is_empty() {
             title = cell(&row, 2);
+        }
+        if title.is_empty() {
+            title = fallback;
         }
         if href.is_empty() || title.is_empty() || href.starts_with('#') {
             continue;
@@ -220,12 +228,49 @@ pub fn paragraphs(lines: impl IntoIterator<Item = String>) -> Result<Vec<Part>, 
     Ok(parts)
 }
 
+/// These profiles select individual paragraphs. Keep inline markup for
+/// the host projection and never promote a locked page's heading to prose.
+pub fn chapter_paragraphs(
+    doc: &Node,
+    key: &str,
+    origin: &str,
+    selector: &str,
+    title: Option<String>,
+) -> Result<Vec<Part>, String> {
+    if doc
+        .select_first(".chapter-locked, .chapter-protected, .post-password-form, .paywall")?
+        .is_some()
+    {
+        return Err(PAID.into());
+    }
+    let mut html = String::new();
+    for paragraph in doc.select(&reader_selector(selector))? {
+        let fragment = paragraph.outer_html();
+        if html.len() + fragment.len() > 2 * 1024 * 1024 {
+            return Err(LIMIT.into());
+        }
+        html.push_str(&fragment);
+    }
+    with_title(prose(&html, key, origin, "[aria-busy=true]")?, title)
+}
+
 pub fn article(
     html: &str,
     key: &str,
     origin: &str,
     selector: &str,
     skip: &str,
+) -> Result<Vec<Part>, String> {
+    titled_article(html, key, origin, selector, skip, "")
+}
+
+pub fn titled_article(
+    html: &str,
+    key: &str,
+    origin: &str,
+    selector: &str,
+    skip: &str,
+    heading: &str,
 ) -> Result<Vec<Part>, String> {
     let doc = Node::parse(html)?;
     if doc
@@ -235,5 +280,9 @@ pub fn article(
         return Err(PAID.into());
     }
     let root = doc.select_first(selector)?.ok_or(UNAVAILABLE)?;
-    prose(&root.outer_html(), key, origin, skip)
+    let pages = prose(&root.outer_html(), key, origin, skip)?;
+    if heading.is_empty() {
+        return Ok(pages);
+    }
+    with_title(pages, text(&doc, heading)?)
 }

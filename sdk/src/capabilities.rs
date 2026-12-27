@@ -92,6 +92,8 @@ pub const EVENTS: Feature = Feature::new("host.http.sse", 1);
 pub const WEBSOCKET: Feature = Feature::new("host.http.websocket", 1);
 pub const WRITES: Feature = Feature::new("host.http.write", 1);
 pub const COOKIES: Feature = Feature::new("host.http.cookies", 1);
+/// Same-origin foreground reads. Requires HTTP_V2 and COOKIES.
+pub const CSRF: Feature = Feature::new("host.http.csrf", 1);
 pub const BEARER: Feature = Feature::new("host.http.bearer", 1);
 
 /// Return stable codes without a URL, response body or account information.

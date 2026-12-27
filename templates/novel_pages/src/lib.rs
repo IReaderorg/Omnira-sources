@@ -7,7 +7,7 @@
 //! supplies its own routes, selectors, listing semantics and access checks.
 pub use nextreader_source_sdk::{
     capabilities::{CHAPTER_HTML, Capability, DATES, HTML_ROWS},
-    host::{html::Node, utilities},
+    host::{html::Node, request::Csrf, utilities},
     page::Action,
     protocol::{
         BookDetails, BookItem, BookPage, ChapterItem, ChapterPage, ChapterPageContent as Part,
@@ -17,7 +17,7 @@ pub use nextreader_source_sdk::{
 };
 pub use nextreader_template_simple_html::factory::{
     Definition, Operation, Site, Use,
-    novel::{cover, has_next, text},
+    novel::{cover, has_next, status, text},
 };
 pub use serde_json::{Value, json};
 use std::collections::BTreeSet;
@@ -47,6 +47,17 @@ pub fn parse(body: &str) -> Result<Value, String> {
 
 pub fn string(value: &Value) -> &str {
     value.as_str().unwrap_or_default().trim()
+}
+
+/// Kotlin JsonPrimitive.booleanOrNull also accepts the quoted literals.
+pub fn json_flag(value: &Value) -> Option<bool> {
+    value.as_bool().or_else(|| value.as_str()?.parse().ok())
+}
+
+/// Integer JSON fields also serialized as digits by the upstream catalog.
+/// Keep IDs and ordering exact, without a round trip through chapter floats.
+pub fn json_u64(value: &Value) -> Option<u64> {
+    value.as_u64().or_else(|| string(value).parse().ok())
 }
 
 pub fn array(value: &Value) -> Result<&[Value], String> {
@@ -115,8 +126,13 @@ pub fn request(url: &str, payload: Option<(&str, &str)>) -> HostHttpRequest {
 
 pub fn send(req: &HostHttpRequest) -> Result<HostHttpResponse, String> {
     let reply = nextreader_source_sdk::host::http::request(req)?;
-    match reply.status {
-        200 => Ok(reply),
+    check_status(reply.status)?;
+    Ok(reply)
+}
+
+fn check_status(status: u16) -> Result<(), String> {
+    match status {
+        200 => Ok(()),
         401 => Err("source.authentication".into()),
         402 => Err(PAID.into()),
         403 => Err(DENIED.into()),
@@ -124,6 +140,33 @@ pub fn send(req: &HostHttpRequest) -> Result<HostHttpResponse, String> {
         429 => Err("source.rate_limited".into()),
         _ => Err(UNAVAILABLE.into()),
     }
+}
+
+/// Optional foreground extension for sites that require an approved session.
+/// Both the public referring page and the response URL must match the site.
+/// A custom source can call SessionGet directly, or skip the helper entirely.
+pub fn session_get(
+    site: &impl Site,
+    page: &str,
+    url: &str,
+    csrf: Csrf,
+) -> Result<String, String> {
+    use nextreader_source_sdk::host::request::SessionGet;
+    let def = site.definition();
+    def.validate()?;
+    if def.link(page, page, Use::Page)? != page || def.link(page, url, Use::Page)? != url {
+        return Err(DENIED.into());
+    }
+    let reply = SessionGet { page, url, csrf }.send()?;
+    // The host intentionally omits every query from the final URL.
+    if reply.final_url != url.split('?').next().unwrap_or_default() {
+        return Err(DENIED.into());
+    }
+    check_status(reply.status)?;
+    if reply.body.trim().is_empty() {
+        return Err(INVALID.into());
+    }
+    Ok(reply.body)
 }
 
 pub fn fetch(site: &impl Site, url: &str, payload: Option<(&str, &str)>) -> Result<String, String> {
@@ -189,16 +232,6 @@ pub fn selections<const N: usize>(
         seen[idx] = true;
     }
     Ok(out)
-}
-
-pub fn status(value: &str) -> Option<String> {
-    match value.trim().to_ascii_lowercase().as_str() {
-        "ongoing" | "active" | "in progress" | "publishing" => Some("Ongoing".into()),
-        "complete" | "completed" | "finished" => Some("Completed".into()),
-        "hiatus" | "on hiatus" | "paused" => Some("Hiatus".into()),
-        "cancelled" | "canceled" | "dropped" => Some("Cancelled".into()),
-        _ => None,
-    }
 }
 
 pub fn books(mut books: Vec<BookItem>, more: bool) -> Result<BookPage, String> {
