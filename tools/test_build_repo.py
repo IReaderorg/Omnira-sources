@@ -357,6 +357,9 @@ class PackagingTests(unittest.TestCase):
         self.root = Path(temporary.name)
         self.src = self.root / "input"
         self.src.mkdir()
+        (self.src / "Cargo.toml").write_text(
+            f'[package]\nname="{PACKAGE}"\nversion="1.0.0"\n', encoding="utf-8",
+        )
         (self.src / "source.toml").write_text(
             f'id="{SOURCE_ID}"\nname="Test Source"\nlang="en"\nversion=1\norigins=["{BASE}"]\n',
             encoding="utf-8",
@@ -366,7 +369,6 @@ class PackagingTests(unittest.TestCase):
         self.payload.write_bytes(wasm(b"old payload"))
         self.enterContext(patch.object(repo, "ROOT", self.root))
         self.enterContext(patch.object(repo, "discover_sources", return_value=[self.src]))
-        self.enterContext(patch.object(repo, "cargo_package_name", return_value=PACKAGE))
         self.enterContext(patch.object(repo.shutil, "which", return_value=None))
         self.enterContext(contextlib.redirect_stdout(io.StringIO()))
 
@@ -778,6 +780,20 @@ class PackagingTests(unittest.TestCase):
                 run.return_value.stdout = records
                 with self.assertRaises(ValueError):
                     repo.compile_source(self.src)
+
+    def test_standalone_workspace_requires_unpublished_draft_and_own_lock(self):
+        with (self.src / "Cargo.toml").open("a", encoding="utf-8") as f:
+            f.write("publish=false\n[workspace]\n")
+        with patch.object(repo.subprocess, "run") as run:
+            with self.assertRaisesRegex(ValueError, "unpublished draft"):
+                repo.compile_source(self.src, offline=True)
+            with (self.src / "source.toml").open("a", encoding="utf-8") as f:
+                f.write("draft=true\n")
+            (self.src / "src").mkdir()
+            (self.src / "src/lib.rs").touch()
+            with self.assertRaisesRegex(ValueError, "independently reviewed lock"):
+                repo.compile_source(self.src, offline=True)
+            run.assert_not_called()
 
     def test_locked_cargo_uses_root_relative_and_absolute_targets(self):
         for target in ["isolated", str(self.root / "separate"), ""]:
