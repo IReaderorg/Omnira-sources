@@ -1,0 +1,8 @@
+Local MangaDex ABI 1 trial
+MangaDex public API and scanlation-group metadata belong to their respective owners.
+Reference: Keiyoushi extensions-source, src/all/mangadex, versionCode 8 (Apache-2.0).
+This is a separate Rust implementation for local tests. The fixtures contain invented
+metadata and image paths only. No artwork or original Android code is bundled.
+The implementation restricts catalog results to safe titles and refuses an assigned
+image server outside the exact trial grant. Do not use these fixtures as authorization
+for provider traffic, media storage or distribution.
