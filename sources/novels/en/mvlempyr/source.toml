@@ -1,0 +1,12 @@
+draft = true
+ireader_ids = ["79", "1545118809145757900"]
+id = "org.nextreader.en.mvlempyr"
+name = "Mvlempyr"
+lang = "en"
+supported_types = ["novel"]
+version = 1
+abi = 1
+nsfw = false
+origins = ["https://www.mvlempyr.io", "https://chap.heliosarchive.online"]
+cover_origins = ["https://assets.mvlempyr.app"]
+description = "Find MVLEMPYR titles by review, rating, chapter count or date and read public chapters."

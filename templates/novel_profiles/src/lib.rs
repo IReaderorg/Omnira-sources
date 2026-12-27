@@ -74,6 +74,31 @@ pub fn parse(body: &str) -> R<Value> {
     serde_json::from_str(body).map_err(|_| INVALID.into())
 }
 
+/// Decode one embedded JSON value. Let the JSON reader find its end so
+/// delimiters inside quoted text cannot truncate a chapter or its index.
+pub fn json_prefix(input: &str) -> R<(Value, &str)> {
+    let mut values = serde_json::Deserializer::from_str(input).into_iter::<Value>();
+    let value = values.next().ok_or(INVALID)?.map_err(|_| INVALID)?;
+    Ok((value, &input[values.byte_offset()..]))
+}
+
+/// ArabNovels and SeaNovel publish JSON string chunks in page order.
+/// Read these as data only. Never evaluate JavaScript or fetch another asset.
+pub fn flight(mut html: &str) -> R<String> {
+    let mut payload = String::new();
+    while let Some((_, chunk)) = html.split_once("self.__next_f.push([1,") {
+        let (Value::String(text), rest) = json_prefix(chunk)? else {
+            return Err(INVALID.into());
+        };
+        html = rest.trim_start().strip_prefix("])").ok_or(INVALID)?;
+        if payload.len() + text.len() > 4 * 1024 * 1024 {
+            return Err(LIMIT.into());
+        }
+        payload.push_str(&text);
+    }
+    Ok(payload)
+}
+
 pub fn number(input: &str) -> Option<f32> {
     input
         .trim()
@@ -86,10 +111,27 @@ pub fn digits(value: &str) -> bool {
     !value.is_empty() && value.len() <= 20 && value.bytes().all(|b| b.is_ascii_digit())
 }
 
+/// JsonPrimitive.intOrNull accepts quoted counts as well as JSON integers.
+pub fn page_total(value: &Value) -> Option<u64> {
+    value.as_u64().or_else(|| {
+        let text = value.as_str()?.trim();
+        if !digits(text) {
+            return None;
+        }
+        text.parse().ok()
+    })
+}
+
 pub fn status(value: &str) -> Option<String> {
+    if let Some(label) = nextreader_template_simple_html::factory::novel::status(value) {
+        return Some(label);
+    }
     let value = value.trim().to_ascii_lowercase();
     let matches = |words: &[&str]| words.iter().any(|s| value.contains(s));
-    if matches(&["مكتمل", "مُكتمل", "منتهي", "منتهية", "complete", "finished"])
+    if matches(&["مكتمل", "مُكتمل", "منتهي", "منتهية"])
+        || value
+            .split(|c: char| !c.is_alphabetic())
+            .any(|word| matches!(word, "complete" | "completed" | "finished"))
     {
         Some("Completed".into())
     } else if matches(&["متوقف", "معلّق", "معلق", "hiatus", "paused"]) {

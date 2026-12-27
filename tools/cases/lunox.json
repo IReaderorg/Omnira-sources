@@ -3,6 +3,83 @@
   "source": "org.nextreader.en.lunox",
   "cases": [
     {
+      "name": "paid-middle-and-empty-last-page-retain-earlier-public-chapters",
+      "request": {"op":"reader_catalog","version":1,"book_key":"https://lunoxscans.com/series/novels/stars"},
+      "responses": [
+        {"url":"https://lunoxscans.com/series/novels/stars","body":"<script type=\"application/ld+json\">{\"@type\":\"Book\",\"name\":\"Stars\"}</script>"},
+        {"url":"https://api.lunoxscans.com/query?page=1&perPage=24&series_type=Novel&adult=false&orderBy=latest&order=desc&query_string=stars","contentType":"application/json","body":"{\"data\":[{\"id\":7,\"series_type\":\"Novel\",\"series_slug\":\"stars\"}]}"},
+        {"url":"https://api.lunoxscans.com/chapter/query?page=1&perPage=100&query=&order=asc&series_id=7","contentType":"application/json","body":"{\"data\":[{\"chapter_name\":\"Chapter 1\",\"chapter_slug\":\"first\",\"price\":0,\"public\":true}],\"meta\":{\"current_page\":1,\"last_page\":3}}"},
+        {"url":"https://api.lunoxscans.com/query?page=1&perPage=24&series_type=Novel&adult=false&orderBy=latest&order=desc&query_string=stars","contentType":"application/json","body":"{\"data\":[{\"id\":7,\"series_type\":\"Novel\",\"series_slug\":\"stars\"}]}"},
+        {"url":"https://api.lunoxscans.com/chapter/query?page=2&perPage=100&query=&order=asc&series_id=7","contentType":"application/json","body":"{\"data\":[{\"price\":\"50\",\"chapter_slug\":\"premium\"},{\"price\":0,\"public\":\"false\",\"chapter_slug\":\"preview\"}],\"meta\":{\"current_page\":2,\"last_page\":\"3\"}}"},
+        {"url":"https://api.lunoxscans.com/query?page=1&perPage=24&series_type=Novel&adult=false&orderBy=latest&order=desc&query_string=stars","contentType":"application/json","body":"{\"data\":[{\"id\":7,\"series_type\":\"Novel\",\"series_slug\":\"stars\"}]}"},
+        {"url":"https://api.lunoxscans.com/chapter/query?page=3&perPage=100&query=&order=asc&series_id=7","contentType":"application/json","body":"{\"data\":[],\"meta\":{\"current_page\":3,\"last_page\":3}}"}
+      ],
+      "expect": {"kind":"reader_catalog","pageCount":3,"chapterCount":1,"chapters":[{"url":"https://lunoxscans.com/series/novels/stars/first","title":"Chapter 1"}]}
+    },
+    {
+      "name": "restricted-and-malformed-is-not-an-all-paid-page",
+      "request": {"op":"chapters","book_key":"https://lunoxscans.com/series/novels/stars","page":2},
+      "responses": [
+        {"url":"https://api.lunoxscans.com/query?page=1&perPage=24&series_type=Novel&adult=false&orderBy=latest&order=desc&query_string=stars","contentType":"application/json","body":"{\"data\":[{\"id\":7,\"series_type\":\"Novel\",\"series_slug\":\"stars\"}]}"},
+        {"url":"https://api.lunoxscans.com/chapter/query?page=2&perPage=100&query=&order=asc&series_id=7","contentType":"application/json","body":"{\"data\":[{\"price\":\"50\",\"chapter_slug\":\"premium\"},{\"price\":0,\"public\":\"false\",\"chapter_slug\":\"preview\"},{\"price\":0,\"public\":true,\"chapter_slug\":\"\"}],\"meta\":{\"current_page\":2,\"last_page\":3}}"}
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "invalid-last-page-cannot-truncate-public-results",
+      "request": {"op":"chapters","book_key":"https://lunoxscans.com/series/novels/stars","page":2},
+      "responses": [
+        {"url":"https://api.lunoxscans.com/query?page=1&perPage=24&series_type=Novel&adult=false&orderBy=latest&order=desc&query_string=stars","contentType":"application/json","body":"{\"data\":[{\"id\":7,\"series_type\":\"Novel\",\"series_slug\":\"stars\"}]}"},
+        {"url":"https://api.lunoxscans.com/chapter/query?page=2&perPage=100&query=&order=asc&series_id=7","contentType":"application/json","body":"{\"data\":[{\"price\":\"50\",\"chapter_slug\":\"premium\"},{\"price\":0,\"public\":\"false\",\"chapter_slug\":\"preview\"}],\"meta\":{\"current_page\":2,\"last_page\":1}}"}
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "empty-nonterminal-page-cannot-skip-a-range",
+      "request": {"op":"chapters","book_key":"https://lunoxscans.com/series/novels/stars","page":2},
+      "responses": [
+        {"url":"https://api.lunoxscans.com/query?page=1&perPage=24&series_type=Novel&adult=false&orderBy=latest&order=desc&query_string=stars","contentType":"application/json","body":"{\"data\":[{\"id\":7,\"series_type\":\"Novel\",\"series_slug\":\"stars\"}]}"},
+        {"url":"https://api.lunoxscans.com/chapter/query?page=2&perPage=100&query=&order=asc&series_id=7","contentType":"application/json","body":"{\"data\":[],\"meta\":{\"current_page\":2,\"last_page\":3}}"}
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "comic-only-page-does-not-end-the-novel-list",
+      "request": {"op":"book_list","listing_id":"latest","page":1,"filters":[]},
+      "responses": [{"url":"https://api.lunoxscans.com/query?page=1&perPage=24&series_type=Novel&adult=false&orderBy=latest&order=desc&query_string=","body":"{\"data\":[{\"title\":\"Unrelated\",\"series_type\":\"Comic\",\"series_slug\":\"comic\"}],\"meta\":{\"current_page\":1,\"last_page\":2}}","contentType":"application/json"}],
+      "expect": {"kind":"book_page","page":{"books":[],"has_next_page":true}}
+    },
+    {
+      "name": "free-chapter-beyond-paid-page",
+      "request": {"op":"reader_catalog","version":1,"book_key":"https://lunoxscans.com/series/novels/stars"},
+      "responses": [{"url":"https://lunoxscans.com/series/novels/stars","body":"<script type=\"application/ld+json\">{\"@type\":\"Book\",\"name\":\"Stars\"}</script>"},{"url":"https://api.lunoxscans.com/query?page=1&perPage=24&series_type=Novel&adult=false&orderBy=latest&order=desc&query_string=stars","contentType":"application/json","body":"{\"data\":[{\"id\":7,\"series_type\":\"Novel\",\"series_slug\":\"stars\"}]}"},{"url":"https://api.lunoxscans.com/chapter/query?page=1&perPage=100&query=&order=asc&series_id=7","contentType":"application/json","body":"{\"data\":[{\"price\":50,\"chapter_name\":\"Chapter 1\",\"chapter_slug\":\"chapter-1\"},{\"price\":0,\"public\":false,\"chapter_slug\":\"private\"}],\"meta\":{\"current_page\":1,\"last_page\":2}}"},{"url":"https://api.lunoxscans.com/query?page=1&perPage=24&series_type=Novel&adult=false&orderBy=latest&order=desc&query_string=stars","contentType":"application/json","body":"{\"data\":[{\"id\":7,\"series_type\":\"Novel\",\"series_slug\":\"stars\"}]}"},{"url":"https://api.lunoxscans.com/chapter/query?page=2&perPage=100&query=&order=asc&series_id=7","contentType":"application/json","body":"{\"data\":[{\"chapter_name\":\"Volume 1 Chapter 2\",\"chapter_title\":\"Tide\",\"chapter_slug\":\"chapter-2\",\"price\":\"0\",\"public\":\"true\",\"created_at\":\"2024-01-01T00:00:00Z\"},{\"chapter_slug\":\"unknown-price\"},{\"chapter_name\":\"Chapter 4\",\"chapter_slug\":\"private-again\",\"price\":0,\"public\":\"false\"}],\"meta\":{\"current_page\":2,\"last_page\":2}}"}],
+      "expect": {"kind":"reader_catalog","pageCount":2,"chapterCount":1,"chapters":[{"url":"https://lunoxscans.com/series/novels/stars/chapter-2","title":"Volume 1 Chapter 2 — Tide","uploadedAtMs":1704067200000}]}
+    },
+    {
+      "name": "locked-final-page-keeps-first-public-page",
+      "request": {"op":"reader_catalog","version":1,"book_key":"https://lunoxscans.com/series/novels/stars"},
+      "responses": [{"url":"https://lunoxscans.com/series/novels/stars","body":"<script type=\"application/ld+json\">{\"@type\":\"Book\",\"name\":\"Stars\"}</script>"},{"url":"https://api.lunoxscans.com/query?page=1&perPage=24&series_type=Novel&adult=false&orderBy=latest&order=desc&query_string=stars","contentType":"application/json","body":"{\"data\":[{\"id\":7,\"series_type\":\"Novel\",\"series_slug\":\"stars\"}]}"},{"url":"https://api.lunoxscans.com/chapter/query?page=1&perPage=100&query=&order=asc&series_id=7","contentType":"application/json","body":"{\"data\":[{\"chapter_name\":\"Volume 1 Chapter 2\",\"chapter_title\":\"Tide\",\"chapter_slug\":\"chapter-2\",\"price\":\"0\",\"public\":\"true\",\"created_at\":\"2024-01-01T00:00:00Z\"},{\"chapter_slug\":\"unknown-price\"},{\"chapter_name\":\"Chapter 4\",\"chapter_slug\":\"private-again\",\"price\":0,\"public\":\"false\"}],\"meta\":{\"current_page\":1,\"last_page\":2}}"},{"url":"https://api.lunoxscans.com/query?page=1&perPage=24&series_type=Novel&adult=false&orderBy=latest&order=desc&query_string=stars","contentType":"application/json","body":"{\"data\":[{\"id\":7,\"series_type\":\"Novel\",\"series_slug\":\"stars\"}]}"},{"url":"https://api.lunoxscans.com/chapter/query?page=2&perPage=100&query=&order=asc&series_id=7","contentType":"application/json","body":"{\"data\":[{\"price\":50,\"chapter_name\":\"Chapter 1\",\"chapter_slug\":\"chapter-1\"},{\"price\":0,\"public\":false,\"chapter_slug\":\"private\"}],\"meta\":{\"current_page\":2,\"last_page\":2}}"}],
+      "expect": {"kind":"reader_catalog","pageCount":2,"chapterCount":1,"chapters":[{"url":"https://lunoxscans.com/series/novels/stars/chapter-2","title":"Volume 1 Chapter 2 — Tide"}]}
+    },
+    {
+      "name": "number-uses-caption-not-volume",
+      "request": {"op":"chapters","book_key":"https://lunoxscans.com/series/novels/stars","page":2},
+      "responses": [{"url":"https://api.lunoxscans.com/query?page=1&perPage=24&series_type=Novel&adult=false&orderBy=latest&order=desc&query_string=stars","contentType":"application/json","body":"{\"data\":[{\"id\":7,\"series_type\":\"Novel\",\"series_slug\":\"stars\"}]}"},{"url":"https://api.lunoxscans.com/chapter/query?page=2&perPage=100&query=&order=asc&series_id=7","contentType":"application/json","body":"{\"data\":[{\"chapter_name\":\"Volume 1 Chapter 2\",\"chapter_title\":\"Tide\",\"chapter_slug\":\"chapter-2\",\"price\":\"0\",\"public\":\"true\",\"created_at\":\"2024-01-01T00:00:00Z\"},{\"chapter_slug\":\"unknown-price\"},{\"chapter_name\":\"Chapter 4\",\"chapter_slug\":\"private-again\",\"price\":0,\"public\":\"false\"}],\"meta\":{\"current_page\":2,\"last_page\":2}}"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://lunoxscans.com/series/novels/stars/chapter-2","title":"Volume 1 Chapter 2 — Tide","number":2}],"has_next_page":false}}
+    },
+    {
+      "name": "only-paid-page-remains-blocked",
+      "request": {"op":"chapters","book_key":"https://lunoxscans.com/series/novels/stars","page":1},
+      "responses": [{"url":"https://api.lunoxscans.com/query?page=1&perPage=24&series_type=Novel&adult=false&orderBy=latest&order=desc&query_string=stars","contentType":"application/json","body":"{\"data\":[{\"id\":7,\"series_type\":\"Novel\",\"series_slug\":\"stars\"}]}"},{"url":"https://api.lunoxscans.com/chapter/query?page=1&perPage=100&query=&order=asc&series_id=7","contentType":"application/json","body":"{\"data\":[{\"price\":50,\"chapter_name\":\"Chapter 1\",\"chapter_slug\":\"chapter-1\"},{\"price\":0,\"public\":false,\"chapter_slug\":\"private\"}],\"meta\":{\"current_page\":1,\"last_page\":1}}"}],
+      "expectError": "source.subscription"
+    },
+    {
+      "name": "mismatched-page-is-not-terminal",
+      "request": {"op":"chapters","book_key":"https://lunoxscans.com/series/novels/stars","page":2},
+      "responses": [{"url":"https://api.lunoxscans.com/query?page=1&perPage=24&series_type=Novel&adult=false&orderBy=latest&order=desc&query_string=stars","contentType":"application/json","body":"{\"data\":[{\"id\":7,\"series_type\":\"Novel\",\"series_slug\":\"stars\"}]}"},{"url":"https://api.lunoxscans.com/chapter/query?page=2&perPage=100&query=&order=asc&series_id=7","contentType":"application/json","body":"{\"data\":[{\"chapter_name\":\"Volume 1 Chapter 2\",\"chapter_title\":\"Tide\",\"chapter_slug\":\"chapter-2\",\"price\":\"0\",\"public\":\"true\",\"created_at\":\"2024-01-01T00:00:00Z\"},{\"chapter_slug\":\"unknown-price\"},{\"chapter_name\":\"Chapter 4\",\"chapter_slug\":\"private-again\",\"price\":0,\"public\":\"false\"}],\"meta\":{\"current_page\":1,\"last_page\":2}}"}],
+      "expectError": "source.invalid_response"
+    },
+    {
       "name": "manifest",
       "request": {
         "op": "manifest"

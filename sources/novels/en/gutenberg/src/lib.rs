@@ -71,7 +71,11 @@ impl Site for Gutenberg {
             return Err(UNSUPPORTED.into());
         }
         let (_, doc) = self.edition(book_id(key)?)?;
-        let title = text(&doc, "#pg-header .title, h1.title, title")?.unwrap_or_default();
+        // A document <title> can contain Gutenberg branding. Prefer the
+        // work's own title when excluding front matter from the index.
+        let title = text(&doc, "#pg-header .title, h1.title")?
+            .or(text(&doc, "title")?)
+            .unwrap_or_default();
         let mut tag = "h2";
         let mut count = 1;
         for candidate in ["h2", "h3", "h1"] {
@@ -92,6 +96,7 @@ impl Site for Gutenberg {
                 continue;
             };
             if boilerplate(&label)
+                || title.eq_ignore_ascii_case(&label)
                 || title
                     .split([':', ';', '|'])
                     .next()
@@ -195,10 +200,11 @@ impl Gutenberg {
         let mut list = Vec::new();
         let def = self.definition();
         for item in array(&result["results"])? {
-            if item["copyright"].as_bool() == Some(true) {
-                continue;
-            }
-            let book = metadata(item, &def)?;
+            let book = match metadata(item, &def) {
+                Ok(book) => book,
+                Err(error) if error == DENIED || error == INVALID => continue,
+                Err(error) => return Err(error),
+            };
             list.push(BookItem {
                 key: book.key,
                 title: book.title,
@@ -207,7 +213,7 @@ impl Gutenberg {
             });
         }
         let next = string(&result["next"]);
-        books(list, !next.is_empty() && next != "null" && page < 100)
+        books(list, !next.is_empty() && !next.eq_ignore_ascii_case("null") && page < 100)
     }
 }
 
@@ -239,7 +245,12 @@ fn metadata(row: &Value, def: &Definition<'_>) -> Result<BookDetails, String> {
     if row["copyright"].as_bool() == Some(true) {
         return Err(DENIED.into());
     }
-    let id = row["id"].as_u64().ok_or(INVALID)?;
+    let id = row["id"]
+        .as_u64()
+        .and_then(|n| u32::try_from(n).ok())
+        .or_else(|| string(&row["id"]).parse::<u32>().ok())
+        .filter(|&n| n > 0)
+        .ok_or(INVALID)?;
     let key = format!("{ORIGIN}/ebooks/{id}");
     let author = row["authors"]
         .as_array()
@@ -313,4 +324,4 @@ impl Gutenberg {
     }
 }
 
-export_extended_source!(Factory<Gutenberg>);
+export_extended_source!(Factory<Gutenberg>, ireader_ids = [8923715634821007]);

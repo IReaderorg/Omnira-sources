@@ -3,6 +3,24 @@
   "source": "org.nextreader.en.divinedaolibrary",
   "cases": [
     {
+      "name": "rendered-heading-once",
+      "request": {"op":"chapter_content","chapter_key":"https://www.divinedaolibrary.com/stars-one"},
+      "responses": [{"url":"https://www.divinedaolibrary.com/wp-json/wp/v2/posts?slug=stars-one","contentType":"application/json","body":"[{\"slug\":\"stars-one\",\"title\":{\"rendered\":\"Morning\"},\"content\":{\"rendered\":\"<h2>Morning</h2><p>Fog.</p>\"}}]"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Morning"},{"kind":"text","text":"Fog."}]}
+    },
+    {
+      "name": "mismatched-public-post",
+      "request": {"op":"chapter_content","chapter_key":"https://www.divinedaolibrary.com/stars-one"},
+      "responses": [{"url":"https://www.divinedaolibrary.com/wp-json/wp/v2/posts?slug=stars-one","contentType":"application/json","body":"[{\"slug\":\"other\",\"content\":{\"rendered\":\"<p>Unrelated.</p>\"}}]"}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "protected-rendered-excerpt",
+      "request": {"op":"chapter_content","chapter_key":"https://www.divinedaolibrary.com/stars-one"},
+      "responses": [{"url":"https://www.divinedaolibrary.com/wp-json/wp/v2/posts?slug=stars-one","contentType":"application/json","body":"[{\"slug\":\"stars-one\",\"content\":{\"protected\":true,\"rendered\":\"<p>Excerpt.</p>\"}}]"}],
+      "expectError": "source.subscription"
+    },
+    {
       "name": "manifest",
       "request": {
         "op": "manifest"

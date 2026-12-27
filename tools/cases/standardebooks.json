@@ -3,6 +3,12 @@
   "source": "org.nextreader.en.standardebooks",
   "cases": [
     {
+      "name": "linked-edition-after-author",
+      "request": {"op":"book_list","listing_id":"latest","page":1,"filters":[]},
+      "responses": [{"url":"https://standardebooks.org/ebooks?page=1&per-page=24","body":"<ol><li><a href='/ebooks/hill'>Hill</a><a href='/ebooks/hill/the-shore'><img src='/cover.jpg'></a><a title='Ignored' href='/ebooks/hill/the-shore'>Copy</a><a href='/ebooks/hill/the-bay' title='The Bay'></a></li></ol><nav class='pagination'><a>next</a></nav>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://standardebooks.org/ebooks/hill/the-shore","title":"The shore","cover_url":"https://standardebooks.org/cover.jpg"},{"key":"https://standardebooks.org/ebooks/hill/the-bay","title":"The Bay"}],"has_next_page":true}}
+    },
+    {
       "name": "manifest",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.standardebooks","name":"Standard Ebooks","lang":"en","version":1,"base_urls":["https://standardebooks.org"],"nsfw":false,"supports_latest":true}}

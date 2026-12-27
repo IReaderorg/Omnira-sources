@@ -14,4 +14,7 @@ impl Profile for Origin {
     const ORIGIN: &'static str = "https://www.sonicmtl.com";
 }
 
-nextreader_source_sdk::export_extended_source!(Factory<Madara<Origin>>);
+nextreader_source_sdk::export_extended_source!(
+    Factory<Madara<Origin>>,
+    ireader_ids = [77, 6617238382094245814]
+);

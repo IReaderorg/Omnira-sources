@@ -240,7 +240,11 @@ impl Site for ReadNovelFull {
         let parent = slug(key).ok_or(INVALID)?;
         let doc = Node::parse(&response.body)?;
         if doc
-            .select_first("#list-chapter .pagination a, #list-chapter .load-more")?
+            .select_first(concat!(
+                "#list-chapter .pagination a, #list-chapter .load-more, ",
+                "#list-chapter[aria-busy=true], .list-chapter[aria-busy=true], ",
+                ".list-chapter [aria-busy=true], .list-chapter .pagination a"
+            ))?
             .is_some()
         {
             return Err("page.incomplete".into());
@@ -300,11 +304,7 @@ impl Site for ReadNovelFull {
         key: &str,
         response: &HostHttpResponse,
     ) -> Result<Vec<ChapterPageContent>, String> {
-        let mut rules = family::definition(def.manifest.clone(), &[]);
-        if let Some(content) = &mut rules.content {
-            content.selector = "#chr-content, .chr-c, .chapter-content";
-        }
-        family::prose(&rules, key, response)
+        family::reader(def, key, &response.body, "#chr-content, .chr-c, .chapter-content")
     }
 }
 
@@ -347,4 +347,4 @@ fn chapter(key: &str) -> Option<(&str, u32)> {
     Some((parent, number))
 }
 
-export_extended_source!(Factory<ReadNovelFull>);
+export_extended_source!(Factory<ReadNovelFull>, ireader_ids = [2528364313208007455]);

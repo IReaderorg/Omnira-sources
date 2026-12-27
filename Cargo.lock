@@ -415,6 +415,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_en_coolnovel"
+version = "1.0.0"
+dependencies = [
+ "nextreader_source_sdk",
+ "nextreader_template_novel_profiles",
+]
+
+[[package]]
 name = "source_en_cratenovel"
 version = "1.0.0"
 dependencies = [
@@ -615,12 +623,36 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_en_lightnovelpub"
+version = "1.0.0"
+dependencies = [
+ "nextreader_source_sdk",
+ "nextreader_template_novel_profiles",
+]
+
+[[package]]
 name = "source_en_lightnovelreader"
 version = "1.0.0"
 dependencies = [
  "nextreader_source_sdk",
  "nextreader_template_novel_pages",
  "nextreader_template_simple_html",
+]
+
+[[package]]
+name = "source_en_lightnovels"
+version = "1.0.0"
+dependencies = [
+ "nextreader_source_sdk",
+ "nextreader_template_novel_profiles",
+]
+
+[[package]]
+name = "source_en_lnmtl"
+version = "1.0.0"
+dependencies = [
+ "nextreader_source_sdk",
+ "nextreader_template_novel_profiles",
 ]
 
 [[package]]
@@ -692,6 +724,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_en_mvlempyr"
+version = "1.0.0"
+dependencies = [
+ "nextreader_source_sdk",
+ "nextreader_template_novel_profiles",
+]
+
+[[package]]
 name = "source_en_myboxnovel"
 version = "1.0.0"
 dependencies = [
@@ -760,6 +800,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_en_novelfire"
+version = "1.0.0"
+dependencies = [
+ "nextreader_source_sdk",
+ "nextreader_template_novel_profiles",
+]
+
+[[package]]
 name = "source_en_novelfull"
 version = "1.0.0"
 dependencies = [
@@ -812,6 +860,15 @@ dependencies = [
 
 [[package]]
 name = "source_en_novelsemperor"
+version = "1.0.0"
+dependencies = [
+ "nextreader_source_sdk",
+ "nextreader_template_novel_pages",
+ "nextreader_template_simple_html",
+]
+
+[[package]]
+name = "source_en_novelshub"
 version = "1.0.0"
 dependencies = [
  "nextreader_source_sdk",
@@ -898,6 +955,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_en_readfrom"
+version = "1.0.0"
+dependencies = [
+ "nextreader_source_sdk",
+ "nextreader_template_novel_profiles",
+]
+
+[[package]]
 name = "source_en_readmtl"
 version = "1.0.0"
 dependencies = [
@@ -973,6 +1038,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_en_storyseedling"
+version = "1.0.0"
+dependencies = [
+ "nextreader_source_sdk",
+ "nextreader_template_novel_profiles",
+]
+
+[[package]]
 name = "source_en_testsource"
 version = "1.0.0"
 dependencies = [
@@ -1033,11 +1106,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_en_wtrlab"
+version = "1.0.0"
+dependencies = [
+ "nextreader_source_sdk",
+ "nextreader_template_novel_profiles",
+ "serde_json",
+]
+
+[[package]]
 name = "source_en_wuxiabox"
 version = "1.0.0"
 dependencies = [
  "nextreader_source_sdk",
  "nextreader_template_readwn",
+]
+
+[[package]]
+name = "source_en_wuxiaclick"
+version = "1.0.0"
+dependencies = [
+ "nextreader_source_sdk",
+ "nextreader_template_novel_profiles",
 ]
 
 [[package]]
@@ -1062,6 +1152,14 @@ version = "1.0.0"
 dependencies = [
  "nextreader_source_sdk",
  "nextreader_template_readwn",
+]
+
+[[package]]
+name = "source_en_wuxiaworld"
+version = "1.0.0"
+dependencies = [
+ "nextreader_source_sdk",
+ "nextreader_template_novel_profiles",
 ]
 
 [[package]]

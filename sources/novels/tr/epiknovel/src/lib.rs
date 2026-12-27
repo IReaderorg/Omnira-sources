@@ -34,6 +34,7 @@ impl Profile for EpikNovel {
         "#wrapper > div.row > div.col-md-9 > div.row > div.col-md-9 > h4:nth-child(3) > a";
     const LINKS: &'static str = "table tr td:nth-child(1) > a[href]";
     const ARTICLE: &'static str = "div#icerik";
+    const HEADING: &'static str = "#icerik > center > h4 > b";
 }
 
-export_extended_source!(Factory<Serial<EpikNovel>>);
+export_extended_source!(Factory<Serial<EpikNovel>>, ireader_ids = [84, 4844890656048697396]);

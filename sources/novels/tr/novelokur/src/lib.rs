@@ -14,7 +14,7 @@ use nextreader_source_sdk::{
     },
     simple::encode_query_component,
 };
-use nextreader_template_serial_fiction::{Grid, archive, article, document, texts};
+use nextreader_template_serial_fiction::{Grid, archive, bolum_number, document, public_article, texts};
 use nextreader_template_simple_html::factory::{
     Browse, Definition, Factory, Operation, Site, Use, novel,
 };
@@ -182,49 +182,38 @@ impl Site for NovelOkur {
     ) -> Result<ChapterPage, String> {
         let mut chapters = Vec::new();
         let mut seen = BTreeSet::new();
-        let mut add = |href: &str, name: &str| -> Result<(), String> {
-            let url = def.link(key, href.trim(), Use::Page)?;
-            if !url.starts_with("https://novelokur.com.tr/chapter/") || !document(BASE, &url) {
-                return Err(INVALID.into());
-            }
-            let title = name.trim();
-            if !title.is_empty() && seen.insert(url.clone()) {
-                let number = title
-                    .strip_prefix("Bölüm ")
-                    .and_then(|s| s.split_whitespace().next())
-                    .and_then(|s| {
-                        s.trim_end_matches([':', '.', ','])
-                            .replace(',', ".")
-                            .parse::<f32>()
-                            .ok()
-                    })
-                    .filter(|n| n.is_finite());
-                chapters.push(ChapterItem {
-                    key: url,
-                    title: title.into(),
-                    number,
-                    date_upload: None,
-                });
-            }
-            Ok(())
-        };
-        let has_next_page = false;
         for row in utilities::html_rows(
             &response.body,
             ".chapter-list a.chapter-item[href]:not(.locked)",
             &[("", "href"), (".chapter-title", "")],
             10_000,
         )? {
-            if let [Some(link), Some(title)] = row.as_slice() {
-                add(link, title)?;
+            let [Some(link), Some(title)] = row.as_slice() else {
+                continue;
+            };
+            let url = def.link(key, link.trim(), Use::Page)?;
+            let title = title.trim();
+            if !url.starts_with("https://novelokur.com.tr/chapter/")
+                || !document(BASE, &url)
+                || title.is_empty()
+                || !seen.insert(url.clone())
+            {
+                continue;
             }
+            let number = bolum_number(title);
+            chapters.push(ChapterItem {
+                key: url,
+                title: title.into(),
+                number,
+                date_upload: None,
+            });
         }
         if chapters.is_empty() {
             return Err("source.unavailable".into());
         }
         Ok(ChapterPage {
             chapters,
-            has_next_page,
+            has_next_page: false,
         })
     }
 
@@ -234,17 +223,8 @@ impl Site for NovelOkur {
         key: &str,
         response: &HostHttpResponse,
     ) -> Result<Vec<ChapterPageContent>, String> {
-        let root = Node::parse(&response.body)?
-            .select_first("article#chapterContent")?
-            .ok_or(INVALID)?;
-        if root.select_first(".locked, .paywall")?.is_some() {
-            return Err("source.subscription".into());
-        }
-        if root.select_first("p, img")?.is_none() {
-            return Err(INVALID.into());
-        }
-        article(&root, key, ".ads, nav, footer", &[BASE])
+        public_article(&response.body, &["article#chapterContent"], key, BASE)
     }
 }
 
-export_extended_source!(Factory<NovelOkur>);
+export_extended_source!(Factory<NovelOkur>, ireader_ids = [7538357009551148185]);

@@ -5,7 +5,7 @@
 
 use nextreader_source_sdk::export_extended_source;
 use nextreader_template_novel_pages::*;
-use nextreader_template_simple_html::factory::Factory;
+use nextreader_template_simple_html::factory::{Factory, novel};
 
 const ORIGIN: &str = "https://reader-hub.com";
 
@@ -85,7 +85,8 @@ impl Site for MtlArchive {
         )?;
         Ok(BookDetails {
             key: key.into(),
-            title: text(&doc, "h1.q-mt-xs")?.ok_or(UNAVAILABLE)?,
+            title: text(&doc, &reader_selector("h1.q-mt-xs, section.content-novel-mobile h1"))?
+                .ok_or(UNAVAILABLE)?,
             cover_url: cover(def, &doc, key, ".text-center img")?,
             author: text(
                 &doc,
@@ -100,22 +101,32 @@ impl Site for MtlArchive {
     fn parse_chapters(
         &self,
         _def: &Definition<'_>,
-        _key: &str,
+        key: &str,
         _page: Option<u32>,
         response: &HostHttpResponse,
     ) -> Result<ChapterPage, String> {
-        document(&response.body)?;
+        let doc = document(&response.body)?;
+        let book = public_key(ORIGIN, key)?;
+        if response.final_url.split('?').next().unwrap_or_default().trim_end_matches('/')
+            != book.split('?').next().unwrap_or_default().trim_end_matches('/')
+        {
+            return Err(INVALID.into());
+        }
+        if doc.select_first(".chapters[aria-busy=true], [aria-busy=true] .chapters, .chapters [aria-busy=true]")?.is_some() {
+            return Err(UNAVAILABLE.into());
+        }
         let mut list = Vec::new();
         for row in rows(
             &response.body,
-            ".chapters a[href]",
+            ".chapters a[href]:not(.locked, .locked *, .paid, .paid *, .disabled, [hidden], [hidden] *, [aria-disabled=true])",
             &[("", "href"), (".text-bold", "")],
             10000,
         )? {
-            list.push(chapter(
-                public_key(ORIGIN, cell(&row, 0))?,
-                cell(&row, 1).into(),
-            ));
+            let href = cell(&row, 0);
+            if href.is_empty() || href.starts_with('#') {
+                continue;
+            }
+            list.push(novel::named_chapter(public_key(ORIGIN, href)?, cell(&row, 1).into()));
         }
         list.reverse();
         chapters(list, false)
@@ -128,15 +139,9 @@ impl Site for MtlArchive {
         response: &HostHttpResponse,
     ) -> Result<Vec<Part>, String> {
         let doc = document(&response.body)?;
-        if doc.select_first(".chapter-locked, .paywall")?.is_some() {
-            return Err(PAID.into());
-        }
-        let html = doc
-            .select(".font-poppins p")?
-            .iter()
-            .map(Node::outer_html)
-            .collect::<String>();
-        prose(&html, key, ORIGIN, "")
+        let title = text(&doc, &reader_selector("#item-0 > div:nth-child(2)"))?
+            .map(|value| value.replace("\\r", ""));
+        chapter_paragraphs(&doc, key, ORIGIN, ".font-poppins p:not([hidden]):not([hidden] *)", title)
     }
 }
 
@@ -192,4 +197,4 @@ fn document(html: &str) -> Result<Node, String> {
     Ok(doc)
 }
 
-export_extended_source!(Factory<MtlArchive>);
+export_extended_source!(Factory<MtlArchive>, ireader_ids = [7, 7377962830706370093]);

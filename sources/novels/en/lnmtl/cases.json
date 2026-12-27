@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "source": "org.nextreader.en.lnmtl",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {"op":"manifest"},
+      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.lnmtl","name":"LnMtl","lang":"en","version":1,"nsfw":false,"base_urls":["https://lnmtl.com"]}}
+    },
+    {
+      "name": "listing",
+      "request": {"op":"book_list","listing_id":"latest","page":1},
+      "responses": [{"url":"https://lnmtl.com/novel?orderBy=date&order=desc&filter=all&page=1","body":"<div class=\"media\"><h3 class=\"media-title\"><a href=\"/novel/moon\">Moon</a></h3></div>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://lnmtl.com/novel/moon","title":"Moon"}],"has_next_page":false}}
+    },
+    {
+      "name": "search",
+      "request": {"op":"search","query":"moon","page":1},
+      "responses": [{"url":"https://lnmtl.com/","body":"<script>var catalog = {prefetch: '/search.json'};</script>"},{"url":"https://lnmtl.com/search.json","contentType":"application/json","body":"[{\"name\":\"Moon\",\"slug\":\"moon\"},{\"name\":\"Day\",\"slug\":\"day\"}]"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://lnmtl.com/novel/moon","title":"Moon"}],"has_next_page":false}}
+    },
+    {
+      "name": "details",
+      "request": {"op":"book_details","book_key":"https://lnmtl.com/novel/moon"},
+      "responses": [{"url":"https://lnmtl.com/novel/moon","body":"<span class=\"novel-name\">Moon</span><div class=\"description\"><p>A night.</p></div><script>lnmtl.firstResponse = {\"current_page\":1,\"last_page\":2,\"data\":[{\"volume_id\":9,\"title\":\"First\",\"url\":\"https://lnmtl.com/chapter/moon-1\",\"number\":1}]};lnmtl.volumes = [{\"id\":9},{\"id\":16}];lnmtl.route = {};</script>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://lnmtl.com/novel/moon","title":"Moon","description":"A night."}}
+    },
+    {
+      "name": "chapters",
+      "request": {"op":"chapters","book_key":"https://lnmtl.com/novel/moon","page":1},
+      "responses": [{"url":"https://lnmtl.com/novel/moon","body":"<span class=\"novel-name\">Moon</span><div class=\"description\"><p>A night.</p></div><script>lnmtl.firstResponse = {\"current_page\":1,\"last_page\":2,\"data\":[{\"volume_id\":9,\"title\":\"First\",\"url\":\"https://lnmtl.com/chapter/moon-1\",\"number\":1}]};lnmtl.volumes = [{\"id\":9},{\"id\":16}];lnmtl.route = {};</script>"},{"url":"https://lnmtl.com/chapter?page=2&volumeId=9","contentType":"application/json","body":"{\"current_page\":2,\"last_page\":2,\"data\":[{\"volume_id\":9,\"title\":\"Second\",\"url\":\"https://lnmtl.com/chapter/moon-2\",\"number\":2}]}"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://lnmtl.com/chapter/moon-1","title":"First","number":1},{"key":"https://lnmtl.com/chapter/moon-2","title":"Second","number":2}],"has_next_page":true}}
+    },
+    {
+      "name": "reading",
+      "request": {"op":"chapter_content","chapter_key":"https://lnmtl.com/chapter/moon-1"},
+      "responses": [{"url":"https://lnmtl.com/chapter/moon-1","body":"<h1 class=\"chapter-title\">First</h1><p><span class=\"translated\">Moonlight.</span></p><p>Other text</p>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"First"},{"kind":"text","text":"Moonlight."}]}
+    },
+    {
+      "name": "single-page-volume-with-null-current",
+      "request": {"op":"chapters","book_key":"https://lnmtl.com/novel/moon","page":1},
+      "responses": [{"url":"https://lnmtl.com/novel/moon","body":"<script>lnmtl.firstResponse = {\"current_page\":null,\"last_page\":1,\"data\":[{\"volume_id\":9,\"title\":\"First\",\"url\":\"https://lnmtl.com/chapter/moon-1\",\"number\":1}]};lnmtl.volumes = [{\"id\":9}];lnmtl.route = {};</script>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://lnmtl.com/chapter/moon-1","title":"First","number":1}],"has_next_page":false}}
+    },
+    {
+      "name": "ambiguous-volume-continuation",
+      "request": {"op":"chapters","book_key":"https://lnmtl.com/novel/moon","page":1},
+      "responses": [{"url":"https://lnmtl.com/novel/moon","body":"<span class=\"novel-name\">Moon</span><div class=\"description\"><p>A night.</p></div><script>lnmtl.firstResponse = {\"current_page\":1,\"last_page\":2,\"data\":[{\"volume_id\":9,\"title\":\"First\",\"url\":\"https://lnmtl.com/chapter/moon-1\",\"number\":1}]};lnmtl.volumes = [{\"id\":9},{\"id\":16}];lnmtl.route = {};</script>"},{"url":"https://lnmtl.com/chapter?page=2&volumeId=9","contentType":"application/json","body":"{\"current_page\":null,\"last_page\":2,\"data\":[{\"volume_id\":9,\"title\":\"First\",\"url\":\"https://lnmtl.com/chapter/moon-1\",\"number\":1}]}"}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "wrong-volume",
+      "request": {"op":"chapters","book_key":"https://lnmtl.com/novel/moon","page":1},
+      "responses": [{"url":"https://lnmtl.com/novel/moon","body":"<span class=\"novel-name\">Moon</span><div class=\"description\"><p>A night.</p></div><script>lnmtl.firstResponse = {\"current_page\":1,\"last_page\":2,\"data\":[{\"volume_id\":9,\"title\":\"First\",\"url\":\"https://lnmtl.com/chapter/moon-1\",\"number\":1}]};lnmtl.volumes = [{\"id\":9},{\"id\":16}];lnmtl.route = {};</script>"},{"url":"https://lnmtl.com/chapter?page=2&volumeId=9","contentType":"application/json","body":"{\"current_page\":2,\"last_page\":2,\"data\":[{\"volume_id\":16,\"title\":\"Second\",\"url\":\"https://lnmtl.com/chapter/moon-2\",\"number\":2}]}"}],
+      "expectError": "source.invalid_response"
+    }
+  ]
+}

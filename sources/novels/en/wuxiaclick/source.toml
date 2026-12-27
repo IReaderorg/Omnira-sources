@@ -1,0 +1,12 @@
+draft = true
+ireader_ids = ["92", "8205328871368913707"]
+id = "org.nextreader.en.wuxiaclick"
+name = "WuxiaClick"
+lang = "en"
+supported_types = ["novel"]
+version = 1
+abi = 1
+nsfw = false
+origins = ["https://wuxia.click"]
+cover_origins = ["https://cdn.wuxiaworld.eu"]
+description = "English novel listings and public chapter text from WuxiaClick."

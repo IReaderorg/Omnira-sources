@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "source": "org.nextreader.en.novelfire",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {"op":"manifest"},
+      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.novelfire","name":"Novelfire","lang":"en","version":1,"nsfw":false,"base_urls":["https://novelfire.net"]}}
+    },
+    {
+      "name": "listing",
+      "request": {"op":"book_list","listing_id":"latest","page":1},
+      "responses": [{"url":"https://novelfire.net/search-adv?ctgcon=and&totalchapter=0&ratcon=min&rating=0&status=-1&sort=date&tagcon=and&page=1","body":"<li class=\"novel-item\"><a href=\"/book/moon\" title=\"Moon\"><h4 class=\"novel-title\">Moon</h4></a></li><ul class=\"pagination\"><li><a href=\"?page=2\">Next</a></li></ul>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://novelfire.net/book/moon","title":"Moon"}],"has_next_page":true}}
+    },
+    {
+      "name": "search",
+      "request": {"op":"search","query":"Moon star","page":1},
+      "responses": [{"url":"https://novelfire.net/search?keyword=Moon%20star&page=1","body":"<ul class=\"novel-list chapters\"><li class=\"novel-item\"><a href=\"/book/moon\" title=\"Moon\"><h4 class=\"novel-title\">Moon</h4></a></li></ul>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://novelfire.net/book/moon","title":"Moon"}],"has_next_page":false}}
+    },
+    {
+      "name": "details",
+      "request": {"op":"book_details","book_key":"https://novelfire.net/book/moon"},
+      "responses": [{"url":"https://novelfire.net/book/moon","body":"<h1 class=\"novel-title\">Moon</h1><div class=\"summary\"><p class=\"content\">A journey.</p></div>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://novelfire.net/book/moon","title":"Moon","description":"A journey."}}
+    },
+    {
+      "name": "chapters",
+      "request": {"op":"chapters","book_key":"https://novelfire.net/book/moon","page":1},
+      "responses": [{"url":"https://novelfire.net/book/moon/chapters?page=1","body":"<ul class=\"chapter-list\"><li><a href=\"#\">Locked</a></li><li><a href=\"/book/moon/chapter-1\" title=\"First\">1</a></li></ul><input id=\"gotochapno\" max=\"102\">"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://novelfire.net/book/moon/chapter-1","title":"First"}],"has_next_page":true}}
+    },
+    {
+      "name": "reading",
+      "request": {"op":"chapter_content","chapter_key":"https://novelfire.net/book/moon/chapter-1"},
+      "responses": [{"url":"https://novelfire.net/book/moon/chapter-1","body":"<div id=\"content\"><p>Moonlight.</p></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Moonlight."}]}
+    },
+    {
+      "name": "page-two-public-links",
+      "request": {"op":"chapters","book_key":"https://novelfire.net/book/moon","page":2},
+      "responses": [{"url":"https://novelfire.net/book/moon/chapters?page=2","body":"<ul class=\"chapter-list\"><li><a href=\"/book/moon/chapter-101\" title=\"Return\">101</a></li><li class=\"locked\"><a href=\"/book/moon/chapter-102\" title=\"Preview\">102</a></li><li><a class=\"locked\" href=\"/book/moon/chapter-103\">Preview</a></li></ul><ul class=\"pagination\"><li class=\"active\">2</li><li><a href=\"?page=3#chapters\">3</a></li></ul>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://novelfire.net/book/moon/chapter-101","title":"Return"}],"has_next_page":true}}
+    },
+    {
+      "name": "stale-chapter-page",
+      "request": {"op":"chapters","book_key":"https://novelfire.net/book/moon","page":2},
+      "responses": [{"url":"https://novelfire.net/book/moon/chapters?page=2","body":"<ul class=\"chapter-list\"><li><a href=\"/book/moon/chapter-101\" title=\"Return\">101</a></li><li class=\"locked\"><a href=\"/book/moon/chapter-102\" title=\"Preview\">102</a></li><li><a class=\"locked\" href=\"/book/moon/chapter-103\">Preview</a></li></ul><ul class=\"pagination\"><li class=\"active\">1</li><li><a href=\"?page=3#chapters\">3</a></li></ul>"}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "shell-without-paragraphs",
+      "request": {"op":"chapter_content","chapter_key":"https://novelfire.net/book/moon/chapter-1"},
+      "responses": [{"url":"https://novelfire.net/book/moon/chapter-1","body":"<div id=\"content\"><button>Open reader</button></div>"}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "challenge-before-paragraphs",
+      "request": {"op":"chapter_content","chapter_key":"https://novelfire.net/book/moon/chapter-1"},
+      "responses": [{"url":"https://novelfire.net/book/moon/chapter-1","body":"<title>Just a moment...</title><div id=\"content\"><p>Please wait</p></div>"}],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "verification",
+      "request": {"op":"book_list","listing_id":"latest","page":1},
+      "responses": [{"url":"https://novelfire.net/search-adv?ctgcon=and&totalchapter=0&ratcon=min&rating=0&status=-1&sort=date&tagcon=and&page=1","body":"<title>Just a moment</title>"}],
+      "expectError": "source.verification"
+    }
+  ]
+}

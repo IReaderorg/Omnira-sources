@@ -1,0 +1,12 @@
+draft = true
+ireader_ids = ["86", "6155709955353490564"]
+id = "org.nextreader.en.coolnovel"
+name = "Cool Novel"
+lang = "en"
+supported_types = ["novel"]
+version = 1
+abi = 1
+nsfw = false
+origins = ["https://www.novelcool.com"]
+cover_origins = []
+description = "English novel listings and public text chapters from NovelCool."

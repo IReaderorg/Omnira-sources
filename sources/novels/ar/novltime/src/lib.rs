@@ -78,7 +78,7 @@ impl Profile for Novel {
         if !alternatives.is_empty() {
             description.push(format!("الأسماء البديلة: {}", alternatives.join(" / ")));
         }
-        if let Some(count) = row["stats"]["chapterCount"].as_u64().filter(|v| *v > 0) {
+        if let Some(count) = page_total(&row["stats"]["chapterCount"]).filter(|v| *v > 0) {
             description.push(format!("عدد الفصول: {count}"));
         }
         let author = optional(string(row, "author")).or_else(|| {
@@ -113,6 +113,9 @@ impl Profile for Novel {
         )?;
         let mut chapters = Vec::new();
         for row in array(&data)? {
+            if string(row, "slug").is_empty() {
+                continue;
+            }
             let part = segment(string(row, "slug"))?;
             let order = number(&scalar(&row["order"]));
             let title = optional(string(row, "title"))
@@ -300,4 +303,4 @@ fn cursor_page(path: &str, n: u32, search: bool) -> R<(Value, bool)> {
     Err(INVALID.into())
 }
 
-export_extended_source!(Source<Novel>);
+export_extended_source!(Source<Novel>, ireader_ids = [5671794839356442001]);

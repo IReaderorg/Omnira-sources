@@ -68,6 +68,11 @@ pub fn more(data: &Value, current: u32, last_field: &str) -> Result<bool, String
         return Err(INVALID.into());
     }
     let last = number(&data[last_field])?;
+    // An empty search may advertise zero pages. A continuation beyond its
+    // own last page cannot establish that an archive has been exhausted.
+    if last < u64::from(current) && !(current == 1 && last_field == "max_pages") {
+        return Err(INVALID.into());
+    }
     if current >= 100 && last > 100 {
         return Err("source.limit".into());
     }

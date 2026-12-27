@@ -3,6 +3,24 @@
   "source": "org.nextreader.ar.golden",
   "cases": [
     {
+      "name": "release-without-id-between-numbered-chapters",
+      "request": {"op":"chapters","book_key":"https://golden.rest/mangas/208","page":1},
+      "responses": [{"url":"https://golden.rest/api/mangas/208/releases","contentType":"application/json","body":"{\"releases\":[{\"id\":\"502\",\"chapter\":2},{\"volume\":1,\"title\":\"أ\"},{\"id\":501,\"chapter\":1}]}"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://golden.rest/api/releases/501","title":"Ch.1"},{"key":"https://golden.rest/api/releases/502","title":"Ch.2"}],"has_next_page":false}}
+    },
+    {
+      "name": "empty-html-keeps-ordered-webp-pages",
+      "request": {"op":"chapter_content","chapter_key":"https://golden.rest/api/releases/501"},
+      "responses": [{"url":"https://golden.rest/api/releases/501","body":"{\"content\":\"<p><br></p>\",\"storage_key\":\"part\",\"pages\":[\"z.jpg\"],\"webp_pages\":[\"2.webp\",\"1.webp\"]}"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://golden.rest/uploads/releases/part/hq/2.webp"},{"kind":"image_url","url":"https://golden.rest/uploads/releases/part/hq/1.webp"}]}
+    },
+    {
+      "name": "locked-release-never-selects-art",
+      "request": {"op":"chapter_content","chapter_key":"https://golden.rest/api/releases/501"},
+      "responses": [{"url":"https://golden.rest/api/releases/501","body":"{\"is_free\":false,\"content\":\"<p><br></p>\",\"storage_key\":\"part\",\"webp_pages\":[\"2.webp\"]}"}],
+      "expectError": "source.subscription"
+    },
+    {
       "name": "identity",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.ar.golden","name":"Golden","version":1,"lang":"ar","nsfw":false,"base_urls":["https://golden.rest"]}}

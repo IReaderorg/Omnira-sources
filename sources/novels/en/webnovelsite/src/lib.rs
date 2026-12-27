@@ -25,6 +25,8 @@ impl Profile for WebNovelSite {
     const NAME: &'static str = "Web Novel Site";
     const LANGUAGE: &'static str = "en";
     const ORIGIN: &'static str = BASE;
+    const INDEX: madara::Index = madara::Index::PerBook;
+    const HEADING: &'static str = ".cha-tit, #chapter-heading, .reading-content .text-center";
 }
 const ORDER: &[(&str, &str)] = &[
     ("Latest", ""),
@@ -92,7 +94,7 @@ impl Site for WebNovelSite {
 
     fn request(
         &self,
-        _: &Definition<'_>,
+        def: &Definition<'_>,
         action: Operation<'_>,
     ) -> Result<HostHttpRequest, String> {
         let url = match action {
@@ -122,10 +124,7 @@ impl Site for WebNovelSite {
             }
             Operation::Details(key) if book(key) => key.to_owned(),
             Operation::Chapters(key, None | Some(1)) if book(key) => {
-                return Ok(post(format!(
-                    "{}/ajax/chapters/",
-                    key.trim_end_matches('/')
-                )));
+                return madara::Madara(Self).request(def, action);
             }
             Operation::Content(key)
                 if document(BASE, key)
@@ -231,15 +230,4 @@ fn book(key: &str) -> bool {
             .is_some_and(|s| !s.is_empty() && !s.trim_end_matches('/').contains('/'))
 }
 
-fn post(url: String) -> HostHttpRequest {
-    let mut request = HostHttpRequest::post(url, "");
-    request.headers.insert(
-        "Content-Type".into(),
-        "application/x-www-form-urlencoded".into(),
-    );
-    request.allow_redirects = false;
-    request.use_cookies = false;
-    request
-}
-
-export_extended_source!(Factory<WebNovelSite>);
+export_extended_source!(Factory<WebNovelSite>, ireader_ids = [44, 9209566972422369682]);

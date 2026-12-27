@@ -38,6 +38,7 @@ impl Profile for IndoWebNovel {
     const LINKS: &'static str = ".series-chapter li .flexch-infoz a[href]";
     const TITLED_LINKS: bool = true;
     const ARTICLE: &'static str = ".readersss";
+    const HEADING: &'static str = ".title-chapter";
 }
 
-export_extended_source!(Factory<Serial<IndoWebNovel>>);
+export_extended_source!(Factory<Serial<IndoWebNovel>>, ireader_ids = [71, 971142529064073327]);

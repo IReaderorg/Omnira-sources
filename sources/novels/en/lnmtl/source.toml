@@ -1,0 +1,12 @@
+draft = true
+ireader_ids = ["82", "5475081638229100683"]
+id = "org.nextreader.en.lnmtl"
+name = "LnMtl"
+lang = "en"
+supported_types = ["novel"]
+version = 1
+abi = 1
+nsfw = false
+origins = ["https://lnmtl.com"]
+cover_origins = []
+description = "Browse English machine translations by date, name or favourites and read public volumes."

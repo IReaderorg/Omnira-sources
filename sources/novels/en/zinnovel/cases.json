@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "source": "org.nextreader.en.zinnovel",
+  "cases": [
+    {
+      "name": "manga-archive-novel-chapters",
+      "request": {"op":"chapters","book_key":"https://zinnovel.com/manga/sky/","page":1},
+      "responses": [{"url":"https://zinnovel.com/manga/sky/","body":"<ul><li class='wp-manga-chapter'><a href='/novel/sky/2/'>Two</a></li><li class='wp-manga-chapter'><a href='/novel/sky/1/'>One</a></li></ul>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://zinnovel.com/novel/sky/1/","title":"One"},{"key":"https://zinnovel.com/novel/sky/2/","title":"Two"}],"has_next_page":false}}
+    },
+    {
+      "name": "alternate-path-still-requires-matching-book",
+      "request": {"op":"chapters","book_key":"https://zinnovel.com/manga/sky/","page":1},
+      "responses": [{"url":"https://zinnovel.com/manga/sky/","body":"<ul><li class='wp-manga-chapter'><a href='/novel/skyline/1/'>One</a></li></ul>"}],
+      "expectError":"source.invalid_response"
+    }
+  ]
+}

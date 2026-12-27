@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "source": "org.nextreader.en.wuxiaworld",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {"op":"manifest"},
+      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.wuxiaworld","name":"Wuxiaworld","lang":"en","version":1,"nsfw":false,"base_urls":["https://www.wuxiaworld.com"]}}
+    },
+    {
+      "name": "listing",
+      "request": {"op":"book_list","listing_id":"popular","page":1},
+      "responses": [{"url":"https://www.wuxiaworld.com/api/novels","contentType":"application/json","body":"{\"items\":[{\"name\":\"Moon\",\"slug\":\"moon\",\"authorName\":\"Star\",\"active\":true,\"visible\":true,\"isFree\":true},{\"name\":\"Restricted\",\"slug\":\"restricted\",\"active\":true,\"visible\":true,\"isFree\":false},{\"name\":\"Hidden\",\"slug\":\"hidden\",\"active\":true,\"visible\":false,\"isFree\":true},{\"name\":\"Unknown\",\"slug\":\"unknown\",\"active\":true,\"visible\":true}]}"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.wuxiaworld.com/novel/moon","title":"Moon","author":"Star"}],"has_next_page":false}}
+    },
+    {
+      "name": "search",
+      "request": {"op":"search","query":"Moon star","page":1},
+      "responses": [{"url":"https://www.wuxiaworld.com/api/novels/search?query=Moon%20star","contentType":"application/json","body":"{\"items\":[{\"name\":\"Moon\",\"slug\":\"moon\",\"authorName\":\"Star\",\"active\":true,\"visible\":true,\"isFree\":true},{\"name\":\"Restricted\",\"slug\":\"restricted\",\"active\":true,\"visible\":true,\"isFree\":false},{\"name\":\"Hidden\",\"slug\":\"hidden\",\"active\":true,\"visible\":false,\"isFree\":true},{\"name\":\"Unknown\",\"slug\":\"unknown\",\"active\":true,\"visible\":true}]}"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.wuxiaworld.com/novel/moon","title":"Moon","author":"Star"}],"has_next_page":false}}
+    },
+    {
+      "name": "details",
+      "request": {"op":"book_details","book_key":"https://www.wuxiaworld.com/novel/moon"},
+      "responses": [{"url":"https://www.wuxiaworld.com/novel/moon","body":"<h1 class=\"MuiTypography-root\">Moon</h1><div class=\"fr-view prose\"><p>A night.</p></div>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://www.wuxiaworld.com/novel/moon","title":"Moon","description":"A night."}}
+    },
+    {
+      "name": "chapters",
+      "request": {"op":"chapters","book_key":"https://www.wuxiaworld.com/novel/moon","page":1},
+      "responses": [{"url":"https://www.wuxiaworld.com/novel/moon","body":"<div class=\"MuiCollapse-root MuiCollapse-vertical MuiCollapse-entered ww-c4sutr\"><div><div><div><div><div><div><a href=\"/novel/moon/first\"><span><span>First</span></span></a></div></div></div></div></div></div></div>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://www.wuxiaworld.com/novel/moon/first","title":"First"}],"has_next_page":false}}
+    },
+    {
+      "name": "visible-chapter-groups",
+      "request": {"op":"chapters","book_key":"https://www.wuxiaworld.com/novel/moon","page":1},
+      "responses": [{"url":"https://www.wuxiaworld.com/novel/moon","body":"<div class=\"MuiCollapse-root MuiCollapse-vertical MuiCollapse-entered ww-c4sutr\" ><div><div><div><div><div><div><a href=\"/novel/moon/first\" ><span><span>Volume 2 Chapter 10.5</span></span></a><a href=\"/novel/moon/locked\" class=\"chapter-locked\"><span><span>Blocked</span></span></a><a href=\"/novel/moon-other/three\" ><span><span>Other</span></span></a><a href=\"/novel/moon/none\" aria-disabled=\"true\"><span><span>Unavailable</span></span></a></div></div></div></div></div></div></div><div class=\"MuiCollapse-root MuiCollapse-vertical MuiCollapse-entered ww-c4sutr\" aria-hidden=\"true\"><div><div><div><div><div><div><a href=\"/novel/moon/hidden\" ><span><span>Hidden</span></span></a></div></div></div></div></div></div></div><div class=\"MuiCollapse-root MuiCollapse-vertical MuiCollapse-entered ww-c4sutr\" ><div><div><div><div><div><div><a href=\"/novel/moon/first\" ><span><span>Volume 2 Chapter 10.5</span></span></a><a href=\"/novel/moon/second\" ><span><span>Ep. 11</span></span></a><a href=\"/novel/moon/more\" ><span><span>Bonus 2020</span></span></a></div></div></div></div></div></div></div>"}],
+      "expect": {"kind":"chapter_page","page":{"has_next_page":false,"chapters":[{"key":"https://www.wuxiaworld.com/novel/moon/first","title":"Volume 2 Chapter 10.5","number":10.5},{"key":"https://www.wuxiaworld.com/novel/moon/second","title":"Ep. 11","number":11},{"key":"https://www.wuxiaworld.com/novel/moon/more","title":"Bonus 2020"}]}}
+    },
+    {
+      "name": "only-visible-paragraphs",
+      "request": {"op":"chapter_content","chapter_key":"https://www.wuxiaworld.com/novel/moon/first"},
+      "responses": [{"url":"https://www.wuxiaworld.com/novel/moon/first","body":"<h4 class=\"MuiTypography-root MuiTypography-h4\"><span>First</span></h4><div class=\"max-w-none\"><p>First</p><p hidden>Hidden</p><p>Moonlight.</p></div><div class=\"max-w-none\" aria-hidden=\"true\"><p>Old text</p></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"First"},{"kind":"text","text":"Moonlight."}]}
+    },
+    {
+      "name": "no-article-heading",
+      "request": {"op":"chapter_content","chapter_key":"https://www.wuxiaworld.com/novel/moon/first"},
+      "responses": [{"url":"https://www.wuxiaworld.com/novel/moon/first","body":"<div class=\"max-w-none\"><p>Menu</p></div>"}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "reading",
+      "request": {"op":"chapter_content","chapter_key":"https://www.wuxiaworld.com/novel/moon/first"},
+      "responses": [{"url":"https://www.wuxiaworld.com/novel/moon/first","body":"<h4 class=\"MuiTypography-root MuiTypography-h4\"><span>First</span></h4><div class=\"max-w-none\"><p>Moonlight.</p></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"First"},{"kind":"text","text":"Moonlight."}]}
+    },
+    {
+      "name": "restricted-preview",
+      "request": {"op":"chapter_content","chapter_key":"https://www.wuxiaworld.com/novel/moon/first"},
+      "responses": [{"url":"https://www.wuxiaworld.com/novel/moon/first","body":"<div class=\"max-w-none\"><p>Preview</p></div><div class=\"paywall\"></div>"}],
+      "expectError": "source.subscription"
+    },
+    {
+      "name": "no-visible-index",
+      "request": {"op":"chapters","book_key":"https://www.wuxiaworld.com/novel/moon","page":1},
+      "responses": [{"url":"https://www.wuxiaworld.com/novel/moon","body":"<h1 class=\"MuiTypography-root\">Moon</h1><div class=\"fr-view prose\"><p>A night.</p></div>"}],
+      "expectError": "source.unavailable"
+    }
+  ]
+}

@@ -3,6 +3,18 @@
   "source": "org.nextreader.en.webnovelsite",
   "cases": [
     {
+      "name": "partial-per-book-index-stops-without-book-post",
+      "request": {"op":"chapters","book_key":"https://webnovel.site/novel/cloud/","page":1},
+      "responses": [{"method":"POST","url":"https://webnovel.site/novel/cloud/ajax/chapters/","expectRequest":{"cookie":false,"credential":"none"},"body":"<div class='listing-chapters_wrap'><ul><li class='wp-manga-chapter'><a href='/novel/cloud/2/'>Two</a></li></ul><button class='load-more'>More</button></div>"}],
+      "expectError": "page.incomplete"
+    },
+    {
+      "name": "heading-and-prose",
+      "request": {"op":"chapter_content","chapter_key":"https://webnovel.site/novel/cloud/chapter-1/"},
+      "responses": [{"url":"https://webnovel.site/novel/cloud/chapter-1/","body":"<h2 class='cha-tit'>Before sunrise</h2><div class='reading-content'><p>Wind.</p><img src='/cloud.jpg'><p>Sun.</p></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Before sunrise"},{"kind":"text","text":"Wind."},{"kind":"image_url","url":"https://webnovel.site/cloud.jpg"},{"kind":"text","text":"Sun."}]}
+    },
+    {
       "name": "manifest",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.webnovelsite","name":"Web Novel Site","lang":"en","version":1,"base_urls":["https://webnovel.site"],"nsfw":false,"supports_latest":true}}

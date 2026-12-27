@@ -1,4 +1,5 @@
 draft = true
+supported_types = ["novel"]
 ireader_ids = ["7538357009551148185"]
 id = "org.nextreader.tr.novelokur"
 name = "Novel Okur"

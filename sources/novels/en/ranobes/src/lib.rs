@@ -135,7 +135,6 @@ impl Site for Ranobes {
             if page > 1 {
                 return Err(UNSUPPORTED.into());
             }
-            entries.truncate(25);
         } else {
             if total > 100 {
                 return Err(LIMIT.into());
@@ -155,8 +154,7 @@ impl Site for Ranobes {
                 entries = items;
             }
         }
-        entries.reverse();
-        chapters(entries, !recent && page < total)
+        ordered(entries, recent, page < total)
     }
 
     fn parse_details(
@@ -188,12 +186,12 @@ impl Site for Ranobes {
         _page: Option<u32>,
         response: &HostHttpResponse,
     ) -> Result<ChapterPage, String> {
-        let (mut list, _, _) = parse_index(&response.body)?;
-        if PREFERENCES.supported() && self.setting("chapters").as_deref() == Some("recent") {
-            list.truncate(25);
-        }
-        list.reverse();
-        chapters(list, false)
+        let (list, total, _) = parse_index(&response.body)?;
+        let recent =
+            PREFERENCES.supported() && self.setting("chapters").as_deref() == Some("recent");
+        // The factory rejects a partial reader-supplied document. It cannot
+        // retrieve the other pages as part of the approved page operation.
+        ordered(list, recent, total > 1)
     }
 
     fn parse_content(
@@ -203,22 +201,27 @@ impl Site for Ranobes {
         response: &HostHttpResponse,
     ) -> Result<Vec<Part>, String> {
         let doc = Node::parse(&response.body)?;
-        let root = doc
-            .select_first(".shortstory")?
-            .or(doc.select_first("#dle-content")?)
-            .ok_or(UNAVAILABLE)?;
-        if root.select_first(".paywall, .chapter-locked")?.is_some() {
+        if doc.select_first(".paywall, .chapter-locked")?.is_some() {
             return Err(PAID.into());
         }
-        if root.select_first("p")?.is_none() {
+        let root = doc
+            .select_first(&reader_selector(".shortstory"))?
+            .or(doc.select_first(&reader_selector("#dle-content"))?)
+            .ok_or(UNAVAILABLE)?;
+        if !root
+            .select(&reader_selector("p"))?
+            .iter()
+            .any(|p| !p.text().trim().is_empty())
+            && root.select_first(&reader_selector("p img"))?.is_none()
+        {
             return Err(UNAVAILABLE.into());
         }
         let html = root
-            .select("h1, h3, p")?
+            .select(&reader_selector("h1, h3, p"))?
             .iter()
             .map(Node::outer_html)
             .collect::<String>();
-        prose(&html, key, ORIGIN, "")
+        prose(&html, key, ORIGIN, "[aria-busy=true]")
     }
 }
 
@@ -258,10 +261,10 @@ impl Ranobes {
             &html,
             selector,
             &[
-                (".title a", "href"),
-                ("a", "href"),
+                (".title a[href]", "href"),
+                ("a[href]", "href"),
                 (".title", ""),
-                ("a", ""),
+                ("a[href]", ""),
                 (".fit-cover img", "src"),
                 ("figure, .cont-in .cover", "style"),
             ],
@@ -290,6 +293,17 @@ impl Ranobes {
             page < 100 && Node::parse(&html)?.select_first(".icon-right")?.is_some(),
         )
     }
+}
+
+// Ranobes.kt keeps the first title for a key and counts distinct entries
+// before applying the recent limit. Reverse only the selected entries.
+fn ordered(list: Vec<ChapterItem>, recent: bool, more: bool) -> Result<ChapterPage, String> {
+    let mut page = chapters(list, !recent && more)?;
+    if recent {
+        page.chapters.truncate(25);
+    }
+    page.chapters.reverse();
+    Ok(page)
 }
 
 fn numeric(n: &Value) -> Option<u64> {
@@ -327,7 +341,10 @@ fn parse_index(html: &str) -> Result<(Vec<ChapterItem>, u32, Option<u64>), Strin
                 string(&item["title"]).into(),
             ));
         }
-        let count = u32::try_from(numeric(&data["pages_count"]).unwrap_or(1)).map_err(|_| LIMIT)?;
+        let count = match data.get("pages_count") {
+            Some(value) => u32::try_from(numeric(value).ok_or(INVALID)?).map_err(|_| LIMIT)?,
+            None => 1,
+        };
         return Ok((list, count, numeric(&data["book_id"])));
     }
     let mut entries = rows(
@@ -354,4 +371,4 @@ fn parse_index(html: &str) -> Result<(Vec<ChapterItem>, u32, Option<u64>), Strin
     Ok((list, 1, None))
 }
 
-export_extended_source!(Factory<Ranobes>);
+export_extended_source!(Factory<Ranobes>, ireader_ids = [13, 7992304614005451099]);

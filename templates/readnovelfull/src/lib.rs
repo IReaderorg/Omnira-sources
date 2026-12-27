@@ -9,7 +9,7 @@
 mod chapters;
 mod metadata;
 
-pub use chapters::{chapter_links, prose};
+pub use chapters::{chapter_links, prose, reader};
 pub use metadata::{catalog, details};
 
 use nextreader_source_sdk::host::http;

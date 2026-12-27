@@ -67,10 +67,13 @@ impl Site for Renovels {
         let info = json(&def.response(self, action)?)?;
         let title = book(&info, key)?;
         let branch = title.pointer("/branches/0").unwrap_or(title);
-        let id = identifier(&branch["id"])?;
-        let count = branch["count_chapters"]
-            .as_u64()
-            .or_else(|| title["count_chapters"].as_u64());
+        let id = if branch["id"].is_null() {
+            identifier(&title["id"])?
+        } else {
+            identifier(&branch["id"])?
+        };
+        let count =
+            integer(&branch["count_chapters"]).or_else(|| integer(&title["count_chapters"]));
         let page = page.unwrap_or(1);
         if count.is_some_and(|n| n <= u64::from(page - 1) * 100) {
             return Err("source.unavailable".into());
@@ -235,20 +238,24 @@ impl Site for Renovels {
         let mut chapters = Vec::new();
         let mut seen = BTreeSet::new();
         let mut has_next_page = rows.len() == 100;
+        let mut stopped = false;
         for row in rows {
             // Keep the original stop-at-first-paid behavior. Public sessions
             // never infer access from a purchase on a different account.
-            if row["is_paid"] == true || row["locked"] == true {
+            if restricted(row) {
                 has_next_page = false;
+                stopped = true;
                 break;
+            }
+            if row["id"].is_null() {
+                continue;
             }
             let id = identifier(&row["id"])?;
             if !seen.insert(id.clone()) {
                 continue;
             }
-            let tome = row["tome"].as_u64().unwrap_or_default();
-            let index = row["index"]
-                .as_u64()
+            let tome = integer(&row["tome"]).unwrap_or_default();
+            let index = integer(&row["index"])
                 .unwrap_or(u64::from(offset) + chapters.len() as u64);
             let number = text(row, "chapter")
                 .map(str::to_owned)
@@ -265,7 +272,7 @@ impl Site for Renovels {
                 date_upload: None,
             });
         }
-        if rows.is_empty() {
+        if chapters.is_empty() && !stopped {
             return Err("source.unavailable".into());
         }
         if chapters.is_empty() && page.unwrap_or(1) == 1 {
@@ -284,7 +291,7 @@ impl Site for Renovels {
         response: &HostHttpResponse,
     ) -> Result<Vec<ChapterPageContent>, String> {
         let data = json(response)?;
-        if data["is_paid"] == true || data["locked"] == true {
+        if restricted(&data) {
             return Err("source.subscription".into());
         }
         let body = text(&data, "content").ok_or("source.unavailable")?;
@@ -337,6 +344,20 @@ fn segment(s: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-'))
 }
 
+fn integer(value: &Value) -> Option<u64> {
+    value.as_u64().or_else(|| value.as_str()?.parse().ok())
+}
+
+fn restricted(row: &Value) -> bool {
+    ["is_paid", "locked"].into_iter().any(|name| {
+        let flag = &row[name];
+        !(flag.is_null()
+            || flag.as_bool() == Some(false)
+            || flag.as_u64() == Some(0)
+            || matches!(flag.as_str(), Some("false" | "0")))
+    })
+}
+
 fn identifier(value: &Value) -> Result<String, String> {
     if let Some(id) = value.as_str().filter(|s| segment(s)) {
         return Ok(id.into());
@@ -373,4 +394,4 @@ fn cover(def: &Definition<'_>, row: &Value, base: &str) -> Option<String> {
         .find_map(|url| def.link(base, url, Use::Cover).ok())
 }
 
-export_extended_source!(Factory<Renovels>);
+export_extended_source!(Factory<Renovels>, ireader_ids = [83, 2834709107681004036]);

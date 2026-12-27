@@ -4,6 +4,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 use super::*;
+pub use nextreader_template_simple_html::factory::novel::{reader_selector, section_html, with_title};
 
 pub fn field(row: &[Option<String>], index: usize) -> &str {
     row.get(index)
@@ -154,13 +155,8 @@ pub fn project<P: Profile>(key: &str, html: &str, skip: &str) -> R<Vec<Part>> {
     utilities::chapter(html, key, skip, &[P::BASE])
 }
 
-pub fn body<P: Profile>(
-    key: &str,
-    html: &str,
-    roots: &[&str],
-    heading: &str,
-    skip: &str,
-) -> R<Vec<Part>> {
+/// Apply chapter access checks before a profile selects alternate markup.
+pub fn reader_document(html: &str) -> R<Node> {
     let doc = Node::parse(html)?;
     if doc
         .select_first(".chapter-locked, .locked-chapter, .paywall, .chapter-paywall")?
@@ -168,18 +164,33 @@ pub fn body<P: Profile>(
     {
         return Err(LOCKED.into());
     }
+    Ok(doc)
+}
+
+pub fn body<P: Profile>(
+    key: &str,
+    html: &str,
+    roots: &[&str],
+    heading: &str,
+    skip: &str,
+) -> R<Vec<Part>> {
+    let doc = reader_document(html)?;
     for selector in roots {
-        let Some(root) = doc.select_first(selector)? else {
+        let Some(root) = doc.select_first(&reader_selector(selector))? else {
             continue;
         };
-        let mut pages = project::<P>(key, &root.outer_html(), skip)?;
-        if !heading.is_empty()
-            && let Some(title) = text(&doc, heading)?
-            && !matches!(pages.first(), Some(Part::Text { text }) if text == &title)
-        {
-            pages.insert(0, Part::Text { text: title });
-        }
-        return Ok(pages);
+        let skip = if skip.is_empty() {
+            "[aria-busy=true]".into()
+        } else {
+            format!("[aria-busy=true], {skip}")
+        };
+        let pages = project::<P>(key, &root.outer_html(), &skip)?;
+        let title = if heading.is_empty() {
+            None
+        } else {
+            text(&doc, &reader_selector(heading))?
+        };
+        return with_title(pages, title);
     }
     Err(OFFLINE.into())
 }

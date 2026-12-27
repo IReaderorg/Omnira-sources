@@ -3,6 +3,18 @@
   "source": "org.nextreader.pt.novelmania",
   "cases": [
     {
+      "name": "bold-field-labels",
+      "request": {"op":"book_details","book_key":"https://novelmania.com.br/novels/mare"},
+      "responses": [{"url":"https://novelmania.com.br/novels/mare","body":"<div class='novel-info'><h1>Maré</h1><span class='authors mb-1'><b>Autora:</b> Ana</span><span class='authors mb-3'><b>Estado:</b> Pausado</span></div>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://novelmania.com.br/novels/mare","title":"Maré","author":"Ana","status":"Hiatus"}}
+    },
+    {
+      "name": "blank-link-before-volume",
+      "request": {"op":"chapters","book_key":"https://novelmania.com.br/novels/mare","page":1},
+      "responses": [{"url":"https://novelmania.com.br/novels/mare","body":"<div class='accordion capitulo'><ol><li><a href=' '>Breve</a></li><li><a href='/novels/mare/capitulos/2'><span class='sub-vol'>I</span><strong>Vento</strong></a></li></ol></div>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://novelmania.com.br/novels/mare/capitulos/2","title":"I - Vento"}],"has_next_page":false}}
+    },
+    {
       "name": "manifest",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.pt.novelmania","name":"Novel Mania","lang":"pt","version":1,"base_urls":["https://novelmania.com.br"],"nsfw":false,"supports_latest":false}}

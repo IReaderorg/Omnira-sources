@@ -3,6 +3,12 @@
   "source": "org.nextreader.en.leafstudio",
   "cases": [
     {
+      "name": "free-anchors-without-label",
+      "request": {"op":"chapters","book_key":"https://leafstudio.site/novel/stars","page":1},
+      "responses": [{"url":"https://leafstudio.site/novel/stars","body":"<a class=\"chap\" href=\"/paid\">Paid</a><a class=\"free_chap chap\" href=\"/read/two\"></a><a class=\"free_chap chap\" href=\"/read/one\">First</a>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://leafstudio.site/read/one","title":"First"},{"key":"https://leafstudio.site/read/two","title":"Chapter"}],"has_next_page":false}}
+    },
+    {
       "name": "manifest",
       "request": {
         "op": "manifest"

@@ -5,7 +5,7 @@
 
 use nextreader_source_sdk::export_extended_source;
 use nextreader_template_novel_pages::*;
-use nextreader_template_simple_html::factory::Factory;
+use nextreader_template_simple_html::factory::{Factory, novel};
 
 const ORIGIN: &str = "https://www.divinedaolibrary.com";
 const API: &str = "https://www.divinedaolibrary.com/wp-json/wp/v2";
@@ -126,16 +126,13 @@ impl Site for DivineDaoLibrary {
         if post["content"]["protected"].as_bool() == Some(true) {
             return Err(PAID.into());
         }
-        let mut parts = prose(
+        let parts = prose(
             string(&post["content"]["rendered"]),
             &key,
             ORIGIN,
             ".sharedaddy, .ads",
         )?;
-        if let Some(title) = plain(string(&post["title"]["rendered"]))? {
-            parts.insert(0, Part::Text { text: title });
-        }
-        Ok(parts)
+        novel::with_title(parts, plain(string(&post["title"]["rendered"]))?)
     }
 }
 
@@ -196,8 +193,13 @@ impl DivineDaoLibrary {
         if !result[0].is_object() {
             return Err(REMOVED.into());
         }
+        if let Some(slug) = result[0]["slug"].as_str()
+            && slug != path
+        {
+            return Err(INVALID.into());
+        }
         Ok(result[0].take())
     }
 }
 
-export_extended_source!(Factory<DivineDaoLibrary>);
+export_extended_source!(Factory<DivineDaoLibrary>, ireader_ids = [95, 7019907018868891697]);

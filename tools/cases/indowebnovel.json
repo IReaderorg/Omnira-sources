@@ -3,6 +3,18 @@
   "source": "org.nextreader.id.indowebnovel",
   "cases": [
     {
+      "name": "heading-and-prose",
+      "request": {"op":"chapter_content","chapter_key":"https://indowebnovel.id/series/port/1/"},
+      "responses": [{"url":"https://indowebnovel.id/series/port/1/","body":"<h1 class='title-chapter'>Bab pertama</h1><div class='readersss'><p>Pagi.</p></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Bab pertama"},{"kind":"text","text":"Pagi."}]}
+    },
+    {
+      "name": "inline-heading-not-repeated",
+      "request": {"op":"chapter_content","chapter_key":"https://indowebnovel.id/series/port/1/"},
+      "responses": [{"url":"https://indowebnovel.id/series/port/1/","body":"<h1 class='title-chapter'>Bab pertama</h1><div class='readersss'><p>Bab pertama</p><p>Pagi.</p></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Bab pertama"},{"kind":"text","text":"Pagi."}]}
+    },
+    {
       "name": "manifest",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.id.indowebnovel","name":"IndoWebNovel","lang":"id","version":1,"base_urls":["https://indowebnovel.id"],"nsfw":false,"supports_latest":true}}

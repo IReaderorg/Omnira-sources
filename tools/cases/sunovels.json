@@ -3,6 +3,42 @@
   "source": "org.nextreader.ar.sunovels",
   "cases": [
     {
+      "name": "lazy-covers-by-path",
+      "request": {"op":"search","query":"Sea map","page":1,"filters":[]},
+      "responses": [{"url":"https://sunovels.com/search?title=Sea+map","body":"<script>self.__next_f.push([1,\"{\\\"href\\\" : \\\"/novel/map\\\",\\\"children\\\":[{\\\"src\\\" : \\\"/uploads/map.jpg\\\"}]}\"])</script><ul><li class=\"list-item\"><a href=\"/novel/port\"><img src=\"/placeholder.gif?t=1\"><h3>Port</h3></a></li><li class=\"list-item\"><a href=\"/novel/map\"><img src=\"/placeholder.gif\"><h4>Map</h4></a></li><li class=\"list-item\"><a href=\"/novel/wave\"><img data-src=\"/placeholder.gif\" src=\"/wave.png\"><h4>Wave</h4></a></li></ul>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://sunovels.com/novel/port","title":"Port","cover_url":null},{"key":"https://sunovels.com/novel/map","title":"Map","cover_url":"https://sunovels.com/uploads/map.jpg"},{"key":"https://sunovels.com/novel/wave","title":"Wave","cover_url":"https://sunovels.com/wave.png"}],"has_next_page":false}}
+    },
+    {
+      "name": "last-page-over-fifty",
+      "request": {"op":"chapters","book_key":"https://sunovels.com/novel/port","page":61},
+      "responses": [{"url":"https://sunovels.com/novel/port?activeTab=chapters&page=0","body":"<ul class=\"chaptersList\"><li><a href=\"/novel/port/0\" title=\"المقدمة\">Read</a><a href=\"/novel/port/1\"><strong class=\"chapter-title\">الفصل 1</strong></a></li></ul><ul class=\"pagination\"><li><a aria-label=\"Page 1 is your current page\">1</a></li><li><a aria-label=\"Page 61\">61</a></li></ul>"},{"url":"https://sunovels.com/novel/port?activeTab=chapters&page=60","body":"<ul class=\"chaptersList\"><li><a href=\"/novel/port/other\"></a><a href=\"/novel/other/4\" title=\"الغلاف\"></a><a href=\"/novel/port/last\"><strong class=\"chapter-title\">الفصل 121</strong></a></li></ul><ul class=\"pagination\"><li><a aria-current=\"page\">61</a></li></ul>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://sunovels.com/novel/port/last","title":"الفصل 121","number":121}],"has_next_page":false}}
+    },
+    {
+      "name": "repeated-first-page",
+      "request": {"op":"chapters","book_key":"https://sunovels.com/novel/port","page":61},
+      "responses": [{"url":"https://sunovels.com/novel/port?activeTab=chapters&page=0","body":"<ul class=\"chaptersList\"><li><a href=\"/novel/port/0\" title=\"المقدمة\">Read</a><a href=\"/novel/port/1\"><strong class=\"chapter-title\">الفصل 1</strong></a></li></ul><ul class=\"pagination\"><li><a aria-label=\"Page 1 is your current page\">1</a></li><li><a aria-label=\"Page 61\">61</a></li></ul>"},{"url":"https://sunovels.com/novel/port?activeTab=chapters&page=60","body":"<ul class=\"chaptersList\"><li><a href=\"/novel/port/0\" title=\"المقدمة\">Read</a><a href=\"/novel/port/1\"><strong class=\"chapter-title\">الفصل 1</strong></a></li></ul><ul class=\"pagination\"><li><a aria-label=\"Page 1 is your current page\">1</a></li><li><a aria-label=\"Page 61\">61</a></li></ul>"}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "fallback-after-site-notice",
+      "request": {"op":"reader_chapter","version":1,"chapter_key":"https://sunovels.com/novel/port/1"},
+      "responses": [{"url":"https://sunovels.com/novel/port/1","body":"<h2>الرحلة</h2><div class=\"chapter-content\"><p>شمس الروايات</p></div><section class=\"page-in content-wrap\"><p class=\"d-none\">مخفي</p><p>المدينة القديمة</p><p>وعدنا إلى المرفأ.</p></section>"}],
+      "expect": {"kind":"reader_chapter","text":"الرحلة\n\nالمدينة القديمة\n\nوعدنا إلى المرفأ.","images":[]}
+    },
+    {
+      "name": "no-title-after-filtering",
+      "request": {"op":"chapter_content","chapter_key":"https://sunovels.com/novel/port/1"},
+      "responses": [{"url":"https://sunovels.com/novel/port/1","body":"<h2>الرحلة</h2><div class=\"chapter-content\"><p>شمس الروايات</p></div>"}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "locked-fallback",
+      "request": {"op":"chapter_content","chapter_key":"https://sunovels.com/novel/port/1"},
+      "responses": [{"url":"https://sunovels.com/novel/port/1","body":"<div class=\"chapter-paywall\"></div><section class=\"page-in content-wrap\"><p>معاينة الفصل.</p></section>"}],
+      "expectError": "source.subscription"
+    },
+    {
       "name": "identity",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.ar.sunovels","name":"Sunovels","version":1,"lang":"ar","nsfw":false,"base_urls":["https://sunovels.com"]}}

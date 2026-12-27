@@ -10,28 +10,34 @@ use serde::Deserialize;
 
 #[derive(Default, Deserialize)]
 pub(super) struct Field {
-    #[serde(rename = "$t")]
+    #[serde(default, rename = "$t")]
     pub value: String,
 }
 
 #[derive(Deserialize)]
 struct Link {
+    #[serde(default)]
     rel: String,
+    #[serde(default)]
     href: String,
 }
 
 #[derive(Deserialize)]
 pub(super) struct Category {
+    #[serde(default)]
     pub term: String,
 }
 
 #[derive(Deserialize)]
 pub(super) struct Thumbnail {
+    #[serde(default)]
     pub url: String,
 }
 
 #[derive(Deserialize)]
 pub(super) struct Entry {
+    // TurkishBlogger omits untitled posts, but they count towards start-index.
+    #[serde(default)]
     pub title: Field,
     #[serde(default)]
     pub content: Field,

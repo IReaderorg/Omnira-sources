@@ -1,0 +1,12 @@
+draft = true
+ireader_ids = ["500", "1923878708529299131"]
+id = "org.nextreader.en.storyseedling"
+name = "StorySeedling"
+lang = "en"
+supported_types = ["novel"]
+version = 1
+abi = 1
+nsfw = false
+origins = ["https://storyseedling.com"]
+cover_origins = []
+description = "Browse and search titles shown on the public StorySeedling browse page and read visible chapters only."

@@ -31,16 +31,16 @@ impl Profile for Novel {
         };
         let data = Self::json("/api/novels")?;
         let rows = array(&data)?;
-        let valid =
-            |v: &&Value| !string(v, "name").is_empty() && segment(string(v, "slug")).is_ok();
+        let valid = |v: &&Value| {
+            !string(v, "name").is_empty()
+                && segment(string(v, "slug")).is_ok()
+                && digits(&scalar(&v["id"]))
+        };
         let mut list = Vec::new();
         if let Some(hits) = &hits {
             let mut ids = std::collections::BTreeMap::new();
             for row in rows.iter().filter(valid) {
-                let id = scalar(&row["id"]);
-                if digits(&id) {
-                    ids.insert(id, row);
-                }
+                ids.insert(scalar(&row["id"]), row);
             }
             for hit in array(hits)? {
                 if let Some(item) = ids.remove(&scalar(&hit["id"])) {
@@ -110,7 +110,7 @@ impl Profile for Novel {
         for row in array(&data["chapters"])? {
             let value = scalar(&row["number"]);
             if !digits(&value) {
-                return Err(INVALID.into());
+                continue;
             }
             let mut title = format!("الفصل {value}");
             if let Some(s) = optional(string(row, "title")) {
@@ -124,7 +124,7 @@ impl Profile for Novel {
             });
         }
         ordered(&mut chapters);
-        let total = data["pagination"]["totalPages"].as_u64().unwrap_or(1);
+        let total = page_total(&data["pagination"]["totalPages"]).unwrap_or(1);
         chapter_page(chapters, u64::from(n) < total)
     }
 
@@ -134,26 +134,14 @@ impl Profile for Novel {
         if !digits(id) {
             return Err(INVALID.into());
         }
-        let html = Self::get(key)?.body;
-        match body::<Self>(
-            key,
-            &html,
-            &["#chapterText", ".chapter-text-content"],
-            ".reader-chapter-title",
-            "",
-        ) {
-            Err(e) if e == OFFLINE => {
-                let doc = Node::parse(&html)?;
-                let mut pages = selected::<Self>(key, &doc, ".chapter-paragraph", "")?;
-                if !pages.is_empty()
-                    && let Some(text) = text(&doc, ".reader-chapter-title")?
-                {
-                    pages.insert(0, Part::Text { text });
-                }
-                Ok(pages)
-            }
-            result => result,
+        let doc = reader_document(&Self::get(key)?.body)?;
+        let sections = reader_selector("#chapterText, .chapter-text-content, .chapter-paragraph");
+        if doc.select_first(&sections)?.is_none() {
+            return Err(OFFLINE.into());
         }
+        let html = section_html(&doc, &sections)?;
+        let pages = project::<Self>(key, &html, ".reader-chapter-title, [aria-busy=true]")?;
+        with_title(pages, text(&doc, &reader_selector(".reader-chapter-title"))?)
     }
 }
 
@@ -175,4 +163,4 @@ fn cover(row: &Value) -> Option<String> {
     Novel::cover(&format!("/images/novels/{file}"))
 }
 
-export_extended_source!(Source<Novel>);
+export_extended_source!(Source<Novel>, ireader_ids = [773701570674721233]);

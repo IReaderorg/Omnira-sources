@@ -3,6 +3,12 @@
   "source": "org.nextreader.en.novelsonline",
   "cases": [
     {
+      "name": "untitled-keeps-ordinal",
+      "request": {"op":"chapters","book_key":"https://novelsonline.org/stars","page":1},
+      "responses": [{"url":"https://novelsonline.org/stars","body":"<ul class=\"chapter-chs\"><li><a href=\"/stars/c1\"></a></li><li><a href=\"/stars/c2\">Two</a></li></ul>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://novelsonline.org/stars/c1","title":"Chapter"},{"key":"https://novelsonline.org/stars/c2","title":"Two"}],"has_next_page":false}}
+    },
+    {
       "name": "manifest",
       "request": {
         "op": "manifest"

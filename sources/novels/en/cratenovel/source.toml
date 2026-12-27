@@ -1,5 +1,6 @@
 draft = true
-ireader_ids = ["67"]
+supported_types = ["novel"]
+ireader_ids = ["67", "7189516452515805356"]
 id = "org.nextreader.en.cratenovel"
 name = "CrateNovel"
 lang = "en"

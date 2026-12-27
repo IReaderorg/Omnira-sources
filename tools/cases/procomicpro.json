@@ -3,6 +3,12 @@
   "source": "org.nextreader.ar.procomicpro",
   "cases": [
     {
+      "name": "only-complete-arabic-editions",
+      "request": {"op":"chapters","book_key":"https://procomic.pro/ar/harbor-9","page":1},
+      "responses": [{"url":"https://procomic.pro/api/public/chapters?contentId=9&page=1&limit=200","contentType":"application/json","body":"{\"chapters\":[{\"language\":\"ar\",\"chapter_number\":1},{\"language\":\"ar\",\"id\":3},{\"language\":\"en\",\"id\":2,\"chapter_number\":1},{\"language\":\"ar\",\"id\":3,\"chapter_number\":1,\"translator\":\"أمل\"}],\"totalPages\":\"2\"}"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://procomic.pro/ar/chapter/harbor-1-3","title":"الفصل 1 • أمل"}],"has_next_page":true}}
+    },
+    {
       "name": "identity",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.ar.procomicpro","name":"ProComicPro","version":1,"lang":"ar","nsfw":false,"base_urls":["https://procomic.pro"]}}

@@ -50,18 +50,22 @@ fn non_blank(text: String) -> Option<String> {
 }
 
 fn chapter_number(title: &str) -> Option<f32> {
-    let folded = title.to_lowercase();
-    let raw = folded.split_once("bölüm")?.1.trim_start();
-    let number: String = raw
-        .chars()
-        .take_while(|c| c.is_ascii_digit() || matches!(*c, ',' | '.'))
-        .collect();
-    number
-        .trim_end_matches([',', '.'])
-        .replace(',', ".")
-        .parse::<f32>()
-        .ok()
-        .filter(|n| n.is_finite())
+    title.to_lowercase().split("bölüm").skip(1).find_map(|part| {
+        let raw = part.trim_start();
+        if raw.len() == part.len() || !raw.as_bytes().first()?.is_ascii_digit() {
+            return None;
+        }
+        let tail = raw.trim_start_matches(|c: char| c.is_ascii_digit());
+        let rest = tail
+            .strip_prefix([',', '.'])
+            .filter(|s| s.as_bytes().first().is_some_and(u8::is_ascii_digit))
+            .map_or(tail, |s| s.trim_start_matches(|c: char| c.is_ascii_digit()));
+        raw[..raw.len() - rest.len()]
+            .replace(',', ".")
+            .parse::<f32>()
+            .ok()
+            .filter(|n| n.is_finite())
+    })
 }
 
 impl Blog {
@@ -130,7 +134,10 @@ impl Blog {
         let key = self.key(key, &def).ok_or("source.permission")?;
         let mut found = None;
         visit(site, &def, &self.series_url(), |item| {
-            if found.is_none() && self.key(item.article(), &def).as_ref() == Some(&key) {
+            if found.is_none()
+                && !item.book_title().trim().is_empty()
+                && self.key(item.article(), &def).as_ref() == Some(&key)
+            {
                 found = Some(item);
             }
             Ok(())
@@ -206,8 +213,10 @@ impl Blog {
     ) -> Result<Vec<Part>, String> {
         let doc = Node::parse(&response.body)?;
         let body = doc.select_first("#ceviri")?.ok_or(INVALID)?;
+        // The fragment includes #ceviri itself, usually a div. Plain posts
+        // use literal lines and must not go through HTML whitespace folding.
         if body
-            .select_first("p, br, img, div, script, style, ins, select, iframe")?
+            .select_first("#ceviri > *, [hidden], [aria-hidden=true], [style]")?
             .is_none()
         {
             let lines: Vec<_> = body
@@ -264,6 +273,7 @@ fn metadata(
         .as_deref()
         .into_iter()
         .chain(entry.thumbnail.as_ref().map(|t| t.url.as_str()))
+        .filter(|raw| !raw.trim().is_empty())
         .find_map(|raw| site.image(def, &key, raw, Use::Cover).ok());
     let label = entry.label();
     let mut genres = Vec::new();

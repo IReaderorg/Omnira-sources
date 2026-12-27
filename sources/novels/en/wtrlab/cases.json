@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "source": "org.nextreader.en.wtrlab",
+  "cases": [
+    {
+      "name": "only-ready-lines-of-requested-order",
+      "request": {"op":"reader_chapter","version":1,"chapter_key":"https://wtr-lab.com/en/novel/17/moon/chapter-11?service=web"},
+      "responses": [{"url":"https://wtr-lab.com/en/novel/17/moon/chapter-11?service=web","body":"<aside aria-busy='true'><div id='chapter-11'><div class='chapter-body' data-chapter-id='7'><p class='wtr-line' data-line='0'>Stale</p></div></div></aside><div id='chapter-11'><div class='chapter-body' data-chapter-id='7'><div class='wtr-line' data-line='0'>First <b>line</b>.</div><div>Advertisement</div><p class='wtr-line' aria-busy='true' data-line='1'>Loading</p><p class='wtr-line' data-line='2'>Last.<span aria-busy='true'>Loading</span></p></div></div><div id='chapter-12'><div class='chapter-body' data-chapter-id='8'><p class='wtr-line' data-line='0'>Not this one</p></div></div>","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"reader_chapter","text":"First line.\n\nLast.","images":[]}
+    },
+    {
+      "name": "unlabelled-preview-does-not-become-a-web-chapter",
+      "request": {"op":"chapter_content","chapter_key":"https://wtr-lab.com/en/novel/17/moon/chapter-11?service=web"},
+      "responses": [{"url":"https://wtr-lab.com/en/novel/17/moon/chapter-11?service=web","body":"<div id='chapter-11'><div class='chapter-body'><p class='wtr-line' data-line='1'>Choose translation</p></div></div>","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "locked-body-under-requested-order",
+      "request": {"op":"chapter_content","chapter_key":"https://wtr-lab.com/en/novel/17/moon/chapter-11?service=web"},
+      "responses": [{"url":"https://wtr-lab.com/en/novel/17/moon/chapter-11?service=web","body":"<div id='chapter-11'><div class='chapter-body' data-locked='true' data-chapter-id='45'><p class='wtr-line' data-line='1'>Teaser</p></div></div>","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.subscription"
+    },
+    {
+      "name": "two-different-bodies-in-requested-order",
+      "request": {"op":"chapter_content","chapter_key":"https://wtr-lab.com/en/novel/17/moon/chapter-11?service=web"},
+      "responses": [{"url":"https://wtr-lab.com/en/novel/17/moon/chapter-11?service=web","body":"<div id='chapter-11'><div class='chapter-body' data-chapter-id='45'><p class='wtr-line' data-line='1'>One</p></div><div class='chapter-body' data-chapter-id='46'><p class='wtr-line' data-line='1'>Other</p></div></div>","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "manifest",
+      "request": {"op":"manifest"},
+      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.wtrlab","name":"WTRLab","lang":"en","version":1,"nsfw":false,"base_urls":["https://wtr-lab.com"]}}
+    },
+    {
+      "name": "listing",
+      "request": {"op":"book_list","listing_id":"latest","page":1},
+      "responses": [{"url":"https://wtr-lab.com/en/novel-list?page=1","body":"<script id=\"__NEXT_DATA__\">{\"props\":{\"pageProps\":{\"series\":[{\"raw_id\":17,\"slug\":\"moon\",\"status\":0,\"data\":{\"title\":\"Moon\",\"author\":\"Ray\",\"description\":\"Stars\"}}],\"count\":21}}}</script>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://wtr-lab.com/en/novel/17/moon","title":"Moon"}],"has_next_page":true}}
+    },
+    {
+      "name": "search",
+      "request": {"op":"search","query":"Moon star","page":1},
+      "responses": [{"url":"https://wtr-lab.com/api/search","method":"POST","expectRequest":{"body":"{\"text\":\"Moon star\"}"},"contentType":"application/json","body":"{\"data\":[{\"raw_id\":17,\"slug\":\"moon\",\"status\":0,\"data\":{\"title\":\"Moon\",\"author\":\"Ray\",\"description\":\"Stars\"}}]}"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://wtr-lab.com/en/novel/17/moon","title":"Moon"}],"has_next_page":false}}
+    },
+    {
+      "name": "details",
+      "request": {"op":"book_details","book_key":"https://wtr-lab.com/en/novel/17/moon"},
+      "responses": [{"url":"https://wtr-lab.com/en/novel/17/moon","body":"<script id=\"__NEXT_DATA__\">{\"props\":{\"pageProps\":{\"serie\":{\"serie_data\":{\"raw_id\":17,\"slug\":\"moon\",\"status\":0,\"data\":{\"title\":\"Moon\",\"author\":\"Ray\",\"description\":\"Stars\"}}}}}}</script><a href=\"/en/novel-list?genre=5\">Adventure</a>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://wtr-lab.com/en/novel/17/moon","title":"Moon","author":"Ray","genres":["Adventure"],"status":"Ongoing"}}
+    },
+    {
+      "name": "chapters",
+      "request": {"op":"chapters","book_key":"https://wtr-lab.com/en/novel/17/moon","page":1},
+      "responses": [{"url":"https://wtr-lab.com/api/chapters/17","contentType":"application/json","body":"{\"chapters\":[{\"locked\":true,\"order\":5},{\"locked\":false,\"order\":11,\"title\":\"First\"},{\"order\":15},{\"locked\":false,\"order\":11,\"title\":\"Duplicate\"}]}"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://wtr-lab.com/en/novel/17/moon/chapter-11?service=web","title":"First","number":11}],"has_next_page":false}}
+    },
+    {
+      "name": "reading",
+      "request": {"op":"chapter_content","chapter_key":"https://wtr-lab.com/en/novel/17/moon/chapter-11?service=web"},
+      "responses": [{"url":"https://wtr-lab.com/en/novel/17/moon/chapter-11?service=web","body":"<div id=\"chapter-10\"><div class=\"chapter-body\" data-chapter-id=\"10\"><p class=\"wtr-line\" data-line=\"1\">Spoiler</p></div></div><div id=\"chapter-11\"><div class=\"chapter-body\" data-chapter-id=\"11\"><p class=\"wtr-line\" data-line=\"1\">Moonlight.</p></div></div><div id=\"chapter-12\"><div class=\"chapter-body\" data-chapter-id=\"12\"><p class=\"wtr-line\" data-line=\"1\">Spoiler</p></div></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Moonlight."}]}
+    },
+    {
+      "name": "adjacent-only",
+      "request": {"op":"chapter_content","chapter_key":"https://wtr-lab.com/en/novel/17/moon/chapter-11?service=web"},
+      "responses": [{"url":"https://wtr-lab.com/en/novel/17/moon/chapter-11?service=web","body":"<div id=\"chapter-10\"><div class=\"chapter-body\" data-chapter-id=\"10\"><p class=\"wtr-line\" data-line=\"1\">Spoiler</p></div></div>"}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "paywall-only-in-neighbor",
+      "request": {"op":"chapter_content","chapter_key":"https://wtr-lab.com/en/novel/17/moon/chapter-11?service=web"},
+      "responses": [{"url":"https://wtr-lab.com/en/novel/17/moon/chapter-11?service=web","body":"<div id=\"chapter-10\" ><div class=\"chapter-body\" data-chapter-id=\"44\"><p class=\"wtr-line\" data-line=\"1\">Moonlight.</p><div class=\"chapter-paywall\">Preview</div></div></div><div id=\"chapter-11\" ><div class=\"chapter-body\" data-chapter-id=\"45\"><p class=\"wtr-line\" data-line=\"1\">Moonlight.</p></div></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Moonlight."}]}
+    },
+    {
+      "name": "selected-preview-cannot-be-read",
+      "request": {"op":"chapter_content","chapter_key":"https://wtr-lab.com/en/novel/17/moon/chapter-11?service=web"},
+      "responses": [{"url":"https://wtr-lab.com/en/novel/17/moon/chapter-11?service=web","body":"<div id=\"chapter-10\" ><div class=\"chapter-body\" data-chapter-id=\"44\"><p class=\"wtr-line\" data-line=\"1\">Moonlight.</p></div></div><div id=\"chapter-11\" ><div class=\"chapter-body\" data-chapter-id=\"45\"><p class=\"wtr-line\" data-line=\"1\">Moonlight.</p><div class=\"chapter-paywall\">Preview</div></div></div>"}],
+      "expectError": "source.subscription"
+    },
+    {
+      "name": "ambiguous-preloaded-selection",
+      "request": {"op":"chapter_content","chapter_key":"https://wtr-lab.com/en/novel/17/moon/chapter-11?service=web"},
+      "responses": [{"url":"https://wtr-lab.com/en/novel/17/moon/chapter-11?service=web","body":"<div id=\"chapter-11\" ><div class=\"chapter-body\" data-chapter-id=\"45\"><p class=\"wtr-line\" data-line=\"1\">Moonlight.</p></div></div><div id=\"chapter-11\" ><div class=\"chapter-body\" data-chapter-id=\"45\"><p class=\"wtr-line\" data-line=\"1\">Moonlight.</p></div></div>"}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "locked-index",
+      "request": {"op":"chapters","book_key":"https://wtr-lab.com/en/novel/17/moon","page":1},
+      "responses": [{"url":"https://wtr-lab.com/api/chapters/17","contentType":"application/json","body":"{\"chapters\":[{\"locked\":true,\"order\":1}]}"}],
+      "expectError": "source.subscription"
+    },
+    {
+      "name": "refuse-other-service",
+      "request": {"op":"chapter_content","chapter_key":"https://wtr-lab.com/en/novel/17/moon/chapter-11?service=paid"},
+      "responses": [],
+      "expectError": "source.invalid_response"
+    }
+  ]
+}

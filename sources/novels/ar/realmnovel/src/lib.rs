@@ -68,7 +68,9 @@ impl Profile for Novel {
         )?;
         let mut chapters = Vec::new();
         for row in rows {
-            let url = Self::key(field(&row, 0))?;
+            let Ok(url) = Self::key(field(&row, 0)) else {
+                continue;
+            };
             let Some(number) = url
                 .strip_prefix(&prefix)
                 .and_then(|s| s.split('?').next())
@@ -90,13 +92,18 @@ impl Profile for Novel {
         if !key.contains("/chapter/") {
             return Err(INVALID.into());
         }
-        let html = Self::get(key)?.body;
-        let mut pages = body::<Self>(
+        let doc = reader_document(&Self::get(key)?.body)?;
+        if doc
+            .select_first(".chapter-content.is-locked, .is-locked .chapter-content")?
+            .is_some()
+        {
+            return Err(LOCKED.into());
+        }
+        let root = doc.select_first(&reader_selector(".chapter-content"))?.ok_or(OFFLINE)?;
+        let mut pages = project::<Self>(
             key,
-            &html,
-            &[".chapter-content"],
-            "h1.h1",
-            "nav, .is-locked",
+            &root.outer_html(),
+            "nav, .is-locked, h1.h1, [aria-busy=true]",
         )?;
         pages.retain(|p| match p {
             Part::Text { text } => ![
@@ -110,8 +117,8 @@ impl Profile for Novel {
             .any(|message| text.contains(*message)),
             _ => true,
         });
-        Ok(pages)
+        with_title(pages, text(&doc, &reader_selector("h1.h1"))?)
     }
 }
 
-export_extended_source!(Source<Novel>);
+export_extended_source!(Source<Novel>, ireader_ids = [9155405429017944360]);

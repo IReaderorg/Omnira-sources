@@ -15,7 +15,7 @@ use nextreader_source_sdk::{
 };
 use nextreader_template_simple_html::factory::{
     Browse, Cards, Chapters, Content, Definition, Details, Factory, ListingRoute, Media, Operation,
-    Order, Route, Rows, Site, Use,
+    Order, Route, Rows, Site, Use, novel,
 };
 use std::collections::BTreeSet;
 
@@ -235,16 +235,13 @@ impl Site for WbNovel {
         response: &HostHttpResponse,
     ) -> Result<Vec<Part>, String> {
         let doc = Node::parse(&response.body)?;
-        let mut pages = if CHAPTER_HTML.supported() {
-            let body = doc.select_first(".reading-content")?.ok_or(INVALID)?;
-            utilities::chapter(&body.outer_html(), key, ".cha-tit, .ads", &[ORIGIN])?
+        let pages = if CHAPTER_HTML.supported() {
+            let body = novel::section_html(&doc, ".reading-content")?;
+            utilities::chapter(&body, key, ".cha-tit, .ads", &[ORIGIN])?
         } else {
             def.parse_content(self, key, response)?
         };
-        if let Some(title) = doc.select_first(".cha-tit")?.and_then(|n| text(n.text())) {
-            pages.insert(0, Part::Text { text: title });
-        }
-        Ok(pages)
+        novel::with_title(pages, novel::text(&doc, ".cha-tit")?)
     }
 }
 
@@ -275,4 +272,4 @@ fn values(doc: &Node, selector: &str) -> Result<Vec<String>, String> {
         .collect())
 }
 
-export_extended_source!(Factory<WbNovel>);
+export_extended_source!(Factory<WbNovel>, ireader_ids = [51, 6480076862656966258]);

@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "source": "org.nextreader.en.translatinotaku",
+  "cases": [
+    {
+      "name": "multipart-recommendations-do-not-hide-either-release",
+      "request": {"op":"chapters","book_key":"https://translatinotaku.net/novel/dawn/","page":1},
+      "responses": [
+        {"method":"POST","url":"https://translatinotaku.net/novel/dawn/ajax/chapters/","expectRequest":{"cookie":false,"credential":"none"},"body":"<ul><li class='wp-manga-chapter'><a href='/novel/dawn/p2/'>Volume 3 Chapter 48 (Part 2)</a></li><li class='wp-manga-chapter'><a href='https://other.example/novel/dawn/out/'>Other</a></li><li class='wp-manga-chapter'><a>Coming soon</a></li><li class='wp-manga-chapter'><a href='/novel/dawn/empty/'> </a></li><li class='wp-manga-chapter'><a href='/novel/dawn/p1/'>Volume 3 Chapter 48 (Part 1)</a></li><li class='wp-manga-chapter'><a href='/novel/dawn/p2/'>Duplicate</a></li></ul>"}
+      ],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://translatinotaku.net/novel/dawn/p2/","title":"Volume 3 Chapter 48 (Part 2)","number":48},{"key":"https://translatinotaku.net/novel/dawn/p1/","title":"Volume 3 Chapter 48 (Part 1)","number":48}],"has_next_page":false}}
+    },
+    {
+      "name": "busy-container-is-not-a-complete-archive",
+      "request": {"op":"chapters","book_key":"https://translatinotaku.net/novel/dawn/","page":1},
+      "responses": [{"method":"POST","url":"https://translatinotaku.net/novel/dawn/ajax/chapters/","body":"<div id='manga-chapters-holder' aria-busy='true'><ul><li class='wp-manga-chapter'><a href='/novel/dawn/p2/'>Chapter 48 (Part 2)</a></li></ul></div>"}],
+      "expectError": "page.incomplete"
+    },
+    {
+      "name": "per-book-post-must-be-complete",
+      "request": {"op":"chapters","book_key":"https://translatinotaku.net/novel/dawn/","page":1},
+      "responses": [{"url":"https://translatinotaku.net/novel/dawn/ajax/chapters/","method":"POST","body":"<div class=\"listing-chapters_wrap\"><ul><li class=\"wp-manga-chapter\"><a href=\"/novel/dawn/part-1/\">Part 1</a></li></ul><a class=\"load-ajax\">More</a></div>"}],
+      "expectError": "page.incomplete"
+    },
+    {
+      "name": "next-without-an-href",
+      "request": {"op":"book_list","listing_id":"latest","page":1,"filters":[]},
+      "responses": [{"url":"https://translatinotaku.net/novel/","body":"<div class=\"page-item-detail\"><h3 class=\"post-title\"><a href=\"/novel/dawn/\">Dawn</a></h3></div><div class=\"navigation-ajax\"><a class=\"load-ajax\">More</a></div>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://translatinotaku.net/novel/dawn/","title":"Dawn"}],"has_next_page":true}}
+    },
+    {
+      "name": "next-page-rebuilt-from-archive",
+      "request": {"op":"book_list","listing_id":"latest","page":2,"filters":[]},
+      "responses": [{"url":"https://translatinotaku.net/novel/page/2/","body":"<div class=\"page-item-detail\"><h3 class=\"post-title\"><a href=\"/novel/dawn/\">Dawn</a></h3></div><div class=\"navigation-ajax\"><a class=\"load-ajax\" href=\"https://example.org/novel/page/3/\">More</a></div>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://translatinotaku.net/novel/dawn/","title":"Dawn"}],"has_next_page":false}}
+    },
+    {
+      "name": "last-allowed-page-with-more",
+      "request": {"op":"book_list","listing_id":"latest","page":100,"filters":[]},
+      "responses": [{"url":"https://translatinotaku.net/novel/page/100/","body":"<div class=\"page-item-detail\"><h3 class=\"post-title\"><a href=\"/novel/dawn/\">Dawn</a></h3></div><a class=\"next page-numbers\" href=\"/novel/page/101/\">More</a>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://translatinotaku.net/novel/dawn/","title":"Dawn"}],"has_next_page":false}}
+    },
+    {
+      "name": "archive-search",
+      "request": {"op":"search","query":"A&B","page":2,"filters":[]},
+      "responses": [{"url":"https://translatinotaku.net/page/2/?s=A%26B&post_type=wp-manga","body":"<div class='c-tabs-item__content'><img src='/cover.png'><div class='post-title'><a href='/novel/dawn/'>Dawn</a></div><a href='/novel/dawn/part-1/'>Read now</a></div>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://translatinotaku.net/novel/dawn/","title":"Dawn","cover_url":"https://translatinotaku.net/cover.png"}],"has_next_page":false}}
+    },
+    {
+      "name": "same-number-parts-only-for-this-book",
+      "request": {"op":"chapters","book_key":"https://translatinotaku.net/novel/dawn/","page":1},
+      "responses": [{"method":"POST","url":"https://translatinotaku.net/novel/dawn/ajax/chapters/","expectRequest":{"cookie":false,"credential":"none"},"body":"<ul><li class='wp-manga-chapter locked'><a href='/novel/dawn/later/'>Locked</a></li><li class='wp-manga-chapter'><a href='/novel/dawn/part-2/'>Chapter 8 (Part 2)</a></li><li class='wp-manga-chapter'><a href='/novel/dawn/part-1/'>Chapter 8 (Part 1)</a></li><li class='wp-manga-chapter'><a href='/novel/other/1/'>Other</a></li></ul>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://translatinotaku.net/novel/dawn/part-2/","title":"Chapter 8 (Part 2)"},{"key":"https://translatinotaku.net/novel/dawn/part-1/","title":"Chapter 8 (Part 1)"}],"has_next_page":false}}
+    },
+    {
+      "name": "ordered-direct-and-text-left-paragraphs",
+      "request": {"op":"chapter_content","chapter_key":"https://translatinotaku.net/novel/dawn/part-2/"},
+      "responses": [{"url":"https://translatinotaku.net/novel/dawn/part-2/","body":"<div class='reading-content'><p>First.</p><div class='text-left'><p>Middle.</p><div><p>Advertisement</p></div><div class='wp-biographia-container-around'><p>Biography</p></div></div><p>Last.</p></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"First."},{"kind":"text","text":"Middle."},{"kind":"text","text":"Last."}]}
+    },
+    {
+      "name": "locked-preview-denied",
+      "request": {"op":"chapter_content","chapter_key":"https://translatinotaku.net/novel/dawn/later/"},
+      "responses": [{"url":"https://translatinotaku.net/novel/dawn/later/","body":"<div class='post-password-form'></div><div class='reading-content'><p>Teaser</p></div>"}],
+      "expectError": "source.subscription"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+draft = true
+ireader_ids = ["7279785898999559336"]
+id = "org.nextreader.en.wtrlab"
+name = "WTRLab"
+lang = "en"
+supported_types = ["novel"]
+version = 1
+abi = 1
+nsfw = false
+origins = ["https://wtr-lab.com"]
+cover_origins = []
+description = "English novel listings and unlocked web translation chapters from WTRLab."

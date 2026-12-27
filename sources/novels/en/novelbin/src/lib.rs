@@ -218,7 +218,7 @@ impl Site for NovelBin {
     ) -> Result<ChapterPage, String> {
         let doc = document(def, key, response)?;
         if doc.select_first(
-            "#list-chapter [aria-busy=true], #list-chapter.loading, #list-chapter .load-more, #list-chapter a[rel=next]",
+            "#list-chapter[aria-busy=true], #list-chapter [aria-busy=true], #list-chapter.loading, #list-chapter .load-more, #list-chapter a[rel=next]",
         )?.is_some() {
             return Err(INVALID.into());
         }
@@ -272,16 +272,16 @@ impl Site for NovelBin {
         response: &HostHttpResponse,
     ) -> Result<Vec<ChapterPageContent>, String> {
         let doc = Node::parse(&response.body)?;
-        let root = doc
-            .select_first("#chr-content, .chr-c, .chapter-content")?
-            .ok_or(INVALID)?;
-        if root.select_first("p, img")?.is_none() {
-            return Err(INVALID.into());
+        if doc.select_first(".chapter-locked, .paywall")?.is_some() {
+            return Err("source.subscription".into());
         }
+        let root = doc
+            .select_first(&novel::reader_selector("#chr-content, .chr-c, .chapter-content"))?
+            .ok_or(INVALID)?;
         let pages = utilities::chapter(
             &root.outer_html(),
             key,
-            ".ads, .adsbygoogle, .chr-nav, .chapter-nav",
+            ".ads, .adsbygoogle, .chr-nav, .chapter-nav, [aria-busy=true]",
             &[BASE],
         )?;
         if pages.is_empty()
@@ -371,4 +371,7 @@ fn field(doc: &Node, css: &str, property: &str) -> Result<Option<String>, String
         .map(|v| v.trim().into()))
 }
 
-export_extended_source!(Factory<NovelBin>);
+export_extended_source!(
+    Factory<NovelBin>,
+    ireader_ids = [1876355330276701201, 38, 1838324541872303334]
+);

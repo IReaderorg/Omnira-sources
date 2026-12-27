@@ -3,6 +3,18 @@
   "source": "org.nextreader.es.mtlnoveles",
   "cases": [
     {
+      "name": "busy-index-with-preview",
+      "request": {"op":"chapters","book_key":"https://es.mtlnovel.com/book/stars/","page":1},
+      "responses": [{"url":"https://es.mtlnovel.com/book/stars/chapter-list/","body":"<div class=\"ch-list\" aria-busy=\"true\"><p><a href=\"/book/stars/1/\">El mar</a></p></div>"}],
+      "expectError": "page.incomplete"
+    },
+    {
+      "name": "one-title-across-sections",
+      "request": {"op":"chapter_content","chapter_key":"https://es.mtlnovel.com/book/stars/1/"},
+      "responses": [{"url":"https://es.mtlnovel.com/book/stars/1/","body":"<h1 class='main-title'>Mañana</h1><div class='par'><p>Mañana</p><p>Cielo</p></div><div class='par'><p>Luz</p></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Mañana"},{"kind":"text","text":"Cielo"},{"kind":"text","text":"Luz"}]}
+    },
+    {
       "name": "manifest",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.es.mtlnoveles","version":1,"lang":"es","base_urls":["https://es.mtlnovel.com"],"nsfw":false,"supports_latest":true}}

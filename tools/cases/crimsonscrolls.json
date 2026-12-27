@@ -3,6 +3,24 @@
   "source": "org.nextreader.en.crimsonscrolls",
   "cases": [
     {
+      "name": "html-captions-without-api",
+      "request": {"op":"chapters","book_key":"https://crimsonscrolls.net/novel/stars","page":1},
+      "responses": [{"url":"https://crimsonscrolls.net/novel/stars","body":"<a href=\"/chapter/one/\"></a><a href=\"/chapter/two/\">Second</a>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://crimsonscrolls.net/chapter/one","title":"Chapter"},{"key":"https://crimsonscrolls.net/chapter/two","title":"Second"}],"has_next_page":false}}
+    },
+    {
+      "name": "quoted-pages-keep-original-ordinal",
+      "request": {"op":"chapters","book_key":"https://crimsonscrolls.net/novel/stars","page":2},
+      "responses": [{"url":"https://crimsonscrolls.net/novel/stars","body":"<div id='chapter-list' data-novel='7'></div>"},{"url":"https://crimsonscrolls.net/wp-json/cs/v1/novels/7/chapters?per_page=75&order=asc&page=2","contentType":"application/json","body":"{\"page\":\"2\",\"total_pages\":\"3\",\"items\":[{\"title\":\"Unlinked\"},{\"url\":\"/chapter/stars-77/\",\"locked\":\"true\"}]}"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://crimsonscrolls.net/chapter/stars-77","title":"🔒 Chapter 77","number":77}],"has_next_page":true}}
+    },
+    {
+      "name": "wrong-quoted-page",
+      "request": {"op":"chapters","book_key":"https://crimsonscrolls.net/novel/stars","page":2},
+      "responses": [{"url":"https://crimsonscrolls.net/novel/stars","body":"<div id='chapter-list' data-novel='7'></div>"},{"url":"https://crimsonscrolls.net/wp-json/cs/v1/novels/7/chapters?per_page=75&order=asc&page=2","contentType":"application/json","body":"{\"page\":\"1\",\"total_pages\":3,\"items\":[{\"title\":\"First\",\"url\":\"/chapter/stars-one/\"}]}"}],
+      "expectError": "source.invalid_response"
+    },
+    {
       "name": "manifest",
       "request": {
         "op": "manifest"

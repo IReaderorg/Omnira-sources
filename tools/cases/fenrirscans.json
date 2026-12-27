@@ -3,6 +3,30 @@
   "source": "org.nextreader.tr.fenrirscans",
   "cases": [
     {
+      "name": "incomplete-dropdown-not-a-full-index",
+      "request": {"op":"chapters","book_key":"https://fenrirscans.com/novel/yel/","page":1},
+      "responses": [{"url":"https://fenrirscans.com/novel/yel/","body":"<script>starlab_ajax = {\"nonce\":\"sample\"}</script><div class='chapters-pagination-nav'></div><div class='chapters-list'><a class='chapter-title-link' href='/chapter/yel-8/'>Preview</a></div>"}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "page-beyond-reported-end",
+      "request": {"op":"chapters","book_key":"https://fenrirscans.com/novel/yel/","page":2},
+      "responses": [{"url":"https://fenrirscans.com/novel/yel/","body":"<script>starlab_ajax = {\"nonce\":\"sample\"}</script><div class='chapters-pagination-nav' data-novel-id='23'></div><div class='chapters-list'><a class='chapter-title-link' href='/chapter/yel-8/'>Preview</a></div>"},{"url":"https://fenrirscans.com/wp-admin/admin-ajax.php","contentType":"application/json","body":"{\"success\":true,\"data\":{\"current_page\":2,\"total_pages\":\"1\",\"chapters\":[{\"text\":\"Bölüm 2\",\"value\":\"https://fenrirscans.com/chapter/yel-2/\"}]}}","method":"POST"}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "menu-novel-link-is-not-a-chapter",
+      "request": {"op":"chapters","book_key":"https://fenrirscans.com/novel/yel/","page":1},
+      "responses": [{"url":"https://fenrirscans.com/novel/yel/","body":"<div class=\"chapters-list\"><a class=\"chapter-title-link\" href=\"/novel/yel/\">Yel</a><a class=\"chapter-title-link\" href=\"/chapter/yel-1/\">Bölüm 1</a></div>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://fenrirscans.com/chapter/yel-1/","title":"Bölüm 1"}],"has_next_page":false}}
+    },
+    {
+      "name": "paywall-outside-reader",
+      "request": {"op":"chapter_content","chapter_key":"https://fenrirscans.com/chapter/yel-1/"},
+      "responses": [{"url":"https://fenrirscans.com/chapter/yel-1/","body":"<section class=\"paywall\"><div id=\"htmlContent\"><p>Kıyı.</p></div></section>"}],
+      "expectError": "source.subscription"
+    },
+    {
       "name": "manifest",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.tr.fenrirscans","name":"Fenrir Scans","lang":"tr","version":1,"base_urls":["https://fenrirscans.com"],"nsfw":true,"supports_latest":true}}

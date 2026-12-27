@@ -3,6 +3,24 @@
   "source": "org.nextreader.tr.novelokur",
   "cases": [
     {
+      "name": "reject-inconsistent-list-last-page",
+      "request": {"op":"book_list","listing_id":"latest","page":2,"filters":[]},
+      "responses": [{"url":"https://novelokur.com.tr/novel/","body":"<script>formData.append(\"nonce\", \"sample\")</script>"},{"url":"https://novelokur.com.tr/wp-admin/admin-ajax.php","contentType":"application/json","body":"{\"success\":true,\"data\":{\"current_page\":\"2\",\"max_pages\":1,\"html\":\"<a class='novel-card-horizontal' href='/novel/deniz/'><span class='title'>Deniz</span></a>\"}}","method":"POST"}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "decimal-printed-in-chapter-heading",
+      "request": {"op":"chapters","book_key":"https://novelokur.com.tr/novel/yel/","page":1},
+      "responses": [{"url":"https://novelokur.com.tr/novel/yel/","body":"<div class=\"chapter-list\"><a class=\"chapter-item\" href=\"/novel/yel/\"><span class=\"chapter-title\">Yel</span></a><a class=\"chapter-item\" href=\"/chapter/yel-3/\"><span class=\"chapter-title\">BÖLÜM    3,5–Kıyı</span></a></div>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://novelokur.com.tr/chapter/yel-3/","number":3.5}],"has_next_page":false}}
+    },
+    {
+      "name": "locked-reader-container",
+      "request": {"op":"chapter_content","chapter_key":"https://novelokur.com.tr/chapter/yel-1/"},
+      "responses": [{"url":"https://novelokur.com.tr/chapter/yel-1/","body":"<article id=\"chapterContent\" class=\"locked\"><p>Kapalı</p></article>"}],
+      "expectError": "source.subscription"
+    },
+    {
       "name": "manifest",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.tr.novelokur","name":"Novel Okur","lang":"tr","version":1,"base_urls":["https://novelokur.com.tr"],"nsfw":true,"supports_latest":true}}

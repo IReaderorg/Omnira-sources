@@ -3,6 +3,24 @@
   "source": "org.nextreader.ar.novelarab",
   "cases": [
     {
+      "name": "search-binds-title-to-key",
+      "request": {"op":"search","query":"port","page":1,"filters":[]},
+      "responses": [{"url":"https://novelarab.com/?s=port&post_type=wp-manga","body":"<div class='c-tabs-item__content'><a href='/manga/other/'><img src='/port.jpg'></a><h4><a href='/manga/port/'>المرفأ</a></h4></div>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"title":"المرفأ","key":"https://novelarab.com/manga/port/","cover_url":"https://novelarab.com/port.jpg"}],"has_next_page":false}}
+    },
+    {
+      "name": "only-ordered-chapter-images",
+      "request": {"op":"chapter_content","chapter_key":"https://novelarab.com/manga/port/1/"},
+      "responses": [{"url":"https://novelarab.com/manga/port/1/","body":"<div class='reading-content'><p>صفحة</p><img src='/logo.jpg'><img class='wp-manga-chapter-img' src='/1.jpg'><p>ثم</p><img class='wp-manga-reading-image' src='/2.jpg'></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://novelarab.com/1.jpg"},{"kind":"image_url","url":"https://novelarab.com/2.jpg"}]}
+    },
+    {
+      "name": "locked-image-strip",
+      "request": {"op":"chapter_content","chapter_key":"https://novelarab.com/manga/port/1/"},
+      "responses": [{"url":"https://novelarab.com/manga/port/1/","body":"<div class='reading-content chapter-locked'><img class='wp-manga-reading-image' src='/1.jpg'></div>"}],
+      "expectError": "source.subscription"
+    },
+    {
       "name": "identity",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.ar.novelarab","name":"NovelArab","version":1,"lang":"ar","nsfw":false,"base_urls":["https://novelarab.com"]}}

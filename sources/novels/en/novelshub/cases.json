@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "source": "org.nextreader.en.novelshub",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {"op":"manifest"},
+      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.novelshub","name":"Novelshub","lang":"en","version":1,"nsfw":true,"base_urls":["https://noveldex.io"]}}
+    },
+    {
+      "name": "listing",
+      "request": {"op":"book_list","listing_id":"popular","page":1},
+      "responses": [{"url":"https://noveldex.io/api/ai/series?page=1&limit=20&sort=popular&nsfw=exclude&type=novel","contentType":"application/json","body":"{\"data\":[{\"title\":\"Moon\",\"slug\":\"other\",\"type\":\"comic\",\"author\":\"Ray\",\"genres\":[\"Fantasy\"],\"tags\":[{\"name\":\"Sky\"}]},{\"title\":\"Moon\",\"slug\":\"moon\",\"type\":\"novel\",\"author\":\"Ray\",\"genres\":[\"Fantasy\"],\"tags\":[{\"name\":\"Sky\"}]}],\"pagination\":{\"has_more\":true}}"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://noveldex.io/series/novel/moon","title":"Moon","author":"Ray"}],"has_next_page":true}}
+    },
+    {
+      "name": "search",
+      "request": {"op":"search","query":"Moon star","page":1},
+      "responses": [{"url":"https://noveldex.io/api/ai/search?q=Moon%20star&limit=20&nsfw=exclude","contentType":"application/json","body":"{\"results\":[{\"title\":\"Moon\",\"slug\":\"moon\",\"type\":\"novel\",\"author\":\"Ray\",\"genres\":[\"Fantasy\"],\"tags\":[{\"name\":\"Sky\"}]}]}"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://noveldex.io/series/novel/moon","title":"Moon","author":"Ray"}],"has_next_page":false}}
+    },
+    {
+      "name": "details",
+      "request": {"op":"book_details","book_key":"https://noveldex.io/series/novel/moon"},
+      "responses": [{"url":"https://noveldex.io/api/ai/series/moon?chapters=none","contentType":"application/json","body":"{\"title\":\"Moon\",\"slug\":\"moon\",\"type\":\"novel\",\"author\":\"Ray\",\"genres\":[\"Fantasy\"],\"tags\":[{\"name\":\"Sky\"}]}"}],
+      "expect": {"kind":"book_details","details":{"key":"https://noveldex.io/series/novel/moon","title":"Moon","genres":["Fantasy","Sky"]}}
+    },
+    {
+      "name": "chapters",
+      "request": {"op":"chapters","book_key":"https://noveldex.io/series/novel/moon","page":1},
+      "responses": [{"url":"https://noveldex.io/api/ai/series/moon/chapters?page=1&limit=100&order=asc","contentType":"application/json","body":"{\"chapters\":[{\"number\":1,\"title\":\"First\",\"is_free\":true},{\"number\":2,\"is_free\":false},{\"number\":3.5,\"is_free\":true,\"title\":\"Epilogue\"}]}"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://noveldex.io/series/novel/moon/chapter/1","title":"First"},{"key":"https://noveldex.io/series/novel/moon/chapter/3.5","title":"Epilogue"}],"has_next_page":false}}
+    },
+    {
+      "name": "reading",
+      "request": {"op":"chapter_content","chapter_key":"https://noveldex.io/series/novel/moon/chapter/1"},
+      "responses": [{"url":"https://noveldex.io/series/novel/moon/chapter/1","body":"<link rel=\"canonical\" href=\"https://noveldex.io/series/novel/moon/chapter/1\"><article data-reader-flow><section data-chapter-number=\"0\"><div data-reader-prose>Previous</div></section><section data-chapter-number=\"1\" data-free=\"true\"><div data-reader-prose><p>Moonlight.</p></div></section></article>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Moonlight."}]}
+    },
+    {
+      "name": "saved-book-only-current-origin-requested",
+      "request": {"op":"book_details","book_key":"https://novelshub.org/series/novel/moon"},
+      "responses": [{"url":"https://noveldex.io/api/ai/series/moon?chapters=none","body":"{\"title\":\"Moon\",\"slug\":\"moon\",\"type\":\"novel\",\"author\":\"Ray\",\"genres\":[\"Fantasy\"],\"tags\":[{\"name\":\"Sky\"}]}","contentType":"application/json"}],
+      "expect": {"kind":"book_details","details":{"key":"https://novelshub.org/series/novel/moon","title":"Moon"}}
+    },
+    {
+      "name": "saved-chapter-only-current-origin-requested",
+      "request": {"op":"chapter_content","chapter_key":"https://novelshub.org/series/novel/moon/chapter/1"},
+      "responses": [{"url":"https://noveldex.io/series/novel/moon/chapter/1","body":"<link rel=\"canonical\" href=\"https://noveldex.io/series/novel/moon/chapter/1\"><article data-reader-flow><section data-chapter-number=\"0\"><div data-reader-prose>Previous</div></section><section data-chapter-number=\"1\" data-free=\"true\"><div data-reader-prose><p>Moonlight.</p></div></section></article>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Moonlight."}]}
+    },
+    {
+      "name": "reject-lookalike",
+      "request": {"op":"chapter_content","chapter_key":"https://novelshub.org.invalid/series/novel/moon/chapter/1"},
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "named-article-with-public-section",
+      "request": {"op":"chapter_content","chapter_key":"https://noveldex.io/series/novel/moon/chapter/1"},
+      "responses": [{"url":"https://noveldex.io/series/novel/moon/chapter/1","body":"<link rel=\"canonical\" href=\"https://noveldex.io/series/novel/moon/chapter/1\"><article><div data-chapter-number=\"1.0\" data-free=\"true\"><p data-reader-prose>Moonlight.</p></div></article>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Moonlight."}]}
+    },
+    {
+      "name": "unconfirmed-access-is-not-free",
+      "request": {"op":"chapter_content","chapter_key":"https://noveldex.io/series/novel/moon/chapter/1"},
+      "responses": [{"url":"https://noveldex.io/series/novel/moon/chapter/1","body":"<link rel=\"canonical\" href=\"https://noveldex.io/series/novel/moon/chapter/1\"><article data-reader-flow><section data-chapter-number=\"0\"><div data-reader-prose>Previous</div></section><section data-chapter-number=\"1\"><div data-reader-prose><p>Moonlight.</p></div></section></article>"}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "free-label-with-locked-section",
+      "request": {"op":"chapter_content","chapter_key":"https://noveldex.io/series/novel/moon/chapter/1"},
+      "responses": [{"url":"https://noveldex.io/series/novel/moon/chapter/1","body":"<link rel=\"canonical\" href=\"https://noveldex.io/series/novel/moon/chapter/1\"><article><div data-chapter-number=\"1.0\" data-free=\"true\" data-locked=\"true\"><p data-reader-prose>Moonlight.</p></div></article>"}],
+      "expectError": "source.subscription"
+    },
+    {
+      "name": "reject-premium",
+      "request": {"op":"chapter_content","chapter_key":"https://noveldex.io/series/novel/moon/chapter/1"},
+      "responses": [{"url":"https://noveldex.io/series/novel/moon/chapter/1","body":"<link rel=\"canonical\" href=\"https://noveldex.io/series/novel/moon/chapter/1\"><article data-reader-flow><section data-chapter-number=\"0\"><div data-reader-prose>Previous</div></section><section data-chapter-number=\"1\" data-free=\"false\"><div data-reader-prose><p>Moonlight.</p></div></section></article>"}],
+      "expectError": "source.subscription"
+    },
+    {
+      "name": "wrong-edition",
+      "request": {"op":"chapter_content","chapter_key":"https://noveldex.io/series/novel/moon/chapter/1"},
+      "responses": [{"url":"https://noveldex.io/series/novel/moon/chapter/1","body":"<link rel=\"canonical\" href=\"https://noveldex.io/series/novel/sun/chapter/1\"><article data-reader-flow><section data-chapter-number=\"0\"><div data-reader-prose>Previous</div></section><section data-chapter-number=\"1\" data-free=\"true\"><div data-reader-prose><p>Moonlight.</p></div></section></article>"}],
+      "expectError": "source.invalid_response"
+    }
+  ]
+}

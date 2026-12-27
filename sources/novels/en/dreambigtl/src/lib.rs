@@ -181,17 +181,14 @@ impl Site for DreamBigTl {
         key: &str,
         response: &HostHttpResponse,
     ) -> Result<Vec<Part>, String> {
-        let mut parts = article(
+        titled_article(
             &response.body,
             key,
             ORIGIN,
             ".post-body",
             ".ads, .chapter-nav",
-        )?;
-        if let Some(title) = text(&Node::parse(&response.body)?, "h1.entry-title")? {
-            parts.insert(0, Part::Text { text: title });
-        }
-        Ok(parts)
+            "h1.entry-title",
+        )
     }
 }
 
@@ -255,4 +252,4 @@ impl DreamBigTl {
     }
 }
 
-export_extended_source!(Factory<DreamBigTl>);
+export_extended_source!(Factory<DreamBigTl>, ireader_ids = [90, 1887945205772019696]);

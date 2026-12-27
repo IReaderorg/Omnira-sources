@@ -41,12 +41,18 @@ pub fn fans<P: Profile>(net: bool, feed: &str, n: u32, query: Option<&str>) -> R
         (_, "all") => ".entry-content figure.wp-block-image",
         _ => ".entry-content > figure.wp-block-image",
     };
-    let link = "figcaption a, .wp-element-caption a";
+    // Rewayahfans.kt uses a different caption for search. A figure can
+    // contain both a book caption and an unrelated navigation link.
+    let link = if net && query.is_some() {
+        ".wp-element-caption a[href]"
+    } else {
+        "figcaption a[href]"
+    };
     let fields = [
         (link, ""),
         (link, "href"),
-        ("a", "href"),
-        ("img", "data-permalink"),
+        ("a[href]", "href"),
+        ("img[data-permalink]", "data-permalink"),
         ("img", "data-src"),
         ("img", "data-lazy-src"),
         ("img", "src"),
@@ -57,8 +63,10 @@ pub fn fans<P: Profile>(net: bool, feed: &str, n: u32, query: Option<&str>) -> R
         else {
             continue;
         };
-        let Some(title) = optional(field(&row, 0))
-            .or_else(|| decode_slug(key.trim_end_matches('/').rsplit('/').next()?))
+        let Some(title) = optional(field(&row, 0)).or_else(|| {
+            let path = key.strip_prefix(P::BASE)?.split('?').next()?;
+            decode_slug(path.trim_end_matches('/').rsplit('/').next()?)
+        })
         else {
             continue;
         };

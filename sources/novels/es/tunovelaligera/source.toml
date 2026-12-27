@@ -1,4 +1,5 @@
 draft = true
+supported_types = ["novel"]
 ireader_ids = ["948400227371517555"]
 id = "org.nextreader.es.tunovelaligera"
 name = "TuNovelaLigera"

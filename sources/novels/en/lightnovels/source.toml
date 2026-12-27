@@ -1,0 +1,12 @@
+draft = true
+ireader_ids = ["6", "6348192593570527696"]
+id = "org.nextreader.en.lightnovels"
+name = "LightNovel.me"
+lang = "en"
+supported_types = ["novel"]
+version = 1
+abi = 1
+nsfw = false
+origins = ["https://lightnovels.me"]
+cover_origins = []
+description = "English releases, completed novels and public chapters on LightNovel.me."

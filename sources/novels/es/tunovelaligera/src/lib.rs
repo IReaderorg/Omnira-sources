@@ -18,4 +18,7 @@ impl Profile for Origin {
         nextreader_template_madara::Index::ListCategoryPosts;
 }
 
-nextreader_source_sdk::export_extended_source!(Factory<Madara<Origin>>);
+nextreader_source_sdk::export_extended_source!(
+    Factory<Madara<Origin>>,
+    ireader_ids = [948400227371517555]
+);

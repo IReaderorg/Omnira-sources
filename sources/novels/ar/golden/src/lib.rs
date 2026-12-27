@@ -93,7 +93,7 @@ impl Profile for Novel {
         for row in array(&data["releases"])? {
             let release = scalar(&row["id"]);
             if !digits(&release) {
-                return Err(INVALID.into());
+                continue;
             }
             let part = number(&scalar(&row["chapter"])).unwrap_or_default();
             let volume = number(&scalar(&row["volume"])).unwrap_or_default();
@@ -128,7 +128,10 @@ impl Profile for Novel {
         }
         let content = string(&data, "content");
         if !content.is_empty() {
-            return prose::<Self>(key, content);
+            let parts = prose::<Self>(key, content)?;
+            if !parts.is_empty() {
+                return Ok(parts);
+            }
         }
         let storage = segment(string(&data, "storage_key")).map_err(|_| OFFLINE.to_owned())?;
         let rows = if data["webp_pages"].as_array().is_some_and(|v| !v.is_empty()) {
@@ -185,4 +188,4 @@ fn cover(id: &str, file: &str) -> Option<String> {
     Novel::cover(&format!("/uploads/manga/cover/{id}/large_{stem}.{ext}"))
 }
 
-export_extended_source!(Source<Novel>);
+export_extended_source!(Source<Novel>, ireader_ids = [8229659245461031498]);

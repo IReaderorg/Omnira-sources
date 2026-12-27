@@ -1,5 +1,6 @@
 draft = true
-ireader_ids = ["85"]
+supported_types = ["novel"]
+ireader_ids = ["85", "8494608835809223663"]
 id = "org.nextreader.en.pawread"
 name = "Pawread"
 lang = "en"

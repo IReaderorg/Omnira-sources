@@ -193,8 +193,7 @@ impl Site for WuxiaWorld {
             let [Some(href), Some(name), date] = row.as_slice() else {
                 continue;
             };
-            let url = def.link(key, href.trim(), Use::Page)?;
-            if !document(BASE, &url) || url == key || !seen.insert(url.clone()) {
+            if href.trim().is_empty() || href.trim().starts_with('#') {
                 continue;
             }
             let date = date.as_deref().map(str::trim).unwrap_or_default();
@@ -205,7 +204,11 @@ impl Site for WuxiaWorld {
                 .trim()
                 .to_owned();
             if title.is_empty() {
-                return Err(INVALID.into());
+                continue;
+            }
+            let url = def.link(key, href.trim(), Use::Page)?;
+            if !document(BASE, &url) || url == key || !seen.insert(url.clone()) {
+                continue;
             }
             dates.push(if date.len() <= 128 {
                 date.to_owned()
@@ -248,17 +251,21 @@ impl Site for WuxiaWorld {
         response: &HostHttpResponse,
     ) -> Result<Vec<ChapterPageContent>, String> {
         let doc = Node::parse(&response.body)?;
-        let root = doc.select_first(".content-story")?.ok_or(INVALID)?;
-        if root.select_first(".locked, .paywall")?.is_some() {
+        if doc.select_first(concat!(
+            ".locked .content-story, .paywall .content-story, ",
+            ".content-story.locked, .content-story.paywall, ",
+            ".content-story .locked, .content-story .paywall"
+        ))?.is_some() {
             return Err("source.subscription".into());
         }
+        let root = doc.select_first(&novel::reader_selector(".content-story"))?.ok_or(INVALID)?;
         article(
             &root,
             key,
-            ".content-story > p:first-of-type, .ads, nav",
+            ".content-story > p:first-of-type, .ads, nav, [aria-busy=true]",
             &[BASE],
         )
     }
 }
 
-export_extended_source!(Factory<WuxiaWorld>);
+export_extended_source!(Factory<WuxiaWorld>, ireader_ids = [18, 1109443794350718243]);

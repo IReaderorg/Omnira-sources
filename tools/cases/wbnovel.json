@@ -3,6 +3,12 @@
   "source": "org.nextreader.id.wbnovel",
   "cases": [
     {
+      "name": "all-reading-sections",
+      "request": {"op":"reader_chapter","version":1,"chapter_key":"https://wbnovel.com/book/stars/1/"},
+      "responses": [{"url":"https://wbnovel.com/book/stars/1/","body":"<div class='cha-tit'>Awan</div><div class='reading-content'><p>Awan</p><p>Pagi.</p></div><div class='reading-content'><p>Malam.</p></div>"}],
+      "expect": {"kind":"reader_chapter","text":"Awan\n\nPagi.\n\nMalam.","images":[]}
+    },
+    {
       "name": "manifest",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.id.wbnovel","version":1,"lang":"id","base_urls":["https://wbnovel.com"],"nsfw":false,"supports_latest":true}}

@@ -186,12 +186,13 @@ impl Site for Rainofsnow {
         key: &str,
         response: &HostHttpResponse,
     ) -> Result<Vec<Part>, String> {
-        article(
+        titled_article(
             &response.body,
             key,
             ORIGIN,
             ".content",
             ".content > h2, .comments-area, .sharedaddy",
+            ".content > h2",
         )
     }
 }
@@ -236,4 +237,4 @@ impl Rainofsnow {
     }
 }
 
-export_extended_source!(Factory<Rainofsnow>);
+export_extended_source!(Factory<Rainofsnow>, ireader_ids = [78, 472067172770808125]);

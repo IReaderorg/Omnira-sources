@@ -200,13 +200,13 @@ impl Site for Ranobes {
         response: &HostHttpResponse,
     ) -> Result<Vec<ChapterPageContent>, String> {
         let doc = Node::parse(&response.body)?;
-        let root = doc
-            .select_first(".text, .chapter-content, .entry-content")?
-            .ok_or("source.unavailable")?;
-        if root.select_first("p, img")?.is_none() {
-            return Err(INVALID.into());
+        if doc.select_first(".chapter-locked, .paywall")?.is_some() {
+            return Err("source.subscription".into());
         }
-        article(&root, key, "nav, .ads, .comments", &[BASE])
+        let root = doc
+            .select_first(&novel::reader_selector(".text, .chapter-content, .entry-content"))?
+            .ok_or("source.unavailable")?;
+        article(&root, key, "nav, .ads, .comments, [aria-busy=true]", &[BASE])
     }
 }
 
@@ -221,4 +221,4 @@ fn slug(key: &str) -> Option<&str> {
     (!slug.is_empty() && !slug.contains(['/', '#', '?'])).then_some(slug)
 }
 
-export_extended_source!(Factory<Ranobes>);
+export_extended_source!(Factory<Ranobes>, ireader_ids = [2142278276308964093]);

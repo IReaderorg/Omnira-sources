@@ -1,5 +1,6 @@
 draft = true
-ireader_ids = ["81"]
+supported_types = ["novel"]
+ireader_ids = ["81", "456874262407358433"]
 id = "org.nextreader.en.lunarletters"
 name = "LunarLetters"
 lang = "en"

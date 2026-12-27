@@ -14,4 +14,7 @@ impl Profile for Origin {
     const ORIGIN: &'static str = "https://readwebnovels.net";
 }
 
-nextreader_source_sdk::export_extended_source!(Factory<Madara<Origin>>);
+nextreader_source_sdk::export_extended_source!(
+    Factory<Madara<Origin>>,
+    ireader_ids = [69, 9174866830202346832]
+);

@@ -13,6 +13,13 @@ impl Profile for Origin {
     const LANGUAGE: &'static str = "en";
     const ORIGIN: &'static str = "https://readmtl.com";
     const POPULAR: bool = true;
+    const HEADING: &'static str = "div.read-container .reading-content h3, #chapter-heading, .reading-content .text-center";
+    // Keep both IReader identities on this origin. The original en/readmtl
+    // guest (35) posts to the book when the theme's numeric ID is absent.
+    const BOOK_POST_FALLBACK: bool = true;
 }
 
-nextreader_source_sdk::export_extended_source!(Factory<Madara<Origin>>);
+nextreader_source_sdk::export_extended_source!(
+    Factory<Madara<Origin>>,
+    ireader_ids = [46506295113007807, 35]
+);

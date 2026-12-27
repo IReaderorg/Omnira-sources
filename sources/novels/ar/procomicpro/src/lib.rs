@@ -85,14 +85,17 @@ impl Profile for Novel {
                 continue;
             }
             let chapter = scalar(&row["id"]);
+            let value = scalar(&row["chapter_number"]);
+            if chapter.is_empty() || value.is_empty() {
+                continue;
+            }
             if !digits(&chapter) {
                 return Err(INVALID.into());
             }
+            segment(&value)?;
             if !seen.insert(chapter.clone()) {
                 continue;
             }
-            let value = scalar(&row["chapter_number"]);
-            segment(&value)?;
             let raw = string(row, "title");
             let mut title = format!("الفصل {value}");
             if !raw.is_empty()
@@ -112,11 +115,7 @@ impl Profile for Novel {
         }
         ordered(&mut chapters);
         let more = flag(&data["hasMore"])
-            .or_else(|| {
-                data["totalPages"]
-                    .as_u64()
-                    .map(|total| total > u64::from(n))
-            })
+            .or_else(|| page_total(&data["totalPages"]).map(|total| total > u64::from(n)))
             .unwrap_or(rows.len() >= 200);
         chapter_page(chapters, more)
     }
@@ -172,4 +171,4 @@ fn cover(row: &Value) -> Option<String> {
     Novel::cover(string(row, "coverImage")).or_else(|| Novel::cover(string(row, "thumbnail")))
 }
 
-export_extended_source!(Source<Novel>);
+export_extended_source!(Source<Novel>, ireader_ids = [4864989315006513282]);

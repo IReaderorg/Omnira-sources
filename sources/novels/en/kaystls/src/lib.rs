@@ -112,11 +112,14 @@ impl Site for KaysTranslations {
     ) -> Result<ChapterPage, String> {
         let data = toc(&Node::parse(&response.body)?)?;
         let locked =
-            usize::try_from(data["numLocked"].as_u64().ok_or(INVALID)?).map_err(|_| LIMIT)?;
+            usize::try_from(json_u64(&data["numLocked"]).ok_or(INVALID)?).map_err(|_| LIMIT)?;
         let mut rows = Vec::new();
         for row in array(&data["chapters"])? {
-            let ts = row["ts"].as_i64().ok_or(INVALID)?;
-            let id = row["id"].as_u64().ok_or(INVALID)?;
+            let ts = row["ts"]
+                .as_i64()
+                .or_else(|| string(&row["ts"]).parse().ok())
+                .ok_or(INVALID)?;
+            let id = json_u64(&row["id"]).ok_or(INVALID)?;
             rows.push(((ts, id), row));
         }
         rows.sort_by_key(|row| row.0);
@@ -135,10 +138,13 @@ impl Site for KaysTranslations {
             let mut title = clean(&string(&row["title"]).replace("&nbsp;", " "))
                 .unwrap_or_else(|| format!("Chapter {n}"));
             let lower = key.to_ascii_lowercase();
-            if let Some((volume, tail)) = lower.split("/v").skip(1).find_map(|s| s.split_once('c'))
-                && !volume.is_empty()
-                && volume.bytes().all(|c| c.is_ascii_digit())
-                && tail.starts_with(|c: char| c.is_ascii_digit())
+            if let Some(volume) = lower.split("/v").skip(1).find_map(|s| {
+                let (volume, tail) = s.split_once('c')?;
+                (!volume.is_empty()
+                    && volume.bytes().all(|c| c.is_ascii_digit())
+                    && tail.starts_with(|c: char| c.is_ascii_digit()))
+                .then_some(volume)
+            })
                 && !title.to_ascii_lowercase().starts_with("volume ")
             {
                 title = format!("Volume {volume} {title}");
@@ -158,18 +164,7 @@ impl Site for KaysTranslations {
         response: &HostHttpResponse,
     ) -> Result<Vec<Part>, String> {
         let doc = Node::parse(&response.body)?;
-        if doc
-            .select_first(".post-password-form, .chapter-locked, .paywall")?
-            .is_some()
-        {
-            return Err(PAID.into());
-        }
-        let body = doc
-            .select(PARAGRAPHS)?
-            .iter()
-            .map(Node::outer_html)
-            .collect::<String>();
-        prose(&body, key, ORIGIN, "")
+        chapter_paragraphs(&doc, key, ORIGIN, PARAGRAPHS, None)
     }
 }
 
@@ -272,4 +267,4 @@ fn toc(doc: &Node) -> Result<Value, String> {
     parse(body)
 }
 
-export_extended_source!(Factory<KaysTranslations>);
+export_extended_source!(Factory<KaysTranslations>, ireader_ids = [6907172317408571137]);

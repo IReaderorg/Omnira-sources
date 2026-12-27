@@ -3,6 +3,12 @@
   "source": "org.nextreader.fr.mtlnovelfr",
   "cases": [
     {
+      "name": "nested-and-sibling-sections",
+      "request": {"op":"chapter_content","chapter_key":"https://fr.mtlnovel.com/book/stars/1/"},
+      "responses": [{"url":"https://fr.mtlnovel.com/book/stars/1/","body":"<h1 class='main-title'>Le ciel</h1><div class='par'><p>Mer.</p><div class='par'><p>Pluie.</p></div></div><div class='par'><img src='/mar.png'><p>Bleu.</p></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Le ciel"},{"kind":"text","text":"Mer."},{"kind":"text","text":"Pluie."},{"kind":"image_url","url":"https://fr.mtlnovel.com/mar.png"},{"kind":"text","text":"Bleu."}]}
+    },
+    {
       "name": "manifest",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.fr.mtlnovelfr","version":1,"lang":"fr","base_urls":["https://fr.mtlnovel.com"],"nsfw":false,"supports_latest":true}}

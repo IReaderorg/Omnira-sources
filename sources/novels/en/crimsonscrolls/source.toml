@@ -1,5 +1,6 @@
 draft = true
-ireader_ids = ["81"]
+supported_types = ["novel"]
+ireader_ids = ["81", "8732862213507720601"]
 id = "org.nextreader.en.crimsonscrolls"
 name = "Crimson Scrolls"
 lang = "en"

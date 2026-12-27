@@ -3,6 +3,12 @@
   "source": "org.nextreader.en.royalroad",
   "cases": [
     {
+      "name": "printed-number-not-row-or-work-id",
+      "request": {"op":"chapters","book_key":"https://www.royalroad.com/fiction/7101/river","page":1},
+      "responses": [{"url":"https://www.royalroad.com/fiction/7101/river","body":"<table id='chapters'><tr class='chapter-row'><td><a href='/fiction/7101/river/chapter/7911/east'>Vol. 3 Chapter 17.5</a></td></tr></table>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://www.royalroad.com/fiction/7101/river/chapter/7911/east","title":"Vol. 3 Chapter 17.5","number":17.5}],"has_next_page":false}}
+    },
+    {
       "name": "identity",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.royalroad","name":"RoyalRoad","version":1,"lang":"en","nsfw":false,"base_urls":["https://www.royalroad.com"],"supports_latest":true}}

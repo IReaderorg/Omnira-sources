@@ -99,4 +99,4 @@ impl Site for TurkceNovelOku {
     }
 }
 
-export_extended_source!(Factory<TurkceNovelOku>);
+export_extended_source!(Factory<TurkceNovelOku>, ireader_ids = [6453212616850156491]);

@@ -81,13 +81,20 @@ impl Profile for Novel {
         segment(path(key, Self::BASE, "/novel/")?)?;
         let html = Self::get(key)?.body;
         let doc = Node::parse(&html)?;
-        let Some(id) = attr(&doc, "#manga-chapters-list", "data-manga-id")? else {
+        let prefix = format!("{}/", key.trim_end_matches('/'));
+        let inline = || -> R<ChapterPage> {
             if n != 1 || doc.select_first(".pagination .next")?.is_some() {
                 return Err("page.incomplete".into());
             }
             let mut rows = anchors::<Self>(&html, ".ch-row", "a", ".ch-title")?;
+            if rows.iter().any(|r| !r.key.starts_with(&prefix)) {
+                return Err(INVALID.into());
+            }
             rows.reverse();
-            return chapter_page(rows, false);
+            chapter_page(rows, false)
+        };
+        let Some(id) = attr(&doc, "#manga-chapters-list", "data-manga-id")? else {
+            return inline();
         };
         if !digits(&id) {
             return Err(INVALID.into());
@@ -98,21 +105,33 @@ impl Profile for Novel {
         let data = Self::json(&api)?;
         let mut chapters = Vec::new();
         let mut times = Vec::new();
-        for row in array(&data["items"])? {
-            let url = Self::key(string(row, "url"))?;
-            if !url.starts_with(&format!("{}/", key.trim_end_matches('/'))) {
+        let rows = array(&data["items"])?;
+        let more = flag(&data["has_more"]).ok_or(INVALID)?;
+        if rows.is_empty() && !more {
+            return inline();
+        }
+        for row in rows {
+            let Some(title) = optional(string(row, "label")) else {
+                continue;
+            };
+            let href = string(row, "url");
+            if href.is_empty() {
+                continue;
+            }
+            let url = Self::key(href)?;
+            if !url.starts_with(&prefix) {
                 return Err(INVALID.into());
             }
             chapters.push(ChapterItem {
                 key: url,
-                title: required(string(row, "label"))?,
+                title,
                 number: None,
                 date_upload: None,
             });
             times.push(string(row, "date").into());
         }
         dates(&mut chapters, &times, None)?;
-        chapter_page(chapters, data["has_more"].as_bool().ok_or(INVALID)?)
+        chapter_page(chapters, more)
     }
 
     fn read(key: &str) -> R<Vec<Part>> {
@@ -129,4 +148,4 @@ impl Profile for Novel {
     }
 }
 
-export_extended_source!(Source<Novel>);
+export_extended_source!(Source<Novel>, ireader_ids = [842746329, 1441955874798897327]);

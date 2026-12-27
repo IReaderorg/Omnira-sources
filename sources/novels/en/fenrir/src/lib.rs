@@ -6,11 +6,29 @@
 use nextreader_source_sdk::export_extended_source;
 use nextreader_template_novel_pages::*;
 use nextreader_template_simple_html::factory::Factory;
+use std::collections::BTreeMap;
 
 const ORIGIN: &str = "https://fenrirealm.com";
 
 #[derive(Default)]
 pub struct Fenrir;
+
+// Fenrir.kt qualifies a chapter path only when Group.index is present.
+// Interpret the volume number and path together so a malformed group
+// cannot collapse into an unrelated ungrouped chapter.
+fn volume(group: &Value) -> Result<Option<(u64, &str)>, String> {
+    if group.is_null() {
+        return Ok(None);
+    }
+    if !group.is_object() {
+        return Err(INVALID.into());
+    }
+    if group["index"].is_null() {
+        return Ok(None);
+    }
+    let index = json_u64(&group["index"]).ok_or(INVALID)?;
+    Ok(Some((index, slug(string(&group["slug"]))?)))
+}
 
 impl Site for Fenrir {
     fn definition(&self) -> Definition<'_> {
@@ -118,20 +136,22 @@ impl Site for Fenrir {
         )?;
         let response = data(self, &format!("{ORIGIN}/api/novels/chapter-list/{path}"))?;
         let mut list = Vec::new();
+        let mut volumes = BTreeMap::new();
         for row in array(&response)? {
-            let index = row["group"]["index"].as_u64();
-            let chapter_no = row["number"].as_u64().ok_or(INVALID)?;
+            let group = volume(&row["group"])?;
+            let chapter_no = json_u64(&row["number"]).ok_or(INVALID)?;
             let mut url = base.to_owned();
-            if let Some(group) = clean(string(&row["group"]["slug"])) {
-                url.push('/');
-                url.push_str(slug(&group)?);
-            }
             let mut title = String::new();
             if !row["locked"]["price"].is_null() {
                 title.push_str("🔒 ");
             }
-            if let Some(volume) = index {
-                title.push_str(&format!("Vol {volume} "));
+            if let Some((index, segment)) = group {
+                if volumes.insert(segment, index).is_some_and(|old| old != index) {
+                    return Err(INVALID.into());
+                }
+                url.push('/');
+                url.push_str(segment);
+                title.push_str(&format!("Vol {index} "));
             }
             let label = format!("Chapter {chapter_no}");
             title.push_str(&label);
@@ -146,7 +166,7 @@ impl Site for Fenrir {
             }
             let mut item = chapter(format!("{url}/chapter-{chapter_no}"), title);
             item.number = Some(chapter_no as f32);
-            list.push(((index.unwrap_or_default(), chapter_no), item));
+            list.push(((group.map(|(index, _)| index), chapter_no), item));
         }
         list.sort_by_key(|row| row.0);
         chapters(list.into_iter().map(|(_, item)| item).collect(), false)
@@ -204,4 +224,7 @@ impl Fenrir {
     }
 }
 
-export_extended_source!(Factory<Fenrir>);
+export_extended_source!(
+    Factory<Fenrir>,
+    ireader_ids = [1971001510155696709, 84, 5570959485715163161]
+);

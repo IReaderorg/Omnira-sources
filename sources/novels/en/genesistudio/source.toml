@@ -1,5 +1,6 @@
 draft = true
-ireader_ids = ["78"]
+supported_types = ["novel"]
+ireader_ids = ["78", "8503963922947879196"]
 id = "org.nextreader.en.genesistudio"
 name = "Genesis Studio"
 lang = "en"

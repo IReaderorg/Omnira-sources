@@ -10,7 +10,7 @@ use nextreader_source_sdk::{
     host::{html::Node, utilities},
     page::Action,
     protocol::{
-        BookDetails, BookItem, BookPage, ChapterItem, ChapterPage, ChapterPageContent, FilterValue,
+        BookDetails, BookItem, BookPage, ChapterPage, ChapterPageContent, FilterValue,
         HostHttpRequest, HostHttpResponse, Listing, SourceManifest,
     },
     simple::encode_query_component,
@@ -55,6 +55,7 @@ pub trait Profile {
     const TITLED_LINKS: bool = false;
     const REVERSE: bool = true;
     const ARTICLE: &'static str;
+    const HEADING: &'static str = "";
 }
 
 #[derive(Default)]
@@ -157,14 +158,8 @@ impl<P: Profile> Site for Serial<P> {
                 novel::text(&doc, css)
             }
         };
-        let status = field(P::STATUS)?.map(|s| {
-            (if s.contains("Completed") {
-                "Completed"
-            } else {
-                "Ongoing"
-            })
-            .to_owned()
-        });
+        let status = field(P::STATUS)?
+            .map(|s| novel::status(&s).unwrap_or_else(|| "Ongoing".into()));
         let description = texts(&doc, P::DESCRIPTION)?.join("\n");
         Ok(BookDetails {
             key: key.into(),
@@ -194,28 +189,24 @@ impl<P: Profile> Site for Serial<P> {
         let mut seen = BTreeSet::new();
         for row in rows {
             let [Some(link), label, attr] = row.as_slice() else {
-                return Err(INVALID.into());
+                continue;
             };
             let href = link.trim();
             if href.is_empty() || href.starts_with('#') {
                 continue;
             }
-            let url = def.link(key, href, Use::Page)?;
-            if url == key || !seen.insert(url.clone()) {
-                continue;
-            }
             let preferred = if P::TITLED_LINKS { attr } else { label };
-            let title = [preferred, label, attr]
+            let Some(title) = [preferred, label, attr]
                 .into_iter()
                 .filter_map(|s| s.as_deref().map(str::trim))
                 .find(|s| !s.is_empty())
-                .ok_or(INVALID)?;
-            chapters.push(ChapterItem {
-                key: url,
-                title: title.into(),
-                number: None,
-                date_upload: None,
-            });
+            else {
+                continue;
+            };
+            let url = def.link(key, href, Use::Page)?;
+            if url != key && seen.insert(url.clone()) {
+                chapters.push(novel::named_chapter(url, title.into()));
+            }
         }
         if chapters.is_empty() {
             return Err("source.unavailable".into());
@@ -240,12 +231,13 @@ impl<P: Profile> Site for Serial<P> {
         if root.select_first("p, img")?.is_none() {
             return Err(INVALID.into());
         }
-        article(
+        let pages = article(
             &root,
             key,
             "nav, footer, h1, h2, h3, h4, .ads, .adsbygoogle, .comments",
             &[P::ORIGIN],
-        )
+        )?;
+        with_heading(&doc, P::HEADING, pages)
     }
 }
 
@@ -253,6 +245,28 @@ pub fn document(origin: &str, key: &str) -> bool {
     key.strip_prefix(origin)
         .and_then(|path| path.strip_prefix('/'))
         .is_some_and(|s| !s.is_empty() && !s.starts_with('/') && !s.contains(['#', '?']))
+}
+
+/// Novel Gecesi and NovelOkur print the ordinal at the start of a caption.
+pub fn bolum_number(title: &str) -> Option<f32> {
+    let (prefix, suffix) = title.trim_start().split_once(char::is_whitespace)?;
+    if prefix.to_lowercase() != "bölüm" {
+        return None;
+    }
+    let value = suffix.trim_start();
+    let rest = value.trim_start_matches(|c: char| c.is_ascii_digit());
+    if rest.len() == value.len() {
+        return None;
+    }
+    let tail = rest
+        .strip_prefix([',', '.'])
+        .filter(|s| s.as_bytes().first().is_some_and(u8::is_ascii_digit))
+        .map_or(rest, |s| s.trim_start_matches(|c: char| c.is_ascii_digit()));
+    value[..value.len() - tail.len()]
+        .replace(',', ".")
+        .parse::<f32>()
+        .ok()
+        .filter(|n| n.is_finite())
 }
 
 impl Grid {
@@ -334,4 +348,59 @@ pub fn article(
         return Err("source.unavailable".into());
     }
     Ok(pages)
+}
+
+/// Novebo, NovelOkur and FenrirScans can mark a reader container itself
+/// as locked. A paid sibling in the chapter menu is unrelated to the body.
+pub fn public_article(
+    html: &str,
+    roots: &[&str],
+    key: &str,
+    origin: &str,
+) -> Result<Vec<ChapterPageContent>, String> {
+    let doc = Node::parse(html)?;
+    let mut blocked = Vec::new();
+    let mut sections = Vec::new();
+    let mut content = Vec::new();
+    for root in roots {
+        for lock in [".locked", ".paywall", ".purchasable"] {
+            blocked.push(format!("{root}{lock}, {lock} {root}, {root} {lock}"));
+        }
+        let section = format!("{root}:not(.ec-content *)");
+        content.push(format!("{section} p, {section} img"));
+        sections.push(section);
+    }
+    if doc.select_first(&blocked.join(", "))?.is_some() {
+        return Err("source.subscription".into());
+    }
+    if doc.select_first(&content.join(", "))?.is_none() {
+        return Err(INVALID.into());
+    }
+    let selector = novel::reader_selector(&sections.join(", "));
+    let body = novel::section_html(&doc, &selector)?;
+    let pages = utilities::chapter(
+        &body,
+        key,
+        ".ec-content, nav, footer, .ads, [aria-busy=true]",
+        &[origin],
+    )?;
+    if pages.is_empty() {
+        return Err("source.unavailable".into());
+    }
+    Ok(pages)
+}
+
+/// IReader SourceFactory.pageContentParse reads the title independently of
+/// the body. Apply it only after a readable body was projected.
+pub fn with_heading(
+    doc: &Node,
+    selector: &str,
+    pages: Vec<ChapterPageContent>,
+) -> Result<Vec<ChapterPageContent>, String> {
+    let title = if selector.is_empty() {
+        None
+    } else {
+        novel::text(doc, selector)?
+    };
+    novel::with_title(pages, title)
 }

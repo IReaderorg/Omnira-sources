@@ -3,6 +3,12 @@
   "source": "org.nextreader.ru.jaomix",
   "cases": [
     {
+      "name": "skipped-place-keeps-table-ordinal",
+      "request": {"op":"chapters","book_key":"https://jaomix.ru/volna/","page":1},
+      "responses": [{"url":"https://jaomix.ru/volna/","body":"<div class='title'><a href='/volna/3/' title='Ночь'>3</a><a href='/other/' title='Назад'>←</a></div><div class='title'><a>2</a></div><div class='title'><a href='/volna/1/' title='Утро'>1</a></div>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://jaomix.ru/volna/1/","title":"Утро","number":1},{"key":"https://jaomix.ru/volna/3/","title":"Ночь","number":3}],"has_next_page":false}}
+    },
+    {
       "name": "manifest",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.ru.jaomix","name":"Jaomix","lang":"ru","version":1,"base_urls":["https://jaomix.ru"],"nsfw":false,"supports_latest":false}}

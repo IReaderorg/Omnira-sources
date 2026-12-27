@@ -182,24 +182,27 @@ impl Site for Jaomix {
     ) -> Result<ChapterPage, String> {
         let rows = utilities::html_rows(
             &response.body,
-            "div.title a[href][title]",
-            &[("", "href"), ("", "title")],
+            "div.title",
+            &[("a", "href"), ("a", "title")],
             10_000,
         )?;
         let mut chapters = Vec::new();
         let mut seen = BTreeSet::new();
-        for row in rows.into_iter().rev() {
+        for (index, row) in rows.into_iter().rev().enumerate() {
             let [Some(href), Some(name)] = row.as_slice() else {
-                return Err(INVALID.into());
+                continue;
             };
+            if href.trim().is_empty() || name.trim().is_empty() {
+                continue;
+            }
             let url = def.link(key, href.trim(), Use::Page)?;
-            if !document(BASE, &url) || name.trim().is_empty() || !seen.insert(url.clone()) {
+            if !document(BASE, &url) || !seen.insert(url.clone()) {
                 continue;
             }
             chapters.push(ChapterItem {
                 key: url,
                 title: name.trim().into(),
-                number: Some((chapters.len() + 1) as f32),
+                number: Some((index + 1) as f32),
                 date_upload: None,
             });
         }
@@ -236,4 +239,4 @@ fn order(filters: &[FilterValue]) -> Result<&'static str, String> {
     }
 }
 
-export_extended_source!(Factory<Jaomix>);
+export_extended_source!(Factory<Jaomix>, ireader_ids = [82, 6614572977670855607]);

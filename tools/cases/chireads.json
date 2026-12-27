@@ -3,6 +3,18 @@
   "source": "org.nextreader.fr.chireads",
   "cases": [
     {
+      "name": "empty-anchor-before-named-chapter",
+      "request": {"op":"chapters","book_key":"https://chireads.com/port/","page":1},
+      "responses": [{"url":"https://chireads.com/port/","body":"<div class='chapitre-table'><a href='/port/2/'>Ch. 2.5</a><a href='/port/1/'></a><a href='/port/1/'>1 - Aube</a></div>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://chireads.com/port/1/","title":"1 - Aube","number":1},{"key":"https://chireads.com/port/2/","title":"Ch. 2.5","number":2.5}],"has_next_page":false}}
+    },
+    {
+      "name": "heading-and-prose",
+      "request": {"op":"chapter_content","chapter_key":"https://chireads.com/port/1/"},
+      "responses": [{"url":"https://chireads.com/port/1/","body":"<h1 class='article-title'>Le départ</h1><div id='content'><p>Aube.</p><img src='/carte.png'><p>Au loin.</p></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Le départ"},{"kind":"text","text":"Aube."},{"kind":"image_url","url":"https://chireads.com/carte.png"},{"kind":"text","text":"Au loin."}]}
+    },
+    {
       "name": "manifest",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.fr.chireads","name":"Chireads","lang":"fr","version":1,"base_urls":["https://chireads.com"],"nsfw":false,"supports_latest":true}}

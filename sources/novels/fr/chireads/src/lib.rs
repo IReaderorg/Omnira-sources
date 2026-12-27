@@ -37,6 +37,7 @@ impl Profile for Chireads {
     const DESCRIPTION: &'static str = ".inform-inform-txt";
     const LINKS: &'static str = ".chapitre-table a[href]";
     const ARTICLE: &'static str = "#content";
+    const HEADING: &'static str = ".article-title";
 }
 
-export_extended_source!(Factory<Serial<Chireads>>);
+export_extended_source!(Factory<Serial<Chireads>>, ireader_ids = [79, 1419695535768666529]);

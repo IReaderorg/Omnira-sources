@@ -3,6 +3,30 @@
   "source": "org.nextreader.ar.kolnovel",
   "cases": [
     {
+      "name": "dossier-row-and-chapter-link-before-legacy-menu",
+      "request": {"op":"chapters","book_key":"https://kolnovel.com/series/harbor/","page":1},
+      "responses": [{"url":"https://kolnovel.com/series/harbor/?chapter_volume=__kol_all__&chapter_search=&chapter_order=oldest&chapter_page=1","body":"<li data-id=\"5\"><a href=\"/shaag005/\">Related</a></li><li class=\"kol-series-chapter\" data-kol-chapter-row><a href=\"/shaag004/\">4</a><a class=\"kol-series-chapter__link\" href=\"/shaag003/\"><span class=\"kol-series-chapter__number\" data-kol-chapter-number=\"3\">الفصل 3</span><span class=\"kol-series-chapter__title-copy\">غروب</span></a></li><li class=\"kol-series-chapter\" data-kol-chapter-row><a class=\"kol-series-chapter__link\" href=\"/shaag001/\">Volume 2 Chapter 1.5</a></li>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://kolnovel.com/shaag001/","title":"Volume 2 Chapter 1.5","number":1.5},{"key":"https://kolnovel.com/shaag003/","title":"الفصل 3 - غروب","number":3}],"has_next_page":false}}
+    },
+    {
+      "name": "legacy-list-ignores-unlabelled-row",
+      "request": {"op":"chapters","book_key":"https://kolnovel.com/series/harbor/","page":1},
+      "responses": [{"url":"https://kolnovel.com/series/harbor/?chapter_volume=__kol_all__&chapter_search=&chapter_order=oldest&chapter_page=1","body":"<li data-id=\"4\"><a href=\"/chapter/4/\"></a></li><li data-id=\"1\"><a href=\"/chapter/1/\">الفصل 1</a></li>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://kolnovel.com/chapter/1/","title":"الفصل 1","number":1}],"has_next_page":false}}
+    },
+    {
+      "name": "pagination-current-is-last",
+      "request": {"op":"book_list","listing_id":"popular","page":1,"filters":[]},
+      "responses": [{"url":"https://kolnovel.com/series/?order=popular&paged=1","body":"<article class=\"kol-series-archive__item\"><h3><a href=\"/series/harbor/\">المرفأ</a></h3></article><nav class=\"kol-series-archive__pagination\">صفحة 2 من 2</nav>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://kolnovel.com/series/harbor/"}],"has_next_page":false}}
+    },
+    {
+      "name": "skip-reader-notices",
+      "request": {"op":"reader_chapter","version":1,"chapter_key":"https://kolnovel.com/shaag001/"},
+      "responses": [{"url":"https://kolnovel.com/shaag001/","body":"<div class=\"epcontent\"><p>PDF 1</p><p>الفجر.</p><p>ادعم الرواية</p><p>اخبار الموقع</p><p>ثم عدنا.</p></div>"}],
+      "expect": {"kind":"reader_chapter","text":"الفجر.\n\nثم عدنا.","images":[]}
+    },
+    {
       "name": "identity",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.ar.kolnovel","name":"KolNovel","version":1,"lang":"ar","nsfw":false,"base_urls":["https://kolnovel.com"]}}

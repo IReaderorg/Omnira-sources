@@ -108,14 +108,16 @@ impl Site for UaRanobeClub {
         let mut books = Vec::new();
         let mut seen = BTreeSet::new();
         for row in rows {
+            let (Some(title), Some(_)) = (text(row, "title"), text(row, "slug")) else {
+                continue;
+            };
             let key = format!("{API}?writingSlug={}", encoded(row)?);
             if seen.insert(key.clone()) {
-                let title = text(row, "title").ok_or(INVALID)?.into();
                 let cover_url =
                     text(row, "image").and_then(|href| def.link(BASE, href, Use::Cover).ok());
                 books.push(BookItem {
                     key,
-                    title,
+                    title: title.into(),
                     author: None,
                     cover_url,
                 });
@@ -175,17 +177,18 @@ impl Site for UaRanobeClub {
         let mut chapters = Vec::new();
         let mut seen = BTreeSet::new();
         for row in rows {
-            let url = format!("{key}&slug={}", encoded(row)?);
-            if !seen.insert(url.clone()) {
+            if text(row, "slug").is_none() {
                 continue;
             }
-            let title = [text(row, "seqTitle"), text(row, "title")]
+            let url = format!("{key}&slug={}", encoded(row)?);
+            let seq = row["seqTitle"].as_number().map(ToString::to_string);
+            let title = [text(row, "seqTitle").or(seq.as_deref()), text(row, "title")]
                 .into_iter()
                 .flatten()
                 .collect::<Vec<_>>()
                 .join(". ");
-            if title.is_empty() {
-                return Err(INVALID.into());
+            if title.is_empty() || !seen.insert(url.clone()) {
+                continue;
             }
             let number = row["subId"]
                 .as_f64()
@@ -302,4 +305,4 @@ fn decode(encoded: &str) -> Result<String, String> {
     Ok(slug)
 }
 
-export_extended_source!(Factory<UaRanobeClub>);
+export_extended_source!(Factory<UaRanobeClub>, ireader_ids = [88, 5998737044107821420]);

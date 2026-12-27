@@ -3,6 +3,60 @@
   "source": "org.nextreader.en.wuxiaworldsite",
   "cases": [
     {
+      "name": "empty-ajax-body-retries-only-the-selected-book",
+      "request": {"op":"chapters","book_key":"https://wuxiaworld.site/novel/cloud","page":1},
+      "responses": [
+        {"url":"https://wuxiaworld.site/novel/cloud/ajax/chapters/","method":"POST","expectRequest":{"credential":"none","cookie":false},"body":""},
+        {"url":"https://wuxiaworld.site/novel/cloud","method":"POST","expectRequest":{"credential":"none","cookie":false},"body":"<li class='wp-manga-chapter'><a href='/novel/cloud/chapter-1/'>Sun</a></li>"}
+      ],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://wuxiaworld.site/novel/cloud/chapter-1/","title":"Sun"}],"has_next_page":false}}
+    },
+    {
+      "name": "empty-verification-reply-is-never-a-fallback",
+      "request": {"op":"chapters","book_key":"https://wuxiaworld.site/novel/cloud/","page":1},
+      "responses": [{"url":"https://wuxiaworld.site/novel/cloud/ajax/chapters/","method":"POST","headers":{"cf-mitigated":"challenge"},"body":""}],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "busy-index-is-not-an-empty-form",
+      "request": {"op":"chapters","book_key":"https://wuxiaworld.site/novel/cloud/","page":1},
+      "responses": [{"url":"https://wuxiaworld.site/novel/cloud/ajax/chapters/","method":"POST","body":"<ol class='chapter-listing' aria-busy='true'></ol>"}],
+      "expectError": "page.incomplete"
+    },
+    {
+      "name": "book-fallback-still-checks-for-locked-content",
+      "request": {"op":"chapters","book_key":"https://wuxiaworld.site/novel/cloud/","page":1},
+      "responses": [
+        {"url":"https://wuxiaworld.site/novel/cloud/ajax/chapters/","method":"POST","body":"<ul></ul>"},
+        {"url":"https://wuxiaworld.site/novel/cloud/","method":"POST","body":"<form class='post-password-form'></form>"}
+      ],
+      "expectError": "source.subscription"
+    },
+    {
+      "name": "verification-must-not-fall-back",
+      "request": {"op":"chapters","book_key":"https://wuxiaworld.site/novel/cloud/","page":1},
+      "responses": [{"url":"https://wuxiaworld.site/novel/cloud/ajax/chapters/","method":"POST","body":"<form id='challenge-form'></form>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "protected-post-with-teaser",
+      "request": {"op":"chapters","book_key":"https://wuxiaworld.site/novel/cloud/","page":1},
+      "responses": [{"url":"https://wuxiaworld.site/novel/cloud/ajax/chapters/","method":"POST","body":"<form class='post-password-form'></form><li class='wp-manga-chapter'><a href='/novel/cloud/chapter-1/'>Sun</a></li>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.subscription"
+    },
+    {
+      "name": "ordinary-empty-form-uses-book-post",
+      "request": {"op":"chapters","book_key":"https://wuxiaworld.site/novel/cloud/","page":1},
+      "responses": [{"url":"https://wuxiaworld.site/novel/cloud/ajax/chapters/","method":"POST","body":"0","expectRequest":{"credential":"none","cookie":false}},{"url":"https://wuxiaworld.site/novel/cloud/","method":"POST","body":"<ul><li class='wp-manga-chapter'><a href='/novel/cloud/chapter-1/'>Sun</a></li></ul>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://wuxiaworld.site/novel/cloud/chapter-1/","title":"Sun"}],"has_next_page":false}}
+    },
+    {
+      "name": "chapter-heading-beside-body",
+      "request": {"op":"chapter_content","chapter_key":"https://wuxiaworld.site/novel/cloud/chapter-1/"},
+      "responses": [{"url":"https://wuxiaworld.site/novel/cloud/chapter-1/","body":"<div class=\"read-container\"><div class=\"reading-content\"><h3>Sun</h3><div class=\"text-left\"><p>Clouds.</p></div></div></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Sun"},{"kind":"text","text":"Clouds."}]}
+    },
+    {
       "name": "manifest",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.wuxiaworldsite","name":"WuxiaWorld.site","lang":"en","version":1,"base_urls":["https://wuxiaworld.site"],"nsfw":false,"supports_latest":true}}

@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "source": "org.nextreader.en.coolnovel",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {"op":"manifest"},
+      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.coolnovel","name":"Cool Novel","lang":"en","version":1,"nsfw":false,"base_urls":["https://www.novelcool.com"]}}
+    },
+    {
+      "name": "listing",
+      "request": {"op":"book_list","listing_id":"latest","page":1},
+      "responses": [{"url":"https://www.novelcool.com/latest.html","body":"<div class=\"book-item\"><div class=\"book-pic\" title=\"Moon\"><a href=\"/novel/moon.html\"><img src=\"/m.png\"></a></div></div>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.novelcool.com/novel/moon.html","title":"Moon"}],"has_next_page":false}}
+    },
+    {
+      "name": "search",
+      "request": {"op":"search","query":"Moon star","page":1},
+      "responses": [{"url":"https://www.novelcool.com/search/?wd=Moon%20star","body":"<div class=\"book-item\"><div class=\"book-pic\" title=\"Moon\"><a href=\"/novel/moon.html\"><img src=\"/m.png\"></a></div></div>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.novelcool.com/novel/moon.html","title":"Moon"}],"has_next_page":false}}
+    },
+    {
+      "name": "details",
+      "request": {"op":"book_details","book_key":"https://www.novelcool.com/novel/moon.html"},
+      "responses": [{"url":"https://www.novelcool.com/novel/moon.html","body":"<h1 class=\"bookinfo-title\">Moon</h1><div class=\"bk-summary-txt\">A journey</div>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://www.novelcool.com/novel/moon.html","title":"Moon","description":"A journey"}}
+    },
+    {
+      "name": "chapters",
+      "request": {"op":"chapters","book_key":"https://www.novelcool.com/novel/moon.html","page":1},
+      "responses": [{"url":"https://www.novelcool.com/novel/moon.html","body":"<div class=\"chp-item\"><a href=\"/chapter/moon-1.html\" title=\"First\">1</a></div>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://www.novelcool.com/chapter/moon-1.html","title":"First"}],"has_next_page":false}}
+    },
+    {
+      "name": "reading",
+      "request": {"op":"chapter_content","chapter_key":"https://www.novelcool.com/chapter/moon-1.html"},
+      "responses": [{"url":"https://www.novelcool.com/chapter/moon-1.html","body":"<nav><p>Other books</p></nav><p>Moonlight.</p>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Moonlight."}]}
+    },
+    {
+      "name": "popular",
+      "request": {"op":"book_list","listing_id":"popular","page":1},
+      "responses": [{"url":"https://www.novelcool.com/popular.html","body":"<div class=\"book-item\"><div class=\"book-pic\" title=\"Moon\"><a href=\"/novel/moon.html\"><img src=\"/m.png\"></a></div></div>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.novelcool.com/novel/moon.html"}]}}
+    },
+    {
+      "name": "chapter-placeholders-are-not-pages",
+      "request": {"op":"chapters","book_key":"https://www.novelcool.com/novel/moon.html","page":1},
+      "responses": [{"url":"https://www.novelcool.com/novel/moon.html","body":"<div class=\"chp-item\"><a href=\"#\">Placeholder</a></div><div class=\"chp-item locked\"><a href=\"/chapter/moon-2.html\">Preview</a></div><div class=\"chp-item\"><a href=\"/chapter/moon-3.html\" aria-disabled=\"true\">Preview</a></div><div class=\"chp-item\"><a href=\"/chapter/moon-1.html\" title=\"First\">1</a></div>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://www.novelcool.com/chapter/moon-1.html","title":"First"}],"has_next_page":false}}
+    },
+    {
+      "name": "chapter-paywall-excludes-preview",
+      "request": {"op":"chapter_content","chapter_key":"https://www.novelcool.com/chapter/moon-1.html"},
+      "responses": [{"url":"https://www.novelcool.com/chapter/moon-1.html","body":"<div class=\"chapter-paywall\"><p>Preview</p></div>"}],
+      "expectError": "source.subscription"
+    },
+    {
+      "name": "reject-external-chapter",
+      "request": {"op":"chapters","book_key":"https://www.novelcool.com/novel/moon.html","page":1},
+      "responses": [{"url":"https://www.novelcool.com/novel/moon.html","body":"<div class=\"chp-item\"><a href=\"https://other.test/chapter\" title=\"Hidden\">1</a></div>"}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "paid-page",
+      "request": {"op":"chapter_content","chapter_key":"https://www.novelcool.com/chapter/moon-1.html"},
+      "responses": [{"url":"https://www.novelcool.com/chapter/moon-1.html","body":"<div class=\"paywall\"><p>Members only</p></div>"}],
+      "expectError": "source.subscription"
+    }
+  ]
+}

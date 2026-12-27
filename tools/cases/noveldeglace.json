@@ -3,6 +3,12 @@
   "source": "org.nextreader.fr.noveldeglace",
   "cases": [
     {
+      "name": "heading-and-prose",
+      "request": {"op":"chapter_content","chapter_key":"https://noveldeglace.com/roman/port/1/"},
+      "responses": [{"url":"https://noveldeglace.com/roman/port/1/","body":"<div class='chapter-content'><h2 class='western'>Le phare</h2><p>La nuit.</p></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Le phare"},{"kind":"text","text":"La nuit."}]}
+    },
+    {
       "name": "manifest",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.fr.noveldeglace","name":"NovelDeGlace","lang":"fr","version":1,"base_urls":["https://noveldeglace.com"],"nsfw":false,"supports_latest":true}}

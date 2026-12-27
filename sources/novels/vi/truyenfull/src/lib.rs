@@ -187,7 +187,7 @@ impl Site for TruyenFull {
                         .to_owned();
                     author = (!name.is_empty()).then_some(name);
                 }
-                "Thể loại" => genres = texts(&row, "a")?,
+                "Thể loại" => genres = texts(&row, "h3 ~ *")?,
                 "Trạng thái" => {
                     status = match novel::text(&row, "h3 + *")?.as_deref() {
                         Some("Full") => Some("Completed".into()),
@@ -227,20 +227,26 @@ impl Site for TruyenFull {
             10_000,
         )? {
             let [Some(href), Some(name)] = row.as_slice() else {
-                return Err(INVALID.into());
+                continue;
             };
+            if href.trim().is_empty() || name.trim().is_empty() {
+                continue;
+            }
             let url = def.link(key, href.trim(), Use::Page)?;
             let tail = url
                 .strip_prefix(&prefix)
                 .and_then(|p| p.strip_prefix("chuong-"))
+                .filter(|s| !s.trim_end_matches('/').is_empty() && document(BASE, &url))
                 .ok_or(INVALID)?;
+            // TruyenFull.kt accepts a named extra in the selected book.
+            // Keep its position in document order without inventing a number.
             let number = tail
                 .split(['-', '/'])
                 .next()
                 .and_then(|s| s.parse::<u32>().ok())
                 .map(|n| n as f32);
             let title = name.trim().to_owned();
-            if title.is_empty() || number.is_none() {
+            if number.is_none() && tail.trim_end_matches('/').contains('/') {
                 return Err(INVALID.into());
             }
             if seen.insert(url.clone()) {
@@ -294,13 +300,8 @@ impl Site for TruyenFull {
     ) -> Result<Vec<ChapterPageContent>, String> {
         let doc = Node::parse(&response.body)?;
         let root = doc.select_first("#chapter-c")?.ok_or(INVALID)?;
-        let mut pages = article(&root, key, ".ads, nav", &[BASE])?;
-        if let Some(text) = novel::text(&doc, ".chapter-title")?
-            && !matches!(pages.first(), Some(ChapterPageContent::Text { text: s }) if *s == text)
-        {
-            pages.insert(0, ChapterPageContent::Text { text });
-        }
-        Ok(pages)
+        let pages = article(&root, key, ".ads, nav", &[BASE])?;
+        novel::with_title(pages, novel::text(&doc, ".chapter-title")?)
     }
 }
 
@@ -323,4 +324,4 @@ fn book(key: &str) -> bool {
             .is_some_and(|s| !s.trim_end_matches('/').contains('/'))
 }
 
-export_extended_source!(Factory<TruyenFull>);
+export_extended_source!(Factory<TruyenFull>, ireader_ids = [90, 6078041808801001686]);

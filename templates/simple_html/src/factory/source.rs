@@ -12,6 +12,27 @@ use nextreader_source_sdk::{
 };
 use std::collections::BTreeMap;
 
+fn match_public_query(
+    request: &HostHttpRequest,
+    scoped: &nextreader_source_sdk::host::request::Request,
+    mut reply: HostHttpResponse,
+) -> HostHttpResponse {
+    // HTTP v2 removes the query. Restore only the guest's original public
+    // lookup key when a redirect, account or rewritten URL was impossible.
+    if !scoped.allow_redirects
+        && !scoped.use_cookies
+        && !scoped.bearer
+        && scoped.method == "GET"
+        && scoped.url == request.url
+        && reply.status == 200
+        && let Some((base, _)) = request.url.split_once('?')
+        && reply.final_url == base
+    {
+        reply.final_url.clone_from(&request.url);
+    }
+    reply
+}
+
 /// Borrowed local context for the existing v1 actions. Never serialized.
 #[derive(Clone, Copy)]
 pub enum Operation<'a> {
@@ -187,7 +208,9 @@ pub trait Site: Sized {
         let capabilities = self.capabilities();
         if let Some(transport) = capabilities.iter().find(|c| HTTP_V2.matches(c)) {
             if transport.required || HTTP_V2.supported() {
-                return self.scoped_request(request)?.send_text();
+                let scoped = self.scoped_request(request)?;
+                let reply = scoped.send_text()?;
+                return Ok(match_public_query(request, &scoped, reply));
             }
             // An optional v2 fallback may issue only an anonymous read.
             if !matches!(request.method.as_str(), "GET" | "HEAD") || request.body.is_some() {

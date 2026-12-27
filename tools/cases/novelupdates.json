@@ -3,6 +3,18 @@
   "source": "org.nextreader.en.novelupdates",
   "cases": [
     {
+      "name": "heading-and-prose",
+      "request": {"op":"chapter_content","chapter_key":"https://www.novelupdates.com/extnu/1/"},
+      "responses": [{"url":"https://www.novelupdates.com/extnu/1/","body":"<article><h3>First</h3><p>Morning</p><p>Afternoon</p></article>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"First"},{"kind":"text","text":"Morning"},{"kind":"text","text":"Afternoon"}]}
+    },
+    {
+      "name": "heading-is-not-login-content",
+      "request": {"op":"chapter_content","chapter_key":"https://www.novelupdates.com/extnu/1/"},
+      "responses": [{"url":"https://www.novelupdates.com/extnu/1/","body":"<h1>Sign in</h1><form id=\"login\"><p>Login</p></form>"}],
+      "expectError": "source.authentication"
+    },
+    {
       "name": "manifest",
       "request": {
         "op": "manifest"

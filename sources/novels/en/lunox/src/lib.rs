@@ -5,7 +5,7 @@
 
 use nextreader_source_sdk::export_extended_source;
 use nextreader_template_novel_pages::*;
-use nextreader_template_simple_html::factory::Factory;
+use nextreader_template_simple_html::factory::{Factory, novel::named_chapter};
 
 const ORIGIN: &str = "https://lunoxscans.com";
 const API: &str = "https://api.lunoxscans.com";
@@ -111,53 +111,60 @@ impl Site for Lunox {
             .find(|row| {
                 string(&row["series_slug"]) == series && string(&row["series_type"]) == "Novel"
             })
-            .and_then(|row| integer(&row["id"]))
+            .and_then(|row| json_u64(&row["id"]))
             .filter(|n| *n > 0)
             .ok_or(UNAVAILABLE)?;
         let url =
             format!("{API}/chapter/query?page={page}&perPage=100&query=&order=asc&series_id={id}");
         let result = data(self, &url)?;
+        let has_next_page = more(&result, page)?;
+        if page == 100 && has_next_page {
+            return Err(LIMIT.into());
+        }
+        let rows = array(&result["data"])?;
+        let mut free = rows
+            .iter()
+            .filter(|row| {
+                json_u64(&row["price"]) == Some(0)
+                    && row.get("public").is_none_or(|v| json_flag(v) == Some(true))
+            })
+            .peekable();
+        if free.peek().is_none() {
+            // lunoxChapters keeps earlier releases across restricted pages
+            // and an empty final page. An unexplained gap is not a tail.
+            if rows.is_empty() && (page == 1 || has_next_page || result["meta"].is_null()) {
+                return Err(UNAVAILABLE.into());
+            }
+            if page == 1 && !has_next_page {
+                return Err(PAID.into());
+            }
+            return Ok(ChapterPage {
+                chapters: Vec::new(),
+                has_next_page,
+            });
+        }
         let mut list = Vec::new();
         let mut timestamps = Vec::new();
-        let mut paid = false;
-        for row in array(&result["data"])? {
-            if integer(&row["price"]) != Some(0) {
-                paid = true;
-                continue;
-            }
-            if !matches!(row.get("public"), None | Some(Value::Bool(true))) {
-                continue;
-            }
+        for row in free {
             let Ok(ch) = slug(string(&row["chapter_slug"])) else {
                 continue;
             };
             let name = clean(string(&row["chapter_name"])).unwrap_or_else(|| ch.replace('-', " "));
             let title = string(&row["chapter_title"]);
-            let label = if title.is_empty() || title == name {
-                name.clone()
-            } else {
-                format!("{name} — {title}")
-            };
-            let mut item = chapter(format!("{ORIGIN}/series/novels/{series}/{ch}"), label);
-            item.number = name
-                .split(|c: char| !c.is_ascii_digit() && c != '.')
-                .find_map(|s| s.parse::<f32>().ok())
-                .filter(|n| n.is_finite());
+            let mut item = named_chapter(format!("{ORIGIN}/series/novels/{series}/{ch}"), name);
+            if !title.is_empty() && title != item.title {
+                item.title.push_str(" — ");
+                item.title.push_str(title);
+            }
             list.push(item);
             timestamps.push(string(&row["created_at"]));
-        }
-        if list.is_empty() && paid {
-            return Err(PAID.into());
         }
         if DATES.supported() && timestamps.iter().any(|s| !s.is_empty()) {
             for (item, date) in list.iter_mut().zip(utilities::dates(&timestamps, None)?) {
                 item.date_upload = date;
             }
         }
-        if page == 100 && more(&result, page) {
-            return Err(LIMIT.into());
-        }
-        chapters(list, more(&result, page))
+        chapters(list, has_next_page)
     }
 
     fn parse_details(
@@ -260,7 +267,10 @@ impl Lunox {
                 cover_url,
             });
         }
-        books(list, page < 100 && more(&data, page))
+        let mut result = books(list, false)?;
+        // Comic-only responses do not terminate an otherwise paged novel search.
+        result.has_next_page = page < 100 && more(&data, page)?;
+        Ok(result)
     }
 }
 
@@ -272,14 +282,17 @@ fn catalog(page: u32, query: &str, sort: usize) -> String {
     )
 }
 
-fn integer(value: &Value) -> Option<u64> {
-    value.as_u64().or_else(|| string(value).parse().ok())
-}
-
-fn more(result: &Value, page: u32) -> bool {
+fn more(result: &Value, page: u32) -> Result<bool, String> {
     let meta = &result["meta"];
-    integer(&meta["current_page"]) == Some(u64::from(page))
-        && integer(&meta["last_page"]).is_some_and(|last| u64::from(page) < last)
+    if meta.is_null() {
+        return Ok(false);
+    }
+    let current = u64::from(page);
+    if json_u64(&meta["current_page"]) != Some(current) {
+        return Err(INVALID.into());
+    }
+    let last = json_u64(&meta["last_page"]).filter(|&n| n >= current).ok_or(INVALID)?;
+    Ok(current < last)
 }
 
-export_extended_source!(Factory<Lunox>);
+export_extended_source!(Factory<Lunox>, ireader_ids = [1308104313510455836, 6459012212363382280]);

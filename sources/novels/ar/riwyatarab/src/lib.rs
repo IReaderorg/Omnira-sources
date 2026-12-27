@@ -76,6 +76,9 @@ impl Profile for Novel {
         let mut chapters = Vec::new();
         let mut times = Vec::new();
         for (i, row) in array(&data["chapters"])?.iter().enumerate() {
+            if string(row, "slug").is_empty() {
+                continue;
+            }
             let chapter = segment(string(row, "slug"))?;
             let order = number(&scalar(&row["chapter_number"]))
                 .unwrap_or(((n as usize - 1) * 100 + i + 1) as f32);
@@ -128,4 +131,4 @@ fn more(root: &Value, n: u32, fallback: bool) -> bool {
         .unwrap_or(fallback)
 }
 
-export_extended_source!(Source<Novel>);
+export_extended_source!(Source<Novel>, ireader_ids = [1682990838750578678]);

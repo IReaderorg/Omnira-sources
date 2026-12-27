@@ -8,7 +8,7 @@ use nextreader_source_sdk::export_extended_source;
 use nextreader_source_sdk::host::{html::Node, utilities};
 use nextreader_source_sdk::page::Action;
 use nextreader_source_sdk::protocol::{
-    BookDetails, BookItem, BookPage, ChapterItem, ChapterPage, ChapterPageContent, FilterDef,
+    BookDetails, BookItem, BookPage, ChapterPage, ChapterPageContent, FilterDef,
     FilterValue, HostHttpRequest, HostHttpResponse, Listing, SourceManifest,
 };
 use nextreader_source_sdk::simple::{encode_query_component, extract_details};
@@ -255,12 +255,7 @@ impl Site for ScribbleHub {
             if chapter_series(&chapter_key) != Some(id) || title.is_empty() {
                 return Err(INVALID.into());
             }
-            chapters.push(ChapterItem {
-                key: chapter_key,
-                title,
-                number: None,
-                date_upload: None,
-            });
+            chapters.push(novel::named_chapter(chapter_key, title));
         }
         if chapters.is_empty() {
             return Err(INVALID.into());
@@ -279,9 +274,9 @@ impl Site for ScribbleHub {
         response: &HostHttpResponse,
     ) -> Result<Vec<ChapterPageContent>, String> {
         let doc = Node::parse(&response.body)?;
-        let body = doc.select_first("div.chp_raw")?.ok_or(INVALID)?;
-        let mut pages = utilities::chapter(
-            &body.outer_html(),
+        let body = novel::section_html(&doc, "div.chp_raw")?;
+        let pages = utilities::chapter(
+            &body,
             key,
             "script, style, noscript, button, ins, iframe, .chapter-title",
             &[BASE],
@@ -289,14 +284,8 @@ impl Site for ScribbleHub {
         if pages.is_empty() {
             return Err(INVALID.into());
         }
-        if let Some(title) = doc.select_first("div.chapter-title")? {
-            let text = title.text().trim().to_owned();
-            if !text.is_empty() {
-                pages.insert(0, ChapterPageContent::Text { text });
-            }
-        }
-        Ok(pages)
+        novel::with_title(pages, novel::text(&doc, "div.chapter-title")?)
     }
 }
 
-export_extended_source!(Factory<ScribbleHub>);
+export_extended_source!(Factory<ScribbleHub>, ireader_ids = [30, 1532879115917586894]);

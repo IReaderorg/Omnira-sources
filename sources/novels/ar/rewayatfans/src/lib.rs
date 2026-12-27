@@ -51,7 +51,7 @@ impl Profile for Novel {
     }
 
     fn read(key: &str) -> R<Vec<Part>> {
-        let doc = Node::parse(&Self::get(key)?.body)?;
+        let doc = reader_document(&Self::get(key)?.body)?;
         selected::<Self>(
             key,
             &doc,
@@ -61,4 +61,4 @@ impl Profile for Novel {
     }
 }
 
-export_extended_source!(Source<Novel>);
+export_extended_source!(Source<Novel>, ireader_ids = [4203, 3083109954792853783]);

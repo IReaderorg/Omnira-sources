@@ -96,11 +96,14 @@ impl Site for StandardEbooks {
         let doc = Node::parse(&response.body)?;
         let mut books = Vec::new();
         let mut seen = BTreeSet::new();
-        for row in doc.select("ol li")? {
-            let Some(link) = row.select_first("a[href^='/ebooks/']")? else {
+        // A list item can link an author before the editions. Keep the
+        // richer card when available, then pick up any remaining book links.
+        for row in doc.select("ol li, ol li a[href^='/ebooks/']")? {
+            let child = row.select_first("a[href^='/ebooks/']")?;
+            let link = child.as_ref().unwrap_or(&row);
+            let Some(href) = link.attr("href") else {
                 continue;
             };
-            let href = link.attr("href").ok_or(INVALID)?;
             let Ok(key) = def.link(BASE, href.trim(), Use::Page) else {
                 continue;
             };
@@ -109,7 +112,13 @@ impl Site for StandardEbooks {
             }
             let title = novel::text(&row, "p[property='schema:name'], .title, h3")?
                 .or_else(|| link.attr("title").filter(|s| !s.trim().is_empty()))
-                .unwrap_or_else(|| key.rsplit('/').next().unwrap_or_default().replace('-', " "));
+                .unwrap_or_else(|| {
+                    let mut name = key.rsplit('/').next().unwrap_or_default().replace('-', " ");
+                    if let Some(first) = name.get_mut(..1) {
+                        first.make_ascii_uppercase();
+                    }
+                    name
+                });
             let author = novel::text(
                 &row,
                 "[property='schema:name'] + p, .author, .contributors a",
@@ -127,7 +136,7 @@ impl Site for StandardEbooks {
             && (doc.select_first("a[rel=next]")?.is_some()
                 || texts(&doc, "nav.pagination a")?
                     .iter()
-                    .any(|s| s.contains("Next")));
+                    .any(|s| s.to_ascii_lowercase().contains("next")));
         Ok(BookPage {
             books,
             has_next_page,
@@ -285,4 +294,4 @@ fn cover(def: &Definition<'_>, row: &Node, css: &str) -> Result<Option<String>, 
         .next())
 }
 
-export_extended_source!(Factory<StandardEbooks>);
+export_extended_source!(Factory<StandardEbooks>, ireader_ids = [3721845692038715349]);

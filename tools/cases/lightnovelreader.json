@@ -3,6 +3,18 @@
   "source": "org.nextreader.en.lightnovelreader",
   "cases": [
     {
+      "name": "retain-decimal-caption-and-site-order",
+      "request": {"op":"chapters","book_key":"https://lightnovelreader.org/novel/stars","page":1},
+      "responses": [{"url":"https://lightnovelreader.org/novel/stars","body":"<div class=\"cm-tabs-content\"><ul><li><a href=\"/novel/stars/extra\">Chapter 2.5</a></li><li><a href=\"/novel/stars/two\">Vol 1 Chapter 2</a></li></ul></div>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://lightnovelreader.org/novel/stars/two","title":"Vol 1 Chapter 2","number":2},{"key":"https://lightnovelreader.org/novel/stars/extra","title":"Chapter 2.5","number":2.5}],"has_next_page":false}}
+    },
+    {
+      "name": "heading-and-prose",
+      "request": {"op":"chapter_content","chapter_key":"https://lightnovelreader.org/novel/stars/1"},
+      "responses": [{"url":"https://lightnovelreader.org/novel/stars/1","body":"<body><header></header><nav></nav><hr><section><div><div><div class=\"col-12 col-xl-9\"><div><div><div><div class=\"section-header-title me-auto\"><span>First</span></div></div></div></div></div></div></div></section><div id=\"chapterText\"><p>Morning</p><div class=\"ads\">Menu</div><p>Afternoon</p></div></body>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"First"},{"kind":"text","text":"Morning"},{"kind":"text","text":"Afternoon"}]}
+    },
+    {
       "name": "manifest",
       "request": {
         "op": "manifest"

@@ -3,6 +3,18 @@
   "source": "org.nextreader.en.genesistudio",
   "cases": [
     {
+      "name": "viewer-lock-and-sparse-rows",
+      "request": {"op":"chapters","book_key":"https://genesistudio.com/novels/st","page":1},
+      "responses": [{"url":"https://genesistudio.com/api/directus/novels/by-abbreviation/st","contentType":"application/json","body":"{\"id\":\"12\"}"},{"url":"https://genesistudio.com/api/novels-chapter/12","contentType":"application/json","body":"{\"data\":{\"chapters\":[{\"chapter_title\":\"Draft\"},{\"id\":\"7\",\"isUnlocked\":\"false\",\"chapter_title\":\"First\",\"chapter_number\":\"1\"},{\"id\":9,\"chapter_title\":\"Second\",\"chapter_number\":2}]}}"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://genesistudio.com/viewer/7","title":"🔒 First","number":1},{"key":"https://genesistudio.com/viewer/9","title":"Second","number":2}],"has_next_page":false}}
+    },
+    {
+      "name": "search-skips-missing-abbreviation",
+      "request": {"op":"search","query":"Stars","page":1},
+      "responses": [{"url":"https://genesistudio.com/api/novels/search?title=Stars","contentType":"application/json","body":"[{\"novel_title\":\"Stars B\"},{\"abbreviation\":\"st\",\"novel_title\":\"Stars\"}]"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://genesistudio.com/novels/st","title":"Stars"}],"has_next_page":false}}
+    },
+    {
       "name": "manifest",
       "request": {
         "op": "manifest"

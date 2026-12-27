@@ -16,6 +16,27 @@ fn supplied(key: &str) -> HostHttpResponse {
     }
 }
 
+#[test]
+fn a_public_query_round_trips_only_on_the_same_non_redirected_v2_read() {
+    use nextreader_source_sdk::host::request::Request;
+    let public = HostHttpRequest::get(format!("{BOOK}?page=2"));
+    let mut scoped = Request::from_text(&public);
+    scoped.allow_redirects = false;
+    let check = |request: &Request, final_url| {
+        match_public_query(&public, request, supplied(final_url)).final_url
+    };
+    assert_eq!(check(&scoped, BOOK), public.url);
+    assert_eq!(check(&scoped, OTHER), OTHER);
+    scoped.use_cookies = true;
+    assert_eq!(check(&scoped, BOOK), BOOK);
+    scoped.use_cookies = false;
+    scoped.allow_redirects = true;
+    assert_eq!(check(&scoped, BOOK), BOOK);
+    scoped.allow_redirects = false;
+    scoped.url = format!("{BOOK}?page=7");
+    assert_eq!(check(&scoped, BOOK), BOOK);
+}
+
 // Borrowed callback counters. No Default, Source implementation, export or guest.
 struct Hooks<'a>(&'a RefCell<Vec<&'static str>>);
 

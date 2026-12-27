@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "source": "org.nextreader.ar.arnovel",
+  "cases": [
+    {
+      "name": "arabic-publication-label",
+      "request": {"op":"book_details","book_key":"https://ar-no.com/novel/river/"},
+      "responses": [{"url":"https://ar-no.com/novel/river/","body":"<div class='post-title'><h1>النهر</h1></div><div class='post-status'><div class='summary-content'>2025</div><div class='summary-content'>الحالة: ملغي</div></div>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://ar-no.com/novel/river/","title":"النهر","status":"Cancelled"}}
+    },
+    {
+      "name": "arabic-and-escaped-keys-coincide",
+      "request": {"op":"search","query":"River","page":1},
+      "responses": [{"url":"https://ar-no.com/?s=River&post_type=wp-manga","body":"<div class='c-tabs-item__content'><div class='post-title'><a href='/novel/نهر/'>نهر</a></div></div><div class='c-tabs-item__content'><div class='post-title'><a href='/novel/%D9%86%D9%87%D8%B1/'>Copy</a></div></div><div class='c-tabs-item__content'><div class='post-title'><a href='/novel/river/'>River</a></div></div>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://ar-no.com/novel/%D9%86%D9%87%D8%B1/","title":"نهر"},{"key":"https://ar-no.com/novel/river/","title":"River"}],"has_next_page":false}}
+    },
+    {
+      "name": "arabic-chapter-retains-parent",
+      "request": {"op":"chapters","book_key":"https://ar-no.com/novel/%D9%86%D9%87%D8%B1/","page":1},
+      "responses": [{"method":"POST","url":"https://ar-no.com/novel/%D9%86%D9%87%D8%B1/ajax/chapters/","body":"<ul><li class='wp-manga-chapter'><a href='/novel/نهر/ب/'>الفصل</a></li></ul>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://ar-no.com/novel/%D9%86%D9%87%D8%B1/%D8%A8/","title":"الفصل"}],"has_next_page":false}}
+    },
+    {
+      "name": "native-script-does-not-change-grants",
+      "request": {"op":"chapters","book_key":"https://ar-no.com/novel/river/","page":1},
+      "responses": [{"method":"POST","url":"https://ar-no.com/novel/river/ajax/chapters/","body":"<ul><li class='wp-manga-chapter'><a href='https://elsewhere.example/novel/river/ب/'>الفصل</a></li></ul>"}],
+      "expectError":"source.permission"
+    },
+    {
+      "name": "encoded-title-and-later-page",
+      "request": {"op":"search","query":"A&B","page":2},
+      "responses": [{"url":"https://ar-no.com/page/2/?s=A%26B&post_type=wp-manga","body":"<div class='c-tabs-item__content'><img src='/cover.jpg'><div class='post-title'><a href='/novel/river/'>النهر</a></div></div><div class='nav-previous'><a href='/page/3/?s=A%26B'>التالي</a></div>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://ar-no.com/novel/river/","title":"النهر","cover_url":"https://ar-no.com/cover.jpg"}],"has_next_page":true}}
+    },
+    {
+      "name": "status-after-release-date",
+      "request": {"op":"book_details","book_key":"https://ar-no.com/novel/river/"},
+      "responses": [{"url":"https://ar-no.com/novel/river/","body":"<div class='post-title'><h1>النهر</h1></div><div class='post-status'><div class='summary-content'>٢٠٢٢</div><div class='summary-content'>مستمرة</div></div>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://ar-no.com/novel/river/","title":"النهر","status":"Ongoing"}}
+    },
+    {
+      "name": "per-book-index-is-reversed",
+      "request": {"op":"chapters","book_key":"https://ar-no.com/novel/river/","page":1},
+      "responses": [{"method":"POST","url":"https://ar-no.com/novel/river/ajax/chapters/","body":"<ul><li class='wp-manga-chapter'><a href='/novel/river/2/'>الثاني</a></li><li class='wp-manga-chapter'><a href='/novel/river/1/'>الأول</a></li></ul>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"title":"الأول","key":"https://ar-no.com/novel/river/1/"},{"title":"الثاني","key":"https://ar-no.com/novel/river/2/"}],"has_next_page":false}}
+    },
+    {
+      "name": "right-aligned-content",
+      "request": {"op":"chapter_content","chapter_key":"https://ar-no.com/novel/river/1/"},
+      "responses": [{"url":"https://ar-no.com/novel/river/1/","body":"<div class='reading-content'><div class='text-right'><p>المساء</p><p>الفجر</p></div></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"المساء"},{"kind":"text","text":"الفجر"}]}
+    }
+  ]
+}

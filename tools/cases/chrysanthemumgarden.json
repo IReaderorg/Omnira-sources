@@ -3,6 +3,12 @@
   "source": "org.nextreader.en.chrysanthemumgarden",
   "cases": [
     {
+      "name": "unlabelled-chapter",
+      "request": {"op":"chapters","book_key":"https://chrysanthemumgarden.com/novel-tl/stars/","page":1},
+      "responses": [{"url":"https://chrysanthemumgarden.com/novel-tl/stars/","body":"<div class=\"chapter-item\"><a></a><a href=\"/novel-tl/stars/1\"></a><a href=\"/novel-tl/stars/2/\">Two</a></div>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://chrysanthemumgarden.com/novel-tl/stars/1/","title":"Chapter"},{"key":"https://chrysanthemumgarden.com/novel-tl/stars/2/","title":"Two"}],"has_next_page":false}}
+    },
+    {
       "name": "manifest",
       "request": {
         "op": "manifest"

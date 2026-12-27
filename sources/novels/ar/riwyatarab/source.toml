@@ -1,4 +1,5 @@
 draft = true
+supported_types = ["novel"]
 ireader_ids = ["1682990838750578678"]
 id = "org.nextreader.ar.riwyatarab"
 name = "RiwyatArab"

@@ -1,5 +1,6 @@
 draft = true
-ireader_ids = ["66"]
+supported_types = ["novel"]
+ireader_ids = ["66", "1868935542606851810"]
 id = "org.nextreader.en.webnovelover"
 name = "WebNovelLover"
 lang = "en"

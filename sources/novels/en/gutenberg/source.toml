@@ -1,4 +1,5 @@
 draft = true
+supported_types = ["novel"]
 ireader_ids = ["8923715634821007"]
 id = "org.nextreader.en.gutenberg"
 name = "Project Gutenberg"

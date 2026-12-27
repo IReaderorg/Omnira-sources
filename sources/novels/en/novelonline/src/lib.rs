@@ -5,7 +5,7 @@
 
 use nextreader_source_sdk::export_extended_source;
 use nextreader_template_novel_pages::*;
-use nextreader_template_simple_html::factory::Factory;
+use nextreader_template_simple_html::factory::{Factory, novel};
 
 const ORIGIN: &str = "https://novelsonline.net";
 const SORTS: &[&str] = &["Top Rated", "Most Viewed"];
@@ -140,8 +140,11 @@ impl Site for NovelOnline {
         _page: Option<u32>,
         response: &HostHttpResponse,
     ) -> Result<ChapterPage, String> {
-        let mut list = links(ORIGIN, &response.body, "ul.chapter-chs > li a[href]", false)?;
-        list.reverse();
+        let list = links(ORIGIN, &response.body, "ul.chapter-chs > li a[href]", false)?
+            .into_iter()
+            .rev()
+            .map(|item| novel::named_chapter(item.key, item.title))
+            .collect();
         chapters(list, false)
     }
 
@@ -193,6 +196,7 @@ impl NovelOnline {
         let def = self.definition();
         let query = query.to_lowercase();
         let mut list = Vec::new();
+        let mut filtered = false;
         for row in Node::parse(&html)?.select(selector)? {
             let Some(title) = text(&row, name)? else {
                 continue;
@@ -205,6 +209,7 @@ impl NovelOnline {
                     .iter()
                     .any(|tag| tag.eq_ignore_ascii_case(CATEGORIES[genre]))
             {
+                filtered = true;
                 continue;
             }
             let Some(href) = attr(&row, link, "href")? else {
@@ -220,8 +225,12 @@ impl NovelOnline {
                 cover_url: cover(&def, &row, &url, image)?,
             });
         }
-        books(list, query.is_empty() && page < 100)
+        let more = query.is_empty() && page < 100;
+        if more && filtered && list.is_empty() {
+            return Ok(BookPage { books: list, has_next_page: true });
+        }
+        books(list, more)
     }
 }
 
-export_extended_source!(Factory<NovelOnline>);
+export_extended_source!(Factory<NovelOnline>, ireader_ids = [88, 8534783734268209516]);

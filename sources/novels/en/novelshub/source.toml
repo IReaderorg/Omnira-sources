@@ -1,0 +1,12 @@
+draft = true
+ireader_ids = ["7287878848577420054"]
+id = "org.nextreader.en.novelshub"
+name = "Novelshub"
+lang = "en"
+supported_types = ["novel"]
+version = 1
+abi = 1
+nsfw = true
+origins = ["https://noveldex.io"]
+cover_origins = []
+description = "Novelshub novels and public chapters on NovelDex. Adult content restrictions apply."

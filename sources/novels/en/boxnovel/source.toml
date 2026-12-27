@@ -1,4 +1,5 @@
 draft = true
+supported_types = ["novel"]
 ireader_ids = ["7944537582591806060"]
 id = "org.nextreader.en.boxnovel"
 name = "BoxNovel"

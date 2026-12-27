@@ -3,6 +3,24 @@
   "source": "org.nextreader.en.webnovel",
   "cases": [
     {
+      "name": "nested-reader-and-sibling-once",
+      "request": {"op":"reader_chapter","version":1,"chapter_key":"https://www.webnovel.com/book/moon_123/sky_87"},
+      "responses": [{"url":"https://www.webnovel.com/book/moon_123/sky_87","body":"<div class='cha-tit'>Night</div><div class='cha-content'><div class='cha-words'><p>Night</p><p>Moon.<span class='para-comment'>Skip</span></p></div></div><div class='cha-words'><p>Rain.</p></div>"}],
+      "expect": {"kind":"reader_chapter","text":"Night\n\nMoon.\n\nRain.","images":[]}
+    },
+    {
+      "name": "unwrapped-word-sections",
+      "request": {"op":"reader_chapter","version":1,"chapter_key":"https://www.webnovel.com/book/moon_123/sky_87"},
+      "responses": [{"url":"https://www.webnovel.com/book/moon_123/sky_87","body":"<div class='cha-words'>Evening.</div><div class='cha-words'>Morning.</div>"}],
+      "expect": {"kind":"reader_chapter","text":"Evening.\n\nMorning.","images":[]}
+    },
+    {
+      "name": "no-heading-as-body",
+      "request": {"op":"chapter_content","chapter_key":"https://www.webnovel.com/book/moon_123/sky_87"},
+      "responses": [{"url":"https://www.webnovel.com/book/moon_123/sky_87","body":"<div class='cha-content'><h1 class='cha-tit'>Night</h1><nav>Next</nav></div>"}],
+      "expectError": "source.unavailable"
+    },
+    {
       "name": "manifest",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.webnovel","name":"Webnovel","lang":"en","version":1,"base_urls":["https://www.webnovel.com"],"nsfw":false,"supports_latest":true}}

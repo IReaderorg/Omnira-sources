@@ -3,6 +3,36 @@
   "source": "org.nextreader.ar.mtlarabic",
   "cases": [
     {
+      "name": "quoted-page-count-after-empty-row",
+      "request": {"op":"chapters","book_key":"https://mtlarabic.com/harbor","page":1},
+      "responses": [{"url":"https://mtlarabic.com/harbor","body":"<script type=\"application/json\" id=\"__NOVEL__\">{\"id\":\"1\",\"slug\":\"harbor\"}</script>"},{"url":"https://mtlarabic.com/api/novels/1/chapters?page=1&limit=500","contentType":"application/json","body":"{\"chapters\":[{\"title\":\"أ\"},{\"number\":\"7\",\"title\":\"أفق\"}],\"pagination\":{\"totalPages\":\"2\"}}"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://mtlarabic.com/harbor/7","title":"الفصل 7: أفق","number":7}],"has_next_page":true}}
+    },
+    {
+      "name": "skip-rows-without-catalogue-id",
+      "request": {"op":"book_list","listing_id":"popular","page":1,"filters":[]},
+      "responses": [{"url":"https://mtlarabic.com/api/novels","body":"[{\"slug\":\"other\",\"name\":\"القديم\",\"views\":42},{\"id\":7,\"slug\":\"harbor\",\"name\":\"المرفأ\",\"views\":12}]"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://mtlarabic.com/harbor","title":"المرفأ"}],"has_next_page":false}}
+    },
+    {
+      "name": "busy-parent-of-paragraph",
+      "request": {"op":"reader_chapter","version":1,"chapter_key":"https://mtlarabic.com/harbor/1"},
+      "responses": [{"url":"https://mtlarabic.com/harbor/1","body":"<div aria-busy='true'><div class='chapter-paragraph'>انتظر.</div></div><div class='chapter-paragraph'>عاد القارب.</div>"}],
+      "expect": {"kind":"reader_chapter","text":"عاد القارب.","images":[]}
+    },
+    {
+      "name": "nested-and-sibling-paragraphs",
+      "request": {"op":"reader_chapter","version":1,"chapter_key":"https://mtlarabic.com/harbor/1"},
+      "responses": [{"url":"https://mtlarabic.com/harbor/1","body":"<div class=\"reader-chapter-title\">الرحلة</div><div id=\"chapterText\"><p class=\"chapter-paragraph\">الرحلة</p><p>انطلقنا.</p></div><div class=\"chapter-paragraph\">ثم عدنا.</div>"}],
+      "expect": {"kind":"reader_chapter","text":"الرحلة\n\nانطلقنا.\n\nثم عدنا.","images":[]}
+    },
+    {
+      "name": "locked-before-paragraph-selection",
+      "request": {"op":"chapter_content","chapter_key":"https://mtlarabic.com/harbor/1"},
+      "responses": [{"url":"https://mtlarabic.com/harbor/1","body":"<div class=\"chapter-locked\"></div><div class=\"chapter-paragraph\">معاينة</div>"}],
+      "expectError": "source.subscription"
+    },
+    {
       "name": "identity",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.ar.mtlarabic","name":"MtlArabic","version":1,"lang":"ar","nsfw":false,"base_urls":["https://mtlarabic.com"]}}

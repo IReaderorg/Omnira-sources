@@ -212,7 +212,7 @@ impl Site for NovelOvh {
         let mut chapters = Vec::new();
         let mut seen = BTreeSet::new();
         for (i, row) in rows.iter().rev().enumerate() {
-            if restricted(row) {
+            if restricted(row) || row["id"].is_null() {
                 continue;
             }
             let id = identifier(&row["id"])?;
@@ -220,8 +220,8 @@ impl Site for NovelOvh {
                 continue;
             }
             let title = text(row, "title").map(str::to_owned).unwrap_or_else(|| {
-                let volume = row["volume"].as_u64().unwrap_or_default();
-                let number = row["number"].as_u64().unwrap_or((i + 1) as u64);
+                let volume = integer(&row["volume"]).unwrap_or_default();
+                let number = integer(&row["number"]).unwrap_or((i + 1) as i32);
                 let name = text(row, "name")
                     .map(str::to_owned)
                     .unwrap_or_else(|| format!("Глава {number}"));
@@ -295,6 +295,15 @@ fn segment(s: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-'))
 }
 
+// NovelOvh reads these display fields through JsonPrimitive.intOrNull.
+// Keep the chapter ordinal and path identifier independent of them.
+fn integer(value: &Value) -> Option<i32> {
+    match value {
+        Value::String(s) => s.parse().ok(),
+        _ => i32::try_from(value.as_i64()?).ok(),
+    }
+}
+
 fn identifier(value: &Value) -> Result<String, String> {
     if let Some(id) = value.as_str().filter(|s| segment(s)) {
         return Ok(id.into());
@@ -311,7 +320,21 @@ fn slug(key: &str) -> Option<&str> {
 }
 
 fn restricted(row: &Value) -> bool {
-    row["isPaid"] == true || row["locked"] == true || row["isFree"] == false
+    let free = &row["isFree"];
+    if !(free.is_null()
+        || free.as_bool() == Some(true)
+        || free.as_u64() == Some(1)
+        || matches!(free.as_str(), Some("true" | "1")))
+    {
+        return true;
+    }
+    ["isPaid", "locked"].into_iter().any(|name| {
+        let flag = &row[name];
+        !(flag.is_null()
+            || flag.as_bool() == Some(false)
+            || flag.as_u64() == Some(0)
+            || matches!(flag.as_str(), Some("false" | "0")))
+    })
 }
 
-export_extended_source!(Factory<NovelOvh>);
+export_extended_source!(Factory<NovelOvh>, ireader_ids = [82, 7831172333480622636]);

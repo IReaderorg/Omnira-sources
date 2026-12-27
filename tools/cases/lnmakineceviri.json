@@ -3,6 +3,18 @@
   "source": "org.nextreader.tr.lnmakineceviri",
   "cases": [
     {
+      "name": "literal-newlines-in-blog-post",
+      "request": {"op":"reader_chapter","version":1,"chapter_key":"https://lnmakineceviri.blogspot.com/2023/11/bolum-1.html"},
+      "responses": [{"url":"https://lnmakineceviri.blogspot.com/2023/11/bolum-1.html","body":"<nav>Önce</nav><div id=\"ceviri\">  İlk satır.\r\n\r\n Güneş &amp; deniz.\nSon.</div><p>Sonraki</p>"}],
+      "expect": {"kind":"reader_chapter","text":"İlk satır.\n\nGüneş & deniz.\n\nSon.","images":[]}
+    },
+    {
+      "name": "partial-entry-keeps-searchable-series",
+      "request": {"op":"search","query":"Ada","page":1},
+      "responses": [{"url":"https://www.blogger.com/feeds/1120180805788899618/posts/default/-/Seri?alt=json&max-results=150&start-index=1","contentType":"application/json","body":"{\"feed\":{\"openSearch$totalResults\":{\"$t\":\"3\"},\"openSearch$startIndex\":{\"$t\":\"1\"},\"entry\":[{\"title\":{},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://lnmakineceviri.blogspot.com/missing.html\"}]},{\"title\":{\"$t\":\"Ada\"},\"link\":[{\"rel\":\"self\"},{\"rel\":\"alternate\",\"href\":\"https://lnmakineceviri.blogspot.com/ada.html\"}],\"category\":[{},{\"term\":\"Seri\"}],\"summary\":{\"$t\":\"<p id='tauther'>Can</p>\"},\"media$thumbnail\":{}},{\"title\":{\"$t\":\"Ada\"},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://elsewhere.example/ada.html\"}]}]}}"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://lnmakineceviri.blogspot.com/ada.html","title":"Ada","author":"Can"}],"has_next_page":false}}
+    },
+    {
       "name": "manifest",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.tr.lnmakineceviri","version":1,"lang":"tr","base_urls":["https://lnmakineceviri.blogspot.com","https://www.blogger.com"],"nsfw":true,"supports_latest":false}}

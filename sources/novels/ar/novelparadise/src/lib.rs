@@ -188,25 +188,36 @@ impl Profile for Novel {
                 10_000,
             )?;
         }
+        // The fallback selector also sees links to recommended series.
+        let parent = format!("{}/", key.trim_end_matches('/'));
         let mut chapters = Vec::new();
         let mut seen = BTreeSet::new();
         let mut times = Vec::new();
         for row in rows {
             let raw = field(&row, 0);
-            let url = if raw.starts_with("chapter-") {
-                Self::key(&format!("{}/{raw}", key.trim_end_matches('/')))?
-            } else {
-                Self::key(raw)?
-            };
-            let path = path(&url, Self::BASE, "/np-light/series/")?;
-            let Some((_, tail)) = path.rsplit_once('/') else {
-                continue;
-            };
-            if !seen.insert(url.trim_end_matches('/').to_owned()) {
+            let raw = raw.strip_prefix("./").unwrap_or(raw);
+            if raw.is_empty() || raw.starts_with('#') {
                 continue;
             }
-            let value = tail.trim_start_matches("chapter-");
-            let value = normalized(decode_slug(value).as_deref().unwrap_or(value));
+            let link = if raw.starts_with("chapter-") {
+                Self::key(&format!("{parent}{raw}"))
+            } else if let Some(path) = raw.strip_prefix("https://novelsparadise.site/np-light/series/")
+            {
+                // Old absolute links use the bare domain. Requests still use BASE.
+                Self::key(&format!("/np-light/series/{path}"))
+            } else {
+                Self::key(raw)
+            };
+            let Ok(url) = link else { continue };
+            let Some(tail) = url.strip_prefix(parent.as_str()).map(|s| s.trim_end_matches('/'))
+            else {
+                continue;
+            };
+            if segment(tail).is_err() || !seen.insert(url.trim_end_matches('/').to_owned()) {
+                continue;
+            }
+            let slug = normalized(decode_slug(tail).as_deref().unwrap_or(tail));
+            let number = number(slug.strip_prefix("chapter ").unwrap_or(&slug));
             let date = field(&row, 2);
             let label = field(&row, 1);
             let label = label
@@ -214,11 +225,11 @@ impl Profile for Novel {
                 .or_else(|| label.strip_suffix(date))
                 .unwrap_or(label)
                 .trim_matches(|c: char| c.is_whitespace() || "·-:,/—".contains(c));
-            let title = optional(&normalized(label)).unwrap_or_else(|| format!("الفصل {value}"));
+            let title = chapter_title(&normalized(label)).unwrap_or(slug);
             chapters.push(ChapterItem {
                 key: url,
                 title,
-                number: number(&value),
+                number,
                 date_upload: None,
             });
             times.push(optional(field(&row, 3)).unwrap_or_else(|| date.to_owned()));
@@ -249,6 +260,32 @@ impl Profile for Novel {
             "nav, footer, header, .sidebar, .comments, .ads, [class*='ad-'], .announ",
         )
     }
+}
+
+// Older lists put the publication date in the label without a time element.
+fn chapter_title(label: &str) -> Option<String> {
+    let label = label.trim();
+    let mut words = label.split_whitespace().rev();
+    let mut date = words.next()?;
+    if date.contains(':') && date.split(':').all(|part| part.len() <= 2 && digits(part)) {
+        date = words.next().unwrap_or("");
+    }
+    let stamp = date.trim_start_matches('+');
+    let mut parts = stamp.split(['/', '-', '.']);
+    if let (Some(year), Some(month), Some(day), None) =
+        (parts.next(), parts.next(), parts.next(), parts.next())
+        && year.starts_with("20")
+        && year.len() == 4
+        && digits(year)
+        && [month, day].iter().all(|v| v.len() <= 2 && digits(v))
+        && let Some((title, _)) = label.rsplit_once(date)
+    {
+        let text = title.trim_end_matches(|c: char| c.is_whitespace() || "·:-،,+/—".contains(c));
+        if !text.is_empty() {
+            return Some(text.into());
+        }
+    }
+    Some(label.into())
 }
 
 fn series(key: &str) -> bool {
@@ -310,4 +347,4 @@ fn clean_title(raw: &str) -> Option<String> {
     optional(name)
 }
 
-export_extended_source!(Source<Novel>);
+export_extended_source!(Source<Novel>, ireader_ids = [7351326936191662005]);

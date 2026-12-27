@@ -3,6 +3,12 @@
   "source": "org.nextreader.ar.rewayatclub",
   "cases": [
     {
+      "name": "missing-number-keeps-next-page",
+      "request": {"op":"chapters","book_key":"https://rewayat.club/novel/harbor","page":1},
+      "responses": [{"url":"https://api.rewayat.club/api/chapters/harbor/?ordering=number&page=1","contentType":"application/json","body":"{\"results\":[{\"title\":\"أ\"},{\"number\":\"12\",\"title\":\"البداية\"}],\"next\":\"page2\"}"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://rewayat.club/novel/harbor/12","title":"البداية","number":12}],"has_next_page":true}}
+    },
+    {
       "name": "identity",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.ar.rewayatclub","name":"Rewayat Club","version":1,"lang":"ar","nsfw":false,"base_urls":["https://rewayat.club","https://api.rewayat.club"]}}

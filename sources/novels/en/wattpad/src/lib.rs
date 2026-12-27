@@ -135,7 +135,10 @@ impl Site for Wattpad {
         response: &HostHttpResponse,
     ) -> Result<BookDetails, String> {
         let row = checked(response, key)?;
-        let status = match row["completed"].as_bool() {
+        let completed = row["completed"]
+            .as_bool()
+            .or_else(|| text(&row, "completed")?.parse().ok());
+        let status = match completed {
             Some(true) => Some("Completed".into()),
             Some(false) => Some("Ongoing".into()),
             None => None,
@@ -180,7 +183,12 @@ impl Site for Wattpad {
                 continue;
             };
             let Some(id) = part_id(url) else { continue };
-            if number(&row["id"]) != Some(id) || !seen.insert(id) {
+            // The part token must match its URL literally, even if the
+            // response supplied a string that also parses as a number.
+            if number(&row["id"]) != Some(id)
+                || text(row, "id").is_some_and(|raw| raw != id.to_string())
+                || !seen.insert(id)
+            {
                 continue;
             }
             let title = text(row, "title")
@@ -300,4 +308,4 @@ fn cover(def: &Definition<'_>, row: &Value) -> Option<String> {
     def.link(BASE, text(row, "cover")?, Use::Cover).ok()
 }
 
-export_extended_source!(Factory<Wattpad>);
+export_extended_source!(Factory<Wattpad>, ireader_ids = [4553407678232489809]);

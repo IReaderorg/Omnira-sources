@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "source": "org.nextreader.es.tunovelaligera",
+  "cases": [
+    {
+      "name": "synopsis-without-archive-and-bio",
+      "request": {"op":"book_details","book_key":"https://tunovelaligera.com/novelas/mar/"},
+      "responses": [{"url":"https://tunovelaligera.com/novelas/mar/","body":"<div class=\"post-title\"><h1>El mar</h1></div><div class=\"description-summary\"><div class=\"summary__content\"><p>Primera línea.</p><div class=\"wp-biographia-container-around\"><p>Biografía</p></div><ul id=\"lcp_instance_1\"><li>Capítulo 1</li></ul><a href=\"/mar/capitulo-2/\">Otro capítulo</a><div class=\"code-block\"><p>Banner</p></div><p>Última línea.</p></div></div>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://tunovelaligera.com/novelas/mar/","title":"El mar","description":"Primera línea.\n\nÚltima línea."}}
+    },
+    {
+      "name": "series-key-excludes-pager",
+      "request": {"op":"book_list","listing_id":"latest","page":1,"filters":[]},
+      "responses": [{"url":"https://tunovelaligera.com/novelas/","body":"<head><link rel='next' href='/novelas/page/2/'></head><div class='page-item-detail'><img src='/mar.png'><div class='post-title'><a href='/novelas/mar/?lcp_page0=1'>El mar</a></div></div>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://tunovelaligera.com/novelas/mar/","title":"El mar","cover_url":"https://tunovelaligera.com/mar.png"}],"has_next_page":true}}
+    },
+    {
+      "name": "chapter-number-after-volume-and-separate-pager",
+      "request": {"op":"chapters","book_key":"https://tunovelaligera.com/novelas/mar/","page":1},
+      "responses": [{"url":"https://tunovelaligera.com/novelas/mar/?lcp_page0=1","body":"<ul id='lcp_instance_outer'><ul id='lcp_instance_inner'><li><a href='/mar/capitulo-8-5/'>Volumen 2 – Capítulo 8,5</a></li></ul><ul id='lcp_paginator_1'><li><a href='/novelas/mar/?lcp_page0=1'>1</a></li><li><a class='lcp_nextlink' href='/novelas/mar/?lcp_page0=2'>&gt;</a></li></ul></ul>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://tunovelaligera.com/mar/capitulo-8-5/","title":"Volumen 2 – Capítulo 8,5","number":8.5}],"has_next_page":true}}
+    },
+    {
+      "name": "last-index-page",
+      "request": {"op":"chapters","book_key":"https://tunovelaligera.com/novelas/mar/","page":2},
+      "responses": [{"url":"https://tunovelaligera.com/novelas/mar/?lcp_page0=2","body":"<ul id='lcp_instance_2'><li><a href='/mar/capitulo-8/'>El mar – Capitulo 8</a></li></ul>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://tunovelaligera.com/mar/capitulo-8/","title":"El mar – Capitulo 8","number":8.0}],"has_next_page":false}}
+    },
+    {
+      "name": "no-nested-advertisements",
+      "request": {"op":"chapter_content","chapter_key":"https://tunovelaligera.com/mar/capitulo-8/"},
+      "responses": [{"url":"https://tunovelaligera.com/mar/capitulo-8/","body":"<div class='entry-content_wrap'><p>Primero.</p><div><p>Publicidad</p></div><p>Fin.</p></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Primero."},{"kind":"text","text":"Fin."}]}
+    }
+  ]
+}

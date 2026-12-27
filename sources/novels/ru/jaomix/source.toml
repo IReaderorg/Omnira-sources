@@ -1,5 +1,6 @@
 draft = true
-ireader_ids = ["82"]
+supported_types = ["novel"]
+ireader_ids = ["82", "6614572977670855607"]
 id = "org.nextreader.ru.jaomix"
 name = "Jaomix"
 lang = "ru"

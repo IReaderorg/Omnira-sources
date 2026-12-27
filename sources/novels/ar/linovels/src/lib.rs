@@ -87,6 +87,7 @@ impl Profile for Novel {
     }
 
     fn book_html(key: &str, html: &str) -> R<BookDetails> {
+        approval(html)?;
         let doc = Node::parse(html)?;
         let genres = values(&doc, LABELS)?;
         let state = genres.iter().find_map(|s| status(s));
@@ -112,6 +113,7 @@ impl Profile for Novel {
 
     fn chapters(key: &str, n: u32) -> R<ChapterPage> {
         let html = Self::get(key)?.body;
+        approval(&html)?;
         let doc = Node::parse(&html)?;
         let label = doc
             .select(LABELS)?
@@ -152,10 +154,16 @@ impl Profile for Novel {
                 chapters = chapter_rows(&rows[..rows.len().min(from_end as usize)])?;
             }
         }
-        if n == 1 && chapters.is_empty() && total <= 150 {
+        // The series page also lists posts filed under a different label.
+        // Merge only into a complete feed, without moving paged boundaries.
+        if n == 1 && total <= 150 {
+            let prefix = format!("{}-chapter-", key.trim_end_matches('/'));
+            let mut seen: BTreeSet<_> = chapters.iter().map(|row| row.key.clone()).collect();
             for link in doc.select("a[href*='-chapter-']")? {
                 if let Some(href) = link.attr("href")
                     && let Ok(url) = Self::key(&href)
+                    && url.starts_with(&prefix)
+                    && seen.insert(url.clone())
                     && let Some(item) = chapter(url, "")
                 {
                     chapters.push(item);
@@ -170,7 +178,6 @@ impl Profile for Novel {
                 if count(&data).is_some_and(|v| v > 150) {
                     return Err(LIMIT.into());
                 }
-                let prefix = format!("{}-chapter-", key.trim_end_matches('/'));
                 chapters = chapter_rows(entries(&data)?)?;
                 chapters.retain(|v| v.key.starts_with(&prefix));
             }
@@ -188,6 +195,13 @@ impl Profile for Novel {
                     let content = &row["content"];
                     if flag(&content["protected"]) == Some(true) {
                         return Err(DENIED.into());
+                    }
+                    let reported = string(row, "slug");
+                    if !reported.is_empty()
+                        && Self::key(&format!("/{}/", segment(reported)?))?.trim_end_matches('/')
+                            != key.trim_end_matches('/')
+                    {
+                        return Err(INVALID.into());
                     }
                     if let Some(html) = optional(string(content, "rendered")) {
                         approval(&html)?;
@@ -353,4 +367,4 @@ fn approval(html: &str) -> R<()> {
     Ok(())
 }
 
-export_extended_source!(Source<Novel>);
+export_extended_source!(Source<Novel>, ireader_ids = [7135525296328281035]);

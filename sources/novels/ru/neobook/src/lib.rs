@@ -203,7 +203,7 @@ impl Site for Neobook {
         let mut chapters = Vec::new();
         let mut seen = BTreeSet::new();
         for (i, row) in rows.iter().enumerate() {
-            if value(&row["access"]) != Some(1) || value(&row["status"]) != Some(1) {
+            if !enabled(&row["access"]) || !enabled(&row["status"]) || row["token"].is_null() {
                 continue;
             }
             let chapter = text(row, "token").filter(|s| segment(s)).ok_or(INVALID)?;
@@ -246,7 +246,7 @@ impl Site for Neobook {
             .ok_or("source.unavailable")?;
         if ["access", "status"]
             .iter()
-            .any(|k| !source[*k].is_null() && value(&source[*k]) != Some(1))
+            .any(|k| !source[*k].is_null() && !enabled(&source[*k]))
         {
             return Err("source.subscription".into());
         }
@@ -306,6 +306,11 @@ fn episode(key: &str) -> Option<(&str, &str)> {
     (segment(book) && segment(chapter)).then_some((book, chapter))
 }
 
+// Match the two public flags exactly, including when delivered as strings.
+fn enabled(v: &Value) -> bool {
+    v.as_u64() == Some(1) || v.as_str() == Some("1")
+}
+
 fn value(v: &Value) -> Option<u64> {
     v.as_u64().or_else(|| v.as_str()?.parse().ok())
 }
@@ -334,4 +339,4 @@ fn book(response: &HostHttpResponse, key: &str) -> Result<Value, String> {
     Ok(data)
 }
 
-export_extended_source!(Factory<Neobook>);
+export_extended_source!(Factory<Neobook>, ireader_ids = [84, 6785142598411740077]);

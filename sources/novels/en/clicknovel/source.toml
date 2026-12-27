@@ -1,5 +1,6 @@
 draft = true
-ireader_ids = ["68"]
+supported_types = ["novel"]
+ireader_ids = ["68", "54364737947706668"]
 id = "org.nextreader.en.clicknovel"
 name = "ClickNovel"
 lang = "en"

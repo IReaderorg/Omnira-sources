@@ -3,6 +3,12 @@
   "source": "org.nextreader.id.mtlnovelin",
   "cases": [
     {
+      "name": "translated-body-without-title",
+      "request": {"op":"chapter_content","chapter_key":"https://id.mtlnovel.com/book/stars/1/"},
+      "responses": [{"url":"https://id.mtlnovel.com/book/stars/1/","body":"<div class='par'><p>Pagi.</p></div><p>Iklan</p><div class='par'><p>Malam.</p></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Pagi."},{"kind":"text","text":"Malam."}]}
+    },
+    {
       "name": "manifest",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.id.mtlnovelin","version":1,"lang":"id","base_urls":["https://id.mtlnovel.com"],"nsfw":false,"supports_latest":true}}

@@ -14,7 +14,7 @@ use nextreader_source_sdk::{
 };
 use nextreader_template_simple_html::factory::{
     Browse, Cards, Chapters, Content, Definition, Details, ListingRoute, Media, Order, Route, Rows,
-    Site, Use,
+    Site, Use, novel,
 };
 use serde::Deserialize;
 use std::collections::BTreeSet;
@@ -135,15 +135,23 @@ pub fn catalog(
         let Some(link) = row.select_first(rules.rows.link.ok_or(INVALID)?)? else {
             continue;
         };
-        let key = def.link(url, &link.attr("href").ok_or(INVALID)?, Use::Page)?;
-        if !seen.insert(key.clone()) {
-            continue;
-        }
-        let title = link
+        let Some(title) = link
             .attr("aria-label")
             .and_then(text)
             .or_else(|| text(link.text()))
-            .ok_or(INVALID)?;
+        else {
+            continue;
+        };
+        let Some(href) = link.attr("href").and_then(text) else {
+            continue;
+        };
+        if href.starts_with('#') {
+            continue;
+        }
+        let key = def.link(url, &href, Use::Page)?;
+        if !seen.insert(key.clone()) {
+            continue;
+        }
         if title.len() > 2048 {
             return Err(LIMIT.into());
         }
@@ -209,11 +217,16 @@ fn suggestions(
             return Err(LIMIT.into());
         }
         for item in group.results {
-            let key = def.link(&response.final_url, &item.permalink, Use::Page)?;
+            let Some(title) = text(Node::parse(&item.title)?.text()) else {
+                continue;
+            };
+            if item.permalink.trim().is_empty() || item.permalink.trim().starts_with('#') {
+                continue;
+            }
+            let key = def.link(&response.final_url, item.permalink.trim(), Use::Page)?;
             if !seen.insert(key.clone()) {
                 continue;
             }
-            let title = text(Node::parse(&item.title)?.text()).ok_or(INVALID)?;
             let author = item.cn.and_then(text);
             let cover_url = item
                 .thumbnail
@@ -290,6 +303,9 @@ pub fn chapters(
 ) -> Result<ChapterPage, String> {
     let config = def.chapters.as_ref().ok_or(INVALID)?;
     let doc = Node::parse(&response.body)?;
+    if doc.select_first("div.ch-list[aria-busy=true], div.ch-list [aria-busy=true]")?.is_some() {
+        return Err("page.incomplete".into());
+    }
     let rows = doc.select(config.rows.row)?;
     if rows.len() > 4096 {
         return Err(LIMIT.into());
@@ -298,11 +314,19 @@ pub fn chapters(
     let mut chapters = Vec::new();
     let mut bytes = 0;
     for anchor in rows {
-        let key = def.link(url, &anchor.attr("href").ok_or(INVALID)?, Use::Page)?;
-        if !seen.insert(key.clone()) {
+        let Some(href) = anchor.attr("href").and_then(text) else {
+            continue;
+        };
+        if href.starts_with('#') {
             continue;
         }
-        let title = text(anchor.text()).ok_or(INVALID)?;
+        let Some(title) = text(anchor.text()) else {
+            continue;
+        };
+        let key = def.link(url, &href, Use::Page)?;
+        if key == url || !seen.insert(key.clone()) {
+            continue;
+        }
         bytes += key.len() + title.len();
         if bytes > 1024 * 1024 || title.len() > 2048 {
             return Err(LIMIT.into());
@@ -331,18 +355,20 @@ pub fn content(
     response: &HostHttpResponse,
 ) -> Result<Vec<Part>, String> {
     let doc = Node::parse(&response.body)?;
-    let root = doc.select_first("div.par")?.ok_or(INVALID)?;
-    let mut pages = if CHAPTER_HTML.supported() {
+    let pages = if CHAPTER_HTML.supported() {
         let origin = def.manifest.base_urls.first().ok_or(INVALID)?;
-        utilities::chapter(&root.outer_html(), key, "", &[origin.as_str()])?
+        let html = novel::section_html(&doc, &novel::reader_selector("div.par"))?;
+        utilities::chapter(&html, key, "[aria-busy=true]", &[origin.as_str()])?
     } else {
+        if doc.select_first("div.par")?.is_none()
+            || doc.select_first("[aria-busy=true] div.par, div.par[aria-busy=true], div.par [aria-busy=true]")?.is_some()
+        {
+            return Err(INVALID.into());
+        }
         def.parse_content(site, key, response)?
     };
-    if let Some(title) = doc
-        .select_first("h1.main-title")?
-        .and_then(|n| text(n.text()))
-    {
-        pages.insert(0, Part::Text { text: title });
+    if pages.is_empty() {
+        return Err(INVALID.into());
     }
-    Ok(pages)
+    novel::with_title(pages, novel::text(&doc, &novel::reader_selector("h1.main-title"))?)
 }

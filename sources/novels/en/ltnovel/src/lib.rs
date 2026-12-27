@@ -15,4 +15,4 @@ impl Flavor for Site {
     const BASE: &'static str = "https://www.ltnovel.com";
 }
 
-export_extended_source!(ReadWn<Site>);
+export_extended_source!(ReadWn<Site>, ireader_ids = [62, 9215118415900410639]);

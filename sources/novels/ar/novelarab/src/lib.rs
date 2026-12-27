@@ -42,13 +42,32 @@ impl Profile for Novel {
             ".item-thumb img",
         )?;
         if books.is_empty() {
-            books = cards::<Self>(
-                &html,
-                ".c-tabs-item__content",
-                "a[href*='/manga/']",
-                ".post-title a, h3 a, h4 a, a[href*='/manga/']:not(.item-thumb)",
-                "img",
-            )?;
+            // The thumbnail is often a separate, empty link. Take both
+            // the title and the key from the same nonblank search anchor.
+            let items = Node::parse(&html)?.select(".c-tabs-item__content")?;
+            if items.len() > 512 {
+                return Err(LIMIT.into());
+            }
+            for item in items {
+                for link in item.select("a[href*='/manga/']")? {
+                    let Some(title) = optional(&link.text()) else {
+                        continue;
+                    };
+                    let Ok(key) = Self::key(&link.attr("href").unwrap_or_default()) else {
+                        continue;
+                    };
+                    if path(&key, Self::BASE, "/manga/").and_then(segment).is_err() {
+                        continue;
+                    }
+                    books.push(BookItem {
+                        key,
+                        title,
+                        author: None,
+                        cover_url: artwork::<Self>(&item, "img")?,
+                    });
+                    break;
+                }
+            }
         }
         books.retain(|b| {
             path(&b.key, Self::BASE, "/manga/")
@@ -105,14 +124,23 @@ impl Profile for Novel {
         if !path(key, Self::BASE, "/manga/")?.contains('/') {
             return Err(INVALID.into());
         }
-        body::<Self>(
-            key,
-            &Self::get(key)?.body,
-            &[".reading-content"],
-            "",
-            "nav, .ads, button",
-        )
+        let doc = reader_document(&Self::get(key)?.body)?;
+        let root = doc
+            .select_first(&reader_selector(".reading-content"))?
+            .ok_or(OFFLINE)?;
+        let images = reader_selector("img.wp-manga-chapter-img, img.wp-manga-reading-image");
+        let count = root.select(&images)?.len();
+        if count > 0 {
+            // A marked page strip takes priority over surrounding captions.
+            // Project through the same origin policy as a prose chapter.
+            let pages = selected::<Self>(key, &root, &images, "")?;
+            if pages.len() != count {
+                return Err(OFFLINE.into());
+            }
+            return Ok(pages);
+        }
+        project::<Self>(key, &root.outer_html(), "nav, .ads, button, [aria-busy=true]")
     }
 }
 
-export_extended_source!(Source<Novel>);
+export_extended_source!(Source<Novel>, ireader_ids = [3940288497625517554]);

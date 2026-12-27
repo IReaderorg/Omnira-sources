@@ -10,7 +10,7 @@ mod chapters;
 mod prose;
 
 pub use catalog::{catalog, details};
-pub use chapters::chapter_rows;
+pub use chapters::{chapter_rows, index_document};
 pub use prose::content;
 
 use nextreader_source_sdk::{
@@ -45,12 +45,44 @@ pub trait Profile {
     const ARCHIVE: &'static str = "novel";
     const BOOK: &'static str = Self::ARCHIVE;
     const CHAPTER: &'static str = Self::BOOK;
+    const HEADING: &'static str = "#chapter-heading, .reading-content .text-center";
     const POPULAR: bool = false;
+    /// ReadMtl without a rating ID and WuxiaWorld.site both try the book
+    /// itself when its chapter form returns an ordinary empty result.
+    const BOOK_POST_FALLBACK: bool = false;
     const INDEX: Index = Index::WordPress;
 }
 
 #[derive(Default)]
 pub struct Madara<P>(pub P);
+
+// Ksoup's absUrl escapes native-script hrefs. Encode UTF-8 bytes once, leaving
+// existing escapes and delimiters intact for the factory's origin/path checks.
+fn page_link(def: &Definition<'_>, document: &str, href: &str) -> Result<String, String> {
+    use std::fmt::Write as _;
+    let href = href.trim();
+    if href.is_ascii() {
+        return def.link(document, href, Use::Page);
+    }
+    if href.len() > 4096 {
+        return Err(Failure::InvalidResponse.into());
+    }
+    let mut encoded = String::with_capacity(href.len());
+    for byte in href.bytes() {
+        if byte.is_ascii() && byte != b' ' {
+            encoded.push(byte as char);
+        } else {
+            let _ = write!(encoded, "%{byte:02X}");
+        }
+    }
+    def.link(document, &encoded, Use::Page).map_err(|error| {
+        if error == "factory.origin" {
+            Failure::Permission.into()
+        } else {
+            error
+        }
+    })
+}
 
 fn book<P: Profile>(key: &str) -> bool {
     let Some(path) = key
@@ -163,10 +195,7 @@ impl<P: Profile> Site for Madara<P> {
                     _ if page > 1 => return Err(invalid()),
                     Index::WordPress => key.to_owned(),
                     Index::PerBook | Index::Archive => {
-                        return Ok(chapters::form(
-                            format!("{}/ajax/chapters/", key.trim_end_matches('/')),
-                            "",
-                        ));
+                        return Ok(chapters::book_form(key));
                     }
                     _ => return Err(invalid()),
                 }
@@ -210,11 +239,6 @@ impl<P: Profile> Site for Madara<P> {
         page: Option<u32>,
         response: &HostHttpResponse,
     ) -> Result<ChapterPage, String> {
-        if response.final_url == key {
-            // Inline and reader-approved pages can contain a short teaser while
-            // the actual index is still loading. Never save a partial catalog.
-            chapters::complete_index(&response.body)?;
-        }
         chapter_rows::<P>(def, key, page.unwrap_or(1).max(1), response)
     }
 

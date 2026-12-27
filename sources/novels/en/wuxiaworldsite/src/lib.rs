@@ -25,6 +25,9 @@ impl Profile for WuxiaWorld {
     const NAME: &'static str = "WuxiaWorld.site";
     const LANGUAGE: &'static str = "en";
     const ORIGIN: &'static str = BASE;
+    const INDEX: madara::Index = madara::Index::PerBook;
+    const BOOK_POST_FALLBACK: bool = true;
+    const HEADING: &'static str = "div.read-container .reading-content h3, #chapter-heading, .reading-content .text-center";
 }
 
 #[derive(Default)]
@@ -61,29 +64,15 @@ impl Site for WuxiaWorld {
     }
 
     fn chapters(&self, key: &str, page: Option<u32>) -> Result<ChapterPage, String> {
-        let def = self.definition();
-        let request = self.request(&def, Operation::Chapters(key, page))?;
-        let response = self.send(&request)?;
-        if response.final_url != request.url {
+        if !book(key) || !matches!(page, None | Some(1)) {
             return Err(INVALID.into());
         }
-        if response.status == 200
-            && (response.body.trim().is_empty()
-                || Node::parse(&response.body)?
-                    .select_first("li.wp-manga-chapter")?
-                    .is_none())
-        {
-            let result = self.send(&post(key.into()))?;
-            def.check_response(key, &result)?;
-            return self.parse_chapters(&def, key, page, &result);
-        }
-        def.check_response(&request.url, &response)?;
-        self.parse_chapters(&def, key, page, &response)
+        madara::Madara(Self).chapters(key, page)
     }
 
     fn request(
         &self,
-        _: &Definition<'_>,
+        def: &Definition<'_>,
         action: Operation<'_>,
     ) -> Result<HostHttpRequest, String> {
         let url = match action {
@@ -107,10 +96,7 @@ impl Site for WuxiaWorld {
             }
             Operation::Details(key) if book(key) => key.to_owned(),
             Operation::Chapters(key, None | Some(1)) if book(key) => {
-                return Ok(post(format!(
-                    "{}/ajax/chapters/",
-                    key.trim_end_matches('/')
-                )));
+                return madara::Madara(Self).request(def, action);
             }
             Operation::Content(key)
                 if document(BASE, key)
@@ -215,15 +201,4 @@ fn book(key: &str) -> bool {
             .is_some_and(|s| !s.is_empty() && !s.trim_end_matches('/').contains('/'))
 }
 
-fn post(url: String) -> HostHttpRequest {
-    let mut request = HostHttpRequest::post(url, "");
-    request.headers.insert(
-        "Content-Type".into(),
-        "application/x-www-form-urlencoded".into(),
-    );
-    request.allow_redirects = false;
-    request.use_cookies = false;
-    request
-}
-
-export_extended_source!(Factory<WuxiaWorld>);
+export_extended_source!(Factory<WuxiaWorld>, ireader_ids = [17, 2450173456282426491]);

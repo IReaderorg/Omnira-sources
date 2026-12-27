@@ -3,6 +3,24 @@
   "source": "org.nextreader.ar.novelparadise",
   "cases": [
     {
+      "name": "old-and-new-series-rows",
+      "request": {"op":"chapters","book_key":"https://www.novelsparadise.site/np-light/series/harbor","page":1},
+      "responses": [{"url":"https://www.novelsparadise.site/np-light/series/harbor","body":"<section class=\"chapter-list\"><a class=\"chapter-row\" href=\"#open\">Menu</a><a href=\"./chapter-12/\"><span>١٢ - البداية · +٢٠٢٦-١٠-٢٥ ١٦:١٤:٥٥</span></a><a href=\"https://novelsparadise.site/np-light/series/harbor/chapter-11/\">١١</a><a href=\"chapter-11/#reader\">duplicate</a></section>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://www.novelsparadise.site/np-light/series/harbor/chapter-11/","title":"11","number":11},{"key":"https://www.novelsparadise.site/np-light/series/harbor/chapter-12/","title":"12 - البداية","number":12}],"has_next_page":false}}
+    },
+    {
+      "name": "recommendations-are-not-chapters",
+      "request": {"op":"chapters","book_key":"https://www.novelsparadise.site/np-light/series/harbor","page":1},
+      "responses": [{"url":"https://www.novelsparadise.site/np-light/series/harbor","body":"<a href=\"/np-light/series/harbor-new/chapter-3/\">Other</a><a href=\"chapter-5/\"></a><a href=\"/np-light/series/harbor/preview/chapter-6/\">Preview</a><a href=\"chapter-8/\">العودة</a>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://www.novelsparadise.site/np-light/series/harbor/chapter-5/","title":"chapter 5","number":5},{"key":"https://www.novelsparadise.site/np-light/series/harbor/chapter-8/","title":"العودة","number":8}],"has_next_page":false}}
+    },
+    {
+      "name": "no-other-book-fallback",
+      "request": {"op":"chapters","book_key":"https://www.novelsparadise.site/np-light/series/harbor","page":1},
+      "responses": [{"url":"https://www.novelsparadise.site/np-light/series/harbor","body":"<a href=\"/np-light/series/harbor-new/chapter-1/\">Other</a>"}],
+      "expectError": "source.unavailable"
+    },
+    {
       "name": "identity",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.ar.novelparadise","name":"NovelParadise","version":1,"lang":"ar","nsfw":false,"base_urls":["https://www.novelsparadise.site"]}}

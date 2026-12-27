@@ -1,0 +1,12 @@
+draft = true
+ireader_ids = ["7165539527173321330"]
+id = "org.nextreader.en.novelfire"
+name = "Novelfire"
+lang = "en"
+supported_types = ["novel"]
+version = 1
+abi = 1
+nsfw = false
+origins = ["https://novelfire.net"]
+cover_origins = []
+description = "Read open NovelFire chapters and browse latest or popular titles."

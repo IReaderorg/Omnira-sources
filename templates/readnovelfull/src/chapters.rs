@@ -9,7 +9,7 @@ use nextreader_source_sdk::{
     host::{html::Node, utilities},
     protocol::{ChapterItem, ChapterPage, ChapterPageContent as Part, HostHttpResponse},
 };
-use nextreader_template_simple_html::factory::{Definition, Site, Use};
+use nextreader_template_simple_html::factory::{Definition, Site, Use, novel};
 use std::collections::BTreeSet;
 
 /// The archive endpoint returns bare anchors or options. Ordinary book pages
@@ -55,18 +55,22 @@ pub fn chapter_links(
         if href.starts_with('#') {
             continue;
         }
-        let url = def.link(key, &href, Use::Page)?;
-        if url == key || !seen.insert(url.clone()) {
-            continue;
-        }
         let nested = match rules.rows.title {
             Some(css) if !archive => link.select_first(css)?.and_then(|n| non_blank(n.text())),
             _ => None,
         };
-        let title = nested
+        // As in ReadNovelFullScraper, a blank option is not a chapter.
+        // Leave its key available for a later, labelled copy of the link.
+        let Some(title) = nested
             .or_else(|| link.attr("title").and_then(non_blank))
             .or_else(|| non_blank(link.text()))
-            .ok_or(INVALID)?;
+        else {
+            continue;
+        };
+        let url = def.link(key, &href, Use::Page)?;
+        if url == key || !seen.insert(url.clone()) {
+            continue;
+        }
         bytes += url.len() + title.len();
         if bytes > 1024 * 1024 || title.len() > 2048 {
             return Err(LIMIT.into());
@@ -95,49 +99,65 @@ pub fn prose(
 ) -> Result<Vec<Part>, String> {
     let selector = def.content.as_ref().ok_or(INVALID)?.selector;
     let doc = Node::parse(&response.body)?;
-    let root = doc.select_first(selector)?.ok_or(INVALID)?;
     let title = doc
-        .select_first(".chr-title, .chapter-title, h2")?
+        .select_first(&novel::reader_selector(".chr-title, .chapter-title, h2"))?
         .and_then(|n| non_blank(n.text()));
-    let mut parts = if CHAPTER_HTML.supported() {
+    let fragment = novel::section_html(&doc, &novel::reader_selector(selector))?;
+    if title.as_ref().is_some_and(|s| s.len() > 2048) {
+        return Err(LIMIT.into());
+    }
+    novel::with_title(project(def, key, &fragment)?, title)
+}
+
+// ChapterReader.chapterParagraphs uses the first ready reader, without the
+// generic scraper's page heading or a second copy rendered for another layout.
+pub fn reader(
+    def: &Definition<'_>,
+    key: &str,
+    html: &str,
+    selector: &str,
+) -> Result<Vec<Part>, String> {
+    let doc = Node::parse(html)?;
+    if doc.select_first(".chapter-locked, .paywall")?.is_some() {
+        return Err("source.subscription".into());
+    }
+    let root = doc
+        .select_first(&novel::reader_selector(selector))?
+        .ok_or(INVALID)?;
+    project(def, key, &root.outer_html())
+}
+
+fn project(def: &Definition<'_>, key: &str, fragment: &str) -> Result<Vec<Part>, String> {
+    let parts = if CHAPTER_HTML.supported() {
         let origin = def.manifest.base_urls.first().ok_or(INVALID)?;
         utilities::chapter(
-            &root.outer_html(),
+            fragment,
             key,
-            ".ads, .advertisement",
+            ".ads, .adsbygoogle, .advertisement, .chr-nav, .chapter-nav, [aria-busy=true]",
             &[origin.as_str()],
         )?
     } else {
-        plain_text(&root)?
+        plain_text(fragment)?
     };
-    if parts.is_empty() {
+    if parts.is_empty() || matches!(parts.as_slice(), [Part::Text { text }]
+        if text.trim().trim_end_matches(['.', '…']).eq_ignore_ascii_case("loading"))
+    {
         return Err(INVALID.into());
-    }
-    if let Some(text) = title {
-        if text.len() > 2048 {
-            return Err(LIMIT.into());
-        }
-        if !matches!(parts.first(), Some(Part::Text { text: first }) if first == &text) {
-            parts.insert(0, Part::Text { text });
-        }
     }
     Ok(parts)
 }
 
 // Older ABI 1 hosts have DOM operations. Avoid flattening images or hidden
 // markup into a fabricated text-only result when the richer helper is absent.
-fn plain_text(root: &Node) -> Result<Vec<Part>, String> {
+fn plain_text(html: &str) -> Result<Vec<Part>, String> {
+    let root = Node::parse(html)?;
     if root
         .select_first(
-            "img, script, style, noscript, template, iframe, [hidden], .ads, .advertisement",
+            "img, script, style, noscript, template, iframe, [hidden], [aria-busy=true], .ads, .adsbygoogle, .advertisement, .chr-nav, .chapter-nav",
         )?
         .is_some()
     {
         return Err("source.unsupported".into());
-    }
-    let html = root.outer_html();
-    if html.len() > 2 * 1024 * 1024 {
-        return Err(LIMIT.into());
     }
     let paragraphs = root.select("p")?;
     let mut parts = Vec::new();

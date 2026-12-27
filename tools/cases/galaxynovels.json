@@ -3,6 +3,24 @@
   "source": "org.nextreader.ar.galaxynovels",
   "cases": [
     {
+      "name": "busy-reader-surface",
+      "request": {"op":"reader_chapter","version":1,"chapter_key":"https://galaxynovels.com/novel/harbor/chapter-1/start/"},
+      "responses": [{"url":"https://galaxynovels.com/novel/harbor/chapter-1/start/","body":"<div class='wor-reader-text-surface' aria-busy='true'>انتظر.</div><article itemprop='text'><p>المرفأ.</p><div aria-busy='true'><p>تحميل</p></div></article>"}],
+      "expect": {"kind":"reader_chapter","text":"المرفأ.","images":[]}
+    },
+    {
+      "name": "older-surface",
+      "request": {"op":"reader_chapter","version":1,"chapter_key":"https://galaxynovels.com/novel/harbor/chapter-1/start/"},
+      "responses": [{"url":"https://galaxynovels.com/novel/harbor/chapter-1/start/","body":"<div class=\"wor-reading-page__content\"><p>يرجى تفعيل JavaScript</p><p>أبحرنا.</p></div>"}],
+      "expect": {"kind":"reader_chapter","text":"أبحرنا.","images":[]}
+    },
+    {
+      "name": "no-script-notice-as-chapter",
+      "request": {"op":"chapter_content","chapter_key":"https://galaxynovels.com/novel/harbor/chapter-1/start/"},
+      "responses": [{"url":"https://galaxynovels.com/novel/harbor/chapter-1/start/","body":"<div class=\"wor-reader-text-surface\"><p>يرجى تفعيل JavaScript</p></div>"}],
+      "expectError": "source.unavailable"
+    },
+    {
       "name": "identity",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.ar.galaxynovels","name":"GalaxyNovels","version":1,"lang":"ar","nsfw":false,"base_urls":["https://galaxynovels.com"]}}

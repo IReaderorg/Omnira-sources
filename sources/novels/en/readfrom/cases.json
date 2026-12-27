@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "source": "org.nextreader.en.readfrom",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {"op":"manifest"},
+      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.readfrom","name":"Read From Net","lang":"en","version":1,"nsfw":false,"base_urls":["https://readfrom.net"]}}
+    },
+    {
+      "name": "listing",
+      "request": {"op":"book_list","listing_id":"all","page":1},
+      "responses": [{"url":"https://readfrom.net/allbooks/page/1/","body":"<div id=\"dle-content\"><article class=\"box\"><h2 class=\"title\"><a href=\"/moon/index.html\">Moon</a></h2><h5 class=\"title\"><a title=\"Book author - Ray\">Ray</a><a title=\"Genre - Adventure\">Adventure</a></h5><div class=\"text5\">A voyage</div></article></div>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://readfrom.net/moon/index.html","title":"Moon"}],"has_next_page":true}}
+    },
+    {
+      "name": "search",
+      "request": {"op":"search","query":"Moon star","page":1},
+      "responses": [{"url":"https://readfrom.net/build_in_search/?q=Moon%20star","body":"<div class=\"text\"><article class=\"box\"><h2 class=\"title\"><a href=\"/moon/index.html\">Moon</a></h2><h5 class=\"title\"><a title=\"Book author - Ray\">Ray</a><a title=\"Genre - Adventure\">Adventure</a></h5><div class=\"text5\">A voyage</div></article></div>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://readfrom.net/moon/index.html","title":"Moon"}],"has_next_page":false}}
+    },
+    {
+      "name": "details",
+      "request": {"op":"book_details","book_key":"https://readfrom.net/moon/index.html"},
+      "responses": [{"url":"https://readfrom.net/moon/index.html","body":"<center><h2 class=\"title\">Moon</h2></center><div id=\"textToRead\"><center>Notice</center><p>Moonlight.</p></div><div class=\"pages\"><a href=\"/moon/index.html\">1</a><a href=\"/moon/page-3.html\">3</a></div>"},{"url":"https://readfrom.net/build_in_search/?q=Moon","body":"<div class=\"text\"><article class=\"box\"><h2 class=\"title\"><a href=\"/moon/index.html\">Moon</a></h2><h5 class=\"title\"><a title=\"Book author - Ray\">Ray</a><a title=\"Genre - Adventure\">Adventure</a></h5><div class=\"text5\">A voyage</div></article></div>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://readfrom.net/moon/index.html","title":"Moon","author":"Ray","genres":["Adventure"],"description":"A voyage"}}
+    },
+    {
+      "name": "chapters",
+      "request": {"op":"chapters","book_key":"https://readfrom.net/moon/index.html","page":1},
+      "responses": [{"url":"https://readfrom.net/moon/index.html","body":"<center><h2 class=\"title\">Moon</h2></center><div id=\"textToRead\"><center>Notice</center><p>Moonlight.</p></div><div class=\"pages\"><a href=\"/moon/index.html\">1</a><a href=\"/moon/page-3.html\">3</a></div>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://readfrom.net/moon/index.html","title":"1","number":1},{"key":"https://readfrom.net/moon/page-3.html","title":"3","number":3}],"has_next_page":false}}
+    },
+    {
+      "name": "reading",
+      "request": {"op":"chapter_content","chapter_key":"https://readfrom.net/moon/index.html"},
+      "responses": [{"url":"https://readfrom.net/moon/index.html","body":"<center><h2 class=\"title\">Moon</h2></center><div id=\"textToRead\"><center>Notice</center><p>Moonlight.</p></div><div class=\"pages\"><a href=\"/moon/index.html\">1</a><a href=\"/moon/page-3.html\">3</a></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Moonlight."}]}
+    },
+    {
+      "name": "first-pager-with-named-links",
+      "request": {"op":"chapters","book_key":"https://readfrom.net/moon/index.html","page":1},
+      "responses": [{"url":"https://readfrom.net/moon/index.html","body":"<div id=\"textToRead\">Moonlight.</div><div class=\"pages\"><a href=\"/moon/index.html\">1</a><a href=\"/moon/page-2.html\">A crossing</a><a href=\"/moon/page-3.html\">3</a><a href=\"/moon/page-3.html\" rel=\"next\">Next</a><a href=\"/moon/preview.html\" class=\"locked\">4</a></div><div class=\"pages\"><a href=\"/other.html\">9</a></div>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://readfrom.net/moon/index.html","title":"1","number":1},{"key":"https://readfrom.net/moon/page-2.html","title":"A crossing","number":2},{"key":"https://readfrom.net/moon/page-3.html","title":"3","number":3}],"has_next_page":false}}
+    },
+    {
+      "name": "pager-is-not-prose",
+      "request": {"op":"chapter_content","chapter_key":"https://readfrom.net/moon/index.html"},
+      "responses": [{"url":"https://readfrom.net/moon/index.html","body":"<div id=\"textToRead\"><p>Moonlight.</p><div class=\"pages\"><a href=\"/moon/index.html\">1</a><a href=\"/moon/page-2.html\">A crossing</a><a href=\"/moon/page-3.html\">3</a><a href=\"/moon/page-3.html\" rel=\"next\">Next</a><a href=\"/moon/preview.html\" class=\"locked\">4</a></div></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Moonlight."}]}
+    },
+    {
+      "name": "blocked-index",
+      "request": {"op":"chapters","book_key":"https://readfrom.net/moon/index.html","page":1},
+      "responses": [{"url":"https://readfrom.net/moon/index.html","body":"<div id=\"textToRead\" class=\"chapter-paywall\">Preview</div><div class=\"pages\"><a href=\"/moon/index.html\">1</a><a href=\"/moon/page-2.html\">A crossing</a><a href=\"/moon/page-3.html\">3</a><a href=\"/moon/page-3.html\" rel=\"next\">Next</a><a href=\"/moon/preview.html\" class=\"locked\">4</a></div>"}],
+      "expectError": "source.subscription"
+    },
+    {
+      "name": "missing-text-is-not-a-chapter",
+      "request": {"op":"chapter_content","chapter_key":"https://readfrom.net/moon/index.html"},
+      "responses": [{"url":"https://readfrom.net/moon/index.html","body":"<p>Menu</p>"}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "outside-page",
+      "request": {"op":"chapters","book_key":"https://readfrom.net/moon/index.html","page":1},
+      "responses": [{"url":"https://readfrom.net/moon/index.html","body":"<center><h2 class=\"title\">Moon</h2></center><div id=\"textToRead\"><center>Notice</center><p>Moonlight.</p></div><div class=\"pages\"><a href=\"/moon/index.html\">1</a><a href=\"https://outside.test/three\">3</a></div>"}],
+      "expectError": "source.permission"
+    }
+  ]
+}

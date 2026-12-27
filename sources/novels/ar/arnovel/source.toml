@@ -1,5 +1,6 @@
 draft = true
-ireader_ids = ["65"]
+supported_types = ["novel"]
+ireader_ids = ["65", "3293873882157672578"]
 id = "org.nextreader.ar.arnovel"
 name = "ArNovel"
 lang = "ar"

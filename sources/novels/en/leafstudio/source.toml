@@ -1,5 +1,6 @@
 draft = true
-ireader_ids = ["83"]
+supported_types = ["novel"]
+ireader_ids = ["83", "1363176977577976580"]
 id = "org.nextreader.en.leafstudio"
 name = "LeafStudio"
 lang = "en"

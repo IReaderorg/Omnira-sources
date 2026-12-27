@@ -1,5 +1,6 @@
 draft = true
-ireader_ids = ["81"]
+supported_types = ["novel"]
+ireader_ids = ["81", "4202601623907093252"]
 id = "org.nextreader.en.ao3"
 name = "Archive Of Our Own"
 lang = "en"

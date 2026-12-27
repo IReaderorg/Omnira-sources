@@ -1,5 +1,6 @@
 draft = true
-ireader_ids = ["90"]
+supported_types = ["novel"]
+ireader_ids = ["90", "6078041808801001686"]
 id = "org.nextreader.vi.truyenfull"
 name = "Truyện Full"
 lang = "vi"

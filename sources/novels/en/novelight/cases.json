@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "source": "org.nextreader.en.novelight",
+  "cases": [
+    {
+      "name": "anonymous-visible-links",
+      "request": {"op":"chapters","book_key":"https://novelight.net/book/harbor","page":1},
+      "responses": [{"url":"https://novelight.net/book/harbor","body":"<script>const OBJECT_BY_COMMENT = 15;</script><a href=\"/chapter/21\"><span class=\"title\">Low tide</span></a><a href=\"/chapter/22\"><span class=\"title\">Closed</span><span class=\"cost\">1</span></a><a href=\"/chapter/23\"><span class=\"title\">North</span></a>","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://novelight.net/chapter/21","title":"Low tide"},{"key":"https://novelight.net/chapter/23","title":"North"}],"has_next_page":false}}
+    },
+    {
+      "name": "anonymous-visible-text-even-with-id",
+      "request": {"op":"chapter_content","chapter_key":"https://novelight.net/chapter/21"},
+      "responses": [{"url":"https://novelight.net/chapter/21","body":"<script>const CHAPTER_ID = \"21\";</script><div class=\"chapter-content\"><p>Beyond the harbor.</p></div>","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Beyond the harbor."}]}
+    },
+    {
+      "name": "priced-links-do-not-start-session",
+      "request": {"op":"chapters","book_key":"https://novelight.net/book/harbor","page":1},
+      "responses": [{"url":"https://novelight.net/book/harbor","body":"<script>const OBJECT_BY_COMMENT = 15;</script><a href=\"/chapter/21\"><span class=\"title\">Locked</span><span class=\"cost\">2</span></a>","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.subscription"
+    },
+    {
+      "name": "locked-reader-never-sends-id",
+      "request": {"op":"chapter_content","chapter_key":"https://novelight.net/chapter/21"},
+      "responses": [{"url":"https://novelight.net/chapter/21","body":"<script>const CHAPTER_ID = \"21\";</script><article class=\"paywall\"><p>Preview.</p></article>","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.subscription"
+    },
+    {
+      "name": "ambiguous-reader-id",
+      "request": {"op":"chapter_content","chapter_key":"https://novelight.net/chapter/21"},
+      "responses": [{"url":"https://novelight.net/chapter/21","body":"<script>const CHAPTER_ID = \"21\";</script><script>const CHAPTER_ID = \"99\";</script>","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "invalid-reader-id",
+      "request": {"op":"chapter_content","chapter_key":"https://novelight.net/chapter/21"},
+      "responses": [{"url":"https://novelight.net/chapter/21","body":"<script>const CHAPTER_ID = \"21&other=2\";</script>","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "out-of-range-page",
+      "request": {"op":"chapters","book_key":"https://novelight.net/book/harbor","page":3},
+      "responses": [{"url":"https://novelight.net/book/harbor","body":"<script>const OBJECT_BY_COMMENT = 15;</script><select><option value=\"1\">First</option><option value=\"2\">Second</option></select>","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "other-origin-blocked",
+      "request": {"op":"chapter_content","chapter_key":"https://other.example/chapter/21"},
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "session-public-page-1",
+      "request": {"op":"chapters","book_key":"https://novelight.net/book/harbor","page":1},
+      "access": [{"origin":"https://novelight.net","cookies":true}],
+      "responses": [{"url":"https://novelight.net/book/harbor","body":"<script>const OBJECT_BY_COMMENT = 15;</script><select><option value=\"1\">1</option><option value=\"2\">2</option></select>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://novelight.net/book/harbor","contentType":"text/html","setCsrf":true,"body":"<main>Harbor</main>"},{"url":"https://novelight.net/book/ajax/chapter-pagination?book_id=15&page=1","csrfQuery":true,"contentType":"application/json","expectRequest":{"cookie":true},"body":"{\"html\":\"<a href=\\\"/chapter/23\\\"><span class=\\\"title\\\">North</span></a><a href=\\\"/chapter/22\\\"><span class=\\\"title\\\">Locked</span><span class=\\\"cost\\\">2</span></a><a href=\\\"/chapter/21\\\"><span class=\\\"title\\\">Low tide</span></a>\"}"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://novelight.net/chapter/21","title":"Low tide"},{"key":"https://novelight.net/chapter/23","title":"North"}],"has_next_page":true}}
+    },
+    {
+      "name": "session-public-page-2",
+      "request": {"op":"chapters","book_key":"https://novelight.net/book/harbor","page":2},
+      "access": [{"origin":"https://novelight.net","cookies":true}],
+      "responses": [{"url":"https://novelight.net/book/harbor","body":"<script>const OBJECT_BY_COMMENT = 15;</script><select><option value=\"1\">1</option><option value=\"2\">2</option></select>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://novelight.net/book/harbor","contentType":"text/html","setCsrf":true,"body":"<main>Harbor</main>"},{"url":"https://novelight.net/book/ajax/chapter-pagination?book_id=15&page=2","csrfQuery":true,"contentType":"application/json","expectRequest":{"cookie":true},"body":"{\"html\":\"<a href=\\\"/chapter/25\\\"><span class=\\\"title\\\">Landfall</span></a><a href=\\\"/chapter/24\\\"><span class=\\\"title\\\">Beacon</span></a>\"}"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://novelight.net/chapter/24","title":"Beacon"},{"key":"https://novelight.net/chapter/25","title":"Landfall"}],"has_next_page":false}}
+    },
+    {
+      "name": "approved-reader-only-declared-region",
+      "request": {"op":"chapter_content","chapter_key":"https://novelight.net/chapter/21"},
+      "access": [{"origin":"https://novelight.net","cookies":true}],
+      "responses": [{"url":"https://novelight.net/chapter/21","body":"<script>const CHAPTER_ID = \"21\";</script>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://novelight.net/chapter/21","contentType":"text/html","setCsrf":true,"body":"<main>Harbor</main>"},{"url":"https://novelight.net/book/ajax/read-chapter/21","contentType":"application/json","expectRequest":{"cookie":true},"body":"{\"content\":\"<p>Navigation.</p><div class=\\\"passage\\\"><p>Low tide.</p><div class=\\\"advertisment\\\">Ad.</div><p>The sun rises.</p></div>\",\"class\":\"passage\"}"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Low tide."},{"kind":"text","text":"The sun rises."}]}
+    },
+    {
+      "name": "no-session-grant-no-additional-requests",
+      "request": {"op":"chapter_content","chapter_key":"https://novelight.net/chapter/21"},
+      "responses": [{"url":"https://novelight.net/chapter/21","body":"<script>const CHAPTER_ID = \"21\";</script>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "approved-reader-still-honors-subscription",
+      "request": {"op":"chapter_content","chapter_key":"https://novelight.net/chapter/21"},
+      "access": [{"origin":"https://novelight.net","cookies":true}],
+      "responses": [{"url":"https://novelight.net/chapter/21","body":"<script>const CHAPTER_ID = \"21\";</script>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://novelight.net/chapter/21","contentType":"text/html","setCsrf":true,"body":"<main>Harbor</main>"},{"url":"https://novelight.net/book/ajax/read-chapter/21","contentType":"application/json","expectRequest":{"cookie":true},"body":"{\"content\":\"<div class=\\\"passage\\\"><div class=\\\"chapter-locked\\\">Closed</div></div>\",\"class\":\"passage\"}"}],
+      "expectError": "source.subscription"
+    },
+    {
+      "name": "no-downgrade-after-denial",
+      "request": {"op":"chapter_content","chapter_key":"https://novelight.net/chapter/21"},
+      "access": [{"origin":"https://novelight.net","cookies":true}],
+      "responses": [{"url":"https://novelight.net/chapter/21","body":"<script>const CHAPTER_ID = \"21\";</script>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://novelight.net/chapter/21","contentType":"text/html","setCsrf":true,"body":"<main>Harbor</main>"},{"url":"https://novelight.net/book/ajax/read-chapter/21","status":403,"contentType":"application/json","expectRequest":{"cookie":true},"body":"{}"}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ambiguous-reader-fragment",
+      "request": {"op":"chapter_content","chapter_key":"https://novelight.net/chapter/21"},
+      "access": [{"origin":"https://novelight.net","cookies":true}],
+      "responses": [{"url":"https://novelight.net/chapter/21","body":"<script>const CHAPTER_ID = \"21\";</script>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://novelight.net/chapter/21","contentType":"text/html","setCsrf":true,"body":"<main>Harbor</main>"},{"url":"https://novelight.net/book/ajax/read-chapter/21","contentType":"application/json","expectRequest":{"cookie":true},"body":"{\"content\":\"<div class=\\\"passage\\\">A</div><div class=\\\"passage\\\">B</div>\",\"class\":\"passage\"}"}],
+      "expectError": "source.invalid_response"
+    }
+  ]
+}

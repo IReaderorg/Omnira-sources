@@ -3,6 +3,36 @@
   "source": "org.nextreader.tr.novelgecesi",
   "cases": [
     {
+      "name": "oldest-first-full-index-with-prologue",
+      "request": {"op":"chapters","book_key":"https://www.novelgecesi.com/kum","page":1},
+      "responses": [{"url":"https://www.novelgecesi.com/kum","body":"<a class=\"episode-link\" href=\"/kum/preview\">Preview</a><a href=\"?chaptersPage=1\">Tüm Bölümleri Yükle</a>"},{"url":"https://www.novelgecesi.com/kum?chaptersPage=1","body":"<a class=\"episode-link\" href=\"/kum/start\">Önsöz</a><a href=\"/kum/1\"><span class=\"episode-title\">BÖLÜM 1,5:Başlık</span></a><a href=\"?chaptersPage=2\">Sonraki sayfa</a>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://www.novelgecesi.com/kum/start","title":"Önsöz"},{"key":"https://www.novelgecesi.com/kum/1","title":"BÖLÜM 1,5:Başlık","number":1.5}],"has_next_page":true}}
+    },
+    {
+      "name": "repeated-next-is-not-a-complete-index",
+      "request": {"op":"chapters","book_key":"https://www.novelgecesi.com/kum","page":2},
+      "responses": [{"url":"https://www.novelgecesi.com/kum?chaptersPage=2","body":"<a href=\"/kum/1\"><span class=\"episode-title\">BÖLÜM 1,5:Başlık</span></a><a href=\"?chaptersPage=2\">Sonraki sayfa</a>"}],
+      "expectError": "page.incomplete"
+    },
+    {
+      "name": "ambiguous-page-one-is-not-a-preview",
+      "request": {"op":"chapters","book_key":"https://www.novelgecesi.com/kum","page":1},
+      "responses": [{"url":"https://www.novelgecesi.com/kum","body":"<a class=\"episode-link\" href=\"/kum/preview\">Opening</a><a href=\"?chaptersPage=1&amp;chaptersPage=3\">Tüm Bölümleri Yükle</a>"}],
+      "expectError": "page.incomplete"
+    },
+    {
+      "name": "back-link-alone-ends-the-index",
+      "request": {"op":"chapters","book_key":"https://www.novelgecesi.com/kum","page":2},
+      "responses": [{"url":"https://www.novelgecesi.com/kum?chaptersPage=2","body":"<a href=\"?chaptersPage=1\">Önceki sayfa</a><a href=\"/kum/last\">Bölüm 25:Son</a>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://www.novelgecesi.com/kum/last","title":"Bölüm 25:Son","number":25}],"has_next_page":false}}
+    },
+    {
+      "name": "heading-and-prose",
+      "request": {"op":"chapter_content","chapter_key":"https://www.novelgecesi.com/kum/bolum-1"},
+      "responses": [{"url":"https://www.novelgecesi.com/kum/bolum-1","body":"<h1>Bölüm 1</h1><div id='novel-content'><div class='content-text'>Deniz. Güneş!</div></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Bölüm 1"},{"kind":"text","text":"Deniz."},{"kind":"text","text":"Güneş!"}]}
+    },
+    {
       "name": "manifest",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.tr.novelgecesi","name":"Novel Gecesi","lang":"tr","version":1,"base_urls":["https://www.novelgecesi.com"],"nsfw":false,"supports_latest":true}}

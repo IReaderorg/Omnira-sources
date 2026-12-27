@@ -3,6 +3,18 @@
   "source": "org.nextreader.ru.neobook",
   "cases": [
     {
+      "name": "missing-token-does-not-renumber",
+      "request": {"op":"chapters","book_key":"https://neobook.org/book/more/","page":1},
+      "responses": [{"url":"https://neobook.org/book/more/","body":"<script>var postData = {\"token\":\"more\",\"chapters\":[{\"access\":\"1\",\"status\":1},{\"token\":\"restricted\",\"access\":\"01\",\"status\":1},{\"token\":\"sky\",\"access\":1,\"status\":\"1\",\"sort\":\"7\"}]};</script>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://neobook.org/reader/?book=more&chapter=sky","title":"Глава 3","number":7}],"has_next_page":false}}
+    },
+    {
+      "name": "noncanonical-access-flags",
+      "request": {"op":"chapter_content","chapter_key":"https://neobook.org/reader/?book=more&chapter=sky"},
+      "responses": [{"url":"https://neobook.org/reader/?book=more&chapter=sky","body":"<script>var data = {\"chapters\":[{\"token\":\"sky\",\"access\":\"1\",\"status\":\"+1\",\"data\":{\"html\":\"<p>Пример.</p>\"}}]};</script>"}],
+      "expectError": "source.subscription"
+    },
+    {
       "name": "manifest",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.ru.neobook","name":"Neobook","lang":"ru","version":1,"base_urls":["https://neobook.org","https://api.neobook.org"],"nsfw":false,"supports_latest":false}}

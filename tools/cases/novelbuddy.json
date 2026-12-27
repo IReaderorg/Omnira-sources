@@ -3,6 +3,42 @@
   "source": "org.nextreader.en.novelbuddy",
   "cases": [
     {
+      "name": "legacy-decimal-chapter-remaps-within-exact-work",
+      "request": {"op":"chapter_content","chapter_key":"https://novelbuddy.me/novel/mtl-sample/vol-1-Chapter-2.5-return"},
+      "responses": [{"url":"https://novelbuddy.me/search?q=sample&page=1","body":"<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"ssrItems\":[{\"slug\":\"sample-copy\",\"url\":\"/titles/m999-different\"},{\"slug\":\"mtl-sample\",\"url\":\"/titles/m748-sample\"}]}}}</script>"},{"url":"https://api.novelbuddy.me/titles/m748/chapters","body":"{\"data\":{\"chapters\":[{\"url\":\"/titles/m748-sample/c02\",\"slug\":\"two\",\"number\":\"2.5\"},{\"url\":\"/titles/m748-sample/c01\",\"slug\":\"one\",\"number\":1}]}}"},{"url":"https://novelbuddy.me/titles/m748-sample/c02","body":"<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"initialChapter\":{\"url\":\"/titles/m748-sample/c02\",\"content\":\"Tide\"}}}}</script>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Tide"}]}
+    },
+    {
+      "name": "legacy-word-ending-is-not-chapter-marker",
+      "request": {"op":"chapter_content","chapter_key":"https://novelbuddy.me/novel/mtl-sample/subchapter-1"},
+      "responses": [{"url":"https://novelbuddy.me/search?q=sample&page=1","body":"<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"ssrItems\":[{\"slug\":\"sample-copy\",\"url\":\"/titles/m999-different\"},{\"slug\":\"mtl-sample\",\"url\":\"/titles/m748-sample\"}]}}}</script>"},{"url":"https://api.novelbuddy.me/titles/m748/chapters","body":"{\"data\":{\"chapters\":[{\"url\":\"/titles/m748-sample/c01\",\"slug\":\"one\",\"number\":1}]}}"}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "legacy-numbers-are-not-exponents",
+      "request": {"op":"chapter_content","chapter_key":"https://novelbuddy.me/novel/mtl-sample/chapter-1e0"},
+      "responses": [{"url":"https://novelbuddy.me/search?q=sample&page=1","body":"<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"ssrItems\":[{\"slug\":\"sample-copy\",\"url\":\"/titles/m999-different\"},{\"slug\":\"mtl-sample\",\"url\":\"/titles/m748-sample\"}]}}}</script>"},{"url":"https://api.novelbuddy.me/titles/m748/chapters","body":"{\"data\":{\"chapters\":[{\"url\":\"/titles/m748-sample/c01\",\"slug\":\"one\",\"number\":1}]}}"}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "legacy-decimal-not-unique",
+      "request": {"op":"chapter_content","chapter_key":"https://novelbuddy.me/novel/mtl-sample/chapter-2.5"},
+      "responses": [{"url":"https://novelbuddy.me/search?q=sample&page=1","body":"<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"ssrItems\":[{\"slug\":\"sample-copy\",\"url\":\"/titles/m999-different\"},{\"slug\":\"mtl-sample\",\"url\":\"/titles/m748-sample\"}]}}}</script>"},{"url":"https://api.novelbuddy.me/titles/m748/chapters","body":"{\"data\":{\"chapters\":[{\"url\":\"/titles/m748-sample/c02\",\"slug\":\"two\",\"number\":\"2.5\"},{\"url\":\"/titles/m748-sample/c01\",\"slug\":\"one\",\"number\":2.5}]}}"}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "legacy-exact-slug-stops-at-lock",
+      "request": {"op":"chapter_content","chapter_key":"https://novelbuddy.me/novel/mtl-sample/two"},
+      "responses": [{"url":"https://novelbuddy.me/search?q=sample&page=1","body":"<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"ssrItems\":[{\"slug\":\"sample-copy\",\"url\":\"/titles/m999-different\"},{\"slug\":\"mtl-sample\",\"url\":\"/titles/m748-sample\"}]}}}</script>"},{"url":"https://api.novelbuddy.me/titles/m748/chapters","body":"{\"data\":{\"chapters\":[{\"url\":\"/titles/m748-sample/c02\",\"slug\":\"two\",\"number\":\"2.5\",\"isLocked\":true},{\"url\":\"/titles/m748-sample/c01\",\"slug\":\"one\",\"number\":1}]}}"}],
+      "expectError": "source.subscription"
+    },
+    {
+      "name": "legacy-number-stops-at-removal",
+      "request": {"op":"chapter_content","chapter_key":"https://novelbuddy.me/novel/mtl-sample/chapter-1"},
+      "responses": [{"url":"https://novelbuddy.me/search?q=sample&page=1","body":"<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"ssrItems\":[{\"slug\":\"sample-copy\",\"url\":\"/titles/m999-different\"},{\"slug\":\"mtl-sample\",\"url\":\"/titles/m748-sample\"}]}}}</script>"},{"url":"https://api.novelbuddy.me/titles/m748/chapters","body":"{\"data\":{\"chapters\":[{\"url\":\"/titles/m748-sample/c01\",\"slug\":\"one\",\"number\":1,\"isDeleted\":\"true\"}]}}"}],
+      "expectError": "source.removed"
+    },
+    {
       "name": "latest",
       "request": {
         "op": "book_list",

@@ -28,7 +28,7 @@ impl Profile for Novel {
     fn catalog(_: &str, n: u32, query: Option<&str>, fields: &[FilterValue]) -> R<BookPage> {
         let response = if let Some(q) = query {
             if n != 1 {
-                return Err(INVALID.into());
+                return Ok(book_page(Vec::new(), false));
             }
             Self::form("/search", &[("searchkey", q)])?
         } else {
@@ -144,11 +144,11 @@ impl Profile for Novel {
     }
 
     fn read(key: &str) -> R<Vec<Part>> {
-        let mut pages = body::<Self>(
+        let doc = reader_document(&Self::get(key)?.body)?;
+        let mut pages = selected::<Self>(
             key,
-            &Self::get(key)?.body,
-            &["#chaptercontent"],
-            "",
+            &doc,
+            "#chaptercontent p:not(nav p):not(.ads p)",
             "nav, .ads",
         )?;
         pages.retain(|v| !matches!(v, Part::Text { text } if text.contains("69书吧")));
@@ -186,4 +186,4 @@ const SORT_PATHS: &[&str] = &[
     "qita",
 ];
 
-export_extended_source!(Source<Novel>);
+export_extended_source!(Source<Novel>, ireader_ids = [87, 3737326052029995756]);

@@ -3,6 +3,18 @@
   "source": "org.nextreader.en.mtlnation",
   "cases": [
     {
+      "name": "numbered-archive",
+      "request": {"op":"chapters","book_key":"https://reader-hub.com/novel/stars","page":1},
+      "responses": [{"url":"https://reader-hub.com/novel/stars","body":"<h1 class='q-mt-xs'>Stars</h1><div class='chapters'><a href='/novel/stars/1'><div class='text-bold'>7: Dawn</div></a></div>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://reader-hub.com/novel/stars/1","title":"7: Dawn","number":7}],"has_next_page":false}}
+    },
+    {
+      "name": "heading-and-prose",
+      "request": {"op":"chapter_content","chapter_key":"https://reader-hub.com/novel/stars/1"},
+      "responses": [{"url":"https://reader-hub.com/novel/stars/1","body":"<div id=\"item-0\"><div>Menu</div><div>Chapter\\r One</div></div><div class=\"font-poppins\"><p>Beginning</p></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Chapter One"},{"kind":"text","text":"Beginning"}]}
+    },
+    {
       "name": "manifest",
       "request": {
         "op": "manifest"

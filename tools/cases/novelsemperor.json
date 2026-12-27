@@ -3,6 +3,12 @@
   "source": "org.nextreader.en.novelsemperor",
   "cases": [
     {
+      "name": "chapter-label-and-unusable-row",
+      "request": {"op":"chapters","book_key":"https://novelsemperor.com/series/stars","page":1},
+      "responses": [{"url":"https://novelsemperor.com/series/stars","body":"<div id=\"chapters-list\"><a href=\"#top\">Back</a><a href=\"/series/stars/next\"><div class=\"flex gap-2\"><span>Chapter 2.5</span></div></a><a href=\"/series/stars/first\"><div class=\"flex gap-2\"><span>Chapter 1</span></div></a></div>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://novelsemperor.com/series/stars/first","title":"Chapter 1","number":1},{"key":"https://novelsemperor.com/series/stars/next","title":"Chapter 2.5","number":2.5}],"has_next_page":false}}
+    },
+    {
       "name": "manifest",
       "request": {
         "op": "manifest"

@@ -5,7 +5,7 @@
 
 use nextreader_source_sdk::export_extended_source;
 use nextreader_template_novel_pages::*;
-use nextreader_template_simple_html::factory::Factory;
+use nextreader_template_simple_html::factory::{Factory, novel};
 
 const ORIGIN: &str = "https://www.panda-novel.com";
 
@@ -66,10 +66,7 @@ impl Site for PandaNovel {
     ) -> Result<HostHttpRequest, String> {
         let url = match action {
             Operation::Details(key) | Operation::Content(key) => public_key(ORIGIN, key)?,
-            Operation::Chapters(key, None | Some(1)) => format!(
-                "{}/chapters",
-                public_key(ORIGIN, key)?.trim_end_matches('/')
-            ),
+            Operation::Chapters(key, None | Some(1)) => format!("{}/chapters", book_path(key)?),
             _ => return Err(UNSUPPORTED.into()),
         };
         Ok(request(&url, None))
@@ -81,7 +78,7 @@ impl Site for PandaNovel {
         key: &str,
         response: &HostHttpResponse,
     ) -> Result<BookDetails, String> {
-        let doc = document(&response.body)?;
+        let doc = work_document(&response.body)?;
         Ok(BookDetails {
             key: key.into(),
             title: text(&doc, ".novel-desc h1")?.ok_or(UNAVAILABLE)?,
@@ -98,23 +95,32 @@ impl Site for PandaNovel {
     fn parse_chapters(
         &self,
         _def: &Definition<'_>,
-        _key: &str,
+        key: &str,
         _page: Option<u32>,
         response: &HostHttpResponse,
     ) -> Result<ChapterPage, String> {
-        document(&response.body)?;
+        let doc = work_document(&response.body)?;
+        let book = book_path(key)?;
+        let page = book_path(&response.final_url)?;
+        if page != book && page != format!("{book}/chapters") {
+            return Err(INVALID.into());
+        }
+        if doc.select_first(".chapter-list[aria-busy=true], [aria-busy=true] .chapter-list, .chapter-list [aria-busy=true]")?.is_some() {
+            return Err(UNAVAILABLE.into());
+        }
         let mut list = Vec::new();
         for row in rows(
             &response.body,
-            ".chapter-list > ul:first-child li",
-            &[("a", "href"), ("span", "")],
+            ".chapter-list > ul:first-child li:not(.locked, .paid, .disabled, [hidden], [hidden] *, [aria-disabled=true])",
+            &[("a:not(.locked, .paid, .disabled, [hidden], [aria-disabled=true])", "href"), ("span", "")],
             10000,
         )? {
-            if cell(&row, 0).is_empty() {
+            let href = cell(&row, 0);
+            if href.is_empty() || href.starts_with('#') {
                 continue;
             }
-            list.push(chapter(
-                public_key(ORIGIN, cell(&row, 0))?,
+            list.push(novel::named_chapter(
+                public_key(ORIGIN, href)?,
                 cell(&row, 1).into(),
             ));
         }
@@ -128,15 +134,8 @@ impl Site for PandaNovel {
         response: &HostHttpResponse,
     ) -> Result<Vec<Part>, String> {
         let doc = document(&response.body)?;
-        if doc.select_first(".chapter-locked, .paywall")?.is_some() {
-            return Err(PAID.into());
-        }
-        let html = doc
-            .select("#novelArticle2 > p")?
-            .iter()
-            .map(Node::outer_html)
-            .collect::<String>();
-        prose(&html, key, ORIGIN, "")
+        let title = text(&doc, &reader_selector(".novel-content h2"))?;
+        chapter_paragraphs(&doc, key, ORIGIN, "#novelArticle2 > p:not([hidden]):not([hidden] *)", title)
     }
 }
 
@@ -160,6 +159,7 @@ impl PandaNovel {
         let def = self.definition();
         let mut list = Vec::new();
         let query = query.to_lowercase();
+        let mut filtered = false;
         for row in rows(
             &html,
             ".novel-ul .novel-li",
@@ -167,7 +167,11 @@ impl PandaNovel {
             1024,
         )? {
             let title = cell(&row, 1);
-            if title.is_empty() || !title.to_lowercase().contains(&query) {
+            if title.is_empty() {
+                continue;
+            }
+            if !title.to_lowercase().contains(&query) {
+                filtered = true;
                 continue;
             }
             let cover_url = clean(cell(&row, 2)).and_then(|v| def.link(&url, &v, Use::Cover).ok());
@@ -180,21 +184,37 @@ impl PandaNovel {
         }
         let more = page < 100
             && text(&doc, "#pagination > ul > li:nth-child(7) > span")?.as_deref() == Some("...");
+        // Search filters one public directory page locally. Later pages
+        // remain reachable even when this one contains no matching title.
+        if more && filtered && list.is_empty() {
+            return Ok(BookPage { books: list, has_next_page: true });
+        }
         books(list, more)
     }
 }
 
-fn document(html: &str) -> Result<Node, String> {
-    let doc = Node::parse(html)?;
-    if doc
-        .select_first(
-            "#challenge-form, #cf-challenge-running, iframe[src*='challenges.cloudflare.com']",
-        )?
-        .is_some()
-    {
+fn book_path(key: &str) -> Result<String, String> {
+    let key = key.split('?').next().ok_or(INVALID)?.trim_end_matches('/');
+    public_key(ORIGIN, key)
+}
+
+fn work_document(html: &str) -> Result<Node, String> {
+    let doc = document(html)?;
+    if matches!(doc.text().trim(), "" | "null") {
         return Err("source.verification".into());
     }
     Ok(doc)
 }
 
-export_extended_source!(Factory<PandaNovel>);
+fn document(html: &str) -> Result<Node, String> {
+    if html.contains("challenges.cloudflare.com") {
+        return Err("source.verification".into());
+    }
+    let doc = Node::parse(html)?;
+    if doc.select_first("#challenge-form, #cf-challenge-running")?.is_some() {
+        return Err("source.verification".into());
+    }
+    Ok(doc)
+}
+
+export_extended_source!(Factory<PandaNovel>, ireader_ids = [29, 3036240446850231794]);

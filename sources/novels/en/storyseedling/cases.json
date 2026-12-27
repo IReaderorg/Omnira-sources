@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "source": "org.nextreader.en.storyseedling",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {"op":"manifest"},
+      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.storyseedling","name":"StorySeedling","lang":"en","version":1,"nsfw":false,"base_urls":["https://storyseedling.com"]}}
+    },
+    {
+      "name": "listing",
+      "request": {"op":"book_list","listing_id":"browse","page":1},
+      "responses": [{"url":"https://storyseedling.com/browse","body":"<div class=\"grid grid-cols-2 gap-4\"><div><a class=\"block\" href=\"/series/moon\"><h3>Moon</h3></a></div></div>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://storyseedling.com/series/moon","title":"Moon"}],"has_next_page":false}}
+    },
+    {
+      "name": "search",
+      "request": {"op":"search","query":"moon","page":1},
+      "responses": [{"url":"https://storyseedling.com/browse","body":"<div class=\"grid grid-cols-2 gap-4\"><div><a class=\"block\" href=\"/series/day\"><h3>Day</h3></a></div></div><div class=\"grid grid-cols-2 gap-4\"><div><a class=\"block\" href=\"/series/moon\"><h3>Moon</h3></a></div></div>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://storyseedling.com/series/moon","title":"Moon"}],"has_next_page":false}}
+    },
+    {
+      "name": "popular-first-page",
+      "request": {"op":"book_list","listing_id":"browse","page":1,"filters":[{"id":"order","value":"Popular"}]},
+      "responses": [{"url":"https://storyseedling.com/browse","body":"<div ax-load x-data=\"browse('public42')\"></div>"},{"url":"https://storyseedling.com/ajax","method":"POST","expectRequest":{"body":"search=&orderBy=popular&curpage=1&post=public42&action=fetch_browse","cookie":false,"credential":"none"},"contentType":"application/json","body":"{\"success\":true,\"data\":{\"posts\":[{\"title\":\"Moon 1\",\"permalink\":\"/series/moon-1\"},{\"title\":\"Moon 2\",\"permalink\":\"/series/moon-2\"},{\"title\":\"Moon 3\",\"permalink\":\"/series/moon-3\"},{\"title\":\"Moon 4\",\"permalink\":\"/series/moon-4\"},{\"title\":\"Moon 5\",\"permalink\":\"/series/moon-5\"},{\"title\":\"Moon 6\",\"permalink\":\"/series/moon-6\"},{\"title\":\"Moon 7\",\"permalink\":\"/series/moon-7\"},{\"title\":\"Moon 8\",\"permalink\":\"/series/moon-8\"},{\"title\":\"Moon 9\",\"permalink\":\"/series/moon-9\"},{\"title\":\"Moon 10\",\"permalink\":\"/series/moon-10\"},{\"title\":\"Moon 11\",\"permalink\":\"/series/moon-11\"},{\"title\":\"Moon 12\",\"permalink\":\"/series/moon-12\"},{\"title\":\"Moon 13\",\"permalink\":\"/series/moon-13\"},{\"title\":\"Moon 14\",\"permalink\":\"/series/moon-14\"},{\"title\":\"Moon 15\",\"permalink\":\"/series/moon-15\"},{\"title\":\"Moon 16\",\"permalink\":\"/series/moon-16\"},{\"title\":\"Moon 17\",\"permalink\":\"/series/moon-17\"},{\"title\":\"Moon 18\",\"permalink\":\"/series/moon-18\"},{\"title\":\"Moon 19\",\"permalink\":\"/series/moon-19\"},{\"title\":\"Moon 20\",\"permalink\":\"/series/moon-20\"}]}}"}],
+      "expect": {"kind":"book_page","page":{"has_next_page":true,"books":[{"title":"Moon 1","key":"https://storyseedling.com/series/moon-1"},{"title":"Moon 2","key":"https://storyseedling.com/series/moon-2"},{"title":"Moon 3","key":"https://storyseedling.com/series/moon-3"},{"title":"Moon 4","key":"https://storyseedling.com/series/moon-4"},{"title":"Moon 5","key":"https://storyseedling.com/series/moon-5"},{"title":"Moon 6","key":"https://storyseedling.com/series/moon-6"},{"title":"Moon 7","key":"https://storyseedling.com/series/moon-7"},{"title":"Moon 8","key":"https://storyseedling.com/series/moon-8"},{"title":"Moon 9","key":"https://storyseedling.com/series/moon-9"},{"title":"Moon 10","key":"https://storyseedling.com/series/moon-10"},{"title":"Moon 11","key":"https://storyseedling.com/series/moon-11"},{"title":"Moon 12","key":"https://storyseedling.com/series/moon-12"},{"title":"Moon 13","key":"https://storyseedling.com/series/moon-13"},{"title":"Moon 14","key":"https://storyseedling.com/series/moon-14"},{"title":"Moon 15","key":"https://storyseedling.com/series/moon-15"},{"title":"Moon 16","key":"https://storyseedling.com/series/moon-16"},{"title":"Moon 17","key":"https://storyseedling.com/series/moon-17"},{"title":"Moon 18","key":"https://storyseedling.com/series/moon-18"},{"title":"Moon 19","key":"https://storyseedling.com/series/moon-19"},{"title":"Moon 20","key":"https://storyseedling.com/series/moon-20"}]}}
+    },
+    {
+      "name": "search-second-page",
+      "request": {"op":"search","query":"Moon & Sun","page":2,"filters":[{"id":"order","value":"A-Z"}]},
+      "responses": [{"url":"https://storyseedling.com/browse","body":"<div ax-load x-data=\"browse('public42')\"></div>"},{"url":"https://storyseedling.com/ajax","method":"POST","expectRequest":{"body":"search=Moon%20%26%20Sun&orderBy=alphabetical&curpage=2&post=public42&action=fetch_browse","cookie":false,"credential":"none"},"contentType":"application/json","body":"{\"data\":{\"posts\":[{\"title\":\"Moon & Sun\",\"permalink\":\"https://storyseedling.com/series/moon\"},{\"title\":\"Hidden\",\"permalink\":\"/series/other\",\"private\":true}]}}"}],
+      "expect": {"kind":"book_page","page":{"has_next_page":false,"books":[{"title":"Moon & Sun","key":"https://storyseedling.com/series/moon"}]}}
+    },
+    {
+      "name": "public-toc",
+      "request": {"op":"chapters","book_key":"https://storyseedling.com/series/moon","page":1},
+      "responses": [{"url":"https://storyseedling.com/series/moon","body":"<div class=\"bg-accent\"><div ax-load x-data=\"toc('123', 'entry42')\"></div></div>"},{"url":"https://storyseedling.com/ajax","method":"POST","expectRequest":{"body":"post=entry42&id=123&action=series_toc","cookie":false,"credential":"none"},"contentType":"application/json","body":"{\"data\":[{\"title\":\"First\",\"url\":\"https://storyseedling.com/series/moon/1\",\"slug\":\"1\"},{\"title\":\"Second\",\"url\":\"https://storyseedling.com/series/moon/2\",\"slug\":\"2\",\"paid\":true},{\"title\":\"Third\",\"url\":\"https://storyseedling.com/series/moon/3\",\"slug\":\"3\"},{\"title\":\"Third\",\"url\":\"https://storyseedling.com/series/moon/3\",\"slug\":\"3\"}]}"}],
+      "expect": {"kind":"chapter_page","page":{"has_next_page":false,"chapters":[{"key":"https://storyseedling.com/series/moon/1","title":"First","number":1},{"key":"https://storyseedling.com/series/moon/3","title":"Third","number":3}]}}
+    },
+    {
+      "name": "catalog-verification-stops",
+      "request": {"op":"book_list","listing_id":"browse","page":1,"filters":[{"id":"order","value":"Popular"}]},
+      "responses": [{"url":"https://storyseedling.com/browse","body":"<div ax-load x-data=\"browse('public42')\"></div>"},{"url":"https://storyseedling.com/ajax","method":"POST","expectRequest":{"body":"search=&orderBy=popular&curpage=1&post=public42&action=fetch_browse","cookie":false,"credential":"none"},"contentType":"application/json","body":"{\"success\":false,\"captcha\":true}"}],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "reject-script-in-form",
+      "request": {"op":"book_list","listing_id":"browse","page":1},
+      "responses": [{"url":"https://storyseedling.com/browse","body":"<div ax-load x-data=\"browse('post');other('code')\"></div>"}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "no-paid-body",
+      "request": {"op":"chapter_content","chapter_key":"https://storyseedling.com/series/moon/2"},
+      "responses": [{"url":"https://storyseedling.com/series/moon/2","body":"<div class=\"justify-center\"><div class=\"mb-4\"><p>Teaser</p><aside class=\"paywall\"></aside></div></div>"}],
+      "expectError": "source.subscription"
+    },
+    {
+      "name": "details",
+      "request": {"op":"book_details","book_key":"https://storyseedling.com/series/moon"},
+      "responses": [{"url":"https://storyseedling.com/series/moon","body":"<h1>Moon</h1><div class=\"mb-1\"><a>Star</a></div>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://storyseedling.com/series/moon","title":"Moon","author":"Star"}}
+    },
+    {
+      "name": "chapters",
+      "request": {"op":"chapters","book_key":"https://storyseedling.com/series/moon","page":1},
+      "responses": [{"url":"https://storyseedling.com/series/moon","body":"<div class=\"grid w-full grid-cols-1 gap-4\"><a href=\"/series/moon/1\"><span class=\"truncate\">First</span></a></div>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://storyseedling.com/series/moon/1","title":"First"}],"has_next_page":false}}
+    },
+    {
+      "name": "reading",
+      "request": {"op":"chapter_content","chapter_key":"https://storyseedling.com/series/moon/1"},
+      "responses": [{"url":"https://storyseedling.com/series/moon/1","body":"<div class=\"justify-center\"><div class=\"mb-4\"><p>Moonlight.</p></div></div><p>Other</p>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Moonlight."}]}
+    },
+    {
+      "name": "challenge",
+      "request": {"op":"chapter_content","chapter_key":"https://storyseedling.com/series/moon/1"},
+      "responses": [{"url":"https://storyseedling.com/series/moon/1","body":"<div class=\"justify-center\"><div class=\"mb-4\"><p>Verify</p><div class=\"g-recaptcha\"></div></div></div>"}],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "no-public-body",
+      "request": {"op":"chapter_content","chapter_key":"https://storyseedling.com/series/moon/1"},
+      "responses": [{"url":"https://storyseedling.com/series/moon/1","body":"<p>Navigation</p>"}],
+      "expectError": "source.unavailable"
+    }
+  ]
+}

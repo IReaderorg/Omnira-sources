@@ -124,7 +124,8 @@ impl Site for CrimsonScrolls {
             if page > 1 {
                 return Err(INVALID.into());
             }
-            let mut list = links(ORIGIN, &html, "a[href*='/chapter/']", false)?;
+            let mut list =
+                links_with_fallback(ORIGIN, &html, "a[href*='/chapter/']", false, "Chapter")?;
             for item in &mut list {
                 item.key = canonical(&item.key, "/chapter/")?;
             }
@@ -135,27 +136,30 @@ impl Site for CrimsonScrolls {
             "{ORIGIN}/wp-json/cs/v1/novels/{id}/chapters?per_page=75&order=asc&page={page}"
         );
         let result = data(self, &path)?;
-        let total = result["total_pages"].as_u64().unwrap_or(1);
-        if result["page"]
-            .as_u64()
-            .is_some_and(|p| p != u64::from(page))
-            || total < u64::from(page)
-        {
+        let total = page_field(&result["total_pages"], 1)?;
+        if page_field(&result["page"], page)? != page || total < page {
             return Err(INVALID.into());
         }
         let mut list = Vec::new();
-        for row in array(&result["items"])? {
-            let number = (page - 1) * 75 + list.len() as u32 + 1;
+        let items = array(&result["items"])?;
+        if items.len() > 75 {
+            return Err(LIMIT.into());
+        }
+        for (index, row) in items.iter().enumerate() {
+            if string(&row["url"]).is_empty() {
+                continue;
+            }
+            let number = (page - 1) * 75 + index as u32 + 1;
             let mut title =
                 clean(string(&row["title"])).unwrap_or_else(|| format!("Chapter {number}"));
-            if row["locked"].as_bool() == Some(true) {
+            if json_flag(&row["locked"]) == Some(true) {
                 title.insert_str(0, "🔒 ");
             }
             let mut item = chapter(canonical(string(&row["url"]), "/chapter/")?, title);
             item.number = Some(number as f32);
             list.push(item);
         }
-        chapters(list, u64::from(page) < total)
+        chapters(list, page < total)
     }
 
     fn parse_content(
@@ -234,6 +238,15 @@ impl CrimsonScrolls {
     }
 }
 
+fn page_field(value: &Value, fallback: u32) -> Result<u32, String> {
+    if value.is_null() {
+        return Ok(fallback);
+    }
+    json_u64(value)
+        .and_then(|n| u32::try_from(n).ok())
+        .ok_or_else(|| INVALID.into())
+}
+
 fn canonical(raw: &str, prefix: &str) -> Result<String, String> {
     let url = public_key(ORIGIN, raw)?;
     let path = url
@@ -246,4 +259,4 @@ fn canonical(raw: &str, prefix: &str) -> Result<String, String> {
     ))
 }
 
-export_extended_source!(Factory<CrimsonScrolls>);
+export_extended_source!(Factory<CrimsonScrolls>, ireader_ids = [81, 8732862213507720601]);

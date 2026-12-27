@@ -95,6 +95,9 @@ pub(super) fn pages(def: &Definition<'_>, data: &Value) -> Result<Vec<ChapterPag
         ..Body::default()
     };
     for image in data["pages"].as_array().into_iter().flatten() {
+        if image["id"].is_null() {
+            continue;
+        }
         let Some(link) = text(image, "image") else {
             continue;
         };

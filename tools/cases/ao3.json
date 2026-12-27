@@ -3,6 +3,24 @@
   "source": "org.nextreader.en.ao3",
   "cases": [
     {
+      "name": "preface-and-notes-are-not-the-reader",
+      "request": {"op":"chapter_content","chapter_key":"https://archiveofourown.org/works/42/chapters/12"},
+      "responses": [{"url":"https://archiveofourown.org/works/42/chapters/12","body":"<div id=\"chapters\"><div class=\"preface group\"><div class=\"userstuff module\"><p>About</p></div></div><div class=\"notes module\"><div class=\"userstuff module\"><p>Notes</p></div></div><div class=\"userstuff module\"><h3 class=\"landmark heading\">Chapter</h3><p>See the end of the chapter for more notes</p><p>Story</p><div class=\"notes\"><p>Afterword</p></div></div></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Story"}]}
+    },
+    {
+      "name": "notes-without-prose",
+      "request": {"op":"chapter_content","chapter_key":"https://archiveofourown.org/works/42/chapters/12"},
+      "responses": [{"url":"https://archiveofourown.org/works/42/chapters/12","body":"<div id=\"chapters\"><div class=\"preface group\"><div class=\"userstuff module\"><p>About</p></div></div><div class=\"notes module\"><div class=\"userstuff module\"><p>Notes</p></div></div></div>"}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "reject-full-work-in-place-of-one-chapter",
+      "request": {"op":"chapter_content","chapter_key":"https://archiveofourown.org/works/42/chapters/12"},
+      "responses": [{"url":"https://archiveofourown.org/works/42/chapters/12","body":"<div id=\"chapters\"><div class=\"userstuff module\"><p>First</p></div><div class=\"userstuff module\"><p>Second</p></div></div>"}],
+      "expectError": "source.invalid_response"
+    },
+    {
       "name": "manifest",
       "request": {
         "op": "manifest"

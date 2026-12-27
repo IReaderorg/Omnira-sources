@@ -1,5 +1,6 @@
 draft = true
-ireader_ids = ["89"]
+supported_types = ["novel"]
+ireader_ids = ["89", "5310494763694481858"]
 id = "org.nextreader.pt.novelmania"
 name = "Novel Mania"
 lang = "pt"

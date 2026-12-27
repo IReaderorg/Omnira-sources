@@ -13,6 +13,25 @@ const BOOK: &str = "https://fixture.invalid/volumes/one";
 const COVER: &str = "https://assets.invalid";
 
 #[test]
+fn source_factory_prefers_printed_chapter_markers_without_rekeying() {
+    for (title, number) in [
+        ("Vol 7 Ch. 12.5 — Fog", Some(12.5)),
+        ("2: Episode 31", Some(31.0)),
+        ("1 — Spring", Some(1.0)),
+        ("卷三 第 22.5 章", Some(22.5)),
+        ("외전 6화", Some(6.0)),
+        ("第 3 話", Some(3.0)),
+        ("Winter of 1998", None),
+        ("Afterword", None),
+    ] {
+        let item = novel::named_chapter(BOOK.into(), title.into());
+        assert_eq!(item.number, number, "{title}");
+        assert_eq!(item.title, title);
+        assert_eq!(item.key, BOOK);
+    }
+}
+
+#[test]
 fn local_windows_preserve_the_first_page_and_last_short_page() {
     let rows = [5, 4, 3, 2, 1];
     for (page, expected, more) in [

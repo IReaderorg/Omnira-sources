@@ -14,7 +14,7 @@ use nextreader_source_sdk::{
     },
     simple::encode_query_component,
 };
-use nextreader_template_serial_fiction::{Grid, article, document, texts};
+use nextreader_template_serial_fiction::{Grid, document, public_article, texts};
 use nextreader_template_simple_html::factory::{
     Browse, Definition, Factory, Operation, Site, Use, novel,
 };
@@ -166,19 +166,28 @@ impl Site for Novebo {
         let mut chapters = Vec::new();
         let mut seen = BTreeSet::new();
         let fields = [
-            (".ct a", "href"),
-            (".ct a", ""),
+            (".ct a[href]", "href"),
+            (".ct a[href]", ""),
             (".cc", ""),
             (".purchasable", ""),
         ];
-        for row in
-            utilities::html_rows(&response.body, ".book-chapters .chapters", &fields, 10_000)?
-        {
-            let [Some(href), Some(name), label, None] = row.as_slice() else {
+        let rows = utilities::html_rows(&response.body, ".book-chapters .chapters", &fields, 10_000)?;
+        let mut paid_only = !rows.is_empty();
+        for row in rows {
+            let [Some(href), Some(name), label, paid] = row.as_slice() else {
+                paid_only = false;
                 continue;
             };
             let url = def.link(key, href.trim(), Use::Page)?;
-            if !url.starts_with(&prefix) || !seen.insert(url.clone()) {
+            if !url.starts_with(&prefix) {
+                paid_only = false;
+                continue;
+            }
+            if paid.is_some() {
+                continue;
+            }
+            paid_only = false;
+            if name.trim().is_empty() || !seen.insert(url.clone()) {
                 continue;
             }
             let n = label.as_deref().unwrap_or_default().trim();
@@ -217,8 +226,15 @@ impl Site for Novebo {
                 return Err("source.limit".into());
             }
         }
-        if chapters.is_empty() && next.is_none() {
-            return Err("source.unavailable".into());
+        if chapters.is_empty() {
+            // A valid paid-only tail must not discard earlier free chapters.
+            // A missing continuation is a failed refresh, even with a pager.
+            if paid_only && page == 1 && next.is_none() {
+                return Err("source.subscription".into());
+            }
+            if !paid_only && (page != 1 || next.is_none()) {
+                return Err("source.unavailable".into());
+            }
         }
         Ok(ChapterPage {
             chapters,
@@ -232,17 +248,12 @@ impl Site for Novebo {
         key: &str,
         response: &HostHttpResponse,
     ) -> Result<Vec<ChapterPageContent>, String> {
-        let doc = Node::parse(&response.body)?;
-        let root = doc
-            .select_first("div.chapter, .chapter-content, .text-content")?
-            .ok_or(INVALID)?;
-        if root.select_first(".purchasable")?.is_some() {
-            return Err("source.subscription".into());
-        }
-        if root.select_first("p, img")?.is_none() {
-            return Err(INVALID.into());
-        }
-        article(&root, key, ".ec-content, nav, .ads", &[BASE])
+        public_article(
+            &response.body,
+            &["div.chapter", ".chapter-content", ".text-content"],
+            key,
+            BASE,
+        )
     }
 }
 
@@ -253,4 +264,4 @@ fn slug(key: &str) -> Option<&str> {
     (!path.is_empty() && !path.contains(['/', '#', '?'])).then_some(path)
 }
 
-export_extended_source!(Factory<Novebo>);
+export_extended_source!(Factory<Novebo>, ireader_ids = [33619062789468770]);

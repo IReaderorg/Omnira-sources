@@ -99,4 +99,4 @@ impl Site for LnMakineCeviri {
     }
 }
 
-export_extended_source!(Factory<LnMakineCeviri>);
+export_extended_source!(Factory<LnMakineCeviri>, ireader_ids = [3506103318696633667]);

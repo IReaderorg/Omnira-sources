@@ -1,4 +1,5 @@
 draft = true
+supported_types = ["novel"]
 ireader_ids = ["9155405429017944360"]
 id = "org.nextreader.ar.realmnovel"
 name = "RealmNovel"

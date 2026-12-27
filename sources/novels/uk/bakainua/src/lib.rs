@@ -240,11 +240,16 @@ impl Site for BakaInUA {
                 "Покину." => Some("Hiatus".into()),
                 _ => None,
             });
-        let genres = if texts(&doc, "main h4")?.iter().any(|s| s.contains("Жанри")) {
-            texts(&doc, "main h4 + div span")?
-        } else {
-            Vec::new()
-        };
+        let mut genres = Vec::new();
+        let mut sections = doc.select("main h4, main h4 + div")?.into_iter();
+        while let Some(section) = sections.next() {
+            if section.text().contains("Жанри") && section.outer_html().starts_with("<h4") {
+                if let Some(body) = sections.next().filter(|n| n.outer_html().starts_with("<div")) {
+                    genres = texts(&body, "span")?;
+                }
+                break;
+            }
+        }
         Ok(BookDetails {
             key: key.into(),
             title: novel::text(&doc, "main div > h1")?.ok_or(INVALID)?,
@@ -272,8 +277,11 @@ impl Site for BakaInUA {
         ];
         for row in utilities::html_rows(&response.body, "li.group a[href]", &fields, 10_000)? {
             let [Some(href), number, title] = row.as_slice() else {
-                return Err(INVALID.into());
+                continue;
             };
+            if href.trim().is_empty() {
+                continue;
+            }
             let url = def.link(BASE, href.trim(), Use::Page)?;
             if !document(BASE, &url) || !seen.insert(url.clone()) {
                 continue;
@@ -361,4 +369,4 @@ fn pickers(html: &str) -> Result<Vec<String>, String> {
     Ok(ids)
 }
 
-export_extended_source!(Factory<BakaInUA>);
+export_extended_source!(Factory<BakaInUA>, ireader_ids = [90, 5291206657756371950]);

@@ -3,6 +3,30 @@
   "source": "org.nextreader.ar.markazriwayat",
   "cases": [
     {
+      "name": "skip-placeholder-before-dates",
+      "request": {"op":"chapters","book_key":"https://markazriwayat.com/novel/port/","page":1},
+      "responses": [{"url":"https://markazriwayat.com/novel/port/","body":"<div id=\"manga-chapters-list\" data-manga-id=\"17\"></div>"},{"url":"https://markazriwayat.com/wp-json/theam/v1/manga-chapters?manga_id=17&order=DESC&page=1&per_page=100","contentType":"application/json","body":"{\"items\":[{\"date\":\"2023-11-02T01:00:00Z\"},{\"label\":\"الأول\",\"url\":\"/novel/port/1/\",\"date\":\"2025-01-01T00:00:00Z\"}],\"has_more\":\"true\"}"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://markazriwayat.com/novel/port/1/","title":"الأول","date_upload":1735689600000}],"has_next_page":true}}
+    },
+    {
+      "name": "empty-index-uses-complete-inline-list",
+      "request": {"op":"chapters","book_key":"https://markazriwayat.com/novel/port/","page":1},
+      "responses": [{"url":"https://markazriwayat.com/novel/port/","body":"<div id=\"manga-chapters-list\" data-manga-id=\"17\"></div><div class=\"ch-row\"><a href=\"/novel/port/2/\"><span class=\"ch-title\">الثاني</span></a></div><div class=\"ch-row\"><a href=\"/novel/port/1/\"><span class=\"ch-title\">الأول</span></a></div>"},{"url":"https://markazriwayat.com/wp-json/theam/v1/manga-chapters?manga_id=17&order=DESC&page=1&per_page=100","contentType":"application/json","body":"{\"items\":[],\"has_more\":false}"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://markazriwayat.com/novel/port/1/","title":"الأول"},{"key":"https://markazriwayat.com/novel/port/2/","title":"الثاني"}],"has_next_page":false}}
+    },
+    {
+      "name": "no-related-book-in-inline-index",
+      "request": {"op":"chapters","book_key":"https://markazriwayat.com/novel/port/","page":1},
+      "responses": [{"url":"https://markazriwayat.com/novel/port/","body":"<div class=\"ch-row\"><a href=\"/novel/other/2/\"><span class=\"ch-title\">الثاني</span></a></div><div class=\"ch-row\"><a href=\"/novel/port/1/\"><span class=\"ch-title\">الأول</span></a></div>"}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "no-partial-fallback-on-paginated-index",
+      "request": {"op":"chapters","book_key":"https://markazriwayat.com/novel/port/","page":1},
+      "responses": [{"url":"https://markazriwayat.com/novel/port/","body":"<div id=\"manga-chapters-list\" data-manga-id=\"17\"></div><div class=\"ch-row\"><a href=\"/novel/port/2/\"><span class=\"ch-title\">الثاني</span></a></div><div class=\"ch-row\"><a href=\"/novel/port/1/\"><span class=\"ch-title\">الأول</span></a></div><div class=\"pagination\"><a class=\"next\">3</a></div>"},{"url":"https://markazriwayat.com/wp-json/theam/v1/manga-chapters?manga_id=17&order=DESC&page=1&per_page=100","contentType":"application/json","body":"{\"items\":[],\"has_more\":false}"}],
+      "expectError": "page.incomplete"
+    },
+    {
       "name": "identity",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.ar.markazriwayat","name":"MarkazRiwayat","version":1,"lang":"ar","nsfw":false,"base_urls":["https://markazriwayat.com"]}}

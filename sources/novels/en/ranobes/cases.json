@@ -3,6 +3,58 @@
   "source": "org.nextreader.en.ranobes",
   "cases": [
     {
+      "name": "busy-body-with-heading",
+      "request": {"op":"chapter_content","chapter_key":"https://ranobes.top/read-1.html"},
+      "responses": [{"url":"https://ranobes.top/read-1.html","body":"<div class='shortstory'><h1>Daybreak</h1><div aria-busy='true'><p>Wait.</p></div></div>"}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "detached-paragraph-had-busy-ancestor",
+      "request": {"op":"reader_chapter","version":1,"chapter_key":"https://ranobes.top/read-1.html"},
+      "responses": [{"url":"https://ranobes.top/read-1.html","body":"<div class='shortstory'><div aria-busy='true'><h3>Wait</h3><p>Not ready.</p></div><p>Ready.</p></div>"}],
+      "expect": {"kind":"reader_chapter","text":"Ready.","images":[]}
+    },
+    {
+      "name": "ignore-link-placeholder",
+      "request": {"op":"book_list","listing_id":"latest","page":1,"filters":[]},
+      "responses": [{"url":"https://ranobes.top/novels/page/1/","body":"<div class='short-cont'><a>Menu</a><div class='title'><a></a><a href='/novels/42-stars.html'>Stars</a></div></div>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://ranobes.top/novels/42-stars.html","title":"Stars"}],"has_next_page":false}}
+    },
+    {
+      "name": "approved-page-needs-complete-index",
+      "request": {"op":"page","version":1,"action":"chapters","url":"https://ranobes.top/novels/42-stars.html","book_key":"https://ranobes.top/novels/42-stars.html","html":"<script>window.__DATA__ = {\"book_id\":42,\"pages_count\":3,\"chapters\":[{\"id\":1,\"title\":\"Morning\"}]};</script>"},
+      "expectError": "page.incomplete"
+    },
+    {
+      "name": "approved-page-keeps-first-label",
+      "request": {"op":"page","version":1,"action":"chapters","url":"https://ranobes.top/novels/42-stars.html","book_key":"https://ranobes.top/novels/42-stars.html","html":"<script>window.__DATA__ = {\"book_id\":42,\"pages_count\":1,\"chapters\":[{\"id\":2,\"title\":\"Evening\"},{\"id\":1,\"title\":\"Morning\"},{\"id\":2,\"title\":\"Copy\"}]};</script>"},
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://ranobes.top/read-1.html","title":"Morning"},{"key":"https://ranobes.top/read-2.html","title":"Evening"}],"has_next_page":false}}
+    },
+    {
+      "name": "recent-is-25-distinct-before-reversal",
+      "request": {"op":"chapters","book_key":"https://ranobes.top/novels/42-stars.html","page":1},
+      "responses": [{"url":"https://ranobes.top/chapters/42/page/1/","body":"<script>window.__DATA__ = {\"book_id\":42,\"pages_count\":3,\"chapters\":[{\"id\":30,\"title\":\"30\"},{\"id\":30,\"title\":\"Copy\"},{\"id\":29,\"title\":\"29\"},{\"id\":28,\"title\":\"28\"},{\"id\":27,\"title\":\"27\"},{\"id\":26,\"title\":\"26\"},{\"id\":25,\"title\":\"25\"},{\"id\":24,\"title\":\"24\"},{\"id\":23,\"title\":\"23\"},{\"id\":22,\"title\":\"22\"},{\"id\":21,\"title\":\"21\"},{\"id\":20,\"title\":\"20\"},{\"id\":19,\"title\":\"19\"},{\"id\":18,\"title\":\"18\"},{\"id\":17,\"title\":\"17\"},{\"id\":16,\"title\":\"16\"},{\"id\":15,\"title\":\"15\"},{\"id\":14,\"title\":\"14\"},{\"id\":13,\"title\":\"13\"},{\"id\":12,\"title\":\"12\"},{\"id\":11,\"title\":\"11\"},{\"id\":10,\"title\":\"10\"},{\"id\":9,\"title\":\"9\"},{\"id\":8,\"title\":\"8\"},{\"id\":7,\"title\":\"7\"},{\"id\":6,\"title\":\"6\"},{\"id\":5,\"title\":\"Earlier\"}]};</script>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://ranobes.top/read-6.html","title":"6"},{"key":"https://ranobes.top/read-7.html","title":"7"},{"key":"https://ranobes.top/read-8.html","title":"8"},{"key":"https://ranobes.top/read-9.html","title":"9"},{"key":"https://ranobes.top/read-10.html","title":"10"},{"key":"https://ranobes.top/read-11.html","title":"11"},{"key":"https://ranobes.top/read-12.html","title":"12"},{"key":"https://ranobes.top/read-13.html","title":"13"},{"key":"https://ranobes.top/read-14.html","title":"14"},{"key":"https://ranobes.top/read-15.html","title":"15"},{"key":"https://ranobes.top/read-16.html","title":"16"},{"key":"https://ranobes.top/read-17.html","title":"17"},{"key":"https://ranobes.top/read-18.html","title":"18"},{"key":"https://ranobes.top/read-19.html","title":"19"},{"key":"https://ranobes.top/read-20.html","title":"20"},{"key":"https://ranobes.top/read-21.html","title":"21"},{"key":"https://ranobes.top/read-22.html","title":"22"},{"key":"https://ranobes.top/read-23.html","title":"23"},{"key":"https://ranobes.top/read-24.html","title":"24"},{"key":"https://ranobes.top/read-25.html","title":"25"},{"key":"https://ranobes.top/read-26.html","title":"26"},{"key":"https://ranobes.top/read-27.html","title":"27"},{"key":"https://ranobes.top/read-28.html","title":"28"},{"key":"https://ranobes.top/read-29.html","title":"29"},{"key":"https://ranobes.top/read-30.html","title":"30"}],"has_next_page":false}},
+      "preferences": [{"key":"chapters","values":["recent"]}]
+    },
+    {
+      "name": "heading-only-is-not-prose",
+      "request": {"op":"chapter_content","chapter_key":"https://ranobes.top/read-1.html"},
+      "responses": [{"url":"https://ranobes.top/read-1.html","body":"<div class='shortstory'><h1>Title</h1><p> </p></div>"}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "paywall-outside-body",
+      "request": {"op":"chapter_content","chapter_key":"https://ranobes.top/read-1.html"},
+      "responses": [{"url":"https://ranobes.top/read-1.html","body":"<div class='shortstory'><p>Preview</p></div><aside class='paywall'></aside>"}],
+      "expectError": "source.subscription"
+    },
+    {
+      "name": "malformed-page-count-not-complete",
+      "request": {"op":"page","version":1,"action":"chapters","url":"https://ranobes.top/novels/42-stars.html","book_key":"https://ranobes.top/novels/42-stars.html","html":"<script>window.__DATA__ = {\"book_id\":42,\"pages_count\":\"many\",\"chapters\":[{\"id\":1,\"title\":\"Morning\"}]};</script>"},
+      "expectError": "source.invalid_response"
+    },
+    {
       "name": "manifest",
       "request": {
         "op": "manifest"

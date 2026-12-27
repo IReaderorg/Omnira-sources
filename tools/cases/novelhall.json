@@ -3,6 +3,24 @@
   "source": "org.nextreader.en.novelhall",
   "cases": [
     {
+      "name": "summary-excludes-nested-promotions",
+      "request": {"op":"book_details","book_key":"https://novelhall.com/stars/"},
+      "responses": [{"url":"https://novelhall.com/stars/","body":"<div class=\"book-info\"><h1>Stars</h1></div><div class=\"total\"><span>Author：Writer</span><span>Status：Active</span><p><span>Author：Other</span><a>Promoted</a><span>Status：Completed</span></p><a>Science</a></div>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://novelhall.com/stars/","title":"Stars","author":"Writer","genres":["Science"],"status":"Ongoing"}}
+    },
+    {
+      "name": "serializing-status",
+      "request": {"op":"book_details","book_key":"https://novelhall.com/stars/"},
+      "responses": [{"url":"https://novelhall.com/stars/","body":"<div class='book-info'><h1>Stars</h1></div><div class='total'><span>Status：Serializing</span></div>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://novelhall.com/stars/","title":"Stars","status":"Ongoing"}}
+    },
+    {
+      "name": "serializing-status",
+      "request": {"op":"book_details","book_key":"https://novelhall.com/stars/"},
+      "responses": [{"url":"https://novelhall.com/stars/","body":"<div class='book-info'><h1>Stars</h1></div><div class='total'><span>Status：Serializing</span></div>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://novelhall.com/stars/","title":"Stars","status":"Ongoing"}}
+    },
+    {
       "name": "manifest",
       "request": {
         "op": "manifest"

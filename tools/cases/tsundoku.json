@@ -3,6 +3,12 @@
   "source": "org.nextreader.pt.tsundoku",
   "cases": [
     {
+      "name": "heading-and-prose",
+      "request": {"op":"chapter_content","chapter_key":"https://tsundoku.com.br/chuva-1/"},
+      "responses": [{"url":"https://tsundoku.com.br/chuva-1/","body":"<header class='headpost'><h1 class='entry-title'>A chuva</h1></header><div id='readerarea'><p>Azul.</p></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"A chuva"},{"kind":"text","text":"Azul."}]}
+    },
+    {
       "name": "manifest",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.pt.tsundoku","name":"Tsundoku Traduções","lang":"pt","version":1,"base_urls":["https://tsundoku.com.br"],"nsfw":true,"supports_latest":true}}

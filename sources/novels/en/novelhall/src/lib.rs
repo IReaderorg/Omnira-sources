@@ -81,7 +81,7 @@ impl Site for NovelHall {
         let doc = Node::parse(&response.body)?;
         let mut author = None;
         let mut state = None;
-        for field in texts(&doc, ".total span")? {
+        for field in texts(&doc, ".total span:not(p *)")? {
             if let Some((label, value)) = field.split_once([':', '：']) {
                 match label.trim() {
                     "Author" => author = clean(value),
@@ -98,7 +98,7 @@ impl Site for NovelHall {
             cover_url,
             author,
             description: text(&doc, ".intro")?,
-            genres: texts(&doc, ".total a")?,
+            genres: texts(&doc, ".total a:not(p *)")?,
             status: state,
         })
     }
@@ -163,4 +163,4 @@ impl NovelHall {
     }
 }
 
-export_extended_source!(Factory<NovelHall>);
+export_extended_source!(Factory<NovelHall>, ireader_ids = [87, 8288303759567562418]);

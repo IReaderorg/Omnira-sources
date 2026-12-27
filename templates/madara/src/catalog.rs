@@ -91,7 +91,7 @@ pub fn catalog<P: Profile>(
         let title = link.text().trim().to_owned();
         let href = link.attr("href").unwrap_or_default();
         let path = href.trim().split(['?', '#']).next().unwrap_or_default();
-        let Ok(key) = def.link(url, path, Use::Page) else {
+        let Ok(key) = page_link(def, url, path) else {
             continue;
         };
         if !book::<P>(&key) || title.is_empty() || !seen.insert(key.clone()) {
@@ -112,7 +112,7 @@ pub fn catalog<P: Profile>(
         return Err(invalid());
     }
     let mut has_next_page = false;
-    if !books.is_empty() {
+    if !books.is_empty() && page < 100 {
         let next = doc.select(
             ".nav-previous a, link[rel=next], a.next.page-numbers, .navigation-ajax a.load-ajax",
         )?;
@@ -130,6 +130,17 @@ pub fn catalog<P: Profile>(
                             == expected.trim_end_matches('/')
                     })
             });
+            // MadaraNovelArchive also uses a linkless Load More control.
+            // It signals another numbered page, never an address to execute.
+            if !has_next_page && matches!(P::INDEX, Index::Archive | Index::ListCategoryPosts) {
+                has_next_page = doc
+                    .select_first(concat!(
+                        ".navigation-ajax a.load-ajax:not([href]), ",
+                        ".navigation-ajax a.load-ajax[href=''], ",
+                        ".navigation-ajax a.load-ajax[href='#']"
+                    ))?
+                    .is_some();
+            }
         }
     }
     Ok(BookPage {
@@ -155,24 +166,27 @@ pub fn details<P: Profile>(
             .map(|s| s.trim().to_owned())
             .filter(|s| !s.is_empty())
     });
-    let summary = ".description-summary .summary__content";
-    let parts: Vec<_> = doc
-        .select(".description-summary .summary__content p")?
-        .into_iter()
-        .map(|n| n.text().trim().to_owned())
-        .filter(|s| !s.is_empty())
-        .collect();
-    let description = if parts.is_empty() {
-        text(&doc, summary)?
-    } else {
-        Some(parts.join("\n\n"))
-    };
+    let description = summary::<P>(&doc, key)?;
     let genres = doc
         .select(".genres-content a")?
         .into_iter()
         .map(|n| n.text().trim().to_owned())
         .filter(|s| !s.is_empty())
         .collect();
+    // Madara.kt parses all status cells. The first one can be a publication
+    // year rather than the book's state.
+    let mut status = None;
+    for cell in doc.select(".post-status .summary-content")? {
+        let value = cell.text();
+        let label = value.trim();
+        if let Some(state) = nextreader_template_simple_html::factory::novel::status(label) {
+            status = Some(state);
+            break;
+        }
+        if status.is_none() && !label.is_empty() {
+            status = Some(label.to_owned());
+        }
+    }
     Ok(BookDetails {
         key: key.to_owned(),
         title,
@@ -180,6 +194,43 @@ pub fn details<P: Profile>(
         description,
         genres,
         cover_url: cover(def, &doc, key, ".summary_image img")?,
-        status: text(&doc, ".post-status .summary-content")?,
+        status,
     })
+}
+
+fn summary<P: Profile>(doc: &Node, key: &str) -> Result<Option<String>, String> {
+    const BODY: &str = ".description-summary .summary__content";
+    const INDEX: &str =
+        ".wp-biographia-container-around, .code-block, ul[id^=lcp_], a[href*='capitulo-']";
+    if matches!(P::INDEX, Index::Archive | Index::ListCategoryPosts)
+        && CHAPTER_HTML.supported()
+        && let Some(root) = doc.select_first(BODY)?
+        && root.select_first(INDEX)?.is_some()
+    {
+        let parts = nextreader_source_sdk::host::utilities::chapter(
+            &root.outer_html(),
+            key,
+            INDEX,
+            &[P::ORIGIN],
+        )?;
+        let lines = parts
+            .into_iter()
+            .filter_map(|part| match part {
+                ChapterPageContent::Text { text } if !text.trim().is_empty() => Some(text),
+                _ => None,
+            })
+            .collect::<Vec<_>>();
+        return Ok((!lines.is_empty()).then(|| lines.join("\n\n")));
+    }
+    let parts: Vec<_> = doc
+        .select(".description-summary .summary__content p")?
+        .into_iter()
+        .map(|n| n.text().trim().to_owned())
+        .filter(|s| !s.is_empty())
+        .collect();
+    if parts.is_empty() {
+        text(doc, BODY)
+    } else {
+        Ok(Some(parts.join("\n\n")))
+    }
 }

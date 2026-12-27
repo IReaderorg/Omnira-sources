@@ -182,16 +182,30 @@ impl Site for ArchiveOfOurOwn {
     ) -> Result<Vec<Part>, String> {
         let doc = read_page(&response.body)?;
         let key = route(key, true)?;
-        for selector in [
-            "div#chapters div.userstuff.module",
-            "div.userstuff.module",
-            "div#chapters > div",
-            "div#chapters",
+        // IReader removes notes and prefaces before choosing the reader.
+        // Once a node is detached, filtering its HTML cannot see those ancestors.
+        let excluded = [
+            ".preface", ".meta", ".notes", "#notes", "#feedback", ".kudos", ".secondary",
+        ];
+        let mut eligible = String::new();
+        for css in excluded {
+            eligible.push_str(&format!(":not({css}):not({css} *)"));
+        }
+        for (selector, module) in [
+            ("div#chapters div.userstuff.module", true),
+            ("div.userstuff.module", true),
+            ("div#chapters > div", false),
+            ("div#chapters", false),
         ] {
-            let Some(root) = doc.select_first(selector)? else {
+            let roots = doc.select(&reader_selector(&format!("{selector}{eligible}")))?;
+            let Some(root) = roots.first() else {
                 continue;
             };
-            let skip = "h3.title, h3.heading, .landmark.heading, div.preface, .meta, .notes, #feedback, .kudos, .secondary, #notes";
+            // Never save the first chapter of a full work under a later key.
+            if module && roots.len() > 1 && key.contains("/chapters/") {
+                return Err(INVALID.into());
+            }
+            let skip = "h3.title, h3.heading, .landmark.heading, .preface, .meta, .notes, #feedback, .kudos, .secondary, #notes, [aria-busy=true]";
             let mut parts = prose(&root.outer_html(), &key, ORIGIN, skip)?;
             parts.retain(|part| !matches!(part,
                 Part::Text { text } if text.starts_with("See the end of the chapter for more notes")
@@ -283,4 +297,4 @@ fn read_page(html: &str) -> Result<Node, String> {
     Ok(doc)
 }
 
-export_extended_source!(Factory<ArchiveOfOurOwn>);
+export_extended_source!(Factory<ArchiveOfOurOwn>, ireader_ids = [81, 4202601623907093252]);

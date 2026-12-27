@@ -5,7 +5,7 @@
 
 use nextreader_source_sdk::export_extended_source;
 use nextreader_template_novel_pages::*;
-use nextreader_template_simple_html::factory::Factory;
+use nextreader_template_simple_html::factory::{Factory, novel::named_chapter};
 
 const ORIGIN: &str = "https://novelsemperor.com";
 
@@ -107,8 +107,12 @@ impl Site for NovelsEmperor {
             10000,
         )? {
             let title = clean(cell(&row, 1)).or_else(|| clean(cell(&row, 2)));
-            if let Some(title) = title {
-                list.push(chapter(public_key(ORIGIN, cell(&row, 0))?, title));
+            // SourceFactory skips rows without a usable link and derives the
+            // display number from the chapter span, never from the series URL.
+            if let Some(title) = title
+                && let Ok(url) = public_key(ORIGIN, cell(&row, 0))
+            {
+                list.push(named_chapter(url, title));
             }
         }
         list.reverse();
@@ -177,4 +181,4 @@ impl NovelsEmperor {
     }
 }
 
-export_extended_source!(Factory<NovelsEmperor>);
+export_extended_source!(Factory<NovelsEmperor>, ireader_ids = [90, 8742112884893980531]);

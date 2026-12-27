@@ -3,6 +3,18 @@
   "source": "org.nextreader.uk.bakainua",
   "cases": [
     {
+      "name": "genres-only-under-genre-heading",
+      "request": {"op":"book_details","book_key":"https://baka.in.ua/fictions/more"},
+      "responses": [{"url":"https://baka.in.ua/fictions/more","body":"<main><div><h1>Море</h1></div><div><h4>Переклад</h4><div><span>Інше</span></div></div><div><h4>Жанри</h4><div><span>Драма</span><span>Фентезі</span></div></div></main>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://baka.in.ua/fictions/more","title":"Море","genres":["Драма","Фентезі"]}}
+    },
+    {
+      "name": "blank-href-between-readable-rows",
+      "request": {"op":"chapters","book_key":"https://baka.in.ua/fictions/more","page":1},
+      "responses": [{"url":"https://baka.in.ua/fictions/more","body":"<ul><li class='group'><a href='/chapters/2'><span>2</span><span>Сонце</span></a><a href=' '><span>3</span><span>Далі</span></a><a href='/chapters/1'><span>1</span><span>Дощ</span></a></li></ul>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://baka.in.ua/chapters/1","title":"Дощ","number":1},{"key":"https://baka.in.ua/chapters/2","title":"Сонце","number":2}],"has_next_page":false}}
+    },
+    {
       "name": "manifest",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.uk.bakainua","name":"BakaInUA","lang":"uk","version":1,"base_urls":["https://baka.in.ua"],"nsfw":false,"supports_latest":false}}

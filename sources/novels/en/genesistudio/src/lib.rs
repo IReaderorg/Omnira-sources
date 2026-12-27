@@ -94,10 +94,13 @@ impl Site for GenesisStudio {
         let result = data(self, &format!("{ORIGIN}/api/novels-chapter/{id}"))?;
         let mut list = Vec::new();
         for row in array(&result["data"]["chapters"])? {
+            if row["id"].is_null() {
+                continue;
+            }
             let id = identifier(&row["id"])?;
             let mut title =
                 clean(string(&row["chapter_title"])).unwrap_or_else(|| "Chapter".into());
-            if row["isUnlocked"].as_bool() == Some(false) {
+            if json_flag(&row["isUnlocked"]) == Some(false) {
                 title.insert_str(0, "🔒 ");
             }
             let mut item = chapter(format!("{ORIGIN}/viewer/{id}"), title);
@@ -157,6 +160,9 @@ impl GenesisStudio {
         let response = data(self, &format!("{ORIGIN}{path}"))?;
         let mut result = Vec::new();
         for row in array(&response)? {
+            if string(&row["abbreviation"]).is_empty() || string(&row["novel_title"]).is_empty() {
+                continue;
+            }
             let abbr = slug(string(&row["abbreviation"]))?;
             result.push(BookItem {
                 key: format!("{ORIGIN}/novels/{abbr}"),
@@ -196,4 +202,4 @@ impl GenesisStudio {
     }
 }
 
-export_extended_source!(Factory<GenesisStudio>);
+export_extended_source!(Factory<GenesisStudio>, ireader_ids = [78, 8503963922947879196]);

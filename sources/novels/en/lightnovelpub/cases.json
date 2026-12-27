@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "source": "org.nextreader.en.lightnovelpub",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {"op":"manifest"},
+      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.lightnovelpub","name":"LightNovelPub","lang":"en","version":1,"nsfw":false,"base_urls":["https://www.webnovelpub.me","https://www.lightnovelpub.com"]}}
+    },
+    {
+      "name": "listing",
+      "request": {"op":"book_list","listing_id":"latest","page":1},
+      "responses": [{"url":"https://www.webnovelpub.me/browse/all/updated/all/1","body":"<li class=\"novel-item\"><h4 class=\"novel-title\"><a href=\"/novel/moon\">Moon</a></h4></li>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.webnovelpub.me/novel/moon","title":"Moon"}],"has_next_page":false}}
+    },
+    {
+      "name": "search",
+      "request": {"op":"search","query":"Moon star","page":1},
+      "responses": [{"url":"https://www.lightnovelpub.com/lnsearchlive","method":"POST","expectRequest":{"body":"inputContent=Moon%20star"},"contentType":"application/json","body":"{\"resultview\":\"<li class=\\\"novel-item\\\"><h4 class=\\\"novel-title\\\"><a href=\\\"/novel/moon\\\">Moon</a></h4></li>\"}"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.webnovelpub.me/novel/moon","title":"Moon"}],"has_next_page":false}}
+    },
+    {
+      "name": "details",
+      "request": {"op":"book_details","book_key":"https://www.webnovelpub.me/novel/moon"},
+      "responses": [{"url":"https://www.webnovelpub.me/novel/moon","body":"<h1 class=\"novel-title\">Moon</h1><div class=\"header-stats\"><span><strong>101</strong></span></div><div class=\"categories\"><ul><li>Drama</li></ul></div>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://www.webnovelpub.me/novel/moon","title":"Moon","genres":["Drama"]}}
+    },
+    {
+      "name": "chapters",
+      "request": {"op":"chapters","book_key":"https://www.webnovelpub.me/novel/moon","page":1},
+      "responses": [{"url":"https://www.webnovelpub.me/novel/moon","body":"<h1 class=\"novel-title\">Moon</h1><div class=\"header-stats\"><span><strong>101</strong></span></div><div class=\"categories\"><ul><li>Drama</li></ul></div>"},{"url":"https://www.webnovelpub.me/novel/moon/chapters/page-1","body":"<ul class=\"chapter-list\"><li><a href=\"/novel/moon/chapter-1\"><span class=\"chapter-no\">1</span><span class=\"chapter-title\">First</span></a></li></ul>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://www.webnovelpub.me/novel/moon/chapter-1","title":"First","number":1}],"has_next_page":true}}
+    },
+    {
+      "name": "reading",
+      "request": {"op":"chapter_content","chapter_key":"https://www.webnovelpub.me/novel/moon/chapter-1"},
+      "responses": [{"url":"https://www.webnovelpub.me/novel/moon/chapter-1","body":"<div id=\"chapter-container\"><p>Moonlight.</p></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Moonlight."}]}
+    },
+    {
+      "name": "visible-links-and-live-next-page",
+      "request": {"op":"chapters","book_key":"https://www.webnovelpub.me/novel/moon","page":1},
+      "responses": [{"url":"https://www.webnovelpub.me/novel/moon","body":"<h1 class=\"novel-title\">Moon</h1><div class=\"header-stats\"><span><strong>100</strong></span></div><div class=\"categories\"><ul><li>Drama</li></ul></div>"},{"url":"https://www.webnovelpub.me/novel/moon/chapters/page-1","body":"<ul class=\"chapter-list\"><li><a href=\"/novel/moon/chapter-1\"><span class=\"chapter-no\">1</span><span class=\"chapter-title\">First</span></a></li><li class=\"locked\"><a href=\"/novel/moon/chapter-2\"><span class=\"chapter-title\">Locked</span></a></li><li><a href=\"/novel/moon/chapter-3\" aria-disabled=\"true\"><span class=\"chapter-title\">Unavailable</span></a></li></ul><ul class=\"pagination\"><li class=\"PagedList-skipToNext\"><a href=\"/novel/moon/chapters/page-2\">Next</a></li></ul>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://www.webnovelpub.me/novel/moon/chapter-1","title":"First","number":1}],"has_next_page":true}}
+    },
+    {
+      "name": "chapter-title-once-with-only-prose",
+      "request": {"op":"chapter_content","chapter_key":"https://www.webnovelpub.me/novel/moon/chapter-1"},
+      "responses": [{"url":"https://www.webnovelpub.me/novel/moon/chapter-1","body":"<div id=\"chapter-article\"><section class=\"page-in content-wrap\"><div class=\"titles\"><h1><span class=\"chapter-title\">Part one</span></h1></div><div id=\"chapter-container\"><div>Index</div><p>Part one</p><p>Moonlight.</p><nav><p>Next</p></nav></div></section></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Part one"},{"kind":"text","text":"Moonlight."}]}
+    },
+    {
+      "name": "heading-and-controls-alone-are-not-a-chapter",
+      "request": {"op":"chapter_content","chapter_key":"https://www.webnovelpub.me/novel/moon/chapter-1"},
+      "responses": [{"url":"https://www.webnovelpub.me/novel/moon/chapter-1","body":"<div id=\"chapter-article\"><div class=\"titles\"><h1><span class=\"chapter-title\">Part one</span></h1></div><div id=\"chapter-container\"><nav><p>Next</p></nav></div></div>"}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "paywall",
+      "request": {"op":"chapter_content","chapter_key":"https://www.webnovelpub.me/novel/moon/chapter-1"},
+      "responses": [{"url":"https://www.webnovelpub.me/novel/moon/chapter-1","body":"<div id=\"chapter-container\"><p>Sample</p><div class=\"paywall\"></div></div>"}],
+      "expectError": "source.subscription"
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "source": "org.nextreader.en.lightnovels",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {"op":"manifest"},
+      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.lightnovels","name":"LightNovel.me","lang":"en","version":1,"nsfw":false,"base_urls":["https://lightnovels.me"]}}
+    },
+    {
+      "name": "listing",
+      "request": {"op":"book_list","listing_id":"latest","page":2},
+      "responses": [{"url":"https://lightnovels.me/api/novel/latest-release-novel?index=20&limit=20","contentType":"application/json","body":"{\"index\":20,\"results\":[{\"novel_name\":\"Moon\",\"novel_slug\":\"/moon\",\"novel_image\":\"/img/moon.jpg\"}],\"total\":21}"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://lightnovels.me/novel/moon","title":"Moon"}],"has_next_page":false}}
+    },
+    {
+      "name": "search",
+      "request": {"op":"search","query":"Moon star","page":1},
+      "responses": [{"url":"https://lightnovels.me/api/search?keyword=Moon%20star&index=0&limit=200","contentType":"application/json","body":"{\"results\":[{\"novel_name\":\"Moon\",\"novel_slug\":\"/moon\",\"novel_image\":\"/img/moon.jpg\"}],\"index\":0,\"total\":1}"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://lightnovels.me/novel/moon","title":"Moon"}],"has_next_page":false}}
+    },
+    {
+      "name": "details",
+      "request": {"op":"book_details","book_key":"https://lightnovels.me/novel/moon"},
+      "responses": [{"url":"https://lightnovels.me/novel/moon","body":"<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"novelInfo\":{\"novel_name\":\"Moon\",\"novel_slug\":\"/moon\",\"novel_image\":\"/img/moon.jpg\",\"novel_id\":17,\"novel_status\":\"Completed\",\"novel_description\":\"A voyage.\"},\"authors\":[{\"name\":\"Ray\"}],\"genres\":[{\"name\":\"Adventure\"}]}}}</script>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://lightnovels.me/novel/moon","title":"Moon","author":"Ray","status":"Completed","genres":["Adventure"]}}
+    },
+    {
+      "name": "chapters",
+      "request": {"op":"chapters","book_key":"https://lightnovels.me/novel/moon","page":1},
+      "responses": [{"url":"https://lightnovels.me/novel/moon","body":"<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"novelInfo\":{\"novel_name\":\"Moon\",\"novel_slug\":\"/moon\",\"novel_image\":\"/img/moon.jpg\",\"novel_id\":17,\"novel_status\":\"Completed\",\"novel_description\":\"A voyage.\"},\"authors\":[{\"name\":\"Ray\"}],\"genres\":[{\"name\":\"Adventure\"}]}}}</script>"},{"url":"https://lightnovels.me/api/chapters?id=17&index=0&limit=5000","body":"{\"total\":2,\"results\":[{\"chapter_name\":\"First\",\"slug\":\"/moon/1\",\"chapter_index\":1},{\"chapter_name\":\"Second\",\"slug\":\"/moon/2\",\"chapter_index\":2}]}","contentType":"application/json"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://lightnovels.me/moon/1","title":"First"},{"key":"https://lightnovels.me/moon/2","title":"Second"}],"has_next_page":false}}
+    },
+    {
+      "name": "reading",
+      "request": {"op":"chapter_content","chapter_key":"https://lightnovels.me/moon/1"},
+      "responses": [{"url":"https://lightnovels.me/moon/1","body":"<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"cachedChapterInfo\":{\"chapter_name\":\"First\",\"content\":\"<p>Moonlight.</p>\"}}}}</script>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"First"},{"kind":"text","text":"Moonlight."}]}
+    },
+    {
+      "name": "hot-page-one",
+      "request": {"op":"book_list","listing_id":"hot","page":1},
+      "responses": [{"url":"https://lightnovels.me/api/novel/hot-novel?index=0&limit=20","contentType":"application/json","body":"{\"results\":[{\"novel_name\":\"Moon\",\"novel_slug\":\"/moon\",\"novel_image\":\"/img/moon.jpg\"}],\"total\":24,\"index\":0}"}],
+      "expect": {"kind":"book_page","page":{"has_next_page":true,"books":[{"title":"Moon"}]}}
+    },
+    {
+      "name": "later-search-offset",
+      "request": {"op":"search","query":"Moon star","page":2},
+      "responses": [{"url":"https://lightnovels.me/api/search?keyword=Moon%20star&index=200&limit=200","contentType":"application/json","body":"{\"index\":200,\"limit\":200,\"total\":201,\"results\":[{\"novel_name\":\"Moon\",\"novel_slug\":\"/moon\"}]}"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://lightnovels.me/novel/moon","title":"Moon"}],"has_next_page":false}}
+    },
+    {
+      "name": "repeated-search-offset",
+      "request": {"op":"search","query":"Moon star","page":2},
+      "responses": [{"url":"https://lightnovels.me/api/search?keyword=Moon%20star&index=200&limit=200","contentType":"application/json","body":"{\"index\":0,\"limit\":200,\"total\":201,\"results\":[{\"novel_name\":\"Moon\",\"novel_slug\":\"/moon\"}]}"}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "later-public-chapter-window",
+      "request": {"op":"chapters","book_key":"https://lightnovels.me/novel/moon","page":2},
+      "responses": [{"url":"https://lightnovels.me/novel/moon","body":"<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"novelInfo\":{\"novel_name\":\"Moon\",\"novel_slug\":\"/moon\",\"novel_image\":\"/img/moon.jpg\",\"novel_id\":17,\"novel_status\":\"Completed\",\"novel_description\":\"A voyage.\"},\"authors\":[{\"name\":\"Ray\"}],\"genres\":[{\"name\":\"Adventure\"}]}}}</script>"},{"url":"https://lightnovels.me/api/chapters?id=17&index=5000&limit=5000","contentType":"application/json","body":"{\"start\":5000,\"limit\":5000,\"size\":2,\"total\":5002,\"results\":[{\"chapter_name\":\"Moonrise\",\"slug\":\"/moon/5001\",\"chapter_index\":5001},{\"chapter_name\":\"Preview\",\"slug\":\"/moon/5002\",\"chapter_index\":5002,\"is_locked\":true}]}"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"title":"Moonrise","key":"https://lightnovels.me/moon/5001","number":5001}],"has_next_page":false}}
+    },
+    {
+      "name": "earlier-chapters-repeated",
+      "request": {"op":"chapters","book_key":"https://lightnovels.me/novel/moon","page":2},
+      "responses": [{"url":"https://lightnovels.me/novel/moon","body":"<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"novelInfo\":{\"novel_name\":\"Moon\",\"novel_slug\":\"/moon\",\"novel_image\":\"/img/moon.jpg\",\"novel_id\":17,\"novel_status\":\"Completed\",\"novel_description\":\"A voyage.\"},\"authors\":[{\"name\":\"Ray\"}],\"genres\":[{\"name\":\"Adventure\"}]}}}</script>"},{"url":"https://lightnovels.me/api/chapters?id=17&index=5000&limit=5000","contentType":"application/json","body":"{\"start\":0,\"limit\":5000,\"size\":2,\"total\":5002,\"results\":[{\"chapter_name\":\"Moonrise\",\"slug\":\"/moon/5001\",\"chapter_index\":5001},{\"chapter_name\":\"Preview\",\"slug\":\"/moon/5002\",\"chapter_index\":5002,\"is_locked\":true}]}"}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "escaped-heading-already-in-body",
+      "request": {"op":"chapter_content","chapter_key":"https://lightnovels.me/moon/1"},
+      "responses": [{"url":"https://lightnovels.me/moon/1","body":"<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"cachedChapterInfo\":{\"chapter_name\":\"First\",\"content\":\"\\\\u003cp\\\\u003eFirst\\\\u003c/p\\\\u003e\\\\u003cp\\\\u003eMoonlight.\\\\u003c/p\\\\u003e\"}}}}</script>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"First"},{"kind":"text","text":"Moonlight."}]}
+    },
+    {
+      "name": "paywalled-chapter-fragment",
+      "request": {"op":"chapter_content","chapter_key":"https://lightnovels.me/moon/1"},
+      "responses": [{"url":"https://lightnovels.me/moon/1","body":"<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"cachedChapterInfo\":{\"chapter_name\":\"First\",\"content\":\"<div class=\\\"chapter-paywall\\\"><p>Preview</p></div>\"}}}}</script>"}],
+      "expectError": "source.subscription"
+    },
+    {
+      "name": "failed-index-does-not-truncate",
+      "request": {"op":"chapters","book_key":"https://lightnovels.me/novel/moon","page":1},
+      "responses": [{"url":"https://lightnovels.me/novel/moon","body":"<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"novelInfo\":{\"novel_name\":\"Moon\",\"novel_slug\":\"/moon\",\"novel_image\":\"/img/moon.jpg\",\"novel_id\":17,\"novel_status\":\"Completed\",\"novel_description\":\"A voyage.\"},\"authors\":[{\"name\":\"Ray\"}],\"genres\":[{\"name\":\"Adventure\"}]}}}</script>"},{"url":"https://lightnovels.me/api/chapters?id=17&index=0&limit=5000","contentType":"application/json","body":"{\"total\":5001,\"results\":[{\"chapter_name\":\"First\",\"slug\":\"/moon/1\",\"chapter_index\":1},{\"chapter_name\":\"Second\",\"slug\":\"/moon/2\",\"chapter_index\":2}]}"}],
+      "expectError": "source.limit"
+    },
+    {
+      "name": "subscription",
+      "request": {"op":"chapter_content","chapter_key":"https://lightnovels.me/moon/1"},
+      "responses": [{"url":"https://lightnovels.me/moon/1","body":"<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"cachedChapterInfo\":{\"is_locked\":true,\"content\":\"Preview\"}}}}</script>"}],
+      "expectError": "source.subscription"
+    }
+  ]
+}

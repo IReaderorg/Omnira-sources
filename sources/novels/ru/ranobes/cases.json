@@ -3,6 +3,18 @@
   "source": "org.nextreader.ru.ranobes",
   "cases": [
     {
+      "name": "plain-reader-after-busy-root",
+      "request": {"op":"reader_chapter","version":1,"chapter_key":"https://ranobes.com/chapters/volna/55-1.html"},
+      "responses": [{"url":"https://ranobes.com/chapters/volna/55-1.html","body":"<nav>Меню</nav><section class='text' aria-busy='true'>Загрузка</section><div class='entry-content'>Море.</div>"}],
+      "expect": {"kind":"reader_chapter","text":"Море.","images":[]}
+    },
+    {
+      "name": "no-locked-reader",
+      "request": {"op":"chapter_content","chapter_key":"https://ranobes.com/chapters/volna/55-1.html"},
+      "responses": [{"url":"https://ranobes.com/chapters/volna/55-1.html","body":"<div class='paywall'><div class='text'>Отрывок.</div></div>"}],
+      "expectError": "source.subscription"
+    },
+    {
       "name": "manifest",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.ru.ranobes","name":"Ranobes","lang":"ru","version":1,"base_urls":["https://ranobes.com"],"nsfw":false,"supports_latest":true}}

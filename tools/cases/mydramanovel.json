@@ -3,6 +3,18 @@
   "source": "org.nextreader.en.mydramanovel",
   "cases": [
     {
+      "name": "next-points-back-to-page-two",
+      "request": {"op":"chapters","book_key":"https://mydramanovel.com/stars/","page":2},
+      "responses": [{"url":"https://mydramanovel.com/stars/page/2/","body":"<div class='tdb_loop_2'><h2 class='entry-title'><a href='/stars/2/'>Second</a></h2></div><div class='page-nav'><a aria-label='next-page' href='/stars/page/2/'>Next</a></div>"}],
+      "expectError": "page.incomplete"
+    },
+    {
+      "name": "password-form-with-teaser",
+      "request": {"op":"chapter_content","chapter_key":"https://mydramanovel.com/stars/1/"},
+      "responses": [{"url":"https://mydramanovel.com/stars/1/","body":"<div class='tdb_single_content'><div class='post-password-form'></div><p>Excerpt</p></div>"}],
+      "expectError": "source.subscription"
+    },
+    {
       "name": "manifest",
       "request": {
         "op": "manifest"

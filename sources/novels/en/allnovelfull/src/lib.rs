@@ -126,10 +126,13 @@ impl Site for AllNovelFull {
             &[("", "href"), ("", "title"), ("", "")],
             4096,
         )? {
-            let title = clean(cell(&row, 1))
-                .or_else(|| clean(cell(&row, 2)))
-                .ok_or(INVALID)?;
-            list.push(chapter(canonical(cell(&row, 0))?, title));
+            let href = cell(&row, 0);
+            if href.is_empty() || href.starts_with('#') {
+                continue;
+            }
+            if let Some(title) = clean(cell(&row, 1)).or_else(|| clean(cell(&row, 2))) {
+                list.push(chapter(canonical(href)?, title));
+            }
         }
         let doc = Node::parse(&response.body)?;
         let more = has_next(
@@ -196,13 +199,18 @@ impl AllNovelFull {
             let Some(link) = row.select_first("div.txt h3 a[href]")? else {
                 continue;
             };
-            let title = link
+            let Some(href) = link.attr("href").and_then(|s| clean(&s)) else {
+                continue;
+            };
+            let Some(title) = link
                 .attr("title")
                 .and_then(|s| clean(&s))
                 .or_else(|| clean(&link.text()))
-                .ok_or(INVALID)?;
+            else {
+                continue;
+            };
             result.push(BookItem {
-                key: canonical(&link.attr("href").ok_or(INVALID)?)?,
+                key: canonical(&href)?,
                 title,
                 author: None,
                 cover_url: cover(&def, &row, &url, "div.pic img")?,
@@ -228,4 +236,4 @@ fn canonical(raw: &str) -> Result<String, String> {
     public_key(ORIGIN, raw)
 }
 
-export_extended_source!(Factory<AllNovelFull>);
+export_extended_source!(Factory<AllNovelFull>, ireader_ids = [36, 3273374795580060030]);

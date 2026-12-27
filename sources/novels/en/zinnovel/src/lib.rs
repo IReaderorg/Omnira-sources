@@ -16,4 +16,7 @@ impl Profile for Origin {
     const CHAPTER: &'static str = "novel";
 }
 
-nextreader_source_sdk::export_extended_source!(Factory<Madara<Origin>>);
+nextreader_source_sdk::export_extended_source!(
+    Factory<Madara<Origin>>,
+    ireader_ids = [54, 6099353536715341961]
+);

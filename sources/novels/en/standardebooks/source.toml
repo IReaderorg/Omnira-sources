@@ -1,4 +1,5 @@
 draft = true
+supported_types = ["novel"]
 ireader_ids = ["3721845692038715349"]
 id = "org.nextreader.en.standardebooks"
 name = "Standard Ebooks"

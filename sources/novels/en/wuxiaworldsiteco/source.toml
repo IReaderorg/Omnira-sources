@@ -1,5 +1,6 @@
 draft = true
-ireader_ids = ["18"]
+supported_types = ["novel"]
+ireader_ids = ["18", "1109443794350718243"]
 id = "org.nextreader.en.wuxiaworldsiteco"
 name = "WuxiaWorldSite.co"
 lang = "en"

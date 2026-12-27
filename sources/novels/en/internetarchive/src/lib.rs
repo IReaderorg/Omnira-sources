@@ -167,7 +167,7 @@ impl InternetArchive {
             let Some(title) = clean(&field(&row["title"])) else {
                 continue;
             };
-            let Ok(id) = identifier(string(&row["identifier"])) else {
+            let Ok(id) = identifier(single(&row["identifier"])) else {
                 continue;
             };
             list.push(BookItem {
@@ -197,6 +197,16 @@ fn book_id(key: &str) -> Result<&str, String> {
     )
 }
 
+// Archive fields may be singleton arrays. Identity and file selection
+// require exactly one value, unlike a display field such as creator.
+fn single(value: &Value) -> &str {
+    match value.as_array().map(Vec::as_slice) {
+        Some([value]) => string(value),
+        Some(_) => "",
+        None => string(value),
+    }
+}
+
 fn field(value: &Value) -> String {
     match value {
         Value::Array(values) => values.iter().map(field).collect::<Vec<_>>().join(", "),
@@ -220,8 +230,8 @@ impl InternetArchive {
     fn metadata(&self, id: &str) -> Result<Value, String> {
         let response = data(self, &format!("{ORIGIN}/metadata/{id}"))?;
         let meta = &response["metadata"];
-        if string(&meta["identifier"]) != id
-            || string(&meta["mediatype"]) != "texts"
+        if single(&meta["identifier"]) != id
+            || single(&meta["mediatype"]) != "texts"
             || flag(&response["is_dark"])
             || flag(&meta["access-restricted-item"])
         {
@@ -235,9 +245,9 @@ impl InternetArchive {
         let file = array(&data["files"])?
             .iter()
             .filter_map(|file| {
-                let name = string(&file["name"]);
+                let name = single(&file["name"]);
                 let size = field(&file["size"]).parse::<usize>().ok()?;
-                let format = string(&file["format"]);
+                let format = single(&file["format"]);
                 let lower = name.to_ascii_lowercase();
                 if flag(&file["private"])
                     || !matches!(format, "Text" | "DjVuTXT")
@@ -266,4 +276,4 @@ impl InternetArchive {
     }
 }
 
-export_extended_source!(Factory<InternetArchive>);
+export_extended_source!(Factory<InternetArchive>, ireader_ids = [6705451448575376165]);

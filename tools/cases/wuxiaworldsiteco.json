@@ -3,6 +3,18 @@
   "source": "org.nextreader.en.wuxiaworldsiteco",
   "cases": [
     {
+      "name": "empty-label-before-real-chapter",
+      "request": {"op":"chapters","book_key":"https://wuxiaworldsite.co/story/cloud","page":1},
+      "responses": [{"url":"https://wuxiaworldsite.co/story/cloud","body":"<div class='story-introduction__toggler'><span data-id='33'></span></div>"},{"url":"https://wuxiaworldsite.co/get-full-list.ajax?id=33","body":"<a href='#top'>Top</a><a href='/story/cloud/1'></a><a href='/story/cloud/1'>Rain</a>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://wuxiaworldsite.co/story/cloud/1","title":"Rain"}],"has_next_page":false}}
+    },
+    {
+      "name": "locked-story-wrapper",
+      "request": {"op":"chapter_content","chapter_key":"https://wuxiaworldsite.co/story/cloud/1"},
+      "responses": [{"url":"https://wuxiaworldsite.co/story/cloud/1","body":"<div class='paywall'><div class='content-story'><p>Heading</p><p>Teaser</p></div></div>"}],
+      "expectError": "source.subscription"
+    },
+    {
       "name": "manifest",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.wuxiaworldsiteco","name":"WuxiaWorldSite.co","lang":"en","version":1,"base_urls":["https://wuxiaworldsite.co"],"nsfw":false,"supports_latest":true}}

@@ -3,6 +3,18 @@
   "source": "org.nextreader.tr.turkcenoveloku",
   "cases": [
     {
+      "name": "structured-post-keeps-host-cleanup",
+      "request": {"op":"reader_chapter","version":1,"chapter_key":"https://turkcenoveloku.blogspot.com/2023/11/bolum-1.html"},
+      "responses": [{"url":"https://turkcenoveloku.blogspot.com/2023/11/bolum-1.html","body":"<div id=\"ceviri\"><div>Başlangıç.</div><div hidden>Gizli</div><div>Son.</div></div>"}],
+      "expect": {"kind":"reader_chapter","text":"Başlangıç.\n\nSon.","images":[]}
+    },
+    {
+      "name": "untitled-feed-row-still-advances",
+      "request": {"op":"chapters","book_key":"https://turkcenoveloku.blogspot.com/ada.html","page":1},
+      "responses": [{"url":"https://www.blogger.com/feeds/5769962210106779661/posts/default/-/Seri?alt=json&max-results=150&start-index=1","contentType":"application/json","body":"{\"feed\":{\"openSearch$totalResults\":{\"$t\":\"1\"},\"openSearch$startIndex\":{\"$t\":\"1\"},\"entry\":[{\"title\":{\"$t\":\"Ada\"},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://turkcenoveloku.blogspot.com/ada.html\"}]}]}}"},{"url":"https://www.blogger.com/feeds/5769962210106779661/posts/summary/-/Ada/B%C3%B6l%C3%BCm?alt=json&orderby=published&max-results=150&start-index=1","contentType":"application/json","body":"{\"feed\":{\"openSearch$totalResults\":{\"$t\":\"3\"},\"openSearch$startIndex\":{\"$t\":\"1\"},\"entry\":[{\"link\":[{\"rel\":\"alternate\",\"href\":\"https://turkcenoveloku.blogspot.com/missing.html\"}]},{\"title\":{\"$t\":\"Bölüm özeti · Bölüm 4,5. Ada\"},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://turkcenoveloku.blogspot.com/east.html\"}]}]}}"},{"url":"https://www.blogger.com/feeds/5769962210106779661/posts/summary/-/Ada/B%C3%B6l%C3%BCm?alt=json&orderby=published&max-results=150&start-index=3","contentType":"application/json","body":"{\"feed\":{\"openSearch$totalResults\":{\"$t\":\"3\"},\"openSearch$startIndex\":{\"$t\":\"3\"},\"entry\":[{\"title\":{\"$t\":\"Bölüm 5\"},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://turkcenoveloku.blogspot.com/west.html\"}]}]}}"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://turkcenoveloku.blogspot.com/east.html","title":"Bölüm özeti · Bölüm 4,5. Ada","number":4.5},{"key":"https://turkcenoveloku.blogspot.com/west.html","title":"Bölüm 5","number":5}],"has_next_page":false}}
+    },
+    {
       "name": "manifest",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.tr.turkcenoveloku","version":1,"lang":"tr","base_urls":["https://turkcenoveloku.blogspot.com","https://www.blogger.com"],"nsfw":true,"supports_latest":false}}

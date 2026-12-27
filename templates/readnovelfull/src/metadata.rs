@@ -9,7 +9,7 @@ use nextreader_source_sdk::host::html::Node;
 use nextreader_source_sdk::protocol::{
     BookDetails, BookItem, BookPage, FilterValue, HostHttpResponse,
 };
-use nextreader_template_simple_html::factory::{Browse, Definition, Operation, Site, Use};
+use nextreader_template_simple_html::factory::{Browse, Definition, Operation, Site, Use, novel};
 use std::collections::BTreeSet;
 
 fn field(node: &Node, css: Option<&str>) -> Result<Option<String>, String> {
@@ -61,14 +61,16 @@ pub fn catalog(
         let Some(raw) = link.attr("href").and_then(non_blank) else {
             continue;
         };
+        let Some(title) = field(&row, cards.rows.title)?
+            .or_else(|| link.attr("title").and_then(non_blank))
+            .or_else(|| non_blank(link.text()))
+        else {
+            continue;
+        };
         let key = def.link(url, &raw, Use::Page)?;
         if !seen.insert(key.clone()) {
             continue;
         }
-        let title = field(&row, cards.rows.title)?
-            .or_else(|| link.attr("title").and_then(non_blank))
-            .or_else(|| non_blank(link.text()))
-            .ok_or(INVALID)?;
         if title.len() > 2048 {
             return Err(LIMIT.into());
         }
@@ -137,18 +139,7 @@ pub fn details(
         &doc,
         Some(".info span[title=Status], .info span.status, dt[title=Status] + dd"),
     )?
-    .and_then(|value| {
-        let lower = value.to_ascii_lowercase();
-        if lower.contains("ongoing") {
-            Some("Ongoing".into())
-        } else if lower.contains("complete") {
-            Some("Completed".into())
-        } else if lower.contains("hiatus") {
-            Some("Hiatus".into())
-        } else {
-            None
-        }
-    });
+    .and_then(|value| novel::status(&value));
     let mut genre_nodes = doc.select(
         ".info span[title=Genre] a, .info a[href*=genre], .genres a, dt[title=Genre] + dd a",
     )?;

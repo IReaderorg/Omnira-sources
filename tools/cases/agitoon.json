@@ -3,6 +3,30 @@
   "source": "org.nextreader.ko.agitoon",
   "cases": [
     {
+      "name": "missing-row-preserves-source-number",
+      "request": {"op":"chapters","book_key":"https://agit664.xyz/novel/list/8","page":1},
+      "responses": [{"url":"https://agit664.xyz/novel/list.update.php","method":"POST","expectRequest":{"body":"mode=get_data_novel_list_c&wr_id_p=8&page_no=1&cnt_list=10000&order_type=Asc"},"body":"{\"list\":[{\"wr_id\":61,\"wr_subject\":\"제1화\"},{\"wr_id\":62},{\"wr_subject\":\"미정\"},{\"wr_id\":\"64\",\"wr_subject\":\"제4화\"}]}"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://agit664.xyz/novel/view/61/2","title":"제1화","number":1},{"key":"https://agit664.xyz/novel/view/64/2","title":"제4화","number":4}],"has_next_page":false}}
+    },
+    {
+      "name": "unsafe-chapter-id",
+      "request": {"op":"chapters","book_key":"https://agit664.xyz/novel/list/8","page":1},
+      "responses": [{"url":"https://agit664.xyz/novel/list.update.php","method":"POST","expectRequest":{"body":"mode=get_data_novel_list_c&wr_id_p=8&page_no=1&cnt_list=10000&order_type=Asc"},"body":"{\"list\":[{\"wr_id\":\"../62\",\"wr_subject\":\"제1화\"}]}"}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "inline-popup-is-not-prose",
+      "request": {"op":"reader_chapter","version":1,"chapter_key":"https://agit664.xyz/novel/view/61/2"},
+      "responses": [{"url":"https://agit664.xyz/novel/view/61/2","body":"<div id='id_wr_content'><p>팝업메뉴는 빈공간을 더치하거나 스크룰시 사라집니다 바람이 불었다.</p><p>달.팝업메뉴는 빈공간을 더치하거나 스크룰시 사라집니다</p></div>"}],
+      "expect": {"kind":"reader_chapter","text":"바람이 불었다.\n\n달.","images":[]}
+    },
+    {
+      "name": "popup-only-has-no-chapter",
+      "request": {"op":"chapter_content","chapter_key":"https://agit664.xyz/novel/view/61/2"},
+      "responses": [{"url":"https://agit664.xyz/novel/view/61/2","body":"<div id='id_wr_content'><p>팝업메뉴는 빈공간을 더치하거나 스크룰시 사라집니다</p></div>"}],
+      "expectError": "source.unavailable"
+    },
+    {
       "name": "identity",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.ko.agitoon","name":"Agitoon","version":1,"lang":"ko","nsfw":false,"base_urls":["https://agit664.xyz"]}}

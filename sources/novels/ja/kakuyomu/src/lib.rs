@@ -149,9 +149,14 @@ impl Site for Kakuyomu {
             .and_then(|root| root.iter().find(|(k, _)| k.starts_with(connection)))
         {
             for node in entry["nodes"].as_array().ok_or(INVALID)? {
-                let row = resolve(&state, node).ok_or(INVALID)?;
-                let id = string(row, "id").filter(|s| digits(s)).ok_or(INVALID)?;
-                if seen.insert(id.to_owned()) {
+                let Some(row) = resolve(&state, node) else {
+                    continue;
+                };
+                if row["id"].is_null() || string(row, "title").is_none() {
+                    continue;
+                }
+                let id = identifier(row)?;
+                if seen.insert(id.clone()) {
                     let key = format!("{BASE}/works/{id}");
                     let BookDetails {
                         key,
@@ -242,8 +247,8 @@ impl Site for Kakuyomu {
                 {
                     continue;
                 }
-                let id = string(episode, "id").filter(|s| digits(s)).ok_or(INVALID)?;
-                if !seen.insert(id) {
+                let id = identifier(episode)?;
+                if !seen.insert(id.clone()) {
                     continue;
                 }
                 if chapters.len() >= 10_000 {
@@ -307,6 +312,18 @@ fn digits(value: &str) -> bool {
     !value.is_empty() && value.len() <= 32 && value.bytes().all(|c| c.is_ascii_digit())
 }
 
+// KakuyomuParser reads JsonPrimitive.content. Preserve string IDs as supplied
+// and never round an integer ID through floating point.
+fn identifier(row: &Value) -> Result<String, String> {
+    if let Some(id) = row["id"].as_u64() {
+        return Ok(id.to_string());
+    }
+    string(row, "id")
+        .filter(|id| digits(id))
+        .map(str::to_owned)
+        .ok_or_else(|| INVALID.into())
+}
+
 fn work_id(key: &str) -> Option<&str> {
     key.strip_prefix("https://kakuyomu.jp/works/")
         .filter(|id| digits(id))
@@ -352,7 +369,7 @@ fn resolve<'a>(state: &'a Value, node: &'a Value) -> Option<&'a Value> {
 fn work<'a>(state: &'a Value, key: &str) -> Result<&'a Value, String> {
     let id = work_id(key).ok_or(INVALID)?;
     let value = state.get(format!("Work:{id}")).ok_or(INVALID)?;
-    if string(value, "id") != Some(id) {
+    if identifier(value)? != id {
         return Err(INVALID.into());
     }
     Ok(value)
@@ -403,4 +420,4 @@ fn details(
     })
 }
 
-export_extended_source!(Factory<Kakuyomu>);
+export_extended_source!(Factory<Kakuyomu>, ireader_ids = [92, 1867775413125979803]);

@@ -1,5 +1,6 @@
 draft = true
-ireader_ids = ["88"]
+supported_types = ["novel"]
+ireader_ids = ["88", "1604161563211314815"]
 id = "org.nextreader.en.chrysanthemumgarden"
 name = "Chrysanthemum Garden"
 lang = "en"

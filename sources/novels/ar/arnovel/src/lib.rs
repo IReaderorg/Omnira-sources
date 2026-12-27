@@ -15,4 +15,7 @@ impl Profile for Origin {
     const INDEX: nextreader_template_madara::Index = nextreader_template_madara::Index::PerBook;
 }
 
-nextreader_source_sdk::export_extended_source!(Factory<Madara<Origin>>);
+nextreader_source_sdk::export_extended_source!(
+    Factory<Madara<Origin>>,
+    ireader_ids = [65, 3293873882157672578]
+);

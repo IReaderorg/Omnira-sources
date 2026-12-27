@@ -88,15 +88,23 @@ impl Site for NovelsOnline {
         _page: Option<u32>,
         response: &HostHttpResponse,
     ) -> Result<ChapterPage, String> {
-        chapters(
-            links(
-                ORIGIN,
-                &response.body,
-                "ul.chapter-chs > li > a[href]",
-                false,
-            )?,
-            false,
-        )
+        let mut list = Vec::new();
+        for row in rows(
+            &response.body,
+            "ul.chapter-chs > li > a[href]",
+            &[("", "href"), ("", ""), ("", "title")],
+            10_000,
+        )? {
+            let href = cell(&row, 0);
+            if href.is_empty() || href.starts_with('#') {
+                continue;
+            }
+            let title = clean(cell(&row, 1))
+                .or_else(|| clean(cell(&row, 2)))
+                .unwrap_or_else(|| "Chapter".into());
+            list.push(chapter(public_key(ORIGIN, href)?, title));
+        }
+        chapters(list, false)
     }
 
     fn parse_content(
@@ -148,4 +156,4 @@ impl NovelsOnline {
     }
 }
 
-export_extended_source!(Factory<NovelsOnline>);
+export_extended_source!(Factory<NovelsOnline>, ireader_ids = [86, 3828938891924570401]);

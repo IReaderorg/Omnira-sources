@@ -95,4 +95,4 @@ impl Site for MtlNovelEn {
     }
 }
 
-export_extended_source!(Factory<MtlNovelEn>);
+export_extended_source!(Factory<MtlNovelEn>, ireader_ids = [8, 8534701682490653111]);

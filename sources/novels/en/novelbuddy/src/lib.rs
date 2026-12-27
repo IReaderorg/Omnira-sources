@@ -197,14 +197,7 @@ impl NovelBuddy {
             }
             row
         } else {
-            let number = slug
-                .to_ascii_lowercase()
-                .split("chapter")
-                .nth(1)
-                .and_then(|s| s.trim_start_matches('-').split('-').next())
-                .and_then(|s| s.parse::<f64>().ok())
-                .filter(|n| n.is_finite())
-                .ok_or(INVALID)?;
+            let number = legacy_number(slug).ok_or(INVALID)?;
             let mut matching = rows.iter().filter(|r| chapter_number(r) == Some(number));
             let row = matching.next().ok_or(Failure::Removed)?;
             if matching.next().is_some() {
@@ -212,8 +205,35 @@ impl NovelBuddy {
             }
             row
         };
-        chapter_key(&title, row)
+        let key = chapter_key(&title, row)?;
+        if truth(&row["isLocked"]) {
+            return Err(Failure::Subscription.into());
+        }
+        if truth(&row["isDeleted"]) {
+            return Err(Failure::Removed.into());
+        }
+        Ok(key)
     }
+}
+
+// NovelBuddySource.chapterNumber accepts only a complete chapter token.
+// A loose substring or an exponent can open a different chapter on refresh.
+fn legacy_number(slug: &str) -> Option<f64> {
+    let slug = slug.to_ascii_lowercase();
+    slug.match_indices("chapter").find_map(|(index, marker)| {
+        if index > 0 && !slug[..index].ends_with('-') {
+            return None;
+        }
+        let rest = &slug[index + marker.len()..];
+        let token = rest.strip_prefix('-').unwrap_or(rest).split('-').next()?;
+        let digits = |s: &str| !s.is_empty() && s.bytes().all(|c| c.is_ascii_digit());
+        if !digits(token)
+            && !token.split_once('.').is_some_and(|(a, b)| digits(a) && digits(b))
+        {
+            return None;
+        }
+        token.parse::<f64>().ok().filter(|n| n.is_finite())
+    })
 }
 
 fn invalid() -> String {
@@ -508,4 +528,7 @@ impl Site for NovelBuddy {
     }
 }
 
-nextreader_source_sdk::export_extended_source!(Factory<NovelBuddy>);
+nextreader_source_sdk::export_extended_source!(
+    Factory<NovelBuddy>,
+    ireader_ids = [1002, 34, 1260875580122894435, 7539536711637595421]
+);

@@ -14,7 +14,7 @@ use nextreader_source_sdk::{
     },
     simple::encode_query_component,
 };
-use nextreader_template_serial_fiction::{Grid, article, document, texts};
+use nextreader_template_serial_fiction::{Grid, article, document, texts, with_heading};
 use nextreader_template_simple_html::factory::{
     Browse, Definition, Factory, Operation, Site, Use, novel,
 };
@@ -223,10 +223,10 @@ impl Site for Tsundoku {
         key: &str,
         response: &HostHttpResponse,
     ) -> Result<Vec<ChapterPageContent>, String> {
-        let root = Node::parse(&response.body)?
-            .select_first("#readerarea")?
-            .ok_or(INVALID)?;
-        article(&root, key, ".ads, nav", &[BASE])
+        let doc = Node::parse(&response.body)?;
+        let root = doc.select_first("#readerarea")?.ok_or(INVALID)?;
+        let pages = article(&root, key, ".ads, nav", &[BASE])?;
+        with_heading(&doc, ".headpost .entry-title", pages)
     }
 }
 
@@ -242,4 +242,4 @@ fn order(filters: &[FilterValue]) -> Result<&'static str, String> {
     }
 }
 
-export_extended_source!(Factory<Tsundoku>);
+export_extended_source!(Factory<Tsundoku>, ireader_ids = [79, 4543668598314739675]);

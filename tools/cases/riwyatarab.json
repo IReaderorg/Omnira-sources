@@ -3,6 +3,12 @@
   "source": "org.nextreader.ar.riwyatarab",
   "cases": [
     {
+      "name": "missing-slug-retains-index-on-page-two",
+      "request": {"op":"chapters","book_key":"https://riwayatarab.com/novel/harbor","page":1},
+      "responses": [{"url":"https://api.riwayatarab.com/api/novels/harbor/chapters?page=2&limit=100","contentType":"application/json","body":"{\"chapters\":[{\"title\":\"أ\"},{\"slug\":\"two\"}],\"pagination\":{\"currentPage\":\"2\",\"totalPages\":\"3\"}}"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://riwayatarab.com/novel/harbor/chapter/two","title":"الفصل 102","number":102}],"has_next_page":true}}
+    },
+    {
       "name": "identity",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.ar.riwyatarab","name":"RiwyatArab","version":1,"lang":"ar","nsfw":false,"base_urls":["https://riwayatarab.com","https://api.riwayatarab.com"]}}

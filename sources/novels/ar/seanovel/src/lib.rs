@@ -94,9 +94,13 @@ impl Profile for Novel {
         let mut chapters = Vec::new();
         for row in rows {
             let raw = scalar(&row["id"]);
-            let id = raw.strip_suffix(".0").unwrap_or(&raw);
+            let id = match raw.split_once('.') {
+                Some((whole, frac)) if !frac.is_empty() && frac.bytes().all(|b| b == b'0') => whole,
+                Some(_) => continue,
+                None => raw.as_str(),
+            };
             if !digits(id) {
-                return Err(INVALID.into());
+                continue;
             }
             chapters.push(ChapterItem {
                 key: Self::key(&format!("/novels/{slug}/chapters/{id}"))?,
@@ -120,13 +124,40 @@ impl Profile for Novel {
             return Err(INVALID.into());
         }
         let html = Self::get(key)?.body;
-        body::<Self>(
+        match body::<Self>(
             key,
             &html,
-            &["article.reader-content"],
+            &["article.reader-content", ".chapter-content, .reader-content"],
             "",
-            ".hidden, .sr-only, [hidden], nav",
-        )
+            ".hidden, .sr-only, [hidden], .skeleton, nav",
+        ) {
+            Err(e) if e == OFFLINE => (),
+            other => return other,
+        }
+
+        // Only the explicit paragraph array belongs to this reader. Generic
+        // React children also contain navigation, other titles and page data.
+        let data = flight(&html)?;
+        let (_, raw) = data.split_once("\"initialParagraphs\":").ok_or(OFFLINE)?;
+        let (values, rest) = json_prefix(raw)?;
+        if raw.len() - rest.len() > 500_000 {
+            return Err(LIMIT.into());
+        }
+        let mut parts = Vec::new();
+        for value in array(&values)? {
+            let Some(text) = value.as_str().map(str::trim) else {
+                continue;
+            };
+            if text.chars().take(2).count() < 2
+                || text.strip_prefix("$L").is_some_and(|id| {
+                    !id.is_empty() && id.bytes().all(|b| b.is_ascii_hexdigit())
+                })
+            {
+                continue;
+            }
+            parts.push(Part::Text { text: text.to_owned() });
+        }
+        Ok(parts)
     }
 }
 
@@ -136,4 +167,4 @@ fn cover(slug: &str, row: &Value) -> Option<String> {
     Novel::cover(&format!("/api/novel/{slug}/cover?v={version}"))
 }
 
-export_extended_source!(Source<Novel>);
+export_extended_source!(Source<Novel>, ireader_ids = [7953088418839296694]);

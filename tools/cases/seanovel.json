@@ -3,6 +3,36 @@
   "source": "org.nextreader.ar.seanovel",
   "cases": [
     {
+      "name": "integral-id-without-truncating-a-different-id",
+      "request": {"op":"chapters","book_key":"https://seanovel.org/novels/harbor","page":1},
+      "responses": [{"url":"https://seanovel.org/api/novel/harbor/chapters?offset=0&limit=100","contentType":"application/json","body":"{\"chapters\":[{\"title\":\"لا رقم\"},{\"id\":\"1.2\",\"title\":\"خاص\"},{\"id\":\"1.00\",\"title\":\"الأول\"}],\"hasMore\":false}"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://seanovel.org/novels/harbor/chapters/1","title":"الأول","number":1}],"has_next_page":false}}
+    },
+    {
+      "name": "visible-chapter-content-before-initial-paragraphs",
+      "request": {"op":"reader_chapter","version":1,"chapter_key":"https://seanovel.org/novels/harbor/chapters/1"},
+      "responses": [{"url":"https://seanovel.org/novels/harbor/chapters/1","body":"<div class=\"chapter-content\"><p class=\"skeleton\">...</p><p>المرسى.</p><p class=\"sr-only\">مكرر</p></div><script>self.__next_f.push([1,\"d:{\\\"initialParagraphs\\\":[\\\"بدأت الرحلة.\\\",\\\"$L2f\\\", \"])</script><script>self.__next_f.push([1,\"\\\"ثم عدنا.\\\"],\\\"children\\\":\\\"other\\\"}\"])</script>"}],
+      "expect": {"kind":"reader_chapter","text":"المرسى.","images":[]}
+    },
+    {
+      "name": "structured-initial-paragraphs",
+      "request": {"op":"reader_chapter","version":1,"chapter_key":"https://seanovel.org/novels/harbor/chapters/1"},
+      "responses": [{"url":"https://seanovel.org/novels/harbor/chapters/1","body":"<script>self.__next_f.push([1,\"d:{\\\"initialParagraphs\\\":[\\\"بدأت الرحلة.\\\",\\\"$L2f\\\", \"])</script><script>self.__next_f.push([1,\"\\\"ثم عدنا.\\\"],\\\"children\\\":\\\"other\\\"}\"])</script>"}],
+      "expect": {"kind":"reader_chapter","text":"بدأت الرحلة.\n\nثم عدنا.","images":[]}
+    },
+    {
+      "name": "never-read-locked-bootstrap",
+      "request": {"op":"chapter_content","chapter_key":"https://seanovel.org/novels/harbor/chapters/1"},
+      "responses": [{"url":"https://seanovel.org/novels/harbor/chapters/1","body":"<div class=\"paywall\"></div><script>self.__next_f.push([1,\"d:{\\\"initialParagraphs\\\":[\\\"بدأت الرحلة.\\\",\\\"$L2f\\\", \"])</script><script>self.__next_f.push([1,\"\\\"ثم عدنا.\\\"],\\\"children\\\":\\\"other\\\"}\"])</script>"}],
+      "expectError": "source.subscription"
+    },
+    {
+      "name": "ignore-unrelated-page-text",
+      "request": {"op":"chapter_content","chapter_key":"https://seanovel.org/novels/harbor/chapters/1"},
+      "responses": [{"url":"https://seanovel.org/novels/harbor/chapters/1","body":"<script>self.__next_f.push([1,\"d:{\\\"children\\\":\\\"Other text\\\"}\"])</script>"}],
+      "expectError": "source.unavailable"
+    },
+    {
       "name": "identity",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.ar.seanovel","name":"SeaNovel","version":1,"lang":"ar","nsfw":false,"base_urls":["https://seanovel.org"]}}

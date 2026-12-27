@@ -3,6 +3,18 @@
   "source": "org.nextreader.en.gutenberg",
   "cases": [
     {
+      "name": "gutendex-omits-only-unusable-rows",
+      "request": {"op":"book_list","listing_id":"popular","page":1,"filters":[]},
+      "responses": [{"url":"https://gutendex.com/books/?languages=en&sort=popular&page=1","body":"{\"results\":[{\"title\":\"Missing ID\"},{\"id\":5},{\"id\":0,\"title\":\"Zero\"},{\"id\":7,\"title\":\"Restricted\",\"copyright\":true},{\"id\":\"123\",\"title\":\"Stars\",\"copyright\":false},{\"id\":124,\"title\":\"Sea\",\"copyright\":false}],\"next\":\"NULL\"}"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.gutenberg.org/ebooks/123","title":"Stars"},{"key":"https://www.gutenberg.org/ebooks/124","title":"Sea"}],"has_next_page":false}}
+    },
+    {
+      "name": "title-and-part-respect-raw-heading-ordinal",
+      "request": {"op":"chapters","book_key":"https://www.gutenberg.org/ebooks/123","page":1},
+      "responses": [{"url":"https://www.gutenberg.org/cache/epub/123/pg123-images.html","body":"<title>Project Gutenberg | Book</title><h1 class='title'>Stars: Lights at Sea</h1><h2>Stars: Lights at Sea</h2><h2>PART II.</h2><h2>Night</h2><p>Sky.</p><h2>Day</h2><p>Sun.</p>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://www.gutenberg.org/ebooks/123?nr_chapter=h2-2","title":"PART II. — Night","number":1},{"key":"https://www.gutenberg.org/ebooks/123?nr_chapter=h2-3","title":"PART II. — Day","number":2}],"has_next_page":false}}
+    },
+    {
       "name": "manifest",
       "request": {
         "op": "manifest"

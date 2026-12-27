@@ -3,6 +3,18 @@
   "source": "org.nextreader.zh.ixdzs8",
   "cases": [
     {
+      "name": "verification-is-not-chapter-content",
+      "request": {"op":"chapter_content","chapter_key":"https://ixdzs8.com/read/7/p1.html"},
+      "responses": [{"url":"https://ixdzs8.com/read/7/p1.html","body":"<title>正在進行安全驗證</title><article><section><p>正在進行安全驗證</p></section></article>"}],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "missing-title-and-order",
+      "request": {"op":"chapters","book_key":"https://ixdzs8.com/novel/7/","page":1},
+      "responses": [{"url":"https://ixdzs8.com/novel/7/","body":"<input id=\"bid\" value=\"7\">"},{"url":"https://ixdzs8.com/novel/clist/","body":"{\"rs\":200,\"data\":[{\"ctype\":0,\"ordernum\":1,\"title\":\"第一章\"},{\"ctype\":0,\"ordernum\":2},{\"ctype\":\"0\",\"title\":\"缺少序號\"},{\"ctype\":\"0\",\"ordernum\":\"4\",\"title\":\"第四章\"}]}","method":"POST","expectRequest":{"body":"bid=7"}}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://ixdzs8.com/read/7/p1.html","title":"第一章","number":1},{"key":"https://ixdzs8.com/read/7/p4.html","title":"第四章","number":4}],"has_next_page":false}}
+    },
+    {
       "name": "identity",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.zh.ixdzs8","name":"爱下电子书","version":1,"lang":"zh","nsfw":false,"base_urls":["https://ixdzs8.com"]}}

@@ -86,7 +86,8 @@ impl Profile for Novel {
             format!("{key}?page={n}")
         };
         let html = Self::get(&path)?.body;
-        let chapters = anchors::<Self>(&html, "ul.chapter li", "a", "a")?;
+        let link = "a[href]:not([data-page])";
+        let chapters = anchors::<Self>(&html, "ul.chapter li", link, link)?;
         let total = attr(&Node::parse(&html)?, "li.last > a", "data-page")?
             .and_then(|s| s.parse::<u32>().ok())
             .unwrap_or(n);
@@ -94,14 +95,9 @@ impl Profile for Novel {
     }
 
     fn read(key: &str) -> R<Vec<Part>> {
-        body::<Self>(
-            key,
-            &Self::get(key)?.body,
-            &["article.page-content"],
-            "",
-            "nav, ins, .ads",
-        )
+        let doc = reader_document(&Self::get(key)?.body)?;
+        selected::<Self>(key, &doc, "article.page-content", "nav, ins, .ads")
     }
 }
 
-export_extended_source!(Source<Novel>);
+export_extended_source!(Source<Novel>, ireader_ids = [33, 6381860391850307132]);

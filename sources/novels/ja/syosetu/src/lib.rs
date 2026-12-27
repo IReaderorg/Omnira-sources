@@ -126,9 +126,17 @@ impl Site for Syosetu {
         let mut books = Vec::new();
         let mut seen = BTreeSet::new();
         for row in doc.select(".p-ranklist-item__detail, .searchkekka_box, .smpnovel_list")? {
-            let Some(link) =
-                row.select_first(".p-ranklist-item__title a, .novel_h a, a.read_button")?
-            else {
+            // SyosetuParser.list takes the link from the mobile read button,
+            // even when the title also contains an unrelated anchor.
+            let mobile = row
+                .attr("class")
+                .is_some_and(|s| s.split_whitespace().any(|name| name == "smpnovel_list"));
+            let selector = if mobile {
+                "a.read_button"
+            } else {
+                ".p-ranklist-item__title a, .novel_h a"
+            };
+            let Some(link) = row.select_first(selector)? else {
                 continue;
             };
             let Some(href) = link.attr("href") else {
@@ -137,8 +145,11 @@ impl Site for Syosetu {
             let Some(key) = canonical(def, &href) else {
                 continue;
             };
-            let title =
-                novel::text(&row, ".novel_h")?.unwrap_or_else(|| link.text().trim().to_owned());
+            let title = if mobile {
+                novel::text(&row, ".novel_h")?.unwrap_or_default()
+            } else {
+                link.text().trim().to_owned()
+            };
             if !work(&key) || title.is_empty() || !seen.insert(key.clone()) {
                 continue;
             }
@@ -286,9 +297,16 @@ impl Site for Syosetu {
             .select_first("a.c-pager__item--last")?
             .and_then(|n| n.attr("href"))
             && let Ok(url) = def.link(key, &href, Use::Page)
-            && let Some(n) = url.strip_prefix(&format!("{key}?p="))
+            && let Some((parent, query)) = url.split_once('?')
+            && parent == key
         {
-            has_next_page |= n.parse::<u32>().is_ok_and(|v| v > page);
+            // Only use the number as a hint. Rebuild each request from the
+            // reviewed work key, ignoring unrelated query fields.
+            let mut values = query.split('&').filter_map(|pair| pair.strip_prefix("p="));
+            if let (Some(n), None) = (values.next(), values.next()) {
+                has_next_page |= n.bytes().all(|b| b.is_ascii_digit())
+                    && n.parse::<u32>().is_ok_and(|v| v > page);
+            }
         }
         if has_next_page && page >= 100 {
             return Err("source.limit".into());
@@ -383,4 +401,4 @@ fn cover(def: &Definition<'_>, key: &str) -> Option<String> {
     .ok()
 }
 
-export_extended_source!(Factory<Syosetu>);
+export_extended_source!(Factory<Syosetu>, ireader_ids = [89, 1623191477460641191]);

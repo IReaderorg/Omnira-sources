@@ -1,0 +1,12 @@
+draft = true
+ireader_ids = ["26", "6540843430852844328"]
+id = "org.nextreader.en.wuxiaworld"
+name = "Wuxiaworld"
+lang = "en"
+supported_types = ["novel"]
+version = 1
+abi = 1
+nsfw = false
+origins = ["https://www.wuxiaworld.com"]
+cover_origins = []
+description = "Find English Wuxiaworld titles and read chapters shown on public book pages."

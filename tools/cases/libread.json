@@ -3,6 +3,23 @@
   "source": "org.nextreader.en.libread",
   "cases": [
     {
+      "name": "rendered-placeholder-before-caption",
+      "request": {"op":"page","version":1,"action":"chapters","book_key":"https://libread.com/novel/stars","url":"https://libread.com/novel/stars","html":"<ul id='idData'><li><a href='/novel/stars/1'><i></i></a></li><li><a href='/novel/stars/1' title='First'>1</a></li></ul>"},
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://libread.com/novel/stars/1","title":"First"}],"has_next_page":false}}
+    },
+    {
+      "name": "empty-tile-before-caption",
+      "request": {"op":"book_list","listing_id":"latest","page":1,"filters":[]},
+      "responses": [{"url":"https://libread.com/sort/latest-novels/1","body":"<div class='li-row'><h3 class='tit'><a href='/novel/stars'></a></h3></div><div class='li-row'><h3 class='tit'><a href='/novel/stars'>Stars</a></h3></div>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://libread.com/novel/stars","title":"Stars"}],"has_next_page":false}}
+    },
+    {
+      "name": "preserve-last-section-before-signature",
+      "request": {"op":"chapter_content","chapter_key":"https://libread.com/novel/stars/1"},
+      "responses": [{"url":"https://libread.com/novel/stars/1","body":"<h2>First</h2><div class='txt'>East<br>West</div><div class='txt'><p>South</p><p>LibRead.com</p></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"First"},{"kind":"text","text":"East"},{"kind":"text","text":"West"},{"kind":"text","text":"South"}]}
+    },
+    {
       "name": "manifest",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.libread","version":1,"lang":"en","base_urls":["https://libread.com"],"supports_latest":true}}

@@ -3,6 +3,24 @@
   "source": "org.nextreader.ru.renovels",
   "cases": [
     {
+      "name": "stop-at-quoted-paid-flag",
+      "request": {"op":"chapters","book_key":"https://renovels.org/api/titles/volna","page":1},
+      "responses": [{"url":"https://renovels.org/api/titles/volna","contentType":"application/json","body":"{\"content\":{\"dir\":\"volna\",\"id\":7,\"count_chapters\":210,\"branches\":[{\"count_chapters\":\"210\"}]}}"},{"url":"https://renovels.org/api/titles/chapters/?branch_id=7&ordering=index&user_data=1&count=100&page=1","contentType":"application/json","body":"{\"content\":[{\"name\":\"Нет номера\"},{\"id\":\"23\",\"is_paid\":\"false\",\"tome\":\"2\",\"index\":\"6\",\"chapter\":3.5},{\"id\":\"24\",\"is_paid\":\"true\",\"is_bought\":true},{\"id\":\"25\",\"is_paid\":false}]}"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://renovels.org/api/titles/volna/23","title":"Том 2 Глава 3.5","number":6}],"has_next_page":false}}
+    },
+    {
+      "name": "quoted-paid-chapter",
+      "request": {"op":"chapter_content","chapter_key":"https://renovels.org/api/titles/volna/23"},
+      "responses": [{"url":"https://renovels.org/api/v2/titles/chapters/23","contentType":"application/json","body":"{\"is_paid\":\"true\",\"content\":\"Preview.\"}"}],
+      "expectError": "source.subscription"
+    },
+    {
+      "name": "zero-chapters-as-string-needs-no-archive",
+      "request": {"op":"chapters","book_key":"https://renovels.org/api/titles/volna","page":1},
+      "responses": [{"url":"https://renovels.org/api/titles/volna","contentType":"application/json","body":"{\"content\":{\"dir\":\"volna\",\"branches\":[{\"id\":7,\"count_chapters\":\"0\"}]}}"}],
+      "expectError": "source.unavailable"
+    },
+    {
       "name": "manifest",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.ru.renovels","name":"Renovels","lang":"ru","version":1,"base_urls":["https://renovels.org"],"nsfw":true,"supports_latest":true}}

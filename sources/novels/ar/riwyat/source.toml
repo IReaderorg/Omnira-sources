@@ -1,5 +1,6 @@
 draft = true
-ireader_ids = ["23"]
+supported_types = ["novel"]
+ireader_ids = ["23", "3911602848528027929"]
 id = "org.nextreader.ar.riwyat"
 name = "Riwyat(cenele)"
 lang = "ar"

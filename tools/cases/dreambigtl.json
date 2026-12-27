@@ -3,6 +3,12 @@
   "source": "org.nextreader.en.dreambigtl",
   "cases": [
     {
+      "name": "title-already-in-article",
+      "request": {"op":"chapter_content","chapter_key":"https://www.dreambigtl.com/2024/01/first.html"},
+      "responses": [{"url":"https://www.dreambigtl.com/2024/01/first.html","body":"<h1 class=\"entry-title\">Dawn</h1><div class=\"post-body\"><p>Dawn</p><p>Morning</p></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Dawn"},{"kind":"text","text":"Morning"}]}
+    },
+    {
       "name": "manifest",
       "request": {
         "op": "manifest"

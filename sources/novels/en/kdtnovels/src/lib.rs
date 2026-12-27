@@ -127,7 +127,7 @@ impl Site for KdtNovels {
         {
             return Err("page.incomplete".into());
         }
-        let data = rows(
+        let mut data = rows(
             &response.body,
             "li.free-chap:not(.locked):not(.premium)",
             &[
@@ -137,6 +137,12 @@ impl Site for KdtNovels {
             ],
             10000,
         )?;
+        // Remove incomplete rows before batching dates so the returned
+        // timestamps stay paired with the same chapters in reverse order.
+        data.retain(|row| {
+            let href = cell(row, 0);
+            !href.is_empty() && !href.starts_with('#') && !cell(row, 1).is_empty()
+        });
         let mut list = Vec::new();
         for row in &data {
             list.push(chapter(
@@ -220,4 +226,4 @@ impl KdtNovels {
     }
 }
 
-export_extended_source!(Factory<KdtNovels>);
+export_extended_source!(Factory<KdtNovels>, ireader_ids = [80, 8377218102834096661]);

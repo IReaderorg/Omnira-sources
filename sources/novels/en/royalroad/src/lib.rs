@@ -8,7 +8,7 @@ use nextreader_source_sdk::export_extended_source;
 use nextreader_source_sdk::host::{html::Node, utilities};
 use nextreader_source_sdk::page::Action;
 use nextreader_source_sdk::protocol::{
-    BookDetails, BookItem, BookPage, ChapterItem, ChapterPage, ChapterPageContent, FilterValue,
+    BookDetails, BookItem, BookPage, ChapterPage, ChapterPageContent, FilterValue,
     HostHttpRequest, HostHttpResponse, Listing, SourceManifest,
 };
 use nextreader_source_sdk::simple::{encode_query_component, extract_details};
@@ -238,12 +238,7 @@ impl Site for RoyalRoad {
             {
                 return Err(INVALID.into());
             }
-            chapters.push(ChapterItem {
-                key: chapter_key,
-                title,
-                number: None,
-                date_upload: None,
-            });
+            chapters.push(novel::named_chapter(chapter_key, title));
         }
         if rows == 0 || chapters.len() != rows {
             return Err("page.incomplete".into());
@@ -275,4 +270,4 @@ impl Site for RoyalRoad {
     }
 }
 
-export_extended_source!(Factory<RoyalRoad>);
+export_extended_source!(Factory<RoyalRoad>, ireader_ids = [49, 7901266723452589635]);

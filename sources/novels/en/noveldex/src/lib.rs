@@ -6,7 +6,7 @@
 use nextreader_source_sdk::{
     capabilities::{CHAPTER_HTML, Capability, DATES},
     export_extended_source,
-    host::{html::Node, utilities},
+    host::{html::Node, utilities, webview},
     protocol::{
         BookDetails, BookItem, BookPage, ChapterItem, ChapterPage, ChapterPageContent, FilterDef,
         FilterValue, HostHttpRequest, HostHttpResponse, Listing, SourceManifest,
@@ -222,7 +222,8 @@ impl Site for NovelDex {
             chapters.push(ChapterItem {
                 key,
                 title,
-                number: Some(number),
+                // The float is display metadata only. Match the exact decimal above.
+                number: Some(raw.parse().map_err(|_| INVALID)?),
                 date_upload: None,
             });
         }
@@ -248,49 +249,17 @@ impl Site for NovelDex {
         key: &str,
         response: &HostHttpResponse,
     ) -> Result<Vec<ChapterPageContent>, String> {
-        // Only accept the requested chapter's ordinary public article. Never
-        // substitute adjacent sections, subscription previews or app payloads.
-        let (_, number) = chapter_key(key).ok_or(INVALID)?;
-        let doc = Node::parse(&response.body)?;
-        let canonical = doc
-            .select_first("link[rel=canonical]")?
-            .and_then(|link| link.attr("href"))
-            .ok_or("source.unsupported")?;
-        if def
-            .link(key, canonical.trim(), Use::Page)?
-            .trim_end_matches('/')
-            != key.trim_end_matches('/')
-        {
-            return Err(INVALID.into());
-        }
-        let mut selected = None;
-        for section in doc.select("article[data-reader-flow] section[data-chapter-number]")? {
-            let id = section
-                .attr("data-chapter-number")
-                .and_then(|s| chapter_number(s.trim()));
-            if id != Some(number) {
-                continue;
-            }
-            if selected.is_some() {
-                return Err(INVALID.into());
-            }
-            selected = Some(section);
-        }
-        let section = selected.ok_or("source.unsupported")?;
-        if section.attr("data-locked").is_some_and(|v| v != "false")
-            || section.attr("data-free").is_some_and(|v| v != "true")
-            || section
-                .select_first("[data-paywall], [data-preview], [data-locked=true], .paywall")?
-                .is_some()
-        {
-            return Err("source.subscription".into());
+        let section = public_section(def, key, response)?;
+        let mut prose = section.select("[data-reader-prose]")?;
+        // Only an explicitly free, empty reader can use the host-approved
+        // rendering. A denied request, preview or unrelated page stops here.
+        if prose.is_empty() && section.attr("data-free").as_deref() == Some("true") {
+            let rendered = webview::get(key)?;
+            def.check_response(key, &rendered)?;
+            prose = public_section(def, key, &rendered)?.select("[data-reader-prose]")?;
         }
         let mut html = String::from("<article>");
-        for (index, node) in section
-            .select("div[data-reader-prose]")?
-            .into_iter()
-            .enumerate()
-        {
+        for (index, node) in prose.into_iter().enumerate() {
             let fragment = node.outer_html();
             if index >= 64 || html.len() + fragment.len() > 1024 * 1024 {
                 return Err("source.limit".into());
@@ -309,6 +278,74 @@ impl Site for NovelDex {
     }
 }
 
+// IReader NovelDexReader.getPageList, captured HTML branch only. The
+// scrolling reader can contain several chapters of the same publication.
+fn public_section(
+    def: &Definition<'_>,
+    key: &str,
+    response: &HostHttpResponse,
+) -> Result<Node, String> {
+    let (_, number) = chapter_key(key).ok_or(INVALID)?;
+    let doc = Node::parse(&response.body)?;
+    let links = doc.select("link[rel=canonical]")?;
+    let [link] = links.as_slice() else {
+        return Err("source.unsupported".into());
+    };
+    let canonical = link.attr("href").ok_or(INVALID)?;
+    if canonical.trim().is_empty()
+        || def.link(key, canonical.trim(), Use::Page)?.trim_end_matches('/')
+            != key.trim_end_matches('/')
+    {
+        return Err(INVALID.into());
+    }
+    if doc
+        .select_first(
+            "article[data-paywall], article[data-preview], article[data-locked=true], \
+             article[data-free=false], article.paywall, article[hidden]",
+        )?
+        .is_some()
+    {
+        return Err("source.subscription".into());
+    }
+    let mut selected = None;
+    for section in doc.select("article [data-chapter-number]")? {
+        let value = section.attr("data-chapter-number").ok_or(INVALID)?;
+        if chapter_number(value.trim()) != Some(number) {
+            continue;
+        }
+        if selected.replace(section).is_some() {
+            return Err(INVALID.into());
+        }
+    }
+    let section = selected.ok_or("source.unsupported")?;
+    if section.attr("data-locked").is_some_and(|v| v != "false")
+        || section.attr("data-free").is_some_and(|v| v != "true")
+        || ["hidden", "data-paywall", "data-preview"]
+            .iter()
+            .any(|name| section.attr(name).is_some())
+        || section.attr("class").is_some_and(|classes| {
+            classes
+                .split_ascii_whitespace()
+                .any(|c| matches!(c, "paywall" | "locked" | "chapter-locked"))
+        })
+        || section
+            .select_first(
+                "[data-paywall], [data-preview], [data-locked=true], [data-free=false], \
+                 .paywall, .chapter-locked, [hidden] [data-reader-prose], \
+                 [hidden][data-reader-prose]",
+            )?
+            .is_some()
+    {
+        return Err("source.subscription".into());
+    }
+    // The ABI 1 selector sees the fragment's outer element too. Match a
+    // nested pair in the document, including a target inside another chapter.
+    if doc.select_first("article [data-chapter-number] [data-chapter-number]")?.is_some() {
+        return Err(INVALID.into());
+    }
+    Ok(section)
+}
+
 fn book_slug(key: &str) -> Option<&str> {
     let path = key.strip_prefix("https://noveldex.io/series/novel/")?;
     let slug = path.strip_suffix('/').unwrap_or(path);
@@ -320,19 +357,23 @@ fn book_slug(key: &str) -> Option<&str> {
     .then_some(slug)
 }
 
-fn chapter_number(value: &str) -> Option<f32> {
-    let digits = |s: &str| !s.is_empty() && s.bytes().all(|c| c.is_ascii_digit());
-    let valid = match value.split_once('.') {
-        Some((base, suffix)) => digits(base) && digits(suffix),
-        None => digits(value),
-    };
-    if !valid || value.len() > 16 {
+fn chapter_number(value: &str) -> Option<&str> {
+    if value.len() > 16 {
         return None;
     }
-    value.parse::<f32>().ok().filter(|n| n.is_finite())
+    let digits = |s: &str| !s.is_empty() && s.bytes().all(|c| c.is_ascii_digit());
+    let decimal = match value.split_once('.') {
+        Some((whole, fraction)) if digits(whole) && digits(fraction) => {
+            value.trim_end_matches('0').trim_end_matches('.')
+        }
+        None if digits(value) => value,
+        _ => return None,
+    };
+    let significant = decimal.trim_start_matches('0');
+    Some(if significant.is_empty() { "0" } else { significant })
 }
 
-fn chapter_key(key: &str) -> Option<(&str, f32)> {
+fn chapter_key(key: &str) -> Option<(&str, &str)> {
     let (parent, number) = key.trim_end_matches('/').split_once("/chapter/")?;
     Some((book_slug(parent)?, chapter_number(number)?))
 }
@@ -463,4 +504,4 @@ struct Chapter {
     published_at: Option<String>,
 }
 
-export_extended_source!(Factory<NovelDex>);
+export_extended_source!(Factory<NovelDex>, ireader_ids = [7550046916586684998]);

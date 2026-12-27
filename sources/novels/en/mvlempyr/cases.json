@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "source": "org.nextreader.en.mvlempyr",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {"op":"manifest"},
+      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.mvlempyr","name":"Mvlempyr","lang":"en","version":1,"nsfw":false,"base_urls":["https://www.mvlempyr.io","https://chap.heliosarchive.online"]}}
+    },
+    {
+      "name": "listing",
+      "request": {"op":"book_list","listing_id":"latest","page":1},
+      "responses": [{"url":"https://chap.heliosarchive.online/wp-json/wp/v2/mvl-novels?per_page=10000","contentType":"application/json","body":"[{\"name\":\"Moon\",\"slug\":\"moon\",\"novel-code\":\"2\",\"average-review\":3.5,\"total-reviews\":12,\"total-chapters\":501,\"createdOn\":\"2025-01-01\"}]"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.mvlempyr.io/novel/moon","title":"Moon","cover_url":"https://assets.mvlempyr.app/images/600/2.webp"}],"has_next_page":false}}
+    },
+    {
+      "name": "search",
+      "request": {"op":"search","query":"moon","page":1},
+      "responses": [{"url":"https://chap.heliosarchive.online/wp-json/wp/v2/mvl-novels?per_page=10000","contentType":"application/json","body":"[{\"name\":\"Moon\",\"slug\":\"moon\",\"novel-code\":\"2\",\"average-review\":3.5,\"total-reviews\":12,\"total-chapters\":501,\"createdOn\":\"2025-01-01\"}]"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.mvlempyr.io/novel/moon","title":"Moon","cover_url":"https://assets.mvlempyr.app/images/600/2.webp"}],"has_next_page":false}}
+    },
+    {
+      "name": "details",
+      "request": {"op":"book_details","book_key":"https://www.mvlempyr.io/novel/moon"},
+      "responses": [{"url":"https://www.mvlempyr.io/novel/moon","body":"<h1 class=\"novel-title\">Moon</h1><div id=\"novel-code\">2</div><div class=\"additionalinfo tm10\"><div class=\"textwrapper\"><div>Author:</div><div>Star</div></div></div>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://www.mvlempyr.io/novel/moon","title":"Moon","author":"Star"}}
+    },
+    {
+      "name": "visible-fallback-reading-order",
+      "request": {"op":"chapters","book_key":"https://www.mvlempyr.io/novel/moon","page":1},
+      "responses": [{"url":"https://www.mvlempyr.io/novel/moon","body":"<a href=\"/chapter/2-3.5\">Crossing</a><a href=\"/chapter/2-2\" class=\"locked\">Closed</a><a href=\"/chapter/2-1\">First</a>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://www.mvlempyr.io/chapter/2-1","title":"First","number":1},{"key":"https://www.mvlempyr.io/chapter/2-3.5","title":"Crossing","number":3.5}],"has_next_page":false}}
+    },
+    {
+      "name": "unidentified-mixed-book-fallback",
+      "request": {"op":"chapters","book_key":"https://www.mvlempyr.io/novel/moon","page":1},
+      "responses": [{"url":"https://www.mvlempyr.io/novel/moon","body":"<a href=\"/chapter/2-3.5\">Crossing</a><a href=\"/chapter/2-2\" class=\"locked\">Closed</a><a href=\"/chapter/2-1\">First</a><a href=\"/chapter/7-9\">Other work</a>"}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "chapters",
+      "request": {"op":"chapters","book_key":"https://www.mvlempyr.io/novel/moon","page":1},
+      "responses": [{"url":"https://www.mvlempyr.io/novel/moon","body":"<h1 class=\"novel-title\">Moon</h1><div id=\"novel-code\">2</div><div class=\"additionalinfo tm10\"><div class=\"textwrapper\"><div>Author:</div><div>Star</div></div></div>"},{"url":"https://chap.heliosarchive.online/wp-json/wp/v2/posts?tags=49&per_page=500&page=1","headers":{"x-wp-totalpages":"2"},"contentType":"application/json","body":"[{\"acf\":{\"ch_name\":\"Other\",\"novel_code\":\"2\",\"chapter_number\":\"501\"}}]"},{"url":"https://chap.heliosarchive.online/wp-json/wp/v2/posts?tags=49&per_page=500&page=2","headers":{"x-wp-totalpages":"2"},"contentType":"application/json","body":"[{\"acf\":{\"ch_name\":\"First\",\"novel_code\":\"2\",\"chapter_number\":\"1\"}}]"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://www.mvlempyr.io/chapter/2-1","title":"First","number":1}],"has_next_page":true}}
+    },
+    {
+      "name": "two-page-reading-order",
+      "request": {"op":"reader_catalog","version":1,"book_key":"https://www.mvlempyr.io/novel/moon"},
+      "responses": [
+        {"url":"https://www.mvlempyr.io/novel/moon","body":"<h1 class=\"novel-title\">Moon</h1><div id=\"novel-code\">2</div>"},
+        {"url":"https://www.mvlempyr.io/novel/moon","body":"<h1 class=\"novel-title\">Moon</h1><div id=\"novel-code\">2</div>"},
+        {"url":"https://chap.heliosarchive.online/wp-json/wp/v2/posts?tags=49&per_page=500&page=1","headers":{"x-wp-totalpages":"2"},"contentType":"application/json","body":"[{\"acf\":{\"novel_code\":\"2\",\"chapter_number\":\"3\",\"ch_name\":\"Third\"}},{\"acf\":{\"novel_code\":\"2\",\"chapter_number\":\"2\",\"ch_name\":\"Second\"}}]"},
+        {"url":"https://chap.heliosarchive.online/wp-json/wp/v2/posts?tags=49&per_page=500&page=2","headers":{"x-wp-totalpages":"2"},"contentType":"application/json","body":"[{\"acf\":{\"novel_code\":\"2\",\"chapter_number\":\"1\",\"ch_name\":\"First\"}}]"},
+        {"url":"https://www.mvlempyr.io/novel/moon","body":"<h1 class=\"novel-title\">Moon</h1><div id=\"novel-code\">2</div>"},
+        {"url":"https://chap.heliosarchive.online/wp-json/wp/v2/posts?tags=49&per_page=500&page=1","headers":{"x-wp-totalpages":"2"},"contentType":"application/json","body":"[{\"acf\":{\"novel_code\":\"2\",\"chapter_number\":\"3\",\"ch_name\":\"Third\"}},{\"acf\":{\"novel_code\":\"2\",\"chapter_number\":\"2\",\"ch_name\":\"Second\"}}]"}
+      ],
+      "expect": {"kind":"reader_catalog","version":1,"pageCount":2,"chapterCount":3,"chapters":[{"url":"https://www.mvlempyr.io/chapter/2-1","title":"First"},{"url":"https://www.mvlempyr.io/chapter/2-2","title":"Second"},{"url":"https://www.mvlempyr.io/chapter/2-3","title":"Third"}]}
+    },
+    {
+      "name": "reading",
+      "request": {"op":"chapter_content","chapter_key":"https://www.mvlempyr.io/chapter/2-1"},
+      "responses": [{"url":"https://www.mvlempyr.io/chapter/2-1","body":"<div id=\"chapter\"><span>Moonlight.<br>Stars.</span></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Moonlight."},{"kind":"text","text":"Stars."}]}
+    },
+    {
+      "name": "another-title",
+      "request": {"op":"chapters","book_key":"https://www.mvlempyr.io/novel/moon","page":1},
+      "responses": [{"url":"https://www.mvlempyr.io/novel/moon","body":"<h1 class=\"novel-title\">Moon</h1><div id=\"novel-code\">2</div><div class=\"additionalinfo tm10\"><div class=\"textwrapper\"><div>Author:</div><div>Star</div></div></div>"},{"url":"https://chap.heliosarchive.online/wp-json/wp/v2/posts?tags=49&per_page=500&page=1","headers":{"x-wp-totalpages":"2"},"contentType":"application/json","body":"[{\"acf\":{\"ch_name\":\"Other\",\"novel_code\":\"2\",\"chapter_number\":\"501\"}}]"},{"url":"https://chap.heliosarchive.online/wp-json/wp/v2/posts?tags=49&per_page=500&page=2","headers":{"x-wp-totalpages":"2"},"contentType":"application/json","body":"[{\"acf\":{\"ch_name\":\"First\",\"novel_code\":\"7\",\"chapter_number\":\"1\"}}]"}],
+      "expectError": "source.invalid_response"
+    }
+  ]
+}

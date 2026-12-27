@@ -3,6 +3,24 @@
   "source": "org.nextreader.ar.azorafly",
   "cases": [
     {
+      "name": "quoted-total-keeps-next-page",
+      "request": {"op":"book_list","listing_id":"latest","page":1,"filters":[]},
+      "responses": [{"url":"https://api.azorafly.com/api/query?page=1&perPage=18&view=archive&seriesType=NOVEL&orderBy=lastChapterAddedAt&orderDirection=desc","body":"{\"totalCount\":\"19\",\"posts\":[{\"id\":\"18\",\"slug\":\"harbor\",\"seriesType\":\"NOVEL\",\"postTitle\":\"المرفأ\"}]}"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://azorafly.com/series/harbor","title":"المرفأ"}],"has_next_page":true}}
+    },
+    {
+      "name": "incomplete-row-does-not-choose-the-series",
+      "request": {"op":"chapters","book_key":"https://azorafly.com/series/harbor","page":1},
+      "responses": [{"url":"https://api.azorafly.com/api/post?postSlug=harbor","contentType":"application/json","body":"{\"post\":{\"id\":18,\"slug\":\"harbor\",\"seriesType\":\"NOVEL\"}}"},{"url":"https://api.azorafly.com/api/chapters?postId=18&skip=0&take=500&order=asc&view=archive","contentType":"application/json","body":"{\"post\":{\"chapters\":[{\"id\":1,\"mangaPost\":{\"slug\":\"other\"}},{\"slug\":\"one\",\"number\":1,\"id\":2}]},\"totalChapterCount\":\"501\"}"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://azorafly.com/series/harbor/one","title":"الفصل 1","number":1}],"has_next_page":true}}
+    },
+    {
+      "name": "resolver-skips-unusable-row-and-stops-at-lock",
+      "request": {"op":"chapter_content","chapter_key":"https://azorafly.com/series/harbor/one"},
+      "responses": [{"url":"https://azorafly.com/series/harbor/one","body":"<main></main>"},{"url":"https://api.azorafly.com/api/post?postSlug=harbor","contentType":"application/json","body":"{\"post\":{\"id\":18,\"slug\":\"harbor\",\"seriesType\":\"NOVEL\"}}"},{"url":"https://api.azorafly.com/api/chapters?postId=18&skip=0&take=500&order=asc&view=archive","contentType":"application/json","body":"{\"post\":{\"chapters\":[{\"id\":1},{\"slug\":\"one\",\"id\":2,\"isAccessible\":\"false\"}]},\"totalChapterCount\":2}"}],
+      "expectError": "source.subscription"
+    },
+    {
       "name": "identity",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.ar.azorafly","name":"AzoraFly","version":1,"lang":"ar","nsfw":false,"base_urls":["https://azorafly.com","https://api.azorafly.com"]}}

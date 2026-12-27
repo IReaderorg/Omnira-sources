@@ -3,6 +3,24 @@
   "source": "org.nextreader.en.brightnovels",
   "cases": [
     {
+      "name": "first-free-caption-wins",
+      "request": {"op":"chapters","book_key":"https://brightnovels.com/series/stars","page":1},
+      "responses": [{"url":"https://brightnovels.com/series/stars/chapters/free","contentType":"application/json","body":"{\"chapters\":[{\"slug\":\"three\",\"name\":\"Third\",\"is_premium\":\"false\"},{\"slug\":\"two\",\"name\":\"Private\",\"is_premium\":\"true\"},{\"name\":\"Preview\"},{\"slug\":\"one\",\"title\":\"First\"},{\"slug\":\"three\",\"title\":\"Old caption\"}]}"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://brightnovels.com/series/stars/one","title":"First"},{"key":"https://brightnovels.com/series/stars/three","title":"Third"}],"has_next_page":false}}
+    },
+    {
+      "name": "no-quoted-locked-preview",
+      "request": {"op":"chapter_content","chapter_key":"https://brightnovels.com/series/stars/two"},
+      "responses": [{"url":"https://brightnovels.com/series/stars/two","body":"<div id='app' data-page='{\"props\":{\"isUnlocked\":\"false\",\"chapter\":{\"content\":\"<p>Preview</p>\"}}}'></div>"}],
+      "expectError": "source.subscription"
+    },
+    {
+      "name": "skip-empty-series-rows",
+      "request": {"op":"book_list","listing_id":"series","page":1,"filters":[]},
+      "responses": [{"url":"https://brightnovels.com/series?page=1","body":"<div id='app' data-page='{\"props\":{\"seriesList\":{\"data\":[{\"title\":\"Untitled\"},{\"slug\":\"coming\",\"title\":\"Early\",\"chapters_count\":\"0\"},{\"slug\":\"stars\",\"title\":\"Stars\",\"chapters_count\":1}]}}}'></div>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://brightnovels.com/series/stars","title":"Stars"}],"has_next_page":false}}
+    },
+    {
       "name": "manifest",
       "request": {
         "op": "manifest"

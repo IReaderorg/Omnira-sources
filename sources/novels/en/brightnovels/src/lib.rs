@@ -98,7 +98,7 @@ impl Site for BrightNovels {
         let result = data(self, &format!("{base}/chapters/free"))?;
         let mut list = Vec::new();
         for row in array(&result["chapters"])? {
-            if row["is_premium"].as_bool() == Some(true) {
+            if json_flag(&row["is_premium"]) == Some(true) || string(&row["slug"]).is_empty() {
                 continue;
             }
             let path = slug(string(&row["slug"]))?;
@@ -109,8 +109,11 @@ impl Site for BrightNovels {
             item.number = number(&row["number"]);
             list.push(item);
         }
-        list.reverse();
-        chapters(list, false)
+        // The free feed repeats some entries. Keep its first caption, then
+        // reverse the distinct rows into reading order.
+        let mut result = chapters(list, false)?;
+        result.chapters.reverse();
+        Ok(result)
     }
 
     fn parse_content(
@@ -120,8 +123,8 @@ impl Site for BrightNovels {
         response: &HostHttpResponse,
     ) -> Result<Vec<Part>, String> {
         let page = props(&response.body)?;
-        if page["isUnlocked"].as_bool() == Some(false)
-            || page["chapter"]["is_premium"].as_bool() == Some(true)
+        if json_flag(&page["isUnlocked"]) == Some(false)
+            || json_flag(&page["chapter"]["is_premium"]) == Some(true)
         {
             return Err(PAID.into());
         }
@@ -152,7 +155,10 @@ impl BrightNovels {
         let listing = &page_data["seriesList"];
         let mut result = Vec::new();
         for item in array(&listing["data"])? {
-            if number(&item["chapters_count"]) == Some(0.0) {
+            if number(&item["chapters_count"]) == Some(0.0)
+                || string(&item["slug"]).is_empty()
+                || string(&item["title"]).is_empty()
+            {
                 continue;
             }
             let book = parse_book(&self.definition(), item)?;
@@ -196,4 +202,4 @@ fn parse_book(def: &Definition<'_>, item: &Value) -> Result<BookDetails, String>
     })
 }
 
-export_extended_source!(Factory<BrightNovels>);
+export_extended_source!(Factory<BrightNovels>, ireader_ids = [5063535590230494450]);

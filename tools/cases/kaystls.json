@@ -3,6 +3,18 @@
   "source": "org.nextreader.en.kaystls",
   "cases": [
     {
+      "name": "numeric-id-order-before-removing-locked-tail",
+      "request": {"op":"chapters","book_key":"https://kaystls.site/victory/","page":1},
+      "responses": [{"url":"https://kaystls.site/victory/","body":"<script id=\"kay-series-toc-js-js-after\">window.KaySeriesTOCData = {\"numLocked\":\"1\",\"chapters\":[{\"ts\":\"50\",\"id\":\"10\",\"title\":\"Not free\",\"href\":\"/victory/v3c1/\"},{\"ts\":50,\"id\":\"2\",\"title\":\"Wind\",\"href\":\"/victory/v2c1/\"},{\"ts\":\"30\",\"id\":1,\"title\":\"First\",\"href\":\"/victory/v1c1/\"}]};</script>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://kaystls.site/victory/v1c1/","title":"Volume 1 First","number":1,"date_upload":30000},{"key":"https://kaystls.site/victory/v2c1/","title":"Volume 2 Wind","number":2,"date_upload":50000}],"has_next_page":false}}
+    },
+    {
+      "name": "unknown-lock-count",
+      "request": {"op":"chapters","book_key":"https://kaystls.site/victory/","page":1},
+      "responses": [{"url":"https://kaystls.site/victory/","body":"<script id=\"kay-series-toc-js-js-after\">window.KaySeriesTOCData = {\"numLocked\":\"unknown\",\"chapters\":[{\"ts\":\"50\",\"id\":\"10\",\"title\":\"Not free\",\"href\":\"/victory/v3c1/\"},{\"ts\":50,\"id\":\"2\",\"title\":\"Wind\",\"href\":\"/victory/v2c1/\"},{\"ts\":\"30\",\"id\":1,\"title\":\"First\",\"href\":\"/victory/v1c1/\"}]};</script>"}],
+      "expectError": "source.invalid_response"
+    },
+    {
       "name": "manifest",
       "request": {
         "op": "manifest"

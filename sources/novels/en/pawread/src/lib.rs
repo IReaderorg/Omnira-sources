@@ -5,7 +5,7 @@
 
 use nextreader_source_sdk::export_extended_source;
 use nextreader_template_novel_pages::*;
-use nextreader_template_simple_html::factory::Factory;
+use nextreader_template_simple_html::factory::{Factory, novel};
 
 const ORIGIN: &str = "https://m.pawread.com";
 
@@ -111,7 +111,10 @@ impl Site for Pawread {
             if !path.starts_with('/') || path.starts_with("//") || path.contains('\\') {
                 return Err(DENIED.into());
             }
-            list.push(chapter(public_key(ORIGIN, path)?, cell(&row, 0).into()));
+            list.push(novel::named_chapter(
+                public_key(ORIGIN, path)?,
+                cell(&row, 0).into(),
+            ));
         }
         chapters(list, false)
     }
@@ -123,15 +126,8 @@ impl Site for Pawread {
         response: &HostHttpResponse,
     ) -> Result<Vec<Part>, String> {
         let doc = Node::parse(&response.body)?;
-        if doc.select_first(".chapter-locked, .paywall")?.is_some() {
-            return Err(PAID.into());
-        }
-        let html = doc
-            .select(".content p")?
-            .iter()
-            .map(Node::outer_html)
-            .collect::<String>();
-        prose(&html, key, ORIGIN, "")
+        let title = text(&doc, ".chapter_name")?;
+        chapter_paragraphs(&doc, key, ORIGIN, ".content p", title)
     }
 }
 
@@ -181,4 +177,4 @@ impl Pawread {
     }
 }
 
-export_extended_source!(Factory<Pawread>);
+export_extended_source!(Factory<Pawread>, ireader_ids = [85, 8494608835809223663]);

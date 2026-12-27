@@ -1,5 +1,6 @@
 draft = true
-ireader_ids = ["4202"]
+supported_types = ["novel"]
+ireader_ids = ["4202", "3980836936578107254"]
 id = "org.nextreader.ar.rewayahfans"
 name = "روايات فانز (نت)"
 lang = "ar"

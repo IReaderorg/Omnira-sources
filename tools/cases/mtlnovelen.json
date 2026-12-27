@@ -3,6 +3,18 @@
   "source": "org.nextreader.en.mtlnovelen",
   "cases": [
     {
+      "name": "blank-menu-label-before-advertised-chapters",
+      "request": {"op":"chapters","book_key":"https://www.mtlnovel.com/book/stars/","page":1},
+      "responses": [{"url":"https://www.mtlnovel.com/book/stars/chapter-list/","body":"<div class=\"ch-list\"><p><a href=\"/book/stars/2/\"></a><a href=\"#list\">Skip</a></p><p><a href=\"/book/stars/2/\">Two</a></p><p><a href=\"/book/stars/1/\">One</a></p></div>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://www.mtlnovel.com/book/stars/1/","title":"One"},{"key":"https://www.mtlnovel.com/book/stars/2/","title":"Two"}],"has_next_page":false}}
+    },
+    {
+      "name": "complete-translated-chapter",
+      "request": {"op":"chapter_content","chapter_key":"https://www.mtlnovel.com/book/stars/1/"},
+      "responses": [{"url":"https://www.mtlnovel.com/book/stars/1/","body":"<h1 class='main-title'>First</h1><div class='par'><p>Before</p></div><div class='par'><p>After</p></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"First"},{"kind":"text","text":"Before"},{"kind":"text","text":"After"}]}
+    },
+    {
       "name": "manifest",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.mtlnovelen","version":1,"lang":"en","base_urls":["https://www.mtlnovel.com"],"nsfw":false,"supports_latest":true}}

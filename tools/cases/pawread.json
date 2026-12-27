@@ -3,6 +3,24 @@
   "source": "org.nextreader.en.pawread",
   "cases": [
     {
+      "name": "derive-number-from-name-only",
+      "request": {"op":"chapters","book_key":"https://m.pawread.com/novel/stars","page":1},
+      "responses": [{"url":"https://m.pawread.com/novel/stars","body":"<h1 id=\"comicName\">Stars</h1><div class=\"filtr-item\"><div class=\"item-box\"><span>Chapter 24</span><span onclick=\"read('/novel/stars/1')\"></span></div></div>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://m.pawread.com/novel/stars/1","title":"Chapter 24","number":24}],"has_next_page":false}}
+    },
+    {
+      "name": "heading-and-prose",
+      "request": {"op":"chapter_content","chapter_key":"https://m.pawread.com/novel/stars/1"},
+      "responses": [{"url":"https://m.pawread.com/novel/stars/1","body":"<div class=\"chapter_name\">Dawn</div><p>Menu</p><div class=\"content\"><p>Morning</p><p>Evening</p></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Dawn"},{"kind":"text","text":"Morning"},{"kind":"text","text":"Evening"}]}
+    },
+    {
+      "name": "no-heading-only-chapter",
+      "request": {"op":"chapter_content","chapter_key":"https://m.pawread.com/novel/stars/1"},
+      "responses": [{"url":"https://m.pawread.com/novel/stars/1","body":"<div class=\"chapter_name\">Dawn</div><div class=\"content\"></div>"}],
+      "expectError": "source.unavailable"
+    },
+    {
       "name": "manifest",
       "request": {
         "op": "manifest"

@@ -1,5 +1,6 @@
 draft = true
-ireader_ids = ["91"]
+supported_types = ["novel"]
+ireader_ids = ["91", "6938628683888032691"]
 id = "org.nextreader.en.fictionzone"
 name = "Fiction Zone"
 lang = "en"

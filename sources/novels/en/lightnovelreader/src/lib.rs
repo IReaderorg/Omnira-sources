@@ -5,7 +5,7 @@
 
 use nextreader_source_sdk::export_extended_source;
 use nextreader_template_novel_pages::*;
-use nextreader_template_simple_html::factory::Factory;
+use nextreader_template_simple_html::factory::{Factory, novel::named_chapter};
 
 const ORIGIN: &str = "https://lightnovelreader.org";
 
@@ -101,14 +101,18 @@ impl Site for LightNovelReader {
         _page: Option<u32>,
         response: &HostHttpResponse,
     ) -> Result<ChapterPage, String> {
-        let mut list = links(
+        let list = links(
             ORIGIN,
             &response.body,
             ".cm-tabs-content > ul > li a",
             false,
         )?;
-        list.reverse();
-        chapters(list, false)
+        let chapters_by_number = list
+            .into_iter()
+            .rev()
+            .map(|item| named_chapter(item.key, item.title))
+            .collect();
+        chapters(chapters_by_number, false)
     }
 
     fn parse_content(
@@ -117,7 +121,17 @@ impl Site for LightNovelReader {
         key: &str,
         response: &HostHttpResponse,
     ) -> Result<Vec<Part>, String> {
-        article(&response.body, key, ORIGIN, "#chapterText", ".ads, .ad")
+        titled_article(
+            &response.body,
+            key,
+            ORIGIN,
+            "#chapterText",
+            ".ads, .ad",
+            concat!(
+                "body > section:nth-child(4) > div > div > div.col-12.col-xl-9 > div > ",
+                "div:nth-child(1) > div > div.section-header-title.me-auto > span"
+            ),
+        )
     }
 }
 
@@ -178,4 +192,4 @@ impl LightNovelReader {
     }
 }
 
-export_extended_source!(Factory<LightNovelReader>);
+export_extended_source!(Factory<LightNovelReader>, ireader_ids = [21, 7759389819889940161]);

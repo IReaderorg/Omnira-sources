@@ -15,4 +15,7 @@ impl Profile for Origin {
     const ARCHIVE: &'static str = "series";
 }
 
-nextreader_source_sdk::export_extended_source!(Factory<Madara<Origin>>);
+nextreader_source_sdk::export_extended_source!(
+    Factory<Madara<Origin>>,
+    ireader_ids = [56, 4241748576174736976]
+);

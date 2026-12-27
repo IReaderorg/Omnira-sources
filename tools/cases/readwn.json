@@ -3,6 +3,30 @@
   "source": "org.nextreader.en.readwn",
   "cases": [
     {
+      "name": "reader-breaks-with-loading-copy",
+      "request": {"op":"reader_chapter","version":1,"chapter_key":"https://www.readwn.com/novel/test-lantern_1.html"},
+      "responses": [{"url":"https://www.readwn.com/novel/test-lantern_1.html","body":"<div class=\"titles\"><h2>Harbor</h2></div><div aria-busy=\"true\"><div class=\"chapter-content\">Preview</div></div><div class=\"chapter-content\">Harbor<br>Morning.<br><span aria-busy=\"true\">Loading</span>Night.</div>"}],
+      "expect": {"kind":"reader_chapter","text":"Harbor\n\nMorning.\n\nNight.","images":[]}
+    },
+    {
+      "name": "nested-section-does-not-consume-a-sibling",
+      "request": {"op":"reader_chapter","version":1,"chapter_key":"https://www.readwn.com/novel/test-lantern_1.html"},
+      "responses": [{"url":"https://www.readwn.com/novel/test-lantern_1.html","body":"<div class=\"chapter-content\"><p>First.</p><div class=\"chapter-content\"><p>Inside.</p></div></div><div class=\"chapter-content\"><p>Second.</p></div><nav>Outside.</nav><div class=\"chapter-content\"><p>Last.</p></div>"}],
+      "expect": {"kind":"reader_chapter","text":"First.\n\nInside.\n\nSecond.\n\nLast.","images":[]}
+    },
+    {
+      "name": "publication-state-after-count",
+      "request": {"op":"book_details","book_key":"https://www.readwn.com/novel/test-lantern.html"},
+      "responses": [{"url":"https://www.readwn.com/novel/test-lantern.html","body":"<h1 class='novel-title'>Lantern</h1><div class='header-stats'><span>107 Chapters</span><span>On Hold</span></div>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://www.readwn.com/novel/test-lantern.html","title":"Lantern","status":"Hiatus"}}
+    },
+    {
+      "name": "sibling-chapter-sections",
+      "request": {"op":"chapter_content","chapter_key":"https://www.readwn.com/novel/test-lantern_1.html"},
+      "responses": [{"url":"https://www.readwn.com/novel/test-lantern_1.html","body":"<div class='titles'><h2>Dawn</h2></div><div class='chapter-content'><p>East</p></div><nav><p>Skip</p></nav><div class='chapter-content'><p>West</p></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Dawn"},{"kind":"text","text":"East"},{"kind":"text","text":"West"}]}
+    },
+    {
       "name": "identity",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.readwn","name":"Readwn.com","lang":"en","nsfw":false,"version":1,"base_urls":["https://www.readwn.com"],"supports_latest":false}}

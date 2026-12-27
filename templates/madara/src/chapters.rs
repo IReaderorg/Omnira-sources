@@ -3,14 +3,13 @@
 // not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 use super::*;
-use nextreader_source_sdk::{
-    host::{html::Node, utilities},
-    protocol::ChapterItem,
-};
-use nextreader_template_simple_html::factory::novel::has_next;
+use nextreader_source_sdk::host::{html::Node, utilities};
+use nextreader_template_simple_html::factory::novel::{has_next, named_chapter};
 use std::collections::BTreeSet;
 
-pub(super) fn form(url: String, data: &str) -> HostHttpRequest {
+const LOCKED: &str = ".fa-lock, a.locked, a.premium, a.chapter-locked, a.chapter-protected";
+
+fn form(url: String, data: &str) -> HostHttpRequest {
     let mut request = HostHttpRequest::post(url, data);
     request.headers.insert(
         "Content-Type".into(),
@@ -21,14 +20,41 @@ pub(super) fn form(url: String, data: &str) -> HostHttpRequest {
     request
 }
 
-fn challenge(status: u16) -> Result<(), String> {
-    match status {
+pub(super) fn book_form(key: &str) -> HostHttpRequest {
+    form(format!("{}/ajax/chapters/", key.trim_end_matches('/')), "")
+}
+
+fn challenge(response: &HostHttpResponse) -> Result<(), String> {
+    if response.headers.iter().any(|(name, value)| {
+        name.eq_ignore_ascii_case("cf-mitigated") && value.eq_ignore_ascii_case("challenge")
+    }) {
+        return Err(Failure::Verification.into());
+    }
+    match response.status {
         401 => Err(Failure::Authentication.into()),
+        402 => Err(Failure::Subscription.into()),
         403 => Err(Failure::Permission.into()),
         429 => Err(Failure::RateLimited.into()),
         500..=599 => Err(Failure::Unavailable.into()),
         _ => Ok(()),
     }
+}
+
+/// A verification or subscription page is never an empty archive and must
+/// not trigger a request to another form.
+pub fn index_document(response: &HostHttpResponse) -> Result<Node, String> {
+    challenge(response)?;
+    let doc = Node::parse(&response.body)?;
+    if doc.select_first("#challenge-form, #cf-challenge-running")?.is_some() {
+        return Err(Failure::Verification.into());
+    }
+    if doc.select_first(".post-password-form")?.is_some()
+        || (doc.select_first(".chapter-protected, .chapter-locked")?.is_some()
+            && doc.select_first("li.wp-manga-chapter")?.is_none())
+    {
+        return Err(Failure::Subscription.into());
+    }
+    Ok(doc)
 }
 
 pub(super) fn fetch<P: Profile>(
@@ -38,47 +64,96 @@ pub(super) fn fetch<P: Profile>(
 ) -> Result<ChapterPage, String> {
     let def = site.definition();
     let action = Operation::Chapters(key, page);
+    if P::INDEX == Index::PerBook && P::BOOK_POST_FALLBACK {
+        def.validate()?;
+        let first = site.request(&def, action)?;
+        return posted(site, &def, key, page, [first, form(key.into(), "")])?
+            .ok_or_else(|| Failure::Unavailable.into());
+    }
     let response = def.response(site, action)?;
     if P::INDEX == Index::WordPress {
-        let doc = Node::parse(&response.body)?;
+        let doc = index_document(&response)?;
         let id = doc
             .select_first(".rating-post-id")?
             .and_then(|el| el.attr("value"))
             .filter(|s| !s.is_empty() && s.len() <= 20 && s.bytes().all(|c| c.is_ascii_digit()));
-        if let Some(id) = id {
+        let forms = if let Some(id) = id {
             let body = format!("action=manga_get_chapters&manga={id}");
-            for path in ["/wp-admin/admin-ajax.php", "/ajax/chapters/"] {
-                let url = def.link(key, path, Use::Page)?;
-                let mut req = form(url.clone(), &body);
-                site.headers(action, &mut req.headers)?;
-                site.authorize(action, &mut req)?;
-                if req.url != url {
-                    return Err(Failure::Permission.into());
-                }
-                let index = site.send(&req)?;
-                challenge(index.status)?;
-                if index.final_url != url {
-                    return Err(invalid());
-                }
-                if matches!(index.status, 404 | 405)
-                    || (index.status == 200 && matches!(index.body.trim(), "" | "0" | "-1"))
-                {
-                    continue;
-                }
-                def.check_response(&url, &index)?;
-                let page = Node::parse(&index.body)?;
-                if page.select_first("li.wp-manga-chapter")?.is_some() {
-                    return site.parse_chapters(&def, key, Some(1), &index);
-                }
-            }
+            Some([
+                form(def.link(key, "/wp-admin/admin-ajax.php", Use::Page)?, &body),
+                form(def.link(key, "/ajax/chapters/", Use::Page)?, &body),
+            ])
+        } else if P::BOOK_POST_FALLBACK
+            && doc.select_first(".rating-post-id, li.wp-manga-chapter")?.is_none()
+            && doc.select_first(".post-title h1, #manga-chapters-holder")?.is_some()
+        {
+            Some([book_form(key), form(key.into(), "")])
+        } else {
+            None
+        };
+        drop(doc);
+        if let Some(forms) = forms
+            && let Some(result) = posted(site, &def, key, page, forms)?
+        {
+            return Ok(result);
         }
     }
     site.parse_chapters(&def, key, page, &response)
 }
 
-pub(super) fn complete_index(body: &str) -> Result<(), String> {
-    let doc = Node::parse(body)?;
-    if doc.select_first(".chapter-listing .load-more, .listing-chapters_wrap .load-ajax, #manga-chapters-holder:empty, .chapter-listing [aria-busy=true], .lcp_prevlink[href], .lcp_nextlink[href]")?.is_some() {
+// Only an empty public index can advance to the second form. A loading
+// indicator, permission failure or challenge is never evidence of no rows.
+fn posted<P: Profile>(
+    site: &Madara<P>,
+    def: &Definition<'_>,
+    key: &str,
+    page: Option<u32>,
+    forms: [HostHttpRequest; 2],
+) -> Result<Option<ChapterPage>, String> {
+    let action = Operation::Chapters(key, page);
+    for mut req in forms {
+        let url = def.link(key, &req.url, Use::Page)?;
+        site.headers(action, &mut req.headers)?;
+        site.authorize(action, &mut req)?;
+        if req.url != url {
+            return Err(Failure::Permission.into());
+        }
+        let index = site.send(&req)?;
+        if index.final_url != url {
+            return Err(invalid());
+        }
+        let missing = P::INDEX == Index::WordPress && matches!(index.status, 404 | 405);
+        if matches!(index.body.trim(), "" | "0" | "-1") {
+            challenge(&index)?;
+            if index.status == 200 || missing {
+                continue;
+            }
+            return Err(invalid());
+        }
+        let doc = index_document(&index)?;
+        if missing {
+            continue;
+        }
+        def.check_response(&url, &index)?;
+        if doc.select_first("li.wp-manga-chapter")?.is_some() {
+            drop(doc);
+            return site.parse_chapters(def, key, page, &index).map(Some);
+        }
+        complete_index(&doc)?;
+    }
+    Ok(None)
+}
+
+fn complete_index(doc: &Node) -> Result<(), String> {
+    if doc.select_first(concat!(
+        ".chapter-listing .load-more, .chapter-listing .load-ajax, ",
+        ".listing-chapters_wrap .load-more, .listing-chapters_wrap .load-ajax, ",
+        "#manga-chapters-holder:empty, #manga-chapters-holder[aria-busy=true], ",
+        ".chapter-listing[aria-busy=true], .chapter-listing [aria-busy=true], ",
+        ".listing-chapters_wrap[aria-busy=true], .listing-chapters_wrap [aria-busy=true], ",
+        "li.wp-manga-chapter[aria-busy=true], [aria-busy=true] li.wp-manga-chapter, ",
+        ".lcp_prevlink[href], .lcp_nextlink[href]"
+    ))?.is_some() {
         return Err("page.incomplete".into());
     }
     Ok(())
@@ -98,41 +173,50 @@ pub fn chapter_rows<P: Profile>(
     let (selector, link) = if lcp {
         ("ul[id^=lcp_instance_] > li > a[href]", "")
     } else {
-        ("li.wp-manga-chapter:not(.locked):not(.premium)", "a[href]")
+        // Even a successful per-book POST may only contain a preview. LCP
+        // owns its own explicit continuation, all other indexes must be whole.
+        complete_index(&index_document(response)?)?;
+        (
+            "li.wp-manga-chapter:not(.locked):not(.premium):not(.chapter-locked):not(.chapter-protected)",
+            "a[href]",
+        )
     };
     let mut chapters = Vec::new();
     let mut dates = Vec::new();
     let mut seen = BTreeSet::new();
+    let prefix = format!("{}/", key.trim_end_matches('/'));
+    let alternate = prefix.replacen(&format!("/{}/", P::BOOK), &format!("/{}/", P::CHAPTER), 1);
     let mut add = |href: String, name: String, date: String| -> Result<(), String> {
         let title = name.trim().to_owned();
-        if title.is_empty() || href.trim().is_empty() {
+        let href = href.trim();
+        // translatinChapters omits placeholder rows and recommendations.
+        // Keep the URL check after resolution too, including for dot segments.
+        if P::INDEX == Index::Archive {
+            let local_path = href.starts_with('/') && !href.starts_with("//");
+            if title.is_empty() || !(local_path || href.starts_with(&prefix)) {
+                return Ok(());
+            }
+        }
+        if title.is_empty() || href.is_empty() {
             return Err(invalid());
         }
-        let url = def.link(key, href.trim(), Use::Page)?;
-        let prefix = format!("{}/", key.trim_end_matches('/'));
-        let alternate = prefix.replacen(&format!("/{}/", P::BOOK), &format!("/{}/", P::CHAPTER), 1);
+        let url = page_link(def, key, href)?;
+        // TranslatinOtaku also lists recommendations in the same AJAX response.
+        // Keep the selected book's distinct part URLs in their supplied order.
+        if P::INDEX == Index::Archive && (url == prefix || !url.starts_with(&prefix)) {
+            return Ok(());
+        }
         if !chapter::<P>(&url)
             || (!lcp && !url.starts_with(&prefix) && !url.starts_with(&alternate))
         {
             return Err(invalid());
         }
         if seen.insert(url.clone()) {
-            let number = title
-                .split(|c: char| !c.is_ascii_digit() && !matches!(c, '.' | ','))
-                .find(|s| s.as_bytes().first().is_some_and(u8::is_ascii_digit))
-                .and_then(|s| {
-                    s.trim_end_matches(['.', ','])
-                        .replace(',', ".")
-                        .parse::<f32>()
-                        .ok()
-                })
-                .filter(|n| n.is_finite());
-            chapters.push(ChapterItem {
-                key: url,
-                title,
-                number,
-                date_upload: None,
-            });
+            let mut item = named_chapter(url, title);
+            if lcp || item.number.is_none() || item.title.contains(',') {
+                item.number = chapter_number(&item.title, lcp);
+            }
+            chapters.push(item);
             dates.push(date);
         }
         Ok(())
@@ -143,7 +227,7 @@ pub fn chapter_rows<P: Profile>(
             (link, ""),
             ("time", "datetime"),
             (".chapter-release-date, i", ""),
-            (".fa-lock", ""),
+            (LOCKED, ""),
         ];
         for mut row in utilities::html_rows(html, selector, &fields, 10_000)? {
             if row.len() != fields.len() {
@@ -154,8 +238,8 @@ pub fn chapter_rows<P: Profile>(
             }
             let date = row[2].take().or_else(|| row[3].take()).unwrap_or_default();
             add(
-                row[0].take().ok_or_else(invalid)?,
-                row[1].take().ok_or_else(invalid)?,
+                row[0].take().unwrap_or_default(),
+                row[1].take().unwrap_or_default(),
                 date,
             )?;
         }
@@ -165,7 +249,7 @@ pub fn chapter_rows<P: Profile>(
             let anchor = if lcp {
                 row
             } else {
-                if row.select_first(".fa-lock")?.is_some() {
+                if row.select_first(LOCKED)?.is_some() {
                     continue;
                 }
                 date = row
@@ -176,7 +260,11 @@ pub fn chapter_rows<P: Profile>(
                         .select_first(".chapter-release-date, i")?
                         .map(|node| node.text());
                 }
-                row.select_first(link)?.ok_or_else(invalid)?
+                match row.select_first(link)? {
+                    Some(anchor) => anchor,
+                    None if P::INDEX == Index::Archive => continue,
+                    None => return Err(invalid()),
+                }
             };
             add(
                 anchor.attr("href").ok_or_else(invalid)?,
@@ -220,4 +308,29 @@ pub fn chapter_rows<P: Profile>(
         chapters,
         has_next_page,
     })
+}
+
+fn chapter_number(title: &str, lcp: bool) -> Option<f32> {
+    let lower;
+    let token = if lcp {
+        // TuNovelaLigera titles can contain a series or volume number first.
+        lower = title.to_lowercase();
+        let (_, tail) = lower
+            .split_once("capítulo")
+            .or_else(|| lower.split_once("capitulo"))?;
+        tail.strip_prefix(char::is_whitespace)?
+            .trim_start()
+            .split(|c: char| !c.is_ascii_digit() && !matches!(c, '.' | ','))
+            .next()?
+    } else {
+        title
+            .split(|c: char| !c.is_ascii_digit() && !matches!(c, '.' | ','))
+            .find(|s| s.as_bytes().first().is_some_and(u8::is_ascii_digit))?
+    };
+    token
+        .trim_end_matches(['.', ','])
+        .replace(',', ".")
+        .parse::<f32>()
+        .ok()
+        .filter(|n| n.is_finite())
 }

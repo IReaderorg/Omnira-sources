@@ -3,6 +3,18 @@
   "source": "org.nextreader.tr.epiknovel",
   "cases": [
     {
+      "name": "turkish-completion-label",
+      "request": {"op":"book_details","book_key":"https://www.epiknovel.com/seri/port/"},
+      "responses": [{"url":"https://www.epiknovel.com/seri/port/","body":"<h1 id='tables'>Liman</h1><div id='wrapper'><div class='row'><div class='col-md-9'><div class='row'><div class='col-md-9'><i></i><i></i><h4><a>Tamamlandı</a></h4></div></div></div></div></div>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://www.epiknovel.com/seri/port/","title":"Liman","status":"Completed"}}
+    },
+    {
+      "name": "heading-and-prose",
+      "request": {"op":"chapter_content","chapter_key":"https://www.epiknovel.com/seri/port/1/"},
+      "responses": [{"url":"https://www.epiknovel.com/seri/port/1/","body":"<div id='icerik'><center><h4><b>İlk bölüm</b></h4></center><p>Şafak.</p></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"İlk bölüm"},{"kind":"text","text":"Şafak."}]}
+    },
+    {
       "name": "manifest",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.tr.epiknovel","name":"EpikNovel","lang":"tr","version":1,"base_urls":["https://www.epiknovel.com"],"nsfw":false,"supports_latest":true}}

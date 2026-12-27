@@ -3,6 +3,41 @@
   "source": "org.nextreader.en.fictionzone",
   "cases": [
     {
+      "name": "quoted-lock-hides-preview",
+      "request": {"op":"chapter_content","chapter_key":"https://fictionzone.net/novel/lantern/7"},
+      "responses": [{"url":"https://fictionzone.net/api/__api_party/fictionzone","method":"POST","contentType":"application/json","expectRequest":{"body":"{\"headers\":[[\"content-type\",\"application/json\"]],\"method\":\"GET\",\"path\":\"/platform/novel-details?slug=lantern\"}","cookie":false,"credential":"none"},"body":"{\"data\":{\"title\":\"Lantern\",\"slug\":\"lantern\",\"id\":9}}"},{"url":"https://fictionzone.net/api/__api_party/fictionzone","method":"POST","contentType":"application/json","expectRequest":{"body":"{\"headers\":[[\"content-type\",\"application/json\"]],\"method\":\"GET\",\"path\":\"/platform/chapter-content?novel_id=9&chapter_id=7\"}","cookie":false,"credential":"none"},"body":"{\"data\":{\"content\":\"Preview\",\"locked\":\"true\"}}"}],
+      "expectError": "source.subscription"
+    },
+    {
+      "name": "ireader-sort-options",
+      "request": {"op":"filters"},
+      "expect": {"kind":"filters","filters":[{"kind":"select","id":"sort","label":"Sort By","options":["Bookmarks","Latest"]}]}
+    },
+    {
+      "name": "latest-search-with-gaps",
+      "request": {"op":"search","page":2,"query":"A & B","filters":[{"id":"sort","value":"Latest"}]},
+      "responses": [{"url":"https://fictionzone.net/api/__api_party/fictionzone","method":"POST","contentType":"application/json","expectRequest":{"body":"{\"headers\":[[\"content-type\",\"application/json\"]],\"method\":\"GET\",\"path\":\"/platform/browse?search=A%20%26%20B&page=2&page_size=20&search_in_synopsis=true&sort_by=created_at&sort_order=desc&include_genres=true\"}","cookie":false,"credential":"none"},"body":"{\"data\":{\"novels\":[{\"title\":\"No slug\"},{\"slug\":\"no-title\"},{\"title\":\"Lantern\",\"slug\":\"lantern\",\"id\":9}]}}"}],
+      "expect": {"kind":"book_page","page":{"books":[{"title":"Lantern","key":"https://fictionzone.net/novel/lantern"}],"has_next_page":false}}
+    },
+    {
+      "name": "latest-listing-default",
+      "request": {"op":"book_list","listing_id":"latest","page":1},
+      "responses": [{"url":"https://fictionzone.net/api/__api_party/fictionzone","method":"POST","contentType":"application/json","expectRequest":{"body":"{\"headers\":[[\"content-type\",\"application/json\"]],\"method\":\"GET\",\"path\":\"/platform/browse?page=1&page_size=20&sort_by=created_at&sort_order=desc&include_genres=true\"}","cookie":false,"credential":"none"},"body":"{\"data\":{\"novels\":[{\"title\":\"Lantern\",\"slug\":\"lantern\",\"id\":9}]}}"}],
+      "expect": {"kind":"book_page","page":{"books":[{"title":"Lantern","key":"https://fictionzone.net/novel/lantern"}],"has_next_page":false}}
+    },
+    {
+      "name": "chapter-rows-with-gaps",
+      "request": {"op":"chapters","book_key":"https://fictionzone.net/novel/lantern","page":1},
+      "responses": [{"url":"https://fictionzone.net/api/__api_party/fictionzone","method":"POST","contentType":"application/json","expectRequest":{"body":"{\"headers\":[[\"content-type\",\"application/json\"]],\"method\":\"GET\",\"path\":\"/platform/novel-details?slug=lantern\"}","cookie":false,"credential":"none"},"body":"{\"data\":{\"title\":\"Lantern\",\"slug\":\"lantern\",\"id\":9}}"},{"url":"https://fictionzone.net/api/__api_party/fictionzone","method":"POST","contentType":"application/json","expectRequest":{"body":"{\"headers\":[[\"content-type\",\"application/json\"]],\"method\":\"GET\",\"path\":\"/platform/chapter-lists?novel_id=9\"}","cookie":false,"credential":"none"},"body":"{\"data\":{\"chapters\":[{\"chapter_id\":7,\"title\":\"Start\",\"chapter_number\":1},{\"title\":\"No id\"},{\"chapter_id\":8},{\"chapter_id\":\"9\",\"title\":\"After\",\"chapter_number\":\"2.5\"}]}}"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"title":"Start","key":"https://fictionzone.net/novel/lantern/7","number":1},{"title":"After","key":"https://fictionzone.net/novel/lantern/9","number":2.5}],"has_next_page":false}}
+    },
+    {
+      "name": "locked-chapter-never-returns-preview",
+      "request": {"op":"chapter_content","chapter_key":"https://fictionzone.net/novel/lantern/7"},
+      "responses": [{"url":"https://fictionzone.net/api/__api_party/fictionzone","method":"POST","contentType":"application/json","expectRequest":{"body":"{\"headers\":[[\"content-type\",\"application/json\"]],\"method\":\"GET\",\"path\":\"/platform/novel-details?slug=lantern\"}","cookie":false,"credential":"none"},"body":"{\"data\":{\"title\":\"Lantern\",\"slug\":\"lantern\",\"id\":9}}"},{"url":"https://fictionzone.net/api/__api_party/fictionzone","method":"POST","contentType":"application/json","expectRequest":{"body":"{\"headers\":[[\"content-type\",\"application/json\"]],\"method\":\"GET\",\"path\":\"/platform/chapter-content?novel_id=9&chapter_id=7\"}","cookie":false,"credential":"none"},"body":"{\"data\":{\"content\":\"Preview\",\"locked\":true}}"}],
+      "expectError": "source.subscription"
+    },
+    {
       "name": "manifest",
       "request": {
         "op": "manifest"

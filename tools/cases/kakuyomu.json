@@ -3,6 +3,24 @@
   "source": "org.nextreader.ja.kakuyomu",
   "cases": [
     {
+      "name": "ordered-connection-skips-unresolved-cards",
+      "request": {"op":"book_list","listing_id":"popular","page":1,"filters":[]},
+      "responses": [{"url":"https://kakuyomu.jp/rankings/all/entire?work_variation=all&page=1","body":"<script id='__NEXT_DATA__' type='application/json'>{\"props\":{\"pageProps\":{\"__APOLLO_STATE__\":{\"ROOT_QUERY\":{\"rankedWorks({})\":{\"nodes\":[{\"__ref\":\"Work:0\"},{\"id\":\"12\",\"title\":\"\"},{\"id\":12,\"title\":\"船\"},{\"id\":\"12\",\"title\":\"別\"},{\"__ref\":\"Work:9\"}],\"pageInfo\":{\"hasNextPage\":true}}},\"Work:9\":{\"id\":\"9\",\"title\":\"島\"},\"Work:15\":{\"id\":\"15\",\"title\":\"広告\"}}}}}</script>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://kakuyomu.jp/works/12","title":"船"},{"key":"https://kakuyomu.jp/works/9","title":"島"}],"has_next_page":true}}
+    },
+    {
+      "name": "numeric-episode-and-paid-exclusion",
+      "request": {"op":"chapters","book_key":"https://kakuyomu.jp/works/12","page":1},
+      "responses": [{"url":"https://kakuyomu.jp/works/12","body":"<script id='__NEXT_DATA__' type='application/json'>{\"props\":{\"pageProps\":{\"__APOLLO_STATE__\":{\"Work:12\":{\"id\":12,\"tableOfContentsV2\":[{\"chapter\":{\"title\":\"港\"},\"episodeUnions\":[{\"__typename\":\"Episode\",\"id\":4,\"isPaid\":true,\"title\":\"有料\"},{\"__typename\":\"Episode\",\"id\":5,\"title\":\"島\"},{\"__typename\":\"Episode\",\"id\":\"5\",\"title\":\"別\"}]}]}}}}}</script>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://kakuyomu.jp/works/12/episodes/5","title":"港 - 島","number":1}],"has_next_page":false}}
+    },
+    {
+      "name": "wrong-work-is-still-rejected",
+      "request": {"op":"chapters","book_key":"https://kakuyomu.jp/works/12","page":1},
+      "responses": [{"url":"https://kakuyomu.jp/works/12","body":"<script id='__NEXT_DATA__' type='application/json'>{\"props\":{\"pageProps\":{\"__APOLLO_STATE__\":{\"Work:12\":{\"id\":13,\"tableOfContentsV2\":[{\"episodeUnions\":[{\"__typename\":\"Episode\",\"id\":1,\"title\":\"船\"}]}]}}}}}</script>"}],
+      "expectError": "source.invalid_response"
+    },
+    {
       "name": "manifest",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.ja.kakuyomu","name":"Kakuyomu","lang":"ja","version":1,"base_urls":["https://kakuyomu.jp"],"nsfw":false,"supports_latest":false}}

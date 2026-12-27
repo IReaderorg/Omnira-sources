@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "source": "org.nextreader.en.noveldex",
+  "cases": [
+    {
+      "name": "free-index-only",
+      "request": {"op":"chapters","book_key":"https://noveldex.io/series/novel/harbor","page":1},
+      "responses": [{"url":"https://noveldex.io/api/ai/series/harbor/chapters?page=1&limit=100&order=asc","contentType":"application/json","body":"{\"chapters\":[{\"number\":1,\"is_free\":false},{\"number\":\"2.00\",\"title\":\"Lanterns\",\"is_free\":true},{\"number\":\"2.25\"},{\"number\":2.5,\"title\":\"Breakwater\",\"is_free\":true}],\"pagination\":{\"has_more\":false}}"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://noveldex.io/series/novel/harbor/chapter/2","title":"Lanterns"},{"key":"https://noveldex.io/series/novel/harbor/chapter/2.5","title":"Breakwater"}],"has_next_page":false}}
+    },
+    {
+      "name": "direct-public-article",
+      "request": {"op":"chapter_content","chapter_key":"https://noveldex.io/series/novel/harbor/chapter/2"},
+      "responses": [{"url":"https://noveldex.io/series/novel/harbor/chapter/2","body":"<link rel=\"canonical\" href=\"https://noveldex.io/series/novel/harbor/chapter/2\"><article data-reader-flow><div data-chapter-number=\"2.0\"><p data-reader-prose>Daybreak.</p></div></article>"}],
+      "webview": [],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Daybreak."}]}
+    },
+    {
+      "name": "approved-public-reader-only-selected-chapter",
+      "request": {"op":"chapter_content","chapter_key":"https://noveldex.io/series/novel/harbor/chapter/2"},
+      "responses": [{"url":"https://noveldex.io/series/novel/harbor/chapter/2","body":"<link rel=\"canonical\" href=\"https://noveldex.io/series/novel/harbor/chapter/2\"><article data-reader-flow><section data-chapter-number=\"2\" data-free=\"true\"></section></article>"}],
+      "webview": [{"url":"https://noveldex.io/series/novel/harbor/chapter/2","html":"<link rel=\"canonical\" href=\"https://noveldex.io/series/novel/harbor/chapter/2\"><article data-reader-flow><section data-chapter-number=\"1\"><div data-reader-prose><p>Previous.</p></div></section><section data-chapter-number=\"2\"><div data-reader-prose><p>First <em>light</em>.</p></div><div data-reader-prose></div><div data-reader-prose><p>Second.</p></div><footer>Navigation</footer></section></article>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"First light."},{"kind":"text","text":"Second."}]}
+    },
+    {
+      "name": "nearby-decimal-is-not-the-requested-section",
+      "request": {"op":"chapter_content","chapter_key":"https://noveldex.io/series/novel/harbor/chapter/2"},
+      "responses": [{"url":"https://noveldex.io/series/novel/harbor/chapter/2","body":"<link rel=\"canonical\" href=\"https://noveldex.io/series/novel/harbor/chapter/2\"><article data-reader-flow><section data-chapter-number=\"2.00000001\"><div data-reader-prose><p>Other.</p></div></section><section data-chapter-number=\"2\"><div data-reader-prose><p>Selected.</p></div></section></article>"}],
+      "webview": [],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Selected."}]}
+    },
+    {
+      "name": "locked-even-with-prose",
+      "request": {"op":"chapter_content","chapter_key":"https://noveldex.io/series/novel/harbor/chapter/2"},
+      "responses": [{"url":"https://noveldex.io/series/novel/harbor/chapter/2","body":"<link rel=\"canonical\" href=\"https://noveldex.io/series/novel/harbor/chapter/2\"><article data-reader-flow><section data-chapter-number=\"2\" data-locked=\"true\"><div data-reader-prose><p>Preview.</p></div></section></article>"}],
+      "webview": [],
+      "expectError": "source.subscription"
+    },
+    {
+      "name": "captured-preview-rejected",
+      "request": {"op":"chapter_content","chapter_key":"https://noveldex.io/series/novel/harbor/chapter/2"},
+      "responses": [{"url":"https://noveldex.io/series/novel/harbor/chapter/2","body":"<link rel=\"canonical\" href=\"https://noveldex.io/series/novel/harbor/chapter/2\"><article data-reader-flow><section data-chapter-number=\"2\" data-free=\"true\"></section></article>"}],
+      "webview": [{"url":"https://noveldex.io/series/novel/harbor/chapter/2","html":"<link rel=\"canonical\" href=\"https://noveldex.io/series/novel/harbor/chapter/2\"><article data-reader-flow><section data-chapter-number=\"2\" data-preview><div data-reader-prose><p>Preview.</p></div></section></article>"}],
+      "expectError": "source.subscription"
+    },
+    {
+      "name": "captured-other-book-rejected",
+      "request": {"op":"chapter_content","chapter_key":"https://noveldex.io/series/novel/harbor/chapter/2"},
+      "responses": [{"url":"https://noveldex.io/series/novel/harbor/chapter/2","body":"<link rel=\"canonical\" href=\"https://noveldex.io/series/novel/harbor/chapter/2\"><article data-reader-flow><section data-chapter-number=\"2\" data-free=\"true\"></section></article>"}],
+      "webview": [{"url":"https://noveldex.io/series/novel/harbor/chapter/2","html":"<link rel=\"canonical\" href=\"https://noveldex.io/series/novel/another/chapter/2\"><article data-reader-flow><section data-chapter-number=\"2\"><div data-reader-prose><p>Other.</p></div></section></article>"}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "no-public-prose-or-free-signal",
+      "request": {"op":"chapter_content","chapter_key":"https://noveldex.io/series/novel/harbor/chapter/2"},
+      "responses": [{"url":"https://noveldex.io/series/novel/harbor/chapter/2","body":"<link rel=\"canonical\" href=\"https://noveldex.io/series/novel/harbor/chapter/2\"><article data-reader-flow><section data-chapter-number=\"2\"><span>Unavailable</span></section></article>"}],
+      "webview": [],
+      "expectError": "source.unsupported"
+    },
+    {
+      "name": "no-reader-from-application-data",
+      "request": {"op":"chapter_content","chapter_key":"https://noveldex.io/series/novel/harbor/chapter/2"},
+      "responses": [{"url":"https://noveldex.io/series/novel/harbor/chapter/2","body":"<script type=\"application/json\">{}</script>"}],
+      "webview": [],
+      "expectError": "source.unsupported"
+    }
+  ]
+}

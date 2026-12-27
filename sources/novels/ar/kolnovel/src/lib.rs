@@ -57,11 +57,16 @@ impl Profile for Novel {
             &Node::parse(&html)?,
             "nav.kol-series-archive__pagination, nav.kol-search__pagination, nav[aria-label*='صفح']",
         )?;
-        let pages = nav
-            .as_deref()
-            .and_then(|s| s.rsplit_once("من"))
-            .and_then(|(_, tail)| tail.split_whitespace().next()?.parse::<u32>().ok());
-        let next = pages.map_or(books.len() >= 20, |v| v > n);
+        let page_after = |marker: &str| {
+            let (_, tail) = nav.as_deref()?.split_once(marker)?;
+            tail.trim_start()
+                .split(|c: char| !c.is_ascii_digit())
+                .next()?
+                .parse::<u32>()
+                .ok()
+        };
+        let current = page_after("صفحة").unwrap_or(n);
+        let next = page_after("من").map_or(books.len() >= 20, |v| v > current);
         Ok(book_page(books, next))
     }
 
@@ -93,7 +98,15 @@ impl Profile for Novel {
             "/series/{slug}/?chapter_volume=__kol_all__&chapter_search=&chapter_order=oldest&chapter_page={n}",
         );
         let html = Self::get(&url)?.body;
-        let link = "a.kol-series-chapter__link, a[href*='/shaag'], a[href*='/chapter/']";
+        let doc = Node::parse(&html)?;
+        let primary = "li.kol-series-chapter[data-kol-chapter-row]";
+        let selector = if doc.select_first(primary)?.is_some() {
+            primary
+        } else {
+            "li[data-id]"
+        };
+        let link = "a.kol-series-chapter__link";
+        let fallback = "a[href*='/shaag'], a[href*='/chapter/']";
         let fields = [
             (link, "href"),
             (link, ""),
@@ -101,20 +114,18 @@ impl Profile for Novel {
             ("[data-kol-chapter-number]", "data-kol-chapter-number"),
             (".kol-series-chapter__title-copy", ""),
             ("time.kol-series-chapter__date", "datetime"),
+            (fallback, "href"),
+            (fallback, ""),
         ];
-        let rows = utilities::html_rows(
-            &html,
-            "li.kol-series-chapter[data-kol-chapter-row], li[data-id]",
-            &fields,
-            512,
-        )?;
+        let rows = utilities::html_rows(&html, selector, &fields, 512)?;
         let mut chapters = Vec::new();
         let mut times = Vec::new();
         for row in rows {
-            if field(&row, 0).is_empty() {
+            let link_index = if field(&row, 0).is_empty() { 6 } else { 0 };
+            if field(&row, link_index).is_empty() {
                 continue;
             }
-            let key = Self::key(field(&row, 0))?;
+            let key = Self::key(field(&row, link_index))?;
             let label = optional(field(&row, 2))
                 .or_else(|| optional(field(&row, 3)).map(|v| format!("فصل {v}")));
             let title =
@@ -124,10 +135,19 @@ impl Profile for Novel {
                 .flatten()
                 .collect::<Vec<_>>()
                 .join(" - ");
-            let title = optional(&title)
-                .or_else(|| optional(field(&row, 1)))
-                .ok_or(INVALID)?;
-            let order = number(field(&row, 3)).or_else(|| first_number(&title));
+            let Some(title) = optional(&title).or_else(|| optional(field(&row, link_index + 1)))
+            else {
+                continue;
+            };
+            let order = number(field(&row, 3))
+                .or_else(|| first_number(field(&row, 2)))
+                .or_else(|| {
+                    let name = title.to_ascii_lowercase();
+                    name.split_once("فصل ")
+                        .or_else(|| name.split_once("chapter "))
+                        .and_then(|(_, tail)| first_number(tail))
+                })
+                .or_else(|| first_number(&title));
             chapters.push(ChapterItem {
                 key,
                 title,
@@ -138,19 +158,15 @@ impl Profile for Novel {
         }
         dates(&mut chapters, &times, None)?;
         ordered(&mut chapters);
-        let pages = attr(
-            &Node::parse(&html)?,
-            "[data-kol-volume-pages]",
-            "data-kol-volume-pages",
-        )?
-        .and_then(|s| s.parse::<u32>().ok())
-        .filter(|p| *p > 0);
+        let pages = attr(&doc, "[data-kol-volume-pages]", "data-kol-volume-pages")?
+            .and_then(|s| s.parse::<u32>().ok())
+            .filter(|p| *p > 0);
         let more = pages.map_or(chapters.len() >= 24, |p| p > n);
         chapter_page(chapters, more)
     }
 
     fn read(key: &str) -> R<Vec<Part>> {
-        body::<Self>(
+        let mut pages = body::<Self>(
             key,
             &Self::get(key)?.body,
             &[
@@ -163,7 +179,11 @@ impl Profile for Novel {
             ],
             "",
             "nav, .ad, .adsbygoogle, .comments-area",
-        )
+        )?;
+        pages.retain(|part| !matches!(part, Part::Text { text }
+            if text.starts_with("PDF") || text.starts_with("اخبار") || text.contains("ادعم الرواية")
+        ));
+        Ok(pages)
     }
 }
 
@@ -172,4 +192,4 @@ fn series_slug(key: &str) -> Option<&str> {
     segment(path(base, Novel::BASE, "/series/").ok()?).ok()
 }
 
-export_extended_source!(Source<Novel>);
+export_extended_source!(Source<Novel>, ireader_ids = [1070515268391361388]);

@@ -148,4 +148,4 @@ fn archive_id(key: &str, html: &str) -> Result<Option<String>, String> {
         .map(str::to_owned))
 }
 
-export_extended_source!(Factory<AllNovel>);
+export_extended_source!(Factory<AllNovel>, ireader_ids = [1002, 4368737766418014452]);

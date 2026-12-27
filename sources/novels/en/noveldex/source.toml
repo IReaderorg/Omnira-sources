@@ -1,5 +1,6 @@
 # IReader source ID: 7550046916586684998
 draft = true
+supported_types = ["novel"]
 ireader_ids = ["7550046916586684998"]
 id = "org.nextreader.en.noveldex"
 name = "NovelDex"

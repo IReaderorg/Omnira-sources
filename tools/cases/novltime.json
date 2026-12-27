@@ -3,6 +3,18 @@
   "source": "org.nextreader.ar.novltime",
   "cases": [
     {
+      "name": "keep-cursor-after-slugless-row",
+      "request": {"op":"chapters","book_key":"https://novltime.com/ar/novel/harbor?novelId=n8","page":1},
+      "responses": [{"url":"https://novltime.com/api/v1/novels/n8/chapters/published?limit=200&sort=asc","contentType":"application/json","body":"{\"data\":[{\"id\":\"c7\"},{\"slug\":\"first\",\"id\":\"c8\",\"order\":1}],\"meta\":{\"hasMore\":true,\"nextCursor\":\"s:3\"}}"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://novltime.com/ar/novel/harbor/chapter/first?chapterId=c8","title":"الفصل 1"}],"has_next_page":true}}
+    },
+    {
+      "name": "api-publication-state",
+      "request": {"op":"book_details","book_key":"https://novltime.com/ar/novel/harbor?novelId=n8"},
+      "responses": [{"url":"https://novltime.com/api/v1/novels/harbor","body":"{\"data\":{\"title\":\"المرفأ\",\"author\":\"منى\",\"completionStatus\":\"ON_HIATUS\"}}"}],
+      "expect": {"kind":"book_details","details":{"title":"المرفأ","author":"منى","status":"Hiatus"}}
+    },
+    {
       "name": "identity",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.ar.novltime","name":"NovelTime","version":1,"lang":"ar","nsfw":false,"base_urls":["https://novltime.com"]}}

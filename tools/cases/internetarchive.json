@@ -3,6 +3,36 @@
   "source": "org.nextreader.en.internetarchive",
   "cases": [
     {
+      "name": "single-item-fields-in-book-details",
+      "request": {"op":"book_details","book_key":"https://archive.org/details/stars"},
+      "responses": [{"url":"https://archive.org/metadata/stars","body":"{\"metadata\":{\"identifier\":[\"stars\"],\"mediatype\":[\"texts\"],\"title\":[\"Stars\"],\"creator\":[\"Mira\",\"Lee\"]},\"files\":[]}","contentType":"application/json"}],
+      "expect": {"kind":"book_details","details":{"key":"https://archive.org/details/stars","title":"Stars","author":"Mira, Lee"}}
+    },
+    {
+      "name": "prefer-one-public-complete-text",
+      "request": {"op":"chapters","book_key":"https://archive.org/details/stars","page":1},
+      "responses": [{"url":"https://archive.org/metadata/stars","body":"{\"metadata\":{\"identifier\":[\"stars\"],\"mediatype\":[\"texts\"],\"title\":[\"Stars\"],\"creator\":[\"Mira\",\"Lee\"]},\"files\":[{\"name\":\"pg-hidden.txt\",\"format\":\"Text\",\"private\":[false,\"yes\"],\"size\":28},{\"name\":\"ocr.txt\",\"format\":\"DjVuTXT\",\"size\":280},{\"name\":[\"stars-0.txt\"],\"format\":[\"Text\"],\"size\":\"18\"}]}","contentType":"application/json"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://archive.org/download/stars/stars-0.txt","title":"Full text","number":1}],"has_next_page":false}}
+    },
+    {
+      "name": "single-field-arrays-still-check-dark-flag",
+      "request": {"op":"chapters","book_key":"https://archive.org/details/stars","page":1},
+      "responses": [{"url":"https://archive.org/metadata/stars","body":"{\"metadata\":{\"identifier\":[\"stars\"],\"mediatype\":[\"texts\"],\"title\":[\"Stars\"],\"creator\":[\"Mira\",\"Lee\"]},\"files\":[{\"name\":\"pg-hidden.txt\",\"format\":\"Text\",\"private\":[false,\"yes\"],\"size\":28},{\"name\":\"ocr.txt\",\"format\":\"DjVuTXT\",\"size\":280},{\"name\":[\"stars-0.txt\"],\"format\":[\"Text\"],\"size\":\"18\"}],\"is_dark\":[false,\"yes\"]}","contentType":"application/json"}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ambiguous-identifier-cannot-choose-first",
+      "request": {"op":"chapters","book_key":"https://archive.org/details/stars","page":1},
+      "responses": [{"url":"https://archive.org/metadata/stars","body":"{\"metadata\":{\"identifier\":[\"stars\",\"other\"],\"mediatype\":[\"texts\"],\"title\":[\"Stars\"],\"creator\":[\"Mira\",\"Lee\"]},\"files\":[{\"name\":\"pg-hidden.txt\",\"format\":\"Text\",\"private\":[false,\"yes\"],\"size\":28},{\"name\":\"ocr.txt\",\"format\":\"DjVuTXT\",\"size\":280},{\"name\":[\"stars-0.txt\"],\"format\":[\"Text\"],\"size\":\"18\"}]}","contentType":"application/json"}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "recheck-selected-file-before-reading",
+      "request": {"op":"chapter_content","chapter_key":"https://archive.org/download/stars/ocr.txt"},
+      "responses": [{"url":"https://archive.org/metadata/stars","body":"{\"metadata\":{\"identifier\":[\"stars\"],\"mediatype\":[\"texts\"],\"title\":[\"Stars\"],\"creator\":[\"Mira\",\"Lee\"]},\"files\":[{\"name\":\"pg-hidden.txt\",\"format\":\"Text\",\"private\":[false,\"yes\"],\"size\":28},{\"name\":\"ocr.txt\",\"format\":\"DjVuTXT\",\"size\":280},{\"name\":[\"stars-0.txt\"],\"format\":[\"Text\"],\"size\":\"18\"}]}","contentType":"application/json"}],
+      "expectError": "source.permission"
+    },
+    {
       "name": "manifest",
       "request": {
         "op": "manifest"

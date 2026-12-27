@@ -1,5 +1,6 @@
 draft = true
-ireader_ids = ["80"]
+supported_types = ["novel"]
+ireader_ids = ["80", "4811723336535255643"]
 id = "org.nextreader.en.novelight"
 name = "Novelight"
 lang = "en"

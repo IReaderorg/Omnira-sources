@@ -40,22 +40,18 @@ impl Profile for Novel {
             .map(|q| format!("/search/{}", encode(q)))
             .unwrap_or_else(|| "/".into());
         let html = Self::get(&url)?.body;
-        let selector = if query.is_some() {
-            "div.search-list ul.list > li.media"
-        } else {
-            "ul.list > li.media"
-        };
         let link = ".media-content h3 a";
-        let mut books = cards::<Self>(&html, selector, link, link, ".media-left img")?;
-        if query.is_none() {
-            books.extend(cards::<Self>(
+        let mut books = if query.is_some() {
+            cards::<Self>(
                 &html,
-                "ul.list li > a[href^='/'][href$='/']",
-                "",
-                "h3, b, span",
-                "img",
-            )?);
-        }
+                "div.search-list ul.list > li.media",
+                link,
+                link,
+                ".media-left img",
+            )?
+        } else {
+            home_books(&html)?
+        };
         books.retain(|v| path(&v.key, Self::BASE, "/").is_ok_and(digits));
         Ok(book_page(books, false))
     }
@@ -123,4 +119,41 @@ impl Profile for Novel {
     }
 }
 
-export_extended_source!(Source<Novel>);
+// The home list interleaves media cards and compact links. A compact
+// link can contain only an image with the heading beside it in the row.
+fn home_books(html: &str) -> R<Vec<BookItem>> {
+    let mut books = Vec::new();
+    let rows = Node::parse(html)?.select("ul.list li")?;
+    if rows.len() > 512 {
+        return Err(LIMIT.into());
+    }
+    for row in rows {
+        for link in row.select(".media-content h3 a, li > a[href^='/'][href$='/']")? {
+            let Some(href) = link.attr("href") else {
+                continue;
+            };
+            let Ok(key) = Novel::key(&href) else { continue };
+            let title = match text(&link, "h3, b, span")? {
+                Some(title) => Some(title),
+                None => text(&row, "h3")?.or_else(|| optional(&link.text())),
+            };
+            let Some(title) = title else { continue };
+            let cover_url = match artwork::<Novel>(&link, "img")? {
+                Some(image) => Some(image),
+                None => artwork::<Novel>(&row, "img")?,
+            };
+            books.push(BookItem {
+                key,
+                title,
+                author: None,
+                cover_url,
+            });
+            if books.len() > 512 {
+                return Err(LIMIT.into());
+            }
+        }
+    }
+    Ok(books)
+}
+
+export_extended_source!(Source<Novel>, ireader_ids = [85, 4061570483653548699]);

@@ -1,5 +1,6 @@
 draft = true
-ireader_ids = ["56"]
+supported_types = ["novel"]
+ireader_ids = ["56", "4241748576174736976"]
 id = "org.nextreader.en.sleepytranslations"
 name = "SleepyTranslations"
 lang = "en"

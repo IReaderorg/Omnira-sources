@@ -1,5 +1,6 @@
 draft = true
-ireader_ids = ["84"]
+supported_types = ["novel"]
+ireader_ids = ["84", "4844890656048697396"]
 id = "org.nextreader.tr.epiknovel"
 name = "EpikNovel"
 lang = "tr"

@@ -146,15 +146,8 @@ impl Site for NovelUpdates {
         if doc.select_first("form#loginform, form#login")?.is_some() {
             return Err("source.authentication".into());
         }
-        if doc.select_first(".chapter-locked, .paywall")?.is_some() {
-            return Err(PAID.into());
-        }
-        let html = doc
-            .select("p")?
-            .iter()
-            .map(Node::outer_html)
-            .collect::<String>();
-        prose(&html, key, ORIGIN, "")
+        let title = text(&doc, "h1,h2,h3,h4,h5,h6")?;
+        chapter_paragraphs(&doc, key, ORIGIN, "p", title)
     }
 }
 
@@ -245,4 +238,4 @@ fn releases(doc: &Node) -> Result<ChapterPage, String> {
     chapters(list, false)
 }
 
-export_extended_source!(Factory<NovelUpdates>);
+export_extended_source!(Factory<NovelUpdates>, ireader_ids = [25, 1332093254752367666]);

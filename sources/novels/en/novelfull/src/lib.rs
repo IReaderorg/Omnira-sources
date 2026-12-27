@@ -271,4 +271,4 @@ fn more(def: &Definition<'_>, doc: &Node, url: &str, page: u32) -> Result<bool, 
     novel::has_next(def, doc, url, ".pagination a[href]", "page", page)
 }
 
-export_extended_source!(Factory<NovelFull>);
+export_extended_source!(Factory<NovelFull>, ireader_ids = [10, 1811616907726599068]);

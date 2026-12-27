@@ -1,5 +1,6 @@
 draft = true
-ireader_ids = ["90"]
+supported_types = ["novel"]
+ireader_ids = ["90", "1887945205772019696"]
 id = "org.nextreader.en.dreambigtl"
 name = "Dream Big Translations"
 lang = "en"

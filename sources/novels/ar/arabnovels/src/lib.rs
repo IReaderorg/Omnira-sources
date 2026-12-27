@@ -70,28 +70,29 @@ impl Profile for Novel {
         let reader = Self::get(&format!("{prefix}1/"))?;
         let data = flight(&reader.body)?;
         let mut chapters = Vec::new();
-        for tail in data.split("\"number\":").skip(1) {
-            let raw = tail
-                .split(|c: char| !c.is_ascii_digit() && c != '.')
-                .next()
-                .unwrap_or_default();
-            let Some(num) = raw
-                .parse::<f64>()
-                .ok()
-                .filter(|n| n.is_finite() && *n > 0.0 && *n <= 1e7)
-            else {
-                continue;
-            };
-            if chapters.len() >= 10_000 {
-                return Err(LIMIT.into());
+        // The reader embeds the index alongside unrelated numeric fields.
+        // Older pages supply just the array, without an enclosing object.
+        let index = data
+            .split_once("\"index\":")
+            .map_or(data.as_str(), |(_, index)| index)
+            .trim_start();
+        if index.starts_with('[') {
+            let (rows, _) = json_prefix(index)?;
+            for row in array(&rows)? {
+                let Some(num) = row["number"]
+                    .as_f64()
+                    .filter(|n| n.is_finite() && *n > 0.0 && *n <= 1e7)
+                else {
+                    continue;
+                };
+                // Original Flight keys interpolate a Double, including integral ".0".
+                chapters.push(ChapterItem {
+                    key: format!("{prefix}{num:?}/"),
+                    title: format!("الفصل {num}"),
+                    number: Some(num as f32),
+                    date_upload: None,
+                });
             }
-            // The original Flight keys interpolate a Double, including integral ".0".
-            chapters.push(ChapterItem {
-                key: format!("{prefix}{num:?}/"),
-                title: format!("الفصل {num}"),
-                number: Some(num as f32),
-                date_upload: None,
-            });
         }
         if chapters.is_empty() {
             let html = Self::get(key)?.body;
@@ -126,11 +127,11 @@ impl Profile for Novel {
         segment(slug)?;
         number(part).ok_or(INVALID)?;
         let html = Self::get(key)?.body;
-        let doc = Node::parse(&html)?;
-        if let Some(container) = doc.select_first("#chapter-body")?
+        let doc = reader_document(&html)?;
+        if let Some(container) = doc.select_first(&reader_selector("#chapter-body"))?
             && !container.text().trim().is_empty()
         {
-            return project::<Self>(key, &container.outer_html(), "nav, button");
+            return project::<Self>(key, &container.outer_html(), "nav, button, [aria-busy=true]");
         }
         let data = flight(&html)?;
         let (_, reader) = data.split_once("chapter-body").ok_or(OFFLINE)?;
@@ -141,30 +142,13 @@ impl Profile for Novel {
         }
         let tag = format!("{id}:T");
         let text = data
-            .lines()
-            .find(|line| line.starts_with(&tag))
+            .strip_prefix(&tag)
+            .or_else(|| data.split_once(&format!("\n{tag}")).map(|(_, value)| value))
             .ok_or(INVALID)?;
-        let start = data.find(text).ok_or(INVALID)? + tag.len();
-        let (size, fragment) = data[start..].split_once(',').ok_or(INVALID)?;
+        let (size, fragment) = text.split_once(',').ok_or(INVALID)?;
         let len = usize::from_str_radix(size, 16).map_err(|_| INVALID)?;
         project::<Self>(key, fragment.get(..len).ok_or(INVALID)?, "nav, button")
     }
 }
-// Read only the published string chunks. Do not execute script content.
-fn flight(html: &str) -> R<String> {
-    let mut payload = String::new();
-    for chunk in html.split("self.__next_f.push([1,").skip(1) {
-        let Some((raw, _)) = chunk.split_once("])") else {
-            continue;
-        };
-        if let Ok(Value::String(text)) = parse(raw) {
-            if payload.len() + text.len() > 4 * 1024 * 1024 {
-                return Err(LIMIT.into());
-            }
-            payload.push_str(&text);
-        }
-    }
-    Ok(payload)
-}
 
-export_extended_source!(Source<Novel>);
+export_extended_source!(Source<Novel>, ireader_ids = [7557029473695664746]);

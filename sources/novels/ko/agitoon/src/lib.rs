@@ -124,6 +124,11 @@ impl Profile for Novel {
         let mut chapters = Vec::new();
         let mut times = Vec::new();
         for (i, row) in array(&data["list"])?.iter().enumerate() {
+            // Match Agitoon.kt's mapIndexedNotNull. The provider's ordinal
+            // counts skipped rows, but the durable key is always wr_id.
+            if row["wr_id"].is_null() || row["wr_subject"].is_null() {
+                continue;
+            }
             let id = scalar(&row["wr_id"]);
             if !digits(&id) {
                 return Err(INVALID.into());
@@ -154,7 +159,16 @@ impl Profile for Novel {
             "",
             "nav, .ads",
         )?;
-        pages.retain(|v| !matches!(v, Part::Text { text } if text == "팝업메뉴는 빈공간을 더치하거나 스크룰시 사라집니다"));
+        const POPUP: &str = "팝업메뉴는 빈공간을 더치하거나 스크룰시 사라집니다";
+        pages.retain_mut(|part| {
+            if let Part::Text { text } = part
+                && text.contains(POPUP)
+            {
+                *text = text.replace(POPUP, "").trim().to_owned();
+                return !text.is_empty();
+            }
+            true
+        });
         Ok(pages)
     }
 }
@@ -187,4 +201,4 @@ fn day_from_site() -> R<usize> {
         .ok_or_else(|| OFFLINE.to_owned())
 }
 
-export_extended_source!(Source<Novel>);
+export_extended_source!(Source<Novel>, ireader_ids = [91, 2970608574318576817]);

@@ -44,7 +44,7 @@ impl Profile for Novel {
                 cover_url: Self::cover(string(row, "featuredImage")),
             });
         }
-        let total = data["totalCount"].as_u64().unwrap_or_default();
+        let total = page_total(&data["totalCount"]).unwrap_or_default();
         Ok(book_page(books, u64::from(n) * 18 < total))
     }
 
@@ -89,10 +89,14 @@ impl Profile for Novel {
         let rows = array(&data["post"]["chapters"])?;
         let parent = rows
             .iter()
+            .filter(|r| !string(r, "slug").is_empty())
             .find_map(|r| segment(string(&r["mangaPost"], "slug")).ok())
             .unwrap_or(slug);
         let mut chapters = Vec::new();
         for row in rows {
+            if string(row, "slug").is_empty() {
+                continue;
+            }
             let part = segment(string(row, "slug"))?;
             let value = number(&scalar(&row["number"]));
             let title = optional(string(row, "title"))
@@ -104,7 +108,7 @@ impl Profile for Novel {
                 date_upload: None,
             });
         }
-        let total = data["totalChapterCount"].as_u64().unwrap_or_default();
+        let total = page_total(&data["totalChapterCount"]).unwrap_or_default();
         chapter_page(chapters, u64::from(skip) + (rows.len() as u64) < total)
     }
 
@@ -133,6 +137,9 @@ impl Profile for Novel {
             let data = chapter_list(&post, skip)?;
             let rows = array(&data["post"]["chapters"])?;
             for item in rows {
+                if string(item, "slug").is_empty() {
+                    continue;
+                }
                 let name = segment(string(item, "slug"))?;
                 if Self::key(&format!("/series/{slug}/{name}"))? == url {
                     public_chapter(item)?;
@@ -140,7 +147,7 @@ impl Profile for Novel {
                 }
             }
             if u64::from(skip) + rows.len() as u64
-                >= data["totalChapterCount"].as_u64().unwrap_or(0)
+                >= page_total(&data["totalChapterCount"]).unwrap_or(0)
             {
                 return Err(OFFLINE.into());
             }
@@ -202,4 +209,4 @@ fn visible(key: &str) -> R<Vec<Part>> {
     )
 }
 
-export_extended_source!(Source<Novel>);
+export_extended_source!(Source<Novel>, ireader_ids = [3640178312467147131]);

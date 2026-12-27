@@ -3,6 +3,18 @@
   "source": "org.nextreader.ar.rewayatfans",
   "cases": [
     {
+      "name": "direct-child-figures-use-figcaption",
+      "request": {"op":"search","query":"River","page":2},
+      "responses": [{"url":"https://rewayatfans.com/page/2/?s=River","body":"<div class='entry-content'><div><figure class='wp-block-image'><figcaption><a href='/nested/'>عنوان</a></figcaption></figure></div><figure class='wp-block-image'><div class='wp-element-caption'><a href='/other/'>المزيد</a></div><figcaption><strong><a href='/river/'>النهر</a></strong></figcaption></figure></div>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://rewayatfans.com/river/","title":"النهر"}],"has_next_page":true}}
+    },
+    {
+      "name": "locked-story-is-not-the-teaser",
+      "request": {"op":"chapter_content","chapter_key":"https://rewayatfans.com/east/"},
+      "responses": [{"url":"https://rewayatfans.com/east/","body":"<div class='entry-content'><p>معاينة</p></div><div class='chapter-locked'></div>"}],
+      "expectError": "source.subscription"
+    },
+    {
       "name": "identity",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.ar.rewayatfans","name":"روايات فانز","version":1,"lang":"ar","nsfw":false,"base_urls":["https://rewayatfans.com"]}}

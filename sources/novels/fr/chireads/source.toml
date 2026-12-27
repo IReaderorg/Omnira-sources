@@ -1,5 +1,6 @@
 draft = true
-ireader_ids = ["79"]
+supported_types = ["novel"]
+ireader_ids = ["79", "1419695535768666529"]
 id = "org.nextreader.fr.chireads"
 name = "Chireads"
 lang = "fr"

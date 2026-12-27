@@ -1,5 +1,6 @@
 draft = true
-ireader_ids = ["90","1004"]
+supported_types = ["novel"]
+ireader_ids = ["90","1004", "560439935624956734"]
 id = "org.nextreader.en.libread"
 name = "LibRead"
 lang = "en"

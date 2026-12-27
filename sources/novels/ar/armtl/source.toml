@@ -1,5 +1,6 @@
 draft = true
-ireader_ids = ["46"]
+supported_types = ["novel"]
+ireader_ids = ["46", "2849828800266938903"]
 id = "org.nextreader.ar.armtl"
 name = "ArMtl"
 lang = "ar"

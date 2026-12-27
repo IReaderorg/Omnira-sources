@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "source": "org.nextreader.en.readmtl",
+  "cases": [
+    {
+      "name": "loading-form-cannot-fall-back-to-inline-preview",
+      "request": {"op":"chapters","book_key":"https://readmtl.com/novel/river/","page":1},
+      "responses": [
+        {"url":"https://readmtl.com/novel/river/","body":"<input class='rating-post-id' value='721'><li class='wp-manga-chapter'><a href='/novel/river/1/'>Preview</a></li>"},
+        {"method":"POST","url":"https://readmtl.com/wp-admin/admin-ajax.php","body":"<ul class='chapter-listing'><li class='load-more'>More</li></ul>"}
+      ],
+      "expectError": "page.incomplete"
+    },
+    {
+      "name": "read-container-heading",
+      "request": {"op":"chapter_content","chapter_key":"https://readmtl.com/novel/river/1/"},
+      "responses": [{"url":"https://readmtl.com/novel/river/1/","body":"<div class='read-container'><div class='reading-content'><h3>Crossing</h3><div class='text-left'><p>Evening.</p></div></div></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Crossing"},{"kind":"text","text":"Evening."}]}
+    },
+    {
+      "name": "both-listing-identities",
+      "request": {"op":"listings"},
+      "expect": {"kind":"listings","listings":[{"id":"popular"},{"id":"latest"}]}
+    },
+    {
+      "name": "popular-page",
+      "request": {"op":"book_list","listing_id":"popular","page":2},
+      "responses": [{"url":"https://readmtl.com/novel/page/2/?m_orderby=views","body":"<div class='page-item-detail'><h3 class='h5'><a href='/novel/river/'>River</a></h3><img data-src='/cover.png'></div>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://readmtl.com/novel/river/","title":"River","cover_url":"https://readmtl.com/cover.png"}],"has_next_page":false}}
+    },
+    {
+      "name": "per-book-and-empty-list-fallback",
+      "request": {"op":"chapters","book_key":"https://readmtl.com/novel/river/","page":1},
+      "responses": [
+        {"url":"https://readmtl.com/novel/river/","body":"<div class='post-title'><h1>River</h1></div><div id='manga-chapters-holder'></div>"},
+        {"method":"POST","url":"https://readmtl.com/novel/river/ajax/chapters/","expectRequest":{"cookie":false,"credential":"none"},"body":"<ul></ul>"},
+        {"method":"POST","url":"https://readmtl.com/novel/river/","expectRequest":{"cookie":false,"credential":"none"},"body":"<ul><li class='wp-manga-chapter'><a href='/novel/river/2/'>Second</a></li><li class='wp-manga-chapter'><a href='/novel/river/1/'>First</a></li></ul>"}
+      ],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://readmtl.com/novel/river/1/","title":"First"},{"key":"https://readmtl.com/novel/river/2/","title":"Second"}],"has_next_page":false}}
+    },
+    {
+      "name": "existing-id-based-index",
+      "request": {"op":"chapters","book_key":"https://readmtl.com/novel/river/","page":1},
+      "responses": [
+        {"url":"https://readmtl.com/novel/river/","body":"<input class='rating-post-id' value='721'>"},
+        {"method":"POST","url":"https://readmtl.com/wp-admin/admin-ajax.php","expectRequest":{"body":"action=manga_get_chapters&manga=721","cookie":false,"credential":"none"},"body":"<ul><li class='wp-manga-chapter'><a href='/novel/river/1/'>First</a></li></ul>"}
+      ],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://readmtl.com/novel/river/1/","title":"First"}],"has_next_page":false}}
+    },
+    {
+      "name": "stop-at-challenge",
+      "request": {"op":"chapters","book_key":"https://readmtl.com/novel/river/","page":1},
+      "responses": [
+        {"url":"https://readmtl.com/novel/river/","body":"<div class='post-title'><h1>River</h1></div><div id='manga-chapters-holder'></div>"},
+        {"method":"POST","url":"https://readmtl.com/novel/river/ajax/chapters/","body":"<form id='challenge-form'></form>"}
+      ],
+      "expectError":"source.verification"
+    },
+    {
+      "name": "reader-boilerplate",
+      "request": {"op":"chapter_content","chapter_key":"https://readmtl.com/novel/river/1/"},
+      "responses": [{"url":"https://readmtl.com/novel/river/1/","body":"<div class='read-container'><div class='reading-content'><p>Morning.</p><p>Read latest Chapters at Wuxia World . Site Only</p><p>Come and read on our website wuxia worldsite. Thanks</p><p>Evening.</p></div></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Morning."},{"kind":"text","text":"Evening."}]}
+    }
+  ]
+}

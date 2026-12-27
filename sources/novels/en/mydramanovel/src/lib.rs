@@ -124,7 +124,10 @@ impl Site for MyDramaNovel {
         )?;
         let more = if let Some(href) = next {
             let next = public_key(ORIGIN, &href)?;
-            next.trim_end_matches('/') == page_url(key, page + 1)?.trim_end_matches('/')
+            if next.trim_end_matches('/') != page_url(key, page + 1)?.trim_end_matches('/') {
+                return Err("page.incomplete".into());
+            }
+            true
         } else {
             false
         };
@@ -138,15 +141,7 @@ impl Site for MyDramaNovel {
         response: &HostHttpResponse,
     ) -> Result<Vec<Part>, String> {
         let doc = Node::parse(&response.body)?;
-        if doc.select_first(".post-password-form")?.is_some() {
-            return Err(PAID.into());
-        }
-        let html = doc
-            .select(".tdb_single_content p, .td-post-content p")?
-            .iter()
-            .map(Node::outer_html)
-            .collect::<String>();
-        prose(&html, key, ORIGIN, "")
+        chapter_paragraphs(&doc, key, ORIGIN, ".tdb_single_content p, .td-post-content p", None)
     }
 }
 
@@ -199,4 +194,4 @@ fn page_url(key: &str, page: u32) -> Result<String, String> {
     })
 }
 
-export_extended_source!(Factory<MyDramaNovel>);
+export_extended_source!(Factory<MyDramaNovel>, ireader_ids = [42, 6394637986413384415]);

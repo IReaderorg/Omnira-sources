@@ -15,7 +15,7 @@ use nextreader_source_sdk::{
     },
     simple::encode_query_component,
 };
-use nextreader_template_serial_fiction::{Grid, article, document, texts};
+use nextreader_template_serial_fiction::{Grid, document, texts};
 use nextreader_template_simple_html::factory::{
     Browse, Definition, Factory, Operation, Site, Use, novel,
 };
@@ -321,19 +321,22 @@ impl Site for Webnovel {
         if doc.select_first(".cha-lock, .cha-unlock, .cha-preview, .j_unlock, .j_chapter_lock, .paywall, [data-locked=true]")?.is_some() {
             return Err("source.subscription".into());
         }
-        let root = doc
-            .select_first(".cha-content, .cha-words")?
-            .ok_or("source.unavailable")?;
-        let mut body = article(
-            &root,
+        // Both Webnovel readers can split an episode across siblings or
+        // nest .cha-words in .cha-content. Never treat the chrome as prose.
+        let selector = if doc.select_first(".cha-content p, .cha-words p")?.is_some() {
+            ".cha-content, .cha-words"
+        } else if doc.select_first(".cha-words")?.is_some() {
+            ".cha-words"
+        } else {
+            return Err("source.unavailable".into());
+        };
+        let body = utilities::chapter(
+            &novel::section_html(&doc, selector)?,
             key,
             ".para-comment, .cha-tit, .cha-comment, .ads, nav",
             &[],
         )?;
-        if let Some(text) = novel::text(&doc, ".cha-tit")? {
-            body.insert(0, ChapterPageContent::Text { text });
-        }
-        Ok(body)
+        novel::with_title(body, novel::text(&doc, ".cha-tit")?)
     }
 }
 
@@ -393,4 +396,7 @@ fn apply_dates(chapters: &mut [ChapterItem], dates: &[String], response: &HostHt
     }
 }
 
-export_extended_source!(Factory<Webnovel>);
+export_extended_source!(
+    Factory<Webnovel>,
+    ireader_ids = [85, 16, 2969574715769350777, 1917247548522700447]
+);

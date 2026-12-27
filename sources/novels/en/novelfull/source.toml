@@ -1,6 +1,7 @@
 # IReader source ID: 10
 draft = true
-ireader_ids = ["10"]
+supported_types = ["novel"]
+ireader_ids = ["10", "1811616907726599068"]
 id = "org.nextreader.en.novelfull"
 name = "NovelFull"
 lang = "en"

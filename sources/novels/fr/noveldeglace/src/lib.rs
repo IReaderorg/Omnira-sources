@@ -39,6 +39,7 @@ impl Profile for NovelDeGlace {
     const GENRES: &'static str = ".genre";
     const LINKS: &'static str = ".chpt a[href], a.chpt[href]";
     const ARTICLE: &'static str = ".chapter-content";
+    const HEADING: &'static str = "h2.western";
 }
 
-export_extended_source!(Factory<Serial<NovelDeGlace>>);
+export_extended_source!(Factory<Serial<NovelDeGlace>>, ireader_ids = [80, 4140598854940859954]);

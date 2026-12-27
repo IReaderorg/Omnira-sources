@@ -3,6 +3,30 @@
   "source": "org.nextreader.en.allnovel",
   "cases": [
     {
+      "name": "blank-option-does-not-claim-chapter",
+      "request": {"op":"chapters","book_key":"https://allnovel.org/novel/stars","page":1},
+      "responses": [{"url":"https://allnovel.org/novel/stars","body":"<div id='rating' data-novel-id='7'></div>"},{"url":"https://allnovel.org/ajax-chapter-option?novelId=7","body":"<select><option value='/novel/stars/1'> </option><option value='/novel/stars/1'>First</option><option value='/novel/stars/2' title='Second'></option></select>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://allnovel.org/novel/stars/1","title":"First"},{"key":"https://allnovel.org/novel/stars/2","title":"Second"}],"has_next_page":false}}
+    },
+    {
+      "name": "placeholder-only-archive-uses-inline-rows",
+      "request": {"op":"chapters","book_key":"https://allnovel.org/novel/stars","page":1},
+      "responses": [{"url":"https://allnovel.org/novel/stars","body":"<input id='id_post' value='8'><ul class='list-chapter'><li><a href='/novel/stars/1'><span>First</span></a></li></ul>"},{"url":"https://allnovel.org/ajax-chapter-option?novelId=8","body":"<select><option value='/novel/stars/placeholder'></option></select>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://allnovel.org/novel/stars/1","title":"First"}],"has_next_page":false}}
+    },
+    {
+      "name": "incomplete-is-not-complete",
+      "request": {"op":"book_details","book_key":"https://allnovel.org/novel/stars"},
+      "responses": [{"url":"https://allnovel.org/novel/stars","body":"<div class='books'><h3 class='title'>Stars</h3></div><div class='info'><span title='Status'>Incomplete</span></div>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://allnovel.org/novel/stars","title":"Stars","status":null}}
+    },
+    {
+      "name": "overlapping-selectors-read-once",
+      "request": {"op":"chapter_content","chapter_key":"https://allnovel.org/novel/stars/1"},
+      "responses": [{"url":"https://allnovel.org/novel/stars/1","body":"<h2 class='chr-title'>First</h2><div id='chr-content'><div class='chapter-content'><p>East</p></div></div><div class='chapter-content'><p>West</p></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"First"},{"kind":"text","text":"East"},{"kind":"text","text":"West"}]}
+    },
+    {
       "name": "manifest",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.allnovel","version":1,"lang":"en","base_urls":["https://allnovel.org"],"supports_latest":true}}

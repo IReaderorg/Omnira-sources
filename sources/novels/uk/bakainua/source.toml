@@ -1,5 +1,6 @@
 draft = true
-ireader_ids = ["90"]
+supported_types = ["novel"]
+ireader_ids = ["90", "5291206657756371950"]
 id = "org.nextreader.uk.bakainua"
 name = "BakaInUA"
 lang = "uk"

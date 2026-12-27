@@ -97,7 +97,8 @@ impl Site for LeafStudio {
         _page: Option<u32>,
         response: &HostHttpResponse,
     ) -> Result<ChapterPage, String> {
-        let mut list = links(ORIGIN, &response.body, "a.free_chap.chap", false)?;
+        let mut list =
+            links_with_fallback(ORIGIN, &response.body, "a.free_chap.chap", false, "Chapter")?;
         list.reverse();
         chapters(list, false)
     }
@@ -172,4 +173,4 @@ impl LeafStudio {
     }
 }
 
-export_extended_source!(Factory<LeafStudio>);
+export_extended_source!(Factory<LeafStudio>, ireader_ids = [83, 1363176977577976580]);

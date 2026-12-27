@@ -3,6 +3,36 @@
   "source": "org.nextreader.ar.realmnovel",
   "cases": [
     {
+      "name": "only-readable-rows-in-this-book",
+      "request": {"op":"chapters","book_key":"https://realmnovel.com/novel/1","page":1},
+      "responses": [{"url":"https://realmnovel.com/novel/1","body":"<a class=\"chapter-row\" href=\"\"></a><a class=\"chapter-row\" href=\"/novel/1/chapter/1\">1</a><a class=\"chapter-row is-locked\" href=\"/novel/1/chapter/3\">3</a><a class=\"chapter-row\" href=\"/novel/2/chapter/1\">1</a><a class=\"chapter-row\" href=\"/novel/1/chapter/1\">1</a><a class=\"chapter-row\" href=\"/novel/1/chapter/2/\">2</a>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://realmnovel.com/novel/1/chapter/1","title":"الفصل 1","number":1},{"key":"https://realmnovel.com/novel/1/chapter/2/","title":"الفصل 2","number":2}],"has_next_page":false}}
+    },
+    {
+      "name": "locked-article-surrounds-reader",
+      "request": {"op":"chapter_content","chapter_key":"https://realmnovel.com/novel/1/chapter/2"},
+      "responses": [{"url":"https://realmnovel.com/novel/1/chapter/2","body":"<article class=\"is-locked\"><div class=\"chapter-content\"><p>معاينة</p></div></article>"}],
+      "expectError": "source.subscription"
+    },
+    {
+      "name": "ready-prose-without-busy-preview",
+      "request": {"op":"chapter_content","chapter_key":"https://realmnovel.com/novel/1/chapter/2"},
+      "responses": [{"url":"https://realmnovel.com/novel/1/chapter/2","body":"<div aria-busy=\"true\"><h1 class=\"h1\">انتظر</h1><div class=\"chapter-content\"><p>انتظر</p></div></div><div class=\"chapter-content\"><p>مصباح</p></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"مصباح"}]}
+    },
+    {
+      "name": "heading-and-navigation-only",
+      "request": {"op":"chapter_content","chapter_key":"https://realmnovel.com/novel/1/chapter/2"},
+      "responses": [{"url":"https://realmnovel.com/novel/1/chapter/2","body":"<h1 class=\"h1\">الفصل 2</h1><div class=\"chapter-content\"><p>الفصل السابق</p><p>الفصل التالي</p></div>"}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "locked-container",
+      "request": {"op":"chapter_content","chapter_key":"https://realmnovel.com/novel/1/chapter/2"},
+      "responses": [{"url":"https://realmnovel.com/novel/1/chapter/2","body":"<div class=\"chapter-content is-locked\"><p>معاينة</p></div>"}],
+      "expectError": "source.subscription"
+    },
+    {
       "name": "identity",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.ar.realmnovel","name":"RealmNovel","version":1,"lang":"ar","nsfw":false,"base_urls":["https://realmnovel.com"]}}

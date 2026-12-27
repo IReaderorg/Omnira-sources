@@ -101,9 +101,22 @@ impl Profile for Novel {
         let mut seen = BTreeSet::new();
         for row in rows {
             let raw = field(&row, 0);
-            let Ok(url) = Self::key(raw) else { continue };
-            let Some(file) = url.rsplit('/').next() else {
+            let Some(title) = optional(field(&row, 1)) else {
                 continue;
+            };
+            let Ok(url) = Self::key(raw) else { continue };
+            // A bare filename belongs to this directory. An explicit work
+            // link, including AMP, must name this book before deduplication.
+            let Ok(relative) = path(&url, Self::BASE, "/") else {
+                continue;
+            };
+            let file = match relative.strip_prefix("amp/").unwrap_or(relative).split_once('/') {
+                Some(("n", rest)) => match rest.split_once('/') {
+                    Some((owner, file)) if owner == slug => file,
+                    _ => continue,
+                },
+                None => relative,
+                _ => continue,
             };
             let Some(id) = file.strip_suffix(".html").filter(|v| digits(v)) else {
                 continue;
@@ -112,7 +125,6 @@ impl Profile for Novel {
                 continue;
             }
             let key = Self::key(&format!("/n/{slug}/{file}"))?;
-            let title = required(field(&row, 1))?;
             chapters.push(ChapterItem {
                 key,
                 title,
@@ -176,4 +188,4 @@ fn slug_of(key: &str) -> R<&str> {
     segment(tail.split('/').next().ok_or(INVALID)?)
 }
 
-export_extended_source!(Source<Novel>);
+export_extended_source!(Source<Novel>, ireader_ids = [85, 4712328156844803272]);

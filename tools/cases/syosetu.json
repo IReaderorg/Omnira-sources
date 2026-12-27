@@ -3,6 +3,30 @@
   "source": "org.nextreader.ja.syosetu",
   "cases": [
     {
+      "name": "mobile-button-is-work-identity",
+      "request": {"op":"search","query":"River","page":1},
+      "responses": [{"url":"https://yomou.syosetu.com/search.php?order=hyoka&p=1&word=River","body":"<div class='smpnovel_list'><span class='novel_h'><a href='/n990/'>船</a></span><a class='read_button' href='/n12xy/'>読む</a></div><div class='smpnovel_list'><a class='read_button' href='/n991/'>読む</a></div><div class='searchkekka_box'><h2 class='novel_h'><a href='/n78/'>北</a> 第3話</h2></div>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://ncode.syosetu.com/n12xy/","title":"船"},{"key":"https://ncode.syosetu.com/n78/","title":"北"}],"has_next_page":false}}
+    },
+    {
+      "name": "last-page-parameter-after-other-fields",
+      "request": {"op":"chapters","book_key":"https://ncode.syosetu.com/n12xy/","page":2},
+      "responses": [{"url":"https://ncode.syosetu.com/n12xy/?p=2","body":"<div class='p-eplist__sublist'><a href='/n12xy/12/'>港</a></div><a class='c-pager__item--last' href='?view=list&amp;p=7&amp;order=asc'>末尾</a>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://ncode.syosetu.com/n12xy/12/","title":"港","number":12}],"has_next_page":true}}
+    },
+    {
+      "name": "reject-ambiguous-last-page",
+      "request": {"op":"chapters","book_key":"https://ncode.syosetu.com/n12xy/","page":2},
+      "responses": [{"url":"https://ncode.syosetu.com/n12xy/?p=2","body":"<div class='p-eplist__sublist'><a href='/n12xy/12/'>港</a></div><a class='c-pager__item--last' href='?p=7&amp;p=2'>末尾</a>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://ncode.syosetu.com/n12xy/12/","title":"港","number":12}],"has_next_page":false}}
+    },
+    {
+      "name": "last-page-of-a-different-work",
+      "request": {"op":"chapters","book_key":"https://ncode.syosetu.com/n12xy/","page":2},
+      "responses": [{"url":"https://ncode.syosetu.com/n12xy/?p=2","body":"<div class='p-eplist__sublist'><a href='/n12xy/12/'>港</a></div><a class='c-pager__item--last' href='/n99/?p=7'>末尾</a>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://ncode.syosetu.com/n12xy/12/","title":"港","number":12}],"has_next_page":false}}
+    },
+    {
       "name": "manifest",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.ja.syosetu","name":"Syosetu","lang":"ja","version":1,"base_urls":["https://ncode.syosetu.com","https://yomou.syosetu.com"],"nsfw":false,"supports_latest":false}}

@@ -3,6 +3,24 @@
   "source": "org.nextreader.vi.truyenfull",
   "cases": [
     {
+      "name": "bonus-and-blank-row-preserve-book",
+      "request": {"op":"chapters","book_key":"https://truyenfull.io/bien/","page":1},
+      "responses": [{"url":"https://truyenfull.io/bien/","body":"<ul class='list-chapter'><li><a href='/bien/chuong-1/'>Một</a></li><li><a href=''>…</a></li><li><a href='/bien/chuong-ngoai-truyen/'>Ngoại truyện</a></li><li><a href='/bien/chuong-2/'>Hai</a></li></ul>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://truyenfull.io/bien/chuong-1/","title":"Một","number":1},{"key":"https://truyenfull.io/bien/chuong-ngoai-truyen/","title":"Ngoại truyện"},{"key":"https://truyenfull.io/bien/chuong-2/","title":"Hai","number":2}],"has_next_page":false}}
+    },
+    {
+      "name": "bonus-cannot-switch-book",
+      "request": {"op":"chapters","book_key":"https://truyenfull.io/bien/","page":1},
+      "responses": [{"url":"https://truyenfull.io/bien/","body":"<ul class='list-chapter'><li><a href='/khac/chuong-ngoai-truyen/'>Khác</a></li></ul>"}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "genre-siblings",
+      "request": {"op":"book_details","book_key":"https://truyenfull.io/bien/"},
+      "responses": [{"url":"https://truyenfull.io/bien/","body":"<div class='book'><img alt='Biển'></div><div class='info'><div><h3>Thể loại:</h3><span>Truyện ngắn</span><a>Khác</a></div></div>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://truyenfull.io/bien/","title":"Biển","genres":["Truyện ngắn","Khác"]}}
+    },
+    {
       "name": "manifest",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.vi.truyenfull","name":"Truyện Full","lang":"vi","version":1,"base_urls":["https://truyenfull.io"],"nsfw":false,"supports_latest":true}}

@@ -15,4 +15,4 @@ impl Flavor for Site {
     const BASE: &'static str = "https://www.wuxiaspot.com";
 }
 
-export_extended_source!(ReadWn<Site>);
+export_extended_source!(ReadWn<Site>, ireader_ids = [64, 2105100932086724288]);

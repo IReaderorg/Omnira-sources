@@ -3,6 +3,12 @@
   "source": "org.nextreader.en.rainofsnow",
   "cases": [
     {
+      "name": "heading-and-prose",
+      "request": {"op":"chapter_content","chapter_key":"https://rainofsnow.com/chapter/1/"},
+      "responses": [{"url":"https://rainofsnow.com/chapter/1/","body":"<div class=\"content\"><h2>Dawn</h2><p>Morning</p><div class=\"comments-area\">Reply</div><p>Evening</p></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Dawn"},{"kind":"text","text":"Morning"},{"kind":"text","text":"Evening"}]}
+    },
+    {
       "name": "manifest",
       "request": {
         "op": "manifest"

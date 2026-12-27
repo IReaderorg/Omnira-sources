@@ -1,5 +1,6 @@
 draft = true
-ireader_ids = ["30"]
+supported_types = ["novel"]
+ireader_ids = ["30", "1532879115917586894"]
 id = "org.nextreader.en.scribblehub"
 name = "ScribbleHub"
 lang = "en"

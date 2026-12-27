@@ -100,26 +100,40 @@ impl Profile for Novel {
         if n != 1 {
             return Err(INVALID.into());
         }
-        let doc = Node::parse(&Self::get(key)?.body)?;
+        let book = Self::get(key)?;
+        reject_challenge(&book.body)?;
+        let doc = Node::parse(&book.body)?;
         let bid = attr(&doc, "#bid", "value")?
             .filter(|s| digits(s))
             .ok_or(INVALID)?;
+        // Do not attach a replacement work's index to an existing book.
+        for address in [key, book.final_url.as_str()] {
+            if let Ok(id) = path(address, Self::BASE, "/novel/")
+                && digits(id)
+                && id != bid
+            {
+                return Err(INVALID.into());
+            }
+        }
         let data = parse(&Self::form("/novel/clist/", &[("bid", &bid)])?.body)?;
         if scalar(&data["rs"]) != "200" {
             return Err(OFFLINE.into());
         }
         let mut chapters = Vec::new();
         for row in array(&data["data"])? {
-            if scalar(&row["ctype"]) != "0" {
+            if scalar(&row["ctype"]) != "0" || row["ordernum"].is_null() {
                 continue;
             }
+            let Some(title) = optional(string(row, "title")) else {
+                continue;
+            };
             let order = scalar(&row["ordernum"]);
             if !digits(&order) {
                 return Err(INVALID.into());
             }
             chapters.push(ChapterItem {
                 key: Self::key(&format!("/read/{bid}/p{order}.html"))?,
-                title: required(string(row, "title"))?,
+                title,
                 number: number(&order),
                 date_upload: None,
             });
@@ -138,16 +152,26 @@ impl Profile for Novel {
         if !digits(book) || !digits(order) {
             return Err(INVALID.into());
         }
-        let mut pages = body::<Self>(
-            key,
-            &Self::get(key)?.body,
-            &["article section"],
-            "",
-            READER_SKIP,
-        )?;
+        let response = Self::get(key)?;
+        reject_challenge(&response.body)?;
+        if response.final_url != key {
+            return Err(INVALID.into());
+        }
+        let mut pages = body::<Self>(key, &response.body, &["article section"], "", READER_SKIP)?;
         pages.retain(|v| !matches!(v, Part::Text { text } if text.contains("推薦本書")));
         Ok(pages)
     }
 }
 
-export_extended_source!(Source<Novel>);
+// An HTTP 200 can be a verification page. Never follow its challenge.
+fn reject_challenge(html: &str) -> R<()> {
+    if html.contains("正在進行安全驗證")
+        || html.contains("正在进行安全验证")
+        || html.contains("?challenge=")
+    {
+        return Err("source.verification".into());
+    }
+    Ok(())
+}
+
+export_extended_source!(Source<Novel>, ireader_ids = [86, 4971005133293838533]);

@@ -3,6 +3,12 @@
   "source": "org.nextreader.en.kdtnovels",
   "cases": [
     {
+      "name": "date-stays-with-first-valid-chapter",
+      "request": {"op":"chapters","book_key":"https://kdtnovels.com/novel/stars","page":1},
+      "responses": [{"url":"https://kdtnovels.com/novel/stars/ajax/chapters/","method":"POST","body":"<ul><li class=\"free-chap\"><a href=\"/novel/stars/2/\">Two</a></li><li class=\"free-chap\"><span class=\"chapter-release-date\">2024-01-01</span></li><li class=\"free-chap\"><a href=\"/novel/stars/1/\">One</a><span class=\"chapter-release-date\">2025-01-01</span></li></ul>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://kdtnovels.com/novel/stars/1/","title":"One","date_upload":1735689600000},{"key":"https://kdtnovels.com/novel/stars/2/","title":"Two"}],"has_next_page":false}}
+    },
+    {
       "name": "manifest",
       "request": {
         "op": "manifest"

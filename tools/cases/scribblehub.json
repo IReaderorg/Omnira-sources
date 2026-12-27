@@ -3,6 +3,18 @@
   "source": "org.nextreader.en.scribblehub",
   "cases": [
     {
+      "name": "numbered-release",
+      "request": {"op":"chapters","book_key":"https://www.scribblehub.com/series/3714/lantern/","page":1},
+      "responses": [{"url":"https://www.scribblehub.com/wp-admin/admin-ajax.php","method":"POST","expectRequest":{"headers":{"content-type":"application/x-www-form-urlencoded"},"body":"action=wi_getreleases_pagination&pagenum=-1&mypostid=3714","cookie":false,"credential":"none"},"body":"<ol class='toc_ol'><li><a href='https://www.scribblehub.com/read/3714-lantern/chapter/8911/'>Ep. 91 – Dock</a></li></ol>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://www.scribblehub.com/read/3714-lantern/chapter/8911/","title":"Ep. 91 – Dock","number":91}],"has_next_page":false}}
+    },
+    {
+      "name": "two-content-sections",
+      "request": {"op":"reader_chapter","version":1,"chapter_key":"https://www.scribblehub.com/read/3714-lantern/chapter/8911/"},
+      "responses": [{"url":"https://www.scribblehub.com/read/3714-lantern/chapter/8911/","body":"<div class='chapter-title'>Dawn</div><div class='chp_raw'><p>Dawn</p><p>Sky.</p></div><div class='chp_raw'><p>Water.</p></div>"}],
+      "expect": {"kind":"reader_chapter","text":"Dawn\n\nSky.\n\nWater.","images":[]}
+    },
+    {
       "name": "identity",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.scribblehub","name":"ScribbleHub","version":1,"lang":"en","nsfw":false,"base_urls":["https://www.scribblehub.com"],"supports_latest":true}}

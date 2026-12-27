@@ -13,7 +13,7 @@ use nextreader_source_sdk::{
         HostHttpRequest, HostHttpResponse, Listing, SourceManifest,
     },
 };
-use nextreader_template_serial_fiction::{Grid, archive, article, document, texts};
+use nextreader_template_serial_fiction::{Grid, archive, bolum_number, document, public_article, texts};
 use nextreader_template_simple_html::factory::{
     Browse, Definition, Factory, Operation, Site, Use, novel,
 };
@@ -187,20 +187,11 @@ impl Site for FenrirScans {
         let mut add = |href: &str, name: &str| -> Result<(), String> {
             let url = def.link(key, href.trim(), Use::Page)?;
             if !url.starts_with("https://fenrirscans.com/chapter/") || !document(BASE, &url) {
-                return Err(INVALID.into());
+                return Ok(());
             }
             let title = name.trim();
             if !title.is_empty() && seen.insert(url.clone()) {
-                let number = title
-                    .strip_prefix("Bölüm ")
-                    .and_then(|s| s.split_whitespace().next())
-                    .and_then(|s| {
-                        s.trim_end_matches([':', '.', ','])
-                            .replace(',', ".")
-                            .parse::<f32>()
-                            .ok()
-                    })
-                    .filter(|n| n.is_finite());
+                let number = bolum_number(title);
                 chapters.push(ChapterItem {
                     key: url,
                     title: title.into(),
@@ -212,9 +203,7 @@ impl Site for FenrirScans {
         };
         let doc = Node::parse(&response.body)?;
         let page = page.unwrap_or(1);
-        let has_next_page = if let Some(pager) =
-            doc.select_first(".chapters-pagination-nav[data-novel-id]")?
-        {
+        let has_next_page = if let Some(pager) = doc.select_first(".chapters-pagination-nav")? {
             let id = pager
                 .attr("data-novel-id")
                 .filter(|s| !s.is_empty() && s.len() <= 20 && s.bytes().all(|c| c.is_ascii_digit()))
@@ -271,17 +260,8 @@ impl Site for FenrirScans {
         key: &str,
         response: &HostHttpResponse,
     ) -> Result<Vec<ChapterPageContent>, String> {
-        let root = Node::parse(&response.body)?
-            .select_first("#htmlContent")?
-            .ok_or(INVALID)?;
-        if root.select_first(".locked, .paywall")?.is_some() {
-            return Err("source.subscription".into());
-        }
-        if root.select_first("p, img")?.is_none() {
-            return Err(INVALID.into());
-        }
-        article(&root, key, ".ads, nav, footer", &[BASE])
+        public_article(&response.body, &["#htmlContent"], key, BASE)
     }
 }
 
-export_extended_source!(Factory<FenrirScans>);
+export_extended_source!(Factory<FenrirScans>, ireader_ids = [3038477531460102180]);

@@ -131,9 +131,24 @@ impl Site for NovelMania {
         response: &HostHttpResponse,
     ) -> Result<BookDetails, String> {
         let doc = Node::parse(&response.body)?;
-        let text = |css: &str| novel::text(&doc, css);
+        // NovelMania places the field label inside a bold child before
+        // the value. Only strip this prefix in the two labelled fields.
+        let field = |css: &str| -> Result<Option<String>, String> {
+            let Some(row) = doc.select_first(css)? else {
+                return Ok(None);
+            };
+            let label = novel::text(&row, "b")?.unwrap_or_default();
+            let raw = row.text();
+            let value = raw.trim();
+            let value = value
+                .strip_prefix(label.as_str())
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .unwrap_or(value);
+            Ok((!value.is_empty()).then(|| value.to_owned()))
+        };
         let description = texts(&doc, ".tab-pane.fade.show.active > div.text > p")?.join("\n\n");
-        let status = match text(".novel-info > span.authors.mb-3")?.as_deref() {
+        let status = match field(".novel-info > span.authors.mb-3")?.as_deref() {
             Some("Ativo") => Some("Ongoing".into()),
             Some("Pausado") => Some("Hiatus".into()),
             Some("Completo") => Some("Completed".into()),
@@ -141,8 +156,8 @@ impl Site for NovelMania {
         };
         Ok(BookDetails {
             key: key.into(),
-            title: text(".novel-info h1")?.ok_or(INVALID)?,
-            author: text(".novel-info > span.authors.mb-1")?,
+            title: novel::text(&doc, ".novel-info h1")?.ok_or(INVALID)?,
+            author: field(".novel-info > span.authors.mb-1")?,
             description: (!description.is_empty()).then_some(description),
             cover_url: novel::cover(def, &doc, key, ".novel-img > img.img-responsive")?,
             genres: texts(&doc, "div.tags > ul.list-tags.mb-0 > li > a")?,
@@ -169,6 +184,9 @@ impl Site for NovelMania {
             let [Some(href), volume, chapter, text] = row.as_slice() else {
                 return Err(INVALID.into());
             };
+            if href.trim().is_empty() {
+                continue;
+            }
             let url = def.link(key, href.trim(), Use::Page)?;
             if !url.starts_with(&format!("{}/", key.trim_end_matches('/'))) {
                 return Err(INVALID.into());
@@ -230,4 +248,4 @@ fn order(filters: &[FilterValue]) -> Result<&'static str, String> {
     }
 }
 
-export_extended_source!(Factory<NovelMania>);
+export_extended_source!(Factory<NovelMania>, ireader_ids = [89, 5310494763694481858]);

@@ -60,6 +60,25 @@ fn public_get(url: impl Into<String>) -> HostHttpRequest {
     request
 }
 
+// ReaderWnScraper.getListRequest resolves the Location against the POST,
+// never the site root. Only a single anonymous GET may follow that form.
+fn search_target(
+    def: &Definition<'_>,
+    endpoint: &str,
+    reply: &HostHttpResponse,
+) -> Result<String, String> {
+    let mut locations = reply
+        .headers
+        .iter()
+        .filter(|(name, _)| name.eq_ignore_ascii_case("location"));
+    let (_, location) = locations.next().ok_or(INVALID)?;
+    if reply.final_url != endpoint || locations.next().is_some() || location.trim().is_empty() {
+        return Err(INVALID.into());
+    }
+    def.link(endpoint, location, Use::Page)
+        .map_err(|_| "source.permission".into())
+}
+
 impl<F: Flavor> Site for Reader<F> {
     fn definition(&self) -> Definition<'_> {
         Definition::custom(SourceManifest {
@@ -127,16 +146,16 @@ impl<F: Flavor> Site for Reader<F> {
             "application/x-www-form-urlencoded".into(),
         );
 
-        // Some flavors serve results directly. Others redirect a title search
-        // once to a relative results URL. Never replay the form at that target.
-        let mut response = self.send(&request)?;
-        let mut url = endpoint;
-        if matches!(response.status, 302 | 303) {
-            let location = response.headers.get("location").ok_or(INVALID)?;
-            url = def
-                .link(&url, location, Use::Page)
-                .map_err(|_| "source.permission")?;
-            response = self.send(&public_get(&url))?;
+        let reply = self.send(&request)?;
+        let (url, response) = if matches!(reply.status, 302 | 303) {
+            let target = search_target(&def, &endpoint, &reply)?;
+            let result = self.send(&public_get(&target))?;
+            (target, result)
+        } else {
+            (endpoint, reply)
+        };
+        if (300..400).contains(&response.status) {
+            return Err(INVALID.into());
         }
         def.check_response(&url, &response)?;
         self.parse_catalog(&def, Browse::Search(query), page, filters, &response)
@@ -211,17 +230,10 @@ impl<F: Flavor> Site for Reader<F> {
             .map(|node| node.text().trim().to_owned())
             .filter(|text| !text.is_empty())
             .collect();
-        for node in doc.select("div.header-stats > spa, div.header-stats > span")? {
-            let status = match node.text().trim().to_ascii_lowercase().as_str() {
-                "ongoing" => "Ongoing",
-                "completed" | "complete" => "Completed",
-                "hiatus" | "on hiatus" => "Hiatus",
-                "cancelled" | "canceled" => "Cancelled",
-                _ => continue,
-            };
-            details.status = Some(status.into());
-            break;
-        }
+        details.status = doc
+            .select("div.header-stats > spa, div.header-stats > span")?
+            .into_iter()
+            .find_map(|node| novel::status(&node.text()));
         Ok(details)
     }
 
@@ -271,19 +283,16 @@ impl<F: Flavor> Site for Reader<F> {
         response: &HostHttpResponse,
     ) -> Result<Vec<ChapterPageContent>, String> {
         let doc = Node::parse(&response.body)?;
-        let body = doc.select_first(".chapter-content")?.ok_or(INVALID)?;
-        let mut pages = utilities::chapter(
-            &body.outer_html(),
+        let body = novel::section_html(&doc, &novel::reader_selector(".chapter-content"))?;
+        let pages = utilities::chapter(
+            &body,
             key,
-            "script, style, noscript, button, ins, iframe, .titles",
+            "script, style, noscript, button, ins, iframe, .titles, [aria-busy=true]",
             &[F::BASE],
         )?;
         if pages.is_empty() {
             return Err(INVALID.into());
         }
-        if let Some(text) = novel::text(&doc, ".titles h2")? {
-            pages.insert(0, ChapterPageContent::Text { text });
-        }
-        Ok(pages)
+        novel::with_title(pages, novel::text(&doc, &novel::reader_selector(".titles h2"))?)
     }
 }

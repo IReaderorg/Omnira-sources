@@ -3,6 +3,24 @@
   "source": "org.nextreader.ar.linovels",
   "cases": [
     {
+      "name": "merge-same-series-extras-with-complete-label-feed",
+      "request": {"op":"chapters","book_key":"https://linovels.com/harbor/","page":1},
+      "responses": [{"url":"https://linovels.com/harbor/","body":"<h1>المرفأ</h1><a href=\"/search/label/Harbor/\">المرفأ</a><a href=\"/other-chapter-1/\">Related</a><a href=\"/harbor-chapter-2/\">2</a><a href=\"/harbor-chapter-1/\">1</a>"},{"url":"https://linovels.com/feeds/posts/default/-/Harbor?alt=json&max-results=150&start-index=1","contentType":"application/json","body":"{\"feed\":{\"entry\":[{\"title\":{\"$t\":\"الفصل 1\"},\"link\":{\"rel\":\"alternate\",\"href\":\"https://linovels.com/harbor-chapter-1/\"}},{\"title\":{\"$t\":\"الفصل 3\"},\"link\":{\"rel\":\"alternate\",\"href\":\"https://linovels.com/harbor-chapter-3/\"}}],\"openSearch$totalResults\":{\"$t\":\"2\"}}}"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://linovels.com/harbor-chapter-1/","number":1},{"key":"https://linovels.com/harbor-chapter-2/","number":2},{"key":"https://linovels.com/harbor-chapter-3/","number":3}],"has_next_page":false}}
+    },
+    {
+      "name": "verification-before-feed",
+      "request": {"op":"chapters","book_key":"https://linovels.com/harbor/","page":1},
+      "responses": [{"url":"https://linovels.com/harbor/","body":"<h1>المرفأ</h1><a href=\"/search/label/Harbor/\">المرفأ</a><p>انتظر دقائق</p>"}],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "mismatched-wordpress-slug",
+      "request": {"op":"chapter_content","chapter_key":"https://linovels.com/harbor-chapter-1/"},
+      "responses": [{"url":"https://linovels.com/wp-json/wp/v2/posts?slug=harbor-chapter-1&_fields=slug,title,content","contentType":"application/json","body":"[{\"slug\":\"harbor-chapter-2\",\"content\":{\"protected\":false,\"rendered\":\"<p>Two</p>\"}}]"}],
+      "expectError": "source.invalid_response"
+    },
+    {
       "name": "identity",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.ar.linovels","name":"Linovels","version":1,"lang":"ar","nsfw":false,"base_urls":["https://linovels.com"]}}

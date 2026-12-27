@@ -1,0 +1,12 @@
+draft = true
+ireader_ids = ["24", "1730623472997427810"]
+id = "org.nextreader.en.lightnovelpub"
+name = "LightNovelPub"
+lang = "en"
+supported_types = ["novel"]
+version = 1
+abi = 1
+nsfw = false
+origins = ["https://www.webnovelpub.me", "https://www.lightnovelpub.com"]
+cover_origins = []
+description = "Browse English translations by genre and status and read open chapters from LightNovelPub."

@@ -1,4 +1,5 @@
 draft = true
+supported_types = ["novel"]
 ireader_ids = ["527839248443933967"]
 id = "org.nextreader.en.freefullnovel"
 name = "FreeFullNovel"

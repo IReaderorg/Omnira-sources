@@ -3,6 +3,24 @@
   "source": "org.nextreader.en.novelbin",
   "cases": [
     {
+      "name": "busy-index-root",
+      "request": {"op":"chapters","page":1,"book_key":"https://novelbin.com/b/night-train"},
+      "responses": [{"url":"https://novelbin.com/b/night-train","body":"<div id='list-chapter' aria-busy='true'><a href='/b/night-train/chapter-1-start'>Start</a></div>"}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "plain-chapter-without-paragraphs",
+      "request": {"op":"reader_chapter","version":1,"chapter_key":"https://novelbin.com/b/night-train/chapter-1-start"},
+      "responses": [{"url":"https://novelbin.com/b/night-train/chapter-1-start","body":"<header>Home</header><div id='chr-content'>The train arrived.</div><a>Next</a>"}],
+      "expect": {"kind":"reader_chapter","text":"The train arrived.","images":[]}
+    },
+    {
+      "name": "busy-chapter",
+      "request": {"op":"chapter_content","chapter_key":"https://novelbin.com/b/night-train/chapter-1-start"},
+      "responses": [{"url":"https://novelbin.com/b/night-train/chapter-1-start","body":"<div class='chapter-content' aria-busy='true'><p>Please wait</p></div>"}],
+      "expectError": "source.invalid_response"
+    },
+    {
       "name": "manifest",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.novelbin","name":"NovelBin","lang":"en","version":1,"base_urls":["https://novelbin.com"],"nsfw":true,"supports_latest":true}}

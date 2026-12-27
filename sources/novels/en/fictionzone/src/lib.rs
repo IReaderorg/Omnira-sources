@@ -3,11 +3,16 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-use nextreader_source_sdk::export_extended_source;
+use nextreader_source_sdk::{export_extended_source, templates::catalog::Select};
 use nextreader_template_novel_pages::*;
 use nextreader_template_simple_html::factory::Factory;
 
 const ORIGIN: &str = "https://fictionzone.net";
+const SORT: Select<'static> = Select {
+    id: "sort",
+    label: "Sort By",
+    options: &[("Bookmarks", "bookmark_count"), ("Latest", "created_at")],
+};
 
 #[derive(Default)]
 pub struct FictionZone;
@@ -43,6 +48,10 @@ impl Site for FictionZone {
                 label: "Latest".into(),
             },
         ]
+    }
+
+    fn filters(&self) -> Vec<FilterDef> {
+        vec![SORT.definition()]
     }
 
     fn list(&self, id: &str, page: u32, filters: &[FilterValue]) -> Result<BookPage, String> {
@@ -117,8 +126,13 @@ impl Site for FictionZone {
         let result = self.api(&format!("/platform/chapter-lists?novel_id={id}"))?;
         let mut list = Vec::new();
         for row in array(&result["chapters"])? {
+            let Some(title) = clean(string(&row["title"])) else {
+                continue;
+            };
+            if row["chapter_id"].is_null() {
+                continue;
+            }
             let path = identifier(&row["chapter_id"])?;
-            let title = clean(string(&row["title"])).ok_or(INVALID)?;
             let mut item = chapter(format!("{key}/{path}"), title);
             item.number = number(&row["chapter_number"]);
             list.push(item);
@@ -135,7 +149,7 @@ impl Site for FictionZone {
         let result = self.api(&format!(
             "/platform/chapter-content?novel_id={id}&chapter_id={chapter}"
         ))?;
-        if result["locked"].as_bool() == Some(true) {
+        if json_flag(&result["locked"]) == Some(true) {
             return Err(PAID.into());
         }
         paragraphs(string(&result["content"]).lines().filter_map(clean))
@@ -153,14 +167,14 @@ impl FictionZone {
         if !(1..=100).contains(&page) {
             return Err(LIMIT.into());
         }
-        if !filters.is_empty() {
+        if filters.iter().any(|field| field.id != SORT.id) {
             return Err(UNSUPPORTED.into());
         }
-        let sort = if id == "latest" {
+        let sort = SORT.selected(filters)?.unwrap_or(if id == "latest" {
             "created_at"
         } else {
             "bookmark_count"
-        };
+        });
         let search = if query.is_empty() {
             String::new()
         } else {
@@ -178,6 +192,9 @@ impl FictionZone {
         let entries = array(&result["novels"])?;
         let mut list = Vec::new();
         for row in entries {
+            if row["slug"].is_null() || string(&row["title"]).is_empty() {
+                continue;
+            }
             let path = slug(string(&row["slug"]))?;
             list.push(BookItem {
                 key: format!("{ORIGIN}/novel/{path}"),
@@ -186,7 +203,8 @@ impl FictionZone {
                 cover_url: artwork(&self.definition(), row),
             });
         }
-        books(list, page < 100 && entries.len() >= 20)
+        let more = page < 100 && list.len() >= 20;
+        books(list, more)
     }
 }
 
@@ -230,4 +248,4 @@ impl FictionZone {
     }
 }
 
-export_extended_source!(Factory<FictionZone>);
+export_extended_source!(Factory<FictionZone>, ireader_ids = [91, 6938628683888032691]);

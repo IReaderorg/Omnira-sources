@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "source": "org.nextreader.en.boxnovel",
+  "cases": [
+    {
+      "name": "missing-endpoint-cannot-mask-verification",
+      "request": {"op":"chapters","book_key":"https://boxnovel.com/novel/lantern/","page":1},
+      "responses": [
+        {"url":"https://boxnovel.com/novel/lantern/","body":"<input class='rating-post-id' value='28'>"},
+        {"method":"POST","url":"https://boxnovel.com/wp-admin/admin-ajax.php","status":404,"body":"<form id='challenge-form'></form>"}
+      ],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "incomplete-form-reply",
+      "request": {"op":"chapters","book_key":"https://boxnovel.com/novel/lantern/","page":1},
+      "responses": [{"url":"https://boxnovel.com/novel/lantern/","body":"<input class=\"rating-post-id\" value=\"28\">"},{"url":"https://boxnovel.com/wp-admin/admin-ajax.php","method":"POST","body":"<ul class=\"chapter-listing\" aria-busy=\"true\"><li class=\"wp-manga-chapter\"><a href=\"/novel/lantern/a/\">Lamp</a></li></ul>"}],
+      "expectError": "page.incomplete"
+    },
+    {
+      "name": "anchor-and-row-locks",
+      "request": {"op":"chapters","book_key":"https://boxnovel.com/novel/lantern/","page":1},
+      "responses": [{"url":"https://boxnovel.com/novel/lantern/","body":"<input class=\"rating-post-id\" value=\"28\">"},{"url":"https://boxnovel.com/wp-admin/admin-ajax.php","method":"POST","body":"<ul><li class=\"wp-manga-chapter\"><a href=\"/novel/lantern/b/\" class=\"locked\">Locked</a></li><li class=\"wp-manga-chapter\"><a href=\"/novel/lantern/a/\">Lamp</a></li><li class=\"wp-manga-chapter chapter-protected\"><a href=\"/novel/lantern/c/\">Locked</a></li></ul>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://boxnovel.com/novel/lantern/a/","title":"Lamp"}],"has_next_page":false}}
+    },
+    {
+      "name": "busy-preview-before-reader",
+      "request": {"op":"chapter_content","chapter_key":"https://boxnovel.com/novel/lantern/a/"},
+      "responses": [{"url":"https://boxnovel.com/novel/lantern/a/","body":"<div aria-busy=\"true\"><h3 id=\"chapter-heading\">Old</h3><div class=\"reading-content\"><div class=\"text-left\"><p>Loading…</p></div></div></div><div class=\"reading-content\"><div class=\"text-left\"><p>First.</p><p aria-busy=\"true\">Temporary.</p><p>Next.</p></div></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"First."},{"kind":"text","text":"Next."}]}
+    },
+    {
+      "name": "madara-sorted-page",
+      "request": {"op":"book_list","listing_id":"latest","page":2,"filters":[{"id":"sort","value":"Trending"}]},
+      "responses": [{"url":"https://boxnovel.com/novel/page/2/?m_orderby=trending","body":"<div class='page-item-detail'><div class='post-title'><a href='/novel/lantern/'>The Lantern</a></div><img data-src='/lantern.png' src='/blank.png'></div><div class='nav-previous'><a href='/novel/page/3/'>Older</a></div>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://boxnovel.com/novel/lantern/","title":"The Lantern","cover_url":"https://boxnovel.com/lantern.png"}],"has_next_page":true}}
+    },
+    {
+      "name": "encoded-title",
+      "request": {"op":"search","query":"Lamp & Wick","page":1},
+      "responses": [{"url":"https://boxnovel.com/?s=Lamp%20%26%20Wick&post_type=wp-manga&op=&author=&artist=&release=&adult=","body":"<div class='c-tabs-item__content'><div class='post-title'><h3 class='h4'><a href='/novel/lantern/'>The Lantern</a></h3></div></div>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://boxnovel.com/novel/lantern/","title":"The Lantern"}],"has_next_page":false}}
+    },
+    {
+      "name": "catalog-rejects-locked-and-repeated-rows",
+      "request": {"op":"reader_catalog","version":1,"book_key":"https://boxnovel.com/novel/lantern/"},
+      "responses": [
+        {"url":"https://boxnovel.com/novel/lantern/","body":"<div class='post-title'><h1>The Lantern</h1></div><div class='post-status'><div class='summary-content'>2022</div><div class='summary-content'>Completed</div></div>"},
+        {"url":"https://boxnovel.com/novel/lantern/","body":"<input class='rating-post-id' value='28'>"},
+        {"method":"POST","url":"https://boxnovel.com/wp-admin/admin-ajax.php","expectRequest":{"body":"action=manga_get_chapters&manga=28","cookie":false,"credential":"none"},"body":"0"},
+        {"method":"POST","url":"https://boxnovel.com/ajax/chapters/","expectRequest":{"body":"action=manga_get_chapters&manga=28","cookie":false,"credential":"none"},"body":"<ul><li class='wp-manga-chapter premium'><a href='/novel/lantern/c/'>Later</a></li><li class='wp-manga-chapter'><a href='/novel/lantern/b/'>Wick</a></li><li class='wp-manga-chapter'><a href='/novel/lantern/b/'>Wick</a></li><li class='wp-manga-chapter'><a href='/novel/lantern/a/'>Lamp</a></li></ul>"}
+      ],
+      "expect": {"kind":"reader_catalog","pageCount":1,"chapterCount":2,"chapters":[{"url":"https://boxnovel.com/novel/lantern/a/","title":"Lamp"},{"url":"https://boxnovel.com/novel/lantern/b/","title":"Wick"}]}
+    },
+    {
+      "name": "stop-before-alternate-form",
+      "request": {"op":"chapters","book_key":"https://boxnovel.com/novel/lantern/","page":1},
+      "responses": [
+        {"url":"https://boxnovel.com/novel/lantern/","body":"<input class='rating-post-id' value='28'>"},
+        {"method":"POST","url":"https://boxnovel.com/wp-admin/admin-ajax.php","body":"<form id='challenge-form'></form>"}
+      ],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "paragraphs-and-art",
+      "request": {"op":"chapter_content","chapter_key":"https://boxnovel.com/novel/lantern/a/"},
+      "responses": [{"url":"https://boxnovel.com/novel/lantern/a/","body":"<h3 id='chapter-heading'>Lamp</h3><div class='reading-content'><div class='text-left'><p>Glowing.</p><p>Read latest Chapters at</p><img src='/light.png'><p>Gone.</p></div></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Lamp"},{"kind":"text","text":"Glowing."},{"kind":"image_url","url":"https://boxnovel.com/light.png"},{"kind":"text","text":"Gone."}]}
+    }
+  ]
+}

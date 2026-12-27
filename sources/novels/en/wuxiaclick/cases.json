@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "source": "org.nextreader.en.wuxiaclick",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {"op":"manifest"},
+      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.wuxiaclick","name":"WuxiaClick","lang":"en","version":1,"nsfw":false,"base_urls":["https://wuxia.click"]}}
+    },
+    {
+      "name": "listing",
+      "request": {"op":"book_list","listing_id":"popular","page":1},
+      "responses": [{"url":"https://wuxia.click/browse?order_by=popular&page=1","body":"<script type=\"application/json\" id=\"__NEXT_DATA__\">{\"props\":{\"pageProps\":{\"listing\":{\"items\":[{\"title\":\"Moon\",\"slug\":\"moon\",\"status\":\"ONGOING\",\"author\":{\"name\":\"Ray\"},\"genres\":[{\"name\":\"Adventure\"}]},{\"slug\":\"bad/path\",\"title\":\"Wrong\"}],\"page\":1,\"totalPages\":2}}}}</script>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://wuxia.click/novel/moon","title":"Moon","author":"Ray"}],"has_next_page":true}}
+    },
+    {
+      "name": "search",
+      "request": {"op":"search","query":"Moon star","page":2},
+      "responses": [{"url":"https://wuxia.click/search/Moon%20star?page=2","body":"<script type=\"application/json\" id=\"__NEXT_DATA__\">{\"props\":{\"pageProps\":{\"result\":{\"items\":[{\"title\":\"Moon\",\"slug\":\"moon\",\"status\":\"ONGOING\",\"author\":{\"name\":\"Ray\"},\"genres\":[{\"name\":\"Adventure\"}]},{\"slug\":\"bad/path\",\"title\":\"Wrong\"}],\"page\":2,\"totalPages\":2}}}}</script>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://wuxia.click/novel/moon","title":"Moon","author":"Ray"}],"has_next_page":false}}
+    },
+    {
+      "name": "details",
+      "request": {"op":"book_details","book_key":"https://wuxia.click/novel/moon"},
+      "grants": ["https://cdn.wuxiaworld.eu"],
+      "responses": [{"url":"https://wuxia.click/novel/moon","body":"<script type=\"application/json\" id=\"__NEXT_DATA__\">{\"props\":{\"pageProps\":{\"novel\":{\"title\":\"Moon\",\"slug\":\"moon\",\"status\":\"ONGOING\",\"author\":{\"name\":\"Ray\"},\"genres\":[{\"name\":\"Adventure\"}],\"coverKey\":\"covers/moon\"}}}}</script>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://wuxia.click/novel/moon","title":"Moon","status":"Ongoing","author":"Ray","genres":["Adventure"],"cover_url":"https://cdn.wuxiaworld.eu/covers/moon-480.webp"}}
+    },
+    {
+      "name": "chapters",
+      "request": {"op":"chapters","book_key":"https://wuxia.click/novel/moon","page":1},
+      "responses": [{"url":"https://wuxia.click/novel/moon","body":"<script type=\"application/json\" id=\"__NEXT_DATA__\">{\"props\":{\"pageProps\":{\"novel\":{\"title\":\"Moon\",\"slug\":\"moon\",\"status\":\"ONGOING\",\"author\":{\"name\":\"Ray\"},\"genres\":[{\"name\":\"Adventure\"}]},\"toc\":{\"ranges\":[{\"page\":1},{\"page\":2},{\"page\":2}],\"range\":{\"page\":1},\"items\":[{\"number\":1,\"title\":\"First\"},{\"number\":4,\"title\":\"Paid\",\"is_free\":false}]}}}}</script>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://wuxia.click/chapter/moon-1","title":"First","number":1}],"has_next_page":true}}
+    },
+    {
+      "name": "reading",
+      "request": {"op":"chapter_content","chapter_key":"https://wuxia.click/chapter/moon-1"},
+      "responses": [{"url":"https://wuxia.click/chapter/moon-1","body":"<p>Footer</p><script type=\"application/json\" id=\"__NEXT_DATA__\">{\"props\":{\"pageProps\":{\"data\":{\"chapter\":{\"paragraphs\":[\"A\",\"\",\"Moonlight.\"]}}}}}</script>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"A"},{"kind":"text","text":"Moonlight."}]}
+    },
+    {
+      "name": "chapter-range",
+      "request": {"op":"chapters","book_key":"https://wuxia.click/novel/moon","page":2},
+      "responses": [{"url":"https://wuxia.click/novel/moon","body":"<script type=\"application/json\" id=\"__NEXT_DATA__\">{\"props\":{\"pageProps\":{\"novel\":{\"title\":\"Moon\",\"slug\":\"moon\",\"status\":\"ONGOING\",\"author\":{\"name\":\"Ray\"},\"genres\":[{\"name\":\"Adventure\"}]},\"toc\":{\"ranges\":[{\"page\":1},{\"page\":2},{\"page\":2}],\"range\":{\"page\":1},\"items\":[{\"number\":1,\"title\":\"First\"},{\"number\":4,\"title\":\"Paid\",\"is_free\":false}]}}}}</script>"},{"url":"https://wuxia.click/novel/moon?page=2","body":"<script type=\"application/json\" id=\"__NEXT_DATA__\">{\"props\":{\"pageProps\":{\"toc\":{\"items\":[{\"number\":101,\"title\":\"Part 99\"},{\"number\":101,\"title\":\"Repeated\"}]}}}}</script>"}],
+      "expect": {"kind":"chapter_page","page":{"has_next_page":false,"chapters":[{"key":"https://wuxia.click/chapter/moon-101","number":101,"title":"Part 99"}]}}
+    },
+    {
+      "name": "other-novel-on-later-range",
+      "request": {"op":"chapters","book_key":"https://wuxia.click/novel/moon","page":2},
+      "responses": [{"url":"https://wuxia.click/novel/moon","body":"<script type=\"application/json\" id=\"__NEXT_DATA__\">{\"props\":{\"pageProps\":{\"novel\":{\"title\":\"Moon\",\"slug\":\"moon\",\"status\":\"ONGOING\",\"author\":{\"name\":\"Ray\"},\"genres\":[{\"name\":\"Adventure\"}]},\"toc\":{\"ranges\":[{\"page\":1},{\"page\":2},{\"page\":2}],\"range\":{\"page\":1},\"items\":[{\"number\":1,\"title\":\"First\"},{\"number\":4,\"title\":\"Paid\",\"is_free\":false}]}}}}</script>"},{"url":"https://wuxia.click/novel/moon?page=2","body":"<script type=\"application/json\" id=\"__NEXT_DATA__\">{\"props\":{\"pageProps\":{\"novel\":{\"slug\":\"sun\"},\"toc\":{\"range\":{\"page\":2},\"items\":[{\"number\":101,\"title\":\"Wrong page\"}]}}}}</script>"}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "stale-range",
+      "request": {"op":"chapters","book_key":"https://wuxia.click/novel/moon","page":2},
+      "responses": [{"url":"https://wuxia.click/novel/moon","body":"<script type=\"application/json\" id=\"__NEXT_DATA__\">{\"props\":{\"pageProps\":{\"novel\":{\"title\":\"Moon\",\"slug\":\"moon\",\"status\":\"ONGOING\",\"author\":{\"name\":\"Ray\"},\"genres\":[{\"name\":\"Adventure\"}]},\"toc\":{\"ranges\":[{\"page\":1},{\"page\":2},{\"page\":2}],\"range\":{\"page\":1},\"items\":[{\"number\":1,\"title\":\"First\"},{\"number\":4,\"title\":\"Paid\",\"is_free\":false}]}}}}</script>"},{"url":"https://wuxia.click/novel/moon?page=2","body":"<script type=\"application/json\" id=\"__NEXT_DATA__\">{\"props\":{\"pageProps\":{\"novel\":{\"slug\":\"moon\"},\"toc\":{\"range\":{\"page\":1},\"items\":[{\"number\":101,\"title\":\"Wrong page\"}]}}}}</script>"}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "chapter-from-another-novel",
+      "request": {"op":"chapter_content","chapter_key":"https://wuxia.click/chapter/moon-1"},
+      "responses": [{"url":"https://wuxia.click/chapter/moon-1","body":"<script type=\"application/json\" id=\"__NEXT_DATA__\">{\"props\":{\"pageProps\":{\"novel\":{\"slug\":\"sun\"},\"data\":{\"chapter\":{\"paragraphs\":[\"Other book\"]}}}}}</script>"}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "locked",
+      "request": {"op":"chapter_content","chapter_key":"https://wuxia.click/chapter/moon-1"},
+      "responses": [{"url":"https://wuxia.click/chapter/moon-1","body":"<script type=\"application/json\" id=\"__NEXT_DATA__\">{\"props\":{\"pageProps\":{\"data\":{\"chapter\":{\"is_free\":false,\"paragraphs\":[\"Preview\"]}}}}}</script>"}],
+      "expectError": "source.subscription"
+    },
+    {
+      "name": "unrelated-page",
+      "request": {"op":"chapter_content","chapter_key":"https://wuxia.click/chapter/moon-1"},
+      "responses": [{"url":"https://wuxia.click/chapter/moon-1","body":"<p>Menu</p>"}],
+      "expectError": "source.invalid_response"
+    }
+  ]
+}

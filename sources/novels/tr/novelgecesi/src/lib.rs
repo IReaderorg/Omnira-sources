@@ -14,7 +14,7 @@ use nextreader_source_sdk::{
     },
     simple::encode_query_component,
 };
-use nextreader_template_serial_fiction::{Grid, article, document, texts};
+use nextreader_template_serial_fiction::{Grid, article, bolum_number, document, texts, with_heading};
 use nextreader_template_simple_html::factory::{
     Browse, Definition, Factory, Operation, Site, Use, novel,
 };
@@ -85,17 +85,7 @@ impl Site for NovelGecesi {
         if page == 1 {
             let detail = def.response(self, Operation::Chapters(key, None))?;
             let doc = Node::parse(&detail.body)?;
-            let has_index = doc.select("a[href*='chaptersPage']")?.into_iter().any(|a| {
-                a.attr("href")
-                    .and_then(|href| def.link(key, &href, Use::Page).ok())
-                    .is_some_and(|url| {
-                        url.split_once('?').is_some_and(|(path, query)| {
-                            path.trim_end_matches('/') == key.trim_end_matches('/')
-                                && query.split('&').any(|pair| pair == "chaptersPage=1")
-                        })
-                    })
-            });
-            if !has_index {
+            if !has_next_index(&def, key, &doc, 0)? {
                 return self.parse_chapters(&def, key, None, &detail);
             }
         }
@@ -239,16 +229,7 @@ impl Site for NovelGecesi {
             if title.is_empty() {
                 continue;
             }
-            let number = title
-                .strip_prefix("Bölüm ")
-                .and_then(|s| s.split_whitespace().next())
-                .and_then(|s| {
-                    s.trim_end_matches([':', '.', ','])
-                        .replace(',', ".")
-                        .parse::<f32>()
-                        .ok()
-                })
-                .filter(|n| n.is_finite());
+            let number = bolum_number(title);
             let episode = class
                 .as_ref()
                 .is_some_and(|s| s.split_whitespace().any(|v| v == "episode-link"));
@@ -265,15 +246,8 @@ impl Site for NovelGecesi {
             return Err("source.unavailable".into());
         }
         let doc = Node::parse(&response.body)?;
-        let page = page.unwrap_or(1);
-        let has_next_page = novel::has_next(
-            def,
-            &doc,
-            key,
-            "a[href*='chaptersPage']",
-            "chaptersPage",
-            page,
-        )?;
+        let page = page.unwrap_or(0);
+        let has_next_page = has_next_index(def, key, &doc, page)?;
         if has_next_page && page >= 100 {
             return Err("source.limit".into());
         }
@@ -289,12 +263,13 @@ impl Site for NovelGecesi {
         key: &str,
         response: &HostHttpResponse,
     ) -> Result<Vec<ChapterPageContent>, String> {
-        let node = Node::parse(&response.body)?
+        let doc = Node::parse(&response.body)?;
+        let node = doc
             .select_first("#novel-content .content-text")?
             .ok_or(INVALID)?;
         let pages = article(&node, key, ".ads, nav", &[BASE])?;
         let [ChapterPageContent::Text { text }] = pages.as_slice() else {
-            return Ok(pages);
+            return with_heading(&doc, "h1", pages);
         };
         let mut parts = Vec::new();
         let mut start = 0;
@@ -317,8 +292,41 @@ impl Site for NovelGecesi {
                 text: text[start..].trim().into(),
             });
         }
-        Ok(parts)
+        with_heading(&doc, "h1", parts)
     }
+}
+
+// Page zero is the preview. Only construct numbered requests for this same
+// series. A repeated "next" link must not make an incomplete index look final.
+fn has_next_index(def: &Definition<'_>, key: &str, doc: &Node, page: u32) -> Result<bool, String> {
+    let expected = (page + 1).to_string();
+    let mut found = false;
+    for link in doc.select("a[href*='chaptersPage']")? {
+        let href = link.attr("href").ok_or(INVALID)?;
+        let raw = href.split('#').next().unwrap_or_default().trim();
+        let Ok(url) = def.link(key, raw, Use::Page) else {
+            continue;
+        };
+        let Some((path, query)) = url.split_once('?') else {
+            continue;
+        };
+        if path.trim_end_matches('/') != key.trim_end_matches('/') {
+            continue;
+        }
+        let mut numbers = query.split('&').filter_map(|pair| pair.strip_prefix("chaptersPage="));
+        let Some(n) = numbers.next() else { continue };
+        if numbers.next().is_some() {
+            return Err("page.incomplete".into());
+        }
+        if n == expected {
+            found = true;
+        } else if link.text().trim().eq_ignore_ascii_case("Sonraki sayfa")
+            || link.attr("rel").is_some_and(|s| s.split_whitespace().any(|v| v == "next"))
+        {
+            return Err("page.incomplete".into());
+        }
+    }
+    Ok(found)
 }
 
 fn order(filters: &[FilterValue]) -> Result<&'static str, String> {
@@ -333,4 +341,4 @@ fn order(filters: &[FilterValue]) -> Result<&'static str, String> {
     }
 }
 
-export_extended_source!(Factory<NovelGecesi>);
+export_extended_source!(Factory<NovelGecesi>, ireader_ids = [91, 525740147206608797]);

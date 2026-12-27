@@ -78,6 +78,11 @@ impl Profile for Novel {
         ]
     }
 
+    fn cover(raw: &str) -> Option<String> {
+        let url = Self::key(raw).ok()?;
+        (!url.split('?').next()?.ends_with("/placeholder.gif")).then_some(url)
+    }
+
     fn catalog(_: &str, n: u32, query: Option<&str>, fields: &[FilterValue]) -> R<BookPage> {
         let href = if let Some(q) = query {
             if n != 1 {
@@ -108,36 +113,29 @@ impl Profile for Novel {
         let doc = Node::parse(&html)?;
         // Some list images contain only a placeholder. Public hydration data
         // binds each actual cover to a novel path, independent of list order.
-        if books.iter().any(|b| {
-            b.cover_url
-                .as_ref()
-                .is_none_or(|s| s.contains("/placeholder.gif"))
-        }) {
+        if books.iter().any(|b| b.cover_url.is_none()) {
             let mut covers = std::collections::BTreeMap::new();
             for script in doc.select("script")? {
-                let text = script.text().replace("\\\"", "\"");
-                for part in text.split("\"href\":\"/novel/").skip(1).take(512) {
-                    let Some((slug, tail)) = part.split_once('"') else {
+                let text = script.outer_html().replace("\\\"", "\"");
+                for part in text.split("\"href\"").skip(1).take(512) {
+                    let Some((href, tail)) = string_field(part) else {
                         continue;
                     };
                     let row = tail.split('}').next().unwrap_or_default();
-                    if row.len() > 4096 {
-                        continue;
-                    }
-                    if let Some((_, rest)) = row.split_once("\"src\":\"/uploads/")
-                        && let Some((file, _)) = rest.split_once('"')
-                        && let Some(art) = Self::cover(&format!("/uploads/{file}"))
+                    if href.starts_with("/novel/")
+                        && let Some((prior, rest)) = row.split_once("\"src\"")
+                        && prior.chars().take(201).count() <= 200
+                        && let Some((file, _)) = string_field(rest)
+                        && file.starts_with("/uploads/")
+                        && let Ok(key) = Self::key(href)
+                        && let Some(art) = Self::cover(file)
                     {
-                        covers.insert(format!("{}/novel/{slug}", Self::BASE), art);
+                        covers.insert(key, art);
                     }
                 }
             }
             for book in &mut books {
-                if book
-                    .cover_url
-                    .as_ref()
-                    .is_none_or(|s| s.contains("/placeholder.gif"))
-                {
+                if book.cover_url.is_none() {
                     book.cover_url = covers.get(&book.key).cloned();
                 }
             }
@@ -183,10 +181,24 @@ impl Profile for Novel {
             return Err(LIMIT.into());
         }
         let mut rows = chapter_rows(&first.body, key)?;
-        let descending = rows.first().and_then(|c| c.number) > rows.last().and_then(|c| c.number);
+        let descending = matches!(
+            (rows.first().and_then(|c| c.number), rows.last().and_then(|c| c.number)),
+            (Some(first), Some(last)) if first > last
+        );
         let page = if descending { total - n } else { n - 1 };
         if page > 0 {
-            rows = chapter_rows(&load(page)?.body, key)?;
+            let next = load(page)?;
+            if text(&Node::parse(&next.body)?, "ul.pagination a[aria-current=page]")?
+                .is_some_and(|label| label.parse::<u32>() != Ok(page + 1))
+            {
+                return Err(OFFLINE.into());
+            }
+            let first_keys = rows.iter().map(|c| &c.key).collect::<BTreeSet<_>>();
+            let other = chapter_rows(&next.body, key)?;
+            if other.iter().all(|c| first_keys.contains(&c.key)) {
+                return Err(OFFLINE.into());
+            }
+            rows = other;
         }
         rows.sort_by(|a, b| {
             a.number
@@ -200,39 +212,54 @@ impl Profile for Novel {
         if !path(key, Self::BASE, "/novel/")?.contains('/') {
             return Err(INVALID.into());
         }
-        let html = Self::get(key)?.body;
-        let mut pages = body::<Self>(
-            key,
-            &html,
-            &["div.chapter-content", "section.page-in.content-wrap"],
-            "h2",
-            ".d-none, nav, script, style",
-        )?;
-        pages.retain(|p| {
-            !matches!(p, Part::Text { text } if text.contains("شمس الروايات")
-            || text.to_ascii_lowercase().contains("tahtoh") || text.starts_with('©'))
-        });
-        Ok(pages)
+        let doc = reader_document(&Self::get(key)?.body)?;
+        // The primary container can contain only a site notice. Try the
+        // older layout in the same document before adding the title.
+        for selector in ["div.chapter-content", "section.page-in.content-wrap"] {
+            let Some(root) = doc.select_first(selector)? else {
+                continue;
+            };
+            let mut pages = project::<Self>(key, &root.outer_html(), ".d-none, nav, script, style, h2")?;
+            pages.retain(|p| {
+                !matches!(p, Part::Text { text } if text.contains("شمس الروايات")
+                    || text.to_ascii_lowercase().contains("tahtoh") || text.starts_with('©'))
+            });
+            if !pages.is_empty() {
+                return with_title(pages, text(&doc, "h2")?);
+            }
+        }
+        Err(OFFLINE.into())
     }
 }
+fn string_field(raw: &str) -> Option<(&str, &str)> {
+    raw.trim_start()
+        .strip_prefix(':')?
+        .trim_start()
+        .strip_prefix('"')?
+        .split_once('"')
+}
+
 fn chapter_rows(html: &str, key: &str) -> R<Vec<ChapterItem>> {
     let prefix = format!("{}/", key.trim_end_matches('/'));
     let fields = [("", "href"), ("", "title"), ("strong.chapter-title", "")];
     let mut chapters = Vec::new();
     for row in utilities::html_rows(html, "ul.chaptersList a[href]", &fields, 10_000)? {
-        let url = Novel::key(field(&row, 0))?;
+        let Ok(url) = Novel::key(field(&row, 0)) else {
+            continue;
+        };
         let Some(tail) = url.strip_prefix(&prefix) else {
             continue;
         };
-        let n = number(
-            tail.split('?')
-                .next()
-                .unwrap_or_default()
-                .trim_end_matches('/'),
-        );
-        let title = optional(field(&row, 1))
+        let Some(title) = optional(field(&row, 1))
             .or_else(|| optional(field(&row, 2)))
-            .ok_or(INVALID)?;
+        else {
+            continue;
+        };
+        let path = tail.split('?').next().unwrap_or_default().trim_end_matches('/');
+        if path.is_empty() {
+            continue;
+        }
+        let n = path.rsplit('/').next().and_then(number).or_else(|| first_number(&title));
         chapters.push(ChapterItem {
             key: url,
             title,
@@ -243,4 +270,4 @@ fn chapter_rows(html: &str, key: &str) -> R<Vec<ChapterItem>> {
     Ok(chapters)
 }
 
-export_extended_source!(Source<Novel>);
+export_extended_source!(Source<Novel>, ireader_ids = [42, 4644508340445345656]);

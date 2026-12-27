@@ -3,6 +3,18 @@
   "source": "org.nextreader.en.wattpad",
   "cases": [
     {
+      "name": "quoted-completion",
+      "request": {"op":"book_details","book_key":"https://www.wattpad.com/story/123-sun"},
+      "responses": [{"url":"https://www.wattpad.com/api/v3/stories/123?fields=id,title,description,cover,url,user,completed,mature,tags,paidModel,parts(id,title,url,paid,locked,isPaid,isLocked)","contentType":"application/json","body":"{\"id\":123,\"title\":\"Sun\",\"completed\":\"false\",\"mature\":false}"}],
+      "expect": {"kind":"book_details","details":{"key":"https://www.wattpad.com/story/123-sun","title":"Sun","status":"Ongoing"}}
+    },
+    {
+      "name": "literal-part-id",
+      "request": {"op":"chapters","book_key":"https://www.wattpad.com/story/123-sun","page":1},
+      "responses": [{"url":"https://www.wattpad.com/api/v3/stories/123?fields=id,title,description,cover,url,user,completed,mature,tags,paidModel,parts(id,title,url,paid,locked,isPaid,isLocked)","contentType":"application/json","body":"{\"id\":123,\"title\":\"Sun\",\"parts\":[{\"id\":\"0246\",\"url\":\"https://www.wattpad.com/246-other\",\"title\":\"Different\"},{\"id\":\"246\",\"url\":\"https://www.wattpad.com/246-wave\",\"title\":\"Wave\"}]}"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://www.wattpad.com/246-wave","title":"Wave","number":2}],"has_next_page":false}}
+    },
+    {
       "name": "manifest",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.wattpad","name":"Wattpad","lang":"en","version":1,"base_urls":["https://www.wattpad.com"],"nsfw":false,"supports_latest":false}}

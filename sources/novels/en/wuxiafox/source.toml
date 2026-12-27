@@ -1,5 +1,6 @@
 draft = true
-ireader_ids = ["62"]
+supported_types = ["novel"]
+ireader_ids = ["62", "9058184096799034760"]
 id = "org.nextreader.en.wuxiafox"
 name = "Wuxiafox"
 lang = "en"

@@ -124,7 +124,7 @@ impl Profile for Novel {
         for row in array(&data["results"])? {
             let value = scalar(&row["number"]);
             if !digits(&value) {
-                return Err(INVALID.into());
+                continue;
             }
             chapters.push(ChapterItem {
                 key: Self::key(&format!("/novel/{slug}/{value}"))?,
@@ -162,4 +162,4 @@ impl Profile for Novel {
 
 const HOST: &str = "https://api.rewayat.club";
 
-export_extended_source!(Source<Novel>);
+export_extended_source!(Source<Novel>, ireader_ids = [43, 4602960474598733624]);

@@ -1,5 +1,6 @@
 draft = true
-ireader_ids = ["29"]
+supported_types = ["novel"]
+ireader_ids = ["29", "3036240446850231794"]
 id = "org.nextreader.en.pandanovel"
 name = "PandaNovel"
 lang = "en"

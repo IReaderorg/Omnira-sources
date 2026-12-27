@@ -3,6 +3,24 @@
   "source": "org.nextreader.zh.shu69",
   "cases": [
     {
+      "name": "search-only-has-one-page",
+      "request": {"op":"search","query":"harbor","page":2},
+      "responses": [],
+      "expect": {"kind":"book_page","page":{"books":[],"has_next_page":false}}
+    },
+    {
+      "name": "chapter-paragraphs-only",
+      "request": {"op":"reader_chapter","version":1,"chapter_key":"https://www.69shu.xyz/book/21/1.html"},
+      "responses": [{"url":"https://www.69shu.xyz/book/21/1.html","body":"<div id='chaptercontent'><h1>导航</h1><p>港。</p><nav><p>下页</p></nav><p>69书吧</p><p>光。</p><a href='#'>返回</a></div>"}],
+      "expect": {"kind":"reader_chapter","text":"港。\n\n光。","images":[]}
+    },
+    {
+      "name": "ad-only-is-not-a-chapter",
+      "request": {"op":"chapter_content","chapter_key":"https://www.69shu.xyz/book/21/1.html"},
+      "responses": [{"url":"https://www.69shu.xyz/book/21/1.html","body":"<div id='chaptercontent'><h1>导航</h1><p>69书吧</p></div>"}],
+      "expectError": "source.unavailable"
+    },
+    {
       "name": "identity",
       "request": {"op":"manifest"},
       "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.zh.shu69","name":"69书吧","version":1,"lang":"zh","nsfw":false,"base_urls":["https://www.69shu.xyz"]}}

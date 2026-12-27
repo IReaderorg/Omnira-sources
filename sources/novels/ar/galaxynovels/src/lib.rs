@@ -45,6 +45,12 @@ impl Profile for Novel {
             link,
             "a.wor-library-card__cover > img, a.wor-novel-card__cover > img, img.wor-cover-img, a.wor-latest-item__cover > img, a.wor-latest-card__cover > img",
         )?;
+        // Sorting belongs to the grid, not to the work identity.
+        for book in &mut books {
+            if let Some(end) = book.key.find('?') {
+                book.key.truncate(end);
+            }
+        }
         books.retain(|v| slug_of(&v.key).is_ok());
         let next = matches!(feed, "new" | "popular")
             && Node::parse(&html)?
@@ -73,13 +79,30 @@ impl Profile for Novel {
             return Err(INVALID.into());
         }
         let slug = slug_of(key)?;
-        let doc = Node::parse(&Self::get(key)?.body)?;
+        let work = Self::get(key)?;
+        if slug_of(&work.final_url)? != slug {
+            return Err(INVALID.into());
+        }
+        let doc = Node::parse(&work.body)?;
+        if doc
+            .select_first("#challenge-form, #cf-challenge-running")?
+            .is_some()
+        {
+            return Err("source.verification".into());
+        }
         let id = match attr(&doc, "[data-novel-id]", "data-novel-id")?.filter(|s| digits(s)) {
             Some(id) => id,
             None => index_id(slug)?,
         };
         let result = Self::json(&format!("/wp-json/wor-reader/v1/offline/novels/{id}"))?;
         let rows = array(&result["chapters"])?;
+        // Only the offline pack is a complete index. Do not substitute
+        // the much shorter list embedded in the work's HTML.
+        if let Some(count) = result.get("chapters_count")
+            && page_total(count) != Some(rows.len() as u64)
+        {
+            return Err(INVALID.into());
+        }
         let mut chapters = Vec::new();
         let mut times = Vec::new();
         for (index, row) in rows.iter().enumerate() {
@@ -87,6 +110,9 @@ impl Profile for Novel {
                 continue;
             }
             let key = Self::key(string(row, "url"))?;
+            if chapter_owner(&key)? != slug {
+                return Err(INVALID.into());
+            }
             let position = ["position", "order", "number"]
                 .iter()
                 .find_map(|k| number(&scalar(&row[*k])))
@@ -114,15 +140,14 @@ impl Profile for Novel {
     }
 
     fn read(key: &str) -> R<Vec<Part>> {
-        let (_, tail) = path(key, Self::BASE, "/novel/")?
-            .split_once('/')
-            .ok_or(INVALID)?;
-        if tail.is_empty() {
+        chapter_owner(key)?;
+        let response = Self::get(key)?;
+        if response.final_url.trim_end_matches('/') != key.trim_end_matches('/') {
             return Err(INVALID.into());
         }
-        body::<Self>(
+        let mut pages = body::<Self>(
             key,
-            &Self::get(key)?.body,
+            &response.body,
             &[
                 ".wor-reader-text-surface",
                 ".wor-reading-page__content",
@@ -130,12 +155,26 @@ impl Profile for Novel {
             ],
             "",
             "nav, .hidden, [hidden], .ad",
-        )
+        )?;
+        pages.retain(|part| {
+            !matches!(part, Part::Text { text } if text.contains("يرجى تفعيل JavaScript"))
+        });
+        Ok(pages)
     }
 }
 
 fn slug_of(key: &str) -> R<&str> {
     segment(path(key, Novel::BASE, "/novel/")?)
+}
+
+fn chapter_owner(key: &str) -> R<&str> {
+    let (owner, chapter) = path(key, Novel::BASE, "/novel/")?
+        .split_once('/')
+        .ok_or(INVALID)?;
+    if chapter.is_empty() {
+        return Err(INVALID.into());
+    }
+    segment(owner)
 }
 
 fn index_id(slug: &str) -> R<String> {
@@ -147,18 +186,21 @@ fn index_id(slug: &str) -> R<String> {
         "/wp-content/uploads/wor-reader-cache/search/",
     )?;
     let index = Novel::json(&link)?;
+    let mut matched = None;
     for item in array(&index["items"])? {
-        let Ok(url) = Novel::key(string(item, "u")) else {
+        let url = string(item, "u").split('?').next().unwrap_or_default();
+        let Ok(url) = Novel::key(url) else {
             continue;
         };
         if slug_of(&url).ok() == Some(slug) {
             let id = scalar(&item["id"]);
-            if digits(&id) {
-                return Ok(id);
+            if !digits(&id) || matched.as_ref().is_some_and(|other| other != &id) {
+                return Err(INVALID.into());
             }
+            matched = Some(id);
         }
     }
-    Err(OFFLINE.into())
+    matched.ok_or_else(|| OFFLINE.into())
 }
 
-export_extended_source!(Source<Novel>);
+export_extended_source!(Source<Novel>, ireader_ids = [764266148474396018]);
