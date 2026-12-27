@@ -262,13 +262,40 @@ class PackagingTests(unittest.TestCase):
                 build.assert_not_called()
                 self.assertFalse(self.out.exists())
 
+    def artifact(self, filename, folder=None):
+        return json.dumps({
+            "reason": "compiler-artifact",
+            "manifest_path": str((folder or self.src) / "Cargo.toml"),
+            "target": {"name": filename.stem, "crate_types": ["cdylib"]},
+            "filenames": [str(filename)],
+        }).encode() + b"\n"
+
+    def test_custom_library_uses_only_the_current_manifest_artifact(self):
+        output = self.root / "target" / "wasm32-unknown-unknown" / "release"
+        custom = output / "custom.wasm"
+        stale = output / f"{PACKAGE}.wasm"
+        dependency = self.artifact(stale, self.root / "dependency")
+        with patch.dict(os.environ, {"CARGO_TARGET_DIR": "target"}), patch.object(
+            repo.subprocess, "run"
+        ) as run, patch.object(Path, "is_file", return_value=True):
+            run.return_value.stdout = dependency + self.artifact(custom)
+            self.assertEqual(repo.compile_source(self.src, offline=True), custom)
+            self.assertIn("--offline", run.call_args.args[0])
+            self.assertIn("--message-format=json-render-diagnostics", run.call_args.args[0])
+            for records in (dependency, self.artifact(custom) + self.artifact(stale)):
+                run.return_value.stdout = records
+                with self.assertRaises(ValueError):
+                    repo.compile_source(self.src)
+
     def test_locked_cargo_uses_root_relative_and_absolute_targets(self):
         for target in ["isolated", str(self.root / "separate"), ""]:
             with self.subTest(target=target), patch.dict(os.environ, {"CARGO_TARGET_DIR": target}):
                 with patch.object(repo.subprocess, "run") as run, patch.object(
                     Path, "exists", return_value=True
                 ), patch.object(Path, "is_file", return_value=True):
-                    result = repo.compile_source(PACKAGE)
+                    output = repo.target_directory() / "wasm32-unknown-unknown" / "release"
+                    run.return_value.stdout = self.artifact(output / f"{PACKAGE}.wasm")
+                    result = repo.compile_source(self.src)
                 self.assertIn("--locked", run.call_args.args[0])
                 self.assertEqual(run.call_args.kwargs["cwd"], self.root)
                 expected = self.root / (target or "target") / "wasm32-unknown-unknown"
@@ -304,7 +331,9 @@ class PackagingTests(unittest.TestCase):
                 for other, _ in controls:
                     if other != key:
                         os.environ.pop(other, None)
-                repo.compile_source(PACKAGE)
+                output = repo.target_directory() / "wasm32-unknown-unknown" / "release"
+                run.return_value.stdout = self.artifact(output / f"{PACKAGE}.wasm")
+                repo.compile_source(self.src)
                 env = run.call_args.kwargs.get("env", {})
                 flags = env.get("CARGO_ENCODED_RUSTFLAGS", "").split("\x1f")
                 expected = value.split("\x1f" if "\x1f" in value else " ")

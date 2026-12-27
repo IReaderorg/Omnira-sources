@@ -134,11 +134,14 @@ def compiler_environment() -> dict[str, str]:
     return env
 
 
-def compile_source(pkg_name: str, release: bool = True, *, offline: bool = False) -> Path:
+def compile_source(source_dir: Path, release: bool = True, *, offline: bool = False) -> Path:
+    pkg_name = cargo_package_name(source_dir)
+    manifest = (source_dir / "Cargo.toml").resolve()
     cmd = [
         "cargo",
         "build",
         "--locked",
+        "--message-format=json-render-diagnostics",
         "--target",
         "wasm32-unknown-unknown",
         "-p",
@@ -149,13 +152,26 @@ def compile_source(pkg_name: str, release: bool = True, *, offline: bool = False
     if release:
         cmd.append("--release")
     print(f"==> Compiling {pkg_name} ({' '.join(cmd)})")
-    subprocess.run(cmd, cwd=ROOT, check=True, env=compiler_environment())
+    result = subprocess.run(cmd, cwd=ROOT, check=True, env=compiler_environment(),
+                            stdout=subprocess.PIPE)
     profile = "release" if release else "debug"
-    wasm_name = f"{pkg_name.replace('-', '_')}.wasm"
-    built = target_directory() / "wasm32-unknown-unknown" / profile / wasm_name
-    if not built.is_file():
-        raise FileNotFoundError(f"Expected compiled wasm at {built}")
-    return built
+    output = target_directory() / "wasm32-unknown-unknown" / profile
+    # Cargo can rename a cdylib via [lib].name. Only use this build's
+    # artifact for the selected manifest, never a leftover package filename.
+    matches = []
+    for line in result.stdout.splitlines():
+        event = json.loads(line)
+        if (event.get("reason") != "compiler-artifact"
+                or "cdylib" not in event["target"]["crate_types"]
+                or Path(event["manifest_path"]).resolve() != manifest):
+            continue
+        for filename in event["filenames"]:
+            path = Path(filename)
+            if path.suffix == ".wasm" and path.parent.resolve() == output.resolve():
+                matches.append(path)
+    if len(matches) != 1 or redirected(matches[0]) or not matches[0].is_file():
+        raise ValueError("Expected one regular WASM cdylib from the selected Cargo manifest.")
+    return matches[0]
 
 
 WASM_OPT_FLAGS = [
@@ -747,8 +763,7 @@ def write_package(out_dir: Path, base_url: str, repo_name: str, *, gzip_transfer
     # Validate the entire catalog before invoking Cargo for even the first guest.
     for src_dir, manifests in packages:
         package_id = manifests[0]["id"]
-        pkg = cargo_package_name(src_dir)
-        compiled = compile_source(pkg, release=True)
+        compiled = compile_source(src_dir, release=True)
 
         wasm_filename = f"{package_id}.wasm"
         dest_wasm = wasm_out_dir / wasm_filename

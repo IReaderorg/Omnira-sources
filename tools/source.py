@@ -146,11 +146,11 @@ def run(args: list[str]) -> int:
     if operation == "build" and "--wasm-only" in args:
         if len(args) != 2 or args[1] != "--wasm-only" or args[0].startswith("--"):
             raise ValueError(USAGE)
-        _, package, source, _ = select(args[0])
+        _, _, source, folder = select(args[0])
         if not shutil.which("cargo"):
             raise ValueError("Install the Rust toolchain and wasm32-unknown-unknown target from AUTHORING.md.")
         try:
-            built = compile_source(package, offline=True)
+            built = compile_source(folder, offline=True)
         except subprocess.CalledProcessError:
             print("Cargo failed. See AUTHORING.md for the pinned target and locked dependency setup.",
                   file=sys.stderr)
