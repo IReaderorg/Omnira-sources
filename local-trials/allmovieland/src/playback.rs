@@ -17,7 +17,7 @@ struct Season {
 #[derive(Deserialize)]
 struct Episode {
     episode: String,
-    title: String,
+    title: Option<String>,
     folder: Vec<Choice>,
 }
 #[derive(Deserialize)]
@@ -123,10 +123,14 @@ pub(super) fn selection(request: &Request, data: &str) -> Result<Page, Failure> 
                 continue;
             }
             let video = edition.segment("main", choices(episode.folder, selected)?);
+            let title = episode
+                .title
+                .filter(|value| !value.trim().is_empty())
+                .unwrap_or_else(|| format!("Episode {}", episode.episode));
             work.parts.push(edition.part_in(
                 &collection,
                 &part,
-                &episode.title,
+                &title,
                 Some(&episode.episode),
                 vec![video],
             ));

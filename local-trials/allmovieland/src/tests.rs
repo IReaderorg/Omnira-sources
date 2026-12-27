@@ -68,3 +68,29 @@ fn repeated_episodes_never_silently_switch_seasons() {
     assert_eq!(result.work.parts[0].key, "s1-e1");
     assert_eq!(result.work.parts[1].key, "s2-e1");
 }
+
+#[test]
+fn missing_episode_titles_keep_the_same_selection() {
+    let data = r#"[{"id":"1","folder":[
+        {"episode":"2","title":null,"folder":[{"id":"v1","file":"/media/two.m3u8"}]},
+        {"episode":"3","folder":[{"id":"v2","file":"/media/three.m3u8"}]}
+    ]}]"#;
+    let mut request = Request {
+        work_key: "series/2-west.html".into(),
+        ..Request::default()
+    };
+    let index = playback::selection(&request, data).expect("untitled episodes");
+    assert_eq!(index.work.parts[0].title, "Episode 2");
+    assert_eq!(index.work.parts[1].title, "Episode 3");
+    request.part_key = Some("s1-e2".into());
+    request.asset_key = Some("v1".into());
+    let page = playback::selection(&request, data).expect("selected episode");
+    assert_eq!(page.work.parts.len(), 1);
+    let part = &page.work.parts[0];
+    assert_eq!(part.key, "s1-e2");
+    assert_eq!(part.title, index.work.parts[0].title);
+    assert_eq!(
+        part.segments[0].tracks[0].url.as_deref(),
+        Some("https://allmovieland.example.test/media/two.m3u8")
+    );
+}
