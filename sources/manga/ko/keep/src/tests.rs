@@ -18,7 +18,7 @@ fn one_anonymous_series_with_ten_credited_episodes() {
     );
     let book = Keep.get_book_details(BOOK).expect("details");
     let credits = book.description.expect("credits");
-    for field in [POLICY, LICENSE, DATE, PUBLISHER] {
+    for field in [POLICY, LICENSE, DATE, PUBLISHER, CREDIT] {
         assert!(credits.contains(field));
     }
     let chapters = Keep.get_chapters(BOOK, None).expect("chapters");
@@ -101,14 +101,17 @@ fn only_live_type_one_pages_enable_download_in_document_order() {
                     [95, 31, 62, 48, 53, 79, 10, 11, 81, 14][i]
                 )))
         );
-        assert!(!segment.alt.as_ref().expect("caption").contains(PARAM));
+        let caption = segment.alt.as_deref().expect("caption");
+        assert!(!caption.contains(PARAM));
+        assert!(!caption.contains("://"));
+        assert!(!caption.contains(['\r', '\n']));
     }
-    assert!(
-        part.segments[0]
-            .alt
-            .as_ref()
-            .expect("credit")
-            .contains(POLICY)
+    assert_eq!(
+        part.segments[0].alt.as_deref(),
+        Some(concat!(
+            "환경기념일 연계 웹툰 1. 물 · 1쪽 · 환경교육포털 · 2022-02-25",
+            " · 공공누리 제1유형 (KOGL Type 1) · 콘텐츠 번호 12602"
+        ))
     );
     for change in 0..10 {
         let mut bad = fixture();
