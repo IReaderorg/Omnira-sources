@@ -5,6 +5,7 @@ use serde_json::Value;
 
 mod catalog;
 mod chapters;
+mod illustrated;
 #[cfg(test)]
 mod tests;
 
@@ -22,7 +23,7 @@ const INCLUDES: &str = "includes%5B%5D=author&includes%5B%5D=cover_art";
 #[derive(Default)]
 struct MangaDex;
 
-nextreader_source_sdk::export_source!(MangaDex);
+nextreader_source_sdk::export_extended_source!(MangaDex);
 
 fn uuid(id: &str) -> bool {
     id.len() == 36
@@ -36,10 +37,30 @@ fn uuid(id: &str) -> bool {
 }
 
 fn book_parts(key: &str) -> Result<(&str, &str), String> {
-    key.strip_prefix("https://mangadex.org/title/")
-        .and_then(|rest| rest.split_once("?lang="))
+    let work = key.strip_prefix("https://mangadex.org/").ok_or(DENIED)?;
+    work_parts(work)
+}
+
+fn work_parts(work: &str) -> Result<(&str, &str), String> {
+    let rest = work.strip_prefix("title/").ok_or(DENIED)?;
+    rest.split_once('/')
+        .or_else(|| rest.split_once("?lang="))
         .filter(|(id, lang)| uuid(id) && LANGUAGES.contains(lang))
         .ok_or_else(|| DENIED.into())
+}
+
+// Classify only the public site's challenge. Never follow or retain Location.
+fn verification_page(location: &str) -> bool {
+    let Some(path) = location
+        .strip_prefix(SITE)
+        .and_then(|rest| rest.strip_prefix('/'))
+    else {
+        return false;
+    };
+    let path = path.split(['?', '#']).next().unwrap_or_default();
+    !path.contains(['\\', '\r', '\n', '\t'])
+        && !path.split('/').any(|part| matches!(part, "." | ".."))
+        && path.split('/').any(|part| part == "challenge")
 }
 
 fn request(path: &str) -> Result<Value, String> {
@@ -54,6 +75,14 @@ fn request(path: &str) -> Result<Value, String> {
     }
     match response.status {
         200 => {}
+        301 | 302 | 303 | 307 | 308
+            if response
+                .headers
+                .get("location")
+                .is_some_and(|value| verification_page(value)) =>
+        {
+            return Err("source.verification".into());
+        }
         401 | 403 => return Err(DENIED.into()),
         429 => return Err("source.rate_limited".into()),
         _ => return Err("source.unavailable".into()),
@@ -101,7 +130,7 @@ impl Source for MangaDex {
     fn manifest(&self) -> SourceManifest {
         SourceManifest {
             id: "org.nextreader.local.mangadex".into(), name:"MangaDex".into(), lang:"multi".into(),
-            version:1, nsfw:false, base_urls:vec![SITE.into(), API.into(), UPLOADS.into()],
+            version:2, nsfw:false, base_urls:vec![SITE.into(), API.into(), UPLOADS.into()],
             supports_latest:true,
             description:"Local MangaDex trial for safe-rated titles. Chapter credits are shown with the chapter title.".into(),
         }
@@ -152,7 +181,10 @@ impl Source for MangaDex {
         if response["data"]["id"] != id {
             return Err(INVALID.into());
         }
-        catalog::details(&response["data"], lang)
+        let mut book = catalog::details(&response["data"], lang)?;
+        // A saved ABI 1 link may still identify the edition with ?lang=.
+        book.key = book_key.to_owned();
+        Ok(book)
     }
 
     fn get_chapters(&self, book_key: &str, page: Option<u32>) -> Result<ChapterPage, String> {
@@ -165,7 +197,7 @@ impl Source for MangaDex {
             .strip_prefix("https://mangadex.org/chapter/")
             .filter(|id| uuid(id))
             .ok_or(DENIED)?;
-        let response = request(&format!("/at-home/server/{id}?forcePort443=true"))?;
+        let response = chapters::at_home(id)?;
         chapters::images(&response)
     }
 }
