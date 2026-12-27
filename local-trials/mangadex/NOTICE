@@ -3,6 +3,11 @@ MangaDex public API and scanlation-group metadata belong to their respective own
 Reference: Keiyoushi extensions-source, src/all/mangadex, versionCode 8 (Apache-2.0).
 This is a separate Rust implementation for local tests. The fixtures contain invented
 metadata and image paths only. No artwork or original Android code is bundled.
-The implementation restricts catalog results to safe titles and refuses an assigned
-image server outside the exact trial grant. Do not use these fixtures as authorization
-for provider traffic, media storage or distribution.
+The catalog is restricted to safe titles. Legacy reading accepts only the fixed
+uploads origin. An illustrated chapter can propose its exact assigned image
+origin for separate reader approval. The fixtures authorize no provider traffic,
+media storage or distribution.
+Catalog keys keep the original edition query so rediscovery and rollback
+preserve saved entries. Illustrated media accept a query-free language path.
+Older hosts refuse assigned origins. The trial reports public site verification
+without following redirects, persisting session data or automating challenges.

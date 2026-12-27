@@ -6,6 +6,10 @@ const ID: &str = "11111111-1111-4111-8111-111111111111";
 fn language_survives_reopening_a_book() {
     let key = format!("https://mangadex.org/title/{ID}?lang=es");
     assert_eq!(book_parts(&key), Ok((ID, "es")));
+    assert_eq!(book_parts(&format!("{SITE}/title/{ID}/es")), Ok((ID, "es")));
+    for suffix in ["", "/", "/en/es", "/en?lang=es", "?lang=", "/xx"] {
+        assert!(book_parts(&format!("{SITE}/title/{ID}{suffix}")).is_err());
+    }
     assert!(book_parts(&format!("{key}&lang=en")).is_err());
     assert!(book_parts(&key.replace("mangadex.org", "invalid.example")).is_err());
 }
@@ -71,6 +75,7 @@ fn safe_title_uses_localized_metadata_and_fixed_cover_origin() {
         "relationships":[{"type":"author","attributes":{"name":"A"}},
             {"type":"cover_art","attributes":{"fileName":"cover.jpg"}}]});
     let info = catalog::details(&row, "es").expect("safe");
+    assert_eq!(info.key, format!("{SITE}/title/{ID}?lang=es"));
     assert_eq!(info.title, "Cometa");
     assert_eq!(info.genres, ["Misterio"]);
     assert_eq!(info.author.as_deref(), Some("A"));
@@ -80,4 +85,24 @@ fn safe_title_uses_localized_metadata_and_fixed_cover_origin() {
     );
     row["attributes"]["contentRating"] = serde_json::json!("unknown");
     assert_eq!(catalog::details(&row, "es"), Err(DENIED.into()));
+}
+
+#[test]
+fn verification_requires_an_exact_site_and_challenge_path() {
+    assert!(verification_page(
+        "https://mangadex.org/challenge/step?example=1#help"
+    ));
+    for url in [
+        "https://mangadex.org/help?next=/challenge/",
+        "https://mangadex.org/help#/challenge",
+        "https://mangadex.org/challenge/../help",
+        "https://mangadex.org/challenge-info",
+        "https://mangadex.org@invalid.example/challenge",
+        "https://mangadex.org.example.invalid/challenge",
+        "https://mangadex.org:1234/challenge",
+        "http://mangadex.org/challenge",
+        "https://mangadex.org/help\\example/challenge",
+    ] {
+        assert!(!verification_page(url));
+    }
 }

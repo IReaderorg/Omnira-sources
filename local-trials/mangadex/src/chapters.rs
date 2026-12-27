@@ -71,12 +71,23 @@ pub(super) fn chapter(row: &Value, book: &str, lang: &str) -> Result<Option<Chap
     }))
 }
 
+pub(super) fn at_home(id: &str) -> Result<Value, String> {
+    request(&format!("/at-home/server/{id}?forcePort443=true"))
+}
+
 pub(super) fn images(value: &Value) -> Result<Vec<ChapterPageContent>, String> {
     // An at-home response never grants a new image origin. Do not rewrite
     // assigned hosts or keep expiring routes as durable chapter identities.
     if value["baseUrl"] != UPLOADS {
         return Err(DENIED.into());
     }
+    Ok(page_urls(value, UPLOADS)?
+        .into_iter()
+        .map(|url| ChapterPageContent::ImageUrl { url, alt: None })
+        .collect())
+}
+
+pub(super) fn page_urls(value: &Value, origin: &str) -> Result<Vec<String>, String> {
     let chapter = &value["chapter"];
     let hash = chapter["hash"]
         .as_str()
@@ -89,10 +100,7 @@ pub(super) fn images(value: &Value) -> Result<Vec<ChapterPageContent>, String> {
     data.iter()
         .map(|item| {
             let file = item.as_str().filter(|f| filename(f)).ok_or(INVALID)?;
-            Ok(ChapterPageContent::ImageUrl {
-                url: format!("{UPLOADS}/data/{hash}/{file}"),
-                alt: None,
-            })
+            Ok(format!("{origin}/data/{hash}/{file}"))
         })
         .collect()
 }

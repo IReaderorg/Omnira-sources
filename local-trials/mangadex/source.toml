@@ -1,7 +1,7 @@
 id = "org.nextreader.local.mangadex"
 name = "MangaDex"
 lang = "multi"
-version = 1
+version = 2
 abi = 1
 nsfw = false
 origins = ["https://mangadex.org", "https://api.mangadex.org", "https://uploads.mangadex.org"]
