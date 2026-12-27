@@ -119,10 +119,16 @@ sources/
   manga/en/
     flamecomics/
     manhwaz/
+  manga/multi/             # Multilingual drafts, including MangaDex and Taddy Ink
+  manga/ja/ubunchu/
+  manga/ko/keep/
+  video/multi/en/          # Archive Screen, Blender Open Movies and CineStream drafts
   video/movies/en/
     internetarchive_movies/
+extractors/                # Independent resolver packages with their own identities
+local-trials/              # Experiments and synthetic providers only
 tools/
-  build_repo.py            # Compiles all sources, runs wasm-opt -Oz, writes repo/
+  build_repo.py            # Builds non-draft sources, optimizes WASM and writes repo/
   new_source.py            # Python scaffold with direct and factory templates
   source.py                # Optional pinned CLI selector
   cases/                   # Synthetic offline replays of the existing pair
@@ -133,11 +139,12 @@ tools/
 
 ## Quick Start for Contributors
 
-Keep each guest in `sources/<category>/<language>/<slug>/`. The repository uses
-`novels`, `manga` and `video/movies` for prose, illustrated chapters and films.
-The directory groups implementations. Each manifest still owns its IDs,
-permissions, declared formats and draft status. Keep private trials outside
-these folders.
+Keep each guest in `sources/<category>/<language>/<slug>/`. Use `multi`
+as the language for a multilingual provider and `video/multi` for a catalog
+spanning video formats. Real providers belong here throughout development.
+The [draft inventory](MIGRATIONS.md#provider-drafts) distinguishes unfinished
+implementations from released packages. Only non-drafts enter the index.
+Source IDs, permissions and declared formats come from the manifest.
 
 Start with [the author guide](AUTHORING.md). Use this checkout alone with its pinned Rust toolchain, the WASM target and locked dependencies. The independent [SDK template](tools/templates/direct.rs.in) and [optional factory template](tools/templates/simple_html.rs.in) do not register sources. Use the existing Test Source and FreeWebNovel as examples.
 

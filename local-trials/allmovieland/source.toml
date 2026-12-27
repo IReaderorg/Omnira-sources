@@ -3,6 +3,7 @@ name = "AllMovieLandProvider (offline trial)"
 lang = "en"
 version = 16
 abi = 1
+draft = true
 nsfw = false
 origins = ["https://allmovieland.example.test"]
 cover_origins = []

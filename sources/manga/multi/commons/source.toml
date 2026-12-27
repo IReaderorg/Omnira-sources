@@ -1,0 +1,11 @@
+id = "org.nextreader.local.commons"
+name = "Commons Comics"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga", "manhua"]
+nsfw = false
+origins = ["https://commons.wikimedia.org", "https://thumb.wikimedia.org"]
+cover_origins = ["https://thumb.wikimedia.org"]
+description = "Historical Japanese manga and Chinese manhua from Wikimedia Commons. Check each scan’s rights in your region."

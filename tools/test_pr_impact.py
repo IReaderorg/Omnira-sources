@@ -312,6 +312,38 @@ class ImpactTests(unittest.TestCase):
             fixture.write_text('{"source":"example.direct"}', encoding="utf-8")
             self.assertEqual(pr.guest_inputs(root, "example.direct")[1], fixture)
 
+    def test_review_ireader_identity_hints_and_match_the_compiled_guest(self):
+        path = f"{DIRECT}/source.toml"
+        hints = ["38", "7557029473695664746"]
+        with (self.new / path).open("a", encoding="utf-8") as manifest:
+            manifest.write(f"ireader_ids={json.dumps(hints)}\n")
+        project = pr.Project(self.new)
+        row = project.rows["example.direct"]
+        change = self.impact(path)
+        self.assertTrue(change["review"])
+        self.assertIn("ireader_ids", "\n".join(pr.describe(pr.Project(self.old), project, change)))
+        guest = self.new / "direct.wasm"
+        guest.write_bytes(b"candidate")
+        cli = ("cli", {"commands": ["inspect"]}, "pin")
+        proc = self.inspection(row["id"], guest, 1, (), True)
+        report = json.loads(proc.stdout)
+        with patch.object(pr.source, "require_binary"), patch.object(pr.subprocess, "run", return_value=proc):
+            for value in [None, [38], hints[:1], [*hints, "99"], hints[::-1]]:
+                if value is not None:
+                    proc.stdout = json.dumps({**report, "ireaderIds": value}).encode()
+                with self.subTest(value=value), self.assertRaisesRegex(ValueError, "IReader"):
+                    pr.legacy_outcome(cli, row, guest)
+            proc.stdout = json.dumps({**report, "ireaderIds": hints}).encode()
+            self.assertIsNone(pr.legacy_outcome(cli, row, guest))
+            with self.assertRaisesRegex(ValueError, "IReader"):
+                pr.legacy_outcome(cli, pr.Project(self.old).rows["example.direct"], guest)
+
+    def test_invalid_ireader_hint_declarations_are_rejected_even_on_drafts(self):
+        for ids in [[], "1", ["03"], [True], [38], ["0"], ["-1"], ["1", "1"],
+                    ["9223372036854775808"], [str(i) for i in range(1, 10)]]:
+            with self.subTest(ids=ids), self.assertRaisesRegex(ValueError, "ireader_ids"):
+                repo.source_manifests({"id": "example.direct", "version": 1, "draft": True, "ireader_ids": ids})
+
     def test_legacy_failure_requires_exact_report_and_current_success(self):
         guest = self.new / "show.wasm"
         guest.write_bytes(b"candidate")

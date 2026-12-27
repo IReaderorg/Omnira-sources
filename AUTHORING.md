@@ -4,7 +4,7 @@ Start with the ABI 1 interface in [the public SDK](sdk/src/lib.rs). This reposit
 
 ## One workspace and release history
 
-Branch from main for each change. Use `source/<type>/<name>`, `fix/<type>/<issue>` or `sdk/<change>`. Keep stable IDs across moves. Put reusable factories in `templates/`, shared extractors in `extractors/`, optional plugins in `plugins/` and unpublished trials in `local-trials/`. The category organizes code. Declare actual formats with `supported_types` in each identity's manifest. Limits and network grants still apply per identity.
+Branch from main for each change. Use `source/<type>/<name>`, `fix/<type>/<issue>` or `sdk/<change>`. Keep stable IDs across moves. Put reusable factories in `templates/`, shared extractors in `extractors/`, optional plugins in `plugins/` and only disposable experiments or synthetic providers in `local-trials/`. Keep real provider drafts under `sources/` with `draft = true`. The category organizes code. Declare actual formats with `supported_types` in each identity's manifest. Limits and network grants still apply per identity.
 
 The [PR workflow](.github/workflows/source-pr.yml) uses tools from the trusted base to label languages and media, reject duplicate IDs and show package sizes and permission changes. A crate change includes transitive dependents in both revisions. An SDK edit requires the whole workspace, offline ABI replay and maintainer approval of the current commit. New grants and draft promotions also need review. Docs-only edits check local links. The full release workflow still runs for main and manual releases. A missing reviewed Linux CLI pin blocks SDK replay until a matching executable is provisioned.
 
@@ -99,6 +99,23 @@ Keep video resolutions together under the selected video descriptor. Use a separ
 
 The new examples and `source.playback_links` are provisional until combined native, WASM and app verification. The frozen novel API is unchanged. Keep provisional ports out of publication until their real workflows pass.
 
+### Approved session reads
+
+Use [Novelight](sources/novels/en/novelight/src/lib.rs) for an optional session after an anonymous page proves insufficient. Keep each capability optional for an independently usable public path. If no public path exists, require all three at install time. Older hosts must skip the optional operation or reject an unsupported requirement. Never downgrade a session read to an unreviewed request.
+
+```rust
+use nextreader_source_sdk::{
+    capabilities::{COOKIES, CSRF, HTTP_V2},
+    host::request::{Csrf, SessionGet},
+};
+let capabilities = [HTTP_V2.optional(), COOKIES.optional(), CSRF.optional()];
+let response = SessionGet { page, url, csrf: Csrf::Query }.send()?;
+```
+
+The optional factory equivalent is `nextreader_template_novel_pages::session_get(site, page, url, Csrf::Query)`. Supply a public HTTPS page without query parameters and a same-origin GET target without a CSRF field. Query mode binds the page's declared CSRF field to the second request. Cookie mode requires a valid, provider-issued CSRF cookie. Two requests count toward the same operation budget. Each requires a live, explicit cookie grant for this installation and origin. No redirects, guest-selected headers, automatic writes or raw cookie access are available through this operation.
+
+The host rechecks the session before use and after delivery. Expired sign-in can ask the reader to approve an isolated browser session. A headless host or unsupported browser must stop. A challenge, subscription restriction or denied grant must never trigger an attempt with weaker permissions. The HTML bootstrap response, CSRF value and cookie jar stay with the host. Use only synthetic offline fixtures and keep the draft inactive until the required checks pass.
+
 ## Start with the existing checkout
 
 Open a terminal at the root of `nextreader-sources`. Use Rustup with the [pinned toolchain](rust-toolchain.toml). The first two commands install the toolchain and WASM target. Fetch locked dependencies once when online. The optional helper scripts use Python 3.11 or newer.
@@ -128,14 +145,32 @@ reading or playback path to choose the category.
 | --- | --- |
 | `novels` | [FreeWebNovel](sources/novels/en/freewebnovel/) provides prose chapters. A novel may also contain illustrations. |
 | `manga` | [ManhwaZ](sources/manga/en/manhwaz/) provides ordered illustrated pages. |
+| `manga` with language `multi` | [MangaDex](sources/manga/multi/mangadex/) keeps a single multilingual identity. |
+| `video/multi` | [CineStream](sources/video/multi/en/cinestream/) has film, series and anime metadata. Playback requires a separately approved binding. |
 | `video/movies` | [Internet Archive Movies](sources/video/movies/en/internetarchive_movies/) provides film playback descriptors. |
 
 Use workspace dependencies for the SDK. A local template path starts with
 `../../../../templates/` in a novel or manga crate and
 `../../../../../templates/` in a movie crate. Add a workspace member glob
 only when its category has a crate. For example, the first series crate would
-need `sources/video/series/*/*`. Keep trials in their separate workspaces.
-Folder names do not declare formats, change grants or release a draft.
+need `sources/video/series/*/*`. Folder names do not declare formats, change grants or release a draft.
+
+#### Independent draft workspaces
+
+Keep a port with its own Cargo workspace explicitly excluded in the root
+`Cargo.toml`. Use a relative SDK path, preserve its lock and keep
+`publish = false`. The author tool lists drafts by stable ID alongside regular
+guests. It uses the selected manifest for a one-shot build, for example
+`python tools/source.py build manga/multi/mangadex --wasm-only`. A missing
+entry point or independent lock remains a blocker. Never regenerate a lock
+to conceal a dependency mismatch. Watch and package require a root member.
+A separate extractor has its own manifest and permissions under `extractors/`.
+A source names the required ID and version without inheriting its grants.
+
+Before release, review the standalone build, move the guest into the root
+workspace, reconcile the workspace lock, run all compatibility checks and
+establish authorized reading or playback. Review every permission and
+dependency. Removing the draft flag alone cannot promote an independent guest.
 
 1. Keep the source ID, language, integer version, adult flag and origins in `source.toml` aligned with `SourceManifest`. Preserve existing source IDs verbatim. Keep only the approved website origins in `base_urls`. Declare separate cover origins when necessary.
 2. Keep work and chapter keys stable across pagination, searches, retries, sorting and domain moves. Use the same keys in details, the chapter list and content. Never use a display title, index, temporary URL, bearer value or redirect as an identifier. For existing v1 sources, retain the established URL key format.
@@ -229,7 +264,7 @@ Optional case fields exercise the same negotiated host contracts without a live 
 
 - `access` is a list of objects with a declared HTTPS `origin` and optional `writes` (an array of allowed methods), `events`, `sockets`, `cookies`, `bearer` and `refresh` flags. All flags default to false. Refresh needs bearer. The host generates temporary synthetic values. The anonymous `resolve` operation rejects these overrides.
 - `preferences` applies an ordered array of `{"key":"quality","values":["auto"]}` edits through the guest’s declared schema. Supply visible editable keys only. Use `{"op":"accounts","version":1}` to exercise public device account metadata offline.
-- An HTTP reply can supply a UTF-8 `body` or a `bytes` array. Use lower-case `headers` for range, caching, rate limits or redirects. `setSession: true` creates a synthetic cookie. `expectRequest` can match an exact synthetic `body`, a subset of safe `headers`, a boolean `cookie` presence and `credential` set to `none`, `original` or `replacement`. Raw authorization and cookie headers are rejected.
+- An HTTP reply can supply a UTF-8 `body` or a `bytes` array. Use lower-case `headers` for range, caching, rate limits or redirects. `setSession: true` creates a synthetic cookie. `expectRequest` can match an exact synthetic `body`, a subset of safe `headers`, a boolean `cookie` presence and `credential` set to `none`, `original` or `replacement`. Raw authorization and cookie headers are rejected. For a foreground CSRF session, declare the exact origin and the synthetic cookie grant. Add `"setCsrf": true` to the bootstrap HTML reply. Use `"expectRequest": {"cookie": true}` on the AJAX reply. For query mode add `"csrfQuery": true` alongside its URL. The offline transport provides fixed test values. Never include a CSRF value, session cookie or live response in a fixture.
 - Use `contentType` set to `text/event-stream` for SSE. A WebSocket reply takes the form `{"url":"wss://example.org/events","messages":["ready"]}` on the corresponding approved origin. Messages are synthetic text only. An unmatched request fails the case and never falls back to the internet.
 
 ## Optional extensions and older readers
@@ -240,6 +275,7 @@ Use `ExtendedSource` and `export_extended_source!` for negotiated operations. Ke
 | --- | --- | --- |
 | Legacy host HTTP, HTML, settings and filters | 1 | Existing ABI 1 operations. Legacy media and supplied-page actions retain their own advertisements and callbacks. |
 | `host.http` | 2 | Declare `HTTP_V2`. Use [Request](sdk/src/host/request.rs). A v2 source must use the scoped envelope. The factory can override `scoped_request`. Cookies and bearer are off by default. |
+| `host.http.csrf` | 1 | [Approved session reads](#approved-session-reads) require HTTP v2, cookies v1 and a reviewed foreground session. Pre-release, offline fixtures only. |
 | `host.http.write`, `host.http.cookies`, `host.http.bearer` | 1 | Each needs HTTP v2 and independent permission. Credentials stay in the host. A rejected request must never retry with greater authority. |
 | `source.accounts` | 1 | Optional public device-code clients from [accounts](sdk/src/accounts.rs). Declare `HTTP_V2` and `BEARER` too. `accounts()` stays offline. A website must support public clients and [device authorization](https://www.rfc-editor.org/rfc/rfc8628.html) on the same approved HTTPS origin. Ask for the minimum scopes, use no client secret and provide a signed-out path. Only the reader can initiate sign-in, finish, renew and disconnect. Credentials never enter the guest. |
 | `host.http.sse` | 1 | Requires HTTP v2 and a separate foreground grant. Use `host::request::Events::new(url).read()` for one anonymous HTTPS window, up to 16 events, 64 KiB and five seconds. No automatic reconnect. |
@@ -285,6 +321,16 @@ For offline copies, use a stable segment and track key. A `document` track with 
 Use [named feature constants](sdk/src/capabilities.rs) such as `CONTENT.optional()` and `PREFERENCES.required()` in `capabilities()`. The guest may probe `Feature::supported()` without requesting an origin. Feature support never grants access. Unsupported optional contracts are skipped. Unknown required versions stop activation. Updated extended exports with required declarations refuse hosts that lack negotiation. Earlier guests without that guard still need an explicit compatible host before distribution. Keep the last working package for rollback. There is no verified minimum app release for these drafts.
 
 Use the SDK [template helpers](sdk/src/templates.rs) independently for HTML, REST, GraphQL, RSS, Atom, OPDS, manga, audio or video. They can be used without the HTML factory. Keep selectors and site rules in the source. Never automate a challenge or impersonate another client. Parse reader-approved page data through the ordinary parser without opening a second network request.
+
+### Ending a filtered illustrated index
+
+A reviewed `source.illustrated` v1 index can have a final provider window containing only unavailable chapters. On a continuation only, repeat the selected work key, kind, title and language. Return no parts, collections, alternate titles, aliases, share URL, external IDs or next cursor. Set only the following work metadata.
+
+```json
+{"nextreader.illustrated":{"version":1,"values":{"catalog":"end"}}}
+```
+
+See [the MangaDex draft](sources/manga/multi/mangadex/src/illustrated.rs). Use this signal only after reaching the actual end within the existing request budget. Never turn a denied request, failed fetch, verification prompt, exhausted budget, empty initial page or missing chapter into success. The updated host retains the preceding nonempty index. Earlier hosts reject this optional response. Keep delivery and image approvals separate. Compatibility checks are pending.
 
 ## Package and migrate
 

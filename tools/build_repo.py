@@ -87,7 +87,7 @@ def discover_sources() -> list[Path]:
         if not base.is_dir():
             continue
         for language in base.iterdir():
-            if not re.fullmatch(r"[a-z]{2,3}", language.name):
+            if not re.fullmatch(r"[a-z]{2,3}|multi", language.name):
                 continue
             if redirected(language):
                 raise ValueError("Use source directories inside this checkout.")
@@ -99,6 +99,32 @@ def discover_sources() -> list[Path]:
                 if folder.is_dir() and (folder / "source.toml").is_file():
                     found.append(folder)
     return sorted(found)
+
+
+def author_packages() -> list[Path]:
+    """Include separately installed extractors for development, never in source indexes."""
+    found = discover_sources()
+    root = ROOT / "extractors"
+    if redirected(root):
+        raise ValueError("Use extractor directories inside this checkout.")
+    if root.is_dir():
+        for folder in sorted(root.iterdir()):
+            if redirected(folder):
+                raise ValueError("Use extractor directories inside this checkout.")
+            if folder.is_dir() and (folder / "source.toml").is_file():
+                found.append(folder)
+    return found
+
+
+def standalone_draft(folder: Path) -> bool:
+    """A nested workspace cannot become a release package by flipping a flag."""
+    cargo = tomllib.loads(bounded_file(folder / "Cargo.toml", 128 * 1024).decode())
+    if "workspace" not in cargo:
+        return False
+    meta = tomllib.loads(bounded_file(folder / "source.toml", 128 * 1024).decode())
+    if meta.get("draft") is not True or cargo["package"].get("publish") is not False:
+        raise ValueError("An independent workspace must remain an unpublished draft.")
+    return True
 
 
 def validate_source_metadata(row: dict, types_key: str) -> None:
@@ -133,6 +159,16 @@ def source_manifests(meta: dict, seen_ids: set[str] | None = None) -> list[dict]
         if "supportedTypes" in row:
             raise ValueError("Use supported_types in source.toml")
         validate_source_metadata(row, "supported_types")
+        # Strings preserve large i64s in web tools. Two sites may share an ID.
+        if "ireaderIds" in row:
+            raise ValueError("Use ireader_ids in source.toml")
+        if "ireader_ids" in row:
+            ids = row["ireader_ids"]
+            if (not isinstance(ids, list) or not 1 <= len(ids) <= 8
+                    or any(not isinstance(item, str) or not re.fullmatch(r"[1-9][0-9]{0,18}", item)
+                           or int(item) > 2**63 - 1 for item in ids)
+                    or len(set(ids)) != len(ids)):
+                raise ValueError("Expected distinct positive decimal strings in ireader_ids")
     return manifests
 
 
@@ -214,6 +250,10 @@ def compile_source(source_dir: Path, release: bool = True, *, offline: bool = Fa
         "-p",
         pkg_name,
     ]
+    if standalone_draft(source_dir):
+        if not (source_dir / "src/lib.rs").is_file() or not (source_dir / "Cargo.lock").is_file():
+            raise ValueError("Draft requires its guest entry point and an independently reviewed lock.")
+        cmd.extend(("--manifest-path", str(manifest), "--target-dir", str(target_directory().resolve())))
     if offline:
         cmd.append("--offline")
     if release:

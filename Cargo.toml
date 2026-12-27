@@ -8,6 +8,20 @@ members = [
     "sources/video/movies/*/*",
 ]
 
+# Isolated authoring workspaces. Keep their own locks and unpublished status.
+exclude = [
+    "extractors/archive_screen_media",
+    "sources/manga/ja/ubunchu",
+    "sources/manga/ko/keep",
+    "sources/manga/multi/commons",
+    "sources/manga/multi/commons-archive",
+    "sources/manga/multi/mangadex",
+    "sources/manga/multi/taddyink",
+    "sources/video/multi/en/archive_screen",
+    "sources/video/multi/en/blender_open_movies",
+    "sources/video/multi/en/cinestream",
+]
+
 [workspace.package]
 edition = "2024"
 license = "Apache-2.0"

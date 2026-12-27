@@ -1,0 +1,11 @@
+id = "org.nextreader.local.ubunchu"
+name = "Ubunchu!"
+lang = "ja"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://seotch.wordpress.com", "https://raw.githubusercontent.com"]
+cover_origins = []
+description = "Japanese chapters 1–8 by Hiroshi Seo. CC BY-NC 3.0. Noncommercial use only."

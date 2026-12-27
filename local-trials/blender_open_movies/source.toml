@@ -1,9 +1,0 @@
-id = "org.nextreader.local.blenderopenmovies"
-name = "Blender Open Movies"
-lang = "en"
-version = 1
-abi = 1
-nsfw = false
-origins = ["https://video.blender.org", "https://upload.wikimedia.org", "https://durian.blender.org"]
-cover_origins = ["https://video.blender.org"]
-description = "Independent selection of Big Buck Bunny, Caminandes and Sintel. Credits and Creative Commons terms appear in each title’s details."

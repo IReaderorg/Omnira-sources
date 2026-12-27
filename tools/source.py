@@ -21,7 +21,7 @@ except ImportError:
 
 from build_repo import (
     MAX_WASM_BYTES, ROOT, bounded_file, cargo_package_name, compile_source, compiler_environment,
-    discover_sources, packaged_wasm, redirected, source_manifests, target_directory,
+    author_packages, packaged_wasm, redirected, source_manifests, standalone_draft, target_directory,
 )
 
 TOOLS = ROOT / "tools"
@@ -122,12 +122,12 @@ def resolve_cli() -> tuple[Path, dict, str]:
 
 
 def packages():
-    for folder in discover_sources():
+    for folder in author_packages():
         entry = tomllib.loads(bounded_file(folder / "source.toml", 128 * 1024).decode("utf-8"))
         package = cargo_package_name(folder)
         if not re.fullmatch(r"[a-zA-Z0-9_][a-zA-Z0-9_-]*", package):
             raise ValueError("Use a named Cargo source package.")
-        label = folder.relative_to(ROOT / "sources").as_posix()
+        label = folder.relative_to(ROOT).as_posix().removeprefix("sources/")
         for row in [entry, *entry.get("variants", [])]:
             yield label, package, row["id"], folder
 
@@ -198,6 +198,11 @@ def run(args: list[str]) -> int:
     if not args or "--source" in args or "--live" in args:
         raise ValueError(USAGE)
     _, package, source, folder = select(args.pop(0))
+    isolated = standalone_draft(folder)
+    if isolated and (operation == "watch" or "--watch" in args):
+        raise ValueError("Watch requires a root workspace guest. Use a one-shot build for this draft.")
+    if isolated and operation == "package":
+        raise ValueError("Independent drafts cannot be packaged. Use inspect, test or validate.")
     artifact = None
     if "--artifact" in args:
         if operation in ("build", "watch") or args.count("--artifact") != 1:
@@ -211,7 +216,12 @@ def run(args: list[str]) -> int:
             raise ValueError("Use a regular .wasm file. Decompress transport archives before use.")
         artifact = candidate.resolve(strict=True)
     if operation == "build":
-        return invoke("build", package, *args)
+        if not isolated:
+            return invoke("build", package, *args)
+        if args:
+            raise ValueError(USAGE)
+        built = compile_source(folder, offline=True)
+        return invoke("inspect", str(built), "--source", source)
     if operation in ("watch", "run", "test") and "--cases" not in args:
         cases = folder / "cases.json"
         if not cases.is_file():
@@ -240,6 +250,10 @@ def run(args: list[str]) -> int:
         previous = baseline.resolve(strict=True)
     if operation == "package":
         metadata = tomllib.loads(bounded_file(folder / "source.toml", 128 * 1024).decode("utf-8"))
+        release_options = {"--index", "--repo-url"}
+        if metadata.get("draft", False) is not False and any(
+                arg.partition("=")[0] in release_options for arg in args):
+            raise ValueError("Draft sources cannot appear in release indexes.")
         manifests = source_manifests(metadata)
         if not any(row["id"] == source for row in manifests):
             raise ValueError("Source selection changed. Select the package again.")
@@ -248,7 +262,9 @@ def run(args: list[str]) -> int:
     if previous is not None and (previous == module.resolve() or
                                  (module.exists() and previous.samefile(module))):
         raise ValueError("Save distinct previous and proposed modules before comparing.")
-    if artifact is None:
+    if artifact is None and isolated:
+        module = compile_source(folder, offline=True)
+    elif artifact is None:
         code = invoke("build", package)
         if code:
             return code
@@ -272,6 +288,9 @@ def main(args: list[str]) -> int:
         return run(args)
     except KeyboardInterrupt:
         return 130
+    except subprocess.CalledProcessError:
+        print("Cargo failed. Check the draft entry point, local lock and offline SDK cache.", file=sys.stderr)
+        return 1
     except (OSError, KeyError, TypeError, ValueError) as error:
         message = str(error) if type(error) is ValueError else "Check local package metadata and tool paths."
         print(f"source: {message}", file=sys.stderr)

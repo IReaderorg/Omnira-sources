@@ -1,0 +1,11 @@
+id = "org.nextreader.local.taddyink"
+name = "Taddy Ink"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://taddy.org", "https://ax1.taddy.org", "https://ay1.taddy.org"]
+cover_origins = ["https://ax1.taddy.org"]
+description = "Public Taddy Ink feeds. Ratings are checked on opening. Adult, unrated and locked issues are unavailable."

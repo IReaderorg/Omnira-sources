@@ -1,0 +1,16 @@
+Archive Screen and Archive Screen Media
+Private, unverified trial guests. SPDX-License-Identifier: GPL-3.0-or-later
+
+Independent Rust adaptations of the workflow described for
+recloudstream/extensions@cf16b3b, InternetArchiveProvider/src/main/kotlin/
+recloudstream/InternetArchiveProvider.kt, in the shared migration record.
+The reference for the Archive API paths is this repository's
+sources/video/movies/en/internetarchive_movies/src/lib.rs.
+No Kotlin source, media, caption contents or third-party credentials are bundled.
+The SDK retains its original license. Source code licensing grants no media rights.
+
+Only Archive records explicitly carrying CC BY or CC BY-SA 4.0 are considered.
+Credits, original license URL and record link are returned in the details.
+No downloading, casting or media modification is requested. The operator must
+confirm the depositor's authority and any caption terms before live acceptance.
+Do not map a film, series or anime to CineStream by title or filename.

@@ -1,0 +1,11 @@
+id = "org.nextreader.local.keep"
+name = "KEEP 환경교육 웹툰"
+lang = "ko"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhwa"]
+nsfw = false
+origins = ["https://www.keep.go.kr"]
+cover_origins = []
+description = "비영리 교육용 · 환경교육포털 · 공공누리 제1유형 (KOGL Type 1)\nhttps://www.kogl.or.kr/info/licenseType1.do\nhttps://www.keep.go.kr/front/helper/copyrightPolicy.html"

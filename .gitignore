@@ -1,4 +1,7 @@
 /target/
+/sources/**/target/
+/extractors/**/target/
+/local-trials/**/target/
 /tools/bin/
 /repo/
 *.log

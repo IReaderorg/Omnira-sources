@@ -1,0 +1,12 @@
+id = "org.nextreader.local.archive.screen"
+name = "Archive Screen"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+requirements = [{ id = "org.nextreader.local.archive.screen.media", min_version = 1 }]
+nsfw = false
+origins = ["https://archive.org"]
+cover_origins = []
+description = "Licensed film and episode records with creator credits. Requires Archive Screen Media for playback."

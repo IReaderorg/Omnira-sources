@@ -1,0 +1,11 @@
+id = "org.nextreader.local.archive.screen.media"
+name = "Archive Screen Media"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://archive.org"]
+cover_origins = []
+description = "Resolve one selected Archive Screen original and its public derivatives and captions."

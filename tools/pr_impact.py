@@ -59,6 +59,7 @@ class Project:
         self.rows = {}
         self.owners = {}
         self.drafts = set()
+        self.independent = set()
         self.lock = {}
         self.lock_header = {}
         if (root / "Cargo.lock").exists():
@@ -85,12 +86,16 @@ class Project:
             self.deps[folder] = set(path_dependencies(manifest, folder, workspace))
 
         with checkout(root):
-            folders = repo.discover_sources()
+            folders = repo.author_packages()
         seen = set()
         for directory in folders:
             folder = directory.relative_to(root).as_posix()
             if folder not in self.crates:
                 raise ValueError("Source manifest without a Cargo package")
+            if repo.standalone_draft(directory):
+                if folder not in self.config["workspace"].get("exclude", []):
+                    raise ValueError("Isolated draft must be excluded explicitly from the root workspace")
+                self.independent.add(folder)
             first = metadata(directory / "source.toml")
             draft = first.pop("draft", False)
             if type(draft) is not bool:
@@ -101,7 +106,7 @@ class Project:
                 if (type(row.get("abi", 1)) is not int or row.get("abi", 1) != repo.SUPPORTED_ABI
                         or type(row.get("nsfw", False)) is not bool):
                     raise ValueError("Unsupported manifest field or ABI")
-                if not re.fullmatch(r"[a-z]{2,3}(?:-[a-z0-9]{2,8}){0,2}", row["lang"].lower()):
+                if not re.fullmatch(r"multi|[a-z]{2,3}(?:-[a-z0-9]{2,8}){0,2}", row["lang"].lower()):
                     raise ValueError("Invalid source language")
                 for group in ("origins", "cover_origins"):
                     origins = row.get(group, [])
@@ -141,8 +146,18 @@ def same_toml(a, b):
 
 def added_guests(old: Project, new: Project) -> set[str]:
     """Recognize only unambiguous guest additions. Empty means run the workspace."""
-    if (not same_toml(old.config, new.config) or "exclude" in new.config["workspace"]
-            or not old.manifests <= new.manifests):
+    if not same_toml(old.config, new.config) or not old.manifests <= new.manifests:
+        return set()
+    # A fixed list of existing standalone guests does not affect a new
+    # workspace member. Any glob, unknown exclusion or draft transition
+    # still needs the full run, as does a change to the exclusions above.
+    excluded = new.config["workspace"].get("exclude", [])
+    if (not isinstance(excluded, list)
+            or any(not isinstance(p, str)
+                   or not re.fullmatch(r"[\w-]+(?:/[\w-]+)*", p, re.ASCII) for p in excluded)
+            or len(set(excluded)) != len(excluded)
+            or set(excluded) != old.independent
+            or set(excluded) != new.independent):
         return set()
     globs = {f"sources/{category}/*/*" for category in repo.SOURCE_CATEGORIES}
     globs.update({"sources/*/*", "templates/*", "extractors/*"})
@@ -168,6 +183,7 @@ def added_guests(old: Project, new: Project) -> set[str]:
                 return set()
             continue
         if (folder not in guests or len(matches) != 1
+                or any(folder.startswith(path + "/") for path in excluded)
                 or not re.fullmatch(r"[\w-]+", PurePosixPath(folder).name, re.ASCII)
                 or not new.deps[folder] <= new.crates.keys()):
             return set()
@@ -263,6 +279,7 @@ def plan(old: Project, new: Project, changed: list[str]) -> dict:
     for sid in ids:
         before, after = old.rows.get(sid, {}), new.rows.get(sid, {})
         if (permissions(after) - permissions(before)
+                or before.get("ireader_ids") != after.get("ireader_ids")
                 or (sid in old.drafts and sid in new.rows and sid not in new.drafts)
                 or (before and after and before.get("nsfw", False) != after.get("nsfw", False))):
             labels.add("review:permissions")
@@ -270,9 +287,12 @@ def plan(old: Project, new: Project, changed: list[str]) -> dict:
         labels.add("lang:" + row["lang"].lower())
         for kind in row.get("supported_types", ["unspecified"]):
             labels.add("media:" + kind)
-    crates = sorted({new.crates[p] for p in touched if p in new.crates})
+    # Cargo -p from the root cannot select another workspace. Keep its IDs,
+    # dependencies, permission review and own locked commands in the same plan.
+    isolated = sorted(new.independent & touched)
+    crates = sorted({new.crates[p] for p in touched if p in new.crates and p not in new.independent})
     return {"full": full, "sdk": sdk, "docs": docs, "tools": tools or full,
-            "crates": crates, "ids": ids, "labels": sorted(labels),
+            "crates": crates, "isolated": isolated, "ids": ids, "labels": sorted(labels),
             "review": sdk or "review:permissions" in labels}
 
 
@@ -287,7 +307,7 @@ def describe(old, new, impact):
         for sign, grants in (("+", permissions(after) - permissions(before)),
                              ("−", permissions(before) - permissions(after))):
             changes.extend(f"{sign} {grant}" for grant in sorted(grants))
-        for name in ("dependencies", "requirements", "nsfw"):
+        for name in ("dependencies", "requirements", "nsfw", "ireader_ids"):
             if before.get(name) != after.get(name):
                 changes.append(f"{name}: {before.get(name, '—')} → {after.get(name, '—')}")
         if sid in old.drafts and sid in new.rows and sid not in new.drafts:
@@ -297,7 +317,7 @@ def describe(old, new, impact):
         if changes:
             yield f"- {sid}: " + "; ".join(changes)
     for folder, name in sorted(new.crates.items()):
-        if name not in impact["crates"]:
+        if name not in impact["crates"] and folder not in impact.get("isolated", []):
             continue
         previous = {old.crates.get(p, "unknown") for p in old.deps.get(folder, ())}
         proposed = {new.crates.get(p, "unknown") for p in new.deps[folder]}
@@ -410,9 +430,9 @@ def packages(root, output, impact):
         else:
             ids = set(impact["ids"])
             selected = sorted({folder for _, _, sid, folder in source.packages() if sid in ids})
+            selected = [folder for folder in selected if not metadata(folder / "source.toml").get("draft")]
             if any(not folder.resolve().is_relative_to(root / "sources") for folder in selected):
                 raise ValueError("Source selection outside the checkout")
-            selected = [folder for folder in selected if not metadata(folder / "source.toml").get("draft")]
             if not selected:
                 return {"repo_version": 1, "sources": []}, {}
             repo.write_package(output, repo.DEFAULT_BASE_URL, repo.DEFAULT_REPO_NAME,
@@ -503,6 +523,9 @@ def legacy_outcome(cli, row, artifact, *, proposed_types=None):
             or not same_toml(manifest.get("version"), row["version"])
             or any(not same_toml(report.get(k), v) for k, v in identity.items())):
         raise ValueError("Guest inspection does not match the selected release")
+
+    if not same_toml(report.get("ireaderIds", []), row.get("ireader_ids", [])):
+        raise ValueError("Compiled IReader identity hints do not match source.toml")
 
     negotiation = report.get("negotiation", {"enabled": [], "skipped": []})
     if not isinstance(negotiation, dict) or set(negotiation) != {"enabled", "skipped"}:
@@ -632,7 +655,7 @@ def check(root, impact):
         check_docs(root, changes(root, os.environ["BASE_SHA"], "HEAD"))
     if impact["tools"]:
         run(sys.executable, "-B", "-m", "unittest", "discover", "-s", "tools", "-p", "test_pr_impact.py", "-v")
-    if not impact["full"] and not (impact["crates"] or impact["ids"]):
+    if not impact["full"] and not (impact["crates"] or impact["ids"] or impact.get("isolated")):
         return
     if os.environ.get("CARGO_NET_OFFLINE") != "true" or not shutil.which("wasm-opt"):
         raise ValueError("PR checks require offline Cargo and the pinned Binaryen installation")
@@ -645,6 +668,35 @@ def check(root, impact):
         run("cargo", "clippy", "--locked", "--offline", *scope, "--target", target, "--all-targets", "--", "-D", "warnings")
         if impact["sdk"]:
             run("cargo", "check", "--locked", "--offline", "-p", "nextreader_source_sdk", "--target", target)
+    for folder in impact.get("isolated", []):
+        guest = root / folder
+        if (not guest.resolve().is_relative_to(root) or repo.redirected(guest)
+                or not repo.standalone_draft(guest)):
+            raise ValueError("Unexpected isolated draft path")
+        # A partial port used to live outside the project. Keep it visible in
+        # review without generating locks, binaries or a publishable guest.
+        required = ("src/lib.rs", "Cargo.lock")
+        missing = []
+        for name in required:
+            path = guest / name
+            if repo.redirected(path.parent) or repo.redirected(path):
+                raise ValueError("Independent draft inputs must be regular files")
+            if path.is_file():
+                continue
+            # Relocated partial drafts can be blocked, but removing an existing
+            # input must never turn a locked check into a successful skip.
+            if (repo.ROOT / folder / name).is_file():
+                raise ValueError(f"Restore the existing {name} for {folder}")
+            missing.append(name)
+        if missing:
+            summary([f"Unverified draft {folder} is blocked by missing {', '.join(missing)}."])
+            continue
+        manifest = ["--manifest-path", str(guest / "Cargo.toml")]
+        run("cargo", "fmt", *manifest, "--", "--check")
+        run("cargo", "test", "--locked", "--offline", *manifest)
+        run("cargo", "clippy", "--locked", "--offline", *manifest, "--target", target,
+            "--all-targets", "--", "-D", "warnings")
+        run("cargo", "build", "--locked", "--offline", *manifest, "--target", target, "--release")
     if not impact["ids"] and not impact["full"]:
         return
     with tempfile.TemporaryDirectory() as scratch:
