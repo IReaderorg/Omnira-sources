@@ -54,9 +54,12 @@ pub(super) fn tracks(dir: &str, stem: &str, names: &[String]) -> Result<Vec<Trac
         } else if matches!(ext, "vtt" | "srt") {
             let language = if suffix == ext {
                 "und"
-            } else if tag.len() <= 32 && tag.split('-').all(|part| {
-                (1..=8).contains(&part.len()) && part.bytes().all(|b| b.is_ascii_alphanumeric())
-            }) && tag.as_bytes().first().is_some_and(u8::is_ascii_alphabetic) {
+            } else if tag.len() <= 32
+                && tag.split('-').all(|part| {
+                    (1..=8).contains(&part.len()) && part.bytes().all(|b| b.is_ascii_alphanumeric())
+                })
+                && tag.as_bytes().first().is_some_and(u8::is_ascii_alphabetic)
+            {
                 tag
             } else {
                 continue;
@@ -104,7 +107,9 @@ pub(super) fn index(
 
     let mut seasons = BTreeMap::new();
     for name in &entries {
-        let Some(n) = name.strip_suffix('/').and_then(season_number) else { continue };
+        let Some(n) = name.strip_suffix('/').and_then(season_number) else {
+            continue;
+        };
         if seasons.insert(n, name).is_some() {
             return Err(Failure::InvalidResponse);
         }
@@ -126,8 +131,12 @@ pub(super) fn index(
         files.sort_unstable();
         let mut episodes = BTreeMap::new();
         for file in &files {
-            let Some(stem) = file.strip_suffix(".nfo") else { continue };
-            let Some(n) = episode(stem, season) else { continue };
+            let Some(stem) = file.strip_suffix(".nfo") else {
+                continue;
+            };
+            let Some(n) = episode(stem, season) else {
+                continue;
+            };
             if episodes.insert(n, stem).is_some() {
                 return Err(Failure::InvalidResponse);
             }
@@ -135,16 +144,27 @@ pub(super) fn index(
         if episodes.is_empty() || work.parts.len() + episodes.len() > 256 {
             return Err(Failure::InvalidResponse);
         }
-        let group = media::season(&format!("s{season}"), &format!("Season {season}"), Some(season));
+        let group = media::season(
+            &format!("s{season}"),
+            &format!("Season {season}"),
+            Some(season),
+        );
         for (n, stem) in episodes {
             let prefix = format!("{stem}.");
             let start = files.partition_point(|f| f < &prefix);
-            let count = files[start..].iter().take_while(|f| f.starts_with(&prefix)).count();
+            let count = files[start..]
+                .iter()
+                .take_while(|f| f.starts_with(&prefix))
+                .count();
             let rows = tracks(&dir, stem, &files[start..start + count])?;
             let label = decode(stem).ok_or(Failure::InvalidResponse)?;
             let segment = edition.segment("main", rows);
             work.parts.push(edition.part_in(
-                &group, &format!("s{season}-e{n}"), &label, Some(&n.to_string()), vec![segment],
+                &group,
+                &format!("s{season}-e{n}"),
+                &label,
+                Some(&n.to_string()),
+                vec![segment],
             ));
         }
         work.collections.push(group);
