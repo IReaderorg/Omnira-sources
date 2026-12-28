@@ -59,6 +59,7 @@ class Project:
         self.rows = {}
         self.owners = {}
         self.drafts = set()
+        self.candidates = set()
         self.independent = set()
         self.lock = {}
         self.lock_header = {}
@@ -97,9 +98,9 @@ class Project:
                     raise ValueError("Isolated draft must be excluded explicitly from the root workspace")
                 self.independent.add(folder)
             first = metadata(directory / "source.toml")
-            draft = first.pop("draft", False)
-            if type(draft) is not bool:
-                raise ValueError("Invalid source draft flag")
+            stage = repo.source_stage(first)
+            first.pop("draft", None)
+            first.pop("release_candidate", None)
             for row in repo.source_manifests(first, seen):
                 sid = row["id"]
                 repo.release_references(row)
@@ -115,8 +116,10 @@ class Project:
                         raise ValueError("Invalid source permissions")
                     for origin in origins:
                         repo.validate_origin(origin)
-                if draft:
+                if stage == "draft":
                     self.drafts.add(sid)
+                elif stage == "candidate":
+                    self.candidates.add(sid)
                 self.rows[sid], self.owners[sid] = row, folder
         for sid, row in self.rows.items():
             for dep in row.get("dependencies", []):
@@ -280,7 +283,7 @@ def plan(old: Project, new: Project, changed: list[str]) -> dict:
         before, after = old.rows.get(sid, {}), new.rows.get(sid, {})
         if (permissions(after) - permissions(before)
                 or before.get("ireader_ids") != after.get("ireader_ids")
-                or (sid in old.drafts and sid in new.rows and sid not in new.drafts)
+                or (sid in (old.drafts | old.candidates) and sid in new.rows and sid not in (new.drafts | new.candidates))
                 or (before and after and before.get("nsfw", False) != after.get("nsfw", False))):
             labels.add("review:permissions")
         row = after or before
@@ -310,8 +313,8 @@ def describe(old, new, impact):
         for name in ("dependencies", "requirements", "nsfw", "ireader_ids"):
             if before.get(name) != after.get(name):
                 changes.append(f"{name}: {before.get(name, '—')} → {after.get(name, '—')}")
-        if sid in old.drafts and sid in new.rows and sid not in new.drafts:
-            changes.append("draft → published candidate")
+        if sid in (old.drafts | old.candidates) and sid in new.rows and sid not in (new.drafts | new.candidates):
+            changes.append("unpublished → release catalog")
         if not after:
             changes.append("removed")
         if changes:
@@ -430,7 +433,7 @@ def packages(root, output, impact):
         else:
             ids = set(impact["ids"])
             selected = sorted({folder for _, _, sid, folder in source.packages() if sid in ids})
-            selected = [folder for folder in selected if not metadata(folder / "source.toml").get("draft")]
+            selected = [folder for folder in selected if repo.source_stage(metadata(folder / "source.toml")) == "released"]
             if any(not folder.resolve().is_relative_to(root / "sources") for folder in selected):
                 raise ValueError("Source selection outside the checkout")
             if not selected:

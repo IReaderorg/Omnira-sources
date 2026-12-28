@@ -1,4 +1,4 @@
-draft = true
+release_candidate = true
 supported_types = ["novel"]
 ireader_ids = ["62", "9058184096799034760"]
 id = "org.nextreader.en.wuxiafox"

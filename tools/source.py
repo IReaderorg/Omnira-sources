@@ -21,7 +21,7 @@ except ImportError:
 
 from build_repo import (
     MAX_WASM_BYTES, ROOT, bounded_file, cargo_package_name, compile_source, compiler_environment,
-    author_packages, packaged_wasm, redirected, source_manifests, standalone_draft, target_directory,
+    author_packages, packaged_wasm, redirected, source_manifests, source_stage, standalone_draft, target_directory,
 )
 
 TOOLS = ROOT / "tools"
@@ -201,8 +201,6 @@ def run(args: list[str]) -> int:
     isolated = standalone_draft(folder)
     if isolated and (operation == "watch" or "--watch" in args):
         raise ValueError("Watch requires a root workspace guest. Use a one-shot build for this draft.")
-    if isolated and operation == "package":
-        raise ValueError("Independent drafts cannot be packaged. Use inspect, test or validate.")
     artifact = None
     if "--artifact" in args:
         if operation in ("build", "watch") or args.count("--artifact") != 1:
@@ -251,7 +249,12 @@ def run(args: list[str]) -> int:
     if operation == "package":
         metadata = tomllib.loads(bounded_file(folder / "source.toml", 128 * 1024).decode("utf-8"))
         release_options = {"--index", "--repo-url"}
-        if metadata.get("draft", False) is not False and any(
+        stage = source_stage(metadata)
+        if isolated and stage != "candidate":
+            raise ValueError("Independent drafts cannot be packaged. Use inspect, test or validate.")
+        if stage == "candidate" and any(arg.partition("=")[0] in release_options for arg in args):
+            raise ValueError("Release candidates support local package output only.")
+        if stage == "draft" and any(
                 arg.partition("=")[0] in release_options for arg in args):
             raise ValueError("Draft sources cannot appear in release indexes.")
         manifests = source_manifests(metadata)

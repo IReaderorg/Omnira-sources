@@ -1,4 +1,4 @@
-draft = true
+release_candidate = true
 supported_types = ["novel"]
 ireader_ids = ["83", "1363176977577976580"]
 id = "org.nextreader.en.leafstudio"

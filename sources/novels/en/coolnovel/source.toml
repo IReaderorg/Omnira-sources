@@ -1,4 +1,4 @@
-draft = true
+release_candidate = true
 ireader_ids = ["86", "6155709955353490564"]
 id = "org.nextreader.en.coolnovel"
 name = "Cool Novel"

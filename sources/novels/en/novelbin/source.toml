@@ -1,5 +1,5 @@
 # IReader source ID: 1876355330276701201
-draft = true
+release_candidate = true
 supported_types = ["novel"]
 ireader_ids = ["1876355330276701201", "38", "1838324541872303334"]
 id = "org.nextreader.en.novelbin"

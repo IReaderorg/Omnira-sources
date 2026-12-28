@@ -150,7 +150,11 @@ Keep each guest in `sources/<category>/<language>/<slug>/`. Use `multi`
 as the language for a multilingual provider and `video/multi` for a catalog
 spanning video formats. Real providers belong here throughout development.
 The [draft inventory](MIGRATIONS.md#provider-drafts) distinguishes unfinished
-implementations from released packages. Only non-drafts enter the index.
+implementations from released packages. Only released modules enter the index. The 167 former drafts (166 sources and
+one extractor) have `release_candidate = true` for local packaging. They are
+excluded from public catalogs and have no live acceptance claim. Use the
+existing source CLI package command with local output only. Publication
+requires a separate review and explicit promotion.
 Source IDs, permissions and declared formats come from the manifest.
 
 Start with [the author guide](AUTHORING.md). Use this checkout alone with its pinned Rust toolchain, the WASM target and locked dependencies. The independent [SDK template](tools/templates/direct.rs.in) and [optional factory template](tools/templates/simple_html.rs.in) do not register sources. Use the existing Test Source and FreeWebNovel as examples.

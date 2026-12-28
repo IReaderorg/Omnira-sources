@@ -1,4 +1,4 @@
-draft = true
+release_candidate = true
 supported_types = ["novel"]
 ireader_ids = ["29", "3036240446850231794"]
 id = "org.nextreader.en.pandanovel"

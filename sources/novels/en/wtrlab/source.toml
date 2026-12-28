@@ -1,4 +1,4 @@
-draft = true
+release_candidate = true
 ireader_ids = ["7279785898999559336"]
 id = "org.nextreader.en.wtrlab"
 name = "WTRLab"

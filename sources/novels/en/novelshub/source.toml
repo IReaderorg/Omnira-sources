@@ -1,4 +1,4 @@
-draft = true
+release_candidate = true
 ireader_ids = ["7287878848577420054"]
 id = "org.nextreader.en.novelshub"
 name = "Novelshub"

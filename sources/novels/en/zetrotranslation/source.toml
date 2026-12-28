@@ -1,4 +1,4 @@
-draft = true
+release_candidate = true
 supported_types = ["novel"]
 ireader_ids = ["2826105369931651814"]
 id = "org.nextreader.en.zetrotranslation"

@@ -1,4 +1,4 @@
-draft = true
+release_candidate = true
 supported_types = ["novel"]
 ireader_ids = ["3038477531460102180"]
 id = "org.nextreader.tr.fenrirscans"

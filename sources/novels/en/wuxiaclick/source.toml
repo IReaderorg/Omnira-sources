@@ -1,4 +1,4 @@
-draft = true
+release_candidate = true
 ireader_ids = ["92", "8205328871368913707"]
 id = "org.nextreader.en.wuxiaclick"
 name = "WuxiaClick"

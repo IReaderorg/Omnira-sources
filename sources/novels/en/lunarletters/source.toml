@@ -1,4 +1,4 @@
-draft = true
+release_candidate = true
 supported_types = ["novel"]
 ireader_ids = ["81", "456874262407358433"]
 id = "org.nextreader.en.lunarletters"

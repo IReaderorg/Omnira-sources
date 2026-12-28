@@ -1,4 +1,4 @@
-draft = true
+release_candidate = true
 supported_types = ["novel"]
 ireader_ids = ["92", "1867775413125979803"]
 id = "org.nextreader.ja.kakuyomu"

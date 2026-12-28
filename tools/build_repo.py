@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build non-draft Rust WASM sources under sources/ into a NextReader repository.
+"""Build released Rust WASM sources under sources/ into a NextReader repository.
 
 Produces:
   <out-dir>/wasm/<source-id>.wasm
@@ -116,14 +116,25 @@ def author_packages() -> list[Path]:
     return found
 
 
+def source_stage(meta: dict) -> str:
+    """Release candidates can be packaged locally but cannot enter a public index."""
+    draft = meta.get("draft", False)
+    candidate = meta.get("release_candidate", False)
+    if type(draft) is not bool:
+        raise ValueError("Source draft must be a boolean")
+    if type(candidate) is not bool or (draft and candidate):
+        raise ValueError("Expected a single boolean source stage")
+    return "draft" if draft else "candidate" if candidate else "released"
+
+
 def standalone_draft(folder: Path) -> bool:
     """A nested workspace cannot become a release package by flipping a flag."""
     cargo = tomllib.loads(bounded_file(folder / "Cargo.toml", 128 * 1024).decode())
     if "workspace" not in cargo:
         return False
     meta = tomllib.loads(bounded_file(folder / "source.toml", 128 * 1024).decode())
-    if meta.get("draft") is not True or cargo["package"].get("publish") is not False:
-        raise ValueError("An independent workspace must remain an unpublished draft.")
+    if source_stage(meta) == "released" or cargo["package"].get("publish") is not False:
+        raise ValueError("An independent workspace must remain an unpublished draft or local release candidate.")
     return True
 
 
@@ -144,7 +155,7 @@ def source_manifests(meta: dict, seen_ids: set[str] | None = None) -> list[dict]
     """An extra identity has its own metadata, never the primary row's defaults."""
     extra = meta.get("variants", [])
     if (not isinstance(extra, list) or len(extra) > 31
-            or any(not isinstance(it, dict) or "draft" in it for it in extra)):
+            or any(not isinstance(it, dict) or "draft" in it or "release_candidate" in it for it in extra)):
         raise ValueError("Expected at most 31 additional variant tables")
     manifests = [meta, *extra]
     if seen_ids is None:
@@ -948,13 +959,14 @@ def write_package(out_dir: Path, base_url: str, repo_name: str, *, gzip_transfer
     for src_dir in discovered:
         meta = tomllib.loads(bounded_file(src_dir / "source.toml", 128 * 1024).decode("utf-8"))
 
-        # Drafts are authoring inputs only. Never compile them into a catalog,
-        # write a transport artifact or make a release-plan reference valid.
-        draft = meta.pop("draft", False)
-        if type(draft) is not bool:
-            raise ValueError("Source draft must be a boolean")
-        if draft:
+        # Local candidates and drafts are never public catalog inputs.
+        stage = source_stage(meta)
+        meta.pop("draft", None)
+        meta.pop("release_candidate", None)
+        if stage != "released":
             if selected is not None and src_dir in selected:
+                if stage == "candidate":
+                    raise ValueError("Local release candidates cannot enter a repository")
                 raise ValueError("Draft sources cannot be packaged")
             continue
 

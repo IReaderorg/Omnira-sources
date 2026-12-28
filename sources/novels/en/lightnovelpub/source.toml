@@ -1,4 +1,4 @@
-draft = true
+release_candidate = true
 ireader_ids = ["24", "1730623472997427810"]
 id = "org.nextreader.en.lightnovelpub"
 name = "LightNovelPub"

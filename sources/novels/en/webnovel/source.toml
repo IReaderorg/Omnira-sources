@@ -1,4 +1,4 @@
-draft = true
+release_candidate = true
 supported_types = ["novel"]
 ireader_ids = ["85", "16", "2969574715769350777", "1917247548522700447"]
 id = "org.nextreader.en.webnovel"
