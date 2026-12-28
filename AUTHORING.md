@@ -17,7 +17,7 @@ The [PR workflow](.github/workflows/source-pr.yml) uses tools from the trusted b
 | Provisional additions | The new author CLI protocol, templates, typed extensions, HTTP v2, variants and signed repository metadata are local development work. Their acceptance tests and cross-version checks are outstanding. Keep new work on the established surface where possible. |
 | Distribution | No verified standalone CLI artifact or digest is pinned yet. Do not fetch a random binary or derive the expected digest from an untrusted download. The exact current SDK edits are also local until released. |
 
-The SDK crate's `0.1.0`, the tool's `0.1.0`, the module's integer release version, CLI protocol 1 and WASM ABI 1 are independent. Treat a reviewed immutable SDK revision and its Cargo.lock as a pair. A crate version alone does not identify a draft.
+The SDK crate's `0.1.1`, the tool's `0.1.0`, the module's integer release version, CLI protocol 1 and WASM ABI 1 are independent. Treat a reviewed immutable SDK revision and its Cargo.lock as a pair. A crate version alone does not identify a draft.
 
 ## Frozen novel API
 
