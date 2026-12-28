@@ -3,7 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Adapted from IReader-extensions, sources/en/webnovelsite (WebNovelSite.kt).
 
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     capabilities::{CHAPTER_HTML, Capability, DATES, HTML_ROWS},
     export_extended_source,
     host::html::Node,
@@ -14,14 +14,14 @@ use nextreader_source_sdk::{
     },
     simple::encode_query_component,
 };
-use nextreader_template_madara::{self as madara, Profile};
-use nextreader_template_serial_fiction::{Grid, document, texts};
-use nextreader_template_simple_html::factory::{Browse, Definition, Factory, Operation, Site};
+use omnira_template_madara::{self as madara, Profile};
+use omnira_template_serial_fiction::{Grid, document, texts};
+use omnira_template_simple_html::factory::{Browse, Definition, Factory, Operation, Site};
 
 const BASE: &str = "https://webnovel.site";
 const INVALID: &str = "source.invalid_response";
 impl Profile for WebNovelSite {
-    const ID: &'static str = "org.nextreader.en.webnovelsite";
+    const ID: &'static str = "org.omnira.en.webnovelsite";
     const NAME: &'static str = "Web Novel Site";
     const LANGUAGE: &'static str = "en";
     const ORIGIN: &'static str = BASE;
@@ -42,7 +42,7 @@ pub struct WebNovelSite;
 impl Site for WebNovelSite {
     fn definition(&self) -> Definition<'_> {
         Definition::custom(SourceManifest {
-            id: "org.nextreader.en.webnovelsite".into(),
+            id: "org.omnira.en.webnovelsite".into(),
             name: "Web Novel Site".into(),
             lang: "en".into(),
             version: 1,

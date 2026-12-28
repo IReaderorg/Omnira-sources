@@ -1,6 +1,6 @@
 //! Private ABI 1 trial. Public catalog data only, with no account or session.
 //! The title key includes the translation so refreshes keep the linked edition.
-use nextreader_source_sdk::{Source, host, protocol::*, simple::encode_query_component};
+use omnira_source_sdk::{Source, host, protocol::*, simple::encode_query_component};
 use serde_json::Value;
 
 mod catalog;
@@ -34,7 +34,7 @@ const INCLUDES: &str = "includes%5B%5D=author&includes%5B%5D=cover_art";
 #[derive(Default)]
 struct MangaDex;
 
-nextreader_source_sdk::export_extended_source!(MangaDex);
+omnira_source_sdk::export_extended_source!(MangaDex);
 
 fn uuid(id: &str) -> bool {
     id.len() == 36
@@ -140,7 +140,7 @@ fn filename(value: &str) -> bool {
 impl Source for MangaDex {
     fn manifest(&self) -> SourceManifest {
         SourceManifest {
-            id: "org.nextreader.local.mangadex".into(),
+            id: "org.omnira.local.mangadex".into(),
             name: "MangaDex".into(),
             lang: "multi".into(),
             version: 4,

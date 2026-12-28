@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["91", "2970608574318576817"]
-id = "org.nextreader.ko.agitoon"
+id = "org.omnira.ko.agitoon"
 name = "Agitoon"
 lang = "ko"
 version = 1

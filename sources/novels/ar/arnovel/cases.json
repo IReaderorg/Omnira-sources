@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.ar.arnovel",
+  "source": "org.omnira.ar.arnovel",
   "cases": [
     {
       "name": "arabic-publication-label",

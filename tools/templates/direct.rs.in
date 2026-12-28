@@ -1,6 +1,6 @@
 //! Direct ABI 1 implementation. Customize the routes and selectors below.
 //! Keep canonical item and chapter keys stable across updates.
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     Source, export_source,
     host::{html::Node, http},
     protocol::{

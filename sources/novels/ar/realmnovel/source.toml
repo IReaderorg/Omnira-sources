@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["9155405429017944360"]
-id = "org.nextreader.ar.realmnovel"
+id = "org.omnira.ar.realmnovel"
 name = "RealmNovel"
 lang = "ar"
 version = 1

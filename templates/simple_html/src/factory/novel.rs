@@ -1,8 +1,8 @@
 //! Small, independent parsers for common novel site conventions. Each one
 //! accepts a caller-selected node so sites can still control page structure.
 use super::{Definition, Use};
-use nextreader_source_sdk::host::html::Node;
-use nextreader_source_sdk::protocol::{ChapterItem, ChapterPageContent};
+use omnira_source_sdk::host::html::Node;
+use omnira_source_sdk::protocol::{ChapterItem, ChapterPageContent};
 
 /// IReader SourceFactory.chapterFromElement uses ChapterInfo.extractChapterNumber
 /// only when the source supplies no number. Neither the URL nor the order

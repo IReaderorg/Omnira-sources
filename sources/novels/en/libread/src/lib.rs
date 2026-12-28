@@ -4,7 +4,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Also adapts sources/en/libread. IReader source IDs 1004 (multisrc) and 90 (direct).
 
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     capabilities::{CHAPTER_HTML, Capability},
     export_extended_source,
     page::Action,
@@ -14,8 +14,8 @@ use nextreader_source_sdk::{
     },
     simple::encode_query_component,
 };
-use nextreader_template_readnovelfull as family;
-use nextreader_template_simple_html::factory::{
+use omnira_template_readnovelfull as family;
+use omnira_template_simple_html::factory::{
     Browse, Definition, Factory, ListingRoute, Operation, Route, Site,
 };
 
@@ -89,7 +89,7 @@ pub struct LibRead;
 impl Site for LibRead {
     fn definition(&self) -> Definition<'_> {
         let manifest = SourceManifest {
-            id: "org.nextreader.en.libread".into(),
+            id: "org.omnira.en.libread".into(),
             name: "LibRead".into(),
             lang: "en".into(),
             version: 1,

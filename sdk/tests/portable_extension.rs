@@ -1,6 +1,6 @@
 //! Native, in-memory example of the requests sent to a variant package.
 //! An installed reader still reviews each identity, dependency and origin.
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     ExtendedSource, Source,
     capabilities::{CONTENT, Capability, DEPENDENCIES, Failure, PREFERENCES, RESOLVE},
     content::{Page, Request, Track},

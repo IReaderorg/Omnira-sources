@@ -2,19 +2,19 @@
 // the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was
 // not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-use nextreader_template_madara::{Factory, Madara, Profile};
+use omnira_template_madara::{Factory, Madara, Profile};
 
 #[derive(Default)]
 struct Origin;
 
 impl Profile for Origin {
-    const ID: &'static str = "org.nextreader.id.morenovel";
+    const ID: &'static str = "org.omnira.id.morenovel";
     const NAME: &'static str = "MoreNovel";
     const LANGUAGE: &'static str = "id";
     const ORIGIN: &'static str = "https://morenovel.net";
 }
 
-nextreader_source_sdk::export_extended_source!(
+omnira_source_sdk::export_extended_source!(
     Factory<Madara<Origin>>,
     ireader_ids = [73, 1593827716174730771]
 );

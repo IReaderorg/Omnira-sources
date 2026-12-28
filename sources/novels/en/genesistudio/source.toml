@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["78", "8503963922947879196"]
-id = "org.nextreader.en.genesistudio"
+id = "org.omnira.en.genesistudio"
 name = "Genesis Studio"
 lang = "en"
 version = 1

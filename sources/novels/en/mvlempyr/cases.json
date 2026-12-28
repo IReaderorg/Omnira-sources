@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.mvlempyr",
+  "source": "org.omnira.en.mvlempyr",
   "cases": [
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.mvlempyr","name":"Mvlempyr","lang":"en","version":1,"nsfw":false,"base_urls":["https://www.mvlempyr.io","https://chap.heliosarchive.online"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.mvlempyr","name":"Mvlempyr","lang":"en","version":1,"nsfw":false,"base_urls":["https://www.mvlempyr.io","https://chap.heliosarchive.online"]}}
     },
     {
       "name": "listing",

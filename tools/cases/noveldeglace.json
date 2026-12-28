@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.fr.noveldeglace",
+  "source": "org.omnira.fr.noveldeglace",
   "cases": [
     {
       "name": "heading-and-prose",
@@ -11,7 +11,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.fr.noveldeglace","name":"NovelDeGlace","lang":"fr","version":1,"base_urls":["https://noveldeglace.com"],"nsfw":false,"supports_latest":true}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.fr.noveldeglace","name":"NovelDeGlace","lang":"fr","version":1,"base_urls":["https://noveldeglace.com"],"nsfw":false,"supports_latest":true}}
     },
     {
       "name": "listings",

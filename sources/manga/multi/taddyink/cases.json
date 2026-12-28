@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "source": "org.nextreader.local.taddyink",
+  "source": "org.omnira.local.taddyink",
   "cases": [
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.local.taddyink","version":1,"nsfw":false,"supports_latest":false}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.local.taddyink","version":1,"nsfw":false,"supports_latest":false}}
     },
     {
       "name": "directory-next-page",
@@ -46,7 +46,7 @@
     {
       "name": "offline-index-hint",
       "request": {"op":"content","version":1,"work_key":"feeds/sss/comicseries/11111111-1111-4111-8111-111111111111"},
-      "expect": {"kind":"content","version":1,"work":{"kind":"comic","key":"feeds/sss/comicseries/11111111-1111-4111-8111-111111111111","parts":[],"metadata":{"nextreader.illustrated":{"version":1,"values":{"catalog":"online"}}}}}
+      "expect": {"kind":"content","version":1,"work":{"kind":"comic","key":"feeds/sss/comicseries/11111111-1111-4111-8111-111111111111","parts":[],"metadata":{"omnira.illustrated":{"version":1,"values":{"catalog":"online"}}}}}
     },
     {
       "name": "illustrated-issues",

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.id.wbnovel",
+  "source": "org.omnira.id.wbnovel",
   "cases": [
     {
       "name": "all-reading-sections",
@@ -11,7 +11,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.id.wbnovel","version":1,"lang":"id","base_urls":["https://wbnovel.com"],"nsfw":false,"supports_latest":true}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.id.wbnovel","version":1,"lang":"id","base_urls":["https://wbnovel.com"],"nsfw":false,"supports_latest":true}}
     },
     {
       "name": "latest",

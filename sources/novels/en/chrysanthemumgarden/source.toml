@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["88", "1604161563211314815"]
-id = "org.nextreader.en.chrysanthemumgarden"
+id = "org.omnira.en.chrysanthemumgarden"
 name = "Chrysanthemum Garden"
 lang = "en"
 version = 1

@@ -3,9 +3,9 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-use nextreader_source_sdk::export_extended_source;
-use nextreader_template_novel_pages::*;
-use nextreader_template_simple_html::factory::Factory;
+use omnira_source_sdk::export_extended_source;
+use omnira_template_novel_pages::*;
+use omnira_template_simple_html::factory::Factory;
 use std::collections::BTreeMap;
 
 const ORIGIN: &str = "https://fenrirealm.com";
@@ -33,7 +33,7 @@ fn volume(group: &Value) -> Result<Option<(u64, &str)>, String> {
 impl Site for Fenrir {
     fn definition(&self) -> Definition<'_> {
         Definition::custom(SourceManifest {
-            id: "org.nextreader.en.fenrir".into(),
+            id: "org.omnira.en.fenrir".into(),
             name: "Fenrir Realm".into(),
             lang: "en".into(),
             version: 1,

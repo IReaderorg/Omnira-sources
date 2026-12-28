@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["80", "4140598854940859954"]
-id = "org.nextreader.fr.noveldeglace"
+id = "org.omnira.fr.noveldeglace"
 name = "NovelDeGlace"
 lang = "fr"
 version = 1

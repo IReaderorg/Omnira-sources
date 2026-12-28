@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "source": "org.nextreader.local.blenderopenmovies",
+  "source": "org.omnira.local.blenderopenmovies",
   "cases": [
     {
       "name": "three-reviewed-origins",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.local.blenderopenmovies","base_urls":["https://video.blender.org","https://upload.wikimedia.org","https://durian.blender.org"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.local.blenderopenmovies","base_urls":["https://video.blender.org","https://upload.wikimedia.org","https://durian.blender.org"]}}
     },
     {
       "name": "all-titles",

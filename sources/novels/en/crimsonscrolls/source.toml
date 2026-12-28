@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["81", "8732862213507720601"]
-id = "org.nextreader.en.crimsonscrolls"
+id = "org.omnira.en.crimsonscrolls"
 name = "Crimson Scrolls"
 lang = "en"
 version = 1

@@ -3,7 +3,7 @@
 mod catalog;
 mod routes;
 
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     ExtendedSource, Source,
     capabilities::{
         CONTENT, Capability, DISCOVERY, Failure, METADATA, PAGINATION, PLAYBACK_INDEX, RESOLVE,
@@ -16,12 +16,12 @@ use nextreader_source_sdk::{
 #[derive(Default)]
 struct CineStream;
 
-nextreader_source_sdk::export_extended_source!(CineStream);
+omnira_source_sdk::export_extended_source!(CineStream);
 
 impl Source for CineStream {
     fn manifest(&self) -> SourceManifest {
         SourceManifest {
-            id: "org.nextreader.local.cinestream".into(),
+            id: "org.omnira.local.cinestream".into(),
             name: "CineStream".into(),
             lang: "en".into(),
             version: 1,

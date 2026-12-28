@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["5790249646776885579"]
-id = "org.nextreader.en.myboxnovel"
+id = "org.omnira.en.myboxnovel"
 name = "MyBoxNovel"
 lang = "en"
 version = 1

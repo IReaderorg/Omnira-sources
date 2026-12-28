@@ -4,7 +4,7 @@
 // Adapted from IReader-extensions, sources/en/webnovel (Webnovel.kt).
 
 // Also adapted from sources/en/webnovelcom/Webnovel.kt (legacy ID 16).
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     capabilities::{CHAPTER_HTML, Capability, DATES, HTML_ROWS},
     export_extended_source,
     host::{html::Node, utilities},
@@ -15,8 +15,8 @@ use nextreader_source_sdk::{
     },
     simple::encode_query_component,
 };
-use nextreader_template_serial_fiction::{Grid, document, texts};
-use nextreader_template_simple_html::factory::{
+use omnira_template_serial_fiction::{Grid, document, texts};
+use omnira_template_simple_html::factory::{
     Browse, Definition, Factory, Operation, Site, Use, novel,
 };
 use std::collections::BTreeSet;
@@ -40,7 +40,7 @@ pub struct Webnovel;
 impl Site for Webnovel {
     fn definition(&self) -> Definition<'_> {
         Definition::custom(SourceManifest {
-            id: "org.nextreader.en.webnovel".into(),
+            id: "org.omnira.en.webnovel".into(),
             name: "Webnovel".into(),
             lang: "en".into(),
             version: 1,

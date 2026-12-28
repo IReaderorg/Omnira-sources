@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.ko.agitoon",
+  "source": "org.omnira.ko.agitoon",
   "cases": [
     {
       "name": "missing-row-preserves-source-number",
@@ -29,7 +29,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.ko.agitoon","name":"Agitoon","version":1,"lang":"ko","nsfw":false,"base_urls":["https://agit664.xyz"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ko.agitoon","name":"Agitoon","version":1,"lang":"ko","nsfw":false,"base_urls":["https://agit664.xyz"]}}
     },
     {
       "name": "monday",

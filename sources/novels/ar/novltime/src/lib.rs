@@ -3,14 +3,14 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-use nextreader_template_novel_profiles::*;
+use omnira_template_novel_profiles::*;
 
 #[derive(Default)]
 pub struct Novel;
 
 impl Profile for Novel {
     const LANG: &'static str = "ar";
-    const ID: &'static str = "org.nextreader.ar.novltime";
+    const ID: &'static str = "org.omnira.ar.novltime";
     const NAME: &'static str = "NovelTime";
     const BASE: &'static str = "https://novltime.com";
     const DESCRIPTION: &'static str = "نوفل تايم";
@@ -247,7 +247,7 @@ fn parts<'a>(key: &'a str, field: &str) -> R<(&'a str, Option<&'a str>)> {
 // for this request path. On older hosts and cache misses replay only a
 // bounded prefix, never report a truncated chapter catalog as complete.
 fn cursor_page(path: &str, n: u32, search: bool) -> R<(Value, bool)> {
-    use nextreader_source_sdk::{capabilities::PAGINATION, host::pagination};
+    use omnira_source_sdk::{capabilities::PAGINATION, host::pagination};
 
     let cache = PAGINATION.supported();
     let mut next = String::new();

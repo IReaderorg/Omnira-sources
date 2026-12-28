@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.ar.arabnovels",
+  "source": "org.omnira.ar.arabnovels",
   "cases": [
     {
       "name": "flight-index-excludes-unrelated-numbers",
@@ -35,7 +35,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.ar.arabnovels","name":"ArabNovels","version":1,"lang":"ar","nsfw":false,"base_urls":["https://arabnovels.com"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.arabnovels","name":"ArabNovels","version":1,"lang":"ar","nsfw":false,"base_urls":["https://arabnovels.com"]}}
     },
     {
       "name": "all",

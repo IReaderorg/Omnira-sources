@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.readmtl",
+  "source": "org.omnira.en.readmtl",
   "cases": [
     {
       "name": "loading-form-cannot-fall-back-to-inline-preview",

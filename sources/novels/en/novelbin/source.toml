@@ -2,7 +2,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["1876355330276701201", "38", "1838324541872303334"]
-id = "org.nextreader.en.novelbin"
+id = "org.omnira.en.novelbin"
 name = "NovelBin"
 lang = "en"
 version = 1

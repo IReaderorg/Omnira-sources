@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["91", "6938628683888032691"]
-id = "org.nextreader.en.fictionzone"
+id = "org.omnira.en.fictionzone"
 name = "Fiction Zone"
 lang = "en"
 version = 1

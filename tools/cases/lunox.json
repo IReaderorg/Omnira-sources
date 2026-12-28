@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.lunox",
+  "source": "org.omnira.en.lunox",
   "cases": [
     {
       "name": "paid-middle-and-empty-last-page-retain-earlier-public-chapters",
@@ -87,7 +87,7 @@
       "expect": {
         "kind": "manifest",
         "manifest": {
-          "id": "org.nextreader.en.lunox",
+          "id": "org.omnira.en.lunox",
           "lang": "en",
           "version": 1,
           "nsfw": false,

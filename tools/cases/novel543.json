@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.zh.novel543",
+  "source": "org.omnira.zh.novel543",
   "cases": [
     {
       "name": "interleaved-compact-and-media",
@@ -11,7 +11,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.zh.novel543","name":"Novel543","version":1,"lang":"zh","nsfw":false,"base_urls":["https://www.novel543.com"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.zh.novel543","name":"Novel543","version":1,"lang":"zh","nsfw":false,"base_urls":["https://www.novel543.com"]}}
     },
     {
       "name": "home",

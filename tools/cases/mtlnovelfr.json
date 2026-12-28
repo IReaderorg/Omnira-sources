@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.fr.mtlnovelfr",
+  "source": "org.omnira.fr.mtlnovelfr",
   "cases": [
     {
       "name": "nested-and-sibling-sections",
@@ -11,7 +11,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.fr.mtlnovelfr","version":1,"lang":"fr","base_urls":["https://fr.mtlnovel.com"],"nsfw":false,"supports_latest":true}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.fr.mtlnovelfr","version":1,"lang":"fr","base_urls":["https://fr.mtlnovel.com"],"nsfw":false,"supports_latest":true}}
     },
     {
       "name": "latest",

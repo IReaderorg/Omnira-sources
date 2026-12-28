@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.uk.bakainua",
+  "source": "org.omnira.uk.bakainua",
   "cases": [
     {
       "name": "genres-only-under-genre-heading",
@@ -17,7 +17,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.uk.bakainua","name":"BakaInUA","lang":"uk","version":1,"base_urls":["https://baka.in.ua"],"nsfw":false,"supports_latest":false}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.uk.bakainua","name":"BakaInUA","lang":"uk","version":1,"base_urls":["https://baka.in.ua"],"nsfw":false,"supports_latest":false}}
     },
     {
       "name": "listings",

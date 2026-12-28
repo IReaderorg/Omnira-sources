@@ -1,6 +1,6 @@
 //! A small, reviewed catalog. No search text or browsing request leaves the guest.
 //! The host grants origins and handles transport only after a selection.
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     ExtendedSource, Source,
     capabilities::{CONTENT, Capability, Failure},
     content::{Page, Request},
@@ -19,12 +19,12 @@ const TYPES: [&str; 3] = ["All", "Movie", "Series"];
 
 #[derive(Default)]
 struct OpenMovies;
-nextreader_source_sdk::export_extended_source!(OpenMovies);
+omnira_source_sdk::export_extended_source!(OpenMovies);
 
 impl Source for OpenMovies {
     fn manifest(&self) -> SourceManifest {
         SourceManifest {
-            id: "org.nextreader.local.blenderopenmovies".into(),
+            id: "org.omnira.local.blenderopenmovies".into(),
             name: "Blender Open Movies".into(),
             lang: "en".into(),
             version: 1,

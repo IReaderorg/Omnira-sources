@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["30", "1532879115917586894"]
-id = "org.nextreader.en.scribblehub"
+id = "org.omnira.en.scribblehub"
 name = "ScribbleHub"
 lang = "en"
 version = 1

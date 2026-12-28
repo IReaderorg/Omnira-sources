@@ -13,7 +13,7 @@ pub use catalog::{catalog, details};
 pub use chapters::{chapter_rows, index_document};
 pub use prose::content;
 
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     capabilities::{CHAPTER_HTML, Capability, DATES, Failure, HTML_ROWS},
     page,
     protocol::{
@@ -21,8 +21,8 @@ use nextreader_source_sdk::{
         HostHttpRequest, HostHttpResponse, Listing, SourceManifest,
     },
 };
-use nextreader_template_simple_html::factory::{Browse, Definition, Operation, Use};
-pub use nextreader_template_simple_html::factory::{Factory, Site};
+use omnira_template_simple_html::factory::{Browse, Definition, Operation, Use};
+pub use omnira_template_simple_html::factory::{Factory, Site};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Index {

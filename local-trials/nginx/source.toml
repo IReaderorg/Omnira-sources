@@ -1,4 +1,4 @@
-id = "org.nextreader.local.nginx"
+id = "org.omnira.local.nginx"
 name = "Nginx operator library"
 lang = "en"
 version = 1

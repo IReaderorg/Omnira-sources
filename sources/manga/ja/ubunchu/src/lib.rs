@@ -1,6 +1,6 @@
 //! Japanese chapters 1–8 from Hiroshi Seo's noncommercial release.
 //! The guest describes the publication locally. Only the reader fetches pages.
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     ExtendedSource, Source,
     capabilities::{CONTENT, Capability, Failure},
     content::{Page, Part, Request, Segment, Track, Work},
@@ -62,12 +62,12 @@ fn images(n: u8) -> impl Iterator<Item = (u8, String)> {
 #[derive(Default)]
 struct Ubunchu;
 
-nextreader_source_sdk::export_extended_source!(Ubunchu);
+omnira_source_sdk::export_extended_source!(Ubunchu);
 
 impl Source for Ubunchu {
     fn manifest(&self) -> SourceManifest {
         SourceManifest {
-            id: "org.nextreader.local.ubunchu".into(),
+            id: "org.omnira.local.ubunchu".into(),
             name: "Ubunchu!".into(),
             lang: "ja".into(),
             version: 1,

@@ -3,7 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Adapted from IReader-extensions, sources/en/standardebooks (StandardEbooks.kt).
 
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     capabilities::{CHAPTER_HTML, Capability, HTML_ROWS},
     export_extended_source,
     host::{html::Node, utilities},
@@ -14,8 +14,8 @@ use nextreader_source_sdk::{
     },
     simple::encode_query_component,
 };
-use nextreader_template_serial_fiction::{article, texts};
-use nextreader_template_simple_html::factory::{
+use omnira_template_serial_fiction::{article, texts};
+use omnira_template_simple_html::factory::{
     Browse, Definition, Factory, Operation, Site, Use, novel,
 };
 use std::collections::BTreeSet;
@@ -29,7 +29,7 @@ pub struct StandardEbooks;
 impl Site for StandardEbooks {
     fn definition(&self) -> Definition<'_> {
         Definition::custom(SourceManifest {
-            id: "org.nextreader.en.standardebooks".into(),
+            id: "org.omnira.en.standardebooks".into(),
             name: "Standard Ebooks".into(),
             lang: "en".into(),
             version: 1,

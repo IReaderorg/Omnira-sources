@@ -3,8 +3,8 @@
 // not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 use super::*;
-use nextreader_source_sdk::host::{html::Node, utilities};
-use nextreader_template_simple_html::factory::novel::{reader_selector, text};
+use omnira_source_sdk::host::{html::Node, utilities};
+use omnira_template_simple_html::factory::novel::{reader_selector, text};
 
 const SKIP: &str = ".code-block, .adsbygoogle, .wp-biographia-container-around, .chapter-nav, .c-selectpicker, #chapter-heading, .text-center, .sharedaddy, .social-share, .ad-slot, .advertisement, [aria-busy=true]";
 

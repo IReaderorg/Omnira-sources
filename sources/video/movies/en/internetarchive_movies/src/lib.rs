@@ -2,7 +2,7 @@
 //! `recloudstream/extensions@cf16b3b` (`InternetArchiveProvider`).
 //! Supports ABI 1 discovery/details plus Content v1 playback index
 //! (`source.content`, `source.resolve`, `source.playback_index`).
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     ExtendedSource, Source,
     capabilities::{CONTENT, Capability, Failure, PLAYBACK_INDEX, RESOLVE},
     content::{Page, Part, Request, Track, Work},
@@ -24,7 +24,7 @@ const PAGE_SIZE: u32 = 26;
 #[derive(Default)]
 struct InternetArchiveMovies;
 
-nextreader_source_sdk::export_extended_source!(InternetArchiveMovies);
+omnira_source_sdk::export_extended_source!(InternetArchiveMovies);
 
 #[derive(Deserialize)]
 struct SearchEnvelope {
@@ -555,7 +555,7 @@ fn map_failure(err: String) -> Failure {
 impl Source for InternetArchiveMovies {
     fn manifest(&self) -> SourceManifest {
         SourceManifest {
-            id: "org.nextreader.en.internetarchive.movies".into(),
+            id: "org.omnira.en.internetarchive.movies".into(),
             name: "Internet Archive Movies".into(),
             lang: "en".into(),
             version: 2,
@@ -752,7 +752,7 @@ mod tests {
         assert_eq!(offline.work.kind, "movie");
         assert_eq!(offline.work.title, "night classic");
         assert_eq!(
-            offline.work.metadata["nextreader.playback"].values["catalog"],
+            offline.work.metadata["omnira.playback"].values["catalog"],
             "online"
         );
     }

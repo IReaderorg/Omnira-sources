@@ -1,6 +1,6 @@
 public_preview = true
 ireader_ids = ["92", "8205328871368913707"]
-id = "org.nextreader.en.wuxiaclick"
+id = "org.omnira.en.wuxiaclick"
 name = "WuxiaClick"
 lang = "en"
 supported_types = ["novel"]

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.translatinotaku",
+  "source": "org.omnira.en.translatinotaku",
   "cases": [
     {
       "name": "multipart-recommendations-do-not-hide-either-release",

@@ -4,7 +4,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-use nextreader_template_novel_profiles::*;
+use omnira_template_novel_profiles::*;
 
 #[derive(Default)]
 pub struct WtrLab;
@@ -80,7 +80,7 @@ fn web_chapter(doc: &Node, url: &str, order: &str) -> R<Vec<Part>> {
 }
 
 impl Profile for WtrLab {
-    const ID: &'static str = "org.nextreader.en.wtrlab";
+    const ID: &'static str = "org.omnira.en.wtrlab";
     const NAME: &'static str = "WTRLab";
     const LANG: &'static str = "en";
     const BASE: &'static str = "https://wtr-lab.com";

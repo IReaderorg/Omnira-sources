@@ -26,8 +26,8 @@ from build_repo import (
 
 TOOLS = ROOT / "tools"
 PINS = tomllib.loads((TOOLS / "cli.toml").read_text(encoding="utf-8"))
-BIN = "nextreader-source" + (".exe" if os.name == "nt" else "")
-USAGE = """Run from the nextreader-sources root.
+BIN = "omnira-source" + (".exe" if os.name == "nt" else "")
+USAGE = """Run from the omnira-sources root.
   python tools/source.py list
   python tools/source.py version
   python tools/source.py new LANG SLUG NAME ORIGIN [--template direct|simple_html] [--nsfw]
@@ -81,21 +81,21 @@ def resolve_cli() -> tuple[Path, dict, str]:
     version = PINS["version"]
     expected = PINS["sha256"].get(system)
     if not expected and not os.getenv("CI"):
-        expected = os.getenv("NEXTREADER_SOURCE_CLI_SHA256")
+        expected = os.getenv("OMNIRA_SOURCE_CLI_SHA256")
     if not isinstance(expected, str) or not re.fullmatch(r"[a-f0-9]{64}", expected):
         raise ValueError(
-            f"No approved SHA-256 for nextreader-source {version} on {system}. "
+            f"No approved SHA-256 for omnira-source {version} on {system}. "
             "See AUTHORING.md for the trusted prebuilt CLI prerequisites. No file was run."
         )
-    explicit = os.getenv("NEXTREADER_SOURCE_CLI")
+    explicit = os.getenv("OMNIRA_SOURCE_CLI")
     if explicit and not Path(explicit).is_absolute():
-        raise ValueError("NEXTREADER_SOURCE_CLI must point to an absolute executable path.")
+        raise ValueError("OMNIRA_SOURCE_CLI must point to an absolute executable path.")
     local = TOOLS / "bin" / system / BIN
     candidate = explicit or (local if local.is_file() else shutil.which(BIN))
     if not candidate:
         raise ValueError(
             f"Place the trusted {version} tool at tools/bin/{system}/{BIN}, "
-            "put it on PATH or set NEXTREADER_SOURCE_CLI."
+            "put it on PATH or set OMNIRA_SOURCE_CLI."
         )
     path = Path(candidate).resolve(strict=True)
     require_binary(path, expected)
@@ -108,14 +108,14 @@ def resolve_cli() -> tuple[Path, dict, str]:
     except (subprocess.SubprocessError, ValueError, UnicodeError) as error:
         raise ValueError("CLI did not report its version. Install the compatible prebuilt CLI.") from error
     # JSON true and 1.0 compare equal to 1 in Python. Neither is a version.
-    if (not isinstance(report, dict) or report.get("name") != "nextreader-source"
+    if (not isinstance(report, dict) or report.get("name") != "omnira-source"
             or report.get("version") != version
             or any(type(report.get(key)) is not int or report[key] != PINS[key]
                    for key in ("protocol", "abi"))
             or not isinstance(report.get("commands"), list)
             or any(not isinstance(name, str) or not name.strip() for name in report["commands"])):
         raise ValueError(
-            f"Incompatible CLI. Use nextreader-source {version}, protocol {PINS['protocol']}, "
+            f"Incompatible CLI. Use omnira-source {version}, protocol {PINS['protocol']}, "
             f"ABI {PINS['abi']} for {system}."
         )
     return path, report, expected

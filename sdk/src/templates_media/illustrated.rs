@@ -5,7 +5,7 @@ use crate::capabilities::Failure;
 use crate::content::{MetadataValue, Page, Request, Segment, Track, VERSION};
 
 const MAX_IMAGES: usize = 1024;
-const REVIEW: &str = "nextreader.illustrated";
+const REVIEW: &str = "omnira.illustrated";
 
 impl Edition<'_> {
     /// Supply URLs in reading order. Offset counts earlier images in this
@@ -229,7 +229,7 @@ mod tests {
         assert_eq!(rows[1].tracks[0].key, "cover.image");
         assert_eq!(rows[1].alt.as_deref(), Some("Cover"));
         for row in &rows[1..] {
-            let marker = &row.metadata["nextreader.illustrated"];
+            let marker = &row.metadata["omnira.illustrated"];
             assert_eq!(marker.version, 1);
             assert_eq!(marker.values.len(), 1);
             assert_eq!(marker.values["origin"], "review");

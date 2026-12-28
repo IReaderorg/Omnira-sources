@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "source": "org.nextreader.local.commons",
+  "source": "org.omnira.local.commons",
   "cases": [
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.local.commons","version":1,"nsfw":false,"supports_latest":false}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.local.commons","version":1,"nsfw":false,"supports_latest":false}}
     },
     {
       "name": "browse-archive",
@@ -20,7 +20,7 @@
     {
       "name": "catalog-marker",
       "request": {"op":"content","version":1,"work_key":"w/rest.php/v1/revision/1295622157/html"},
-      "expect": {"kind":"content","version":1,"work":{"key":"w/rest.php/v1/revision/1295622157/html","kind":"manhua","language":"zh","parts":[],"metadata":{"nextreader.illustrated":{"version":1,"values":{"catalog":"online"}}}}}
+      "expect": {"kind":"content","version":1,"work":{"key":"w/rest.php/v1/revision/1295622157/html","kind":"manhua","language":"zh","parts":[],"metadata":{"omnira.illustrated":{"version":1,"values":{"catalog":"online"}}}}}
     },
     {
       "name": "anthology-index",

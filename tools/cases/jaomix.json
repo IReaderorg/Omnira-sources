@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.ru.jaomix",
+  "source": "org.omnira.ru.jaomix",
   "cases": [
     {
       "name": "skipped-place-keeps-table-ordinal",
@@ -11,7 +11,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.ru.jaomix","name":"Jaomix","lang":"ru","version":1,"base_urls":["https://jaomix.ru"],"nsfw":false,"supports_latest":false}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ru.jaomix","name":"Jaomix","lang":"ru","version":1,"base_urls":["https://jaomix.ru"],"nsfw":false,"supports_latest":false}}
     },
     {
       "name": "listings",

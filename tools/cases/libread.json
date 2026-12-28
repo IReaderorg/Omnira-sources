@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.libread",
+  "source": "org.omnira.en.libread",
   "cases": [
     {
       "name": "rendered-placeholder-before-caption",
@@ -22,7 +22,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.libread","version":1,"lang":"en","base_urls":["https://libread.com"],"supports_latest":true}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.libread","version":1,"lang":"en","base_urls":["https://libread.com"],"supports_latest":true}}
     },
     {
       "name": "listings",

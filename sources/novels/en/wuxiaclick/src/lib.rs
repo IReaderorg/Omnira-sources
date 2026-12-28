@@ -4,7 +4,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-use nextreader_template_novel_profiles::*;
+use omnira_template_novel_profiles::*;
 
 #[derive(Default)]
 pub struct WuxiaClick;
@@ -105,7 +105,7 @@ fn entries(slug: &str, toc: &Value, page: u32, more: bool) -> R<ChapterPage> {
 }
 
 impl Profile for WuxiaClick {
-    const ID: &'static str = "org.nextreader.en.wuxiaclick";
+    const ID: &'static str = "org.omnira.en.wuxiaclick";
     const NAME: &'static str = "WuxiaClick";
     const LANG: &'static str = "en";
     const BASE: &'static str = "https://wuxia.click";

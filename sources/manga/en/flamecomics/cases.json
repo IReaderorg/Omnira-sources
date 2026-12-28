@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.flamecomics",
+  "source": "org.omnira.en.flamecomics",
   "cases": [
     {
       "name": "manifest",
@@ -8,7 +8,7 @@
       "expect": {
         "kind": "manifest",
         "manifest": {
-          "id": "org.nextreader.en.flamecomics",
+          "id": "org.omnira.en.flamecomics",
           "lang": "en",
           "version": 2,
           "nsfw": false,
@@ -214,7 +214,7 @@
           "key": "series/10",
           "kind": "manhwa",
           "parts": [],
-          "metadata": {"nextreader.illustrated": {"version": 1, "values": {"catalog": "online"}}}
+          "metadata": {"omnira.illustrated": {"version": 1, "values": {"catalog": "online"}}}
         }
       }
     },

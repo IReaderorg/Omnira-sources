@@ -12,9 +12,9 @@ mod metadata;
 pub use chapters::{chapter_links, prose, reader};
 pub use metadata::{catalog, details};
 
-use nextreader_source_sdk::host::http;
-use nextreader_source_sdk::protocol::{HostHttpRequest, HostHttpResponse, SourceManifest};
-use nextreader_template_simple_html::factory::{
+use omnira_source_sdk::host::http;
+use omnira_source_sdk::protocol::{HostHttpRequest, HostHttpResponse, SourceManifest};
+use omnira_template_simple_html::factory::{
     Cards, Chapters, Content, Definition, Details, ListingRoute, Media, Order, Rows,
 };
 

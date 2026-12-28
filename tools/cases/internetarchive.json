@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.internetarchive",
+  "source": "org.omnira.en.internetarchive",
   "cases": [
     {
       "name": "single-item-fields-in-book-details",
@@ -40,7 +40,7 @@
       "expect": {
         "kind": "manifest",
         "manifest": {
-          "id": "org.nextreader.en.internetarchive",
+          "id": "org.omnira.en.internetarchive",
           "lang": "en",
           "version": 1,
           "nsfw": false,

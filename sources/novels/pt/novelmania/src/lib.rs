@@ -3,7 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Adapted from IReader-extensions, sources/pt/novelmania (NovelMania.kt).
 
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     capabilities::{CHAPTER_HTML, Capability, HTML_ROWS},
     export_extended_source,
     host::{html::Node, utilities},
@@ -14,8 +14,8 @@ use nextreader_source_sdk::{
     },
     simple::encode_query_component,
 };
-use nextreader_template_serial_fiction::{Grid, article, document, texts};
-use nextreader_template_simple_html::factory::{
+use omnira_template_serial_fiction::{Grid, article, document, texts};
+use omnira_template_simple_html::factory::{
     Browse, Definition, Factory, Operation, Site, Use, novel,
 };
 use std::collections::BTreeSet;
@@ -36,7 +36,7 @@ pub struct NovelMania;
 impl Site for NovelMania {
     fn definition(&self) -> Definition<'_> {
         Definition::custom(SourceManifest {
-            id: "org.nextreader.pt.novelmania".into(),
+            id: "org.omnira.pt.novelmania".into(),
             name: "Novel Mania".into(),
             lang: "pt".into(),
             version: 1,

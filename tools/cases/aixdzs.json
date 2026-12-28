@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.zh.aixdzs",
+  "source": "org.omnira.zh.aixdzs",
   "cases": [
     {
       "name": "last-page-button-is-not-a-chapter",
@@ -23,7 +23,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.zh.aixdzs","name":"Aixdzs","version":1,"lang":"zh","nsfw":false,"base_urls":["https://m.aixdzs.com"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.zh.aixdzs","name":"Aixdzs","version":1,"lang":"zh","nsfw":false,"base_urls":["https://m.aixdzs.com"]}}
     },
     {
       "name": "popular",

@@ -1,6 +1,6 @@
 //! Only approved resolve calls may fetch a feed or propose a page origin.
 use super::*;
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     ExtendedSource,
     capabilities::{CONTENT, Capability, Failure, ILLUSTRATED, RESOLVE},
     content::{MetadataValue, Page, Part, Request, Segment, Work},
@@ -87,7 +87,7 @@ impl ExtendedSource for MangaDex {
         })?;
         if items.is_empty() {
             work.metadata.insert(
-                "nextreader.illustrated".into(),
+                "omnira.illustrated".into(),
                 MetadataValue {
                     version: 1,
                     values: [("catalog".into(), "end".into())].into(),
@@ -204,7 +204,7 @@ fn segments(reply: &Value, expected: u64) -> Result<Vec<Segment>, Failure> {
     if review {
         for segment in &mut images {
             segment.metadata.insert(
-                "nextreader.illustrated".into(),
+                "omnira.illustrated".into(),
                 MetadataValue {
                     version: 1,
                     values: [("origin".into(), "review".into())].into(),
@@ -242,7 +242,7 @@ mod tests {
         assert_eq!(page.work.key, query.work_key);
         assert_eq!(page.work.language.as_deref(), Some("es-la"));
         assert_eq!(
-            page.work.metadata["nextreader.illustrated"].values["catalog"],
+            page.work.metadata["omnira.illustrated"].values["catalog"],
             "online"
         );
         assert!(page.work.parts.is_empty());
@@ -380,7 +380,7 @@ mod tests {
                 assert_eq!(page.key, old.key);
                 assert_eq!(page.tracks[0].key, old.tracks[0].key);
                 assert!(!page.tracks[0].download);
-                let marker = &page.metadata["nextreader.illustrated"];
+                let marker = &page.metadata["omnira.illustrated"];
                 assert_eq!(marker.version, 1);
                 assert_eq!(marker.values["origin"], "review");
             }

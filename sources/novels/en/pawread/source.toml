@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["85", "8494608835809223663"]
-id = "org.nextreader.en.pawread"
+id = "org.omnira.en.pawread"
 name = "Pawread"
 lang = "en"
 version = 1

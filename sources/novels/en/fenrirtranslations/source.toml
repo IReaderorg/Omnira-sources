@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["1327181612556208781"]
-id = "org.nextreader.en.fenrirtranslations"
+id = "org.omnira.en.fenrirtranslations"
 name = "FenrirTranslations"
 lang = "en"
 version = 1

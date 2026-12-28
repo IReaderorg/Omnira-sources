@@ -1,6 +1,6 @@
 use super::{Browse, Definition, Media, Order, Page, Rows, Site, UNSUPPORTED, Use};
-use nextreader_source_sdk::host::html::Node;
-use nextreader_source_sdk::protocol::{
+use omnira_source_sdk::host::html::Node;
+use omnira_source_sdk::protocol::{
     BookDetails, BookItem, BookPage, ChapterItem, ChapterPage, ChapterPageContent, HostHttpResponse,
 };
 use std::collections::BTreeSet;

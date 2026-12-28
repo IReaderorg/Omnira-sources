@@ -3,7 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Adapted from IReader-extensions, the public NovelDex catalog and reader HTML layouts.
 
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     capabilities::{CHAPTER_HTML, Capability, DATES},
     export_extended_source,
     host::{html::Node, utilities, webview},
@@ -13,7 +13,7 @@ use nextreader_source_sdk::{
     },
     simple::encode_query_component,
 };
-use nextreader_template_simple_html::factory::{Browse, Definition, Factory, Operation, Site, Use};
+use omnira_template_simple_html::factory::{Browse, Definition, Factory, Operation, Site, Use};
 use serde::Deserialize;
 use std::collections::BTreeSet;
 
@@ -29,7 +29,7 @@ pub struct NovelDex;
 impl Site for NovelDex {
     fn definition(&self) -> Definition<'_> {
         Definition::custom(SourceManifest {
-            id: "org.nextreader.en.noveldex".into(),
+            id: "org.omnira.en.noveldex".into(),
             name: "NovelDex".into(),
             version: 1,
             lang: "en".into(),

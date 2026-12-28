@@ -9,8 +9,8 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
-nextreader_source_sdk.workspace = true
-nextreader_template_readwn = { path = "../../../../templates/readwn" }
+omnira_source_sdk.workspace = true
+omnira_template_readwn = { path = "../../../../templates/readwn" }
 
 [lints]
 workspace = true

@@ -1,6 +1,6 @@
 use super::{BLENDER, BookItem, COMMONS, Page, media};
-use nextreader_source_sdk::content::Track;
-use nextreader_source_sdk::templates::media::Edition;
+use omnira_source_sdk::content::Track;
+use omnira_source_sdk::templates::media::Edition;
 
 const SINTEL: &str = "0eb052d0-fd51-43e6-aa33-ecdbf77a5d40";
 const BUNNY: &str = "6402b77c-b61f-4a06-96ca-c8420a2becf4";

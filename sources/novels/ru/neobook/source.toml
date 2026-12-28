@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["84", "6785142598411740077"]
-id = "org.nextreader.ru.neobook"
+id = "org.omnira.ru.neobook"
 name = "Neobook"
 lang = "ru"
 version = 1

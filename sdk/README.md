@@ -14,11 +14,11 @@ to `Cargo.toml`. The SDK is the only required guest dependency.
 crate-type = ["cdylib"]
 
 [dependencies]
-nextreader_source_sdk.workspace = true
+omnira_source_sdk.workspace = true
 ```
 
 For a separate project beside this checkout, replace the dependency line with
-`nextreader_source_sdk = { path = "../Omnira-sources/sdk" }`. Paths are
+`omnira_source_sdk = { path = "../Omnira-sources/sdk" }`. Paths are
 relative to the guest manifest. Keep the reviewed SDK revision and Cargo lock
 together. With the [pinned toolchain](../rust-toolchain.toml), WASM target
 and locked dependencies available, run this from the guest crate.
@@ -33,7 +33,7 @@ No Flutter checkout or native host build is needed. Start from the
 
 ## Choose one export
 
-Import the traits and macros from `nextreader_source_sdk`. Each macro exports
+Import the traits and macros from `omnira_source_sdk`. Each macro exports
 the same ABI. For an in-memory example, call the matching dispatcher with
 the JSON request bytes.
 

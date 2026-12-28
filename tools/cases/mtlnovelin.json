@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.id.mtlnovelin",
+  "source": "org.omnira.id.mtlnovelin",
   "cases": [
     {
       "name": "translated-body-without-title",
@@ -11,7 +11,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.id.mtlnovelin","version":1,"lang":"id","base_urls":["https://id.mtlnovel.com"],"nsfw":false,"supports_latest":true}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.id.mtlnovelin","version":1,"lang":"id","base_urls":["https://id.mtlnovel.com"],"nsfw":false,"supports_latest":true}}
     },
     {
       "name": "latest",

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.pawread",
+  "source": "org.omnira.en.pawread",
   "cases": [
     {
       "name": "derive-number-from-name-only",
@@ -28,7 +28,7 @@
       "expect": {
         "kind": "manifest",
         "manifest": {
-          "id": "org.nextreader.en.pawread",
+          "id": "org.omnira.en.pawread",
           "lang": "en",
           "version": 1,
           "nsfw": false,

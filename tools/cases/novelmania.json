@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.pt.novelmania",
+  "source": "org.omnira.pt.novelmania",
   "cases": [
     {
       "name": "bold-field-labels",
@@ -17,7 +17,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.pt.novelmania","name":"Novel Mania","lang":"pt","version":1,"base_urls":["https://novelmania.com.br"],"nsfw":false,"supports_latest":false}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.pt.novelmania","name":"Novel Mania","lang":"pt","version":1,"base_urls":["https://novelmania.com.br"],"nsfw":false,"supports_latest":false}}
     },
     {
       "name": "listings",

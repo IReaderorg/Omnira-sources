@@ -3,7 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Adapted from IReader-extensions, sources/ru/neobook (Neobook.kt).
 
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     capabilities::{CHAPTER_HTML, Capability},
     export_extended_source,
     host::utilities,
@@ -14,7 +14,7 @@ use nextreader_source_sdk::{
     },
     simple::encode_query_component,
 };
-use nextreader_template_simple_html::factory::{Browse, Definition, Factory, Operation, Site, Use};
+use omnira_template_simple_html::factory::{Browse, Definition, Factory, Operation, Site, Use};
 use serde_json::Value;
 use std::collections::BTreeSet;
 
@@ -32,7 +32,7 @@ pub struct Neobook;
 impl Site for Neobook {
     fn definition(&self) -> Definition<'_> {
         Definition::custom(SourceManifest {
-            id: "org.nextreader.ru.neobook".into(),
+            id: "org.omnira.ru.neobook".into(),
             name: "Neobook".into(),
             lang: "ru".into(),
             version: 1,

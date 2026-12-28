@@ -3,7 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Adapted from IReader-extensions, sources/ru/renovels (Renovels.kt).
 
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     capabilities::{CHAPTER_HTML, Capability},
     export_extended_source,
     host::utilities,
@@ -13,7 +13,7 @@ use nextreader_source_sdk::{
     },
     simple::encode_query_component,
 };
-use nextreader_template_simple_html::factory::{Browse, Definition, Factory, Operation, Site, Use};
+use omnira_template_simple_html::factory::{Browse, Definition, Factory, Operation, Site, Use};
 use serde_json::Value;
 use std::collections::BTreeSet;
 
@@ -34,7 +34,7 @@ pub struct Renovels;
 impl Site for Renovels {
     fn definition(&self) -> Definition<'_> {
         Definition::custom(SourceManifest {
-            id: "org.nextreader.ru.renovels".into(),
+            id: "org.omnira.ru.renovels".into(),
             name: "Renovels".into(),
             lang: "ru".into(),
             version: 1,

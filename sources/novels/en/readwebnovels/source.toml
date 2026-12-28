@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["69", "9174866830202346832"]
-id = "org.nextreader.en.readwebnovels"
+id = "org.omnira.en.readwebnovels"
 name = "ReadWebNovels"
 lang = "en"
 version = 1

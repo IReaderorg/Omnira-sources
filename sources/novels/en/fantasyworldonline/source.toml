@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["8647163629065721427"]
-id = "org.nextreader.en.fantasyworldonline"
+id = "org.omnira.en.fantasyworldonline"
 name = "FantasyWorldOnline"
 lang = "en"
 version = 1

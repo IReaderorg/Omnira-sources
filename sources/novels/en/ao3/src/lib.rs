@@ -3,9 +3,9 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-use nextreader_source_sdk::export_extended_source;
-use nextreader_template_novel_pages::*;
-use nextreader_template_simple_html::factory::Factory;
+use omnira_source_sdk::export_extended_source;
+use omnira_template_novel_pages::*;
+use omnira_template_simple_html::factory::Factory;
 mod filters;
 
 const ORIGIN: &str = "https://archiveofourown.org";
@@ -16,7 +16,7 @@ pub struct ArchiveOfOurOwn;
 impl Site for ArchiveOfOurOwn {
     fn definition(&self) -> Definition<'_> {
         Definition::custom(SourceManifest {
-            id: "org.nextreader.en.ao3".into(),
+            id: "org.omnira.en.ao3".into(),
             name: "Archive Of Our Own".into(),
             lang: "en".into(),
             version: 1,

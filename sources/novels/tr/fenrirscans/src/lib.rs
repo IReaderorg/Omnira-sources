@@ -3,7 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Adapted from IReader-extensions, sources/tu/fenrirscans (FenrirScans.kt).
 
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     capabilities::{CHAPTER_HTML, Capability, HTML_ROWS, UTILITIES},
     export_extended_source,
     host::{html::Node, utilities},
@@ -13,10 +13,10 @@ use nextreader_source_sdk::{
         HostHttpRequest, HostHttpResponse, Listing, SourceManifest,
     },
 };
-use nextreader_template_serial_fiction::{
+use omnira_template_serial_fiction::{
     Grid, archive, bolum_number, document, public_article, texts,
 };
-use nextreader_template_simple_html::factory::{
+use omnira_template_simple_html::factory::{
     Browse, Definition, Factory, Operation, Site, Use, novel,
 };
 use serde_json::Value;
@@ -39,7 +39,7 @@ pub struct FenrirScans;
 impl Site for FenrirScans {
     fn definition(&self) -> Definition<'_> {
         Definition::custom(SourceManifest {
-            id: "org.nextreader.tr.fenrirscans".into(),
+            id: "org.omnira.tr.fenrirscans".into(),
             name: "Fenrir Scans".into(),
             lang: "tr".into(),
             version: 1,

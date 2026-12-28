@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.ru.ranobes",
+  "source": "org.omnira.ru.ranobes",
   "cases": [
     {
       "name": "plain-reader-after-busy-root",
@@ -17,7 +17,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.ru.ranobes","name":"Ranobes","lang":"ru","version":1,"base_urls":["https://ranobes.com"],"nsfw":false,"supports_latest":true}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ru.ranobes","name":"Ranobes","lang":"ru","version":1,"base_urls":["https://ranobes.com"],"nsfw":false,"supports_latest":true}}
     },
     {
       "name": "listings",

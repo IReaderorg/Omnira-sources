@@ -7,7 +7,7 @@
 mod feed;
 
 use feed::{Entry, visit};
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     capabilities::CHAPTER_HTML,
     host::{html::Node, utilities},
     protocol::{
@@ -16,7 +16,7 @@ use nextreader_source_sdk::{
     },
     simple::encode_query_component,
 };
-use nextreader_template_simple_html::factory::{Content, Definition, Media, Site, Use};
+use omnira_template_simple_html::factory::{Content, Definition, Media, Site, Use};
 use std::collections::BTreeSet;
 
 const INVALID: &str = "source.invalid_response";

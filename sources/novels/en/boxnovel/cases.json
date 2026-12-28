@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.boxnovel",
+  "source": "org.omnira.en.boxnovel",
   "cases": [
     {
       "name": "missing-endpoint-cannot-mask-verification",

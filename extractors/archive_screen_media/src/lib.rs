@@ -2,7 +2,7 @@
 //! Only a reviewed resolve reads metadata. All delivery stays with the host.
 mod records;
 
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     ExtendedSource, Source,
     capabilities::{Capability, Failure, RESOLVE},
     content::{Page, Request, Track},
@@ -19,10 +19,10 @@ use std::collections::BTreeSet;
 #[derive(Default)]
 struct ArchiveMedia;
 
-nextreader_source_sdk::export_extended_source!(ArchiveMedia);
+omnira_source_sdk::export_extended_source!(ArchiveMedia);
 
 impl Source for ArchiveMedia {
-    nextreader_source_sdk::extractor_catalog!();
+    omnira_source_sdk::extractor_catalog!();
 
     fn manifest(&self) -> SourceManifest {
         SourceManifest {

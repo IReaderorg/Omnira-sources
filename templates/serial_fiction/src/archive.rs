@@ -4,7 +4,7 @@
 // Adapted from the public novel archive forms in IReader-extensions.
 
 use super::{Definition, HostHttpRequest, INVALID, Operation, Site, Use, encode_query_component};
-use nextreader_source_sdk::host::utilities;
+use omnira_source_sdk::host::utilities;
 use serde_json::Value;
 
 /// Read the current public form in the same operation as submission. Keep

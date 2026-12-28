@@ -50,7 +50,7 @@ up to 128 ABI 1 packages. Readers that only support sources ignore that array.
 
 ## Public SDK and ABI 1
 
-Depend on `nextreader_source_sdk` alone. Implement `Source` and call
+Depend on `omnira_source_sdk` alone. Implement `Source` and call
 `export_source!(YourType)`. The SDK exposes manifest, listings, filters,
 browsing, search, details, chapter pages and ordered text, HTML or image
 content. A custom implementation can call `host::{http, html, settings,
@@ -79,13 +79,13 @@ those hosts. A required extension needs a compatible host before use.
   headers or network access. Reject incomplete or unrelated documents.
   Never report a partial page as the entire chapter list.
 
-Check the SDK independently with `cargo test --locked -p nextreader_source_sdk`
-and `cargo check --locked -p nextreader_source_sdk --target wasm32-unknown-unknown`.
+Check the SDK independently with `cargo test --locked -p omnira_source_sdk`
+and `cargo check --locked -p omnira_source_sdk --target wasm32-unknown-unknown`.
 Neither command builds the template or a packaged source.
 
 ## Optional factory
 
-For shared defaults, depend on `nextreader_template_simple_html` and
+For shared defaults, depend on `omnira_template_simple_html` and
 implement `factory::Site`. Return a `Definition` from `definition()`, then
 export `Factory<YourType>` through the same SDK macro. Start with
 `Definition::custom(manifest)`. Configure only the listings, routes,
@@ -162,7 +162,7 @@ Source IDs, permissions and declared formats come from the manifest.
 
 Start with [the author guide](AUTHORING.md). Use this checkout alone with its pinned Rust toolchain, the WASM target and locked dependencies. The independent [SDK template](tools/templates/direct.rs.in) and [optional factory template](tools/templates/simple_html.rs.in) do not register sources. Use the existing Test Source and FreeWebNovel as examples.
 
-The new standalone `nextreader-source` workflow is provisional. No verified prebuilt release or per-platform digest has been published. The optional helper requires a trusted digest and compatible executable before launching it. The SDK and local packaging scripts remain usable independently.
+The new standalone `omnira-source` workflow is provisional. No verified prebuilt release or per-platform digest has been published. The optional helper requires a trusted digest and compatible executable before launching it. The SDK and local packaging scripts remain usable independently.
 
 ```sh
 python tools/source.py list

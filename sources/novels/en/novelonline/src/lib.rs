@@ -3,9 +3,9 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-use nextreader_source_sdk::export_extended_source;
-use nextreader_template_novel_pages::*;
-use nextreader_template_simple_html::factory::{Factory, novel};
+use omnira_source_sdk::export_extended_source;
+use omnira_template_novel_pages::*;
+use omnira_template_simple_html::factory::{Factory, novel};
 
 const ORIGIN: &str = "https://novelsonline.net";
 const SORTS: &[&str] = &["Top Rated", "Most Viewed"];
@@ -54,7 +54,7 @@ pub struct NovelOnline;
 impl Site for NovelOnline {
     fn definition(&self) -> Definition<'_> {
         Definition::custom(SourceManifest {
-            id: "org.nextreader.en.novelonline".into(),
+            id: "org.omnira.en.novelonline".into(),
             name: "NovelOnline".into(),
             lang: "en".into(),
             version: 1,

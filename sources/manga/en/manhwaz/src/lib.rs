@@ -1,7 +1,7 @@
 //! ManhwaZ Rust WASM source adapted from Keiyoushi `extensions-source@79b9d048914d`
 //! (`src/en/manhwaz`). Uses the public QToon JSON API and supports both ABI 1
 //! chapter reading and Content v1 illustrated manhwa lookup.
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     ExtendedSource, Source,
     capabilities::{CONTENT, Capability, Failure, ILLUSTRATED, RESOLVE},
     content::{Page, Part, Request, Segment, Track, Work},
@@ -39,7 +39,7 @@ const STATUS_LABELS: &[&str] = &[
 #[derive(Default)]
 struct ManhwaZ;
 
-nextreader_source_sdk::export_extended_source!(ManhwaZ);
+omnira_source_sdk::export_extended_source!(ManhwaZ);
 
 #[derive(Deserialize)]
 struct SeriesListDto {
@@ -334,7 +334,7 @@ fn map_failure(err: String) -> Failure {
 impl Source for ManhwaZ {
     fn manifest(&self) -> SourceManifest {
         SourceManifest {
-            id: "org.nextreader.en.manhwaz".into(),
+            id: "org.omnira.en.manhwaz".into(),
             name: "ManhwaZ".into(),
             lang: "en".into(),
             version: 2,
@@ -631,7 +631,7 @@ mod tests {
         assert_eq!(page.work.kind, "manhwa");
         assert_eq!(page.work.key, "webtoon/solo-quest");
         assert_eq!(
-            page.work.metadata["nextreader.illustrated"].values["catalog"],
+            page.work.metadata["omnira.illustrated"].values["catalog"],
             "online"
         );
         let bad_cursor = Request {

@@ -1,6 +1,6 @@
 //! Only the public library scans admitted by the Commons catalog are eligible.
 //! The revision identifies the work. Never resolve a replacement by its title.
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     ExtendedSource, Source,
     capabilities::{CONTENT, Capability, Failure, ILLUSTRATED, RESOLVE},
     content::{Page, Request, Work},
@@ -20,7 +20,7 @@ const SITE: &str = "https://commons.wikimedia.org";
 #[derive(Default)]
 struct Archive;
 
-nextreader_source_sdk::export_extended_source!(Archive);
+omnira_source_sdk::export_extended_source!(Archive);
 
 fn relative(key: &str) -> Result<&str, Failure> {
     key.strip_prefix(SITE)
@@ -37,7 +37,7 @@ impl Scan {
 impl Source for Archive {
     fn manifest(&self) -> SourceManifest {
         SourceManifest {
-            id: "org.nextreader.local.commons.archive".into(),
+            id: "org.omnira.local.commons.archive".into(),
             name: "Commons Comic Archive".into(),
             lang: "multi".into(),
             version: 2,

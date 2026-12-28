@@ -1,11 +1,11 @@
 use super::parse::{MAX_ROWS, unique};
 use super::{Browse, Definition, Order, Page, UNSUPPORTED, Use};
-use nextreader_source_sdk::host::{http, settings};
-use nextreader_source_sdk::protocol::{
+use omnira_source_sdk::host::{http, settings};
+use omnira_source_sdk::protocol::{
     BookDetails, BookPage, ChapterPage, ChapterPageContent, FilterDef, FilterValue,
     HostHttpRequest, HostHttpResponse, Listing, SourceManifest,
 };
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     ExtendedSource, Source,
     capabilities::{Capability, Failure},
     content, discovery, media, page, preferences,
@@ -14,7 +14,7 @@ use std::collections::BTreeMap;
 
 fn match_public_query(
     request: &HostHttpRequest,
-    scoped: &nextreader_source_sdk::host::request::Request,
+    scoped: &omnira_source_sdk::host::request::Request,
     mut reply: HostHttpResponse,
 ) -> HostHttpResponse {
     // HTTP v2 removes the query. Restore only the guest's original public
@@ -204,7 +204,7 @@ pub trait Site: Sized {
         Ok(())
     }
     fn send(&self, request: &HostHttpRequest) -> Result<HostHttpResponse, String> {
-        use nextreader_source_sdk::capabilities::HTTP_V2;
+        use omnira_source_sdk::capabilities::HTTP_V2;
         let capabilities = self.capabilities();
         if let Some(transport) = capabilities.iter().find(|c| HTTP_V2.matches(c)) {
             if transport.required || HTTP_V2.supported() {
@@ -227,8 +227,8 @@ pub trait Site: Sized {
     fn scoped_request(
         &self,
         request: &HostHttpRequest,
-    ) -> Result<nextreader_source_sdk::host::request::Request, String> {
-        Ok(nextreader_source_sdk::host::request::Request::from_text(
+    ) -> Result<omnira_source_sdk::host::request::Request, String> {
+        Ok(omnira_source_sdk::host::request::Request::from_text(
             request,
         ))
     }
@@ -277,8 +277,8 @@ pub trait Site: Sized {
     }
     fn updates(
         &self,
-        _request: &nextreader_source_sdk::updates::Request,
-    ) -> Result<nextreader_source_sdk::updates::Response, Failure> {
+        _request: &omnira_source_sdk::updates::Request,
+    ) -> Result<omnira_source_sdk::updates::Response, Failure> {
         Err(Failure::Unsupported)
     }
     fn work_page(&self, _request: &content::Request) -> Result<content::Page, Failure> {
@@ -292,10 +292,10 @@ pub trait Site: Sized {
     }
     fn dependencies(
         &self,
-    ) -> Result<Vec<nextreader_source_sdk::dependencies::Requirement>, Failure> {
+    ) -> Result<Vec<omnira_source_sdk::dependencies::Requirement>, Failure> {
         Err(Failure::Unsupported)
     }
-    fn accounts(&self) -> Result<Vec<nextreader_source_sdk::accounts::DeviceAccount>, Failure> {
+    fn accounts(&self) -> Result<Vec<omnira_source_sdk::accounts::DeviceAccount>, Failure> {
         Err(Failure::Unsupported)
     }
     fn preference_schema(&self) -> Result<preferences::Schema, Failure> {
@@ -419,8 +419,8 @@ impl<S: Site + Default> ExtendedSource for Factory<S> {
     }
     fn updates(
         &self,
-        request: &nextreader_source_sdk::updates::Request,
-    ) -> Result<nextreader_source_sdk::updates::Response, Failure> {
+        request: &omnira_source_sdk::updates::Request,
+    ) -> Result<omnira_source_sdk::updates::Response, Failure> {
         self.0.updates(request)
     }
     fn content(&self, request: &content::Request) -> Result<content::Page, Failure> {
@@ -434,10 +434,10 @@ impl<S: Site + Default> ExtendedSource for Factory<S> {
     }
     fn dependencies(
         &self,
-    ) -> Result<Vec<nextreader_source_sdk::dependencies::Requirement>, Failure> {
+    ) -> Result<Vec<omnira_source_sdk::dependencies::Requirement>, Failure> {
         self.0.dependencies()
     }
-    fn accounts(&self) -> Result<Vec<nextreader_source_sdk::accounts::DeviceAccount>, Failure> {
+    fn accounts(&self) -> Result<Vec<omnira_source_sdk::accounts::DeviceAccount>, Failure> {
         self.0.accounts()
     }
     fn preferences(&self) -> Result<preferences::Schema, Failure> {

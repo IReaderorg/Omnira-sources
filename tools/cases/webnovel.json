@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.webnovel",
+  "source": "org.omnira.en.webnovel",
   "cases": [
     {
       "name": "nested-reader-and-sibling-once",
@@ -23,7 +23,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.webnovel","name":"Webnovel","lang":"en","version":1,"base_urls":["https://www.webnovel.com"],"nsfw":false,"supports_latest":true}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.webnovel","name":"Webnovel","lang":"en","version":1,"base_urls":["https://www.webnovel.com"],"nsfw":false,"supports_latest":true}}
     },
     {
       "name": "listings",

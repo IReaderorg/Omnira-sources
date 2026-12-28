@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.novelbin",
+  "source": "org.omnira.en.novelbin",
   "cases": [
     {
       "name": "busy-index-root",
@@ -23,7 +23,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.novelbin","name":"NovelBin","lang":"en","version":1,"base_urls":["https://novelbin.com"],"nsfw":true,"supports_latest":true}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.novelbin","name":"NovelBin","lang":"en","version":1,"base_urls":["https://novelbin.com"],"nsfw":true,"supports_latest":true}}
     },
     {
       "name": "listings",

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.novelonline",
+  "source": "org.omnira.en.novelonline",
   "cases": [
     {
       "name": "factory-number-and-order",
@@ -16,7 +16,7 @@
       "expect": {
         "kind": "manifest",
         "manifest": {
-          "id": "org.nextreader.en.novelonline",
+          "id": "org.omnira.en.novelonline",
           "lang": "en",
           "version": 1,
           "nsfw": false,

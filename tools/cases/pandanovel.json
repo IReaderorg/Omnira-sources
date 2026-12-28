@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.pandanovel",
+  "source": "org.omnira.en.pandanovel",
   "cases": [
     {
       "name": "chapter-heading-retains-fraction",
@@ -34,7 +34,7 @@
       "expect": {
         "kind": "manifest",
         "manifest": {
-          "id": "org.nextreader.en.pandanovel",
+          "id": "org.omnira.en.pandanovel",
           "lang": "en",
           "version": 1,
           "nsfw": false,

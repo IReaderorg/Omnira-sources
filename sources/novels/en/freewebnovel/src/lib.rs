@@ -1,14 +1,14 @@
-use nextreader_source_sdk::host::{html::Node, http, webview};
-use nextreader_source_sdk::protocol::{
+use omnira_source_sdk::host::{html::Node, http, webview};
+use omnira_source_sdk::protocol::{
     BookDetails, BookItem, BookPage, ChapterItem, ChapterPage, ChapterPageContent, FilterDef,
     FilterValue, HostHttpResponse, Listing, SourceManifest,
 };
-use nextreader_source_sdk::simple::{encode_query_component, extract_paragraphs};
-use nextreader_source_sdk::{export_extended_source, page::Action};
-use nextreader_template_simple_html::factory::{Definition, Factory, Site};
+use omnira_source_sdk::simple::{encode_query_component, extract_paragraphs};
+use omnira_source_sdk::{export_extended_source, page::Action};
+use omnira_template_simple_html::factory::{Definition, Factory, Site};
 use serde::Deserialize;
 
-const SOURCE_ID: &str = "org.nextreader.en.freewebnovel";
+const SOURCE_ID: &str = "org.omnira.en.freewebnovel";
 const BASE_URL: &str = "https://freewebnovel.com";
 
 #[derive(Default)]
@@ -420,7 +420,7 @@ mod tests {
 
     #[test]
     fn disabled_media_never_needs_a_decoded_payload() {
-        let reply = nextreader_source_sdk::dispatch_extended::<Factory<FreeWebNovel>>(
+        let reply = omnira_source_sdk::dispatch_extended::<Factory<FreeWebNovel>>(
             br#"{"op":"media","version":1}"#,
         );
         let value: serde_json::Value = serde_json::from_slice(&reply).expect("reply");
@@ -429,7 +429,7 @@ mod tests {
 
     #[test]
     fn factory_keeps_the_custom_regions_and_page_identity() {
-        use nextreader_source_sdk::Source;
+        use omnira_source_sdk::Source;
         let source = <Factory<FreeWebNovel>>::default();
         FreeWebNovel.definition().validate().expect("definition");
         assert_eq!(source.manifest().id, SOURCE_ID);
@@ -468,7 +468,7 @@ mod tests {
 
     #[test]
     fn reader_supplied_details_use_the_checked_book_and_never_treat_ajax_as_a_full_page() {
-        use nextreader_source_sdk::ExtendedSource;
+        use omnira_source_sdk::ExtendedSource;
         let source = <Factory<FreeWebNovel>>::default();
         assert_eq!(source.page_actions(), [Action::BookDetails]);
         let key = absolute("/novel/7");
@@ -479,7 +479,7 @@ mod tests {
             body: "<h1>Another document</h1>".into(),
         };
         assert!(source.page_details(&key, &body).is_err());
-        let reply = nextreader_source_sdk::dispatch_extended::<Factory<FreeWebNovel>>(format!(r#"{{"op":"page","version":1,"action":"chapters","book_key":"{key}","url":"{key}","html":"<p>First page only</p>"}}"#).as_bytes());
+        let reply = omnira_source_sdk::dispatch_extended::<Factory<FreeWebNovel>>(format!(r#"{{"op":"page","version":1,"action":"chapters","book_key":"{key}","url":"{key}","html":"<p>First page only</p>"}}"#).as_bytes());
         let value: serde_json::Value = serde_json::from_slice(&reply).expect("reply");
         assert_eq!(value["kind"], "error");
         assert_eq!(value["message"], "page.unsupported");

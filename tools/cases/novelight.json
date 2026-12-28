@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.novelight",
+  "source": "org.omnira.en.novelight",
   "cases": [
     {
       "name": "manifest",
@@ -10,7 +10,7 @@
       "expect": {
         "kind": "manifest",
         "manifest": {
-          "id": "org.nextreader.en.novelight",
+          "id": "org.omnira.en.novelight",
           "lang": "en",
           "version": 1,
           "nsfw": false,

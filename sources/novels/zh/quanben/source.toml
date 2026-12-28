@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["85", "4712328156844803272"]
-id = "org.nextreader.zh.quanben"
+id = "org.omnira.zh.quanben"
 name = "Quanben"
 lang = "zh"
 version = 1

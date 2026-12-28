@@ -19,7 +19,7 @@ import build_repo as repo
 import new_source
 import source
 
-SOURCE_ID = "org.nextreader.testsource"
+SOURCE_ID = "org.omnira.testsource"
 PACKAGE = "source_en_testsource"
 BASE = "https://fixture.invalid"
 
@@ -76,7 +76,7 @@ class CliVersionTests(unittest.TestCase):
         self.binary.write_bytes(payload)
         self.binary.chmod(0o700)
         self.enterContext(patch.dict(os.environ, {
-            "NEXTREADER_SOURCE_CLI": str(self.binary.resolve()),
+            "OMNIRA_SOURCE_CLI": str(self.binary.resolve()),
         }, clear=True))
         self.system = self.enterContext(patch.object(source.platform, "system", return_value="Linux"))
         self.machine = self.enterContext(patch.object(source.platform, "machine", return_value="x86_64"))
@@ -84,7 +84,7 @@ class CliVersionTests(unittest.TestCase):
         self.enterContext(patch.dict(source.PINS, {"sha256": self.pins}))
         self.launch = self.enterContext(patch.object(source.subprocess, "run"))
         self.report = {
-            "name": "nextreader-source", "version": source.PINS["version"],
+            "name": "omnira-source", "version": source.PINS["version"],
             "protocol": 1, "abi": 1, "commands": ["inspect", "test"],
         }
 
@@ -142,7 +142,7 @@ class CliVersionTests(unittest.TestCase):
         self.assertEqual(self.launch.call_args.args[0][1:], ["--version", "--json"])
 
     def test_missing_local_cli_reports_trusted_install_locations_without_launch(self):
-        os.environ.pop("NEXTREADER_SOURCE_CLI")
+        os.environ.pop("OMNIRA_SOURCE_CLI")
         with patch.object(source, "TOOLS", self.binary.parent / "tools"), patch.object(
             source.shutil, "which", return_value=None
         ):
@@ -152,7 +152,7 @@ class CliVersionTests(unittest.TestCase):
         self.assertEqual(
             err,
             f"source: Place the trusted {source.PINS['version']} tool at tools/bin/linux-x86_64/{source.BIN}, "
-            "put it on PATH or set NEXTREADER_SOURCE_CLI.\n",
+            "put it on PATH or set OMNIRA_SOURCE_CLI.\n",
         )
 
     def test_local_cli_without_development_digest_refuses_before_launch(self):
@@ -162,7 +162,7 @@ class CliVersionTests(unittest.TestCase):
         self.assertEqual((status, out), (2, ""))
         self.assertEqual(
             err,
-            f"source: No approved SHA-256 for nextreader-source {source.PINS['version']} on linux-x86_64. "
+            f"source: No approved SHA-256 for omnira-source {source.PINS['version']} on linux-x86_64. "
             "See AUTHORING.md for the trusted prebuilt CLI prerequisites. No file was run.\n",
         )
 
@@ -179,7 +179,7 @@ class CliVersionTests(unittest.TestCase):
         for override in (False, True):
             with self.subTest(override=override):
                 if override:
-                    os.environ["NEXTREADER_SOURCE_CLI_SHA256"] = self.digest
+                    os.environ["OMNIRA_SOURCE_CLI_SHA256"] = self.digest
                 status, out, err = self.version()
                 self.assertEqual(self.launch.call_count, 0)
                 self.assertEqual((status, out), (2, ""))
@@ -337,7 +337,7 @@ class SourceLayoutTests(unittest.TestCase):
             folder = self.root / "sources" / (category or "novels") / "en" / slug
             self.assertEqual(source.select(f"en/{slug}")[3], folder)
             cargo = repo.tomllib.loads((folder / "Cargo.toml").read_text(encoding="utf-8"))
-            dependency = cargo["dependencies"].get("nextreader_template_simple_html")
+            dependency = cargo["dependencies"].get("omnira_template_simple_html")
             if template == "direct":
                 self.assertIsNone(dependency)
             else:
@@ -436,7 +436,7 @@ class PackagingTests(unittest.TestCase):
             self.assertEqual(row["wasm_url"], original["wasm_url"])
             self.assertEqual(row["sha256"], digest)
         self.assertEqual(self.payload.read_bytes(), wasm(b"old payload"))
-        expected = (b'{"org.nextreader.testsource":["manhwa","manga","manhua"],'
+        expected = (b'{"org.omnira.testsource":["manhwa","manga","manhua"],'
                     b'"variant.1":["novel","audio","movie","series","anime"]}')
         body = b"\x0fomnira.types.v1" + expected
         self.assertEqual(packed, self.payload.read_bytes() + b"\0\x80\x01" + body)
@@ -460,7 +460,7 @@ class PackagingTests(unittest.TestCase):
         plan = self.root / "release.toml"
         plan.write_text("[head]\n", encoding="utf-8")
         optimized = wasm(b"optimized" * 200)
-        body = b'\x0fomnira.types.v1{"org.nextreader.testsource":["manga","manhwa"]}'
+        body = b'\x0fomnira.types.v1{"org.omnira.testsource":["manga","manhwa"]}'
         expected = optimized + b"\0" + bytes([len(body)]) + body
         with patch.object(repo, "optimize_wasm", side_effect=lambda _, dest: dest.write_bytes(optimized)):
             self.build(gzip_transfer=True, release_plan=plan)

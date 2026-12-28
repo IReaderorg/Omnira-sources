@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.zh.quanben",
+  "source": "org.omnira.zh.quanben",
   "cases": [
     {
       "name": "amp-and-relative-deduplicate-within-book",
@@ -11,7 +11,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.zh.quanben","name":"Quanben","version":1,"lang":"zh","nsfw":false,"base_urls":["https://www.quanben.io"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.zh.quanben","name":"Quanben","version":1,"lang":"zh","nsfw":false,"base_urls":["https://www.quanben.io"]}}
     },
     {
       "name": "genre",

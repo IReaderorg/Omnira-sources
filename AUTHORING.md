@@ -78,7 +78,7 @@ let server = Track::playback_server("original", "video", "Original", "show.s2.e5
 ```
 
 ```rust
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     content::Track,
     templates::{media::{Edition, subtitle}, playback::load_links},
 };
@@ -104,7 +104,7 @@ The new examples and `source.playback_links` are provisional until combined nati
 Use [Novelight](sources/novels/en/novelight/src/lib.rs) for an optional session after an anonymous page proves insufficient. Keep each capability optional for an independently usable public path. If no public path exists, require all three at install time. Older hosts must skip the optional operation or reject an unsupported requirement. Never downgrade a session read to an unreviewed request.
 
 ```rust
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     capabilities::{COOKIES, CSRF, HTTP_V2},
     host::request::{Csrf, SessionGet},
 };
@@ -112,7 +112,7 @@ let capabilities = [HTTP_V2.optional(), COOKIES.optional(), CSRF.optional()];
 let response = SessionGet { page, url, csrf: Csrf::Query }.send()?;
 ```
 
-The optional factory equivalent is `nextreader_template_novel_pages::session_get(site, page, url, Csrf::Query)`. Supply a public HTTPS page without query parameters and a same-origin GET target without a CSRF field. Query mode binds the page's declared CSRF field to the second request. Cookie mode requires a valid, provider-issued CSRF cookie. Two requests count toward the same operation budget. Each requires a live, explicit cookie grant for this installation and origin. No redirects, guest-selected headers, automatic writes or raw cookie access are available through this operation.
+The optional factory equivalent is `omnira_template_novel_pages::session_get(site, page, url, Csrf::Query)`. Supply a public HTTPS page without query parameters and a same-origin GET target without a CSRF field. Query mode binds the page's declared CSRF field to the second request. Cookie mode requires a valid, provider-issued CSRF cookie. Two requests count toward the same operation budget. Each requires a live, explicit cookie grant for this installation and origin. No redirects, guest-selected headers, automatic writes or raw cookie access are available through this operation.
 
 The host rechecks the session before use and after delivery. Expired sign-in can ask the reader to approve an isolated browser session. A headless host or unsupported browser must stop. A challenge, subscription restriction or denied grant must never trigger an attempt with weaker permissions. The HTML bootstrap response, CSRF value and cookie jar stay with the host. Use only synthetic offline fixtures and keep the draft inactive until the required checks pass.
 
@@ -131,7 +131,7 @@ You can edit the SDK-based code without a CLI. The [direct template](tools/templ
 Cargo can build the independent SDK and both existing modules. The optional shortcut `python tools/source.py build testsource --wasm-only` selects one existing package and runs a locked offline Cargo build with path remapping. It selects the WASM library reported by Cargo for that manifest. This step skips host execution and compatibility checks and publishes nothing.
 
 ```sh
-cargo build --offline --locked --target wasm32-unknown-unknown -p nextreader_source_sdk
+cargo build --offline --locked --target wasm32-unknown-unknown -p omnira_source_sdk
 cargo build --offline --locked --target wasm32-unknown-unknown --release -p source_en_testsource -p source_en_freewebnovel
 ```
 
@@ -197,18 +197,18 @@ Request construction, headers, authorization, transport, parsing, pagination, so
 
 ## Use a compatible standalone CLI when available
 
-The native executable is named `nextreader-source`, distinct from the reader's `nextreader source` command. Use the standalone executable on PATH. It needs no Flutter, app checkout, native host build or submodule. Use only a binary authenticated through a trusted distribution channel for your operating system and CPU.
+The native executable is named `omnira-source`, distinct from the reader's `omnira source` command. Use the standalone executable on PATH. It needs no Flutter, app checkout, native host build or submodule. Use only a binary authenticated through a trusted distribution channel for your operating system and CPU.
 
-The optional Python selector verifies the executable digest before each launch. It looks first at an explicit `NEXTREADER_SOURCE_CLI` path, then at `tools/bin/<platform>/nextreader-source` in this checkout, then on PATH. On 64-bit Windows the portable location is `tools/bin/windows-x86_64/nextreader-source.exe`. The portable directory is ignored by Git. [tools/cli.toml](tools/cli.toml) pins the expected version, protocol, ABI and reviewed per-platform digests. Until release, a maintainer can supply an **independently trusted** local binary and expected SHA-256 for development. In PowerShell, set both variables in the same terminal. Replace the placeholders with the actual absolute path and trusted 64-character lowercase hex digest.
+The optional Python selector verifies the executable digest before each launch. It looks first at an explicit `OMNIRA_SOURCE_CLI` path, then at `tools/bin/<platform>/omnira-source` in this checkout, then on PATH. On 64-bit Windows the portable location is `tools/bin/windows-x86_64/omnira-source.exe`. The portable directory is ignored by Git. [tools/cli.toml](tools/cli.toml) pins the expected version, protocol, ABI and reviewed per-platform digests. Until release, a maintainer can supply an **independently trusted** local binary and expected SHA-256 for development. In PowerShell, set both variables in the same terminal. Replace the placeholders with the actual absolute path and trusted 64-character lowercase hex digest.
 
 ```powershell
-$env:NEXTREADER_SOURCE_CLI = '<absolute path to nextreader-source.exe>'
-$env:NEXTREADER_SOURCE_CLI_SHA256 = '<trusted sha256>'
+$env:OMNIRA_SOURCE_CLI = '<absolute path to omnira-source.exe>'
+$env:OMNIRA_SOURCE_CLI_SHA256 = '<trusted sha256>'
 python tools/source.py version
 python tools/source.py list
 ```
 
-On macOS or Linux use `export NEXTREADER_SOURCE_CLI=...` and `export NEXTREADER_SOURCE_CLI_SHA256=...`. The helper rejects an unpinned binary in CI and refuses an incompatible handshake. Verify the raw executable before first use if you skip the Python helper. Do not store absolute paths in the repository.
+On macOS or Linux use `export OMNIRA_SOURCE_CLI=...` and `export OMNIRA_SOURCE_CLI_SHA256=...`. The helper rejects an unpinned binary in CI and refuses an incompatible handshake. Verify the raw executable before first use if you skip the Python helper. Do not store absolute paths in the repository.
 
 With a trusted compatible CLI, run one of these workflows. The helper accepts a category path such as `novels/en/testsource` or `video/movies/en/internetarchive_movies`, with an optional `sources/` prefix. A language/slug pair, a unique slug, a Cargo package or a source ID also works. Use the exact ID for a bundled variant.
 
@@ -225,11 +225,11 @@ The helper builds the selected crate first unless you pass `--artifact FILE` to 
 The same standalone executable works without Python. Run the following from the source checkout with the default Cargo target directory. Substitute `CARGO_TARGET_DIR` if you have configured a different one.
 
 ```sh
-nextreader-source --version --json
-nextreader-source build source_en_testsource
-nextreader-source inspect target/wasm32-unknown-unknown/release/source_en_testsource.wasm
-nextreader-source test target/wasm32-unknown-unknown/release/source_en_testsource.wasm --cases tools/cases/testsource.json
-nextreader-source build source_en_freewebnovel --cases tools/cases/freewebnovel.json --case details --trace
+omnira-source --version --json
+omnira-source build source_en_testsource
+omnira-source inspect target/wasm32-unknown-unknown/release/source_en_testsource.wasm
+omnira-source test target/wasm32-unknown-unknown/release/source_en_testsource.wasm --cases tools/cases/testsource.json
+omnira-source build source_en_freewebnovel --cases tools/cases/freewebnovel.json --case details --trace
 ```
 
 For a resolver case use `{"op":"resolve","version":1,"work_key":"example"}` with the same optional fields as `content`. Expect `{"kind":"content"}`. Only that case’s synthetic response origins and optional `grants` array of canonical HTTPS origins are eligible. Every origin must appear in the selected manifest. Grants can describe a returned asset without contacting it. Each actual request still needs an exact ordered fixture response.
@@ -238,11 +238,11 @@ For a resolver case use `{"op":"resolve","version":1,"work_key":"example"}` with
 
 For authorized additions, use `python tools/source.py new LANG SLUG NAME ORIGIN --category novels --template direct` or select `--template simple_html`. The standalone helper and `python tools/new_source.py` default to `novels` when the category is omitted. Choose `--category manga` or `--category video/movies` for those layouts. No existing directory is replaced. A newly added local workspace member needs one intentional lock update. Use `cargo metadata --offline --format-version 1` and review only the expected local package changes before returning to locked builds. A move with the same package and dependencies keeps the existing lock. Never refresh dependencies as part of routine source edits.
 
-The routes and selectors in a new scaffold are generic. Customize them for your authorized content. Keep a short synthetic page outside user data and run `nextreader-source selector PAGE.html` to try CSS interactively. Enter `:quit` to leave. Pass a selector and `--attr href` for one attribute query. Do not save raw production HTML, secrets, cookies or user records.
+The routes and selectors in a new scaffold are generic. Customize them for your authorized content. Keep a short synthetic page outside user data and run `omnira-source selector PAGE.html` to try CSS interactively. Enter `:quit` to leave. Pass a selector and `--attr href` for one attribute query. Do not save raw production HTML, secrets, cookies or user records.
 
 Offline replay uses a UTF-8 JSON object with `version: 1`, the exact `source` ID and up to 64 named cases. Each case supplies an ABI request, ordered synthetic responses and a nested expected result or a stable `expectError` code. A case must consume its own responses. Names select one workflow with `--case`. Arrays in expectations match an ordered prefix, and an empty expected array means an empty result. Add sentinel records or separate page assertions where length matters. `--trace` is for redacted request information. With no case file only manifest, listings and filters are exercised. Passing a URL in a fixture never grants network access.
 
-For repeated edits use `nextreader-source build PACKAGE --watch --cases tools/cases/NAME.json`. Keep the case file in the checkout. The command watches the selected package, its local dependencies and the selected case file. Rebuild explicitly after changing a custom build script’s external inputs.
+For repeated edits use `omnira-source build PACKAGE --watch --cases tools/cases/NAME.json`. Keep the case file in the checkout. The command watches the selected package, its local dependencies and the selected case file. Rebuild explicitly after changing a custom build script’s external inputs.
 
 Use Cargo's default library name for the CLI build and watch commands. If a manifest overrides `[lib].name`, build with `--wasm-only` and pass the resulting file with `--artifact` to the commands that accept it. Use the default target directory or set `CARGO_TARGET_DIR` explicitly so both tools resolve the same output.
 
@@ -296,7 +296,7 @@ Use `ExtendedSource` and `export_extended_source!` for negotiated operations. Ke
 
 The optional Rust discovery callback still receives `&discovery::Request`. Match `Request::Query(query)` and read fields as before. Code that constructs a discovery request directly should use `Request::Query(Box::new(query))`. The v1 JSON, `Query` fields, schema operation and ABI 1 novel calls are unchanged.
 
-For a dedicated extractor, provide `manifest()` with `supports_latest: false` and call `nextreader_source_sdk::extractor_catalog!();` inside `impl Source`. In `impl ExtendedSource`, start `capabilities()` with `templates::extractor::required()` and implement `content`. For approved network resolution add `RESOLVE` and implement `resolve`. Export with `export_extended_source!`. Both helpers are optional. Omit listing, filter, legacy media, supplied-page, metadata-provider, illustrated-catalog, discovery and update declarations. Older readers without the required role must reject activation. Never change an existing catalog's identity into a dedicated service.
+For a dedicated extractor, provide `manifest()` with `supports_latest: false` and call `omnira_source_sdk::extractor_catalog!();` inside `impl Source`. In `impl ExtendedSource`, start `capabilities()` with `templates::extractor::required()` and implement `content`. For approved network resolution add `RESOLVE` and implement `resolve`. Export with `export_extended_source!`. Both helpers are optional. Omit listing, filter, legacy media, supplied-page, metadata-provider, illustrated-catalog, discovery and update declarations. Older readers without the required role must reject activation. Never change an existing catalog's identity into a dedicated service.
 
 An online playback catalog accepts up to four pages, 512 unique parts,
 1,024 audio/video choices and 4 MiB of normalized descriptors total.
@@ -327,7 +327,7 @@ Use the SDK [template helpers](sdk/src/templates.rs) independently for HTML, RES
 A reviewed `source.illustrated` v1 index can have a final provider window containing only unavailable chapters. On a continuation only, repeat the selected work key, kind, title and language. Return no parts, collections, alternate titles, aliases, share URL, external IDs or next cursor. Set only the following work metadata.
 
 ```json
-{"nextreader.illustrated":{"version":1,"values":{"catalog":"end"}}}
+{"omnira.illustrated":{"version":1,"values":{"catalog":"end"}}}
 ```
 
 See [the MangaDex draft](sources/manga/multi/mangadex/src/illustrated.rs). Use this signal only after reaching the actual end within the existing request budget. Never turn a denied request, failed fetch, verification prompt, exhausted budget, empty initial page or missing chapter into success. The updated host retains the preceding nonempty index. Earlier hosts reject this optional response. Keep delivery and image approvals separate. Compatibility checks are pending.
@@ -353,8 +353,8 @@ On 28 December, Omnira `4885f61c` and sources `6cf97a27` passed all 60 offline c
 For a planned upgrade, save the **previous trusted CLI's** `--version --json` output as UTF-8 before changing tools. With the new CLI, use the saved report on the proposed module.
 
 ```sh
-nextreader-source inspect PROPOSED.wasm --target-host previous-host.json
-nextreader-source inspect PROPOSED.wasm --target-host legacy
+omnira-source inspect PROPOSED.wasm --target-host previous-host.json
+omnira-source inspect PROPOSED.wasm --target-host legacy
 python tools/source.py inspect testsource --target-host legacy
 ```
 
@@ -365,13 +365,13 @@ Compare a saved module with a proposed local build before replacing any installe
 ```sh
 python tools/source.py compare testsource PREVIOUS.wasm
 python tools/source.py compare testsource PREVIOUS.wasm --cases tools/cases/testsource.json
-nextreader-source compare PREVIOUS.wasm PROPOSED.wasm
-nextreader-source compare PREVIOUS.wasm PROPOSED.wasm --source ID --previous-source OLD_ID
+omnira-source compare PREVIOUS.wasm PROPOSED.wasm
+omnira-source compare PREVIOUS.wasm PROPOSED.wasm --source ID --previous-source OLD_ID
 ```
 
 Keep the previous module outside the build output. The helper builds only the proposed package. The direct command reads two compiled files and matches bundle variants by ID. Use `--source ID` for one selection and `--previous-source OLD_ID` only for an intentional identity comparison. A changed ID still needs explicit migration. The offline JSON describes host acceptance, skipped optional features, origin and size changes, setting keys, missing aliases and rollback risks. With `--cases FILE`, both modules receive identical synthetic responses. Use the proposed source ID in the fixture. Add `--case NAME` to isolate one workflow. The `replay` summary reports counts and categories of changes without printing response bodies. Changed behavior or unmet expectations cause a nonzero exit. The module release number alone does not count as a behavior change. Without cases, a zero exit means both contracts were accepted by this host. Neither mode certifies saved data, release signatures, granted access or behavior on older hosts.
 
-`nextreader-source package MODULE.wasm --out FILE` and `nextreader-source validate MODULE.wasm` operate on a local artifact.
+`omnira-source package MODULE.wasm --out FILE` and `omnira-source validate MODULE.wasm` operate on a local artifact.
 
 To declare formats, set `supported_types = ["anime", "series"]` in `source.toml` or in an individual `[[variants]]` row. Each row can list distinct values from `novel`, `manga`, `manhwa`, `manhua`, `movie`, `series`, `anime` and `audio`. The folder and other rows supply no defaults. The index uses `supportedTypes` only for declared rows. These labels grant no access.
 
@@ -382,7 +382,7 @@ After caching the locked dependencies, build the entire local repository offline
 - On macOS or Linux, run `CARGO_NET_OFFLINE=true python tools/build_repo.py --out-dir FOLDER --gzip`.
 - In Windows PowerShell or Command Prompt, run `cmd.exe /d /c "set CARGO_NET_OFFLINE=true&& python tools/build_repo.py --out-dir FOLDER --gzip"`.
 
-Validate the final optimized module against the generated index with `nextreader-source validate MODULE.wasm --index INDEX.json --repo-url HTTPS_URL`. For a signed index add `--public-key KEY --signature FILE` and supply the trusted public key and detached signature separately. A local signature check has no installed profile's replay history. Repeat by ID for every variant. Compare decoded bytes, metadata, size, permissions and stable results. Repository signing and release are separate, explicit operations.
+Validate the final optimized module against the generated index with `omnira-source validate MODULE.wasm --index INDEX.json --repo-url HTTPS_URL`. For a signed index add `--public-key KEY --signature FILE` and supply the trusted public key and detached signature separately. A local signature check has no installed profile's replay history. Repeat by ID for every variant. Compare decoded bytes, metadata, size, permissions and stable results. Repository signing and release are separate, explicit operations.
 
 **Package requirements (provisional).** Omit `source.dependencies` for standalone guests. A guest that depends on another package declares this capability as required v1. Its offline `{"op":"dependencies","version":1}` operation returns `{"kind":"dependencies","version":1,"requirements":[...]}`. Older hosts without this capability must reject it.
 

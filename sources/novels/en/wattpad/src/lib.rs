@@ -3,7 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Adapted from IReader-extensions, sources/en/wattpad (Wattpad.kt).
 
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     capabilities::{Capability, HTML_ROWS},
     export_extended_source,
     host::utilities,
@@ -13,7 +13,7 @@ use nextreader_source_sdk::{
     },
     simple::encode_query_component,
 };
-use nextreader_template_simple_html::factory::{Browse, Definition, Factory, Operation, Site, Use};
+use omnira_template_simple_html::factory::{Browse, Definition, Factory, Operation, Site, Use};
 use serde_json::Value;
 use std::collections::BTreeSet;
 
@@ -27,7 +27,7 @@ pub struct Wattpad;
 impl Site for Wattpad {
     fn definition(&self) -> Definition<'_> {
         Definition::custom(SourceManifest {
-            id: "org.nextreader.en.wattpad".into(),
+            id: "org.omnira.en.wattpad".into(),
             name: "Wattpad".into(),
             lang: "en".into(),
             version: 1,

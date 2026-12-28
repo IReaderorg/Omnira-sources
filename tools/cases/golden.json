@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.ar.golden",
+  "source": "org.omnira.ar.golden",
   "cases": [
     {
       "name": "release-without-id-between-numbered-chapters",
@@ -23,7 +23,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.ar.golden","name":"Golden","version":1,"lang":"ar","nsfw":false,"base_urls":["https://golden.rest"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.golden","name":"Golden","version":1,"lang":"ar","nsfw":false,"base_urls":["https://golden.rest"]}}
     },
     {
       "name": "releases",

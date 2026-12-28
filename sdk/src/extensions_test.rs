@@ -11,7 +11,7 @@ fn actions() -> Vec<Action> {
 
 fn test_manifest() -> SourceManifest {
     SourceManifest {
-        id: "org.nextreader.en.freewebnovel".into(),
+        id: "org.omnira.en.freewebnovel".into(),
         name: "FreeWebNovel".into(),
         lang: "en".into(),
         version: 1,

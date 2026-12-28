@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["948400227371517555"]
-id = "org.nextreader.es.tunovelaligera"
+id = "org.omnira.es.tunovelaligera"
 name = "TuNovelaLigera"
 lang = "es"
 version = 1

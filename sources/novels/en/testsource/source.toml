@@ -1,10 +1,10 @@
-id = "org.nextreader.testsource"
+id = "org.omnira.testsource"
 name = "Test Source"
 lang = "en"
 supported_types = ["novel"]
 version = 3
 abi = 1
 nsfw = false
-origins = ["https://testsource.nextreader.dev"]
+origins = ["https://testsource.omnira.dev"]
 cover_origins = []
 description = "Offline-friendly dummy Rust WASM source for verifying Omnira browsing, search, details, pagination, and chapter reading."

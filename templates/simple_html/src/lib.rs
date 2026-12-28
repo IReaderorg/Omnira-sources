@@ -1,6 +1,6 @@
-use nextreader_source_sdk::host::{html::Node, http};
-use nextreader_source_sdk::protocol::{BookDetails, BookPage, ChapterPage, ChapterPageContent};
-use nextreader_source_sdk::simple::{
+use omnira_source_sdk::host::{html::Node, http};
+use omnira_source_sdk::protocol::{BookDetails, BookPage, ChapterPage, ChapterPageContent};
+use omnira_source_sdk::simple::{
     SimpleHtmlSite, encode_query_component, extract_chapters, extract_details, extract_paragraphs,
     resolve_relative,
 };

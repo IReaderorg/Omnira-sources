@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["89", "1623191477460641191"]
-id = "org.nextreader.ja.syosetu"
+id = "org.omnira.ja.syosetu"
 name = "Syosetu"
 lang = "ja"
 version = 1

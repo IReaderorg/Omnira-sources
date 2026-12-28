@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["92", "1867775413125979803"]
-id = "org.nextreader.ja.kakuyomu"
+id = "org.omnira.ja.kakuyomu"
 name = "Kakuyomu"
 lang = "ja"
 version = 1

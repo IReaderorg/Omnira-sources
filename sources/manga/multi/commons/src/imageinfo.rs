@@ -1,7 +1,7 @@
 //! One public metadata request per selected document. Only the approved JPEG
 //! rendition can leave the guest. PDF addresses never reach the image reader.
 use super::*;
-use nextreader_source_sdk::{host::http, simple::encode_query_component};
+use omnira_source_sdk::{host::http, simple::encode_query_component};
 use serde_json::Value;
 
 impl Scan {

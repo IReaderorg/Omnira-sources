@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.uk.uaranobeclub",
+  "source": "org.omnira.uk.uaranobeclub",
   "cases": [
     {
       "name": "partial-cards-keep-page-count",
@@ -23,7 +23,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.uk.uaranobeclub","name":"UA Ranobe Club","lang":"uk","version":1,"base_urls":["https://uaranobe.club"],"nsfw":false,"supports_latest":false}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.uk.uaranobeclub","name":"UA Ranobe Club","lang":"uk","version":1,"base_urls":["https://uaranobe.club"],"nsfw":false,"supports_latest":false}}
     },
     {
       "name": "listings",

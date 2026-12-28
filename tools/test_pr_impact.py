@@ -229,7 +229,7 @@ class ImpactTests(unittest.TestCase):
                                            pr.LEGACY_REJECTION + b"\n" if failed else b"")
 
     def test_pre_types_movie_replays_both_pinned_releases_across_folder_move(self):
-        sid = "org.nextreader.en.internetarchive.movies"
+        sid = "org.omnira.en.internetarchive.movies"
         old, new = self.old / "movie.wasm", self.new / "movie.wasm"
         cases = {}
         for version, artifact in enumerate((old, new), 1):

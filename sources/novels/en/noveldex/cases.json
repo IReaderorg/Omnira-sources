@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.noveldex",
+  "source": "org.omnira.en.noveldex",
   "cases": [
     {
       "name": "free-index-only",

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.fictionzone",
+  "source": "org.omnira.en.fictionzone",
   "cases": [
     {
       "name": "quoted-lock-hides-preview",
@@ -45,7 +45,7 @@
       "expect": {
         "kind": "manifest",
         "manifest": {
-          "id": "org.nextreader.en.fictionzone",
+          "id": "org.omnira.en.fictionzone",
           "lang": "en",
           "version": 1,
           "nsfw": false,

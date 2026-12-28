@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.wuxiav",
+  "source": "org.omnira.en.wuxiav",
   "cases": [
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.wuxiav","name":"WuxiaV","lang":"en","nsfw":false,"version":1,"base_urls":["https://www.wuxiav.com"],"supports_latest":false}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.wuxiav","name":"WuxiaV","lang":"en","nsfw":false,"version":1,"base_urls":["https://www.wuxiav.com"],"supports_latest":false}}
     },
     {
       "name": "trending",

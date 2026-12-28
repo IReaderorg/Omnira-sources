@@ -4,7 +4,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-use nextreader_template_novel_profiles::*;
+use omnira_template_novel_profiles::*;
 
 #[derive(Default)]
 pub struct ReadFrom;
@@ -24,7 +24,7 @@ fn reader_page(key: &str) -> R<String> {
 }
 
 impl Profile for ReadFrom {
-    const ID: &'static str = "org.nextreader.en.readfrom";
+    const ID: &'static str = "org.omnira.en.readfrom";
     const NAME: &'static str = "Read From Net";
     const LANG: &'static str = "en";
     const BASE: &'static str = "https://readfrom.net";

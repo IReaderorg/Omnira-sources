@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.novelfire",
+  "source": "org.omnira.en.novelfire",
   "cases": [
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.novelfire","name":"Novelfire","lang":"en","version":1,"nsfw":false,"base_urls":["https://novelfire.net"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.novelfire","name":"Novelfire","lang":"en","version":1,"nsfw":false,"base_urls":["https://novelfire.net"]}}
     },
     {
       "name": "listing",

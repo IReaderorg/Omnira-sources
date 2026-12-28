@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["3506103318696633667"]
-id = "org.nextreader.tr.lnmakineceviri"
+id = "org.omnira.tr.lnmakineceviri"
 name = "Türkçe Novel Oku Makine Çeviri"
 lang = "tr"
 version = 1

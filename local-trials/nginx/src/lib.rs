@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Adapted from Cloudstream's NginxProvider at 7106fbfc. See NOTICE.
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     ExtendedSource, Source,
     capabilities::{CONTENT, Capability, Failure, PLAYBACK_INDEX, RESOLVE},
     content::{Page, Request, Track, Work},
@@ -17,7 +17,7 @@ use playback::{season_number, tracks};
 mod tests;
 
 const CONFIG: &str = include_str!("../source.toml");
-const PREFIX: &str = "org.nextreader.local.nginx";
+const PREFIX: &str = "org.omnira.local.nginx";
 const CATEGORIES: [&str; 2] = ["Movies/", "Series/"];
 
 // Only accept the two literal, single-line JSON-compatible fields in our
@@ -245,7 +245,7 @@ fn details(url: &str) -> Result<BookDetails, Failure> {
 
 #[derive(Default)]
 struct Nginx;
-nextreader_source_sdk::export_extended_source!(Nginx);
+omnira_source_sdk::export_extended_source!(Nginx);
 
 impl Source for Nginx {
     fn manifest(&self) -> SourceManifest {

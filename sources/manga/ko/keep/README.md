@@ -1,6 +1,6 @@
 # KEEP educational webtoons
 
-Private noncommercial ABI 1 guest for the [environmental education series](https://www.keep.go.kr/contents/netzero_edu/index.html). The guest ID is `org.nextreader.local.keep`. Its only origin is `https://www.keep.go.kr`. This directory has its own Cargo workspace and lock. It has no repository listing or updater.
+Private noncommercial ABI 1 guest for the [environmental education series](https://www.keep.go.kr/contents/netzero_edu/index.html). The guest ID is `org.omnira.local.keep`. Its only origin is `https://www.keep.go.kr`. This directory has its own Cargo workspace and lock. It has no repository listing or updater.
 
 ## Credits and scope
 

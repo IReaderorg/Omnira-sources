@@ -4,7 +4,7 @@
 //! The catalog selectors and season/episode structure follow the Kotlin source.
 //! Synthetic inputs replace the entire player integration. No provider host,
 //! account, player script, or retrieval of third-party media is supported.
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     ExtendedSource, Source,
     capabilities::{CONTENT, Capability, Failure, PLAYBACK_INDEX, RESOLVE},
     content::{Page, Request, Work},
@@ -88,12 +88,12 @@ fn label(node: &Node, selector: &str) -> Result<String, String> {
 
 #[derive(Default)]
 struct AllMovieLand;
-nextreader_source_sdk::export_extended_source!(AllMovieLand);
+omnira_source_sdk::export_extended_source!(AllMovieLand);
 
 impl Source for AllMovieLand {
     fn manifest(&self) -> SourceManifest {
         SourceManifest{
-            id:"org.nextreader.local.allmovieland".into(),
+            id:"org.omnira.local.allmovieland".into(),
             name:"AllMovieLandProvider (offline trial)".into(), lang:"en".into(),
             version:16,nsfw:false,base_urls:vec![BASE.into()],supports_latest:false,
             description:"Offline synthetic replay of Phisher98's AllMovieLandProvider v16. No live provider access.".into(),

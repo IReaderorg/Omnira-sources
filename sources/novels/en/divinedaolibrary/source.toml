@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["95", "7019907018868891697"]
-id = "org.nextreader.en.divinedaolibrary"
+id = "org.omnira.en.divinedaolibrary"
 name = "Divine Dao Library"
 lang = "en"
 version = 1

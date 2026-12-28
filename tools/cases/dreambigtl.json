@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.dreambigtl",
+  "source": "org.omnira.en.dreambigtl",
   "cases": [
     {
       "name": "title-already-in-article",
@@ -16,7 +16,7 @@
       "expect": {
         "kind": "manifest",
         "manifest": {
-          "id": "org.nextreader.en.dreambigtl",
+          "id": "org.omnira.en.dreambigtl",
           "lang": "en",
           "version": 1,
           "nsfw": false,

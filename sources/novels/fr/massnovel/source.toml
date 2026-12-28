@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["8287940850852350427"]
-id = "org.nextreader.fr.massnovel"
+id = "org.omnira.fr.massnovel"
 name = "MassNovel"
 lang = "fr"
 version = 1

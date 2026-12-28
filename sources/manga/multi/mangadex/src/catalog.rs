@@ -1,5 +1,5 @@
 use super::*;
-use nextreader_source_sdk::templates::catalog::Select;
+use omnira_source_sdk::templates::catalog::Select;
 
 // Keiyoushi src/all/mangadex Filters.kt (Apache-2.0). These are provider
 // tag IDs, not the user's translated display titles or the saved edition.

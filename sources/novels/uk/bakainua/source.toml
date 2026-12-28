@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["90", "5291206657756371950"]
-id = "org.nextreader.uk.bakainua"
+id = "org.omnira.uk.bakainua"
 name = "BakaInUA"
 lang = "uk"
 version = 1

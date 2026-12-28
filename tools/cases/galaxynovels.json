@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.ar.galaxynovels",
+  "source": "org.omnira.ar.galaxynovels",
   "cases": [
     {
       "name": "busy-reader-surface",
@@ -23,7 +23,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.ar.galaxynovels","name":"GalaxyNovels","version":1,"lang":"ar","nsfw":false,"base_urls":["https://galaxynovels.com"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.galaxynovels","name":"GalaxyNovels","version":1,"lang":"ar","nsfw":false,"base_urls":["https://galaxynovels.com"]}}
     },
     {
       "name": "new",

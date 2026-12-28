@@ -3,14 +3,14 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-use nextreader_template_novel_profiles::*;
+use omnira_template_novel_profiles::*;
 
 #[derive(Default)]
 pub struct Novel;
 
 impl Profile for Novel {
     const LANG: &'static str = "ko";
-    const ID: &'static str = "org.nextreader.ko.agitoon";
+    const ID: &'static str = "org.omnira.ko.agitoon";
     const NAME: &'static str = "Agitoon";
     const BASE: &'static str = "https://agit664.xyz";
     const DESCRIPTION: &'static str = "아지툰 소설";

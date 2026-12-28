@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.tr.turkcenoveloku",
+  "source": "org.omnira.tr.turkcenoveloku",
   "cases": [
     {
       "name": "structured-post-keeps-host-cleanup",
@@ -17,7 +17,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.tr.turkcenoveloku","version":1,"lang":"tr","base_urls":["https://turkcenoveloku.blogspot.com","https://www.blogger.com"],"nsfw":true,"supports_latest":false}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.tr.turkcenoveloku","version":1,"lang":"tr","base_urls":["https://turkcenoveloku.blogspot.com","https://www.blogger.com"],"nsfw":true,"supports_latest":false}}
     },
     {
       "name": "series",

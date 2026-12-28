@@ -3,16 +3,16 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-use nextreader_source_sdk::capabilities::{CHAPTER_HTML, Capability};
-use nextreader_source_sdk::export_extended_source;
-use nextreader_source_sdk::host::{html::Node, utilities};
-use nextreader_source_sdk::page::Action;
-use nextreader_source_sdk::protocol::{
+use omnira_source_sdk::capabilities::{CHAPTER_HTML, Capability};
+use omnira_source_sdk::export_extended_source;
+use omnira_source_sdk::host::{html::Node, utilities};
+use omnira_source_sdk::page::Action;
+use omnira_source_sdk::protocol::{
     BookDetails, BookItem, BookPage, ChapterPage, ChapterPageContent, FilterDef, FilterValue,
     HostHttpRequest, HostHttpResponse, Listing, SourceManifest,
 };
-use nextreader_source_sdk::simple::{encode_query_component, extract_details};
-use nextreader_template_simple_html::factory::{
+use omnira_source_sdk::simple::{encode_query_component, extract_details};
+use omnira_template_simple_html::factory::{
     Browse, Definition, Factory, Operation, Site, Use, novel,
 };
 use std::collections::BTreeSet;
@@ -54,7 +54,7 @@ fn chapter_series(key: &str) -> Option<&str> {
 impl Site for ScribbleHub {
     fn definition(&self) -> Definition<'_> {
         let mut def = Definition::custom(SourceManifest {
-            id: "org.nextreader.en.scribblehub".into(),
+            id: "org.omnira.en.scribblehub".into(),
             name: "ScribbleHub".into(),
             lang: "en".into(),
             version: 1,

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.internetarchive.movies",
+  "source": "org.omnira.en.internetarchive.movies",
   "cases": [
     {
       "name": "manifest",
@@ -8,7 +8,7 @@
       "expect": {
         "kind": "manifest",
         "manifest": {
-          "id": "org.nextreader.en.internetarchive.movies",
+          "id": "org.omnira.en.internetarchive.movies",
           "lang": "en",
           "version": 2,
           "nsfw": false,
@@ -108,7 +108,7 @@
           "kind": "movie",
           "title": "classic film 1954",
           "parts": [],
-          "metadata": {"nextreader.playback": {"version": 1, "values": {"catalog": "online"}}}
+          "metadata": {"omnira.playback": {"version": 1, "values": {"catalog": "online"}}}
         }
       }
     },

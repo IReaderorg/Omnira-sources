@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["86", "4971005133293838533"]
-id = "org.nextreader.zh.ixdzs8"
+id = "org.omnira.zh.ixdzs8"
 name = "爱下电子书"
 lang = "zh"
 version = 1

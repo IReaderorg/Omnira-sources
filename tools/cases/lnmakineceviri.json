@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.tr.lnmakineceviri",
+  "source": "org.omnira.tr.lnmakineceviri",
   "cases": [
     {
       "name": "literal-newlines-in-blog-post",
@@ -17,7 +17,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.tr.lnmakineceviri","version":1,"lang":"tr","base_urls":["https://lnmakineceviri.blogspot.com","https://www.blogger.com"],"nsfw":true,"supports_latest":false}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.tr.lnmakineceviri","version":1,"lang":"tr","base_urls":["https://lnmakineceviri.blogspot.com","https://www.blogger.com"],"nsfw":true,"supports_latest":false}}
     },
     {
       "name": "series",

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.ru.novelovh",
+  "source": "org.omnira.ru.novelovh",
   "cases": [
     {
       "name": "only-unambiguously-public",
@@ -35,7 +35,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.ru.novelovh","name":"НовелОВХ","lang":"ru","version":1,"base_urls":["https://novel.ovh","https://api.novel.ovh"],"nsfw":false,"supports_latest":true}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ru.novelovh","name":"НовелОВХ","lang":"ru","version":1,"base_urls":["https://novel.ovh","https://api.novel.ovh"],"nsfw":false,"supports_latest":true}}
     },
     {
       "name": "listings",

@@ -1,4 +1,4 @@
-id = "org.nextreader.en.freewebnovel"
+id = "org.omnira.en.freewebnovel"
 name = "FreeWebNovel"
 lang = "en"
 supported_types = ["novel"]

@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["3038477531460102180"]
-id = "org.nextreader.tr.fenrirscans"
+id = "org.omnira.tr.fenrirscans"
 name = "Fenrir Scans"
 lang = "tr"
 version = 1

@@ -2,8 +2,8 @@
 //! Inputs here are data. Only the SDK host provides HTML, settings and HTTP.
 
 use crate::address::{origin, resolve};
-use nextreader_source_sdk::protocol::{HostHttpResponse, SourceManifest};
-use nextreader_source_sdk::simple::encode_query_component;
+use omnira_source_sdk::protocol::{HostHttpResponse, SourceManifest};
+use omnira_source_sdk::simple::encode_query_component;
 use std::collections::BTreeSet;
 
 const UNSUPPORTED: &str = "factory.unsupported";

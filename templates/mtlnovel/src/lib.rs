@@ -4,7 +4,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! Optional MTLNovel parsers and route defaults for the simple HTML factory.
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     capabilities::CHAPTER_HTML,
     host::{html::Node, utilities},
     protocol::{
@@ -12,7 +12,7 @@ use nextreader_source_sdk::{
         HostHttpResponse, SourceManifest,
     },
 };
-use nextreader_template_simple_html::factory::{
+use omnira_template_simple_html::factory::{
     Browse, Cards, Chapters, Content, Definition, Details, ListingRoute, Media, Order, Route, Rows,
     Site, Use, novel,
 };

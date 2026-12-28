@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.ar.markazriwayat",
+  "source": "org.omnira.ar.markazriwayat",
   "cases": [
     {
       "name": "skip-placeholder-before-dates",
@@ -29,7 +29,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.ar.markazriwayat","name":"MarkazRiwayat","version":1,"lang":"ar","nsfw":false,"base_urls":["https://markazriwayat.com"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.markazriwayat","name":"MarkazRiwayat","version":1,"lang":"ar","nsfw":false,"base_urls":["https://markazriwayat.com"]}}
     },
     {
       "name": "popular",

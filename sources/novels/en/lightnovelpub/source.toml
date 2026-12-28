@@ -1,6 +1,6 @@
 public_preview = true
 ireader_ids = ["24", "1730623472997427810"]
-id = "org.nextreader.en.lightnovelpub"
+id = "org.omnira.en.lightnovelpub"
 name = "LightNovelPub"
 lang = "en"
 supported_types = ["novel"]

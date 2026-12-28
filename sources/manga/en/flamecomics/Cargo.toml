@@ -9,7 +9,7 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
-nextreader_source_sdk.workspace = true
+omnira_source_sdk.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 

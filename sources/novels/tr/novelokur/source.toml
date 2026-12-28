@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["7538357009551148185"]
-id = "org.nextreader.tr.novelokur"
+id = "org.omnira.tr.novelokur"
 name = "Novel Okur"
 lang = "tr"
 version = 1

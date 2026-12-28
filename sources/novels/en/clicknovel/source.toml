@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["68", "54364737947706668"]
-id = "org.nextreader.en.clicknovel"
+id = "org.omnira.en.clicknovel"
 name = "ClickNovel"
 lang = "en"
 version = 1

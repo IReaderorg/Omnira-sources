@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["43", "4602960474598733624"]
-id = "org.nextreader.ar.rewayatclub"
+id = "org.omnira.ar.rewayatclub"
 name = "Rewayat Club"
 lang = "ar"
 version = 1

@@ -1,7 +1,7 @@
 //! Independent Rust adaptation of Keiyoushi extensions-source/src/all/taddyink
 //! (Apache-2.0). Uses Taddy's original public SSS feeds, no mirrors or sessions.
 //! https://taddy.org/terms-of-service/developer-policy
-use nextreader_source_sdk::{Source, host, protocol::*, simple::encode_query_component};
+use omnira_source_sdk::{Source, host, protocol::*, simple::encode_query_component};
 use serde::Deserialize;
 
 mod illustrated;
@@ -51,7 +51,7 @@ const GENRES: &[&str] = &[
 
 #[derive(Default)]
 struct Taddy;
-nextreader_source_sdk::export_extended_source!(Taddy);
+omnira_source_sdk::export_extended_source!(Taddy);
 
 fn valid_id(id: &str) -> bool {
     id.len() == 36
@@ -183,7 +183,7 @@ fn browse(query: &str, page: u32, filters: &[FilterValue]) -> Result<BookPage, S
 impl Source for Taddy {
     fn manifest(&self) -> SourceManifest {
         SourceManifest {
-            id: "org.nextreader.local.taddyink".into(),
+            id: "org.omnira.local.taddyink".into(),
             name: "Taddy Ink".into(),
             lang: "multi".into(),
             version: 1,

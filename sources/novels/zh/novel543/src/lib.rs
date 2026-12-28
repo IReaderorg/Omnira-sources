@@ -3,14 +3,14 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-use nextreader_template_novel_profiles::*;
+use omnira_template_novel_profiles::*;
 
 #[derive(Default)]
 pub struct Novel;
 
 impl Profile for Novel {
     const LANG: &'static str = "zh";
-    const ID: &'static str = "org.nextreader.zh.novel543";
+    const ID: &'static str = "org.omnira.zh.novel543";
     const NAME: &'static str = "Novel543";
     const BASE: &'static str = "https://www.novel543.com";
     const DESCRIPTION: &'static str = "Novel543 中文小說";

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.ar.seanovel",
+  "source": "org.omnira.ar.seanovel",
   "cases": [
     {
       "name": "integral-id-without-truncating-a-different-id",
@@ -35,7 +35,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.ar.seanovel","name":"SeaNovel","version":1,"lang":"ar","nsfw":false,"base_urls":["https://seanovel.org"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.seanovel","name":"SeaNovel","version":1,"lang":"ar","nsfw":false,"base_urls":["https://seanovel.org"]}}
     },
     {
       "name": "leading-title",

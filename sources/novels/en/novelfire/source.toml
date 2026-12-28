@@ -1,6 +1,6 @@
 public_preview = true
 ireader_ids = ["7165539527173321330"]
-id = "org.nextreader.en.novelfire"
+id = "org.omnira.en.novelfire"
 name = "Novelfire"
 lang = "en"
 supported_types = ["novel"]

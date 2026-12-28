@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["82", "7831172333480622636"]
-id = "org.nextreader.ru.novelovh"
+id = "org.omnira.ru.novelovh"
 name = "НовелОВХ"
 lang = "ru"
 version = 1

@@ -3,7 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Adapted from IReader-extensions, sources/uk/bakainua (BakaInUA.kt).
 
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     capabilities::{CHAPTER_HTML, Capability, HTML_ROWS},
     export_extended_source,
     host::{html::Node, utilities},
@@ -14,8 +14,8 @@ use nextreader_source_sdk::{
     },
     simple::encode_query_component,
 };
-use nextreader_template_serial_fiction::{Grid, article, document, texts};
-use nextreader_template_simple_html::factory::{
+use omnira_template_serial_fiction::{Grid, article, document, texts};
+use omnira_template_simple_html::factory::{
     Browse, Definition, Factory, Operation, Site, Use, novel,
 };
 use std::collections::BTreeSet;
@@ -60,7 +60,7 @@ pub struct BakaInUA;
 impl Site for BakaInUA {
     fn definition(&self) -> Definition<'_> {
         Definition::custom(SourceManifest {
-            id: "org.nextreader.uk.bakainua".into(),
+            id: "org.omnira.uk.bakainua".into(),
             name: "BakaInUA".into(),
             lang: "uk".into(),
             version: 1,

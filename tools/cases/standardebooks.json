@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.standardebooks",
+  "source": "org.omnira.en.standardebooks",
   "cases": [
     {
       "name": "linked-edition-after-author",
@@ -11,7 +11,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.standardebooks","name":"Standard Ebooks","lang":"en","version":1,"base_urls":["https://standardebooks.org"],"nsfw":false,"supports_latest":true}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.standardebooks","name":"Standard Ebooks","lang":"en","version":1,"base_urls":["https://standardebooks.org"],"nsfw":false,"supports_latest":true}}
     },
     {
       "name": "listings",

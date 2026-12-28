@@ -1,5 +1,5 @@
 //! Local noncommercial trial of KEEP's explicitly credited environmental webtoons.
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     ExtendedSource, Source,
     capabilities::{CONTENT, Capability, Failure, ILLUSTRATED, RESOLVE},
     content::{Page, Part, Request, Segment, Track, Work},
@@ -104,7 +104,7 @@ impl Episode {
 
 #[derive(Default)]
 struct Keep;
-nextreader_source_sdk::export_extended_source!(Keep);
+omnira_source_sdk::export_extended_source!(Keep);
 
 fn check_book(key: &str) -> Result<(), Failure> {
     if key == BOOK {
@@ -117,7 +117,7 @@ fn check_book(key: &str) -> Result<(), Failure> {
 impl Source for Keep {
     fn manifest(&self) -> SourceManifest {
         SourceManifest {
-            id: "org.nextreader.local.keep".into(),
+            id: "org.omnira.local.keep".into(),
             name: "KEEP 환경교육 웹툰".into(),
             lang: "ko".into(),
             version: 1,

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.allnovelfull",
+  "source": "org.omnira.en.allnovelfull",
   "cases": [
     {
       "name": "cards-without-links-and-labels",
@@ -22,7 +22,7 @@
       "expect": {
         "kind": "manifest",
         "manifest": {
-          "id": "org.nextreader.en.allnovelfull",
+          "id": "org.omnira.en.allnovelfull",
           "lang": "en",
           "version": 1,
           "nsfw": false,

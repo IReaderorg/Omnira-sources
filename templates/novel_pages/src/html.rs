@@ -4,8 +4,8 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 use super::*;
-pub use nextreader_template_simple_html::factory::novel::reader_selector;
-use nextreader_template_simple_html::factory::novel::with_title;
+pub use omnira_template_simple_html::factory::novel::reader_selector;
+use omnira_template_simple_html::factory::novel::with_title;
 
 pub fn texts(doc: &Node, css: &str) -> Result<Vec<String>, String> {
     Ok(doc

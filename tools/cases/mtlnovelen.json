@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.mtlnovelen",
+  "source": "org.omnira.en.mtlnovelen",
   "cases": [
     {
       "name": "blank-menu-label-before-advertised-chapters",
@@ -17,7 +17,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.mtlnovelen","version":1,"lang":"en","base_urls":["https://www.mtlnovel.com"],"nsfw":false,"supports_latest":true}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.mtlnovelen","version":1,"lang":"en","base_urls":["https://www.mtlnovel.com"],"nsfw":false,"supports_latest":true}}
     },
     {
       "name": "latest",

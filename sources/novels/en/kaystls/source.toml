@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["6907172317408571137"]
-id = "org.nextreader.en.kaystls"
+id = "org.omnira.en.kaystls"
 name = "Kay's Translations"
 lang = "en"
 version = 1

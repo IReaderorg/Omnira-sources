@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["1070515268391361388"]
-id = "org.nextreader.ar.kolnovel"
+id = "org.omnira.ar.kolnovel"
 name = "KolNovel"
 lang = "ar"
 version = 1

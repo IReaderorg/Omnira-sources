@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.freewebnovel",
+  "source": "org.omnira.en.freewebnovel",
   "cases": [
     {
       "name": "manifest",
       "request": {"op": "manifest"},
-      "expect": {"kind": "manifest", "manifest": {"id": "org.nextreader.en.freewebnovel", "lang": "en", "nsfw": false, "supports_latest": true}}
+      "expect": {"kind": "manifest", "manifest": {"id": "org.omnira.en.freewebnovel", "lang": "en", "nsfw": false, "supports_latest": true}}
     },
     {
       "name": "listings",

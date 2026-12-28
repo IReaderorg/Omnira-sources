@@ -4,8 +4,8 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 use crate::{INVALID, LIMIT, search_key};
-use nextreader_source_sdk::protocol::HostHttpRequest;
-use nextreader_template_simple_html::factory::{Definition, Site};
+use omnira_source_sdk::protocol::HostHttpRequest;
+use omnira_template_simple_html::factory::{Definition, Site};
 use serde::Deserialize;
 
 #[derive(Default, Deserialize)]

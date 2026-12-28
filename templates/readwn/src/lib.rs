@@ -3,15 +3,15 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-use nextreader_source_sdk::capabilities::{CHAPTER_HTML, Capability};
-use nextreader_source_sdk::host::{html::Node, utilities};
-use nextreader_source_sdk::page::Action;
-use nextreader_source_sdk::protocol::{
+use omnira_source_sdk::capabilities::{CHAPTER_HTML, Capability};
+use omnira_source_sdk::host::{html::Node, utilities};
+use omnira_source_sdk::page::Action;
+use omnira_source_sdk::protocol::{
     BookDetails, BookItem, BookPage, ChapterItem, ChapterPage, ChapterPageContent, FilterValue,
     HostHttpRequest, HostHttpResponse, Listing, SourceManifest,
 };
-use nextreader_source_sdk::simple::{encode_query_component, extract_details};
-use nextreader_template_simple_html::factory::{
+use omnira_source_sdk::simple::{encode_query_component, extract_details};
+use omnira_template_simple_html::factory::{
     Browse, Definition, Factory, Operation, Site, Use, novel, page_window,
 };
 use std::collections::BTreeSet;

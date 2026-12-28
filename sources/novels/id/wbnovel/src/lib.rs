@@ -3,7 +3,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     capabilities::{CHAPTER_HTML, Capability},
     export_extended_source,
     host::{html::Node, utilities},
@@ -13,7 +13,7 @@ use nextreader_source_sdk::{
         HostHttpResponse, SourceManifest,
     },
 };
-use nextreader_template_simple_html::factory::{
+use omnira_template_simple_html::factory::{
     Browse, Cards, Chapters, Content, Definition, Details, Factory, ListingRoute, Media, Operation,
     Order, Route, Rows, Site, Use, novel,
 };
@@ -68,7 +68,7 @@ pub struct WbNovel;
 impl Site for WbNovel {
     fn definition(&self) -> Definition<'_> {
         let mut def = Definition::custom(SourceManifest {
-            id: "org.nextreader.id.wbnovel".into(),
+            id: "org.omnira.id.wbnovel".into(),
             name: "WbNovel".into(),
             lang: "id".into(),
             version: 1,

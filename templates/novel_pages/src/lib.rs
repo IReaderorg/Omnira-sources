@@ -5,7 +5,7 @@
 
 //! Optional operations for public HTML and JSON novel catalogs. Every guest
 //! supplies its own routes, selectors, listing semantics and access checks.
-pub use nextreader_source_sdk::{
+pub use omnira_source_sdk::{
     capabilities::{CHAPTER_HTML, Capability, DATES, HTML_ROWS},
     host::{html::Node, request::Csrf, utilities},
     page::Action,
@@ -15,7 +15,7 @@ pub use nextreader_source_sdk::{
     },
     simple::encode_query_component as encode,
 };
-pub use nextreader_template_simple_html::factory::{
+pub use omnira_template_simple_html::factory::{
     Definition, Operation, Site, Use,
     novel::{cover, has_next, status, text},
 };
@@ -96,7 +96,7 @@ pub fn public_key(origin: &str, value: &str) -> Result<String, String> {
     let upgraded = raw
         .strip_prefix("http://")
         .map(|rest| format!("https://{rest}"));
-    let url = nextreader_template_simple_html::address::resolve(
+    let url = omnira_template_simple_html::address::resolve(
         origin,
         upgraded.as_deref().unwrap_or(raw),
     )
@@ -125,7 +125,7 @@ pub fn request(url: &str, payload: Option<(&str, &str)>) -> HostHttpRequest {
 }
 
 pub fn send(req: &HostHttpRequest) -> Result<HostHttpResponse, String> {
-    let reply = nextreader_source_sdk::host::http::request(req)?;
+    let reply = omnira_source_sdk::host::http::request(req)?;
     check_status(reply.status)?;
     Ok(reply)
 }
@@ -146,7 +146,7 @@ fn check_status(status: u16) -> Result<(), String> {
 /// Both the public referring page and the response URL must match the site.
 /// A custom source can call SessionGet directly, or skip the helper entirely.
 pub fn session_get(site: &impl Site, page: &str, url: &str, csrf: Csrf) -> Result<String, String> {
-    use nextreader_source_sdk::host::request::SessionGet;
+    use omnira_source_sdk::host::request::SessionGet;
     let def = site.definition();
     def.validate()?;
     if def.link(page, page, Use::Page)? != page || def.link(page, url, Use::Page)? != url {

@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["4203", "3083109954792853783"]
-id = "org.nextreader.ar.rewayatfans"
+id = "org.omnira.ar.rewayatfans"
 name = "روايات فانز"
 lang = "ar"
 version = 1

@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["2333798197559718091"]
-id = "org.nextreader.en.bonnovel"
+id = "org.omnira.en.bonnovel"
 name = "BonNovel"
 lang = "en"
 version = 1

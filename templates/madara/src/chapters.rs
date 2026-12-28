@@ -3,8 +3,8 @@
 // not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 use super::*;
-use nextreader_source_sdk::host::{html::Node, utilities};
-use nextreader_template_simple_html::factory::novel::{has_next, named_chapter};
+use omnira_source_sdk::host::{html::Node, utilities};
+use omnira_template_simple_html::factory::novel::{has_next, named_chapter};
 use std::collections::BTreeSet;
 
 const LOCKED: &str = ".fa-lock, a.locked, a.premium, a.chapter-locked, a.chapter-protected";

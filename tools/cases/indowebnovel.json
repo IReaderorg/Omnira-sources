@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.id.indowebnovel",
+  "source": "org.omnira.id.indowebnovel",
   "cases": [
     {
       "name": "heading-and-prose",
@@ -17,7 +17,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.id.indowebnovel","name":"IndoWebNovel","lang":"id","version":1,"base_urls":["https://indowebnovel.id"],"nsfw":false,"supports_latest":true}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.id.indowebnovel","name":"IndoWebNovel","lang":"id","version":1,"base_urls":["https://indowebnovel.id"],"nsfw":false,"supports_latest":true}}
     },
     {
       "name": "listings",

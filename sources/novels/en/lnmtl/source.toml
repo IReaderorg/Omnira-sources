@@ -1,6 +1,6 @@
 public_preview = true
 ireader_ids = ["82", "5475081638229100683"]
-id = "org.nextreader.en.lnmtl"
+id = "org.omnira.en.lnmtl"
 name = "LnMtl"
 lang = "en"
 supported_types = ["novel"]

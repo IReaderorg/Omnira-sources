@@ -52,7 +52,7 @@ impl Work {
         kind: impl Into<String>,
         title: impl Into<String>,
     ) -> Self {
-        Self::online_catalog("nextreader.illustrated", key, kind, title)
+        Self::online_catalog("omnira.illustrated", key, kind, title)
     }
 
     /// Ask for a separate, approved episode or track list. Use only if the
@@ -63,7 +63,7 @@ impl Work {
         kind: impl Into<String>,
         title: impl Into<String>,
     ) -> Self {
-        Self::online_catalog("nextreader.playback", key, kind, title)
+        Self::online_catalog("omnira.playback", key, kind, title)
     }
 
     fn online_catalog(

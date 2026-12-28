@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.wuxiaworld",
+  "source": "org.omnira.en.wuxiaworld",
   "cases": [
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.wuxiaworld","name":"Wuxiaworld","lang":"en","version":1,"nsfw":false,"base_urls":["https://www.wuxiaworld.com"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.wuxiaworld","name":"Wuxiaworld","lang":"en","version":1,"nsfw":false,"base_urls":["https://www.wuxiaworld.com"]}}
     },
     {
       "name": "listing",

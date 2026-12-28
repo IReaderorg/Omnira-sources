@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.wuxiafox",
+  "source": "org.omnira.en.wuxiafox",
   "cases": [
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.wuxiafox","name":"Wuxiafox","lang":"en","nsfw":false,"version":1,"base_urls":["https://www.wuxiafox.com"],"supports_latest":false}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.wuxiafox","name":"Wuxiafox","lang":"en","nsfw":false,"version":1,"base_urls":["https://www.wuxiafox.com"],"supports_latest":false}}
     },
     {
       "name": "trending",

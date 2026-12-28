@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.ltnovel",
+  "source": "org.omnira.en.ltnovel",
   "cases": [
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.ltnovel","name":"Ltnovel","lang":"en","nsfw":false,"version":1,"base_urls":["https://www.ltnovel.com"],"supports_latest":false}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.ltnovel","name":"Ltnovel","lang":"en","nsfw":false,"version":1,"base_urls":["https://www.ltnovel.com"],"supports_latest":false}}
     },
     {
       "name": "trending",

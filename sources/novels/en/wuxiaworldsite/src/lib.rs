@@ -3,7 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Adapted from IReader-extensions, sources/en/wuxiaworldsite (WuxiaWorld.kt).
 
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     capabilities::{CHAPTER_HTML, Capability, DATES, HTML_ROWS},
     export_extended_source,
     host::html::Node,
@@ -14,14 +14,14 @@ use nextreader_source_sdk::{
     },
     simple::encode_query_component,
 };
-use nextreader_template_madara::{self as madara, Profile};
-use nextreader_template_serial_fiction::{Grid, document};
-use nextreader_template_simple_html::factory::{Browse, Definition, Factory, Operation, Site};
+use omnira_template_madara::{self as madara, Profile};
+use omnira_template_serial_fiction::{Grid, document};
+use omnira_template_simple_html::factory::{Browse, Definition, Factory, Operation, Site};
 
 const BASE: &str = "https://wuxiaworld.site";
 const INVALID: &str = "source.invalid_response";
 impl Profile for WuxiaWorld {
-    const ID: &'static str = "org.nextreader.en.wuxiaworldsite";
+    const ID: &'static str = "org.omnira.en.wuxiaworldsite";
     const NAME: &'static str = "WuxiaWorld.site";
     const LANGUAGE: &'static str = "en";
     const ORIGIN: &'static str = BASE;
@@ -37,7 +37,7 @@ pub struct WuxiaWorld;
 impl Site for WuxiaWorld {
     fn definition(&self) -> Definition<'_> {
         Definition::custom(SourceManifest {
-            id: "org.nextreader.en.wuxiaworldsite".into(),
+            id: "org.omnira.en.wuxiaworldsite".into(),
             name: "WuxiaWorld.site".into(),
             lang: "en".into(),
             version: 1,

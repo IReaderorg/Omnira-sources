@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.ao3",
+  "source": "org.omnira.en.ao3",
   "cases": [
     {
       "name": "preface-and-notes-are-not-the-reader",
@@ -28,7 +28,7 @@
       "expect": {
         "kind": "manifest",
         "manifest": {
-          "id": "org.nextreader.en.ao3",
+          "id": "org.omnira.en.ao3",
           "lang": "en",
           "version": 1,
           "nsfw": true,

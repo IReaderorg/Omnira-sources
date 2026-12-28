@@ -9,7 +9,7 @@ pub mod fans;
 mod html;
 
 pub use html::*;
-pub use nextreader_source_sdk::{
+pub use omnira_source_sdk::{
     export_extended_source,
     host::{html::Node, utilities},
     page::Action,
@@ -19,15 +19,15 @@ pub use nextreader_source_sdk::{
     },
     simple::encode_query_component as encode,
 };
-pub use nextreader_template_simple_html::factory::{novel::text, page_window};
+pub use omnira_template_simple_html::factory::{novel::text, page_window};
 pub use serde_json::Value;
 pub use std::collections::BTreeSet;
 
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     capabilities::{CHAPTER_HTML, Capability, DATES, HTML_ROWS},
     host::http,
 };
-use nextreader_template_simple_html::{
+use omnira_template_simple_html::{
     address,
     factory::{Definition, Factory, Site},
 };
@@ -123,7 +123,7 @@ pub fn page_total(value: &Value) -> Option<u64> {
 }
 
 pub fn status(value: &str) -> Option<String> {
-    if let Some(label) = nextreader_template_simple_html::factory::novel::status(value) {
+    if let Some(label) = omnira_template_simple_html::factory::novel::status(value) {
         return Some(label);
     }
     let value = value.trim().to_ascii_lowercase();
@@ -394,7 +394,7 @@ impl<P: Profile> Site for NovelSite<P> {
             features.push(HTML_ROWS.required());
         }
         if P::CURSORS {
-            features.push(nextreader_source_sdk::capabilities::PAGINATION.optional());
+            features.push(omnira_source_sdk::capabilities::PAGINATION.optional());
         }
         features
     }

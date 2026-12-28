@@ -1002,7 +1002,7 @@ def build_shard(out: Path, number: int, count: int) -> None:
         raise ValueError("Invalid shard number or count")
     packages = release_packages(author_packages())
     # Keep the two raw reference guests together for the optimizer size tests.
-    references = {"org.nextreader.testsource", "org.nextreader.en.freewebnovel"}
+    references = {"org.omnira.testsource", "org.omnira.en.freewebnovel"}
     out.mkdir(parents=True, exist_ok=False)
     cursor = len(references)
     for folder, rows in packages:

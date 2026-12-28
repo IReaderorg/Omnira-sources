@@ -1,11 +1,11 @@
-id = "org.nextreader.local.archive.screen"
+id = "org.omnira.local.archive.screen"
 name = "Archive Screen"
 lang = "en"
 version = 1
 abi = 1
 public_preview = true
 supported_types = ["movie", "series"]
-requirements = [{ id = "org.nextreader.local.archive.screen.media", min_version = 1 }]
+requirements = [{ id = "org.omnira.local.archive.screen.media", min_version = 1 }]
 nsfw = false
 origins = ["https://archive.org"]
 cover_origins = []

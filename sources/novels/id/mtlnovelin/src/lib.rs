@@ -3,7 +3,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     capabilities::{CHAPTER_HTML, Capability},
     export_extended_source,
     page::Action,
@@ -12,8 +12,8 @@ use nextreader_source_sdk::{
         HostHttpResponse, SourceManifest,
     },
 };
-use nextreader_template_mtlnovel as mtl;
-use nextreader_template_simple_html::factory::{Browse, Definition, Factory, Operation, Site};
+use omnira_template_mtlnovel as mtl;
+use omnira_template_simple_html::factory::{Browse, Definition, Factory, Operation, Site};
 
 #[derive(Default)]
 pub struct MtlNovelId;
@@ -21,7 +21,7 @@ pub struct MtlNovelId;
 impl Site for MtlNovelId {
     fn definition(&self) -> Definition<'_> {
         mtl::definition(SourceManifest {
-            id: "org.nextreader.id.mtlnovelin".into(),
+            id: "org.omnira.id.mtlnovelin".into(),
             name: "MTLNovel Indonesia".into(),
             lang: "id".into(),
             version: 1,

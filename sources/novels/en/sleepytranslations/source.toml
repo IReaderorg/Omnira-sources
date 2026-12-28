@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["56", "4241748576174736976"]
-id = "org.nextreader.en.sleepytranslations"
+id = "org.omnira.en.sleepytranslations"
 name = "SleepyTranslations"
 lang = "en"
 version = 1

@@ -3,7 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Adapted from IReader-extensions, sources/tu/novelgecesi (NovelGecesi.kt).
 
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     capabilities::{CHAPTER_HTML, Capability, HTML_ROWS},
     export_extended_source,
     host::{html::Node, utilities},
@@ -14,10 +14,10 @@ use nextreader_source_sdk::{
     },
     simple::encode_query_component,
 };
-use nextreader_template_serial_fiction::{
+use omnira_template_serial_fiction::{
     Grid, article, bolum_number, document, texts, with_heading,
 };
-use nextreader_template_simple_html::factory::{
+use omnira_template_simple_html::factory::{
     Browse, Definition, Factory, Operation, Site, Use, novel,
 };
 use std::collections::BTreeSet;
@@ -37,7 +37,7 @@ pub struct NovelGecesi;
 impl Site for NovelGecesi {
     fn definition(&self) -> Definition<'_> {
         Definition::custom(SourceManifest {
-            id: "org.nextreader.tr.novelgecesi".into(),
+            id: "org.omnira.tr.novelgecesi".into(),
             name: "Novel Gecesi".into(),
             lang: "tr".into(),
             version: 1,

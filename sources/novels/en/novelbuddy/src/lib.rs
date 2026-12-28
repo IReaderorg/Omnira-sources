@@ -3,7 +3,7 @@
 // not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! NovelBuddy and the legacy NovelFull.me registration share one public API.
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     capabilities::{CHAPTER_HTML, Capability, DATES, Failure},
     host::{html::Node, utilities},
     page::Action,
@@ -13,7 +13,7 @@ use nextreader_source_sdk::{
     },
     simple::encode_query_component,
 };
-use nextreader_template_simple_html::factory::{Browse, Definition, Factory, Operation, Site, Use};
+use omnira_template_simple_html::factory::{Browse, Definition, Factory, Operation, Site, Use};
 use serde_json::Value;
 use std::collections::BTreeSet;
 
@@ -311,7 +311,7 @@ fn index(book: &str, rows: &[Value]) -> Result<ChapterPage, String> {
 impl Site for NovelBuddy {
     fn definition(&self) -> Definition<'_> {
         let mut def = Definition::custom(SourceManifest {
-            id: "org.nextreader.en.novelbuddy".into(),
+            id: "org.omnira.en.novelbuddy".into(),
             name: "NovelBuddy".into(),
             lang: "en".into(),
             version: 1,
@@ -530,7 +530,7 @@ impl Site for NovelBuddy {
     }
 }
 
-nextreader_source_sdk::export_extended_source!(
+omnira_source_sdk::export_extended_source!(
     Factory<NovelBuddy>,
     ireader_ids = [1002, 34, 1260875580122894435, 7539536711637595421]
 );

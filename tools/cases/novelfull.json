@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.novelfull",
+  "source": "org.omnira.en.novelfull",
   "cases": [
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.novelfull","name":"NovelFull","lang":"en","version":1,"base_urls":["https://novelfull.com"],"nsfw":false,"supports_latest":true}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.novelfull","name":"NovelFull","lang":"en","version":1,"base_urls":["https://novelfull.com"],"nsfw":false,"supports_latest":true}}
     },
     {
       "name": "listings",

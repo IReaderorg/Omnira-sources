@@ -3,7 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Adapted from IReader-extensions, sources/en/novelfull (NovelFull.kt).
 
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     capabilities::{CHAPTER_HTML, Capability},
     export_extended_source,
     host::{html::Node, utilities},
@@ -14,7 +14,7 @@ use nextreader_source_sdk::{
     },
     simple::{encode_query_component, extract_details},
 };
-use nextreader_template_simple_html::factory::{
+use omnira_template_simple_html::factory::{
     Browse, Definition, Factory, Operation, Site, Use, novel,
 };
 use std::collections::BTreeSet;
@@ -28,7 +28,7 @@ pub struct NovelFull;
 impl Site for NovelFull {
     fn definition(&self) -> Definition<'_> {
         Definition::custom(SourceManifest {
-            id: "org.nextreader.en.novelfull".into(),
+            id: "org.omnira.en.novelfull".into(),
             name: "NovelFull".into(),
             version: 1,
             lang: "en".into(),

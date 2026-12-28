@@ -469,7 +469,7 @@ def sizes(previous, proposed):
         yield f"| {sid} | {before} | {after} | {after-before:+d} |"
 
 
-NOVELS = {"org.nextreader.testsource", "org.nextreader.en.freewebnovel"}
+NOVELS = {"org.omnira.testsource", "org.omnira.en.freewebnovel"}
 LEGACY_REJECTION = (b"error: target host lacks the selected ABI, package selection or a required "
                     b"capability. Review target.sources and retain a compatible previous build")
 
@@ -671,7 +671,7 @@ def check(root, impact):
         run("cargo", "test", "--locked", "--offline", *scope)
         run("cargo", "clippy", "--locked", "--offline", *scope, "--target", target, "--all-targets", "--", "-D", "warnings")
         if impact["sdk"]:
-            run("cargo", "check", "--locked", "--offline", "-p", "nextreader_source_sdk", "--target", target)
+            run("cargo", "check", "--locked", "--offline", "-p", "omnira_source_sdk", "--target", target)
     for folder in impact.get("isolated", []):
         guest = root / folder
         if (not guest.resolve().is_relative_to(root) or repo.redirected(guest)

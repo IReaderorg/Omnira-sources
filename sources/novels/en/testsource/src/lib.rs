@@ -1,11 +1,11 @@
-use nextreader_source_sdk::export_source;
-use nextreader_source_sdk::protocol::{
+use omnira_source_sdk::export_source;
+use omnira_source_sdk::protocol::{
     BookDetails, BookItem, BookPage, ChapterItem, ChapterPage, ChapterPageContent, FilterDef,
     FilterValue, Listing, SourceManifest,
 };
-use nextreader_template_simple_html::factory::{Definition, Factory, Site, page_window};
+use omnira_template_simple_html::factory::{Definition, Factory, Site, page_window};
 
-const ORIGIN: &str = "https://testsource.nextreader.dev";
+const ORIGIN: &str = "https://testsource.omnira.dev";
 
 struct DummyBook {
     slug: &'static str,
@@ -178,7 +178,7 @@ pub struct TestSource;
 impl Site for TestSource {
     fn definition(&self) -> Definition<'_> {
         Definition::custom(SourceManifest {
-            id: "org.nextreader.testsource".into(),
+            id: "org.omnira.testsource".into(),
             name: "Test Source".into(),
             lang: "en".into(),
             version: 3,
@@ -335,13 +335,13 @@ export_source!(Factory<TestSource>);
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nextreader_source_sdk::Source;
+    use omnira_source_sdk::Source;
 
     #[test]
     fn offline_catalog_preserves_order_filters_and_stable_page_keys() {
         let source = <Factory<TestSource>>::default();
         TestSource.definition().validate().expect("definition");
-        assert_eq!(source.manifest().id, "org.nextreader.testsource");
+        assert_eq!(source.manifest().id, "org.omnira.testsource");
         assert_eq!(
             source.listings(),
             vec![Listing::popular(), Listing::latest()]

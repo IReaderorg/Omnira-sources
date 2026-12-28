@@ -1,10 +1,10 @@
 //! Shared by the two local guests. Every online entry point rechecks the
 //! record. Installation, origin grants and redirects remain host decisions.
-use nextreader_source_sdk::{capabilities::Failure, host::http, protocol::HostHttpRequest};
+use omnira_source_sdk::{capabilities::Failure, host::http, protocol::HostHttpRequest};
 use serde_json::Value;
 
 pub const ORIGIN: &str = "https://archive.org";
-pub const SERVICE: &str = "org.nextreader.local.archive.screen.media";
+pub const SERVICE: &str = "org.omnira.local.archive.screen.media";
 pub const LIMIT: usize = 512;
 
 pub fn identifier(value: &str) -> Result<&str, Failure> {

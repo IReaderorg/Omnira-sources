@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.novelupdates",
+  "source": "org.omnira.en.novelupdates",
   "cases": [
     {
       "name": "heading-and-prose",
@@ -22,7 +22,7 @@
       "expect": {
         "kind": "manifest",
         "manifest": {
-          "id": "org.nextreader.en.novelupdates",
+          "id": "org.omnira.en.novelupdates",
           "lang": "en",
           "version": 1,
           "nsfw": false,

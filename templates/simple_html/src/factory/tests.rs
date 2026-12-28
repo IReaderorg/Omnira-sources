@@ -85,7 +85,7 @@ const POPULAR: ListingRoute = ListingRoute {
 pub(super) fn definition() -> Definition<'static> {
     Definition {
         manifest: SourceManifest {
-            id: "org.nextreader.testsource".into(),
+            id: "org.omnira.testsource".into(),
             name: "Test Source".into(),
             lang: "en".into(),
             version: 1,
@@ -177,7 +177,7 @@ fn media_rules_require_explicit_disjoint_image_and_text_selectors() {
 
 #[test]
 fn v1_listing_metadata_and_default_filters_do_not_invent_capabilities() {
-    use nextreader_source_sdk::protocol::{FilterValue, Listing};
+    use omnira_source_sdk::protocol::{FilterValue, Listing};
     let def = definition();
     assert_eq!(def.listings(), [Listing::popular()]);
     let filters = [FilterValue {
@@ -370,7 +370,7 @@ fn credentials_origins_and_status_are_checked_before_parsing() {
 
 #[test]
 fn discovery_preserves_v1_queries_without_inlining_them_in_schema_requests() {
-    use nextreader_source_sdk::{
+    use omnira_source_sdk::{
         capabilities::{Capability, DISCOVERY, Failure},
         discovery::{Page, Request, Response, Schema},
         dispatch_extended,

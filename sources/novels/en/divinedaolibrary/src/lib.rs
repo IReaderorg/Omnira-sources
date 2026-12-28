@@ -3,9 +3,9 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-use nextreader_source_sdk::export_extended_source;
-use nextreader_template_novel_pages::*;
-use nextreader_template_simple_html::factory::{Factory, novel};
+use omnira_source_sdk::export_extended_source;
+use omnira_template_novel_pages::*;
+use omnira_template_simple_html::factory::{Factory, novel};
 
 const ORIGIN: &str = "https://www.divinedaolibrary.com";
 const API: &str = "https://www.divinedaolibrary.com/wp-json/wp/v2";
@@ -16,7 +16,7 @@ pub struct DivineDaoLibrary;
 impl Site for DivineDaoLibrary {
     fn definition(&self) -> Definition<'_> {
         Definition::custom(SourceManifest {
-            id: "org.nextreader.en.divinedaolibrary".into(),
+            id: "org.omnira.en.divinedaolibrary".into(),
             name: "Divine Dao Library".into(),
             lang: "en".into(),
             version: 1,

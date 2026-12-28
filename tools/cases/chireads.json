@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.fr.chireads",
+  "source": "org.omnira.fr.chireads",
   "cases": [
     {
       "name": "empty-anchor-before-named-chapter",
@@ -17,7 +17,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.fr.chireads","name":"Chireads","lang":"fr","version":1,"base_urls":["https://chireads.com"],"nsfw":false,"supports_latest":true}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.fr.chireads","name":"Chireads","lang":"fr","version":1,"base_urls":["https://chireads.com"],"nsfw":false,"supports_latest":true}}
     },
     {
       "name": "listings",

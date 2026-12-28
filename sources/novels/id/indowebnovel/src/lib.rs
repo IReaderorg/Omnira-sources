@@ -3,15 +3,15 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Adapted from IReader-extensions, sources/in/indowebnovel (IndoWebNovel.kt).
 
-use nextreader_source_sdk::export_extended_source;
-use nextreader_template_serial_fiction::{Grid, Profile, Serial};
-use nextreader_template_simple_html::factory::Factory;
+use omnira_source_sdk::export_extended_source;
+use omnira_template_serial_fiction::{Grid, Profile, Serial};
+use omnira_template_simple_html::factory::Factory;
 
 #[derive(Default)]
 pub struct IndoWebNovel;
 
 impl Profile for IndoWebNovel {
-    const ID: &'static str = "org.nextreader.id.indowebnovel";
+    const ID: &'static str = "org.omnira.id.indowebnovel";
     const NAME: &'static str = "IndoWebNovel";
     const LANGUAGE: &'static str = "id";
     const ORIGIN: &'static str = "https://indowebnovel.id";

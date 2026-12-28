@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.ar.riwyatarab",
+  "source": "org.omnira.ar.riwyatarab",
   "cases": [
     {
       "name": "missing-slug-retains-index-on-page-two",
@@ -17,7 +17,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.ar.riwyatarab","name":"RiwyatArab","version":1,"lang":"ar","nsfw":false,"base_urls":["https://riwayatarab.com","https://api.riwayatarab.com"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.riwyatarab","name":"RiwyatArab","version":1,"lang":"ar","nsfw":false,"base_urls":["https://riwayatarab.com","https://api.riwayatarab.com"]}}
     },
     {
       "name": "new",

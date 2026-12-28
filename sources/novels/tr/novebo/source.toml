@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["33619062789468770"]
-id = "org.nextreader.tr.novebo"
+id = "org.omnira.tr.novebo"
 name = "Novebo"
 lang = "tr"
 version = 1

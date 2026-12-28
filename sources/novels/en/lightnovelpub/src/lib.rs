@@ -4,13 +4,13 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-use nextreader_template_novel_profiles::*;
+use omnira_template_novel_profiles::*;
 
 #[derive(Default)]
 pub struct LightNovelPub;
 
 impl Profile for LightNovelPub {
-    const ID: &'static str = "org.nextreader.en.lightnovelpub";
+    const ID: &'static str = "org.omnira.en.lightnovelpub";
     const NAME: &'static str = "LightNovelPub";
     const LANG: &'static str = "en";
     const BASE: &'static str = "https://www.webnovelpub.me";

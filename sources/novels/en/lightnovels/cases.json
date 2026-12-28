@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.lightnovels",
+  "source": "org.omnira.en.lightnovels",
   "cases": [
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.lightnovels","name":"LightNovel.me","lang":"en","version":1,"nsfw":false,"base_urls":["https://lightnovels.me"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.lightnovels","name":"LightNovel.me","lang":"en","version":1,"nsfw":false,"base_urls":["https://lightnovels.me"]}}
     },
     {
       "name": "listing",

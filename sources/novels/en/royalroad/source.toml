@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["49", "7901266723452589635"]
-id = "org.nextreader.en.royalroad"
+id = "org.omnira.en.royalroad"
 name = "RoyalRoad"
 lang = "en"
 version = 1

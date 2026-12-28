@@ -2,7 +2,7 @@
 //! CineStreamProvider.load and loadLinks. Bind an edition to the complete
 //! catalog identity before delegating to the selected, installed service.
 use crate::catalog::{self, Title};
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     capabilities::Failure,
     content::{Page, Request, Track, Work, extractor_reference},
     templates::media::{Edition, season},

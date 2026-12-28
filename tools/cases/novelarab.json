@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.ar.novelarab",
+  "source": "org.omnira.ar.novelarab",
   "cases": [
     {
       "name": "search-binds-title-to-key",
@@ -23,7 +23,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.ar.novelarab","name":"NovelArab","version":1,"lang":"ar","nsfw":false,"base_urls":["https://novelarab.com"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.novelarab","name":"NovelArab","version":1,"lang":"ar","nsfw":false,"base_urls":["https://novelarab.com"]}}
     },
     {
       "name": "ranking",

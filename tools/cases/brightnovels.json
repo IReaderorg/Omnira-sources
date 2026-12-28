@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.brightnovels",
+  "source": "org.omnira.en.brightnovels",
   "cases": [
     {
       "name": "first-free-caption-wins",
@@ -28,7 +28,7 @@
       "expect": {
         "kind": "manifest",
         "manifest": {
-          "id": "org.nextreader.en.brightnovels",
+          "id": "org.omnira.en.brightnovels",
           "lang": "en",
           "version": 1,
           "nsfw": false,

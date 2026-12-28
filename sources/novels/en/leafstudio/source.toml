@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["83", "1363176977577976580"]
-id = "org.nextreader.en.leafstudio"
+id = "org.omnira.en.leafstudio"
 name = "LeafStudio"
 lang = "en"
 version = 1

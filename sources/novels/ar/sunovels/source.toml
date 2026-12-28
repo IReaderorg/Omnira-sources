@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["42", "4644508340445345656"]
-id = "org.nextreader.ar.sunovels"
+id = "org.omnira.ar.sunovels"
 name = "Sunovels"
 lang = "ar"
 version = 1

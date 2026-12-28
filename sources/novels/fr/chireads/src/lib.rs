@@ -3,15 +3,15 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Adapted from IReader-extensions, sources/fr/chireads (Chireads.kt).
 
-use nextreader_source_sdk::export_extended_source;
-use nextreader_template_serial_fiction::{Grid, Profile, Serial};
-use nextreader_template_simple_html::factory::Factory;
+use omnira_source_sdk::export_extended_source;
+use omnira_template_serial_fiction::{Grid, Profile, Serial};
+use omnira_template_simple_html::factory::Factory;
 
 #[derive(Default)]
 pub struct Chireads;
 
 impl Profile for Chireads {
-    const ID: &'static str = "org.nextreader.fr.chireads";
+    const ID: &'static str = "org.omnira.fr.chireads";
     const NAME: &'static str = "Chireads";
     const LANGUAGE: &'static str = "fr";
     const ORIGIN: &'static str = "https://chireads.com";

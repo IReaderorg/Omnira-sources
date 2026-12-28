@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.noveldex",
+  "source": "org.omnira.en.noveldex",
   "cases": [
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.noveldex","name":"NovelDex","lang":"en","version":1,"base_urls":["https://noveldex.io"],"nsfw":false,"supports_latest":true}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.noveldex","name":"NovelDex","lang":"en","version":1,"base_urls":["https://noveldex.io"],"nsfw":false,"supports_latest":true}}
     },
     {
       "name": "listings",

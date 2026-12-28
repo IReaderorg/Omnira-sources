@@ -3,9 +3,9 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-use nextreader_source_sdk::export_extended_source;
-use nextreader_template_novel_pages::*;
-use nextreader_template_simple_html::factory::{Factory, novel::named_chapter};
+use omnira_source_sdk::export_extended_source;
+use omnira_template_novel_pages::*;
+use omnira_template_simple_html::factory::{Factory, novel::named_chapter};
 
 const ORIGIN: &str = "https://lightnovelreader.org";
 
@@ -15,7 +15,7 @@ pub struct LightNovelReader;
 impl Site for LightNovelReader {
     fn definition(&self) -> Definition<'_> {
         Definition::custom(SourceManifest {
-            id: "org.nextreader.en.lightnovelreader".into(),
+            id: "org.omnira.en.lightnovelreader".into(),
             name: "LightNovelReader".into(),
             lang: "en".into(),
             version: 1,

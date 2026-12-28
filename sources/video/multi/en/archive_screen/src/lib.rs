@@ -4,7 +4,7 @@
 #[path = "../../../../../../extractors/archive_screen_media/src/records.rs"]
 mod records;
 
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     ExtendedSource, Source,
     capabilities::{CONTENT, Capability, DEPENDENCIES, Failure, METADATA, PLAYBACK_INDEX, RESOLVE},
     content::{Page, Request, Track, Work},
@@ -19,7 +19,7 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Default)]
 struct Screen;
 
-nextreader_source_sdk::export_extended_source!(Screen);
+omnira_source_sdk::export_extended_source!(Screen);
 
 fn work_id(key: &str) -> Result<&str, Failure> {
     identifier(key.strip_prefix("details/").ok_or(Failure::Permission)?)
@@ -132,7 +132,7 @@ fn catalog(
 impl Source for Screen {
     fn manifest(&self) -> SourceManifest {
         SourceManifest {
-            id: "org.nextreader.local.archive.screen".into(),
+            id: "org.omnira.local.archive.screen".into(),
             name: "Archive Screen".into(),
             lang: "en".into(),
             version: 1,

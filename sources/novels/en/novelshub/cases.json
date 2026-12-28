@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.novelshub",
+  "source": "org.omnira.en.novelshub",
   "cases": [
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.novelshub","name":"Novelshub","lang":"en","version":1,"nsfw":true,"base_urls":["https://noveldex.io"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.novelshub","name":"Novelshub","lang":"en","version":1,"nsfw":true,"base_urls":["https://noveldex.io"]}}
     },
     {
       "name": "listing",

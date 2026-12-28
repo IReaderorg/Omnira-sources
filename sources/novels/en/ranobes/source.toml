@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["13", "7992304614005451099"]
-id = "org.nextreader.en.ranobes"
+id = "org.omnira.en.ranobes"
 name = "Ranobes"
 lang = "en"
 version = 1

@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["90", "6078041808801001686"]
-id = "org.nextreader.vi.truyenfull"
+id = "org.omnira.vi.truyenfull"
 name = "Truyện Full"
 lang = "vi"
 version = 1

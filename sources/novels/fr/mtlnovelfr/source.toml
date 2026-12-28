@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["8","8224812544459805883"]
-id = "org.nextreader.fr.mtlnovelfr"
+id = "org.omnira.fr.mtlnovelfr"
 name = "MTLNovel Français"
 lang = "fr"
 version = 1

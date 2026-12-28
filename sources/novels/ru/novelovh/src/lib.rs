@@ -3,7 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Adapted from IReader-extensions, sources/ru/novelovh (NovelOvh.kt).
 
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     capabilities::Capability,
     export_extended_source,
     protocol::{
@@ -12,7 +12,7 @@ use nextreader_source_sdk::{
     },
     simple::encode_query_component,
 };
-use nextreader_template_simple_html::factory::{Browse, Definition, Factory, Operation, Site, Use};
+use omnira_template_simple_html::factory::{Browse, Definition, Factory, Operation, Site, Use};
 use serde_json::Value;
 use std::collections::BTreeSet;
 
@@ -37,7 +37,7 @@ pub struct NovelOvh;
 impl Site for NovelOvh {
     fn definition(&self) -> Definition<'_> {
         Definition::custom(SourceManifest {
-            id: "org.nextreader.ru.novelovh".into(),
+            id: "org.omnira.ru.novelovh".into(),
             name: "НовелОВХ".into(),
             lang: "ru".into(),
             version: 1,

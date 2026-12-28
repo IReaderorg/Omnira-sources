@@ -4,12 +4,12 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 use crate::{INVALID, LIMIT, non_blank};
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     capabilities::CHAPTER_HTML,
     host::{html::Node, utilities},
     protocol::{ChapterItem, ChapterPage, ChapterPageContent as Part, HostHttpResponse},
 };
-use nextreader_template_simple_html::factory::{Definition, Site, Use, novel};
+use omnira_template_simple_html::factory::{Definition, Site, Use, novel};
 use std::collections::BTreeSet;
 
 /// The archive endpoint returns bare anchors or options. Ordinary book pages

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.novelight",
+  "source": "org.omnira.en.novelight",
   "cases": [
     {
       "name": "anonymous-visible-links",

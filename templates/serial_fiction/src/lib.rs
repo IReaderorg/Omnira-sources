@@ -5,7 +5,7 @@
 
 //! Optional HTML profile for article-based novels. Sites with custom routes can
 //! call the parsers independently, or implement Site directly.
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     capabilities::{CHAPTER_HTML, Capability, HTML_ROWS},
     host::{html::Node, utilities},
     page::Action,
@@ -15,7 +15,7 @@ use nextreader_source_sdk::{
     },
     simple::encode_query_component,
 };
-use nextreader_template_simple_html::factory::{Browse, Definition, Operation, Site, Use, novel};
+use omnira_template_simple_html::factory::{Browse, Definition, Operation, Site, Use, novel};
 use std::collections::BTreeSet;
 
 pub mod archive;

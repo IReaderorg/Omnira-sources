@@ -54,7 +54,7 @@ def main() -> int:
     if duplicate:
         parser.error("Source already exists. Choose a different ID.")
     metadata = {
-        "id": f"org.nextreader.{lang}.{slug}", "name": name, "lang": lang, "version": 1,
+        "id": f"org.omnira.{lang}.{slug}", "name": name, "lang": lang, "version": 1,
         "abi": 1, "nsfw": args.nsfw, "origins": [args.origin], "cover_origins": [],
         "description": "", "draft": True,
     }
@@ -74,11 +74,11 @@ def main() -> int:
     cargo = (
         f'[package]\nname = "{package}"\nversion = "1.0.0"\n'
         'edition.workspace = true\nlicense.workspace = true\npublish = false\n\n'
-        '[lib]\ncrate-type = ["cdylib"]\n\n[dependencies]\nnextreader_source_sdk.workspace = true\n'
+        '[lib]\ncrate-type = ["cdylib"]\n\n[dependencies]\nomnira_source_sdk.workspace = true\n'
     )
     if args.template == "simple_html":
         prefix = "../" * len(source.relative_to(ROOT).parts)
-        cargo += f'nextreader_template_simple_html = {{ path = "{prefix}templates/simple_html" }}\n'
+        cargo += f'omnira_template_simple_html = {{ path = "{prefix}templates/simple_html" }}\n'
     cargo += "\n[lints]\nworkspace = true\n"
     try:
         source.mkdir(parents=True, exist_ok=False)

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.ar.linovels",
+  "source": "org.omnira.ar.linovels",
   "cases": [
     {
       "name": "merge-same-series-extras-with-complete-label-feed",
@@ -23,7 +23,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.ar.linovels","name":"Linovels","version":1,"lang":"ar","nsfw":false,"base_urls":["https://linovels.com"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.linovels","name":"Linovels","version":1,"lang":"ar","nsfw":false,"base_urls":["https://linovels.com"]}}
     },
     {
       "name": "series",

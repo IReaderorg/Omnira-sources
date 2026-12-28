@@ -2,7 +2,7 @@
 //! v16 uses an array of choices for a movie and nested folders for a series.
 //! Playback references here must already be authorized synthetic HLS files.
 use super::*;
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     content::Track,
     templates::media::{self, Edition},
 };

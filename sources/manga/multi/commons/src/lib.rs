@@ -1,6 +1,6 @@
 //! Independent ABI 1 guest. Search and review are local. Resolve a selected
 //! document through Commons before either online reading or offline storage.
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     ExtendedSource, Source,
     capabilities::{CONTENT, Capability, Failure, ILLUSTRATED, RESOLVE},
     content::{Page, Part, Request, Segment, Track, Work},
@@ -19,7 +19,7 @@ const THUMBS: &str = "https://thumb.wikimedia.org/wikipedia/commons/thumb";
 #[derive(Default)]
 struct Commons;
 
-nextreader_source_sdk::export_extended_source!(Commons);
+omnira_source_sdk::export_extended_source!(Commons);
 
 fn series(key: &str) -> Result<&'static Series, Failure> {
     SERIES
@@ -37,7 +37,7 @@ fn relative(key: &str) -> Result<&str, Failure> {
 impl Source for Commons {
     fn manifest(&self) -> SourceManifest {
         SourceManifest {
-            id: "org.nextreader.local.commons".into(),
+            id: "org.omnira.local.commons".into(),
             name: "Commons Comics".into(),
             lang: "multi".into(),
             version: 2,

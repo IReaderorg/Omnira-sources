@@ -4,7 +4,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-use nextreader_template_novel_profiles::*;
+use omnira_template_novel_profiles::*;
 
 #[derive(Default)]
 pub struct LnMtl;
@@ -169,7 +169,7 @@ fn volume(html: &str, page: u32) -> R<ChapterPage> {
 }
 
 impl Profile for LnMtl {
-    const ID: &'static str = "org.nextreader.en.lnmtl";
+    const ID: &'static str = "org.omnira.en.lnmtl";
     const NAME: &'static str = "LnMtl";
     const LANG: &'static str = "en";
     const BASE: &'static str = "https://lnmtl.com";

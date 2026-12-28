@@ -4,7 +4,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-use nextreader_template_novel_profiles::*;
+use omnira_template_novel_profiles::*;
 
 #[derive(Default)]
 pub struct NovelFire;
@@ -106,7 +106,7 @@ fn chapter_list(book: &str, html: &str, requested: Option<u32>) -> R<ChapterPage
 }
 
 impl Profile for NovelFire {
-    const ID: &'static str = "org.nextreader.en.novelfire";
+    const ID: &'static str = "org.omnira.en.novelfire";
     const NAME: &'static str = "Novelfire";
     const LANG: &'static str = "en";
     const BASE: &'static str = "https://novelfire.net";

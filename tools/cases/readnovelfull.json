@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.readnovelfull",
+  "source": "org.omnira.en.readnovelfull",
   "cases": [
     {
       "name": "first-ready-reader-excludes-site-heading",
@@ -29,7 +29,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.readnovelfull","name":"ReadNovelFull","lang":"en","version":1,"base_urls":["https://readnovelfull.com"],"nsfw":true,"supports_latest":true}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.readnovelfull","name":"ReadNovelFull","lang":"en","version":1,"base_urls":["https://readnovelfull.com"],"nsfw":true,"supports_latest":true}}
     },
     {
       "name": "listings",

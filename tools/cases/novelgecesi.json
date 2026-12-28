@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.tr.novelgecesi",
+  "source": "org.omnira.tr.novelgecesi",
   "cases": [
     {
       "name": "oldest-first-full-index-with-prologue",
@@ -35,7 +35,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.tr.novelgecesi","name":"Novel Gecesi","lang":"tr","version":1,"base_urls":["https://www.novelgecesi.com"],"nsfw":false,"supports_latest":true}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.tr.novelgecesi","name":"Novel Gecesi","lang":"tr","version":1,"base_urls":["https://www.novelgecesi.com"],"nsfw":false,"supports_latest":true}}
     },
     {
       "name": "listings",

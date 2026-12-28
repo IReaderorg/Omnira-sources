@@ -1,6 +1,6 @@
 public_preview = true
 ireader_ids = ["7279785898999559336"]
-id = "org.nextreader.en.wtrlab"
+id = "org.omnira.en.wtrlab"
 name = "WTRLab"
 lang = "en"
 supported_types = ["novel"]

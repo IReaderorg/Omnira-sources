@@ -1,5 +1,5 @@
 //! Offline IReader migration example. Only the transport knows the fixture routes.
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     Source,
     protocol::{
         BookItem, BookPage, ChapterItem, ChapterPage, ChapterPageContent, FilterDef, FilterValue,
@@ -7,7 +7,7 @@ use nextreader_source_sdk::{
     },
     templates::{Page, catalog::Select},
 };
-use nextreader_template_simple_html::factory::{
+use omnira_template_simple_html::factory::{
     Browse, Definition, Factory, ListingRoute, Operation, Route, Site, Use,
 };
 

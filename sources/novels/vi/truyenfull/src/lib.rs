@@ -3,7 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Adapted from IReader-extensions, sources/vi/truyenfull (TruyenFull.kt).
 
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     capabilities::{CHAPTER_HTML, Capability, HTML_ROWS},
     export_extended_source,
     host::{html::Node, utilities},
@@ -14,8 +14,8 @@ use nextreader_source_sdk::{
     },
     simple::encode_query_component,
 };
-use nextreader_template_serial_fiction::{article, document, texts};
-use nextreader_template_simple_html::factory::{
+use omnira_template_serial_fiction::{article, document, texts};
+use omnira_template_simple_html::factory::{
     Browse, Definition, Factory, Operation, Site, Use, novel,
 };
 use std::collections::BTreeSet;
@@ -45,7 +45,7 @@ pub struct TruyenFull;
 impl Site for TruyenFull {
     fn definition(&self) -> Definition<'_> {
         Definition::custom(SourceManifest {
-            id: "org.nextreader.vi.truyenfull".into(),
+            id: "org.omnira.vi.truyenfull".into(),
             name: "Truyện Full".into(),
             lang: "vi".into(),
             version: 1,

@@ -8,8 +8,8 @@ use crate::protocol::{FilterDef, FilterValue};
 /// filters, and the guest never treats caller input as a path or query token.
 ///
 /// ```
-/// use nextreader_source_sdk::templates::catalog::Select;
-/// use nextreader_source_sdk::protocol::FilterValue;
+/// use omnira_source_sdk::templates::catalog::Select;
+/// use omnira_source_sdk::protocol::FilterValue;
 ///
 /// const REGION: Select<'static> = Select {
 ///     id: "region",

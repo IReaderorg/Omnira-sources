@@ -3,9 +3,9 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-use nextreader_source_sdk::export_extended_source;
-use nextreader_template_novel_pages::*;
-use nextreader_template_simple_html::factory::Factory;
+use omnira_source_sdk::export_extended_source;
+use omnira_template_novel_pages::*;
+use omnira_template_simple_html::factory::Factory;
 
 const ORIGIN: &str = "https://crimsonscrolls.net";
 
@@ -15,7 +15,7 @@ pub struct CrimsonScrolls;
 impl Site for CrimsonScrolls {
     fn definition(&self) -> Definition<'_> {
         Definition::custom(SourceManifest {
-            id: "org.nextreader.en.crimsonscrolls".into(),
+            id: "org.omnira.en.crimsonscrolls".into(),
             name: "Crimson Scrolls".into(),
             lang: "en".into(),
             version: 1,

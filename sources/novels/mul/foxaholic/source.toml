@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["6724672701508730673"]
-id = "org.nextreader.mul.foxaholic"
+id = "org.omnira.mul.foxaholic"
 name = "Foxaholic"
 lang = "mul"
 version = 1

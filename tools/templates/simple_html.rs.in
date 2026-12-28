@@ -1,7 +1,7 @@
 //! Optional HTML factory. Configure a definition and override only what differs.
 //! Keep the manifest and source.toml aligned, including version and origins.
-use nextreader_source_sdk::{export_source, protocol::SourceManifest};
-use nextreader_template_simple_html::factory::{
+use omnira_source_sdk::{export_source, protocol::SourceManifest};
+use omnira_template_simple_html::factory::{
     Cards, Chapters, Content, Definition, Details, Factory, ListingRoute,
     Media, Order, Route, Rows, Site,
 };

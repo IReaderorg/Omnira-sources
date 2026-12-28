@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.leafstudio",
+  "source": "org.omnira.en.leafstudio",
   "cases": [
     {
       "name": "free-anchors-without-label",
@@ -16,7 +16,7 @@
       "expect": {
         "kind": "manifest",
         "manifest": {
-          "id": "org.nextreader.en.leafstudio",
+          "id": "org.omnira.en.leafstudio",
           "lang": "en",
           "version": 1,
           "nsfw": false,

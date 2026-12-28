@@ -3,14 +3,14 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-use nextreader_template_novel_profiles::*;
+use omnira_template_novel_profiles::*;
 
 #[derive(Default)]
 pub struct Novel;
 
 impl Profile for Novel {
     const LANG: &'static str = "ar";
-    const ID: &'static str = "org.nextreader.ar.azorafly";
+    const ID: &'static str = "org.omnira.ar.azorafly";
     const NAME: &'static str = "AzoraFly";
     const BASE: &'static str = "https://azorafly.com";
     const DESCRIPTION: &'static str = "روايات عربية مترجمة";

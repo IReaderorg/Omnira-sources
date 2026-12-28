@@ -5,11 +5,11 @@
 // Includes the direct sources/en/libread metadata and catalog layout.
 
 use crate::{INVALID, LIMIT, non_blank};
-use nextreader_source_sdk::host::html::Node;
-use nextreader_source_sdk::protocol::{
+use omnira_source_sdk::host::html::Node;
+use omnira_source_sdk::protocol::{
     BookDetails, BookItem, BookPage, FilterValue, HostHttpResponse,
 };
-use nextreader_template_simple_html::factory::{Browse, Definition, Operation, Site, Use, novel};
+use omnira_template_simple_html::factory::{Browse, Definition, Operation, Site, Use, novel};
 use std::collections::BTreeSet;
 
 fn field(node: &Node, css: Option<&str>) -> Result<Option<String>, String> {

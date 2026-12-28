@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "source": "org.nextreader.local.allmovieland",
+  "source": "org.omnira.local.allmovieland",
   "cases": [
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.local.allmovieland","lang":"en","base_urls":["https://allmovieland.example.test"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.local.allmovieland","lang":"en","base_urls":["https://allmovieland.example.test"]}}
     },
     {
       "name": "movie-listing",
@@ -22,7 +22,7 @@
     {
       "name": "movie-offline-marker",
       "request": {"op":"content","version":1,"work_key":"films/1-light.html"},
-      "expect": {"kind":"content","version":1,"work":{"key":"films/1-light.html","kind":"movie","metadata":{"nextreader.playback":{"version":1,"values":{"catalog":"online"}}},"parts":[]}}
+      "expect": {"kind":"content","version":1,"work":{"key":"films/1-light.html","kind":"movie","metadata":{"omnira.playback":{"version":1,"values":{"catalog":"online"}}},"parts":[]}}
     },
     {
       "name": "movie-playback-index",
@@ -57,7 +57,7 @@
     {
       "name": "series-offline-marker",
       "request": {"op":"content","version":1,"work_key":"series/2-west.html"},
-      "expect": {"kind":"content","version":1,"work":{"key":"series/2-west.html","kind":"series","metadata":{"nextreader.playback":{"version":1,"values":{"catalog":"online"}}},"parts":[]}}
+      "expect": {"kind":"content","version":1,"work":{"key":"series/2-west.html","kind":"series","metadata":{"omnira.playback":{"version":1,"values":{"catalog":"online"}}},"parts":[]}}
     },
     {
       "name": "series-playback-index",

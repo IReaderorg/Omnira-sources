@@ -3,15 +3,15 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Adapted from IReader-extensions, sources/tu/epiknovel (EpikNovel.kt).
 
-use nextreader_source_sdk::export_extended_source;
-use nextreader_template_serial_fiction::{Grid, Profile, Serial};
-use nextreader_template_simple_html::factory::Factory;
+use omnira_source_sdk::export_extended_source;
+use omnira_template_serial_fiction::{Grid, Profile, Serial};
+use omnira_template_simple_html::factory::Factory;
 
 #[derive(Default)]
 pub struct EpikNovel;
 
 impl Profile for EpikNovel {
-    const ID: &'static str = "org.nextreader.tr.epiknovel";
+    const ID: &'static str = "org.omnira.tr.epiknovel";
     const NAME: &'static str = "EpikNovel";
     const LANGUAGE: &'static str = "tr";
     const ORIGIN: &'static str = "https://www.epiknovel.com";

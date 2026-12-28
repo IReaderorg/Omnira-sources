@@ -1,5 +1,5 @@
 //! Offline illustration of a chapter response. All hosts and paths are synthetic.
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     capabilities::Failure,
     content::{Page, Request, Track},
     templates::media::{Edition, illustrated::review_origin, select_illustrated},
@@ -72,7 +72,7 @@ fn refresh_keeps_page_keys_and_requires_fresh_origin_review() -> Result<(), Fail
             assert_eq!(row.tracks[0].key, format!("image-{n}"));
             assert_eq!(row.tracks[0].url, Some(format!("{node}/pages/{file}")));
             assert_eq!(
-                row.metadata["nextreader.illustrated"].values["origin"],
+                row.metadata["omnira.illustrated"].values["origin"],
                 "review"
             );
         }

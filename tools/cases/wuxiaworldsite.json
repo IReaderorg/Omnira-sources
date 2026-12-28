@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.wuxiaworldsite",
+  "source": "org.omnira.en.wuxiaworldsite",
   "cases": [
     {
       "name": "empty-ajax-body-retries-only-the-selected-book",
@@ -59,7 +59,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.wuxiaworldsite","name":"WuxiaWorld.site","lang":"en","version":1,"base_urls":["https://wuxiaworld.site"],"nsfw":false,"supports_latest":true}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.wuxiaworldsite","name":"WuxiaWorld.site","lang":"en","version":1,"base_urls":["https://wuxiaworld.site"],"nsfw":false,"supports_latest":true}}
     },
     {
       "name": "listings",

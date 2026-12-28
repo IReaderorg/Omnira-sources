@@ -1,7 +1,7 @@
 //! Flame Comics Rust WASM source adapted from Keiyoushi `extensions-source@79b9d048914d`
 //! (`src/en/flamecomics`). Supports both ABI 1 chapter reading and Content v1
 //! illustrated manhwa lookup (`source.content`, `source.resolve`, `source.illustrated`).
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     ExtendedSource, Source,
     capabilities::{CONTENT, Capability, Failure, ILLUSTRATED, RESOLVE},
     content::{Page, Part, Request, Segment, Track, Work},
@@ -21,7 +21,7 @@ const MAX_PAGES: usize = 512;
 #[derive(Default)]
 struct FlameComics;
 
-nextreader_source_sdk::export_extended_source!(FlameComics);
+omnira_source_sdk::export_extended_source!(FlameComics);
 
 #[derive(Deserialize)]
 struct BuildIdDoc {
@@ -419,7 +419,7 @@ fn map_failure(err: String) -> Failure {
 impl Source for FlameComics {
     fn manifest(&self) -> SourceManifest {
         SourceManifest {
-            id: "org.nextreader.en.flamecomics".into(),
+            id: "org.omnira.en.flamecomics".into(),
             name: "Flame Comics".into(),
             lang: "en".into(),
             version: 2,
@@ -722,7 +722,7 @@ mod tests {
         assert_eq!(page.work.kind, "manhwa");
         assert_eq!(page.work.key, "series/165");
         assert_eq!(
-            page.work.metadata["nextreader.illustrated"].values["catalog"],
+            page.work.metadata["omnira.illustrated"].values["catalog"],
             "online"
         );
         let bad = Request {

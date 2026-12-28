@@ -1,6 +1,6 @@
 //! Search the library scans, not the Commons image namespace indiscriminately.
 use super::*;
-use nextreader_source_sdk::host::http;
+use omnira_source_sdk::host::http;
 
 pub(super) const LIMIT: u32 = 10;
 pub(super) const REV: &str = "w/rest.php/v1/revision";

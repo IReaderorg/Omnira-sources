@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.novelhall",
+  "source": "org.omnira.en.novelhall",
   "cases": [
     {
       "name": "summary-excludes-nested-promotions",
@@ -28,7 +28,7 @@
       "expect": {
         "kind": "manifest",
         "manifest": {
-          "id": "org.nextreader.en.novelhall",
+          "id": "org.omnira.en.novelhall",
           "lang": "en",
           "version": 1,
           "nsfw": false,

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.novelbuddy",
+  "source": "org.omnira.en.novelbuddy",
   "cases": [
     {
       "name": "legacy-decimal-chapter-remaps-within-exact-work",

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.ar.kolnovel",
+  "source": "org.omnira.ar.kolnovel",
   "cases": [
     {
       "name": "dossier-row-and-chapter-link-before-legacy-menu",
@@ -29,7 +29,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.ar.kolnovel","name":"KolNovel","version":1,"lang":"ar","nsfw":false,"base_urls":["https://kolnovel.com"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.kolnovel","name":"KolNovel","version":1,"lang":"ar","nsfw":false,"base_urls":["https://kolnovel.com"]}}
     },
     {
       "name": "popular",

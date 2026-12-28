@@ -3,12 +3,12 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     capabilities::{COOKIES, CSRF, HTTP_V2},
     export_extended_source,
 };
-use nextreader_template_novel_pages::*;
-use nextreader_template_simple_html::factory::Factory;
+use omnira_template_novel_pages::*;
+use omnira_template_simple_html::factory::Factory;
 
 const ORIGIN: &str = "https://novelight.net";
 const SORTS: &[&str] = &[
@@ -24,7 +24,7 @@ pub struct Novelight;
 impl Site for Novelight {
     fn definition(&self) -> Definition<'_> {
         Definition::custom(SourceManifest {
-            id: "org.nextreader.en.novelight".into(),
+            id: "org.omnira.en.novelight".into(),
             name: "Novelight".into(),
             lang: "en".into(),
             version: 1,

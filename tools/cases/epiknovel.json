@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.tr.epiknovel",
+  "source": "org.omnira.tr.epiknovel",
   "cases": [
     {
       "name": "turkish-completion-label",
@@ -17,7 +17,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.tr.epiknovel","name":"EpikNovel","lang":"tr","version":1,"base_urls":["https://www.epiknovel.com"],"nsfw":false,"supports_latest":true}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.tr.epiknovel","name":"EpikNovel","lang":"tr","version":1,"base_urls":["https://www.epiknovel.com"],"nsfw":false,"supports_latest":true}}
     },
     {
       "name": "listings",

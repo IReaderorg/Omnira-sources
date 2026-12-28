@@ -2,7 +2,7 @@
 //! CSX CineStreamProvider v487: preserve (type,id) through search and load.
 //! A Kitsu web key is distinct from the percent-encoded metadata request.
 use crate::routes;
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     capabilities::Failure,
     host::http,
     protocol::{BookDetails, BookItem, HostHttpRequest},

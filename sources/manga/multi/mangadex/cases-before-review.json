@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.local.mangadex",
+  "source": "org.omnira.local.mangadex",
   "cases": [
     {
       "name": "assigned-origin-needs-reader-approval",

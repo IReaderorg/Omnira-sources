@@ -3,9 +3,9 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-use nextreader_source_sdk::export_extended_source;
-use nextreader_template_novel_pages::*;
-use nextreader_template_simple_html::factory::{Factory, novel::named_chapter};
+use omnira_source_sdk::export_extended_source;
+use omnira_template_novel_pages::*;
+use omnira_template_simple_html::factory::{Factory, novel::named_chapter};
 
 const ORIGIN: &str = "https://lunoxscans.com";
 const API: &str = "https://api.lunoxscans.com";
@@ -17,7 +17,7 @@ pub struct Lunox;
 impl Site for Lunox {
     fn definition(&self) -> Definition<'_> {
         let mut def = Definition::custom(SourceManifest {
-            id: "org.nextreader.en.lunox".into(),
+            id: "org.omnira.en.lunox".into(),
             name: "Lunox".into(),
             lang: "en".into(),
             version: 1,

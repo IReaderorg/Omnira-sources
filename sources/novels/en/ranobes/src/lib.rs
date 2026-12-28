@@ -3,13 +3,13 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-use nextreader_source_sdk::export_extended_source;
-use nextreader_source_sdk::{
+use omnira_source_sdk::export_extended_source;
+use omnira_source_sdk::{
     capabilities::{Failure, PREFERENCES},
     preferences::{Choice, Field, Schema},
 };
-use nextreader_template_novel_pages::*;
-use nextreader_template_simple_html::factory::Factory;
+use omnira_template_novel_pages::*;
+use omnira_template_simple_html::factory::Factory;
 
 const ORIGIN: &str = "https://ranobes.top";
 const SORT: &[&str] = &["Latest", "Popular"];
@@ -20,7 +20,7 @@ pub struct Ranobes;
 impl Site for Ranobes {
     fn definition(&self) -> Definition<'_> {
         Definition::custom(SourceManifest {
-            id: "org.nextreader.en.ranobes".into(),
+            id: "org.omnira.en.ranobes".into(),
             name: "Ranobes".into(),
             lang: "en".into(),
             version: 1,

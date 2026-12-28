@@ -3,8 +3,8 @@
 // not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 use super::*;
-use nextreader_source_sdk::{host::html::Node, protocol::BookItem, simple::encode_query_component};
-use nextreader_template_simple_html::factory::novel::{cover, text};
+use omnira_source_sdk::{host::html::Node, protocol::BookItem, simple::encode_query_component};
+use omnira_template_simple_html::factory::novel::{cover, text};
 use std::collections::BTreeSet;
 
 pub(super) fn route<P: Profile>(
@@ -179,7 +179,7 @@ pub fn details<P: Profile>(
     for cell in doc.select(".post-status .summary-content")? {
         let value = cell.text();
         let label = value.trim();
-        if let Some(state) = nextreader_template_simple_html::factory::novel::status(label) {
+        if let Some(state) = omnira_template_simple_html::factory::novel::status(label) {
             status = Some(state);
             break;
         }
@@ -207,7 +207,7 @@ fn summary<P: Profile>(doc: &Node, key: &str) -> Result<Option<String>, String> 
         && let Some(root) = doc.select_first(BODY)?
         && root.select_first(INDEX)?.is_some()
     {
-        let parts = nextreader_source_sdk::host::utilities::chapter(
+        let parts = omnira_source_sdk::host::utilities::chapter(
             &root.outer_html(),
             key,
             INDEX,

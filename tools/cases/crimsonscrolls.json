@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.crimsonscrolls",
+  "source": "org.omnira.en.crimsonscrolls",
   "cases": [
     {
       "name": "html-captions-without-api",
@@ -28,7 +28,7 @@
       "expect": {
         "kind": "manifest",
         "manifest": {
-          "id": "org.nextreader.en.crimsonscrolls",
+          "id": "org.omnira.en.crimsonscrolls",
           "lang": "en",
           "version": 1,
           "nsfw": false,

@@ -1,5 +1,5 @@
 use super::{CREDIT, DATE, Episode, Failure, LICENSE, PUBLISHER, SITE};
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     host::{html::Node, http},
     protocol::HostHttpRequest,
 };

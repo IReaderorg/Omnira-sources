@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.webnovelsite",
+  "source": "org.omnira.en.webnovelsite",
   "cases": [
     {
       "name": "partial-per-book-index-stops-without-book-post",
@@ -17,7 +17,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.webnovelsite","name":"Web Novel Site","lang":"en","version":1,"base_urls":["https://webnovel.site"],"nsfw":false,"supports_latest":true}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.webnovelsite","name":"Web Novel Site","lang":"en","version":1,"base_urls":["https://webnovel.site"],"nsfw":false,"supports_latest":true}}
     },
     {
       "name": "listings",

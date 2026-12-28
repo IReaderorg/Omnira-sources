@@ -1,5 +1,5 @@
 use super::*;
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     ExtendedSource,
     capabilities::{CONTENT, Capability, Failure, ILLUSTRATED, RESOLVE},
     content::{Page, Part, Request, Work},

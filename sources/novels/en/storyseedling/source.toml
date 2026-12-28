@@ -1,6 +1,6 @@
 public_preview = true
 ireader_ids = ["500", "1923878708529299131"]
-id = "org.nextreader.en.storyseedling"
+id = "org.omnira.en.storyseedling"
 name = "StorySeedling"
 lang = "en"
 supported_types = ["novel"]

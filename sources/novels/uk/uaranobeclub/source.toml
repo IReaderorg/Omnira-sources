@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["88", "5998737044107821420"]
-id = "org.nextreader.uk.uaranobeclub"
+id = "org.omnira.uk.uaranobeclub"
 name = "UA Ranobe Club"
 lang = "uk"
 version = 1

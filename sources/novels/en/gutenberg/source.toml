@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["8923715634821007"]
-id = "org.nextreader.en.gutenberg"
+id = "org.omnira.en.gutenberg"
 name = "Project Gutenberg"
 lang = "en"
 version = 1

@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["79", "1419695535768666529"]
-id = "org.nextreader.fr.chireads"
+id = "org.omnira.fr.chireads"
 name = "Chireads"
 lang = "fr"
 version = 1

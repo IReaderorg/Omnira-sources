@@ -3,14 +3,14 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-use nextreader_template_novel_profiles::*;
+use omnira_template_novel_profiles::*;
 
 #[derive(Default)]
 pub struct Novel;
 
 impl Profile for Novel {
     const LANG: &'static str = "zh";
-    const ID: &'static str = "org.nextreader.zh.shu69";
+    const ID: &'static str = "org.omnira.zh.shu69";
     const NAME: &'static str = "69书吧";
     const BASE: &'static str = "https://www.69shu.xyz";
     const DESCRIPTION: &'static str = "69书吧小说排行榜";
@@ -82,7 +82,7 @@ impl Profile for Novel {
     }
 
     fn chapters(key: &str, n: u32) -> R<ChapterPage> {
-        use nextreader_source_sdk::{capabilities::PAGINATION, host::pagination};
+        use omnira_source_sdk::{capabilities::PAGINATION, host::pagination};
 
         let cache = PAGINATION.supported();
         let chain = key.strip_prefix(Self::BASE).ok_or(DENIED)?;

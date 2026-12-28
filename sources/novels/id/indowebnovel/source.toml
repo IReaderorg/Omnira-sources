@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["71", "971142529064073327"]
-id = "org.nextreader.id.indowebnovel"
+id = "org.omnira.id.indowebnovel"
 name = "IndoWebNovel"
 lang = "id"
 version = 1

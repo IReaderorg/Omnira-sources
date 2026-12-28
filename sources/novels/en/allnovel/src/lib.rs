@@ -4,7 +4,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Legacy IReader AllNovel source ID 1002.
 
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     capabilities::{CHAPTER_HTML, Capability},
     export_extended_source,
     host::html::Node,
@@ -14,8 +14,8 @@ use nextreader_source_sdk::{
         HostHttpResponse, SourceManifest,
     },
 };
-use nextreader_template_readnovelfull as family;
-use nextreader_template_simple_html::factory::{
+use omnira_template_readnovelfull as family;
+use omnira_template_simple_html::factory::{
     Browse, Definition, Factory, ListingRoute, Operation, Route, Site,
 };
 
@@ -35,7 +35,7 @@ pub struct AllNovel;
 impl Site for AllNovel {
     fn definition(&self) -> Definition<'_> {
         let manifest = SourceManifest {
-            id: "org.nextreader.en.allnovel".into(),
+            id: "org.omnira.en.allnovel".into(),
             name: "AllNovel".into(),
             lang: "en".into(),
             version: 1,

@@ -1,6 +1,6 @@
 //! Offline guide example. In `ExtendedSource::capabilities` return
 //! `vec![CONTENT.required(), BROADCAST.required()]` from the capabilities module.
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     broadcast::{self, ChannelKind, Programme},
     capabilities::Failure,
     content::{Page, Track},

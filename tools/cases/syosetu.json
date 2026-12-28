@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.ja.syosetu",
+  "source": "org.omnira.ja.syosetu",
   "cases": [
     {
       "name": "mobile-button-is-work-identity",
@@ -29,7 +29,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.ja.syosetu","name":"Syosetu","lang":"ja","version":1,"base_urls":["https://ncode.syosetu.com","https://yomou.syosetu.com"],"nsfw":false,"supports_latest":false}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ja.syosetu","name":"Syosetu","lang":"ja","version":1,"base_urls":["https://ncode.syosetu.com","https://yomou.syosetu.com"],"nsfw":false,"supports_latest":false}}
     },
     {
       "name": "listings",

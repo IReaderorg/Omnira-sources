@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["76", "6268824866070402479"]
-id = "org.nextreader.tr.turkcelightnovels"
+id = "org.omnira.tr.turkcelightnovels"
 name = "TurkceLightNovels"
 lang = "tr"
 version = 1

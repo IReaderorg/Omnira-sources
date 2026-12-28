@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.lnmtl",
+  "source": "org.omnira.en.lnmtl",
   "cases": [
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.lnmtl","name":"LnMtl","lang":"en","version":1,"nsfw":false,"base_urls":["https://lnmtl.com"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.lnmtl","name":"LnMtl","lang":"en","version":1,"nsfw":false,"base_urls":["https://lnmtl.com"]}}
     },
     {
       "name": "listing",

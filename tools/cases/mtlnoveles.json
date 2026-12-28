@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.es.mtlnoveles",
+  "source": "org.omnira.es.mtlnoveles",
   "cases": [
     {
       "name": "busy-index-with-preview",
@@ -17,7 +17,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.es.mtlnoveles","version":1,"lang":"es","base_urls":["https://es.mtlnovel.com"],"nsfw":false,"supports_latest":true}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.es.mtlnoveles","version":1,"lang":"es","base_urls":["https://es.mtlnovel.com"],"nsfw":false,"supports_latest":true}}
     },
     {
       "name": "latest",

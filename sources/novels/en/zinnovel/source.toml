@@ -1,7 +1,7 @@
 public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["54", "6099353536715341961"]
-id = "org.nextreader.en.zinnovel"
+id = "org.omnira.en.zinnovel"
 name = "Zinnovel"
 lang = "en"
 version = 1

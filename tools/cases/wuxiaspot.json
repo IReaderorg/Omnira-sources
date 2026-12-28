@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.wuxiaspot",
+  "source": "org.omnira.en.wuxiaspot",
   "cases": [
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.en.wuxiaspot","name":"Wuxia Space","lang":"en","nsfw":false,"version":1,"base_urls":["https://www.wuxiaspot.com"],"supports_latest":false}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.wuxiaspot","name":"Wuxia Space","lang":"en","nsfw":false,"version":1,"base_urls":["https://www.wuxiaspot.com"],"supports_latest":false}}
     },
     {
       "name": "trending",

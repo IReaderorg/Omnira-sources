@@ -1,7 +1,7 @@
 use super::super::tests::Configured;
 use super::super::tests::definition;
 use super::*;
-use nextreader_source_sdk::{media, page, protocol::ChapterItem};
+use omnira_source_sdk::{media, page, protocol::ChapterItem};
 use std::cell::RefCell;
 
 const BOOK: &str = "https://fixture.invalid/book";
@@ -18,7 +18,7 @@ fn supplied(key: &str) -> HostHttpResponse {
 
 #[test]
 fn a_public_query_round_trips_only_on_the_same_non_redirected_v2_read() {
-    use nextreader_source_sdk::host::request::Request;
+    use omnira_source_sdk::host::request::Request;
     let public = HostHttpRequest::get(format!("{BOOK}?page=2"));
     let mut scoped = Request::from_text(&public);
     scoped.allow_redirects = false;

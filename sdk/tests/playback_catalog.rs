@@ -1,6 +1,6 @@
 //! Cloudstream-style loadLinks through the public ABI 1 dispatcher.
 //! Only synthetic descriptors are returned. The reader owns consent and playback.
-use nextreader_source_sdk::{
+use omnira_source_sdk::{
     ExtendedSource, Source,
     capabilities::{CONTENT, Capability, Failure, PLAYBACK_INDEX, PLAYBACK_LINKS, RESOLVE},
     content::{Page, Request, Track, Work},
@@ -142,7 +142,7 @@ fn approved_episode_resolves_only_selected_choices() {
         .expect("source origin");
     let key = path.strip_prefix('/').expect("relative work key");
     let offer = call::<true>("content", key, None);
-    let marker = &offer["work"]["metadata"]["nextreader.playback"];
+    let marker = &offer["work"]["metadata"]["omnira.playback"];
     assert_eq!(marker["values"]["catalog"], "online");
 
     let approved = call::<true>("resolve", key, None);

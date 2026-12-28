@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.ru.neobook",
+  "source": "org.omnira.ru.neobook",
   "cases": [
     {
       "name": "missing-token-does-not-renumber",
@@ -17,7 +17,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.nextreader.ru.neobook","name":"Neobook","lang":"ru","version":1,"base_urls":["https://neobook.org","https://api.neobook.org"],"nsfw":false,"supports_latest":false}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ru.neobook","name":"Neobook","lang":"ru","version":1,"base_urls":["https://neobook.org","https://api.neobook.org"],"nsfw":false,"supports_latest":false}}
     },
     {
       "name": "listings",

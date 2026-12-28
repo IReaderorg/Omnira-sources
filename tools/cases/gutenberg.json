@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "org.nextreader.en.gutenberg",
+  "source": "org.omnira.en.gutenberg",
   "cases": [
     {
       "name": "gutendex-omits-only-unusable-rows",
@@ -22,7 +22,7 @@
       "expect": {
         "kind": "manifest",
         "manifest": {
-          "id": "org.nextreader.en.gutenberg",
+          "id": "org.omnira.en.gutenberg",
           "lang": "en",
           "version": 1,
           "nsfw": false,
