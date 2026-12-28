@@ -12,7 +12,7 @@ resolver = "3"
 crate-type = ["cdylib"]
 
 [dependencies]
-omnira_source_sdk = { git = "https://github.com/IReaderorg/Omnira.git", rev = "d993f3ade94f4b9e38eb5d93d0c4318bceee9d79" }
+omnira_source_sdk = "=0.1.0"
 
 [profile.release]
 opt-level = "z"
