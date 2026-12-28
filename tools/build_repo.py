@@ -890,7 +890,8 @@ def apply_release_plan(folder: Path, index: dict, base: str, plan_file: Path) ->
 
 
 def build_repo(out_dir: Path, base_url: str, repo_name: str, *, gzip_transfer: bool = False,
-               release_plan: Path | None = None, previous_index: Path | None = None) -> None:
+               release_plan: Path | None = None, previous_index: Path | None = None,
+               shards: dict[str, Path] | None = None) -> None:
     out_dir = Path(os.path.abspath(out_dir))
     check_output(out_dir)
     if target_directory().resolve().is_relative_to(out_dir):
@@ -902,7 +903,8 @@ def build_repo(out_dir: Path, base_url: str, repo_name: str, *, gzip_transfer: b
     staged, previous = scratch / "new", scratch / "previous"
     try:
         count = write_package(staged, base_url, repo_name, gzip_transfer=gzip_transfer,
-                              **({"release_plan": release_plan} if release_plan else {}))
+                              **({"release_plan": release_plan} if release_plan else {}),
+                              **({"shards": shards} if shards is not None else {}))
         check_output(staged)
         replace = check_output(out_dir)
         proposed = json.loads(bounded_file(staged / "index.json", MAX_INDEX_BYTES))
@@ -927,34 +929,8 @@ def build_repo(out_dir: Path, base_url: str, repo_name: str, *, gzip_transfer: b
     print(f"\nBuilt {count} source(s) into {out_dir}")
 
 
-def write_package(out_dir: Path, base_url: str, repo_name: str, *, gzip_transfer: bool,
-                  release_plan: Path | None = None, source_dirs: list[Path] | None = None) -> int:
-    base_url = base_url.rstrip("/")
-    discovered = author_packages()
-    if not discovered:
-        raise RuntimeError("No source manifests found under sources/")
-    selected = None
-    if source_dirs is not None:
-        if (not isinstance(source_dirs, list) or not source_dirs
-                or any(not isinstance(folder, Path) for folder in source_dirs)):
-            raise ValueError("Select a nonempty list of discovered source directories")
-        selected = set(source_dirs)
-        if len(selected) != len(source_dirs) or not selected.issubset(discovered):
-            raise ValueError("Select distinct source directories from this checkout")
-
-    wasm_out_dir = out_dir / "wasm"
-    icons_out_dir = out_dir / "icons"
-    wasm_out_dir.mkdir(parents=True, exist_ok=True)
-    icons_out_dir.mkdir(parents=True, exist_ok=True)
-
-    plugins = ROOT / "plugins"
-    plugin_entries = (
-        package_plugins(plugins, base_url, destination=out_dir / "plugins")
-        if selected is None and os.path.lexists(plugins) else []
-    )
-
+def release_packages(discovered: list[Path], selected: set[Path] | None = None):
     seen_ids: set[str] = set()
-    entries: list[dict] = []
     packages: list[tuple[Path, list[dict]]] = []
 
     # Iterate trusted discovery paths even for a private subset, checking all
@@ -1010,17 +986,98 @@ def write_package(out_dir: Path, base_url: str, repo_name: str, *, gzip_transfer
         if selected is None or src_dir in selected:
             packages.append((src_dir, manifests))
 
+    return packages
+
+
+def optimize_guest(folder: Path, destination: Path) -> Path:
+    compiled = compile_source(folder, release=True)
+    # An optimizer may strip custom sections. Check both sides of the step.
+    require_untyped_wasm(bounded_file(compiled, MAX_WASM_BYTES))
+    optimize_wasm(compiled, destination)
+    return compiled
+
+
+def build_shard(out: Path, number: int, count: int) -> None:
+    if not 0 <= number < count <= 32:
+        raise ValueError("Invalid shard number or count")
+    packages = release_packages(author_packages())
+    # Keep the two raw reference guests together for the optimizer size tests.
+    references = {"org.nextreader.testsource", "org.nextreader.en.freewebnovel"}
+    out.mkdir(parents=True, exist_ok=False)
+    cursor = len(references)
+    for folder, rows in packages:
+        sid = rows[0]["id"]
+        if sid in references:
+            owner = 0
+        else:
+            owner = cursor % count
+            cursor += 1
+        if owner == number:
+            dest = out / f"{sid}.wasm"
+            optimize_guest(folder, dest)
+            require_untyped_wasm(bounded_file(dest, MAX_WASM_BYTES))
+
+
+def shard_files(root: Path, count: int) -> dict[str, Path]:
+    expected = {f"guest-{i}" for i in range(count)}
+    if not 1 <= count <= 32 or redirected(root) or {d.name for d in root.iterdir()} != expected:
+        raise ValueError("Incomplete source shard set")
+    files = {}
+    for name in sorted(expected):
+        folder = root / name
+        if redirected(folder) or not folder.is_dir():
+            raise ValueError("Invalid source shard directory")
+        for item in folder.iterdir():
+            if redirected(item) or not item.is_file() or item.name in files:
+                raise ValueError("Invalid or duplicate source artifact")
+            files[item.name] = item
+    return files
+
+
+def write_package(out_dir: Path, base_url: str, repo_name: str, *, gzip_transfer: bool,
+                  release_plan: Path | None = None, source_dirs: list[Path] | None = None,
+                  shards: dict[str, Path] | None = None) -> int:
+    base_url = base_url.rstrip("/")
+    discovered = author_packages()
+    if not discovered:
+        raise RuntimeError("No source manifests found under sources/")
+    selected = None
+    if source_dirs is not None:
+        if (not isinstance(source_dirs, list) or not source_dirs
+                or any(not isinstance(folder, Path) for folder in source_dirs)):
+            raise ValueError("Select a nonempty list of discovered source directories")
+        selected = set(source_dirs)
+        if len(selected) != len(source_dirs) or not selected.issubset(discovered):
+            raise ValueError("Select distinct source directories from this checkout")
+
+    wasm_out_dir = out_dir / "wasm"
+    icons_out_dir = out_dir / "icons"
+    wasm_out_dir.mkdir(parents=True, exist_ok=True)
+    icons_out_dir.mkdir(parents=True, exist_ok=True)
+
+    plugins = ROOT / "plugins"
+    plugin_entries = (
+        package_plugins(plugins, base_url, destination=out_dir / "plugins")
+        if selected is None and os.path.lexists(plugins) else []
+    )
+
+    entries: list[dict] = []
+    packages = release_packages(discovered, selected)
+    if shards is not None:
+        expected = {f"{rows[0]['id']}.wasm" for _, rows in packages}
+        if set(shards) != expected:
+            raise ValueError("Missing or unexpected source artifact")
+
     # Validate the entire catalog before invoking Cargo for even the first guest.
     for src_dir, manifests in packages:
         package_id = manifests[0]["id"]
-        compiled = compile_source(src_dir, release=True)
-
         wasm_filename = f"{package_id}.wasm"
         dest_wasm = wasm_out_dir / wasm_filename
-        # An optimizer may strip custom sections. Refuse reserved input before
-        # optimizing and examine the actual output again before appending.
-        require_untyped_wasm(bounded_file(compiled, MAX_WASM_BYTES))
-        optimize_wasm(compiled, dest_wasm)
+        if shards is None:
+            compiled = optimize_guest(src_dir, dest_wasm)
+        else:
+            compiled = shards[wasm_filename]
+            dest_wasm.write_bytes(bounded_file(compiled, MAX_WASM_BYTES))
         optimized = bounded_file(dest_wasm, MAX_WASM_BYTES)
         data = packaged_wasm(optimized, manifests)
         if data is not optimized:
@@ -1106,9 +1163,17 @@ def main() -> int:
         "--gzip", action="store_true",
         help="Also write smaller .wasm.gz siblings for servers negotiating Content-Encoding gzip",
     )
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--shard", type=int, help="Build a zero-based optimized guest batch")
+    mode.add_argument("--assemble", type=Path, help="Directory of same-run guest artifacts")
+    parser.add_argument("--shard-count", type=int, default=1)
     args = parser.parse_args()
+    if args.shard is not None:
+        build_shard(args.out_dir, args.shard, args.shard_count)
+        return 0
+    shards = shard_files(args.assemble, args.shard_count) if args.assemble else None
     build_repo(args.out_dir, args.base_url, args.repo_name, gzip_transfer=args.gzip,
-               release_plan=args.release_plan, previous_index=args.previous_index)
+               release_plan=args.release_plan, previous_index=args.previous_index, shards=shards)
     return 0
 
 

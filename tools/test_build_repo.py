@@ -391,6 +391,26 @@ class PackagingTests(unittest.TestCase):
         self.assertEqual(pretty["repo_version"], 1)
         return pretty["sources"][0]
 
+    def test_shards_reproduce_catalog_and_reject_incomplete_or_duplicate_inputs(self):
+        self.build()
+        expected = self.contents()
+        batches = self.root / "batches"
+        with patch.object(repo, "compile_source", return_value=self.payload):
+            repo.build_shard(batches / "guest-0", 0, 2)
+        with self.assertRaisesRegex(ValueError, "Incomplete"):
+            repo.shard_files(batches, 2)
+        other = batches / "guest-1"
+        other.mkdir()
+        shards = repo.shard_files(batches, 2)
+        repo.build_repo(self.out, BASE, "Test", shards=shards)
+        self.assertEqual(self.contents(), expected)
+        with self.assertRaisesRegex(ValueError, "Missing"):
+            repo.build_repo(self.out, BASE, "Test", shards={})
+        (other / f"{SOURCE_ID}.wasm").write_bytes(self.payload.read_bytes())
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            repo.shard_files(batches, 2)
+        self.assertEqual(self.contents(), expected)
+
     def test_supported_types_are_declared_per_variant_without_inheritance(self):
         self.build()
         original = self.entry()
