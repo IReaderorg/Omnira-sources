@@ -1,4 +1,6 @@
-# NextReader Sources
+# Omnira Sources
+
+[Sources repository](https://github.com/IReaderorg/Omnira-sources) | [Omnira app](https://github.com/IReaderorg/Omnira)
 
 External Rust WebAssembly (`.wasm`) sources and optional JSON plugins for **Omnira**.
 
@@ -11,7 +13,7 @@ and choose **Add repository**. Enter a name and paste this
 URL into **Repository HTTPS URL (index.json)**.
 
 ```text
-https://raw.githubusercontent.com/IReaderorg/nextreader-sources/repo/index.min.json
+https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/index.min.json
 ```
 
 Choose **Save repository**, then open **Available**. Saving the address stays
