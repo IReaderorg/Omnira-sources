@@ -332,6 +332,22 @@ A reviewed `source.illustrated` v1 index can have a final provider window contai
 
 See [the MangaDex draft](sources/manga/multi/mangadex/src/illustrated.rs). Use this signal only after reaching the actual end within the existing request budget. Never turn a denied request, failed fetch, verification prompt, exhausted budget, empty initial page or missing chapter into success. The updated host retains the preceding nonempty index. Earlier hosts reject this optional response. Keep delivery and image approvals separate. Compatibility checks are pending.
 
+## Maintain each source independently
+
+1. **Draft.** Keep `draft = true` through preview. Exclude both stages from release indexes and bundles. Record the source ID, version, final WASM SHA-256, required grants, offline replay results and remaining blockers separately for each source.
+2. **Preview.** In an isolated profile, use Omnira's local file installer with one reviewed `.wasm`. Compare its digest with the trusted record. Review the website origin, separate image or media destinations and each extractor's own grants. Stop on missing approvals, unmet dependencies or missing adult opt-in. Record the app version and each authorized live step from discovery through reading or playback and reopen. Keep failed and untested steps explicit.
+3. **Stable.** Require maintainer review and the release checks below. Preserve the source ID and saved keys. Give changed bytes a higher integer version, including rebuilt SDK output. Never replace published bytes under the same ID and version. Keep each previous trusted package, digest and grants list. Exercise the update and rollback with saved progress, offline reopen and denied access before releasing that source independently.
+
+The five historical catalog listings have no complete live Omnira journey recorded for their published bytes.
+
+| Listing | Evidence and next step |
+| --- | --- |
+| Test Source | Synthetic install, read and reopen only. Use first to exercise local installation. |
+| FreeWebNovel | Controlled guest responses only. Confirm live search, chapter order and reading. |
+| Flame Comics | Historical endpoint checks. Review image origins and confirm ordered pages in the reader. |
+| ManhwaZ | Historical endpoint checks. Require explicit adult opt-in and separate image approval before reading. |
+| Internet Archive Movies | Catalog and metadata checks. Confirm item rights, approve each required redirect origin and exercise playback. |
+
 ## Package and migrate
 
 For a planned upgrade, save the **previous trusted CLI's** `--version --json` output as UTF-8 before changing tools. With the new CLI, use the saved report on the proposed module.

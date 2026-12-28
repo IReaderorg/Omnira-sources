@@ -7,17 +7,24 @@ Sources target `wasm32-unknown-unknown` and ABI 1. Omnira runs them inside its R
 ## Add this repository in Omnira
 
 Open **Sources**. On the **Browse** toolbar, open **More source options** (⋮)
-and choose **Repositories → Add repository**. Enter a name and paste this
+and choose **Add repository**. Enter a name and paste this
 URL into **Repository HTTPS URL (index.json)**.
 
 ```text
 https://raw.githubusercontent.com/IReaderorg/nextreader-sources/repo/index.min.json
 ```
 
-Choose **Save repository**. Select the saved repository, then choose
-**Open repository → Review repository** to load the catalog. Select a source
-and review the website origins it requests before approving installation.
-Omnira checks ABI v1 and the source's SHA-256 digest.
+Choose **Save repository**, then open **Available**. Saving the address stays
+local. Choose **Review repository** for one enabled repository. For several,
+use **Refresh repositories** and review every destination before connecting.
+Use **Install** or **Update** on a source and review the requested origins.
+Omnira checks ABI 1 and the package's SHA-256 digest.
+
+**Available** includes installed entries. Clear search and filters to see
+the full reviewed list. Use **Installed** to browse or disable a source.
+Removal asks for confirmation. **More source options** (⋮) also contains
+**Repositories** and **Add source / .wasm file** for a trusted local package.
+See [source preview and release criteria](AUTHORING.md#maintain-each-source-independently).
 
 ## Optional plugins
 
