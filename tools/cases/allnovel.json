@@ -61,8 +61,13 @@
     },
     {
       "name": "approved-document",
-      "request": {"op":"page","version":1,"action":"book_details","url":"https://allnovel.org/novel/stars","book_key":"https://allnovel.org/novel/stars","html":"<div class='books'><h3 class='title'>Stars</h3><div class='book'><img data-src='/cover.png'></div></div><div class='info'><span title='Author'>Mira</span><span title='Genre'><a href='/genre/Drama'>Drama</a></span><span title='Status'>Hiatus</span></div><div class='desc-text'>Night sky</div>"},
+      "request": {"op":"page","version":1,"action":"book_details","url":"https://allnovel.org/novel/stars","book_key":"https://allnovel.org/novel/stars","html":"<div class='books'><h3 class='title'>Stars</h3><div class='book'><img src='/cover.png' data-src='/lazy-only.png'></div></div><div class='info'><span title='Author'>Mira</span><span title='Genre'><a href='/genre/Drama'>Drama</a></span><span title='Status'>Hiatus</span></div><div class='desc-text'>Night sky</div>"},
       "expect": {"kind":"book_details","details":{"key":"https://allnovel.org/novel/stars","title":"Stars","cover_url":"https://allnovel.org/cover.png","author":"Mira","description":"Night sky","genres":["Drama"],"status":"Hiatus"}}
+    },
+    {
+      "name": "approved-document-lazy-only",
+      "request": {"op":"page","version":1,"action":"book_details","url":"https://allnovel.org/novel/stars","book_key":"https://allnovel.org/novel/stars","html":"<div class='books'><h3 class='title'>Stars</h3><div class='book'><img data-src='/cover.png'></div></div><div class='info'><span title='Author'>Mira</span><span title='Genre'><a href='/genre/Drama'>Drama</a></span><span title='Status'>Hiatus</span></div><div class='desc-text'>Night sky</div>"},
+      "expect": {"kind":"book_details","details":{"key":"https://allnovel.org/novel/stars","title":"Stars","cover_url":null,"author":"Mira","description":"Night sky","genres":["Drama"],"status":"Hiatus"}}
     },
     {
       "name": "document-chapters",

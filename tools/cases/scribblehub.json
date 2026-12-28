@@ -66,8 +66,18 @@
     },
     {
       "name": "reader-approved-details",
+      "request": {"op":"page","version":1,"action":"book_details","book_key":"https://www.scribblehub.com/series/3714/lantern/","url":"https://www.scribblehub.com/series/3714/lantern/","html":"<div class='fic_title'>Lantern</div><div class='fic_image'><img src='/images/3714.png'></div><span class='auth_name_fic'>Eli</span><div class='wi_fic_desc'>A port at dusk.</div><span class='wi_fic_genre'><span>Mystery</span></span><span class='rnd_stats'>72</span><span class='rnd_stats'>Ongoing</span>"},
+      "expect": {"kind":"book_details","details":{"key":"https://www.scribblehub.com/series/3714/lantern/","title":"Lantern","author":"Eli","status":"Ongoing","cover_url":"https://www.scribblehub.com/images/3714.png","genres":["Mystery"],"description":"A port at dusk."}}
+    },
+    {
+      "name": "reader-approved-cdn-stripped",
       "request": {"op":"page","version":1,"action":"book_details","book_key":"https://www.scribblehub.com/series/3714/lantern/","url":"https://www.scribblehub.com/series/3714/lantern/","html":"<div class='fic_title'>Lantern</div><div class='fic_image'><img src='https://cdn.scribblehub.com/images/3714.png'></div><span class='auth_name_fic'>Eli</span><div class='wi_fic_desc'>A port at dusk.</div><span class='wi_fic_genre'><span>Mystery</span></span><span class='rnd_stats'>72</span><span class='rnd_stats'>Ongoing</span>"},
-      "expect": {"kind":"book_details","details":{"key":"https://www.scribblehub.com/series/3714/lantern/","title":"Lantern","author":"Eli","status":"Ongoing","cover_url":"https://cdn.scribblehub.com/images/3714.png","genres":["Mystery"],"description":"A port at dusk."}}
+      "expect": {"kind":"book_details","details":{"key":"https://www.scribblehub.com/series/3714/lantern/","title":"Lantern","author":"Eli","status":"Ongoing","cover_url":null,"genres":["Mystery"],"description":"A port at dusk."}}
+    },
+    {
+      "name": "reader-approved-lazy-only",
+      "request": {"op":"page","version":1,"action":"book_details","book_key":"https://www.scribblehub.com/series/3714/lantern/","url":"https://www.scribblehub.com/series/3714/lantern/","html":"<div class='fic_title'>Lantern</div><div class='fic_image'><img data-src='/images/3714.png'></div><span class='auth_name_fic'>Eli</span><div class='wi_fic_desc'>A port at dusk.</div><span class='wi_fic_genre'><span>Mystery</span></span><span class='rnd_stats'>72</span><span class='rnd_stats'>Ongoing</span>"},
+      "expect": {"kind":"book_details","details":{"key":"https://www.scribblehub.com/series/3714/lantern/","title":"Lantern","author":"Eli","status":"Ongoing","cover_url":null,"genres":["Mystery"],"description":"A port at dusk."}}
     },
     {
       "name": "release-form-and-reading-order",
