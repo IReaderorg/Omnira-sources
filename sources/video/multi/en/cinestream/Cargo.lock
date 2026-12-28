@@ -13,6 +13,7 @@ name = "local_cinestream"
 version = "1.0.0"
 dependencies = [
  "omnira_source_sdk",
+ "serde",
  "serde_json",
 ]
 

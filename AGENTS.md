@@ -15,6 +15,8 @@ Read [README.md](README.md) and check Git status before editing. Preserve unrela
 
 ## Repository checks
 
+When provider behavior is uncertain, reproduce it in a real Omnira browser session with the exact source version, using the Windows-backed app where available. Record the failing step and safe error code, then repeat the journey after the fix. Respect live-access approvals, user data and verification pauses. Leave blocked checks open. Authoring and offline tests must still work from this repository alone.
+
 - Keep native runtime dependencies out of the guest workspace. Use the existing Cargo lock and release profile. Keep selectors, source-specific parsing and configuration in their existing owners.
 - Start with a failing behavior test. Run affected tests while iterating. Before a milestone run locked workspace tests, formatting, strict Clippy, WASM builds and packaging tests. Check the final optimized modules, not just native unit tests.
 - Until a standalone CLI is available, report unavailable runtime checks explicitly. Never mark them passed because the guest compiled. A clean single-clone CI job with no app checkout is the acceptance test for standalone tooling.

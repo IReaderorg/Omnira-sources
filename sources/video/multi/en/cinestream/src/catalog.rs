@@ -7,6 +7,7 @@ use omnira_source_sdk::{
     protocol::{BookDetails, BookItem, HostHttpRequest, HostHttpResponse},
     simple::encode_query_component,
 };
+use serde::Deserialize;
 use serde_json::Value;
 use std::collections::BTreeSet;
 
@@ -97,7 +98,8 @@ impl<'a> Title<'a> {
             // Keep the original Kitsu key. Some feeds classify the work as a
             // series or film instead. Only a missing resource can try another
             // category, never an access denial, network error or rate limit.
-            let get = |kind: &str| metadata_get(format!("{ANIME}/meta/{kind}/kitsu%3A{}.json", self.id));
+            let get =
+                |kind: &str| metadata_get(format!("{ANIME}/meta/{kind}/kitsu%3A{}.json", self.id));
             match get("anime") {
                 Err(Failure::Removed) => match get("series") {
                     Err(Failure::Removed) => get("movie")?,
@@ -109,7 +111,8 @@ impl<'a> Title<'a> {
             metadata_get(self.url())?
         };
         let meta = body.get_mut("meta").ok_or(Failure::InvalidResponse)?.take();
-        let current = identify(&meta, self.kind).ok_or(Failure::InvalidResponse)?;
+        let current = identify(&meta["type"], &meta["id"], &meta["imdb_id"], self.kind)
+            .ok_or(Failure::InvalidResponse)?;
         if current.kind != self.kind || current.id != self.id {
             return Err(Failure::Stale);
         }
@@ -123,25 +126,29 @@ pub fn field(v: &Value) -> Option<&str> {
 }
 
 pub fn title(row: &Value) -> Option<&str> {
-    row["aliases"]
-        .as_array()
-        .and_then(|a| a.iter().find_map(field))
-        .or_else(|| field(&row["name"]))
-        .or_else(|| field(&row["title"]))
+    preferred_title(&row["aliases"], &row["name"], &row["title"])
 }
 
-fn identify<'a>(row: &'a Value, expected: &str) -> Option<Title<'a>> {
-    let kind = match &row["type"] {
+fn preferred_title<'a>(aliases: &'a Value, name: &'a Value, title: &'a Value) -> Option<&'a str> {
+    aliases
+        .as_array()
+        .and_then(|a| a.iter().find_map(field))
+        .or_else(|| field(name))
+        .or_else(|| field(title))
+}
+
+fn identify<'a>(kind: &Value, id: &'a Value, imdb: &'a Value, expected: &str) -> Option<Title<'a>> {
+    let kind = match kind {
         Value::Null => expected,
         value => value.as_str()?,
     };
-    let id = match &row["id"] {
-        Value::Null if expected != "anime" => row["imdb_id"].as_str()?,
+    let id = match id {
+        Value::Null if expected != "anime" => imdb.as_str()?,
         value => value.as_str()?,
     };
     let item = Title::from_pair(kind, id)?;
     if item.kind != "anime"
-        && let Some(imdb) = row["imdb_id"].as_str()
+        && let Some(imdb) = imdb.as_str()
         && !imdb.is_empty()
         && imdb != item.id
     {
@@ -193,7 +200,11 @@ fn decode(response: HostHttpResponse) -> Result<Value, Failure> {
 
 // Follow redirects only inside the initial public metadata namespace. Each
 // target goes back through host validation. Never relay a query to another site.
-pub(super) fn metadata_get(mut url: String) -> Result<Value, Failure> {
+fn metadata_get(url: String) -> Result<Value, Failure> {
+    decode(metadata_response(url)?)
+}
+
+fn metadata_response(mut url: String) -> Result<HostHttpResponse, Failure> {
     let (origin, prefix) = [
         (META, "/meta/"),
         (META, "/catalog/"),
@@ -202,7 +213,10 @@ pub(super) fn metadata_get(mut url: String) -> Result<Value, Failure> {
         (ANIME, "/catalog/"),
     ]
     .into_iter()
-    .find(|(base, path)| url.strip_prefix(*base).is_some_and(|p| p.starts_with(*path)))
+    .find(|(base, path)| {
+        url.strip_prefix(*base)
+            .is_some_and(|p| p.starts_with(*path))
+    })
     .ok_or(Failure::Permission)?;
     let mut seen = BTreeSet::new();
     for _ in 0..=3 {
@@ -211,7 +225,7 @@ pub(super) fn metadata_get(mut url: String) -> Result<Value, Failure> {
         }
         let response = anonymous_get(&url)?;
         if !matches!(response.status, 301 | 302 | 303 | 307 | 308) {
-            return decode(response);
+            return Ok(response);
         }
         let mut locations = response
             .headers
@@ -222,7 +236,9 @@ pub(super) fn metadata_get(mut url: String) -> Result<Value, Failure> {
             || location.is_empty()
             || location.len() > 4096
             || location.contains(['\\', '#', '@'])
-            || location.chars().any(|c| c.is_control() || c.is_whitespace())
+            || location
+                .chars()
+                .any(|c| c.is_control() || c.is_whitespace())
         {
             return Err(Failure::Permission);
         }
@@ -260,8 +276,8 @@ pub(super) fn endpoint_get(origin: &str, path: &str) -> Result<Value, Failure> {
     decode(anonymous_get(&format!("{origin}{path}"))?)
 }
 
-fn poster(row: &Value) -> Option<String> {
-    let url = row["poster"].as_str()?;
+fn poster(value: &Value) -> Option<String> {
+    let url = value.as_str()?;
     // No third-party image proxy, newly granted CDN or signed query in
     // persistent metadata. An unavailable poster never hides the work.
     if url.len() > 2048
@@ -272,7 +288,10 @@ fn poster(row: &Value) -> Option<String> {
     }
     [META, HOME, ANIME, KITSU]
         .iter()
-        .any(|base| url.strip_prefix(*base).is_some_and(|tail| tail.starts_with('/')))
+        .any(|base| {
+            url.strip_prefix(*base)
+                .is_some_and(|tail| tail.starts_with('/'))
+        })
         .then(|| url.to_owned())
 }
 
@@ -307,36 +326,67 @@ pub fn details(url: &str) -> Result<BookDetails, Failure> {
         genres,
         status: field(&meta["status"]).map(str::to_owned),
         author: None,
-        cover_url: poster(&meta),
+        cover_url: poster(&meta["poster"]),
     })
 }
 
-fn entries(body: &Value, expected: &str) -> Result<(Vec<BookItem>, u32), Failure> {
-    let rows = body["metas"].as_array().ok_or(Failure::InvalidResponse)?;
-    if rows.len() > MAX_RESULTS {
+// Full series pages exceed the guest CPU budget when every nested credit
+// and video is materialized. Skip unused fields while streaming the JSON.
+// The page offset still counts every row including duplicates.
+#[derive(Deserialize)]
+struct Feed {
+    metas: Vec<Option<Card>>,
+    #[serde(default, rename = "hasMore")]
+    has_more: Value,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct Card {
+    id: Value,
+    imdb_id: Value,
+    #[serde(rename = "type")]
+    kind: Value,
+    name: Value,
+    title: Value,
+    aliases: Value,
+    poster: Value,
+}
+
+fn entries(url: String, expected: &str) -> Result<(Vec<BookItem>, u32, bool), Failure> {
+    let text = body(metadata_response(url)?)?;
+    parse_feed(&text, expected)
+}
+
+fn parse_feed(text: &str, expected: &str) -> Result<(Vec<BookItem>, u32, bool), Failure> {
+    let feed: Feed = serde_json::from_str(text).map_err(|_| Failure::InvalidResponse)?;
+    let count = feed.metas.len();
+    if count > MAX_RESULTS {
         return Err(Failure::InvalidResponse);
     }
     let mut keys = BTreeSet::new();
     let mut items = Vec::new();
-    for row in rows {
-        let Some(work) = identify(row, expected) else {
+    for card in feed.metas.into_iter().flatten() {
+        let Some(work) = identify(&card.kind, &card.id, &card.imdb_id, expected) else {
             continue;
         };
         if work.kind != expected {
             continue;
         }
-        let Some(name) = title(row) else { continue };
+        let Some(name) = preferred_title(&card.aliases, &card.name, &card.title) else {
+            continue;
+        };
         let key = work.url();
         if keys.insert(key.clone()) {
             items.push(BookItem {
                 key,
                 title: name.into(),
                 author: None,
-                cover_url: poster(row),
+                cover_url: poster(&card.poster),
             });
         }
     }
-    Ok((items, rows.len() as u32))
+    Ok((items, count as u32, feed.has_more.as_bool().unwrap_or(true)))
 }
 
 pub fn browse(section: &str, offset: u32) -> Result<(Vec<BookItem>, Option<u32>), Failure> {
@@ -353,11 +403,10 @@ pub fn browse(section: &str, offset: u32) -> Result<(Vec<BookItem>, Option<u32>)
     if offset > MAX_OFFSET {
         return Err(Failure::InvalidResponse);
     }
-    let body = metadata_get(format!("{prefix}/skip={offset}.json"))?;
-    let (books, received) = entries(&body, kind)?;
+    let (books, received, has_more) = entries(format!("{prefix}/skip={offset}.json"), kind)?;
     // The provider's offset counts every row, including malformed duplicates.
     let next = offset + received;
-    let more = body["hasMore"].as_bool().unwrap_or(true) && received > 0 && next <= MAX_OFFSET;
+    let more = has_more && received > 0 && next <= MAX_OFFSET;
     Ok((books, more.then_some(next)))
 }
 
@@ -374,8 +423,8 @@ pub fn search(query: &str) -> Result<Vec<BookItem>, Failure> {
         (ANIME, "anime", "kitsu-anime-airing"),
     ] {
         let url = format!("{root}/catalog/{kind}/{section}/search={encoded}.json");
-        match metadata_get(url).and_then(|body| entries(&body, kind)) {
-            Ok((items, _)) => pages.push(items.into_iter()),
+        match entries(url, kind) {
+            Ok((items, _, _)) => pages.push(items.into_iter()),
             Err(reason) => {
                 error.get_or_insert(reason);
             }
@@ -404,4 +453,38 @@ pub fn search(query: &str) -> Result<Vec<BookItem>, Failure> {
         return Err(reason);
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn feed_offsets_count_ignored_and_duplicate_rows_without_mixing_media() {
+        let page = json!({
+            "metas": [
+                null,
+                {"type":"series","name":"missing id"},
+                {"type":"movie","id":"tt10","name":"another type"},
+                {"type":"series","id":"tt11","imdb_id":"tt12","name":"conflict"},
+                {"type":"series","imdb_id":"tt13","aliases":["", "Alias"],"name":"Name",
+                 "poster":"https://unapproved.test/file.jpg","videos":[{"notes":"unused"}]},
+                {"type":"series","id":"tt13","title":"duplicate"},
+                {"type":"series","id":"tt14","title":"Next"}
+            ],
+            "hasMore":false
+        });
+        let (cards, count, more) = parse_feed(&page.to_string(), "series").expect("catalog");
+        assert_eq!(count, 7);
+        assert!(!more);
+        assert_eq!(cards.len(), 2);
+        assert_eq!(cards[0].title, "Alias");
+        assert_eq!(cards[0].key, format!("{META}/meta/series/tt13.json"));
+        assert!(cards[0].cover_url.is_none());
+        assert_eq!(cards[1].title, "Next");
+        let oversized = json!({"metas":vec![Value::Null; MAX_RESULTS + 1]});
+        assert!(parse_feed(&oversized.to_string(), "series").is_err());
+        assert!(parse_feed("{}", "movie").is_err());
+    }
 }

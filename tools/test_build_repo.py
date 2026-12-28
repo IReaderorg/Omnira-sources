@@ -48,6 +48,57 @@ def png(width=1, height=1, *, extra=b"", pixels=None, interlace=0):
 class CompiledSizeTests(unittest.TestCase):
     """Run after build_repo.py to compare both guests on identical inputs."""
 
+    def test_cinestream_full_home_pages_fit_discovery_budget(self):
+        _, package, sid, folder = source.select("org.omnira.local.cinestream")
+        guest = repo.target_directory() / "wasm32-unknown-unknown" / "release" / f"{package}.wasm"
+        if not guest.is_file():
+            self.skipTest("requires the prebuilt CineStream release guest")
+        suite = json.loads(repo.bounded_file(folder / "cases.json", 4 * 1024 * 1024))
+        self.assertEqual(suite["source"], sid)
+        seeds = {case["name"]: case for case in suite["cases"]}
+        cases = []
+        for section, size, episodes in (("popular", 131_072, 0), ("series", 566_000, 50)):
+            seed = seeds[f"{section}-before-playback-setup"]
+            reply, = seed["responses"]
+            sample, = json.loads(reply["body"])["metas"]
+            book, = seed["expect"]["page"]["books"]
+            metas, items = [], []
+            for i in range(50):
+                key, title = f"tt{9100000 + i}", f"{sample['name']} {i}"
+                metas.append({
+                    "id": key, "type": sample["type"], "name": title, "description": "",
+                    "links": [{"category": "actor", "name": f"Credit {j}"} for j in range(30)],
+                    "videos": [{"id": f"{key}:1:{n}", "season": 1, "episode": n,
+                                "title": f"Episode {n}", "overview": "x" * 70}
+                               for n in range(1, episodes + 1)],
+                })
+                items.append({"kind": sample["type"], "title": title,
+                              "key": f"meta/{sample['type']}/{key}.json",
+                              "book_url": book["key"].replace(sample["id"], key)})
+            # Exercise nested unused metadata as well as the measured byte volume.
+            body = {"metas": metas, "hasMore": True}
+            padding, extra = divmod(size - len(json.dumps(body)), len(metas))
+            self.assertGreaterEqual(padding, 0)
+            for i, row in enumerate(metas):
+                row["description"] = "x" * (padding + (i < extra))
+            cases.append({
+                "name": f"full-home-{section}",
+                "request": {"op": "discovery", "version": 1, "operation": "query",
+                            "query": {"section": seed["request"]["listing_id"]}},
+                "responses": [reply | {"body": json.dumps(body)}],
+                "expect": {"kind": "discovery", "version": 1,
+                           "page": {"items": items, "next_cursor": f"{section}-50"}},
+            })
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "cases.json"
+            path.write_text(json.dumps(suite | {"cases": cases}), encoding="utf-8")
+            # Source catalogs distribute the optimized module. Use the same
+            # release step here and keep the sandbox budget unchanged.
+            optimized = Path(directory) / "cinestream.wasm"
+            repo.optimize_wasm(guest, optimized)
+            self.assertEqual(source.run(["test", sid, "--artifact", str(optimized),
+                                         "--cases", str(path)]), 0)
+
     def test_release_guests_shrink_on_disk_and_over_gzip(self):
         optimizer = shutil.which("wasm-opt")
         target = repo.target_directory() / "wasm32-unknown-unknown" / "release"

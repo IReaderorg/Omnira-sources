@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! CSX CineStream v487 (13903aa1), ProviderRegistry.p_anizone and
-//! CineStreamExtractors.invokeAnizone. Only resolve a selected episode.
+//! CineStreamExtractors.invokeAnizone. For the newer public item and player
+//! fields see BingeCloud/AniZoneApi.kt at f5c0330c (NOTICE).
 use omnira_source_sdk::{capabilities::Failure, host::utilities, templates::playback::Links};
 use serde_json::{Value, json};
 
@@ -12,31 +13,72 @@ fn normalized(title: &str) -> Option<String> {
         return None;
     }
     // Preserve punctuation, edition qualifiers and season numbers.
-    Some(title.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase())
+    Some(
+        title
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .to_lowercase(),
+    )
 }
 
 fn preview(value: &str) -> bool {
-    value.split(|c: char| !c.is_ascii_alphanumeric()).any(|part| {
-        ["trailer", "teaser", "preview", "pv"]
-            .iter()
-            .any(|marker| part.eq_ignore_ascii_case(marker))
-    })
+    value
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .any(|part| {
+            ["trailer", "teaser", "preview", "pv"]
+                .iter()
+                .any(|marker| part.eq_ignore_ascii_case(marker))
+        })
 }
 
 fn work_slug(href: &str) -> Result<&str, Failure> {
-    let slug = href
+    // The search URL is /anime?search=… . Resolve only its own work links;
+    // never normalize a foreign authority, dot segment or query into a match.
+    let href = href.trim_matches(' ');
+    let path = href
         .strip_prefix(ORIGIN)
-        .unwrap_or(href)
+        .or_else(|| href.strip_prefix(ORIGIN.trim_start_matches("https:")))
+        .unwrap_or(href);
+    let slug = path
         .strip_prefix("/anime/")
+        .or_else(|| href.strip_prefix("anime/"))
+        .or_else(|| href.strip_prefix("./anime/"))
         .ok_or(Failure::Permission)?;
     let slug = slug.strip_suffix('/').unwrap_or(slug);
     if !(1..=256).contains(&slug.len())
-        || !slug.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
+        || !slug
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
         || preview(slug)
     {
         return Err(Failure::InvalidResponse);
     }
     Ok(slug)
+}
+
+fn matches_title(title: &str, text: Option<&str>, label: Option<&str>) -> bool {
+    let Some(text) = text.map(str::trim).filter(|s| !s.is_empty()) else {
+        return label.and_then(normalized).as_deref() == Some(title);
+    };
+    let Some(name) = normalized(text) else {
+        return false;
+    };
+    if name == title {
+        return true;
+    }
+    // html_rows joins adjacent child text nodes without a separator.
+    // Accept joined or clipped text only with an exact full title attribute.
+    if label.and_then(normalized).as_deref() != Some(title) {
+        return false;
+    }
+    name.strip_suffix('…')
+        .or_else(|| name.strip_suffix("..."))
+        .is_some_and(|prefix| title.starts_with(prefix.trim_end()))
+        || name
+            .split_whitespace()
+            .flat_map(str::chars)
+            .eq(title.split_whitespace().flat_map(str::chars))
 }
 
 fn episode_page(title: &str, episode: u32, rows: &[Row]) -> Result<String, Failure> {
@@ -45,8 +87,7 @@ fn episode_page(title: &str, episode: u32, rows: &[Row]) -> Result<String, Failu
         let [text, label, href] = row.as_slice() else {
             return Err(Failure::InvalidResponse);
         };
-        let name = text.as_deref().filter(|s| !s.trim().is_empty()).or(label.as_deref());
-        if name.and_then(normalized).as_deref() != Some(title) {
+        if !matches_title(title, text.as_deref(), label.as_deref()) {
             continue;
         }
         let slug = work_slug(href.as_deref().ok_or(Failure::InvalidResponse)?)?;
@@ -78,17 +119,44 @@ fn media_url(page: &str, src: &str) -> Option<String> {
     url.starts_with("https://").then_some(url)
 }
 
-fn player(page: &str, episode: u32, players: &[Row]) -> Result<Value, Failure> {
-    let [row] = players else {
+fn player(page: &str, episode: u32, players: &[Row]) -> Result<(Value, String), Failure> {
+    // A lone unnumbered player can inherit the requested page's episode.
+    // With siblings require exactly one explicit match, before checking
+    // media eligibility. A protected match cannot fall back to another row.
+    let mut matches = players
+        .iter()
+        .filter(|row| match row.get(1).and_then(Option::as_deref) {
+            None => players.len() == 1,
+            Some(n) => {
+                (1..=6).contains(&n.len())
+                    && n.bytes().all(|b| b.is_ascii_digit())
+                    && n.parse::<u32>() == Ok(episode)
+            }
+        });
+    let row = matches.next().ok_or(Failure::Unavailable)?;
+    if matches.next().is_some() {
         return Err(Failure::Unavailable);
-    };
-    let [Some(src), number, mime, title, kind, class, trailer, teaser, drm] = row.as_slice() else {
+    }
+    let [
+        Some(src),
+        number,
+        mime,
+        title,
+        kind,
+        class,
+        trailer,
+        teaser,
+        drm,
+    ] = row.as_slice()
+    else {
         return Err(Failure::InvalidResponse);
     };
-    if number.as_deref().is_some_and(|n| n.parse::<u32>() != Ok(episode))
-        || [title, kind, class, mime].iter().any(|v| v.as_deref().is_some_and(preview))
+    if [title, kind, class, mime]
+        .iter()
+        .any(|v| v.as_deref().is_some_and(preview))
         || [trailer, teaser, drm].iter().any(|v| {
-            v.as_deref().is_some_and(|flag| !matches!(flag, "0" | "false"))
+            v.as_deref()
+                .is_some_and(|flag| !matches!(flag, "0" | "false"))
         })
     {
         return Err(Failure::Unavailable);
@@ -105,7 +173,13 @@ fn player(page: &str, episode: u32, players: &[Row]) -> Result<Value, Failure> {
             stream["format"] = json!("hls");
         }
     }
-    Ok(stream)
+    let scope = match number {
+        // Only the bounded digits matched above enter the selector. Keep the
+        // provider's padding so episode 01 also selects its own captions.
+        Some(n) if players.len() > 1 => format!(r#"media-player[data-episode="{n}"] track[src]"#),
+        _ => "track[src]".to_owned(),
+    };
+    Ok((stream, scope))
 }
 
 fn caption(page: &str, row: &Row) -> Option<Value> {
@@ -118,8 +192,107 @@ fn caption(page: &str, row: &Row) -> Option<Value> {
         return None;
     }
     let url = media_url(page, src)?;
-    let language = lang.as_deref().filter(|s| !s.is_empty()).or(label.as_deref());
+    let language = lang
+        .as_deref()
+        .filter(|s| !s.is_empty())
+        .or(label.as_deref());
     Some(json!({"url": url, "id": label, "lang": language, "format": mime}))
+}
+
+// Public fields rendered by the site's Alpine templates. Decode a literal
+// string containing JSON only. Never run JavaScript or inspect component state.
+fn literal(value: &str) -> Option<Value> {
+    let call = value.trim_start().strip_prefix("JSON.parse(")?.trim_start();
+    let quote = call.chars().next().filter(|q| matches!(q, '\'' | '"'))?;
+    let rest = call.strip_prefix(quote)?;
+    let end = rest.find(quote)?;
+    let tail = rest[end + 1..].trim_start().strip_prefix(')')?.trim_start();
+    if end > 64 * 1024 || !tail.starts_with([',', '}', ')']) && !tail.is_empty() {
+        return None;
+    }
+    let json: String = serde_json::from_str(&format!("\"{}\"", &rest[..end])).ok()?;
+    serde_json::from_str(&json).ok()
+}
+
+fn search_rows(name: &str, hits: Vec<Row>) -> Result<Vec<Row>, Failure> {
+    let mut rows = Vec::new();
+    for mut hit in hits {
+        let Some(data) = hit
+            .pop()
+            .ok_or(Failure::InvalidResponse)?
+            .filter(|value| value.contains("items:"))
+        else {
+            rows.push(hit);
+            continue;
+        };
+        let (_, value) = data.split_once("items:").ok_or(Failure::InvalidResponse)?;
+        let items = literal(value).ok_or(Failure::InvalidResponse)?;
+        let items = items
+            .as_array()
+            .filter(|a| a.len() <= 128)
+            .ok_or(Failure::InvalidResponse)?;
+        for item in items {
+            let titles = std::iter::once(&item["main_title"]).chain(
+                item["title_list"]
+                    .as_object()
+                    .into_iter()
+                    .flat_map(|titles| titles.values()),
+            );
+            if !titles
+                .filter_map(Value::as_str)
+                .any(|s| normalized(s).as_deref() == Some(name))
+            {
+                continue;
+            }
+            // The site's slug identifies the work independently of any
+            // absolute display link. Only construct the approved site route.
+            let slug = item["slug"].as_str().ok_or(Failure::InvalidResponse)?;
+            let path = format!("/anime/{slug}");
+            if work_slug(&path)? != slug {
+                return Err(Failure::InvalidResponse);
+            }
+            rows.push(vec![Some(name.to_owned()), None, Some(path)]);
+        }
+    }
+    Ok(rows)
+}
+
+fn embedded(page: &str, episode: u32, config: &str) -> Result<(Value, Vec<Value>), Failure> {
+    let raw = config
+        .trim()
+        .strip_prefix("vidstackPlayer(")
+        .and_then(|s| s.strip_suffix(')'))
+        .ok_or(Failure::InvalidResponse)?;
+    let data = literal(raw).ok_or(Failure::InvalidResponse)?;
+    if !crate::renditions::direct(&data) || !data.is_object() {
+        return Err(Failure::Unavailable);
+    }
+    let mut row = vec![None; 9];
+    row[0] = data["src"].as_str().map(str::to_owned);
+    if !data["episode"].is_null() {
+        row[1] = Some(
+            data["episode"]
+                .as_str()
+                .map(str::to_owned)
+                .unwrap_or_else(|| data["episode"].to_string()),
+        );
+    }
+    row[2] = data["type"].as_str().map(str::to_owned);
+    row[3] = data["title"].as_str().map(str::to_owned);
+    let (stream, _) = player(page, episode, &[row])?;
+    let captions = data["subtitles"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .take(64)
+        .filter(|s| crate::renditions::direct(s))
+        .filter_map(|s| {
+            let file = media_url(page, s["file"].as_str()?)?;
+            let label = crate::catalog::field(&s["title"])?;
+            Some(json!({"url":file, "id":label, "lang":label, "format":s["format"]}))
+        })
+        .collect();
+    Ok((stream, captions))
 }
 
 pub(super) fn resolve(title: &str, episode: u32, links: &mut Links) -> Result<(), Failure> {
@@ -132,29 +305,68 @@ pub(super) fn resolve(title: &str, episode: u32, links: &mut Links) -> Result<()
         .map_err(|_| Failure::InvalidResponse)?;
     let results = utilities::html_rows(
         &super::get(&search)?,
-        "div.truncate > a",
-        &[("", ""), ("", "title"), ("", "href")],
-        128,
+        r#"div.truncate > a, [x-data*="items:"][x-data*="JSON.parse("]"#,
+        &[("", ""), ("", "title"), ("", "href"), ("", "x-data")],
+        129,
     )
     .map_err(|_| Failure::InvalidResponse)?;
-    let page = episode_page(&name, episode, &results)?;
+    let page = episode_page(&name, episode, &search_rows(&name, results)?)?;
     let html = super::get(&page)?;
-    let players = utilities::html_rows(
+    let mut players = utilities::html_rows(
         &html,
-        "media-player",
+        r#"media-player, [x-data*="vidstackPlayer("]"#,
         &[
-            ("", "src"), ("", "data-episode"), ("", "type"), ("", "title"),
-            ("", "data-type"), ("", "class"), ("", "data-trailer"),
-            ("", "data-preview"), ("", "data-drm"),
+            ("", "src"),
+            ("", "data-episode"),
+            ("", "type"),
+            ("", "title"),
+            ("", "data-type"),
+            ("", "class"),
+            ("", "data-trailer"),
+            ("", "data-preview"),
+            ("", "data-drm"),
+            ("", "x-data"),
         ],
-        2,
+        8,
     )
     .map_err(|_| Failure::InvalidResponse)?;
-    let stream = player(&page, episode, &players)?;
+    let mut config = None;
+    for row in &mut players {
+        if let Some(value) = row.pop().ok_or(Failure::InvalidResponse)?
+            && value.contains("vidstackPlayer(")
+            && config.replace(value).is_some()
+        {
+            return Err(Failure::Unavailable);
+        }
+    }
+    if let Some(value) = config {
+        if players.len() != 1
+            || players.iter().any(|r| {
+                r.len() != 9
+                    || r[0].is_some()
+                    || r[6..].iter().any(Option::is_some)
+                    || r[1]
+                        .as_deref()
+                        .is_some_and(|n| n.parse::<u32>() != Ok(episode))
+                    || r[2..6].iter().flatten().any(|s| preview(s))
+            })
+        {
+            return Err(Failure::Unavailable);
+        }
+        let (stream, captions) = embedded(&page, episode, &value)?;
+        return super::collect(&[stream], &captions, links);
+    }
+    let (stream, scope) = player(&page, episode, &players)?;
     let captions = utilities::html_rows(
         &html,
-        "track[src]",
-        &[("", "src"), ("", "kind"), ("", "srclang"), ("", "label"), ("", "type")],
+        &scope,
+        &[
+            ("", "src"),
+            ("", "kind"),
+            ("", "srclang"),
+            ("", "label"),
+            ("", "type"),
+        ],
         64,
     )
     .map_err(|_| Failure::InvalidResponse)?
@@ -170,6 +382,74 @@ mod tests {
 
     fn result(title: &str, href: &str) -> Row {
         vec![Some(title.into()), None, Some(href.into())]
+    }
+
+    fn catalog_data(rows: Value) -> Row {
+        let literal = rows.to_string().replace('"', r"\u0022");
+        vec![
+            None,
+            None,
+            None,
+            Some(format!("{{ items: JSON.parse('{literal}') }}")),
+        ]
+    }
+
+    #[test]
+    fn public_template_uses_one_exact_name_and_an_isolated_slug() {
+        let hit = json!({
+            "main_title":"Moon", "title_list":{"en":"Lost Moon"},
+            "slug":"moon-123", "url":"https://external.test/never"
+        });
+        let page = |items| {
+            let rows = search_rows("lost moon", vec![catalog_data(items)])?;
+            episode_page("lost moon", 4, &rows)
+        };
+        assert_eq!(
+            page(json!([hit, {"main_title":"Lost Moon II","slug":"other"}]))
+                .expect("matching alias"),
+            format!("{ORIGIN}/anime/moon-123/4")
+        );
+        assert!(page(json!([hit, {"main_title":"Lost Moon","slug":"other"}])).is_err());
+        for bad in [
+            "../other",
+            "trailer",
+            "//other.test",
+            "other?id=1",
+            "a%2Fb",
+            "x/",
+        ] {
+            assert!(page(json!([{"main_title":"Lost Moon", "slug":bad}])).is_err());
+        }
+        assert!(literal("JSON.parse(fetch('anything'))").is_none());
+        assert!(literal("JSON.parse('[]') + other()").is_none());
+        assert!(literal("JSON.parse('[]' + item)").is_none());
+    }
+
+    #[test]
+    fn embedded_player_uses_scoped_sources_and_captions_without_evaluating_script() {
+        let player = |value: Value| {
+            let json = value.to_string().replace('"', r"\u0022");
+            let config = format!("vidstackPlayer(JSON.parse('{json}'))");
+            embedded("https://site.test/anime/moon/2", 2, &config)
+        };
+        let mut data = json!({
+            "src":"https://media.test/episode.m3u8", "episode":2,
+            "subtitles":[
+                {"file":"https://subs.test/en.vtt", "title":"English"},
+                {"file":"https://subs.test/rejected.vtt", "title":"Rej", "headers":{"X":"Y"}}
+            ]
+        });
+        let (stream, captions) = player(data.clone()).expect("unprotected stream");
+        assert_eq!(stream["format"], "hls");
+        assert_eq!(captions.len(), 1);
+        assert_eq!(captions[0]["lang"], "English");
+        for field in ["drm", "headers", "trailer", "preview", "encrypted"] {
+            let mut protected = data.clone();
+            protected[field] = json!(true);
+            assert!(player(protected).is_err());
+        }
+        data["episode"] = json!(1);
+        assert!(player(data).is_err());
     }
 
     #[test]
@@ -198,13 +478,56 @@ mod tests {
     }
 
     #[test]
+    fn clipped_result_needs_the_exact_title_and_one_same_site_work() {
+        let mut row = result("Lost Mo…", "//anizone.to/anime/moon");
+        row[1] = Some("Lost Moon".into());
+        assert_eq!(
+            episode_page("lost moon", 1, std::slice::from_ref(&row)).unwrap(),
+            format!("{ORIGIN}/anime/moon/1")
+        );
+        let ambiguous = [row.clone(), result("Lost Moon", "/anime/b")];
+        assert!(episode_page("lost moon", 1, &ambiguous).is_err());
+        row[0] = Some("LostMoon".into());
+        row[2] = Some("anime/moon".into());
+        assert_eq!(
+            episode_page("lost moon", 1, std::slice::from_ref(&row)).unwrap(),
+            format!("{ORIGIN}/anime/moon/1")
+        );
+        row[0] = Some("Lost Moon II".into());
+        assert!(episode_page("lost moon", 1, std::slice::from_ref(&row)).is_err());
+        row[0] = Some("Lost Mo...".into());
+        row[2] = Some("//anizone.to.other.test/anime/moon".into());
+        assert!(episode_page("lost moon", 1, &[row]).is_err());
+    }
+
+    #[test]
+    fn only_an_explicit_episode_can_disambiguate_players_and_their_captions() {
+        let page = "https://operator.test/anime/moon/1";
+        let mut next = vec![None; 9];
+        next[0] = Some("https://media.test/two.m3u8".into());
+        next[1] = Some("2".into());
+        let mut first = next.clone();
+        first[0] = Some("https://media.test/one.m3u8".into());
+        first[1] = Some("01".into());
+        let (stream, scope) = player(page, 1, &[next.clone(), first.clone()]).unwrap();
+        assert_eq!(stream["url"], "https://media.test/one.m3u8");
+        assert_eq!(scope, r#"media-player[data-episode="01"] track[src]"#);
+        next[1] = Some("1".into());
+        assert!(player(page, 1, &[first.clone(), next.clone()]).is_err());
+        next[1] = None;
+        first[8] = Some("true".into());
+        assert!(player(page, 1, &[next.clone(), first]).is_err());
+        assert!(player(page, 1, &[next.clone(), next]).is_err());
+    }
+
+    #[test]
     fn player_must_be_unique_and_captions_are_separate() {
         let page = "https://operator.test/anime/moon/17";
         let mut row = vec![None; 9];
         row[0] = Some("https://media.test/main.m3u8".into());
         row[1] = Some("17".into());
         let one = std::slice::from_ref(&row);
-        let stream = player(page, 17, one).unwrap();
+        let (stream, _) = player(page, 17, one).unwrap();
         assert_eq!(stream["format"], "hls");
         assert_eq!(stream["server"], "AniZone");
         assert!(stream.get("quality").is_none());

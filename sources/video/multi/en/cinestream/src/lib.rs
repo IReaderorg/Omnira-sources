@@ -9,8 +9,8 @@ mod routes;
 use omnira_source_sdk::{
     ExtendedSource, Source,
     capabilities::{
-        CONTENT, Capability, DISCOVERY, Failure, Feature, PAGINATION, PLAYBACK_INDEX, PLAYBACK_LINKS,
-        PREFERENCES, RESOLVE, UTILITIES,
+        CONTENT, Capability, DISCOVERY, Failure, Feature, PAGINATION, PLAYBACK_INDEX,
+        PLAYBACK_LINKS, PREFERENCES, RESOLVE, UTILITIES,
     },
     content, discovery,
     host::pagination,
@@ -31,7 +31,7 @@ impl Source for CineStream {
             id: "org.omnira.local.cinestream".into(),
             name: "CineStream".into(),
             lang: "en".into(),
-            version: 3,
+            version: 5,
             nsfw: false,
             base_urls: [catalog::META, catalog::HOME, catalog::ANIME, catalog::KITSU]
                 .into_iter()

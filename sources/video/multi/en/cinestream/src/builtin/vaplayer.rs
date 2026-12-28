@@ -4,6 +4,7 @@
 use crate::renditions::direct;
 use omnira_source_sdk::{capabilities::Failure, templates::playback::Links};
 use serde_json::{Value, json};
+use std::hash::{DefaultHasher, Hasher};
 
 pub(super) const ORIGIN: &str = "https://streamdata.vaplayer.ru";
 
@@ -57,7 +58,9 @@ impl<'a> Target<'a> {
         }
         let number = |value: &Value| {
             value.as_str().and_then(coordinate).or_else(|| {
-                u32::try_from(value.as_u64()?).ok().filter(|v| (1..=999_999).contains(v))
+                u32::try_from(value.as_u64()?)
+                    .ok()
+                    .filter(|v| (1..=999_999).contains(v))
             })
         };
         match (&data["season"], &data["episode"], self.episode) {
@@ -84,6 +87,27 @@ fn url(value: &Value) -> Option<&str> {
 
 fn rows<'a>(body: &'a Value, key: &str) -> impl Iterator<Item = &'a Value> {
     body[key].as_array().into_iter().flatten().take(128)
+}
+
+// The provider can return multiple HLS servers for the same file. The shared
+// collector otherwise gives every same-quality mirror the same track key.
+// Keep single-origin keys intact. For multiple origins, identify each within
+// this source revision without retaining the path, query or callback ordinal.
+// This discriminator never grants access; the host reviews each destination.
+fn distinguish_mirrors(streams: &mut [Value]) {
+    let mut origins = streams.iter().filter_map(super::candidate);
+    let Some(first) = origins.next() else { return };
+    if origins.all(|origin| origin == first) {
+        return;
+    }
+    for stream in streams {
+        let Some(origin) = super::candidate(stream) else {
+            continue;
+        };
+        let mut id = DefaultHasher::new();
+        id.write(origin.as_bytes());
+        stream["id"] = Value::from(id.finish());
+    }
 }
 
 fn normalize(target: &Target<'_>, body: &Value) -> Result<(Vec<Value>, Vec<Value>), Failure> {
@@ -133,6 +157,7 @@ fn normalize(target: &Target<'_>, body: &Value) -> Result<(Vec<Value>, Vec<Value
     if streams.is_empty() {
         return Err(Failure::Unavailable);
     }
+    distinguish_mirrors(&mut streams);
     let captions = rows(body, "default_subs")
         .filter(|row| direct(row))
         .filter_map(|row| {
@@ -177,7 +202,13 @@ mod tests {
             format!("{ORIGIN}/api.php?imdb=tt12&type=tv&season=3&episode=7")
         );
         for id in [
-            "tt", "kitsu:12:3", "tt12&other=1", "tt12:3", "tt12:1:2:3", "tt12:0:2", "tt12:3:+7",
+            "tt",
+            "kitsu:12:3",
+            "tt12&other=1",
+            "tt12:3",
+            "tt12:1:2:3",
+            "tt12:0:2",
+            "tt12:3:+7",
         ] {
             assert!(Target::parse(id).is_none());
         }
@@ -200,6 +231,47 @@ mod tests {
         body["data"]["episode"] = json!("5");
         body["data"]["drm"] = json!(true);
         assert_eq!(normalize(&target, &body).unwrap_err(), Failure::Unavailable);
+    }
+
+    #[test]
+    fn episode_mirrors_keep_distinct_keys_across_reordering_and_url_renewal() {
+        let target = Target::parse("tt12:1:1").unwrap();
+        let resolve = |urls: &[&str]| {
+            let body = json!({
+                "status_code": 200,
+                "data": {
+                    "imdb_id": "tt12", "season": "01", "episode": 1,
+                    "file_name": "sample.720p", "stream_urls": urls
+                }
+            });
+            let (streams, captions) = normalize(&target, &body).unwrap();
+            let mut links = Links::default();
+            super::super::collect(&streams, &captions, &mut links).unwrap();
+            links.segment(Edition::series(), "main").unwrap().tracks
+        };
+
+        let first = resolve(&[
+            "https://a.test/master.m3u8?v=1",
+            "https://a.test/master.m3u8?v=1",
+            "https://b.test/master.m3u8?v=1",
+            "https://127.0.0.1/master.m3u8",
+        ]);
+        let renewed = resolve(&[
+            "https://b.test/master.m3u8?v=2",
+            "https://a.test/master.m3u8?v=2",
+        ]);
+        assert_eq!(first.len(), 2);
+        assert_eq!(renewed.len(), 2);
+        assert_ne!(first[0].key, first[1].key);
+        assert_eq!(first[0].key, renewed[1].key);
+        assert_eq!(first[1].key, renewed[0].key);
+        assert_eq!(
+            renewed[0].url.as_deref(),
+            Some("https://b.test/master.m3u8?v=2")
+        );
+        assert!(first.iter().all(|track| {
+            track.label == "720p" && track.adaptive && !track.download && !track.cast
+        }));
     }
 
     #[test]
