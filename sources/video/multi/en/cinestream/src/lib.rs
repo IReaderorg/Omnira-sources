@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Private CSX CineStream v487 adaptation. See NOTICE.
 mod addon;
+mod builtin;
 mod catalog;
 mod renditions;
 mod routes;
@@ -16,6 +17,7 @@ use omnira_source_sdk::{
     protocol::*,
 };
 
+const PROVIDERS: Feature = Feature::new("source.playback_providers", 1);
 const SERVICES: Feature = Feature::new("source.playback_services", 1);
 
 #[derive(Default)]
@@ -29,14 +31,14 @@ impl Source for CineStream {
             id: "org.omnira.local.cinestream".into(),
             name: "CineStream".into(),
             lang: "en".into(),
-            version: 2,
+            version: 3,
             nsfw: false,
             base_urls: [catalog::META, catalog::HOME, catalog::ANIME, catalog::KITSU]
                 .into_iter()
                 .map(String::from)
                 .collect(),
             supports_latest: true,
-            description: "Browse movies, series and anime. Playback requires a direct stream or a compatible HTTPS service approved in source settings.".into(),
+            description: "Browse movies, series and anime. Select a built-in server for eligible titles or use an optional HTTPS add-on. Only the selected server is contacted after approval.".into(),
         }
     }
 
@@ -118,6 +120,7 @@ impl ExtendedSource for CineStream {
             PREFERENCES.optional(),
             UTILITIES.optional(),
             SERVICES.optional(),
+            PROVIDERS.optional(),
             DISCOVERY.optional(),
         ]
     }

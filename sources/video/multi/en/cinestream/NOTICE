@@ -7,11 +7,13 @@ https://www.gnu.org/licenses/gpl-3.0.html
 
 Adapted on 2026-12-27 and 2026-12-28 for ABI 1 from
 CineStream/src/main/kotlin/com/megix/CineStreamProvider.kt,
-CineStreamExtractors.kt and ProviderRegistry.kt. This Rust version separates
+CineStreamExtractors.kt, CineStreamParser.kt, ApiConstants.kt and
+ProviderRegistry.kt. This Rust version separates
 catalog access, selection and resolution. It reads direct tracks and supports
-explicitly reviewed public HTTPS add-ons for streams and subtitles.
+selected VaPlayer and AniZone resolver flows alongside optional public
+HTTPS add-ons for streams and subtitles.
 No upstream settings, identifiers for users, keys, proxies, player code,
 cookies, audio, captions or other media are bundled.
 
 The code license does not establish any catalog or stream authorization.
-No external playback service is preconfigured.
+Only use these services for content you are authorized to access.

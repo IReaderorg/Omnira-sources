@@ -13,7 +13,7 @@ const MAX_TRACKS_PER_KIND: usize = 32;
 
 // No headers, credentials, external player, torrent or license exchanges.
 // Skip a rejected callback without losing other renditions from this server.
-fn direct(row: &Value) -> bool {
+pub(crate) fn direct(row: &Value) -> bool {
     if ["type", "kind", "role"].iter().any(|key| {
         row[*key].as_str().is_some_and(|value| {
             value.eq_ignore_ascii_case("trailer") || value.eq_ignore_ascii_case("preview")

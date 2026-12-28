@@ -2,7 +2,7 @@
 //! CineStreamProvider.load/loadLinks. Browsing and the offline descriptor
 //! never require a player. Only the selected server resolves actual URLs.
 use crate::{
-    SERVICES, addon,
+    PROVIDERS, SERVICES, UTILITIES, addon, builtin,
     catalog::{self, Title},
     renditions,
 };
@@ -137,6 +137,7 @@ fn servers() -> Vec<(u8, String)> {
 }
 
 fn tracks(
+    providers: &builtin::Providers<'_>,
     services: &[(u8, String)],
     kind: &str,
     id: &str,
@@ -150,6 +151,7 @@ fn tracks(
             "direct", "video", "Direct", &format!("direct.{target}"),
         )?);
     }
+    providers.add(&mut tracks, kind, id, imdb.as_deref())?;
     if let Some(mapped) = imdb {
         target.push_str(".alt.");
         target.push_str(&mapped.replace(':', "."));
@@ -184,7 +186,10 @@ pub fn index(request: &Request, online: bool) -> Result<Page, Failure> {
         return Err(Failure::Unavailable);
     }
     let meta = item.load()?;
-    let page = build_index(item, &meta, &servers(), SERVICES.supported())?;
+    let services = SERVICES.supported();
+    let providers = services && PROVIDERS.supported()
+        && (item.kind != "anime" || UTILITIES.supported());
+    let page = build_index(item, &meta, &servers(), services, providers)?;
     window(page, request.cursor.as_deref())
 }
 
@@ -236,13 +241,17 @@ fn build_index(
     meta: &Value,
     services: &[(u8, String)],
     allow_listings: bool,
+    allow_providers: bool,
 ) -> Result<Page, Failure> {
     let edition = edition(item.kind)?;
+    let providers = builtin::Providers::new(allow_providers, item, meta);
     let mut parts = Vec::new();
     let mut seasons = BTreeMap::new();
     if is_film(item, meta) {
         let mapped = (item.kind == "anime").then(|| anime_mapping(meta, None)).flatten();
-        let tracks = tracks(services, item.kind, &work_id(item), mapped, film_row(item, meta))?;
+        let tracks = tracks(
+            &providers, services, item.kind, &work_id(item), mapped, film_row(item, meta),
+        )?;
         if allow_listings || !tracks.is_empty() {
             let title = catalog::title(meta).ok_or(Failure::InvalidResponse)?;
             parts.push(edition.part("film", title, segments(&edition, tracks)));
@@ -261,12 +270,12 @@ fn build_index(
                 continue;
             }
             let mapped = (item.kind == "anime").then(|| anime_mapping(meta, Some(ep))).flatten();
-            let tracks = tracks(services, item.kind, &id, mapped, ep)?;
+            let tracks = tracks(&providers, services, item.kind, &id, mapped, ep)?;
             if !allow_listings && tracks.is_empty() {
                 continue;
             }
             count += tracks.len();
-            if ordered.len() >= MAX_EPISODES || count > MAX_CHOICES {
+            if ordered.len() >= MAX_EPISODES {
                 return Err(Failure::InvalidResponse);
             }
             identities.insert(id);
@@ -286,6 +295,27 @@ fn build_index(
             );
             ordered.insert((s, n), part);
         }
+        // Adding optional servers must not make a previously playable long
+        // series exceed the reader's total choice limit. Preserve explicit
+        // services, direct tracks and at least one choice per playable row.
+        if count > MAX_CHOICES {
+            for part in ordered.values_mut().rev() {
+                let Some(main) = part.segments.first_mut() else { continue };
+                while count > MAX_CHOICES && main.tracks.len() > 1 {
+                    let Some(i) = main.tracks.iter().rposition(|t| {
+                        t.deferred_key.as_deref().is_some_and(|key| key.starts_with("links.v1.builtin."))
+                    }) else { break };
+                    main.tracks.remove(i);
+                    count -= 1;
+                }
+                if count <= MAX_CHOICES {
+                    break;
+                }
+            }
+            if count > MAX_CHOICES {
+                return Err(Failure::InvalidResponse);
+            }
+        }
         parts.extend(ordered.into_values());
     }
     if parts.is_empty() {
@@ -294,6 +324,7 @@ fn build_index(
     let key = item.path();
     let mut work = edition.work(&key, &format!("CineStream {key}"), parts);
     work.collections = seasons.into_values().collect();
+    providers.describe(&mut work);
     Ok(work.into())
 }
 
@@ -310,17 +341,26 @@ fn inline<'a>(item: Title<'_>, id: &str, meta: &'a Value) -> Result<&'a Value, F
 }
 
 pub fn resolve(request: &Request, handle: &str) -> Result<Page, Failure> {
-    let (service, target) = match handle.split_once('.') {
-        Some(("direct", target)) => (false, target),
+    enum Route<'a> {
+        Direct,
+        Addon,
+        Provider(&'a str),
+    }
+    let (route, target) = match handle.split_once('.') {
+        Some(("direct", target)) => (Route::Direct, target),
+        Some(("builtin", tail)) => {
+            let (name, target) = tail.split_once('.').ok_or(Failure::InvalidResponse)?;
+            (Route::Provider(name), target)
+        }
         Some(("svc", tail)) => match tail.split_once('.') {
-            Some(("1" | "2", target)) => (true, target),
+            Some(("1" | "2", target)) => (Route::Addon, target),
             _ => return Err(Failure::Permission),
         },
         _ => return Err(Failure::Unsupported),
     };
     let (kind, raw) = target.split_once('.').ok_or(Failure::InvalidResponse)?;
     let (raw, imdb_id) = match raw.split_once(".alt.") {
-        Some((native, mapped)) if service && kind == "anime" => {
+        Some((native, mapped)) if matches!(route, Route::Addon) && kind == "anime" => {
             (native, Some(mapped.replace('.', ":")))
         }
         Some(_) => return Err(Failure::InvalidResponse),
@@ -332,7 +372,9 @@ pub fn resolve(request: &Request, handle: &str) -> Result<Page, Failure> {
         if cursor.is_some() {
             return Err(Failure::Stale);
         }
-        if service {
+        if let Route::Provider(name) = route {
+            builtin::resolve(name, kind, &id, links)?;
+        } else if matches!(route, Route::Addon) {
             // These are ephemeral host inputs for this one approved choice.
             // No catalog or other service can supply this manifest.
             let manifest = settings::get("playback.manifest").ok_or(Failure::Permission)?;

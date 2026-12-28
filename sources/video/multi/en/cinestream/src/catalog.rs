@@ -150,7 +150,7 @@ fn identify<'a>(row: &'a Value, expected: &str) -> Option<Title<'a>> {
     Some(item)
 }
 
-fn anonymous_get(url: &str) -> Result<HostHttpResponse, Failure> {
+pub(super) fn anonymous_get(url: &str) -> Result<HostHttpResponse, Failure> {
     let mut request = HostHttpRequest::get(url);
     request.use_cookies = false;
     request.allow_redirects = false;
@@ -170,7 +170,7 @@ fn anonymous_get(url: &str) -> Result<HostHttpResponse, Failure> {
     Ok(response)
 }
 
-fn decode(response: HostHttpResponse) -> Result<Value, Failure> {
+pub(super) fn body(response: HostHttpResponse) -> Result<String, Failure> {
     match response.status {
         200 => {}
         401 => return Err(Failure::Authentication),
@@ -184,7 +184,11 @@ fn decode(response: HostHttpResponse) -> Result<Value, Failure> {
     if response.body.len() > 2 * 1024 * 1024 {
         return Err(Failure::InvalidResponse);
     }
-    serde_json::from_str(&response.body).map_err(|_| Failure::InvalidResponse)
+    Ok(response.body)
+}
+
+fn decode(response: HostHttpResponse) -> Result<Value, Failure> {
+    serde_json::from_str(&body(response)?).map_err(|_| Failure::InvalidResponse)
 }
 
 // Follow redirects only inside the initial public metadata namespace. Each

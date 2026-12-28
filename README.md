@@ -153,10 +153,12 @@ as the language for a multilingual provider and `video/multi` for a catalog
 spanning video formats. Real providers belong here throughout development.
 The [draft inventory](MIGRATIONS.md#provider-drafts) distinguishes unfinished
 implementations from released packages. The 166 new sources and one independent extractor are public previews.
-Earlier offline replays do not cover the revised CineStream v2 code. Live search,
+Earlier offline replays do not cover CineStream v3. Live search,
 reading and playback remain unverified. [CineStream](MIGRATIONS.md#cinestream-v487-worked-trace)
-can browse without a playback service. Playing requires an eligible direct stream
-or a reviewed public HTTPS service. None is bundled. Archive Screen needs the
+can browse without a playback service. On a compatible host, pick VaPlayer
+for eligible IMDb titles or AniZone for eligible anime episodes. Public HTTPS
+add-ons remain optional. These server choices do not guarantee availability.
+Archive Screen needs the
 separately installed Archive Screen Media extractor. Each package needs its own
 permissions. Drafts and local candidates stay private. Only the selected
 preview manifests use the public_preview flag.
