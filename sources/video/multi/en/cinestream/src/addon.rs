@@ -150,7 +150,15 @@ pub(super) fn resolve(
     allowed_origins: &[&str],
     links: &mut Links,
 ) -> Result<(), Failure> {
-    resolve_with(manifest, id, kind, imdb_id, allowed_origins, links, endpoint_get)
+    resolve_with(
+        manifest,
+        id,
+        kind,
+        imdb_id,
+        allowed_origins,
+        links,
+        endpoint_get,
+    )
 }
 
 fn resolve_with(
@@ -197,10 +205,16 @@ fn resolve_with(
                     mapped.filter(|&(ty, target)| advertises(&doc, resource, ty, target, false))
                 })
         };
-        (choose("stream").ok_or(Failure::Unsupported)?, choose("subtitles"))
+        (
+            choose("stream").ok_or(Failure::Unsupported)?,
+            choose("subtitles"),
+        )
     };
     let (streams, mut captions) = {
-        let mut body = get(origin, &format!("{prefix}/stream/{stream_type}/{stream_id}.json"))?;
+        let mut body = get(
+            origin,
+            &format!("{prefix}/stream/{stream_type}/{stream_id}.json"),
+        )?;
         check(&body)?;
         let streams = rows(&mut body, "streams").ok_or(Failure::InvalidResponse)?;
         if !renditions::offered(&streams, allowed_origins) {
@@ -212,7 +226,10 @@ fn resolve_with(
     // resolved stream or any inline captions returned alongside it.
     if let Some((ty, caption_id)) = caption
         && captions.len() < MAX_ROWS
-        && let Ok(mut body) = get(origin, &format!("{prefix}/subtitles/{ty}/{caption_id}.json"))
+        && let Ok(mut body) = get(
+            origin,
+            &format!("{prefix}/subtitles/{ty}/{caption_id}.json"),
+        )
         && check(&body).is_ok()
         && let Some(more) = rows(&mut body, "subtitles")
     {

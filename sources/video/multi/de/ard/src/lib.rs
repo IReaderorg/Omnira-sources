@@ -1,0 +1,1147 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! ARD Mediathek — anonymous on-demand pages. No live feed, sign-in,
+// age-gate workaround or synthetic client headers.
+use europe_video::{
+    Fail, Programme, Result, Service, Video, decode, format_from_url, get, get_projected, https,
+    identifier, language, text, video,
+};
+use omnira_source_sdk::{
+    protocol::{BookDetails, BookItem, BookPage},
+    simple::encode_query_component,
+    templates::{
+        media::{Edition, subtitle},
+        playback::Links,
+    },
+};
+use serde::{
+    Deserialize,
+    de::{Deserializer, IgnoredAny, SeqAccess, Visitor},
+};
+use serde_json::Value;
+use std::collections::{BTreeMap, BTreeSet};
+
+const API: &str = "https://api.ardmediathek.de";
+const BASE: &str = "page-gateway/pages/ard/";
+const COVER: &str = "https://api.ardmediathek.de/";
+const PICTURES: &str = "https://www.ardmediathek.de/";
+struct Ard;
+type Guest = Video<Ard>;
+omnira_source_sdk::export_extended_source!(Guest);
+
+#[derive(Deserialize)]
+struct Target {
+    id: Option<String>,
+    #[serde(rename = "type")]
+    kind: Option<String>,
+}
+#[derive(Deserialize)]
+struct TargetLinks {
+    target: Option<Target>,
+}
+#[derive(Deserialize)]
+struct Image {
+    src: Option<String>,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Teaser {
+    id: Option<String>,
+    links: Option<TargetLinks>,
+    core_asset_type: Option<String>,
+    title: Option<String>,
+    short_title: Option<String>,
+    images: Option<BTreeMap<String, Image>>,
+}
+
+fn id_ok(id: &str) -> bool {
+    identifier(id) && !id.contains('.')
+}
+
+fn series(kind: &str) -> bool {
+    kind.ends_with("SERIES") || kind == "SINGLE"
+}
+
+impl Teaser {
+    fn item(&self) -> Option<(&str, &str)> {
+        let target = self.links.as_ref().and_then(|l| l.target.as_ref());
+        if target
+            .and_then(|v| v.kind.as_deref())
+            .is_some_and(|s| s.ends_with("external"))
+            || self
+                .core_asset_type
+                .as_deref()
+                .is_some_and(|s| s.ends_with("LIVESTREAM") || s.ends_with("TRAILER"))
+        {
+            return None;
+        }
+        let id = target
+            .and_then(|t| t.id.as_deref())
+            .or(self.id.as_deref())
+            .filter(|id| id_ok(id))?;
+        let title = self
+            .title
+            .as_deref()
+            .or(self.short_title.as_deref())
+            .and_then(|s| text(s, 256))?;
+        Some((id, title))
+    }
+}
+
+fn picture(image: &Image) -> Option<String> {
+    let url = image.src.as_deref()?.replace("{width}", "480");
+    ((url.starts_with(COVER) || url.starts_with(PICTURES))
+        && !url.contains('?')
+        && https(&url).is_some())
+    .then_some(url)
+}
+
+const PAGE_SIZE: usize = 128;
+const ASSET_PAGE: usize = 200;
+const MAX_ROWS: usize = 500;
+// The grouping document consumes the first of four resolver requests.
+const ASSET_REQUESTS: usize = 3;
+const GROUP_FIELDS: &[&str] = &[
+    "id",
+    "title",
+    "coreAssetType",
+    "synopsis",
+    "heroImage.src",
+    "image.src",
+    "widgets.id",
+    "widgets.compilationType",
+    "widgets.seasonNumber",
+    "widgets.pagination",
+    "widgets.teasers.id",
+    "widgets.teasers.links.target.id",
+    "widgets.teasers.links.target.type",
+    "widgets.teasers.coreAssetType",
+    "widgets.teasers.title",
+    "widgets.teasers.shortTitle",
+];
+const ASSET_FIELDS: &[&str] = &[
+    "id",
+    "compilationType",
+    "seasonNumber",
+    "pagination",
+    "teasers.id",
+    "teasers.links.target.id",
+    "teasers.links.target.type",
+    "teasers.coreAssetType",
+    "teasers.title",
+    "teasers.shortTitle",
+];
+
+#[derive(Default)]
+struct Listing {
+    seen: BTreeSet<String>,
+    books: Vec<BookItem>,
+}
+
+impl Listing {
+    fn extend(&mut self, rows: &[Teaser]) {
+        let remaining = PAGE_SIZE - self.books.len();
+        self.books.extend(
+            rows.iter()
+                .filter_map(|t| {
+                    let (id, title) = t.item()?;
+                    let kind = t.core_asset_type.as_deref()?;
+                    let bucket = if series(kind) { "grouping" } else { "item" };
+                    let key = format!("{API}/{BASE}{bucket}/{id}");
+                    if !self.seen.insert(key.clone()) {
+                        return None;
+                    }
+                    Some(BookItem {
+                        key,
+                        title: title.into(),
+                        cover_url: t.images.as_ref().and_then(|i| i.values().find_map(picture)),
+                        author: None,
+                    })
+                })
+                .take(remaining),
+        );
+    }
+
+    fn page(self) -> BookPage {
+        BookPage {
+            books: self.books,
+            has_next_page: false,
+        }
+    }
+
+    fn search_page(mut self, encoded: &str) -> BookPage {
+        // ARD ranks shows and videos separately. A dated episode can be the
+        // best hit even when its title includes an extra broadcast time.
+        let query = encoded.to_ascii_lowercase();
+        let words: BTreeSet<_> = query.split("%20").filter(|s| !s.is_empty()).collect();
+        self.books.sort_by_cached_key(|book| {
+            let title = encode_query_component(&book.title).to_ascii_lowercase();
+            if title == query {
+                return 0;
+            }
+            let tokens: BTreeSet<_> = title.split("%20").collect();
+            if words.is_subset(&tokens) { 1 } else { 2 }
+        });
+        self.page()
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Pagination {
+    page_number: Option<usize>,
+    page_size: Option<usize>,
+    total_elements: usize,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Widget {
+    id: Option<String>,
+    #[serde(rename = "type")]
+    kind: Option<String>,
+    compilation_type: Option<String>,
+    season_number: Option<Value>,
+    pagination: Option<Pagination>,
+    #[serde(default)]
+    teasers: Vec<Teaser>,
+    image: Option<Image>,
+    synopsis: Option<String>,
+    blocked_by_fsk: Option<bool>,
+    blocked_by_login_only: Option<bool>,
+    geoblocked: Option<bool>,
+    embeddable: Option<bool>,
+    media_collection: Option<Value>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Document {
+    id: Option<String>,
+    title: String,
+    core_asset_type: Option<String>,
+    widgets: Vec<Widget>,
+    synopsis: Option<String>,
+    hero_image: Option<Image>,
+    image: Option<Image>,
+}
+
+#[derive(Deserialize)]
+struct Front {
+    #[serde(deserialize_with = "rails")]
+    widgets: BookPage,
+}
+
+// A listing needs none of the player or season payloads. Keep only one
+// rail at a time, and validate the JSON tail without building more cards.
+fn rails<'de, D: Deserializer<'de>>(d: D) -> std::result::Result<BookPage, D::Error> {
+    #[derive(Deserialize)]
+    struct Rail {
+        #[serde(default)]
+        teasers: Vec<Teaser>,
+    }
+    struct Rails;
+    impl<'de> Visitor<'de> for Rails {
+        type Value = BookPage;
+
+        fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str("a list of widgets")
+        }
+
+        fn visit_seq<A: SeqAccess<'de>>(
+            self,
+            mut seq: A,
+        ) -> std::result::Result<BookPage, A::Error> {
+            let mut listing = Listing::default();
+            while listing.books.len() < PAGE_SIZE {
+                let Some(rail) = seq.next_element::<Rail>()? else {
+                    return Ok(listing.page());
+                };
+                listing.extend(&rail.teasers);
+            }
+            while seq.next_element::<IgnoredAny>()?.is_some() {}
+            Ok(listing.page())
+        }
+    }
+    d.deserialize_seq(Rails)
+}
+
+fn front(body: &str) -> Result<BookPage> {
+    Ok(decode::<Front>(body)?.widgets)
+}
+
+fn parse(path: &str) -> Result<(&str, &str)> {
+    let (bucket, id) = path
+        .strip_prefix(BASE)
+        .and_then(|p| p.split_once('/'))
+        .ok_or(Fail::Permission)?;
+    if !matches!(bucket, "grouping" | "item") || !id_ok(id) {
+        return Err(Fail::Permission);
+    }
+    Ok((bucket, id))
+}
+
+fn first_player(data: &Document) -> Option<&Widget> {
+    data.widgets
+        .iter()
+        .find(|w| w.kind.as_deref().is_some_and(|s| s.starts_with("player")))
+}
+
+fn document(bucket: &str, id: &str, body: &str) -> Result<Document> {
+    let data: Document = decode(body)?;
+    // On item pages the gateway can assign the surrounding page its own ID.
+    // Only the actual player used below can attest to the requested item.
+    let different_page = data.id.as_deref().is_some_and(|n| n != id);
+    if bucket == "item"
+        && let Some(widget) = first_player(&data)
+        && widget.kind.as_deref() == Some("player_ondemand")
+        && let Some(player_id) = widget.id.as_deref()
+    {
+        if player_id != id {
+            return Err(Fail::Stale);
+        }
+        if different_page && widget.embeddable != Some(true) {
+            return Err(Fail::Permission);
+        }
+    } else if different_page {
+        return Err(Fail::Stale);
+    }
+    if data
+        .core_asset_type
+        .as_deref()
+        .is_some_and(|s| s.ends_with("LIVESTREAM") || s.ends_with("TRAILER"))
+    {
+        return Err(Fail::Unsupported);
+    }
+    Ok(data)
+}
+
+fn load(path: &str) -> Result<Document> {
+    let (bucket, id) = parse(path)?;
+    let body = if bucket == "grouping" {
+        get_projected(
+            &format!("{API}/{path}?seasoned=true&embedded=true"),
+            GROUP_FIELDS,
+        )?
+    } else {
+        get(&format!("{API}/{path}?embedded=true&mcV6=true"))?
+    };
+    document(bucket, id, &body)
+}
+
+impl Widget {
+    fn total(&self) -> usize {
+        self.pagination
+            .as_ref()
+            .map_or(self.teasers.len(), |p| p.total_elements)
+    }
+
+    fn season(&self) -> Option<u32> {
+        self.season_number
+            .as_ref()
+            .and_then(|n| {
+                n.as_str()
+                    .and_then(|s| s.parse().ok())
+                    .or_else(|| n.as_u64().and_then(|s| u32::try_from(s).ok()))
+            })
+            .filter(|n| *n > 0)
+    }
+}
+
+fn windows(groups: &[Widget]) -> Result<Vec<usize>> {
+    if groups.len() > MAX_ROWS {
+        return Err(Fail::Unavailable);
+    }
+    let mut limits: Vec<_> = groups.iter().map(Widget::total).collect();
+    // A rolling, over-cap show can supply two whole ARD pages. Do not
+    // fetch an extra page just to discard half of it.
+    if let [size] = limits.as_mut_slice()
+        && *size > MAX_ROWS
+    {
+        *size = 2 * ASSET_PAGE;
+    }
+    // Keep short seasons intact and share the remaining slots among the
+    // longer ones. Presentation order still comes from the grouping.
+    let mut order: Vec<_> = (0..groups.len()).collect();
+    order.sort_unstable_by_key(|&i| (limits[i], i));
+    let mut room = MAX_ROWS;
+    for (n, i) in order.into_iter().enumerate() {
+        limits[i] = limits[i].min(room / (groups.len() - n));
+        room -= limits[i];
+    }
+    let pages: usize = groups
+        .iter()
+        .zip(&limits)
+        .filter(|(w, limit)| **limit > w.teasers.len())
+        .map(|(_, limit)| limit.div_ceil(ASSET_PAGE))
+        .sum();
+    if pages > ASSET_REQUESTS {
+        // Use the first embedded window of each season, reserving scarce
+        // requests for seasons with no embedded entries at all.
+        if groups.iter().filter(|w| w.teasers.is_empty()).count() > ASSET_REQUESTS {
+            return Err(Fail::Unavailable);
+        }
+        for (w, limit) in groups.iter().zip(&mut limits) {
+            *limit = (*limit).min(if w.teasers.is_empty() {
+                ASSET_PAGE
+            } else {
+                w.teasers.len()
+            });
+        }
+    }
+    Ok(limits)
+}
+
+fn season_rows(
+    mut widget: Widget,
+    limit: usize,
+    remaining: &mut usize,
+    fetch: &mut impl FnMut(&str) -> Result<Widget>,
+) -> Result<Vec<Teaser>> {
+    let count = widget.total();
+    if limit <= widget.teasers.len() {
+        widget.teasers.truncate(limit);
+        return Ok(widget.teasers);
+    }
+    let key = widget
+        .id
+        .as_deref()
+        .filter(|id| id_ok(id))
+        .ok_or(Fail::InvalidResponse)?;
+    let mut n = 0;
+    let mut rows: Vec<Teaser> = Vec::new();
+    while rows.len() < limit {
+        *remaining = remaining.checked_sub(1).ok_or(Fail::Unavailable)?;
+        let url = format!(
+            "{API}/page-gateway/widgets/ard/asset/{key}?pageNumber={n}&pageSize={ASSET_PAGE}&embedded=true"
+        );
+        let response = fetch(&url)?;
+        if response.id.as_deref() != Some(key)
+            || response.compilation_type.is_some()
+                && response.compilation_type != widget.compilation_type
+            || response.season_number.is_some() && response.season() != widget.season()
+            || response.pagination.as_ref().is_none_or(|p| {
+                p.total_elements != count
+                    || p.page_number.is_some_and(|index| index != n)
+                    || p.page_size.is_some_and(|size| {
+                        size == 0
+                            || size > ASSET_PAGE
+                            || n * size != rows.len()
+                            || response.teasers.len() != size.min(count - rows.len())
+                    })
+            })
+            || response.teasers.is_empty()
+            || response.teasers.len() > ASSET_PAGE
+            || response.teasers.len() > count - rows.len()
+        {
+            return Err(Fail::Stale);
+        }
+        if n == 0
+            && widget
+                .teasers
+                .iter()
+                .zip(&response.teasers)
+                .any(|(old, new)| old.item().map(|v| v.0) != new.item().map(|v| v.0))
+        {
+            return Err(Fail::Stale);
+        }
+        if n > 0
+            && let Some((first, _)) = response.teasers.first().and_then(Teaser::item)
+            && rows
+                .iter()
+                .any(|t| t.item().is_some_and(|(id, _)| id == first))
+        {
+            return Err(Fail::Stale);
+        }
+        rows.extend(response.teasers);
+        n += 1;
+    }
+    rows.truncate(limit);
+    Ok(rows)
+}
+
+fn seasons(
+    data: Document,
+    mut fetch: impl FnMut(&str) -> Result<Widget>,
+) -> Result<Vec<Programme>> {
+    let mut rows = vec![];
+    let mut budget = ASSET_REQUESTS;
+    let mut seen = BTreeSet::new();
+    let mut groups = vec![];
+    for widget in data.widgets {
+        if !widget
+            .compilation_type
+            .as_deref()
+            .is_some_and(|s| s.starts_with("itemsOf"))
+        {
+            continue;
+        }
+        if widget.total() < widget.teasers.len()
+            || widget
+                .pagination
+                .as_ref()
+                .is_some_and(|p| p.page_number.unwrap_or(0) != 0)
+        {
+            return Err(Fail::Stale);
+        }
+        if widget.total() != 0 {
+            groups.push(widget);
+        }
+    }
+    let limits = windows(&groups)?;
+    for (widget, limit) in groups.into_iter().zip(limits) {
+        let season = widget.season();
+        for (ordinal, teaser) in season_rows(widget, limit, &mut budget, &mut fetch)?
+            .into_iter()
+            .enumerate()
+        {
+            let Some((id, title)) = teaser.item() else {
+                continue;
+            };
+            if teaser.core_asset_type.as_deref().is_some_and(series) || !seen.insert(id.to_owned())
+            {
+                continue;
+            }
+            let mut row = Programme::single(id, title);
+            row.season = season;
+            // The position of a dated broadcast in a rolling feed changes
+            // every day. Keep its title and ID without inventing an episode.
+            row.number = season.map(|_| ordinal as u32 + 1);
+            rows.push(row);
+        }
+    }
+    Ok(rows)
+}
+
+fn player(data: &Document) -> Result<&Widget> {
+    let widget = first_player(data).ok_or(Fail::Unavailable)?;
+    if widget.geoblocked == Some(true) {
+        return Err(Fail::Region);
+    }
+    if widget.blocked_by_fsk == Some(true) || widget.embeddable == Some(false) {
+        return Err(Fail::Permission);
+    }
+    if widget.blocked_by_login_only == Some(true) {
+        return Err(Fail::Authentication);
+    }
+    Ok(widget)
+}
+
+fn protected(value: &Value) -> bool {
+    [
+        "drm",
+        "drmProtected",
+        "isEncrypted",
+        "licenseUrl",
+        "contentProtection",
+        "isLive",
+    ]
+    .iter()
+    .any(|key| !matches!(value[*key], Value::Null | Value::Bool(false)))
+}
+
+fn dimension(n: &Value) -> Option<u32> {
+    n.as_u64()
+        .filter(|n| (1..=65536).contains(n))
+        .map(|v| v as u32)
+}
+
+fn streams(data: &Document, links: &mut Links) -> Result<()> {
+    let widget = player(data)?;
+    let collection = widget.media_collection.as_ref().ok_or(Fail::Unavailable)?;
+    let row = &collection["embedded"];
+    if row["isGeoBlocked"] == true {
+        return Err(Fail::Region);
+    }
+    if protected(row) || protected(collection) {
+        return Err(Fail::Permission);
+    }
+    let streams = row["streams"].as_array().ok_or(Fail::Unavailable)?;
+    let mut seen = BTreeSet::new();
+    let mut primary = false;
+    for stream in streams.iter().take(16) {
+        if protected(stream) {
+            continue;
+        }
+        let lang = stream["videoLanguageCode"].as_str().and_then(language);
+        let label = stream["kindName"]
+            .as_str()
+            .or_else(|| stream["kind"].as_str())
+            .and_then(|s| text(s, 64))
+            .unwrap_or("ARD");
+        let variant = stream["kind"]
+            .as_str()
+            .filter(|s| identifier(s) && s.len() <= 40)
+            .unwrap_or("main");
+        for media in stream["media"].as_array().into_iter().flatten().take(32) {
+            let Some(url) = media["url"].as_str().and_then(https) else {
+                continue;
+            };
+            if protected(media) || seen.len() >= 48 || !seen.insert(url) {
+                continue;
+            }
+            let mime = media["mimeType"]
+                .as_str()
+                .unwrap_or_default()
+                .split(';')
+                .next()
+                .unwrap_or_default()
+                .trim()
+                .to_ascii_lowercase();
+            let format = match mime.as_str() {
+                "application/x-mpegurl" | "application/vnd.apple.mpegurl" | "audio/mpegurl" => {
+                    "hls"
+                }
+                "video/mp4" => "mp4",
+                "video/webm" => "webm",
+                "" => match format_from_url(url) {
+                    Some(f @ ("hls" | "mp4" | "webm")) => f,
+                    _ => continue,
+                },
+                _ => continue,
+            };
+            let dims =
+                dimension(&media["maxHResolutionPx"]).zip(dimension(&media["maxVResolutionPx"]));
+            let height = dims.map_or(0, |(_, h)| h);
+            let quality = media["forcedLabel"]
+                .as_str()
+                .and_then(|s| text(s, 80))
+                .map(str::to_owned)
+                .unwrap_or_else(|| {
+                    if height == 0 {
+                        format.to_uppercase()
+                    } else {
+                        format!("{height}p")
+                    }
+                });
+            let hdr = media["isHighDynamicRange"] == true;
+            let key = format!(
+                "v-{variant}-{}-{format}-{height}-{hdr}",
+                lang.unwrap_or("und")
+            );
+            let mut track = video(&key, &format!("{label} · {quality}"), url, format)?;
+            if let Some((w, h)) = dims {
+                track.width = Some(w);
+                track.height = Some(h);
+            }
+            track.language = lang.map(str::to_owned);
+            track.codec = media["videoCodec"]
+                .as_str()
+                .and_then(|s| text(s, 64))
+                .map(str::to_owned);
+            if hdr {
+                track.dynamic_range = Some("hdr".into());
+            }
+            primary |= links.add(track)?;
+        }
+    }
+    if !primary {
+        return Err(Fail::Unavailable);
+    }
+    for item in row["subtitles"].as_array().into_iter().flatten().take(16) {
+        let lang = item["languageCode"]
+            .as_str()
+            .and_then(language)
+            .unwrap_or("und");
+        let tag = item["kind"]
+            .as_str()
+            .filter(|v| identifier(v) && v.len() <= 48)
+            .unwrap_or("sub");
+        for source in item["sources"].as_array().into_iter().flatten().take(8) {
+            let Some(url) = source["url"].as_str().and_then(https) else {
+                continue;
+            };
+            let Some(format @ ("vtt" | "srt")) = format_from_url(url) else {
+                continue;
+            };
+            if seen.len() >= 64 || !seen.insert(url) {
+                continue;
+            }
+            links.add(subtitle(
+                &format!("sub-{tag}-{lang}-{format}"),
+                lang,
+                format,
+                url.into(),
+            ))?;
+        }
+    }
+    Ok(())
+}
+
+impl Service for Ard {
+    const ID: &'static str = "org.omnira.de.ard";
+    const NAME: &'static str = "ARD Mediathek";
+    const LANGUAGE: &'static str = "de";
+    const DESCRIPTION: &'static str =
+        "Frei verfügbare Filme, Serien und Dokumentationen der ARD Mediathek.";
+    const SECTIONS: &'static [(&'static str, &'static str)] = &[
+        ("home", "Startseite"),
+        ("filme", "Filme"),
+        ("serien", "Serien"),
+        ("dokus", "Dokumentationen"),
+        ("geschichte", "Geschichte"),
+        ("investigativ", "Investigativ"),
+    ];
+    const HOME_FIELDS: &'static [&'static str] = &[
+        "widgets.teasers.id",
+        "widgets.teasers.coreAssetType",
+        "widgets.teasers.title",
+        "widgets.teasers.shortTitle",
+        "widgets.teasers.links.target.id",
+        "widgets.teasers.links.target.type",
+        "widgets.teasers.images.*.src",
+    ];
+    const ORIGINS: &'static [&'static str] = &[API];
+    const PROVIDER: &'static str = "ard";
+    const RESOLVER: &'static str = API;
+
+    fn browse(section: &str, page: u32) -> Result<BookPage> {
+        if page != 1 || !Self::SECTIONS.iter().any(|(id, _)| *id == section) {
+            return Err(Fail::Unsupported);
+        }
+        let body = if section == "home" {
+            get_projected(&format!("{API}/{BASE}home"), Self::HOME_FIELDS)?
+        } else {
+            get(&format!("{API}/{BASE}editorial/{section}"))?
+        };
+        front(&body)
+    }
+
+    fn search(encoded: &str, page: u32) -> Result<BookPage> {
+        if page != 1 {
+            return Err(Fail::Unsupported);
+        }
+        let mut listing = Listing::default();
+        for bucket in ["shows", "vods"] {
+            let url = format!(
+                "{API}/search-system/search/{bucket}/ard?query={encoded}&pageSize=30&platform=MEDIA_THEK&sortingCriteria=SCORE_DESC"
+            );
+            let data: Widget = decode(&get(&url)?)?;
+            listing.extend(&data.teasers);
+        }
+        Ok(listing.search_page(encoded))
+    }
+
+    fn details(path: &str) -> Result<BookDetails> {
+        let (bucket, _) = parse(path)?;
+        let data = load(path)?;
+        let (desc, image) = if bucket == "grouping" {
+            (
+                data.synopsis.as_ref(),
+                data.hero_image.as_ref().or(data.image.as_ref()),
+            )
+        } else {
+            let widget = player(&data)?;
+            (widget.synopsis.as_ref(), widget.image.as_ref())
+        };
+        Ok(BookDetails {
+            key: format!("{API}/{path}"),
+            title: text(&data.title, 256).ok_or(Fail::InvalidResponse)?.into(),
+            description: desc
+                .filter(|s| s.len() <= 16_384 && !s.trim().is_empty())
+                .cloned(),
+            author: None,
+            cover_url: image.and_then(picture),
+            status: None,
+            genres: vec![],
+        })
+    }
+
+    fn edition(path: &str) -> Result<Edition<'static>> {
+        Ok(if parse(path)?.0 == "grouping" {
+            Edition::series()
+        } else {
+            Edition::movie()
+        })
+    }
+
+    fn programmes(path: &str) -> Result<Vec<Programme>> {
+        let (bucket, id) = parse(path)?;
+        let data = load(path)?;
+        if bucket == "grouping" {
+            return seasons(data, |url| decode(&get_projected(url, ASSET_FIELDS)?));
+        }
+        streams(&data, &mut Links::default())?;
+        Ok(vec![Programme::single(id, &data.title)])
+    }
+
+    fn selected(id: &str, _: bool, links: &mut Links) -> Result<()> {
+        if !id_ok(id) {
+            return Err(Fail::Permission);
+        }
+        streams(&load(&format!("{BASE}item/{id}"))?, links)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use omnira_source_sdk::{ExtendedSource, content::Request};
+
+    #[test]
+    fn home_projection_is_optional_for_older_hosts() {
+        let features = Guest::default().capabilities();
+        let mut masks = features
+            .iter()
+            .filter(|cap| cap.id == "host.json_projection");
+        let mask = masks.next().expect("ARD home mask");
+        assert_eq!(mask.version, 1);
+        assert!(!mask.required);
+        assert!(masks.next().is_none());
+    }
+
+    #[test]
+    fn search_and_browse_use_the_target_id_and_hide_external_and_live_rows() {
+        let raw = r#"{"teasers":[
+          {"id":"row","coreAssetType":"SERIES","links":{"target":{"id":"seriesA"}},"title":"Series"},
+          {"id":"episode","coreAssetType":"MOVIE","shortTitle":"Film"},
+          {"id":"live","coreAssetType":"TV_LIVESTREAM","title":"Live"},
+          {"id":"foreign","coreAssetType":"MOVIE","links":{"target":{"type":"urn:external"}},"title":"Foreign"},
+          {"id":"page","title":"Promo"},
+          {"id":"bad/../x","coreAssetType":"MOVIE","title":"Unsafe"}
+        ]}"#;
+        let group: Widget = decode(raw).expect("titles");
+        let mut listing = Listing::default();
+        listing.extend(&group.teasers);
+        let page = listing.page();
+        assert_eq!(page.books.len(), 2);
+        assert_eq!(page.books[0].key, format!("{API}/{BASE}grouping/seriesA"));
+        let request = Request {
+            work_key: format!("{BASE}grouping/seriesA"),
+            cursor: None,
+            part_key: None,
+            asset_key: None,
+        };
+        let offline = Guest::default()
+            .content(&request)
+            .expect("offline descriptor");
+        assert_eq!(offline.work.kind, "series");
+        assert!(offline.work.parts.is_empty());
+        assert!(Ard::edition("page-gateway/pages/ard/item/a?alternate=b").is_err());
+    }
+
+    #[test]
+    fn search_matches_all_terms_across_a_broadcast_time_and_keeps_ties_stable() {
+        let shows: Widget = decode(
+            r#"{"teasers":[
+            {"coreAssetType":"INFINITE_SERIES","title":"Brief Report","id":"group"},
+            {"coreAssetType":"SERIES","title":"Other","id":"other"}
+        ]}"#,
+        )
+        .unwrap();
+        let videos: Widget = decode(
+            r#"{"teasers":[
+            {"coreAssetType":"EPISODE","shortTitle":"Brief Report 19:00, 06.07.2025","id":"older"},
+            {"coreAssetType":"EPISODE","shortTitle":"Brief Report 19:00, 07.07.2025","id":"edition"}
+        ]}"#,
+        )
+        .unwrap();
+        let list = |query| {
+            let mut listing = Listing::default();
+            listing.extend(&shows.teasers);
+            listing.extend(&videos.teasers);
+            listing.search_page(&encode_query_component(query)).books
+        };
+        let dated = list("brief report 07.07.2025");
+        assert_eq!(dated[0].key, format!("{API}/{BASE}item/edition"));
+        assert_eq!(dated[1].key, format!("{API}/{BASE}grouping/group"));
+        assert_eq!(dated[2].title, "Other");
+        assert_eq!(dated[3].key, format!("{API}/{BASE}item/older"));
+        let broad = list("Brief Report");
+        assert_eq!(broad[0].key, format!("{API}/{BASE}grouping/group"));
+        assert_eq!(broad[1].key, format!("{API}/{BASE}item/older"));
+        assert_eq!(broad[2].key, format!("{API}/{BASE}item/edition"));
+    }
+
+    #[test]
+    fn large_home_keeps_the_first_128_distinct_eligible_targets_in_rail_order() {
+        let mut widgets = Vec::new();
+        let mut expected = Vec::new();
+        let mut next: usize = 0;
+        for rail in 0..31 {
+            let mut teasers = Vec::new();
+            for _ in 0..(12 + usize::from(rail < 17)) {
+                let i = next;
+                next += 1;
+                let target = if i.is_multiple_of(15) {
+                    i.saturating_sub(1)
+                } else {
+                    i
+                };
+                let kind = if target.is_multiple_of(2) {
+                    "SERIES"
+                } else {
+                    "MOVIE"
+                };
+                let key = format!("show{target}");
+                let mut row = serde_json::json!({
+                    "id": format!("tile{i}"),
+                    "links": {"target":{"id":key, "type":"item"}},
+                    "coreAssetType":kind,
+                    "title":format!("Folge {i}"),
+                    "images":{"wide":{"src":format!("{PICTURES}cover/{i}/{{width}}.jpg")}},
+                    "synopsis":"s".repeat(1_000),
+                    "show":{"longSynopsis":"t".repeat(2_959)}
+                });
+                if i.is_multiple_of(17) {
+                    row["coreAssetType"] = "LIVESTREAM".into();
+                } else if i.is_multiple_of(19) {
+                    row["links"]["target"]["type"] = "urn:external".into();
+                } else if expected.len() < 128 && !expected.iter().any(|(id, _)| *id == target) {
+                    expected.push((target, i));
+                }
+                teasers.push(row);
+            }
+            widgets.push(serde_json::json!({"teasers":teasers}));
+        }
+        assert_eq!(next, 389);
+        let mut home = serde_json::json!({"widgets":widgets});
+        let spare = 1_630_000 - home.to_string().len();
+        home["widgets"][0]["teasers"][0]["show"]["longSynopsis"] = "t".repeat(2_959 + spare).into();
+        let mut body = home.to_string();
+        assert_eq!(body.len(), 1_630_000);
+        let page = front(&body).expect("bounded home");
+        assert_eq!(page.books.len(), 128);
+        assert!(!page.has_next_page);
+        assert_eq!(expected.len(), 128);
+        for (book, (id, n)) in page.books.iter().zip(expected) {
+            let bucket = if id.is_multiple_of(2) {
+                "grouping"
+            } else {
+                "item"
+            };
+            assert_eq!(book.key, format!("{API}/{BASE}{bucket}/show{id}"));
+            assert_eq!(book.title, format!("Folge {n}"));
+            assert_eq!(book.cover_url, Some(format!("{PICTURES}cover/{n}/480.jpg")));
+        }
+        body.pop();
+        assert!(matches!(front(&body), Err(Fail::InvalidResponse)));
+    }
+
+    #[test]
+    fn distant_season_reloads_from_zero_and_rejects_partial_lists() {
+        let doc = || {
+            decode::<Document>(r#"{"id":"seriesA","title":"Series","widgets":[
+          {"compilationType":"itemsOfSeason","seasonNumber":"2","id":"seasonA",
+           "pagination":{"totalElements":3},"teasers":[{"id":"first","title":"A"}]},
+          {"compilationType":"moreLikeThis","id":"shelf","teasers":[{"id":"unrelated","title":"Other"}]}
+        ]}"#).expect("grouping")
+        };
+        let mut requested = 0;
+        let episodes=seasons(doc(),|url|{
+            assert_eq!(url,format!("{API}/page-gateway/widgets/ard/asset/seasonA?pageNumber={requested}&pageSize=200&embedded=true"));
+            requested+=1;
+            if requested==1{
+                decode(r#"{"id":"seasonA","pagination":{"pageNumber":0,"totalElements":3},"teasers":[{"id":"first","title":"A"},{"id":"second","title":"B"}]}"#)
+            }else{
+                decode(r#"{"id":"seasonA","pagination":{"pageNumber":1,"totalElements":3},"teasers":[{"id":"third","title":"C"}]}"#)
+            }
+        }).expect("all linked episodes");
+        assert_eq!(requested, 2);
+        assert_eq!(episodes.len(), 3);
+        assert_eq!(episodes[2].id, "third");
+        assert_eq!(episodes[2].season, Some(2));
+        assert_eq!(episodes[2].number, Some(3));
+        assert!(matches!(
+            seasons(doc(), |_| Err(Fail::Network)),
+            Err(Fail::Network)
+        ));
+        assert!(matches!(
+            seasons(doc(), |_| decode(
+                r#"{"id":"unrelated","teasers":[{"id":"wrong","title":"C"}]}"#
+            )),
+            Err(Fail::Stale)
+        ));
+    }
+
+    #[test]
+    fn rolling_show_pages_keep_the_dated_item_and_detect_a_changed_boundary() {
+        fn rows(changed: bool) -> Vec<Programme> {
+            let group = decode(
+                r#"{"id":"updates","title":"Updates","widgets":[{
+                "id":"feed","compilationType":"itemsOfShow",
+                "pagination":{"pageNumber":0,"pageSize":48,"totalElements":540},
+                "teasers":[{"id":"id0","shortTitle":"Today"}]}]}"#,
+            )
+            .unwrap();
+            let mut requests = 0;
+            let episodes = seasons(group, |url| {
+                let page = requests;
+                requests += 1;
+                assert_eq!(url, format!("{API}/page-gateway/widgets/ard/asset/feed?pageNumber={page}&pageSize=200&embedded=true"));
+                let teasers: Vec<_> = (page * 200..page * 200 + 200).map(|n| {
+                    let id = if changed && n == 255 { "new".into() } else { format!("id{n}") };
+                    serde_json::json!({
+                        "id":format!("card{n}"), "coreAssetType":"EPISODE",
+                        "links":{"target":{"id":id}},
+                        "shortTitle":format!("Broadcast {n}"),
+                    })
+                }).collect();
+                decode(&serde_json::json!({
+                    "id":"feed","compilationType":"itemsOfShow",
+                    "pagination":{"pageNumber":page,"pageSize":200,"totalElements":540},
+                    "teasers":teasers,
+                }).to_string())
+            }).expect("rolling window");
+            assert_eq!(requests, 2);
+            assert_eq!(episodes.len(), 400);
+            episodes
+        }
+
+        let mut request = Request {
+            work_key: format!("{BASE}grouping/updates"),
+            cursor: None,
+            part_key: None,
+            asset_key: None,
+        };
+        let first = europe_video::index::<Ard>(&request, Edition::series(), rows(false)).unwrap();
+        assert_eq!(first.work.parts.len(), 256);
+        request.cursor = first.next_cursor;
+        assert_eq!(request.cursor.as_deref(), Some("256.id255"));
+        assert!(matches!(
+            europe_video::index::<Ard>(&request, Edition::series(), rows(true)),
+            Err(Fail::Stale)
+        ));
+        let end = europe_video::index::<Ard>(&request, Edition::series(), rows(false)).unwrap();
+        assert!(end.next_cursor.is_none());
+        assert_eq!(end.work.parts.len(), 144);
+        let episode = &end.work.parts[375 - 256];
+        assert_eq!(episode.key, "item-id375");
+        assert_eq!(episode.title, "Broadcast 375");
+        assert!(episode.number.is_none() && episode.collection_key.is_none());
+        assert_eq!(
+            episode.segments[0].tracks[0].deferred_key.as_deref(),
+            Some("links.v1.builtin.ard.s.id375")
+        );
+    }
+
+    #[test]
+    fn long_seasons_cannot_push_out_short_or_later_seasons() {
+        let season =
+            |n, count| {
+                decode::<Widget>(&serde_json::json!({
+            "id":format!("season{n}"),"compilationType":"itemsOfSeason","seasonNumber":n,
+            "pagination":{"pageNumber":0,"totalElements":count},
+            "teasers":[{"id":format!("item{n}"),"title":"First"}]
+        }).to_string()).unwrap()
+            };
+        assert_eq!(
+            windows(&[season(5, 600), season(1, 1), season(2, 1)]).unwrap(),
+            vec![498, 1, 1]
+        );
+        let mut data = decode::<Document>(r#"{"title":"Series","widgets":[]}"#).unwrap();
+        data.widgets = (1..=5).map(|n| season(n, 300)).collect();
+        let rows = seasons(data, |_| panic!("must stay within the embedded overview")).unwrap();
+        assert_eq!(rows.len(), 5);
+        for (n, episode) in rows.iter().enumerate() {
+            assert_eq!(episode.season, Some(n as u32 + 1));
+            assert_eq!(episode.number, Some(1));
+            assert_eq!(episode.id, format!("item{}", n + 1));
+        }
+    }
+
+    #[test]
+    fn a_sliding_or_short_asset_page_cannot_change_the_approved_selection() {
+        let group = || {
+            decode(r#"{"title":"Series","widgets":[{"id":"season","seasonNumber":"3","compilationType":"itemsOfSeason","pagination":{"totalElements":3},"teasers":[{"id":"a","title":"One"}]}]}"#).unwrap()
+        };
+        for bad in [
+            r#"{"id":"season","pagination":{"totalElements":3,"pageNumber":0},"teasers":[{"id":"b","title":"Two"}]}"#,
+            r#"{"id":"season","pagination":{"totalElements":3,"pageSize":2,"pageNumber":0},"teasers":[{"id":"a","title":"One"}]}"#,
+            r#"{"id":"season","seasonNumber":"4","pagination":{"totalElements":3},"teasers":[{"id":"a","title":"One"}]}"#,
+        ] {
+            assert!(matches!(
+                seasons(group(), |_| decode(bad)),
+                Err(Fail::Stale)
+            ));
+        }
+        let mut i = 0;
+        let result = seasons(group(), |_| {
+            let page = i;
+            i += 1;
+            decode(&serde_json::json!({"id":"season","pagination":{"pageNumber":page,"pageSize":1,"totalElements":3},"teasers":[{"id":"a","title":"One"}]}).to_string())
+        });
+        assert!(matches!(result, Err(Fail::Stale)));
+        assert_eq!(i, 2);
+    }
+
+    const SAMPLE: &str = r#"{"id":"filmA","title":"Report","coreAssetType":"MOVIE","widgets":[
+      {"type":"editorial","title":"Other"},
+      {"type":"player_ondemand","embeddable":true,"mediaCollection":{"embedded":{
+        "isGeoBlocked":false,
+        "streams":[{"kind":"main","videoLanguageCode":"de","media":[
+          {"url":"https://video.test/movie.m3u8","mimeType":"application/x-mpegURL","maxHResolutionPx":1920,"maxVResolutionPx":1080,"forcedLabel":"HD"},
+          {"url":"https://video.test/small.mp4","maxHResolutionPx":960,"maxVResolutionPx":540},
+          {"url":"https://video.test/locked.mp4","drm":true},
+          {"url":"http://video.test/invalid.mp4"}]}],
+        "subtitles":[{"languageCode":"de","sources":[{"url":"https://subs.test/film.vtt"},{"url":"https://subs.test/film.xml"}]}]
+      }}}
+    ]}"#;
+    #[test]
+    fn selected_item_preserves_clear_video_and_webvtt_only() {
+        let item = document("item", "filmA", SAMPLE).expect("item");
+        let mut links = Links::default();
+        streams(&item, &mut links).expect("links");
+        let rows = links
+            .segment(Edition::movie(), "video")
+            .expect("tracks")
+            .tracks;
+        assert_eq!(rows.len(), 3);
+        assert!(rows[0].adaptive);
+        assert_eq!(rows[0].height, Some(1080));
+        assert_eq!(rows[1].format.as_deref(), Some("mp4"));
+        assert_eq!(rows[2].kind, "subtitle");
+        assert!(rows.iter().all(|r| !r.download && !r.cast));
+    }
+    #[test]
+    fn no_playback_on_region_age_or_embed_denial_or_changed_identity() {
+        assert!(matches!(
+            document("item", "filmB", SAMPLE),
+            Err(Fail::Stale)
+        ));
+        for (from, to) in [
+            ("\"isGeoBlocked\":false", "\"isGeoBlocked\":true"),
+            ("\"embeddable\":true", "\"embeddable\":false"),
+            ("\"embeddable\":true", "\"blockedByFsk\":true"),
+        ] {
+            let data = document("item", "filmA", &SAMPLE.replace(from, to)).expect("item");
+            assert!(streams(&data, &mut Links::default()).is_err());
+        }
+    }
+
+    #[test]
+    fn only_the_selected_on_demand_widget_can_identify_a_distinct_item_page() {
+        let page = SAMPLE.replace(
+            r#""type":"player_ondemand""#,
+            r#""type":"player_ondemand","id":"filmB""#,
+        );
+        let data = document("item", "filmB", &page).expect("exact player");
+        streams(&data, &mut Links::default()).expect("clear video");
+        assert!(matches!(
+            document("grouping", "filmB", &page),
+            Err(Fail::Stale)
+        ));
+        assert!(matches!(document("item", "filmA", &page), Err(Fail::Stale)));
+        let later = page.replace(
+            r#"{"type":"editorial""#,
+            r#"{"type":"player_ondemand","id":"other","embeddable":true"#,
+        );
+        assert!(matches!(
+            document("item", "filmB", &later),
+            Err(Fail::Stale)
+        ));
+        let missing = page.replace(r#""embeddable":true,"#, "");
+        assert!(matches!(
+            document("item", "filmB", &missing),
+            Err(Fail::Permission)
+        ));
+        let locked = page.replace(
+            r#""embeddable":true"#,
+            r#""embeddable":true,"blockedByLoginOnly":true"#,
+        );
+        let data = document("item", "filmB", &locked).expect("same player");
+        assert!(matches!(
+            streams(&data, &mut Links::default()),
+            Err(Fail::Authentication)
+        ));
+    }
+}

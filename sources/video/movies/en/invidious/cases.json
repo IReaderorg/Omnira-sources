@@ -1,0 +1,174 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.invidious",
+  "cases": [
+    {
+      "name": "home",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://inv.nadeko.net/api/v1/popular?fields=videoId,title",
+          "contentType": "application/json",
+          "body": "[{\"videoId\":\"A_test-1234\",\"title\":\"Night Sky\"},{\"videoId\":\"https://other.invalid/\",\"title\":\"Rejected\"},{\"videoId\":\"A_test-1234\",\"title\":\"Night Sky\"}]"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://inv.nadeko.net/video/A_test-1234",
+              "title": "Night Sky",
+              "cover_url": "https://inv.nadeko.net/vi/A_test-1234/mqdefault.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search-second-page",
+      "request": {
+        "op": "search",
+        "query": "Night Sky",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://inv.nadeko.net/api/v1/search?q=Night%20Sky&page=2&type=video&fields=videoId,title",
+          "contentType": "application/json",
+          "body": "[{\"videoId\":\"A_test-1234\",\"title\":\"Night Sky\"},{\"videoId\":\"https://other.invalid/\",\"title\":\"Rejected\"},{\"videoId\":\"A_test-1234\",\"title\":\"Night Sky\"}]"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://inv.nadeko.net/video/A_test-1234",
+              "title": "Night Sky",
+              "cover_url": "https://inv.nadeko.net/vi/A_test-1234/mqdefault.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details-identity",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://inv.nadeko.net/video/A_test-1234"
+      },
+      "responses": [
+        {
+          "url": "https://inv.nadeko.net/api/v1/videos/A_test-1234?fields=videoId,title,description,author",
+          "contentType": "application/json",
+          "body": "{\"videoId\":\"A_test-1234\",\"title\":\"Night Sky\",\"description\":\"Evening\",\"author\":\"Example\"}"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://inv.nadeko.net/video/A_test-1234",
+          "title": "Night Sky",
+          "description": "Evening"
+        }
+      }
+    },
+    {
+      "name": "offline-catalog",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "video/A_test-1234"
+      },
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "video/A_test-1234",
+          "kind": "movie",
+          "title": "Invidious A_test-1234",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "version": 1,
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "deferred-lookup",
+      "grants": ["https://inv.nadeko.net"],
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "video/A_test-1234"
+      },
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "video/A_test-1234",
+          "kind": "movie",
+          "title": "Invidious A_test-1234",
+          "parts": [
+            {
+              "key": "film",
+              "kind": "movie",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "key": "invidious",
+                      "kind": "video",
+                      "deferred_key": "links.v1.builtin.invidious.movie.A_test-1234"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "metadata": {
+            "omnira.playback.provider.invidious": {
+              "version": 1,
+              "values": {
+                "origin": "https://inv.nadeko.net"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "deny-alternate-work",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "other/1234"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-implicit-playback-approval",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.invidious.movie.A_test-1234"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

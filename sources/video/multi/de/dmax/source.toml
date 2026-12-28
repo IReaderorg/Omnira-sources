@@ -1,0 +1,11 @@
+id = "org.omnira.de.dmax"
+name = "Dmax"
+lang = "de"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://dmax.de", "https://public.aurora.enhanced.live"]
+cover_origins = []
+description = "Sendungen und Folgen aus der Mediathek. Ungeschützte Videos erst nach Freigabe abspielen."

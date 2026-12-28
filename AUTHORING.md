@@ -235,7 +235,39 @@ omnira-source test target/wasm32-unknown-unknown/release/source_en_testsource.wa
 omnira-source build source_en_freewebnovel --cases tools/cases/freewebnovel.json --case details --trace
 ```
 
-For a resolver case use `{"op":"resolve","version":1,"work_key":"example"}` with the same optional fields as `content`. Expect `{"kind":"content"}`. Only that case’s synthetic response origins and optional `grants` array of canonical HTTPS origins are eligible. Every origin must appear in the selected manifest. Grants can describe a returned asset without contacting it. Each actual request still needs an exact ordered fixture response.
+For a resolver case use `{"op":"resolve","version":1,"work_key":"example"}` with the same optional fields as `content`. Expect `{"kind":"content"}`. Only that case’s synthetic response origins and optional `grants` array of canonical HTTPS origins are eligible. For ordinary resolve cases, every origin must appear in the selected manifest. A selected built-in provider has its own isolated grant as described below. Grants can describe a returned asset without contacting it. Each actual request still needs an exact ordered fixture response.
+
+### Playback diagnostics in the development CLI
+
+Use a reviewed CLI that lists `extractor` and `probe` in `--help`. A CLI advertising ABI 1 alone may lack these commands. Run the actual packaged bytes offline first. The examples use synthetic identifiers.
+
+```sh
+omnira-source test catalog.wasm --source org.example.catalog --cases playback-cases.json --trace
+omnira-source extractor catalog.wasm --modules plan.json --chain
+```
+
+```json
+{
+  "version": 1,
+  "catalogOrigins": ["https://catalog.example.org"],
+  "reference": "extract/host/media.example.org/item42",
+  "workKey": "film-42",
+  "modules": [{"file":"resolver.wasm","id":"org.example.resolver","origins":["https://media.example.org"]}]
+}
+```
+
+Put the extractor beside the plan. Supply the real catalog work key for `--chain`. Omit both to inspect selection only. The temporary registry checks each artifact, role, grant and dependency. An offline chain stops at a terminal choice or the first network review. Use only synthetic inputs with `--trace`. For [built-in replay](sources/video/multi/en/cinestream/playback-cases.json), match `playbackProvider` to the handle and give it one exact origin in `grants`. A [service exchange](sources/video/multi/de/dmax/playback-cases.json) also declares `playbackExchange` and `approveWrite`. These fixtures never approve live writes.
+
+For a temporary playback jar, use `"playbackContext":{"cookies":"temporary"}` with an explicit `"approveCookies":true`. The guest must declare `host.playback_context` v1, `host.http.cookies` v1 and `host.http` v2. Use `host::request::Request::get(url).send_text()` for each anonymous lookup. The host supplies approved cookies. An ABI 1 `http::get` call from a guest that negotiated HTTP v2 stops before transport. Set `"setSession":true` on the first synthetic GET and `"expectRequest":{"cookie":true}` on the second to check continuity. To exercise denial, use `"approveCookies":false`, no responses and `"expectError":"source.permission"`. Each case has a fresh jar. Raw cookie values, account sessions and combining a jar with a service exchange are rejected.
+
+After explicit live approval, use `probe file.wasm --live --source ID --catalog-origins ORIGINS` with one of these forms. Use comma-separated public HTTPS origins only.
+
+- `--listing LISTING_ID` or `--query PUBLIC_TERM`, optionally with `--page N`, reports the catalog status and result count.
+- `--work PUBLIC_URL --provider-origin ORIGIN` selects a public movie. For a numbered episode add both `--season N --episode N`. For an unnumbered episode add `--part-key PUBLIC_ID` with the exact public part key from the source. Ambiguous and missing matches fail. Never use a list offset, private URL or credential. The work URL must have no query or fragment. Add `--media-origin ORIGIN` only for permitted media, then `--redirect-origins ORIGINS` only for explicitly reviewed delivery sites.
+
+- With a reviewed media origin, `--caption 1` reads the first external subtitle of the selected quality. Use a CLI whose help lists this flag. It requires the same session review as the player. A caption host on another origin also needs explicit approval. `mediaReady` distinguishes successful video transport from a later `captionSelection`, `captionTransport` or `captionParse` failure. `captionCues` counts decoded cues without logging their text.
+
+Check the stage first. `catalogHttp` and `providerHttp` report catalog and resolver responses. `mediaHttp` and `captionHttp` show the last attempt for each transport, including redirect responses. Each list holds up to 16 numeric status codes. A pending `redirectReview` stops before connecting to an unapproved origin. A provider HTTP failure occurs before HLS discovery. A manifest, variant or segment failure occurs after selection. The command reports counts and status codes without URLs or credentials and never starts a decoder. Confirm advancing time, quality changes and available captions in a separate Omnira profile before claiming playback.
 
 ## Create and iterate later
 
@@ -287,7 +319,7 @@ Use `ExtendedSource` and `export_extended_source!` for negotiated operations. Ke
 | `source.content` | 1 | Use [content](https://github.com/IReaderorg/Omnira/blob/d993f3ade94f4b9e38eb5d93d0c4318bceee9d79/engine/source_sdk/src/content.rs) or factory `work_page`. Work, part and asset keys remain separate from temporary fetch URLs. Use `..Default::default()` for additive models. |
 | `source.metadata`, `source.extractor`, `source.broadcast` | 1 | Require content v1. Extractors have independent grants. A programme must require both content and broadcast, with explicit live, replay and seek rights. |
 | `source.illustrated` | 1 | Declare `CONTENT`, `RESOLVE` and `ILLUSTRATED`. For an online chapter index return `Work::illustrated_catalog(key, kind, title).into()` from offline `content`. After consent, `resolve` without a part returns chapter headers with empty segments. With a part key, return only that chapter’s ordered image and text segments. Keep work and chapter keys, kinds and chapter titles stable. Images have their own approval. For static catalogs use ordinary `content` without this feature. |
-| `source.playback_links` | 1 | Declare `CONTENT`, `RESOLVE` and `PLAYBACK_LINKS`. Require all three when no direct fallback exists. Otherwise test `PLAYBACK_LINKS.supported()` before emitting a deferred server and supply existing direct tracks on older hosts. Resolve only the chosen `links.v1.` key with no part or asset selector. The host bounds continuation and rejects nested delegation. Live programmes use the broadcast contract. |
+| `source.playback_links` | 1 | Declare `CONTENT`, `RESOLVE` and `PLAYBACK_LINKS`. Require all three when no direct fallback exists. Otherwise test `PLAYBACK_LINKS.supported()` before emitting a deferred server and supply existing direct tracks on older hosts. Resolve only the chosen `links.v1.` key with no part or asset selector. The host bounds continuation. A selected built-in resolver can hand off one track only with the negotiated routing extension. Live programmes use the broadcast contract. |
 | `source.playback_index` | 1 | Declare `CONTENT`, `RESOLVE` and `PLAYBACK_INDEX`. Return `Work::playback_catalog(key, kind, title).into()` offline for an online movie, series, anime, serial, audiobook, podcast or mixed catalog. Once approved, `resolve` with that work key and optional cursor returns the same work kind and title with real parts and playable audio or video descriptors. Keep track lookup and playback separately authorized. |
 | `source.extractor_only` | 1 | Require `CONTENT`, `EXTRACTOR` and `EXTRACTOR_ONLY` together for a dedicated service. It stays in source management and has no catalog. A source that also offers books omits only the last marker. |
 | `source.resolve` | 1 | Declare `CONTENT` and `RESOLVE`. Keep `content` or factory `work_page` offline. Override `resolve` only for an explicitly selected asset, installed extractor or approved illustrated lookup. Use the same keys, kinds, edition and language when returning a fresh URL. The reader uses an anonymous context for each lookup, with up to four requests, two MiB per response and a 12-second deadline. |
@@ -412,5 +444,18 @@ During a reviewed index request, `host::settings::get("playback.service.1")` and
 A source can also declare `Feature::new("source.playback_providers", 1).optional()` with the optional services contract above. [CineStream](sources/video/multi/en/cinestream/src/builtin.rs) uses this from SDK 0.1.1 without new ABI imports. Older hosts retain direct media and their existing optional service support. Omit these choices unless the host supports providers.
 
 1. During the selected catalog lookup, create a deferred video track with `Track::playback_server("sample", "video", "Example", "builtin.sample.movie.tt123")`. Add work metadata `omnira.playback.provider.sample` version 1. Its values contain only `origin` (an exact public HTTPS origin without a trailing slash) and optionally `title` (a public catalog name up to 256 UTF-8 bytes). Never use a private search string or a credential.
-2. The host binds the index, installation, profile and server to the selection. Require `host::settings::get("playback.provider")` to match the key during `load_links`. Only that lookup can receive `playback.title`. Make at most two anonymous GETs to the approved site. Redirects, cookies, custom headers and browser access are unavailable.
-3. Return a single video segment in a single part, with up to 64 direct video and subtitle tracks combined. Use public HTTPS on the default port. No cursors, nested extractors, downloads, casting or extra metadata. The player authorizes a selected destination separately. Handle unavailable, restricted or ambiguous results without trying another server behind the reader’s back.
+2. The host binds the index, installation, profile and server to the selection. Require `host::settings::get("playback.provider")` to match the key during `load_links`. Only that lookup can receive `playback.title`. Make at most two anonymous GETs to the approved site. Redirects, arbitrary headers and browser access are unavailable. Scoped context and service exchange require explicit contracts below.
+3. Return a single video segment in a single part, with up to 64 direct video and subtitle tracks combined. Use public HTTPS on the default port. Direct results have no cursors, nested extractors, downloads, casting or extra metadata. The player authorizes a selected destination separately. Handle unavailable, restricted or ambiguous results without trying another server behind the reader’s back.
+
+### Optional provider contracts
+
+These additive v1 features use existing ABI 1 imports. Probe before emitting each corresponding descriptor. On a host without support, keep ordinary tracks, explicit extractor IDs and display-only entries as applicable. Never downgrade a protected request to anonymous access.
+
+| Capability | Scope |
+| --- | --- |
+| `host.extractor_routing` | With content v1, use `extract/host/media.example.org/item42` to select an installed extractor. Use an opaque key only. A declared dependency confines selection. The exact approved primary origin takes priority, then the dedicated extractor role. Equal ranks are rejected. One audio or video handoff can continue a chain of up to four steps. Each online step needs its own review. Expiry and media rights only narrow. Account services cannot forward private keys. |
+| `host.playback_context` | With playback providers, attach `omnira.playback.context.<provider>` metadata at index time. Optional values are `accept` (json or html), `language`, `referrer` (same-origin) and `cookies` (temporary). A referrer requires a real prior response. A temporary cookie jar needs active approval. The player reevaluates each redirect and keeps this context off other origins. |
+| `host.playback_exchange` | Also require HTTP v2 and write capability. Use `omnira.playback.exchange.<provider>` with `bootstrap`, `field` and `submit`. A separate write grant permits the [bounded service exchange](templates/discovery_aurora/src/playback.rs). Only the host holds the short-lived token. No cookies, redirects, account credentials or arbitrary request headers. |
+| `host.json_projection` | On an anonymous v1 HTTPS GET, [select JSON fields](templates/europe_video/src/lib.rs) before guest decoding. Request up to 16 dot paths of at most eight components. Arrays preserve order and `*` matches one object key. Disable redirects and cookies. Only the next request consumes the mask. The response limit and cache stay unchanged. Older hosts get the same anonymous request without a mask. |
+
+The pinned SDK 0.1.1 exposes `Feature::new`, metadata and utility dispatch. The named helpers in the app's SDK checkout are unreleased. Keep the public dependency locked.

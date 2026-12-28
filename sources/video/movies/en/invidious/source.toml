@@ -1,0 +1,11 @@
+id = "org.omnira.en.invidious"
+name = "Invidious"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie"]
+nsfw = false
+origins = ["https://inv.nadeko.net"]
+cover_origins = ["https://inv.nadeko.net"]
+description = "Browse popular and trending videos and search on this Invidious instance. Play public streams when the instance permits them."

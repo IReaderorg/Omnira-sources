@@ -1,0 +1,11 @@
+id = "org.omnira.de.ard"
+name = "ARD Mediathek"
+lang = "de"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://api.ardmediathek.de"]
+cover_origins = ["https://www.ardmediathek.de"]
+description = "Frei verfügbare Filme, Serien und Dokumentationen der ARD Mediathek."

@@ -1,0 +1,11 @@
+id = "org.omnira.de.spiegeltv"
+name = "SPIEGEL TV"
+lang = "de"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie"]
+nsfw = false
+origins = ["https://www.spiegel.de"]
+cover_origins = []
+description = "Öffentlich zugängliche SPIEGEL-Videos und Reportagen."

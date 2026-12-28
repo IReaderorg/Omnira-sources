@@ -1,0 +1,11 @@
+id = "org.omnira.de.c3tv"
+name = "C3TV"
+lang = "de"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie"]
+nsfw = false
+origins = ["https://api.media.ccc.de"]
+cover_origins = ["https://static.media.ccc.de"]
+description = "Konferenzvorträge und veröffentlichte Aufzeichnungen von media.ccc.de."

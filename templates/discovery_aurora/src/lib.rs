@@ -1,0 +1,416 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Public Aurora listings. A selected video requires a separate host exchange.
+mod playback;
+mod transport;
+use europe_video::{Fail, Result, decode, identifier, text};
+use omnira_source_sdk::{
+    protocol::{BookDetails, BookItem, BookPage},
+    simple::encode_query_component,
+};
+use serde::Deserialize;
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    marker::PhantomData,
+};
+use video_listings::{Catalog, Entries, Episode, ListingDetails, Listings, MAX_EPISODES, Resolver};
+
+const SITE: &str = "https://public.aurora.enhanced.live";
+
+pub trait Channel {
+    const ID: &'static str;
+    const NAME: &'static str;
+    const ORIGIN: &'static str;
+    const ENVIRONMENT: &'static str;
+    const LIBRARY: &'static str;
+}
+
+pub struct Aurora<C>(PhantomData<C>);
+pub type Guest<C> = Listings<Aurora<C>>;
+
+impl<C: Channel> Catalog for Aurora<C> {
+    const ID: &'static str = C::ID;
+    const NAME: &'static str = C::NAME;
+    const LANGUAGE: &'static str = "de";
+    const DESCRIPTION: &'static str =
+        "Sendungen und Folgen aus der Mediathek. Ungeschützte Videos erst nach Freigabe abspielen.";
+    const ORIGINS: &'static [&'static str] = &[C::ORIGIN, SITE];
+    const SECTIONS: &'static [(&'static str, &'static str, &'static str)] =
+        &[("home", "Sendungen", "homepage")];
+    const RESOLVERS: &'static [Resolver] = &[Resolver {
+        key: C::ENVIRONMENT,
+        label: C::NAME,
+        origin: SITE,
+        exchange: Some(playback::EXCHANGE),
+        supports: |item| playback::video_id(item).is_some(),
+        load: playback::resolve,
+    }];
+
+    fn browse(section: &str, page: u32) -> Result<BookPage> {
+        if page != 1 {
+            return Ok(end(vec![]));
+        }
+        let url = format!(
+            "{SITE}/site/page/{section}/?filter[environment]={}&v=2&include=default",
+            C::ENVIRONMENT
+        );
+        homepage(C::ORIGIN, C::LIBRARY, &transport::catalog(&url)?)
+    }
+
+    fn search(query: &str, page: u32) -> Result<BookPage> {
+        // The reference only provides this twenty-item result window.
+        if page != 1 {
+            return Ok(end(vec![]));
+        }
+        let url = format!(
+            "{SITE}/site/search/page/?q={}&filter[environment]={}&filter[type]=showpage&page[size]=20&v=2&include=default",
+            encode_query_component(query),
+            C::ENVIRONMENT
+        );
+        results(C::ORIGIN, C::LIBRARY, &transport::catalog(&url)?)
+    }
+
+    fn validate(path: &str) -> Result<()> {
+        slug(C::LIBRARY, path).map(|_| ())
+    }
+
+    fn load(path: &str) -> Result<ListingDetails> {
+        let id = slug(C::LIBRARY, path)?;
+        let url = format!(
+            "{SITE}/site/page/{id}/?filter[environment]={}&parent_slug={}&v=2",
+            C::ENVIRONMENT,
+            C::LIBRARY
+        );
+        record(
+            &format!("{}/{path}", C::ORIGIN),
+            id,
+            &transport::catalog(&url)?,
+        )
+    }
+}
+
+#[derive(Deserialize)]
+struct Home {
+    blocks: Vec<Block>,
+}
+
+#[derive(Deserialize)]
+struct Search {
+    data: Vec<Show>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Show {
+    title: String,
+    slug: String,
+    description: Option<String>,
+    meta_description: Option<String>,
+    #[serde(default)]
+    taxonomies: Vec<Tag>,
+    #[serde(default)]
+    blocks: Vec<Block>,
+}
+
+#[derive(Deserialize)]
+struct Tag {
+    title: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Block {
+    show_id: Option<String>,
+    video_id: Option<String>,
+    title: Option<String>,
+    #[serde(default)]
+    items: Vec<Item>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Item {
+    id: Option<String>,
+    title: Option<String>,
+    page_type: Option<String>,
+    link: Option<Link>,
+    alternate_id: Option<String>,
+    url: Option<String>,
+    episode_number: Option<u32>,
+    season_number: Option<u32>,
+}
+
+#[derive(Deserialize)]
+struct Link {
+    url: String,
+}
+
+fn slug<'a>(library: &str, path: &'a str) -> Result<&'a str> {
+    path.split_once('/')
+        .filter(|(group, id)| *group == library && identifier(id))
+        .map(|(_, id)| id)
+        .ok_or(Fail::Permission)
+}
+
+fn home_id<'a>(base: &str, library: &str, item: &'a Item) -> Option<&'a str> {
+    if item.page_type.as_deref()? != "showpage" {
+        return None;
+    }
+    if let Some(link) = &item.link {
+        let path = link
+            .url
+            .strip_prefix(base)
+            .unwrap_or(&link.url)
+            .strip_prefix('/')?;
+        return slug(library, path.strip_suffix('/').unwrap_or(path)).ok();
+    }
+    item.alternate_id
+        .as_deref()
+        .or(item.url.as_deref())
+        .filter(|s| identifier(s))
+}
+
+fn end(books: Vec<BookItem>) -> BookPage {
+    BookPage {
+        books,
+        has_next_page: false,
+    }
+}
+
+fn item(base: &str, library: &str, id: &str, name: &str) -> Option<BookItem> {
+    if !identifier(id) {
+        return None;
+    }
+    Some(BookItem {
+        key: format!("{base}/{library}/{id}"),
+        title: text(name, 512)?.into(),
+        author: None,
+        // Image service URLs do not confer a guest or cover origin grant.
+        cover_url: None,
+    })
+}
+
+fn homepage(base: &str, library: &str, body: &str) -> Result<BookPage> {
+    let home: Home = decode(body)?;
+    if home.blocks.len() > 128 {
+        return Err(Fail::InvalidResponse);
+    }
+    let mut seen = BTreeSet::new();
+    let mut books = Vec::new();
+    let mut has_shows = false;
+    for entry in home.blocks.iter().flat_map(|b| &b.items) {
+        has_shows |= entry.page_type.as_deref() == Some("showpage");
+        if let Some(id) = home_id(base, library, entry)
+            && let Some(row) = entry
+                .title
+                .as_deref()
+                .and_then(|title| item(base, library, id, title))
+            && seen.insert(id)
+        {
+            books.push(row);
+            if books.len() > 256 {
+                return Err(Fail::InvalidResponse);
+            }
+        }
+    }
+    if has_shows && books.is_empty() {
+        return Err(Fail::InvalidResponse);
+    }
+    Ok(end(books))
+}
+
+fn results(base: &str, library: &str, body: &str) -> Result<BookPage> {
+    let search: Search = decode(body)?;
+    if search.data.len() > 20 {
+        return Err(Fail::InvalidResponse);
+    }
+    let mut seen = BTreeSet::new();
+    let mut books = Vec::new();
+    for show in &search.data {
+        if let Some(row) = item(base, library, &show.slug, &show.title)
+            && seen.insert(&show.slug)
+        {
+            books.push(row);
+        }
+    }
+    if !search.data.is_empty() && books.is_empty() {
+        return Err(Fail::InvalidResponse);
+    }
+    Ok(end(books))
+}
+
+fn episodes(block: &Block) -> Result<Vec<Episode>> {
+    let mut ids = BTreeMap::new();
+    let mut entries = Vec::new();
+    for episode in &block.items {
+        let Some(id) = episode.id.as_deref() else {
+            continue;
+        };
+        if !identifier(id) {
+            return Err(Fail::InvalidResponse);
+        }
+        let pair = (episode.season_number, episode.episode_number);
+        if let Some(prior) = ids.insert(id, pair) {
+            if prior != pair {
+                return Err(Fail::Stale);
+            }
+            continue;
+        }
+        let name = match episode.title.as_deref().and_then(|s| text(s, 512)) {
+            Some(value) => value.to_owned(),
+            None => match episode.episode_number {
+                Some(no) => format!("Folge {no}"),
+                None => return Err(Fail::InvalidResponse),
+            },
+        };
+        entries.push(Episode {
+            id: format!("episode-{id}"),
+            name,
+            season: episode.season_number,
+            number: episode.episode_number,
+        });
+        if entries.len() > MAX_EPISODES {
+            return Err(Fail::InvalidResponse);
+        }
+    }
+    Ok(entries)
+}
+
+fn record(key: &str, expected: &str, body: &str) -> Result<ListingDetails> {
+    let show: Show = decode(body)?;
+    if show.slug != expected {
+        return Err(Fail::Stale);
+    }
+    if show.blocks.len() > 128 {
+        return Err(Fail::InvalidResponse);
+    }
+    let name = text(&show.title, 512).ok_or(Fail::InvalidResponse)?;
+    let description = show
+        .description
+        .as_deref()
+        .and_then(|s| text(s, 8192))
+        .or_else(|| show.meta_description.as_deref().and_then(|s| text(s, 8192)))
+        .map(str::to_owned);
+    // As in Dmax.load, only the primary show block owns its episodes.
+    // Related shows, trailers and unbound rows cannot supply an identity.
+    let entries = if let Some(block) = show
+        .blocks
+        .iter()
+        .find(|block| block.show_id.as_deref().is_some_and(identifier))
+    {
+        Entries::Series(episodes(block)?)
+    } else if let Some(id) = show
+        .blocks
+        .iter()
+        .filter(|b| b.title.as_deref() == Some(&show.title))
+        .find_map(|b| b.video_id.as_deref().filter(|id| identifier(id)))
+    {
+        Entries::Film(format!("film-{id}"))
+    } else {
+        // Upcoming titles still have details but cannot advertise a film.
+        Entries::Series(vec![])
+    };
+    let mut genres = Vec::new();
+    for tag in show.taxonomies.iter().take(24) {
+        if let Some(name) = text(&tag.title, 96)
+            && !genres.iter().any(|s| s == name)
+        {
+            genres.push(name.to_owned());
+        }
+    }
+    Ok(ListingDetails {
+        details: BookDetails {
+            key: key.into(),
+            title: name.into(),
+            author: None,
+            description,
+            genres,
+            status: None,
+            cover_url: None,
+        },
+        entries,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn mixed_homepage_honors_showpage_and_preserves_first_link_order() {
+        let data = r#"{"blocks":[{"items":[
+            {"pageType":"clip","title":"Trailer","alternateId":"ignore"},
+            {"pageType":"showpage","title":"First","link":{"url":"/sendungen/first/"}},
+            {"pageType":"showpage","title":"Duplicate","alternateId":"first"},
+            {"pageType":"showpage","title":"Foreign","link":{"url":"https://other.example/sendungen/foreign"}}]},
+            {"items":[{"pageType":"showpage","title":"Next","url":"second"}]}]}"#;
+        let page = homepage("https://shows.example", "sendungen", data).unwrap();
+        assert_eq!(
+            page.books.iter().map(|v| &*v.title).collect::<Vec<_>>(),
+            ["First", "Next"]
+        );
+        assert_eq!(page.books[0].key, "https://shows.example/sendungen/first");
+        assert!(!page.has_next_page);
+    }
+
+    #[test]
+    fn scoped_search_uses_the_service_owning_the_selected_slug() {
+        let result = results(
+            "https://shows.example",
+            "mediathek",
+            r#"{"data":[{"title":"Show","slug":"public"}]}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            result.books[0].key,
+            "https://shows.example/mediathek/public"
+        );
+        assert!(slug("mediathek", "sendungen/public").is_err());
+        assert!(slug("mediathek", "mediathek/../other").is_err());
+        assert!(slug("mediathek", "mediathek/public?more").is_err());
+    }
+
+    #[test]
+    fn only_distinct_stable_ids_from_the_selected_show_are_indexed() {
+        let details = record(
+            "https://shows.example/sendungen/test",
+            "test",
+            r#"{
+            "title":"Show","slug":"test","blocks":[
+                {"showId":"alpha","items":[
+                    {"id":"part-a","seasonNumber":1,"episodeNumber":2,"title":"Two"},
+                    {"title":"Unpublished"},
+                    {"id":"part-a","seasonNumber":1,"episodeNumber":2,"title":"Two"}]},
+                {"showId":"other","items":[{"id":"part-b","title":"Related show"}]}
+            ]}"#,
+        )
+        .unwrap();
+        let Entries::Series(rows) = details.entries else {
+            panic!()
+        };
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].id, "episode-part-a");
+        assert_eq!(rows[0].name, "Two");
+        assert_eq!(rows[0].season, Some(1));
+        assert_eq!(rows[0].number, Some(2));
+    }
+
+    #[test]
+    fn changed_slug_or_reassigned_episode_is_not_silently_joined() {
+        assert!(matches!(
+            record(
+                "https://shows.example/sendungen/test",
+                "test",
+                r#"{"title":"Other","slug":"other","blocks":[]}"#
+            ),
+            Err(Fail::Stale)
+        ));
+        assert!(matches!(
+            record(
+                "https://shows.example/sendungen/test",
+                "test",
+                r#"{"title":"Show","slug":"test","blocks":[{"showId":"alpha","items":[{"id":"abc","episodeNumber":1},{"id":"abc","episodeNumber":2}]}]}"#
+            ),
+            Err(Fail::Stale)
+        ));
+    }
+}

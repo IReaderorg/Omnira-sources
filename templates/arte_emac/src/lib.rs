@@ -1,0 +1,494 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! ARTE's anonymous web EMAC v4 and Player v2 interfaces. Locale controls
+//! program discovery as well as the requested player configuration.
+use europe_video::{
+    Fail, Programme, Result, Service, decode, get, https, identifier, language, text, video,
+};
+use omnira_source_sdk::{
+    protocol::{BookDetails, BookItem, BookPage},
+    templates::{media::Edition, playback::Links},
+};
+use serde::Deserialize;
+use serde_json::Value;
+use std::{collections::BTreeSet, marker::PhantomData};
+
+const API: &str = "https://api.arte.tv";
+const WEB: &str = "https://www.arte.tv";
+const IMAGE: &str = "https://api-cdn.arte.tv/";
+
+pub trait Language {
+    const CODE: &'static str;
+    const ID: &'static str;
+    const DESCRIPTION: &'static str;
+    const SECTIONS: &'static [(&'static str, &'static str)];
+}
+
+pub struct Arte<L>(PhantomData<L>);
+
+fn web(lang: &str) -> String {
+    format!("{API}/api/emac/v4/{lang}/web")
+}
+
+fn program<'a>(lang: &str, url: &'a str) -> Option<&'a str> {
+    let path = url.strip_prefix(WEB).unwrap_or(url).strip_prefix('/')?;
+    let id = path
+        .strip_prefix(lang)?
+        .strip_prefix("/videos/")?
+        .split('/')
+        .next()?;
+    (identifier(id) && id.len() <= 80 && !id.contains('.')).then_some(id)
+}
+
+fn path_id<'a>(lang: &str, path: &'a str) -> Result<&'a str> {
+    let id = path
+        .strip_prefix(lang)
+        .and_then(|s| s.strip_prefix("/videos/"))
+        .and_then(|s| s.strip_suffix('/'))
+        .ok_or(Fail::Permission)?;
+    if !identifier(id) || id.len() > 80 || id.contains('.') {
+        return Err(Fail::Permission);
+    }
+    Ok(id)
+}
+
+fn picture(img: Option<&Image>) -> Option<String> {
+    let url = img?.url.as_deref()?.replace("__SIZE__", "380x214");
+    (url.starts_with(IMAGE) && !url.contains('?') && https(&url).is_some()).then_some(url)
+}
+
+#[derive(Deserialize)]
+struct Image {
+    url: Option<String>,
+}
+#[derive(Deserialize)]
+struct Kind {
+    code: Option<String>,
+}
+#[derive(Deserialize)]
+struct Availability {
+    #[serde(rename = "hasVideoStreams")]
+    available: Option<bool>,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Card {
+    kind: Option<Kind>,
+    program_id: Option<String>,
+    url: Option<String>,
+    title: Option<String>,
+    subtitle: Option<String>,
+    main_image: Option<Image>,
+    availability: Option<Availability>,
+}
+
+impl Card {
+    fn selected(&self, lang: &str) -> Option<(&str, &str)> {
+        if self.kind.as_ref().and_then(|k| k.code.as_deref()) == Some("TOPIC") {
+            return None;
+        }
+        let id = program(lang, self.url.as_deref()?)?;
+        if !id.starts_with("RC")
+            && (self.availability.as_ref().and_then(|a| a.available) == Some(false)
+                || self
+                    .program_id
+                    .as_deref()
+                    .is_some_and(|s| !s.is_empty() && s != id))
+        {
+            return None;
+        }
+        Some((id, text(self.title.as_deref()?, 256)?))
+    }
+}
+
+#[derive(Deserialize)]
+struct Pagination {
+    page: u32,
+    pages: u32,
+}
+#[derive(Deserialize)]
+struct Content {
+    data: Vec<Card>,
+    pagination: Option<Pagination>,
+}
+#[derive(Deserialize)]
+struct Display {
+    template: Option<String>,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Zone {
+    id: Option<String>,
+    slug: Option<String>,
+    content: Option<Content>,
+    display_options: Option<Display>,
+}
+#[derive(Deserialize)]
+struct Overview {
+    zones: Vec<Zone>,
+}
+
+fn feed(lang: &str, body: &str, search_page: Option<u32>) -> Result<BookPage> {
+    let data: Overview = decode(body)?;
+    let mut more = false;
+    let mut seen = BTreeSet::new();
+    let mut books = Vec::new();
+    for content in data.zones.iter().filter_map(|z| z.content.as_ref()) {
+        if let (Some(page), Some(paging)) = (search_page, content.pagination.as_ref()) {
+            if paging.page != page && !content.data.is_empty() {
+                return Err(Fail::Stale);
+            }
+            more |= paging.page < paging.pages && page < 1000;
+        }
+        for card in &content.data {
+            let Some((id, title)) = card.selected(lang) else {
+                continue;
+            };
+            if books.len() == 128 || !seen.insert(id) {
+                continue;
+            }
+            books.push(BookItem {
+                key: format!("{WEB}/{lang}/videos/{id}/"),
+                title: title.into(),
+                cover_url: picture(card.main_image.as_ref()),
+                author: None,
+            });
+        }
+    }
+    Ok(BookPage {
+        books,
+        has_next_page: more,
+    })
+}
+
+#[derive(Deserialize)]
+struct OpenGraph {
+    image: Option<Image>,
+}
+#[derive(Deserialize)]
+struct Metadata {
+    title: String,
+    description: Option<String>,
+    og: Option<OpenGraph>,
+}
+#[derive(Deserialize)]
+struct Collection {
+    code: String,
+    metadata: Metadata,
+    zones: Vec<Zone>,
+}
+
+fn collection(lang: &str, id: &str) -> Result<Collection> {
+    let data: Collection = decode(&get(&format!("{}/collections/{id}", web(lang)))?)?;
+    if data.code != id {
+        return Err(Fail::Stale);
+    }
+    Ok(data)
+}
+
+fn next_url(lang: &str, zone: &str, id: &str, page: u32) -> Result<String> {
+    let mut fields = zone.split('_');
+    let resource = fields
+        .next()
+        .filter(|s| identifier(s))
+        .ok_or(Fail::InvalidResponse)?;
+    if fields.next().is_some_and(|s| s != id) {
+        return Err(Fail::Stale);
+    }
+    let mut url = format!(
+        "{}/zones/{resource}/content?page={page}&collectionId={id}",
+        web(lang)
+    );
+    if let Some(sub) = fields.next() {
+        if !identifier(sub) || fields.next().is_some() {
+            return Err(Fail::InvalidResponse);
+        }
+        url.push_str("&subCollectionId=");
+        url.push_str(sub);
+    }
+    Ok(url)
+}
+
+fn number(title: &str) -> Option<u32> {
+    let (episode, total) = title
+        .strip_suffix(')')?
+        .rsplit_once('(')?
+        .1
+        .split_once('/')?;
+    let episode = episode.parse::<u32>().ok()?;
+    (episode > 0 && episode <= total.parse::<u32>().ok()?).then_some(episode)
+}
+
+fn episodes(
+    lang: &str,
+    id: &str,
+    data: Collection,
+    mut fetch: impl FnMut(&str) -> Result<Content>,
+) -> Result<Vec<Programme>> {
+    if data.code != id {
+        return Err(Fail::Stale);
+    }
+    let mut seen = BTreeSet::new();
+    let mut rows = Vec::new();
+    // One initial request, then at most seven explicit zone continuations.
+    // A failed continuation must never appear to be a complete season.
+    let mut remaining = 7_u8;
+    for zone in data.zones {
+        if zone
+            .display_options
+            .as_ref()
+            .and_then(|o| o.template.as_deref())
+            == Some("single-collectionContent")
+        {
+            continue;
+        }
+        let Some(mut current) = zone.content else {
+            continue;
+        };
+        let season = zone
+            .slug
+            .as_deref()
+            .and_then(|s| s.rsplit_once('-'))
+            .and_then(|(_, n)| n.parse::<u32>().ok())
+            .filter(|n| *n > 0);
+        let pages = current.pagination.as_ref().map_or(1, |p| p.pages.max(1));
+        let mut page = 1;
+        loop {
+            if current.pagination.as_ref().is_some_and(|p| {
+                (p.page != page || p.pages.max(1) != pages)
+                    && (pages > 1 || !current.data.is_empty())
+            }) {
+                return Err(Fail::Stale);
+            }
+            for card in &current.data {
+                let Some((key, title)) = card.selected(lang) else {
+                    continue;
+                };
+                if key.starts_with("RC") || !seen.insert(key.to_owned()) {
+                    continue;
+                }
+                if rows.len() >= 1024 {
+                    return Err(Fail::InvalidResponse);
+                }
+                let mut row = Programme::single(key, title);
+                row.season = season;
+                row.number = number(title);
+                if let Some(second) = card.subtitle.as_deref().and_then(|s| text(s, 200))
+                    && title.len() + second.len() + 5 <= 256
+                {
+                    row.title.push_str(" – ");
+                    row.title.push_str(second);
+                }
+                rows.push(row);
+            }
+            if page == pages {
+                break;
+            }
+            remaining = remaining.checked_sub(1).ok_or(Fail::Unavailable)?;
+            page += 1;
+            let url = next_url(
+                lang,
+                zone.id.as_deref().ok_or(Fail::InvalidResponse)?,
+                id,
+                page,
+            )?;
+            current = fetch(&url)?;
+            if current.data.is_empty() {
+                return Err(Fail::Stale);
+            }
+        }
+    }
+    Ok(rows)
+}
+
+fn protected(row: &Value) -> bool {
+    [
+        "drm",
+        "drmProtected",
+        "encrypted",
+        "protection",
+        "licenseUrl",
+        "isRestricted",
+        "geoBlocked",
+        "isTrailer",
+    ]
+    .iter()
+    .any(|key| !matches!(row[*key], Value::Null | Value::Bool(false)))
+}
+
+fn config(id: &str, body: &str) -> Result<Value> {
+    let data: Value = decode(body)?;
+    let attrs = &data["data"]["attributes"];
+    if attrs["metadata"]["providerId"].as_str() != Some(id) {
+        return Err(Fail::Stale);
+    }
+    if attrs["live"] != false || protected(attrs) || protected(&attrs["rights"]) {
+        return Err(Fail::Unavailable);
+    }
+    Ok(data)
+}
+
+fn load_config(lang: &str, id: &str) -> Result<Value> {
+    if !identifier(id) || id.starts_with("RC") || id.contains('.') || id.len() > 80 {
+        return Err(Fail::Permission);
+    }
+    config(
+        id,
+        &get(&format!("{API}/api/player/v2/config/{lang}/{id}"))?,
+    )
+}
+
+fn add_streams(data: &Value, links: &mut Links) -> Result<()> {
+    let attrs = &data["data"]["attributes"];
+    let rows = attrs["streams"].as_array().ok_or(Fail::Unavailable)?;
+    let mut seen = BTreeSet::new();
+    let mut found = false;
+    for stream in rows.iter().take(64) {
+        if protected(stream) {
+            continue;
+        }
+        let Some(url) = stream["url"].as_str().and_then(https) else {
+            continue;
+        };
+        let protocol = stream["protocol"]
+            .as_str()
+            .unwrap_or_default()
+            .to_ascii_lowercase();
+        let kind = match (protocol.as_str(), europe_video::format_from_url(url)) {
+            ("hls", None | Some("hls")) | ("hls_mobile" | "hls_js", Some("hls")) => "hls",
+            ("http" | "https" | "mp4" | "progressive", Some("mp4")) => "mp4",
+            _ => continue,
+        };
+        let Some(slot) = stream["slot"].as_u64() else {
+            continue;
+        };
+        if !seen.insert(url) {
+            continue;
+        }
+        let quality = stream["mainQuality"]["label"]
+            .as_str()
+            .and_then(|v| text(v, 48))
+            .unwrap_or(kind);
+        let versions = stream["versions"].as_array();
+        let mut names = vec![quality];
+        let mut codes = Vec::new();
+        for version in versions.into_iter().flatten().take(4) {
+            if let Some(name) = version["shortLabel"]
+                .as_str()
+                .or_else(|| version["label"].as_str())
+                .and_then(|s| text(s, 36))
+            {
+                names.push(name);
+            }
+            if let Some(code) = version["code"]
+                .as_str()
+                .filter(|s| identifier(s) && s.len() <= 16)
+            {
+                codes.push(code);
+            }
+        }
+        let stable = format!("stream-{slot}-{kind}-{}", codes.join("-"));
+        let mut track = video(&stable, &names.join(" · "), url, kind)?;
+        if let Some([version]) = versions.map(Vec::as_slice) {
+            track.language = version["audioLanguage"]
+                .as_str()
+                .and_then(language)
+                .map(str::to_owned);
+        }
+        found |= links.add(track)?;
+    }
+    if found {
+        Ok(())
+    } else {
+        Err(Fail::Unavailable)
+    }
+}
+
+impl<L: Language> Service for Arte<L> {
+    const ID: &'static str = L::ID;
+    const NAME: &'static str = "ARTE";
+    const LANGUAGE: &'static str = L::CODE;
+    const DESCRIPTION: &'static str = L::DESCRIPTION;
+    const SECTIONS: &'static [(&'static str, &'static str)] = L::SECTIONS;
+    const ORIGINS: &'static [&'static str] = &[WEB, API];
+    const PROVIDER: &'static str = "arte";
+    const RESOLVER: &'static str = API;
+
+    fn browse(section: &str, page: u32) -> Result<BookPage> {
+        if page != 1 || !L::SECTIONS.iter().any(|(id, _)| *id == section) {
+            return Err(Fail::Unsupported);
+        }
+        feed(
+            L::CODE,
+            &get(&format!("{}/pages/{section}", web(L::CODE)))?,
+            None,
+        )
+    }
+
+    fn search(query: &str, page: u32) -> Result<BookPage> {
+        let url = format!("{}/pages/SEARCH/?page={page}&query={query}", web(L::CODE));
+        feed(L::CODE, &get(&url)?, Some(page))
+    }
+
+    fn edition(path: &str) -> Result<Edition<'static>> {
+        let id = path_id(L::CODE, path)?;
+        Ok(if id.starts_with("RC") {
+            Edition::series()
+        } else {
+            Edition::movie()
+        })
+    }
+
+    fn details(path: &str) -> Result<BookDetails> {
+        let id = path_id(L::CODE, path)?;
+        let (title, description, cover_url) = if id.starts_with("RC") {
+            let meta = collection(L::CODE, id)?.metadata;
+            let cover = picture(meta.og.as_ref().and_then(|og| og.image.as_ref()));
+            (meta.title, meta.description, cover)
+        } else {
+            let data = load_config(L::CODE, id)?;
+            let meta = &data["data"]["attributes"]["metadata"];
+            let title = meta["title"].as_str().ok_or(Fail::InvalidResponse)?;
+            let img = Image {
+                url: meta["images"][0]["url"].as_str().map(str::to_owned),
+            };
+            (
+                title.into(),
+                meta["description"].as_str().map(str::to_owned),
+                picture(Some(&img)),
+            )
+        };
+        Ok(BookDetails {
+            key: format!("{WEB}/{path}"),
+            title: text(&title, 256).ok_or(Fail::InvalidResponse)?.into(),
+            description: description.filter(|s| s.len() <= 16_384 && !s.trim().is_empty()),
+            cover_url,
+            status: None,
+            genres: vec![],
+            author: None,
+        })
+    }
+
+    fn programmes(path: &str) -> Result<Vec<Programme>> {
+        let id = path_id(L::CODE, path)?;
+        if id.starts_with("RC") {
+            episodes(L::CODE, id, collection(L::CODE, id)?, |url| {
+                decode(&get(url)?)
+            })
+        } else {
+            let data = load_config(L::CODE, id)?;
+            add_streams(&data, &mut Links::default())?;
+            let title = data["data"]["attributes"]["metadata"]["title"]
+                .as_str()
+                .and_then(|s| text(s, 256))
+                .ok_or(Fail::InvalidResponse)?;
+            Ok(vec![Programme::single(id, title)])
+        }
+    }
+
+    fn selected(id: &str, _: bool, links: &mut Links) -> Result<()> {
+        add_streams(&load_config(L::CODE, id)?, links)
+    }
+}
+
+#[cfg(test)]
+mod tests;

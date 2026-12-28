@@ -7,6 +7,8 @@ use omnira_source_sdk::{
     protocol::{BookDetails, BookItem, HostHttpRequest, HostHttpResponse},
     simple::encode_query_component,
 };
+#[path = "compact.rs"]
+mod compact;
 use serde::Deserialize;
 use serde_json::Value;
 use std::collections::BTreeSet;
@@ -359,7 +361,8 @@ fn entries(url: String, expected: &str) -> Result<(Vec<BookItem>, u32, bool), Fa
 }
 
 fn parse_feed(text: &str, expected: &str) -> Result<(Vec<BookItem>, u32, bool), Failure> {
-    let feed: Feed = serde_json::from_str(text).map_err(|_| Failure::InvalidResponse)?;
+    let feed: Feed =
+        serde_json::from_str(&compact::catalog_json(text)).map_err(|_| Failure::InvalidResponse)?;
     let count = feed.metas.len();
     if count > MAX_RESULTS {
         return Err(Failure::InvalidResponse);

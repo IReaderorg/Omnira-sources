@@ -1,0 +1,11 @@
+id = "org.omnira.en.arte"
+name = "ARTE"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://www.arte.tv", "https://api.arte.tv"]
+cover_origins = ["https://api-cdn.arte.tv"]
+description = "Films and series from the public ARTE catalogue."

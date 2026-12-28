@@ -1,0 +1,6 @@
+Independent Rust adaptation of the anonymous catalog in megix's CSX,
+revision 13903aa1c788a5cdd725b88d38bf2b9c1565a134, VegaMovies v82.
+VegaMovies/src/main/kotlin/com/megix/VegaMoviesProvider.kt
+Upstream license and this draft: GPL-3.0-or-later
+https://www.gnu.org/licenses/gpl-3.0.html
+Catalog metadata only. No media license, download or playback access is granted.

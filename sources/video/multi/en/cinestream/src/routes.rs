@@ -61,7 +61,11 @@ fn episode(item: Title<'_>, row: &Value) -> Option<(u32, u32, String)> {
         Value::Null if item.kind == "anime" => 1,
         value => number(value)?,
     };
-    let n = number(row.get("episode").filter(|v| !v.is_null()).unwrap_or(&row["number"]))?;
+    let n = number(
+        row.get("episode")
+            .filter(|v| !v.is_null())
+            .unwrap_or(&row["number"]),
+    )?;
     let parent = work_id(item);
     let id = if item.kind == "anime" {
         format!("{parent}:{n}")
@@ -86,7 +90,8 @@ fn episode(item: Title<'_>, row: &Value) -> Option<(u32, u32, String)> {
 fn imdb_title(value: &Value) -> Option<&str> {
     let title = value.as_str()?;
     let digits = title.strip_prefix("tt")?;
-    ((1..=12).contains(&digits.len()) && digits.bytes().all(|c| c.is_ascii_digit())).then_some(title)
+    ((1..=12).contains(&digits.len()) && digits.bytes().all(|c| c.is_ascii_digit()))
+        .then_some(title)
 }
 
 /// An absolute Kitsu episode and a seasonal TV episode can have different
@@ -148,7 +153,10 @@ fn tracks(
     let mut tracks = Vec::new();
     if renditions::offered(rows(row, "streams"), CATALOG_ORIGINS) {
         tracks.push(Track::playback_server(
-            "direct", "video", "Direct", &format!("direct.{target}"),
+            "direct",
+            "video",
+            "Direct",
+            &format!("direct.{target}"),
         )?);
     }
     providers.add(&mut tracks, kind, id, imdb.as_deref())?;
@@ -173,7 +181,10 @@ fn tracks(
 }
 
 pub fn index(request: &Request, online: bool) -> Result<Page, Failure> {
-    if !online && request.cursor.is_some() || request.part_key.is_some() || request.asset_key.is_some() {
+    if !online && request.cursor.is_some()
+        || request.part_key.is_some()
+        || request.asset_key.is_some()
+    {
         return Err(Failure::Unsupported);
     }
     let key = &request.work_key;
@@ -187,9 +198,12 @@ pub fn index(request: &Request, online: bool) -> Result<Page, Failure> {
     }
     let meta = item.load()?;
     let services = SERVICES.supported();
-    let providers = services && PROVIDERS.supported()
-        && (item.kind != "anime" || UTILITIES.supported());
-    let page = build_index(item, &meta, &servers(), services, providers)?;
+    let providers =
+        services && PROVIDERS.supported() && (item.kind != "anime" || UTILITIES.supported());
+    let mut page = build_index(item, &meta, &servers(), services, providers)?;
+    if providers && crate::CONTEXT.supported() {
+        builtin::request_context(&mut page.work);
+    }
     window(page, request.cursor.as_deref())
 }
 
@@ -224,7 +238,9 @@ fn window(mut page: Page, cursor: Option<&str>) -> Result<Page, Failure> {
         parts.truncate(end);
     }
     parts.drain(..offset);
-    page.work.collections.retain(|group| groups.contains(&group.key));
+    page.work
+        .collections
+        .retain(|group| groups.contains(&group.key));
     Ok(page)
 }
 
@@ -248,9 +264,16 @@ fn build_index(
     let mut parts = Vec::new();
     let mut seasons = BTreeMap::new();
     if is_film(item, meta) {
-        let mapped = (item.kind == "anime").then(|| anime_mapping(meta, None)).flatten();
+        let mapped = (item.kind == "anime")
+            .then(|| anime_mapping(meta, None))
+            .flatten();
         let tracks = tracks(
-            &providers, services, item.kind, &work_id(item), mapped, film_row(item, meta),
+            &providers,
+            services,
+            item.kind,
+            &work_id(item),
+            mapped,
+            film_row(item, meta),
         )?;
         if allow_listings || !tracks.is_empty() {
             let title = catalog::title(meta).ok_or(Failure::InvalidResponse)?;
@@ -265,11 +288,15 @@ fn build_index(
         let mut identities = BTreeSet::new();
         let mut count = 0;
         for ep in videos {
-            let Some((s, n, id)) = episode(item, ep) else { continue };
+            let Some((s, n, id)) = episode(item, ep) else {
+                continue;
+            };
             if ordered.contains_key(&(s, n)) || identities.contains(&id) {
                 continue;
             }
-            let mapped = (item.kind == "anime").then(|| anime_mapping(meta, Some(ep))).flatten();
+            let mapped = (item.kind == "anime")
+                .then(|| anime_mapping(meta, Some(ep)))
+                .flatten();
             let tracks = tracks(&providers, services, item.kind, &id, mapped, ep)?;
             if !allow_listings && tracks.is_empty() {
                 continue;
@@ -300,11 +327,17 @@ fn build_index(
         // services, direct tracks and at least one choice per playable row.
         if count > MAX_CHOICES {
             for part in ordered.values_mut().rev() {
-                let Some(main) = part.segments.first_mut() else { continue };
+                let Some(main) = part.segments.first_mut() else {
+                    continue;
+                };
                 while count > MAX_CHOICES && main.tracks.len() > 1 {
                     let Some(i) = main.tracks.iter().rposition(|t| {
-                        t.deferred_key.as_deref().is_some_and(|key| key.starts_with("links.v1.builtin."))
-                    }) else { break };
+                        t.deferred_key
+                            .as_deref()
+                            .is_some_and(|key| key.starts_with("links.v1.builtin."))
+                    }) else {
+                        break;
+                    };
                     main.tracks.remove(i);
                     count -= 1;
                 }
@@ -335,8 +368,10 @@ fn inline<'a>(item: Title<'_>, id: &str, meta: &'a Value) -> Result<&'a Value, F
     rows(meta, "videos")
         .iter()
         .take(4096)
-        .find(|row| episode(item, row).is_some_and(|(_, _, key)| key == id)
-            && renditions::offered(rows(row, "streams"), CATALOG_ORIGINS))
+        .find(|row| {
+            episode(item, row).is_some_and(|(_, _, key)| key == id)
+                && renditions::offered(rows(row, "streams"), CATALOG_ORIGINS)
+        })
         .ok_or(Failure::Stale)
 }
 
@@ -379,15 +414,17 @@ pub fn resolve(request: &Request, handle: &str) -> Result<Page, Failure> {
             // No catalog or other service can supply this manifest.
             let manifest = settings::get("playback.manifest").ok_or(Failure::Permission)?;
             let raw = settings::get("playback.origins").ok_or(Failure::Permission)?;
-            let origins: Vec<String> = serde_json::from_str(&raw).map_err(|_| Failure::Permission)?;
+            let origins: Vec<String> =
+                serde_json::from_str(&raw).map_err(|_| Failure::Permission)?;
             let allowed: Vec<_> = origins.iter().map(String::as_str).collect();
-            addon::resolve(&manifest, &id, kind, imdb_id.as_deref(), &allowed, links)
-                .map_err(|error| match error {
+            addon::resolve(&manifest, &id, kind, imdb_id.as_deref(), &allowed, links).map_err(
+                |error| match error {
                     // A service without this title type is a catalog miss,
                     // not a missing playback operation on the installation.
                     Failure::Unsupported => Failure::Unavailable,
                     other => other,
-                })?;
+                },
+            )?;
         } else {
             // Reload the exact row for a fresh signed URL. Do not retain
             // transport URLs in a work, part, choice or resume key.

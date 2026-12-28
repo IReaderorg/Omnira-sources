@@ -1,0 +1,450 @@
+{
+  "version": 1,
+  "source": "org.omnira.local.cinestream",
+  "cases": [
+    {
+      "name": "unreviewed-provider",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.vaplayer.movie.tt9100001"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "vaplayer-movie-mirrors",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.vaplayer.movie.tt9100001"
+      },
+      "grants": [
+        "https://streamdata.vaplayer.ru"
+      ],
+      "responses": [
+        {
+          "url": "https://streamdata.vaplayer.ru/api.php?imdb=tt9100001&type=movie",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"imdb_id\":\"tt9100001\",\"stream_urls\":[\"https://video.example.org/main.m3u8\",\"https://backup.example.org/play\",\"https://bad.example.org/deny.html\"]},\"status_code\":\"200\"}",
+          "expectRequest": {
+            "headers": {
+              "accept": "application/json"
+            },
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.vaplayer.movie.tt9100001",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "HLS",
+                      "format": "hls",
+                      "server": "VaPlayer",
+                      "seekable": false,
+                      "adaptive": true
+                    },
+                    {
+                      "kind": "video",
+                      "label": "HLS",
+                      "format": "hls",
+                      "server": "VaPlayer",
+                      "seekable": false,
+                      "adaptive": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "playbackProvider": "vaplayer",
+      "playbackContext": {
+        "accept": "json",
+        "referrer": "same-origin"
+      }
+    },
+    {
+      "name": "vaplayer-episode-captions",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.vaplayer.series.tt9100002.1.2"
+      },
+      "grants": [
+        "https://streamdata.vaplayer.ru"
+      ],
+      "responses": [
+        {
+          "url": "https://streamdata.vaplayer.ru/api.php?imdb=tt9100002&type=tv&season=1&episode=2",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"imdb_id\":\"tt9100002\",\"season\":1,\"episode\":\"2\",\"stream_urls\":[\"https://video.example.org/stream\"],\"file_name\":\"720p\"},\"default_subs\":[{\"url\":\"https://cc.example.org/en.vtt\",\"code\":\"en\"},{\"lang\":\"fr\",\"url\":\"https://cc.example.org/fr.srt\"},{\"url\":\"https://cc.example.org/token.vtt\",\"headers\":{}}]}",
+          "expectRequest": {
+            "headers": {
+              "accept": "application/json"
+            },
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.vaplayer.series.tt9100002.1.2",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "format": "hls",
+                      "server": "VaPlayer",
+                      "seekable": false,
+                      "adaptive": true
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "en",
+                      "format": "vtt"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "fr",
+                      "format": "srt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "playbackProvider": "vaplayer",
+      "playbackContext": {
+        "accept": "json",
+        "referrer": "same-origin"
+      }
+    },
+    {
+      "name": "vaplayer-stale-identity",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.vaplayer.series.tt9100002.1.2"
+      },
+      "grants": [
+        "https://streamdata.vaplayer.ru"
+      ],
+      "responses": [
+        {
+          "url": "https://streamdata.vaplayer.ru/api.php?imdb=tt9100002&type=tv&season=1&episode=2",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"imdb_id\":\"tt9100002\",\"season\":1,\"episode\":9,\"stream_urls\":[\"https://video.example.org/video/master.m3u8\"]}}",
+          "expectRequest": {
+            "headers": {
+              "accept": "application/json"
+            },
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale",
+      "playbackProvider": "vaplayer",
+      "playbackContext": {
+        "accept": "json",
+        "referrer": "same-origin"
+      }
+    },
+    {
+      "name": "vaplayer-entitlement",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.vaplayer.series.tt9100002.1.2"
+      },
+      "grants": [
+        "https://streamdata.vaplayer.ru"
+      ],
+      "responses": [
+        {
+          "url": "https://streamdata.vaplayer.ru/api.php?imdb=tt9100002&type=tv&season=1&episode=2",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"imdb_id\":\"tt9100002\",\"season\":1,\"episode\":2,\"stream_urls\":[\"https://video.example.org/video/master.m3u8\"]},\"status_code\":403}",
+          "expectRequest": {
+            "headers": {
+              "accept": "application/json"
+            },
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission",
+      "playbackProvider": "vaplayer",
+      "playbackContext": {
+        "accept": "json",
+        "referrer": "same-origin"
+      }
+    },
+    {
+      "name": "vaplayer-protected",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.vaplayer.movie.tt9100001"
+      },
+      "grants": [
+        "https://streamdata.vaplayer.ru"
+      ],
+      "responses": [
+        {
+          "url": "https://streamdata.vaplayer.ru/api.php?imdb=tt9100001&type=movie",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"imdb_id\":\"tt9100001\",\"stream_urls\":[\"https://video.example.org/video/master.m3u8\"],\"drm\":true}}",
+          "expectRequest": {
+            "headers": {
+              "accept": "application/json"
+            },
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable",
+      "playbackProvider": "vaplayer",
+      "playbackContext": {
+        "accept": "json",
+        "referrer": "same-origin"
+      }
+    },
+    {
+      "name": "vaplayer-empty",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.vaplayer.movie.tt9100001"
+      },
+      "grants": [
+        "https://streamdata.vaplayer.ru"
+      ],
+      "responses": [
+        {
+          "url": "https://streamdata.vaplayer.ru/api.php?imdb=tt9100001&type=movie",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"imdb_id\":\"tt9100001\",\"stream_urls\":[]}}",
+          "expectRequest": {
+            "headers": {
+              "accept": "application/json"
+            },
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable",
+      "playbackProvider": "vaplayer",
+      "playbackContext": {
+        "accept": "json",
+        "referrer": "same-origin"
+      }
+    },
+    {
+      "name": "vaplayer-unusual-playlist",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.vaplayer.series.tt9100002.1.2"
+      },
+      "grants": [
+        "https://streamdata.vaplayer.ru"
+      ],
+      "responses": [
+        {
+          "url": "https://streamdata.vaplayer.ru/api.php?imdb=tt9100002&type=tv&season=1&episode=2",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"imdb_id\":\"tt9100002\",\"season\":1,\"episode\":2,\"stream_urls\":[\"https://video.example.org/manifest.php?quality=720p\"]}}",
+          "expectRequest": {
+            "headers": {
+              "accept": "application/json"
+            },
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.vaplayer.series.tt9100002.1.2",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "HLS",
+                      "format": "hls",
+                      "server": "VaPlayer",
+                      "seekable": false,
+                      "adaptive": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "playbackProvider": "vaplayer",
+      "playbackContext": {
+        "accept": "json",
+        "referrer": "same-origin"
+      }
+    },
+    {
+      "name": "vaplayer-optional-empty",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.vaplayer.series.tt9100002.1.2"
+      },
+      "grants": [
+        "https://streamdata.vaplayer.ru"
+      ],
+      "responses": [
+        {
+          "url": "https://streamdata.vaplayer.ru/api.php?imdb=tt9100002&type=tv&season=1&episode=2",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"imdb_id\":\"tt9100002\",\"season\":\"\",\"episode\":null,\"stream_urls\":[\"https://video.example.org/video/master.m3u8\"],\"status_code\":null}}",
+          "expectRequest": {
+            "headers": {
+              "accept": "application/json"
+            },
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.vaplayer.series.tt9100002.1.2",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "HLS",
+                      "format": "hls",
+                      "server": "VaPlayer",
+                      "seekable": false,
+                      "adaptive": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "playbackProvider": "vaplayer",
+      "playbackContext": {
+        "accept": "json",
+        "referrer": "same-origin"
+      }
+    },
+    {
+      "name": "vaplayer-http-not-found",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.vaplayer.series.tt9100002.1.2"
+      },
+      "grants": [
+        "https://streamdata.vaplayer.ru"
+      ],
+      "responses": [
+        {
+          "url": "https://streamdata.vaplayer.ru/api.php?imdb=tt9100002&type=tv&season=1&episode=2",
+          "contentType": "text/html",
+          "body": "<html><body>Not found</body></html>",
+          "expectRequest": {
+            "headers": {
+              "accept": "application/json"
+            },
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 404
+        }
+      ],
+      "expectError": "source.removed",
+      "playbackProvider": "vaplayer",
+      "playbackContext": {
+        "accept": "json",
+        "referrer": "same-origin"
+      }
+    },
+    {
+      "name": "vaplayer-provider-not-found",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.vaplayer.series.tt9100002.1.2"
+      },
+      "grants": [
+        "https://streamdata.vaplayer.ru"
+      ],
+      "responses": [
+        {
+          "url": "https://streamdata.vaplayer.ru/api.php?imdb=tt9100002&type=tv&season=1&episode=2",
+          "contentType": "application/json",
+          "body": "{\"status_code\":\"404\",\"data\":null}",
+          "expectRequest": {
+            "headers": {
+              "accept": "application/json"
+            },
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 200
+        }
+      ],
+      "expectError": "source.removed",
+      "playbackProvider": "vaplayer",
+      "playbackContext": {
+        "accept": "json",
+        "referrer": "same-origin"
+      }
+    }
+  ]
+}

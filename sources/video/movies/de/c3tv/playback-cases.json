@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "source": "org.omnira.de.c3tv",
+  "cases": [
+    {
+      "name": "same-event-public-subtitle",
+      "playbackProvider": "c3tv",
+      "grants": ["https://api.media.ccc.de"],
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.c3tv.m.synthetic-talk"},
+      "responses": [{"url":"https://api.media.ccc.de/public/events/synthetic-talk","contentType":"application/json","body":"{\"title\":\"Field Test\",\"frontend_link\":\"https://media.ccc.de/v/synthetic-talk\",\"url\":\"https://api.media.ccc.de/public/events/900001\",\"persons\":[\"Example speaker\"],\"tags\":[\"Science\"],\"recordings\":[{\"state\":\"new\",\"mime_type\":\"video/mp4\",\"language\":\"deu\",\"event_url\":\"https://api.media.ccc.de/public/events/900001\",\"recording_url\":\"https://cdn.media.ccc.de/congress/synthetic/field.mp4\"},{\"state\":\"draft\",\"mime_type\":\"application/x-subrip\",\"language\":\"eng\",\"event_url\":\"https://api.media.ccc.de/public/events/900001\",\"recording_url\":\"https://cdn.media.ccc.de/congress/synthetic/sub-eng.srt\"}]}"}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.c3tv.m.synthetic-talk","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"key":"rec-deu-mp4-0","kind":"video","language":"deu","format":"mp4","seekable":true},{"key":"sub-eng-srt","kind":"subtitle","format":"srt","language":"eng"}]}]}]}}
+    },
+    {
+      "name": "no-foreign-or-mismatched-draft",
+      "playbackProvider": "c3tv",
+      "grants": ["https://api.media.ccc.de"],
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.c3tv.m.synthetic-talk"},
+      "responses": [{"url":"https://api.media.ccc.de/public/events/synthetic-talk","contentType":"application/json","body":"{\"title\":\"Field Test\",\"frontend_link\":\"https://media.ccc.de/v/synthetic-talk\",\"url\":\"https://api.media.ccc.de/public/events/900001\",\"persons\":[\"Example speaker\"],\"tags\":[\"Science\"],\"recordings\":[{\"state\":\"new\",\"mime_type\":\"video/mp4\",\"language\":\"deu\",\"event_url\":\"https://api.media.ccc.de/public/events/900001\",\"recording_url\":\"https://cdn.media.ccc.de/congress/synthetic/field.mp4\"},{\"state\":\"draft\",\"mime_type\":\"application/x-subrip\",\"language\":\"eng\",\"event_url\":\"https://api.media.ccc.de/public/events/900002\",\"recording_url\":\"https://cdn.media.ccc.de/congress/synthetic/sub-eng.srt\"},{\"state\":\"draft\",\"mime_type\":\"application/x-subrip\",\"language\":\"eng\",\"event_url\":\"https://api.media.ccc.de/public/events/900001\",\"recording_url\":\"https://elsewhere.example.org/text.srt\"},{\"state\":\"draft\",\"mime_type\":\"application/x-subrip\",\"language\":\"eng\",\"event_url\":\"https://api.media.ccc.de/public/events/900001\",\"recording_url\":\"https://cdn.media.ccc.de/congress/synthetic/opaque.srt?token=synthetic\"},{\"state\":\"draft\",\"mime_type\":\"application/x-subrip\",\"language\":\"eng\",\"event_url\":\"https://api.media.ccc.de/public/events/900001\",\"recording_url\":\"https://cdn.media.ccc.de/congress/synthetic/disguised.mp4\"},{\"state\":\"draft\",\"mime_type\":\"application/x-subrip\",\"language\":\"eng\",\"event_url\":null,\"recording_url\":\"https://cdn.media.ccc.de/congress/synthetic/sub-eng.srt\"}]}"}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.c3tv.m.synthetic-talk","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"key":"rec-deu-mp4-0","kind":"video","language":"deu","format":"mp4","seekable":true}]}]}]}}
+    },
+    {
+      "name": "draft-video-cannot-become-playable",
+      "playbackProvider": "c3tv",
+      "grants": ["https://api.media.ccc.de"],
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.c3tv.m.synthetic-talk"},
+      "responses": [{"url":"https://api.media.ccc.de/public/events/synthetic-talk","contentType":"application/json","body":"{\"title\":\"Field Test\",\"frontend_link\":\"https://media.ccc.de/v/synthetic-talk\",\"url\":\"https://api.media.ccc.de/public/events/900001\",\"persons\":[\"Example speaker\"],\"tags\":[\"Science\"],\"recordings\":[{\"state\":\"draft\",\"mime_type\":\"video/mp4\",\"language\":\"deu\",\"event_url\":\"https://api.media.ccc.de/public/events/900001\",\"recording_url\":\"https://cdn.media.ccc.de/congress/synthetic/field.mp4\"},{\"state\":\"draft\",\"mime_type\":\"application/x-subrip\",\"language\":\"eng\",\"event_url\":\"https://api.media.ccc.de/public/events/900001\",\"recording_url\":\"https://cdn.media.ccc.de/congress/synthetic/sub-eng.srt\"}]}"}],
+      "expectError": "source.unavailable"
+    }
+  ]
+}

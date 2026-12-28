@@ -1,0 +1,7 @@
+Original Rust implementation of the public Dailymotion wire protocol.
+Behavioral reference: recloudstream/extensions@cf16b3b45cda911a36ddca69f9acbe4763c6a4b1
+DailymotionProvider/src/main/kotlin/recloudstream/DailymotionProvider.kt
+Cloudstream@e873fe0c2ea4023d0acf24634a44720ed6fe7de4
+library/src/commonMain/kotlin/com/lagradost/cloudstream3/extractors/Dailymotion.kt
+No upstream Kotlin or Android binary is bundled.
+Service terms and individual media permissions apply.

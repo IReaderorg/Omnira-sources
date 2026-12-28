@@ -1,0 +1,11 @@
+id = "org.omnira.en.moviesmod"
+name = "Moviesmod"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series", "anime"]
+nsfw = false
+origins = ["https://moviesleech.rest"]
+cover_origins = []
+description = "Film and series listings with published episode information. Video playback is unavailable."

@@ -53,7 +53,8 @@ impl<'a> Target<'a> {
     // The API can omit its optional identity echo. Never accept a conflicting
     // title, partial episode pair or an episode returned for a film.
     fn matches(&self, data: &Value) -> bool {
-        if !data["imdb_id"].is_null() && data["imdb_id"].as_str() != Some(self.imdb) {
+        let omitted = |field: &Value| field.is_null() || field.as_str() == Some("");
+        if !omitted(&data["imdb_id"]) && data["imdb_id"].as_str() != Some(self.imdb) {
             return false;
         }
         let number = |value: &Value| {
@@ -64,7 +65,7 @@ impl<'a> Target<'a> {
             })
         };
         match (&data["season"], &data["episode"], self.episode) {
-            (Value::Null, Value::Null, _) => true,
+            (s, e, _) if omitted(s) && omitted(e) => true,
             (s, e, Some((season, episode))) => {
                 number(s) == Some(season) && number(e) == Some(episode)
             }
@@ -95,13 +96,18 @@ fn rows<'a>(body: &'a Value, key: &str) -> impl Iterator<Item = &'a Value> {
 // this source revision without retaining the path, query or callback ordinal.
 // This discriminator never grants access; the host reviews each destination.
 fn distinguish_mirrors(streams: &mut [Value]) {
-    let mut origins = streams.iter().filter_map(super::candidate);
+    let mut origins = streams
+        .iter()
+        .filter_map(|v| crate::renditions::candidate(v["url"].as_str()?));
     let Some(first) = origins.next() else { return };
     if origins.all(|origin| origin == first) {
         return;
     }
     for stream in streams {
-        let Some(origin) = super::candidate(stream) else {
+        let Some(origin) = stream["url"]
+            .as_str()
+            .and_then(crate::renditions::candidate)
+        else {
             continue;
         };
         let mut id = DefaultHasher::new();
@@ -149,7 +155,7 @@ fn normalize(target: &Target<'_>, body: &Value) -> Result<(Vec<Value>, Vec<Value
         let mut stream = json!({
             "url": raw, "server": "VaPlayer", "name": leaf, "title": filename
         });
-        if !leaf.contains('.') {
+        if crate::renditions::playlist_endpoint(raw) {
             stream["format"] = json!("hls");
         }
         streams.push(stream);

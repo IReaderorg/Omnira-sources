@@ -1,0 +1,263 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+use super::{
+    Profile, Site, clean,
+    episodes::{Numbers, Video},
+    thumbnail, title,
+};
+use europe_video::{Fail, Result, decode, get};
+use omnira_source_sdk::{host::html::Node, protocol::BookDetails};
+use serde::Deserialize;
+use video_listings::{Entries, ListingDetails};
+
+fn first(doc: &Node, selector: &str) -> Result<Option<Node>> {
+    doc.select_first(selector)
+        .map_err(|_| Fail::InvalidResponse)
+}
+
+fn attr(doc: &Node, selector: &str, key: &str) -> Result<Option<String>> {
+    Ok(first(doc, selector)?.and_then(|n| n.attr(key)))
+}
+
+fn imdb(link: &str) -> Option<&str> {
+    let tail = ["https://www.imdb.com/title/", "https://imdb.com/title/"]
+        .iter()
+        .find_map(|prefix| link.strip_prefix(prefix))?;
+    let id = tail.split(['/', '?', '#']).next()?;
+    let digits = id.strip_prefix("tt")?;
+    ((7..=10).contains(&digits.len()) && digits.bytes().all(|b| b.is_ascii_digit())).then_some(id)
+}
+
+#[derive(Deserialize)]
+struct Cinemeta {
+    meta: Meta,
+}
+
+#[derive(Deserialize)]
+struct Meta {
+    id: String,
+    #[serde(rename = "type")]
+    media_type: Option<String>,
+    name: Option<String>,
+    description: Option<String>,
+    genre: Option<Vec<String>>,
+    genres: Option<Vec<String>>,
+    videos: Option<Vec<Video>>,
+}
+
+fn metadata(body: &str, id: &str, kind: &str) -> Result<Meta> {
+    let response: Cinemeta = decode(body)?;
+    let meta = response.meta;
+    if meta.id != id
+        || meta
+            .media_type
+            .as_deref()
+            .is_some_and(|value| value != kind)
+    {
+        return Err(Fail::Stale);
+    }
+    Ok(meta)
+}
+
+fn vega_meta<S: Site>(doc: &Node, series: bool) -> Result<Option<Meta>> {
+    // Only Vega and its direct subclass use the public Cinemeta API.
+    // Never follow article hrefs, reuse configured add-ons or infer an ID.
+    if S::PROFILE != Profile::Vega {
+        return Ok(None);
+    }
+    let href = attr(doc, r#"a[href*="imdb.com/title/"]"#, "href")?;
+    let Some(id) = href.as_deref().and_then(imdb) else {
+        return Ok(None);
+    };
+    let kind = if series { "series" } else { "movie" };
+    let root = S::ORIGINS.get(1).ok_or(Fail::Permission)?;
+    let body = match get(&format!("{root}/meta/{kind}/{id}.json")) {
+        Err(Fail::Removed) => return Ok(None),
+        result => result?,
+    };
+    metadata(&body, id, kind).map(Some)
+}
+
+fn vega_summary(doc: &Node) -> Result<Option<String>> {
+    let rows = doc
+        .select("h3, h3 + p")
+        .map_err(|_| Fail::InvalidResponse)?;
+    if rows.len() > 512 {
+        return Err(Fail::InvalidResponse);
+    }
+    let mut plot = false;
+    for row in rows {
+        let value = row.text();
+        if plot && row.outer_html().starts_with("<p") {
+            return Ok(clean(&value, 4096));
+        }
+        plot = value.to_ascii_lowercase().contains("synopsis/plot");
+    }
+    Ok(None)
+}
+
+pub(super) fn load<S: Site>(url: &str, body: &str) -> Result<ListingDetails> {
+    let doc = Node::parse(body).map_err(|_| Fail::InvalidResponse)?;
+    let profile = S::PROFILE;
+    let label = if profile == Profile::Mod {
+        attr(&doc, r#"meta[property="og:title"]"#, "content")?
+    } else {
+        first(&doc, "title")?.map(|n| n.text())
+    };
+    let label = label
+        .as_deref()
+        .and_then(title)
+        .ok_or(Fail::InvalidResponse)?;
+    let image = match profile {
+        Profile::Bolly | Profile::Mod => attr(&doc, r#"meta[property="og:image"]"#, "content")?,
+        Profile::Drive => attr(&doc, "main > p > img", "src")?,
+        Profile::Vega => attr(&doc, "p > img", "src")?,
+    };
+    // A 200 response with a title alone is not evidence of a movie.
+    // Require one of the detail fields actually read by this site.
+    let detail_selector = match profile {
+        Profile::Bolly => {
+            "span#summary, div.imdb_left > a, a.maxbutton-download-links, a.dl, a.btnn"
+        }
+        Profile::Mod => {
+            "div.thecontent, div.imdbwp__teaser, a.maxbutton-episode-links, .maxbutton-g-drive, .maxbutton-af-download"
+        }
+        Profile::Drive => r#"h5 > a, a[href*="imdb.com/title/"]"#,
+        Profile::Vega => {
+            r#"h3 > span, a[href*="imdb.com/title/"], main > h3 + p > a, main > h5 + p > a"#
+        }
+    };
+    if image.as_deref().is_none_or(|s| s.trim().is_empty())
+        && first(&doc, detail_selector)?.is_none()
+    {
+        return Err(Fail::InvalidResponse);
+    }
+    let mut synopsis = match profile {
+        Profile::Bolly => first(&doc, "span#summary")?.and_then(|n| clean(&n.text(), 4096)),
+        Profile::Mod => first(&doc, "div.imdbwp__teaser")?.and_then(|n| clean(&n.text(), 4096)),
+        Profile::Vega => vega_summary(&doc)?,
+        Profile::Drive => None,
+    };
+
+    let css = match profile {
+        Profile::Bolly => "h3, h4, h5, a.maxbutton-download-links, a.dl, a.btnn",
+        Profile::Mod => {
+            "div.thecontent h3, div.thecontent h4, div.thecontent h5, a.maxbutton-episode-links, .maxbutton-g-drive, .maxbutton-af-download"
+        }
+        Profile::Drive => "h3, h4, h5",
+        Profile::Vega => "main > h3, main > h5, main > h3 + p > a, main > h5 + p > a",
+    };
+    let headings = doc.select(css).map_err(|_| Fail::InvalidResponse)?;
+    if headings.len() > 512 {
+        return Err(Fail::InvalidResponse);
+    }
+    let mut coordinates = Numbers::default();
+    coordinates.observe(&label)?;
+    let lower_title = label.to_ascii_lowercase();
+    let mut series = lower_title.contains("series")
+        || url.contains("/web-series/")
+        || (profile == Profile::Drive && lower_title.contains("episode"));
+    if profile == Profile::Mod
+        && let Some(main) = first(&doc, "div.thecontent")?
+    {
+        series |= main.text().to_ascii_lowercase().contains("season");
+    }
+    for row in headings {
+        let value = row.text();
+        if profile == Profile::Vega {
+            let lower = value.to_ascii_lowercase();
+            series |= [
+                "series-synopsis/plot",
+                "series info",
+                "series synopsis/plot",
+            ]
+            .iter()
+            .any(|marker| lower.contains(marker));
+        }
+        coordinates.observe(&value)?;
+    }
+    series |= coordinates.is_serial();
+    let meta = vega_meta::<S>(&doc, series)?;
+    let mut genres = Vec::new();
+    let mut name = label;
+    if let Some(extra) = &meta {
+        if let Some(s) = extra.name.as_deref().and_then(title) {
+            name = s;
+        }
+        if let Some(s) = extra.description.as_deref().and_then(|s| clean(s, 4096)) {
+            synopsis = Some(s);
+        }
+        if let Some(tags) = extra.genre.as_ref().or(extra.genres.as_ref()) {
+            for genre in tags.iter().take(20).filter_map(|s| clean(s, 64)) {
+                if !genres.contains(&genre) {
+                    genres.push(genre);
+                }
+            }
+        }
+    }
+    // Expose known seasons even when numbered episodes are only behind
+    // protected download buttons. A season by itself is not a video part.
+    if !coordinates.seasons.is_empty() {
+        let seasons = coordinates
+            .seasons
+            .iter()
+            .map(|n| format!("S{n:02}"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        synopsis = Some(match synopsis {
+            Some(text) => format!("{text}\n\n{seasons}"),
+            None => seasons,
+        });
+    }
+    let entries = if series {
+        let videos = meta.as_ref().and_then(|v| v.videos.as_deref());
+        Entries::Series(coordinates.entries(videos)?)
+    } else {
+        Entries::Film("film".into())
+    };
+    Ok(ListingDetails {
+        details: BookDetails {
+            key: url.into(),
+            title: name,
+            author: None,
+            description: synopsis,
+            cover_url: image.as_deref().and_then(|s| thumbnail(S::ORIGINS[0], s)),
+            genres,
+            status: None,
+        },
+        entries,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn external_metadata_requires_real_identity_and_matching_type() {
+        assert_eq!(
+            imdb("https://www.imdb.com/title/tt1234567/?ref=test"),
+            Some("tt1234567")
+        );
+        assert_eq!(
+            imdb("https://elsewhere.example/imdb.com/title/tt1234567"),
+            None
+        );
+        assert_eq!(imdb("https://imdb.com/title/tt1234567%2Fa"), None);
+        let body = r#"{"meta":{"id":"tt1234567","type":"series","name":"Story"}}"#;
+        assert!(matches!(
+            metadata(body, "tt7654321", "series"),
+            Err(Fail::Stale)
+        ));
+        assert!(matches!(
+            metadata(body, "tt1234567", "movie"),
+            Err(Fail::Stale)
+        ));
+        assert_eq!(
+            metadata(body, "tt1234567", "series")
+                .unwrap()
+                .name
+                .as_deref(),
+            Some("Story")
+        );
+    }
+}

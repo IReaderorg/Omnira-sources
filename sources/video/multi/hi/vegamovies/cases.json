@@ -1,0 +1,405 @@
+{
+  "version": 1,
+  "source": "org.omnira.hi.vegamovies",
+  "cases": [
+    {
+      "name": "home-permalinks",
+      "request": {
+        "op": "book_list",
+        "listing_id": "home",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://vegamovies.mq/page/1/",
+          "contentType": "text/html",
+          "body": "<div class=\"movies-grid\"><a href=\"https://vegamovies.mq/field-test-2024/\"><img alt=\"Download Field Test\" src=\"data:image/gif;base64,AA\" data-src=\"https://vegamovies.mq/img/field.jpg\"></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://vegamovies.mq/field-test-2024/",
+              "title": "Field Test",
+              "cover_url": "https://vegamovies.mq/img/field.jpg"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "second-category-page",
+      "request": {
+        "op": "book_list",
+        "listing_id": "netflix",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://vegamovies.mq/category/web-series/netflix/page/2/",
+          "contentType": "text/html",
+          "body": "<div class=\"movies-grid\"><a href=\"https://vegamovies.mq/field-test-2024/\"><img alt=\"Download Field Test\" src=\"data:image/gif;base64,AA\" data-src=\"https://vegamovies.mq/img/field.jpg\"></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://vegamovies.mq/field-test-2024/",
+              "title": "Field Test",
+              "cover_url": "https://vegamovies.mq/img/field.jpg"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "search-page-two",
+      "request": {
+        "op": "search",
+        "query": "Field Test",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://vegamovies.mq/search.php?q=Field%20Test&page=2",
+          "contentType": "application/json",
+          "body": "{\"hits\":[{\"document\":{\"post_title\":\"Download Field Test\",\"post_thumbnail\":\"/img/field.jpg\",\"permalink\":\"https://vegamovies.mq/field-test-2024/\"}}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://vegamovies.mq/field-test-2024/",
+              "title": "Field Test",
+              "cover_url": "https://vegamovies.mq/img/field.jpg"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "search-last",
+      "request": {
+        "op": "search",
+        "query": "Field Test",
+        "page": 3,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://vegamovies.mq/search.php?q=Field%20Test&page=3",
+          "contentType": "application/json",
+          "body": "{\"hits\":[]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "film-details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://vegamovies.mq/field-test-2024/"
+      },
+      "responses": [
+        {
+          "url": "https://vegamovies.mq/field-test-2024/",
+          "contentType": "text/html",
+          "body": "<title>Download Field Test</title><main><p><img src=\"/img/field.jpg\"></p><div class=\"imdbwp__teaser\">Film notes</div><span id=\"summary\">Film notes</span><h3><span>Movie SYNOPSIS/PLOT</span></h3><p>Film notes</p></main>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://vegamovies.mq/field-test-2024/",
+          "title": "Field Test",
+          "cover_url": "https://vegamovies.mq/img/field.jpg",
+          "description": "Film notes"
+        }
+      }
+    },
+    {
+      "name": "offline-catalog",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "field-test-2024/"
+      },
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "field-test-2024/",
+          "kind": "mixed",
+          "title": "VegaMovies",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "version": 1,
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "film-listed-no-server",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "field-test-2024/"
+      },
+      "responses": [
+        {
+          "url": "https://vegamovies.mq/field-test-2024/",
+          "contentType": "text/html",
+          "body": "<title>Download Field Test</title><main><p><img src=\"/img/field.jpg\"></p><div class=\"imdbwp__teaser\">Film notes</div><span id=\"summary\">Film notes</span><h3><span>Movie SYNOPSIS/PLOT</span></h3><p>Film notes</p></main>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "field-test-2024/",
+          "kind": "mixed",
+          "title": "VegaMovies",
+          "parts": [
+            {
+              "key": "film",
+              "kind": "movie",
+              "title": "Field Test",
+              "segments": []
+            }
+          ],
+          "collections": []
+        }
+      }
+    },
+    {
+      "name": "vcloud-button-is-not-a-server",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "field-test-2024/",
+        "role": "playback_index"
+      },
+      "responses": [
+        {
+          "url": "https://vegamovies.mq/field-test-2024/",
+          "contentType": "text/html",
+          "body": "<title>Download Field Test</title><main><p><img src=\"/img/field.jpg\"></p><div class=\"imdbwp__teaser\">Film notes</div><span id=\"summary\">Film notes</span><h3><span>Movie SYNOPSIS/PLOT</span></h3><p>Film notes</p><a href=\"https://vcloud.example.org/landing\"><button class=\"dwd-button\">V-Cloud</button></a></main>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "field-test-2024/",
+          "kind": "mixed",
+          "title": "VegaMovies",
+          "parts": [
+            {
+              "key": "film",
+              "kind": "movie",
+              "title": "Field Test",
+              "segments": []
+            }
+          ],
+          "collections": []
+        }
+      }
+    },
+    {
+      "name": "generic-page-is-not-a-film",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "field-test-2024/"
+      },
+      "responses": [
+        {
+          "url": "https://vegamovies.mq/field-test-2024/",
+          "contentType": "text/html",
+          "body": "<title>Service unavailable</title><p>Please return later</p>"
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "episodes-and-seasons-not-qualities",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "field-series/"
+      },
+      "responses": [
+        {
+          "url": "https://vegamovies.mq/field-series/",
+          "contentType": "text/html",
+          "body": "<title>Download Field Series</title><main><p><img src=\"/img/field.jpg\"></p><div class=\"imdbwp__teaser\">Film notes</div><span id=\"summary\">Film notes</span><h3>Season 2 Episode 1</h3><h3>S01E02 720p</h3><h3>S01E02 1080p</h3><h3>S01E03 Zip</h3><p><a class=\"maxbutton-episode-links\" href=\"https://other.example.org/no\">Download</a></p></main>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "field-series/",
+          "kind": "mixed",
+          "title": "VegaMovies",
+          "parts": [
+            {
+              "key": "S01E02",
+              "kind": "episode",
+              "title": "S01E02",
+              "collection_key": "season-1",
+              "number": "2",
+              "segments": []
+            },
+            {
+              "key": "S02E01",
+              "kind": "episode",
+              "title": "S02E01",
+              "collection_key": "season-2",
+              "number": "1",
+              "segments": []
+            }
+          ],
+          "collections": [
+            {
+              "key": "season-1",
+              "kind": "season",
+              "title": "1",
+              "number": 1
+            },
+            {
+              "key": "season-2",
+              "kind": "season",
+              "title": "2",
+              "number": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-numbered-episodes-or-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "field-series/"
+      },
+      "responses": [
+        {
+          "url": "https://vegamovies.mq/field-series/",
+          "contentType": "text/html",
+          "body": "<title>Download Field Series</title><main><p><img src=\"/img/field.jpg\"></p><div class=\"imdbwp__teaser\">Film notes</div><span id=\"summary\">Film notes</span><h3>Season 1 720p</h3><p><a class=\"dl\" href=\"/go/?id=1\">Download</a></p></main>"
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-provider-link-lookup",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.invalid"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-site-no-network",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://other.example.org/media/foreign"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "title-bound-season-metadata",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "field-series/"
+      },
+      "responses": [
+        {
+          "url": "https://vegamovies.mq/field-series/",
+          "contentType": "text/html",
+          "body": "<title>Download Field Series</title><main><p><img src=\"/img/field.jpg\"></p><div class=\"imdbwp__teaser\">Film notes</div><span id=\"summary\">Film notes</span><a href=\"https://www.imdb.com/title/tt1234567/\">IMDb</a><h3>Series Info</h3><h3>Season 2 720p</h3></main>"
+        },
+        {
+          "url": "https://v3-cinemeta.strem.io/meta/series/tt1234567.json",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"id\":\"tt1234567\",\"type\":\"series\",\"name\":\"Field Series\",\"videos\":[{\"season\":1,\"episode\":3,\"title\":\"Other\"},{\"season\":2,\"episode\":1,\"title\":\"Pilot\"}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "field-series/",
+          "kind": "mixed",
+          "title": "VegaMovies",
+          "parts": [
+            {
+              "key": "S02E01",
+              "kind": "episode",
+              "title": "Pilot",
+              "collection_key": "season-2",
+              "number": "1",
+              "segments": []
+            }
+          ],
+          "collections": [
+            {
+              "key": "season-2",
+              "kind": "season",
+              "title": "2",
+              "number": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "reject-cross-title-metadata",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "field-series/"
+      },
+      "responses": [
+        {
+          "url": "https://vegamovies.mq/field-series/",
+          "contentType": "text/html",
+          "body": "<title>Download Field Series</title><main><p><img src=\"/img/field.jpg\"></p><div class=\"imdbwp__teaser\">Film notes</div><span id=\"summary\">Film notes</span><a href=\"https://www.imdb.com/title/tt1234567/\">IMDb</a><h3>Series Info</h3><h3>Season 2 720p</h3></main>"
+        },
+        {
+          "url": "https://v3-cinemeta.strem.io/meta/series/tt1234567.json",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"id\":\"tt7654321\",\"type\":\"series\",\"name\":\"Field Series\",\"videos\":[{\"season\":1,\"episode\":3,\"title\":\"Other\"},{\"season\":2,\"episode\":1,\"title\":\"Pilot\"}]}}"
+        }
+      ],
+      "expectError": "source.stale"
+    }
+  ]
+}

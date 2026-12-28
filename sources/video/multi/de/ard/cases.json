@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "source": "org.omnira.de.ard",
+  "cases": [
+    {
+      "name": "ignore-live-and-external",
+      "request": {"op":"book_list","listing_id":"home","page":1,"filters":[]},
+      "responses": [{"url":"https://api.ardmediathek.de/page-gateway/pages/ard/home","contentType":"application/json","body":"{\"widgets\":[{\"teasers\":[{\"id\":\"card\",\"title\":\"Example series\",\"links\":{\"target\":{\"id\":\"seriesA\"}},\"coreAssetType\":\"SERIES\"},{\"id\":\"live\",\"title\":\"Example series\",\"links\":{\"target\":{\"id\":\"seriesA\"}},\"coreAssetType\":\"LIVESTREAM\"},{\"id\":\"card\",\"title\":\"Example series\",\"links\":{\"target\":{\"type\":\"external\",\"id\":\"other\"}},\"coreAssetType\":\"SERIES\"}]}]}"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://api.ardmediathek.de/page-gateway/pages/ard/grouping/seriesA","title":"Example series"}],"has_next_page":false}}
+    },
+    {
+      "name": "shows-and-videos",
+      "request": {"op":"search","query":"Field Test","page":1,"filters":[]},
+      "responses": [{"url":"https://api.ardmediathek.de/search-system/search/shows/ard?query=Field%20Test&pageSize=30&platform=MEDIA_THEK&sortingCriteria=SCORE_DESC","contentType":"application/json","body":"{\"teasers\":[{\"id\":\"card\",\"title\":\"Example series\",\"links\":{\"target\":{\"id\":\"seriesA\"}},\"coreAssetType\":\"SERIES\"}]}"},{"url":"https://api.ardmediathek.de/search-system/search/vods/ard?query=Field%20Test&pageSize=30&platform=MEDIA_THEK&sortingCriteria=SCORE_DESC","contentType":"application/json","body":"{\"teasers\":[{\"id\":\"filmA\",\"title\":\"Film\",\"coreAssetType\":\"MOVIE\"}]}"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://api.ardmediathek.de/page-gateway/pages/ard/grouping/seriesA","title":"Example series"},{"key":"https://api.ardmediathek.de/page-gateway/pages/ard/item/filmA","title":"Film"}],"has_next_page":false}}
+    },
+    {
+      "name": "series-details",
+      "request": {"op":"book_details","book_key":"https://api.ardmediathek.de/page-gateway/pages/ard/grouping/seriesA"},
+      "responses": [{"url":"https://api.ardmediathek.de/page-gateway/pages/ard/grouping/seriesA?seasoned=true&embedded=true","contentType":"application/json","body":"{\"title\":\"Example series\",\"id\":\"seriesA\",\"widgets\":[{\"compilationType\":\"itemsOfSeason\",\"id\":\"seasonA\",\"seasonNumber\":\"2\",\"teasers\":[{\"id\":\"itemA\",\"title\":\"Episode A\"},{\"id\":\"itemB\",\"title\":\"Episode B\"}],\"pagination\":{\"totalElements\":2}}]}"}],
+      "expect": {"kind":"book_details","details":{"key":"https://api.ardmediathek.de/page-gateway/pages/ard/grouping/seriesA","title":"Example series"}}
+    },
+    {
+      "name": "offline-catalog",
+      "request": {"op":"content","version":1,"work_key":"page-gateway/pages/ard/grouping/seriesA"},
+      "expect": {"kind":"content","version":1,"work":{"key":"page-gateway/pages/ard/grouping/seriesA","kind":"series","title":"ARD Mediathek","parts":[],"metadata":{"omnira.playback":{"version":1,"values":{"catalog":"online"}}}}}
+    },
+    {
+      "name": "two-episodes-one-season",
+      "request": {"op":"resolve","version":1,"work_key":"page-gateway/pages/ard/grouping/seriesA"},
+      "responses": [{"url":"https://api.ardmediathek.de/page-gateway/pages/ard/grouping/seriesA?seasoned=true&embedded=true","contentType":"application/json","body":"{\"title\":\"Example series\",\"id\":\"seriesA\",\"widgets\":[{\"compilationType\":\"itemsOfSeason\",\"id\":\"seasonA\",\"seasonNumber\":\"2\",\"teasers\":[{\"id\":\"itemA\",\"title\":\"Episode A\"},{\"id\":\"itemB\",\"title\":\"Episode B\"}],\"pagination\":{\"totalElements\":2}}]}"}],
+      "expect": {"kind":"content","version":1,"work":{"key":"page-gateway/pages/ard/grouping/seriesA","kind":"series","title":"ARD Mediathek","parts":[{"key":"item-itemA","kind":"episode","title":"Episode A","collection_key":"season-2","number":"1","segments":[{"key":"video","kind":"video","tracks":[{"key":"ard","kind":"video","label":"ARD Mediathek","server":"ARD Mediathek","deferred_key":"links.v1.builtin.ard.s.itemA","seekable":true}]}]},{"key":"item-itemB","kind":"episode","title":"Episode B","collection_key":"season-2","number":"2","segments":[{"key":"video","kind":"video","tracks":[{"key":"ard","kind":"video","label":"ARD Mediathek","server":"ARD Mediathek","deferred_key":"links.v1.builtin.ard.s.itemB","seekable":true}]}]}],"metadata":{"omnira.playback.provider.ard":{"version":1,"values":{"origin":"https://api.ardmediathek.de"}}}}}
+    },
+    {
+      "name": "blocked-embed",
+      "request": {"op":"resolve","version":1,"work_key":"page-gateway/pages/ard/item/filmA"},
+      "responses": [{"url":"https://api.ardmediathek.de/page-gateway/pages/ard/item/filmA?embedded=true&mcV6=true","contentType":"application/json","body":"{\"id\":\"filmA\",\"title\":\"Film\",\"widgets\":[{\"type\":\"player\",\"embeddable\":false}]}"}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-site-no-network",
+      "request": {"op":"book_details","book_key":"https://other.example.org/media/foreign"},
+      "expectError": "source.permission"
+    },
+    {
+      "name": "home-projected-identity-and-cover-fallbacks",
+      "request": {"op":"book_list","listing_id":"home","page":1,"filters":[]},
+      "responses": [{"url":"https://api.ardmediathek.de/page-gateway/pages/ard/home","contentType":"application/json","body":"{\"widgets\":[{\"teasers\":[{\"id\":\"tile\",\"title\":\"Series\",\"coreAssetType\":\"SERIES\",\"links\":{\"target\":{\"id\":\"seriesA\"}},\"images\":{\"a\":{\"src\":\"https://other.example.org/foreign.jpg\"},\"b\":{\"src\":\"https://www.ardmediathek.de/show/{width}.jpg\"}}},{\"id\":\"foreign\",\"title\":\"External\",\"coreAssetType\":\"MOVIE\",\"links\":{\"target\":{\"type\":\"urn:external\"}}}]},{\"teasers\":[{\"id\":\"filmA\",\"shortTitle\":\"Film\",\"coreAssetType\":\"MOVIE\",\"synopsis\":\"Not needed on home\"}]}]}"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://api.ardmediathek.de/page-gateway/pages/ard/grouping/seriesA","title":"Series","cover_url":"https://www.ardmediathek.de/show/480.jpg"},{"key":"https://api.ardmediathek.de/page-gateway/pages/ard/item/filmA","title":"Film"}],"has_next_page":false}}
+    },
+    {
+      "name": "page-id-differs-from-ondemand-player",
+      "request": {"op":"book_details","book_key":"https://api.ardmediathek.de/page-gateway/pages/ard/item/filmA"},
+      "responses": [{"url":"https://api.ardmediathek.de/page-gateway/pages/ard/item/filmA?embedded=true&mcV6=true","contentType":"application/json","body":"{\"id\":\"pageB\",\"title\":\"Field test\",\"coreAssetType\":\"EPISODE\",\"widgets\":[{\"type\":\"player_ondemand\",\"id\":\"filmA\",\"embeddable\":true,\"blockedByLoginOnly\":false,\"mediaCollection\":{\"embedded\":{\"streams\":[{\"kind\":\"main\",\"videoLanguageCode\":\"de\",\"media\":[{\"url\":\"https://video.example.org/story.m3u8\"}]}],\"subtitles\":[{\"languageCode\":\"de\",\"sources\":[{\"url\":\"https://subs.example.org/story.vtt\"}]}]}}}]}"}],
+      "expect": {"kind":"book_details","details":{"key":"https://api.ardmediathek.de/page-gateway/pages/ard/item/filmA","title":"Field test"}}
+    },
+    {
+      "name": "item-index-keeps-the-player-identity",
+      "request": {"op":"resolve","version":1,"work_key":"page-gateway/pages/ard/item/filmA"},
+      "responses": [{"url":"https://api.ardmediathek.de/page-gateway/pages/ard/item/filmA?embedded=true&mcV6=true","contentType":"application/json","body":"{\"id\":\"pageB\",\"title\":\"Field test\",\"coreAssetType\":\"EPISODE\",\"widgets\":[{\"type\":\"player_ondemand\",\"id\":\"filmA\",\"embeddable\":true,\"blockedByLoginOnly\":false,\"mediaCollection\":{\"embedded\":{\"streams\":[{\"kind\":\"main\",\"videoLanguageCode\":\"de\",\"media\":[{\"url\":\"https://video.example.org/story.m3u8\"}]}],\"subtitles\":[{\"languageCode\":\"de\",\"sources\":[{\"url\":\"https://subs.example.org/story.vtt\"}]}]}}}]}"}],
+      "expect": {"kind":"content","version":1,"work":{"key":"page-gateway/pages/ard/item/filmA","kind":"movie","parts":[{"key":"item-filmA","kind":"movie","segments":[{"key":"video","kind":"video","tracks":[{"key":"ard","kind":"video","deferred_key":"links.v1.builtin.ard.m.filmA"}]}]}]}}
+    },
+    {
+      "name": "reviewed-player-id-offers-clear-links",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.ard.m.filmA"},
+      "grants": ["https://api.ardmediathek.de"],
+      "playbackProvider": "ard",
+      "responses": [{"url":"https://api.ardmediathek.de/page-gateway/pages/ard/item/filmA?embedded=true&mcV6=true","contentType":"application/json","body":"{\"id\":\"pageB\",\"title\":\"Field test\",\"coreAssetType\":\"EPISODE\",\"widgets\":[{\"type\":\"player_ondemand\",\"id\":\"filmA\",\"embeddable\":true,\"blockedByLoginOnly\":false,\"mediaCollection\":{\"embedded\":{\"streams\":[{\"kind\":\"main\",\"videoLanguageCode\":\"de\",\"media\":[{\"url\":\"https://video.example.org/story.m3u8\"}]}],\"subtitles\":[{\"languageCode\":\"de\",\"sources\":[{\"url\":\"https://subs.example.org/story.vtt\"}]}]}}}]}"}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.ard.m.filmA","kind":"movie","parts":[{"key":"selection","kind":"movie","segments":[{"key":"renditions","kind":"video","tracks":[{"kind":"video","format":"hls","adaptive":true,"url":"https://video.example.org/story.m3u8"},{"kind":"subtitle","language":"de","format":"vtt","url":"https://subs.example.org/story.vtt"}]}]}]}}
+    },
+    {
+      "name": "matching-page-cannot-replace-the-selected-player",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.ard.m.filmA"},
+      "grants": ["https://api.ardmediathek.de"],
+      "playbackProvider": "ard",
+      "responses": [{"url":"https://api.ardmediathek.de/page-gateway/pages/ard/item/filmA?embedded=true&mcV6=true","contentType":"application/json","body":"{\"id\":\"filmA\",\"title\":\"Field test\",\"coreAssetType\":\"EPISODE\",\"widgets\":[{\"type\":\"player_ondemand\",\"id\":\"other\",\"embeddable\":true,\"blockedByLoginOnly\":false,\"mediaCollection\":{\"embedded\":{\"streams\":[{\"kind\":\"main\",\"videoLanguageCode\":\"de\",\"media\":[{\"url\":\"https://video.example.org/story.m3u8\"}]}],\"subtitles\":[{\"languageCode\":\"de\",\"sources\":[{\"url\":\"https://subs.example.org/story.vtt\"}]}]}}}]}"}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "matching-player-with-embed-denied",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.ard.m.filmA"},
+      "grants": ["https://api.ardmediathek.de"],
+      "playbackProvider": "ard",
+      "responses": [{"url":"https://api.ardmediathek.de/page-gateway/pages/ard/item/filmA?embedded=true&mcV6=true","contentType":"application/json","body":"{\"id\":\"pageB\",\"title\":\"Field test\",\"coreAssetType\":\"EPISODE\",\"widgets\":[{\"type\":\"player_ondemand\",\"id\":\"filmA\",\"embeddable\":false,\"blockedByLoginOnly\":false,\"mediaCollection\":{\"embedded\":{\"streams\":[{\"kind\":\"main\",\"videoLanguageCode\":\"de\",\"media\":[{\"url\":\"https://video.example.org/story.m3u8\"}]}],\"subtitles\":[{\"languageCode\":\"de\",\"sources\":[{\"url\":\"https://subs.example.org/story.vtt\"}]}]}}}]}"}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "dated-video-before-broader-shows",
+      "request": {"op":"search","query":"Daily Report 25.06.2025","page":1,"filters":[]},
+      "responses": [{"url":"https://api.ardmediathek.de/search-system/search/shows/ard?query=Daily%20Report%2025.06.2025&pageSize=30&platform=MEDIA_THEK&sortingCriteria=SCORE_DESC","contentType":"application/json","body":"{\"teasers\":[{\"id\":\"show\",\"coreAssetType\":\"INFINITE_SERIES\",\"shortTitle\":\"Daily Report\"},{\"id\":\"else\",\"coreAssetType\":\"SERIES\",\"shortTitle\":\"Other reports\"}]}"},{"url":"https://api.ardmediathek.de/search-system/search/vods/ard?query=Daily%20Report%2025.06.2025&pageSize=30&platform=MEDIA_THEK&sortingCriteria=SCORE_DESC","contentType":"application/json","body":"{\"teasers\":[{\"id\":\"card\",\"coreAssetType\":\"EPISODE\",\"shortTitle\":\"Daily Report 19:00, 25.06.2025\",\"links\":{\"target\":{\"id\":\"edition\"}}},{\"id\":\"old\",\"coreAssetType\":\"EPISODE\",\"shortTitle\":\"Daily Report 19:00, 24.06.2025\"}]}"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://api.ardmediathek.de/page-gateway/pages/ard/item/edition","title":"Daily Report 19:00, 25.06.2025"},{"key":"https://api.ardmediathek.de/page-gateway/pages/ard/grouping/show","title":"Daily Report"},{"key":"https://api.ardmediathek.de/page-gateway/pages/ard/grouping/else","title":"Other reports"},{"key":"https://api.ardmediathek.de/page-gateway/pages/ard/item/old","title":"Daily Report 19:00, 24.06.2025"}],"has_next_page":false}}
+    },
+    {
+      "name": "oversize-group-keeps-each-season",
+      "request": {"op":"resolve","version":1,"work_key":"page-gateway/pages/ard/grouping/show"},
+      "responses": [{"url":"https://api.ardmediathek.de/page-gateway/pages/ard/grouping/show?seasoned=true&embedded=true","contentType":"application/json","body":"{\"id\":\"show\",\"title\":\"Daily Report\",\"widgets\":[{\"id\":\"season5\",\"compilationType\":\"itemsOfSeason\",\"seasonNumber\":\"5\",\"pagination\":{\"pageNumber\":0,\"pageSize\":1,\"totalElements\":160},\"teasers\":[{\"id\":\"e0\",\"coreAssetType\":\"EPISODE\",\"shortTitle\":\"First 5\"}]},{\"id\":\"season3\",\"compilationType\":\"itemsOfSeason\",\"seasonNumber\":\"3\",\"pagination\":{\"pageNumber\":0,\"pageSize\":1,\"totalElements\":160},\"teasers\":[{\"id\":\"e1\",\"coreAssetType\":\"EPISODE\",\"shortTitle\":\"First 3\"}]},{\"id\":\"season2\",\"compilationType\":\"itemsOfSeason\",\"seasonNumber\":\"2\",\"pagination\":{\"pageNumber\":0,\"pageSize\":1,\"totalElements\":160},\"teasers\":[{\"id\":\"e2\",\"coreAssetType\":\"EPISODE\",\"shortTitle\":\"First 2\"}]},{\"id\":\"season1\",\"compilationType\":\"itemsOfSeason\",\"seasonNumber\":\"1\",\"pagination\":{\"pageNumber\":0,\"pageSize\":1,\"totalElements\":160},\"teasers\":[{\"id\":\"e3\",\"coreAssetType\":\"EPISODE\",\"shortTitle\":\"First 1\"}]}]}"}],
+      "expect": {"kind":"content","version":1,"work":{"key":"page-gateway/pages/ard/grouping/show","kind":"series","parts":[{"key":"item-e0","kind":"episode","collection_key":"season-5","number":"1","title":"First 5","segments":[{"key":"video","tracks":[{"key":"ard","deferred_key":"links.v1.builtin.ard.s.e0"}]}]},{"key":"item-e1","kind":"episode","collection_key":"season-3","number":"1","title":"First 3","segments":[{"key":"video","tracks":[{"key":"ard","deferred_key":"links.v1.builtin.ard.s.e1"}]}]},{"key":"item-e2","kind":"episode","collection_key":"season-2","number":"1","title":"First 2","segments":[{"key":"video","tracks":[{"key":"ard","deferred_key":"links.v1.builtin.ard.s.e2"}]}]},{"key":"item-e3","kind":"episode","collection_key":"season-1","number":"1","title":"First 1","segments":[{"key":"video","tracks":[{"key":"ard","deferred_key":"links.v1.builtin.ard.s.e3"}]}]}]}}
+    },
+    {
+      "name": "rolling-series-stable-episode-ids",
+      "request": {"op":"resolve","version":1,"work_key":"page-gateway/pages/ard/grouping/show"},
+      "responses": [{"url":"https://api.ardmediathek.de/page-gateway/pages/ard/grouping/show?seasoned=true&embedded=true","contentType":"application/json","body":"{\"id\":\"show\",\"title\":\"Daily Report\",\"widgets\":[{\"id\":\"feed\",\"compilationType\":\"itemsOfShow\",\"pagination\":{\"pageNumber\":0,\"pageSize\":1,\"totalElements\":2},\"teasers\":[{\"id\":\"card\",\"coreAssetType\":\"EPISODE\",\"shortTitle\":\"Daily Report 19:00, 25.06.2025\",\"links\":{\"target\":{\"id\":\"edition\"}}}]}]}"},{"url":"https://api.ardmediathek.de/page-gateway/widgets/ard/asset/feed?pageNumber=0&pageSize=200&embedded=true","contentType":"application/json","body":"{\"id\":\"feed\",\"compilationType\":\"itemsOfShow\",\"pagination\":{\"pageNumber\":0,\"pageSize\":1,\"totalElements\":2},\"teasers\":[{\"id\":\"card\",\"coreAssetType\":\"EPISODE\",\"shortTitle\":\"Daily Report 19:00, 25.06.2025\",\"links\":{\"target\":{\"id\":\"edition\"}}}]}"},{"url":"https://api.ardmediathek.de/page-gateway/widgets/ard/asset/feed?pageNumber=1&pageSize=200&embedded=true","contentType":"application/json","body":"{\"id\":\"feed\",\"compilationType\":\"itemsOfShow\",\"pagination\":{\"pageNumber\":1,\"pageSize\":1,\"totalElements\":2},\"teasers\":[{\"id\":\"old\",\"coreAssetType\":\"EPISODE\",\"shortTitle\":\"Daily Report 19:00, 24.06.2025\"}]}"}],
+      "expect": {"kind":"content","version":1,"work":{"key":"page-gateway/pages/ard/grouping/show","kind":"series","parts":[{"key":"item-edition","title":"Daily Report 19:00, 25.06.2025","kind":"episode","segments":[{"key":"video","tracks":[{"key":"ard","deferred_key":"links.v1.builtin.ard.s.edition"}]}]},{"key":"item-old","title":"Daily Report 19:00, 24.06.2025","kind":"episode","segments":[{"key":"video","tracks":[{"key":"ard","deferred_key":"links.v1.builtin.ard.s.old"}]}]}]}}
+    },
+    {
+      "name": "shifted-episode-index-requires-refresh",
+      "request": {"op":"resolve","version":1,"work_key":"page-gateway/pages/ard/grouping/show"},
+      "responses": [{"url":"https://api.ardmediathek.de/page-gateway/pages/ard/grouping/show?seasoned=true&embedded=true","contentType":"application/json","body":"{\"id\":\"show\",\"title\":\"Daily Report\",\"widgets\":[{\"id\":\"feed\",\"compilationType\":\"itemsOfShow\",\"pagination\":{\"pageNumber\":0,\"pageSize\":1,\"totalElements\":2},\"teasers\":[{\"id\":\"card\",\"coreAssetType\":\"EPISODE\",\"shortTitle\":\"Daily Report 19:00, 25.06.2025\",\"links\":{\"target\":{\"id\":\"edition\"}}}]}]}"},{"url":"https://api.ardmediathek.de/page-gateway/widgets/ard/asset/feed?pageNumber=0&pageSize=200&embedded=true","contentType":"application/json","body":"{\"id\":\"feed\",\"compilationType\":\"itemsOfShow\",\"pagination\":{\"pageNumber\":0,\"pageSize\":1,\"totalElements\":2},\"teasers\":[{\"id\":\"old\",\"coreAssetType\":\"EPISODE\",\"shortTitle\":\"Daily Report 19:00, 24.06.2025\"}]}"}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "selected-series-item-retains-hls-and-captions",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.ard.s.edition"},
+      "grants": ["https://api.ardmediathek.de"],
+      "playbackProvider": "ard",
+      "responses": [{"url":"https://api.ardmediathek.de/page-gateway/pages/ard/item/edition?embedded=true&mcV6=true","contentType":"application/json","body":"{\"id\":\"pageB\",\"title\":\"Daily Report 19:00, 25.06.2025\",\"coreAssetType\":\"EPISODE\",\"widgets\":[{\"type\":\"player_ondemand\",\"id\":\"edition\",\"embeddable\":true,\"blockedByLoginOnly\":false,\"mediaCollection\":{\"embedded\":{\"streams\":[{\"kind\":\"main\",\"videoLanguageCode\":\"de\",\"media\":[{\"url\":\"https://video.example.org/story.m3u8\"}]}],\"subtitles\":[{\"languageCode\":\"de\",\"sources\":[{\"url\":\"https://subs.example.org/story.vtt\"}]}]}}}]}"}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.ard.s.edition","kind":"series","parts":[{"key":"selection","kind":"episode","segments":[{"key":"renditions","kind":"video","tracks":[{"kind":"video","format":"hls","adaptive":true,"url":"https://video.example.org/story.m3u8"},{"kind":"subtitle","language":"de","format":"vtt","url":"https://subs.example.org/story.vtt"}]}]}]}}
+    }
+  ]
+}

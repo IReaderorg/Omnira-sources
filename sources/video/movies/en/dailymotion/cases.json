@@ -1,0 +1,172 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.dailymotion",
+  "cases": [
+    {
+      "name": "home",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.dailymotion.com/videos?fields=id,title,thumbnail_360_url&limit=26&page=1",
+          "contentType": "application/json",
+          "body": "{\"list\":[{\"id\":\"x9abc1\",\"title\":\"Night Sky\"},{\"id\":\"https://other.invalid/\",\"title\":\"Rejected\"},{\"id\":\"x9abc1\",\"title\":\"Night Sky\"}],\"has_more\":false}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://api.dailymotion.com/video/x9abc1",
+              "title": "Night Sky"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search-second-page",
+      "request": {
+        "op": "search",
+        "query": "Night Sky",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.dailymotion.com/videos?fields=id,title,thumbnail_360_url&limit=26&page=2&search=Night%20Sky",
+          "contentType": "application/json",
+          "body": "{\"list\":[{\"id\":\"x9abc1\",\"title\":\"Night Sky\"},{\"id\":\"https://other.invalid/\",\"title\":\"Rejected\"},{\"id\":\"x9abc1\",\"title\":\"Night Sky\"}],\"has_more\":false}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://api.dailymotion.com/video/x9abc1",
+              "title": "Night Sky"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details-identity",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://api.dailymotion.com/video/x9abc1"
+      },
+      "responses": [
+        {
+          "url": "https://api.dailymotion.com/video/x9abc1?fields=id,title,description,thumbnail_720_url",
+          "contentType": "application/json",
+          "body": "{\"id\":\"x9abc1\",\"title\":\"Night Sky\",\"description\":\"Evening\",\"author\":\"Example\"}"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://api.dailymotion.com/video/x9abc1",
+          "title": "Night Sky",
+          "description": "Evening"
+        }
+      }
+    },
+    {
+      "name": "offline-catalog",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "video/x9abc1"
+      },
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "video/x9abc1",
+          "kind": "movie",
+          "title": "Dailymotion x9abc1",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "version": 1,
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "deferred-lookup",
+      "grants": ["https://api.dailymotion.com"],
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "video/x9abc1"
+      },
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "video/x9abc1",
+          "kind": "movie",
+          "title": "Dailymotion x9abc1",
+          "parts": [
+            {
+              "key": "film",
+              "kind": "movie",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "key": "dailymotion",
+                      "kind": "video",
+                      "deferred_key": "links.v1.builtin.dailymotion.movie.x9abc1"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "metadata": {
+            "omnira.playback.provider.dailymotion": {
+              "version": 1,
+              "values": {
+                "origin": "https://www.dailymotion.com"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "deny-alternate-work",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "other/1234"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-implicit-playback-approval",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.dailymotion.movie.x9abc1"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

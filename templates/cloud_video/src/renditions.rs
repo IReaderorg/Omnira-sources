@@ -13,7 +13,7 @@ const MAX_TRACKS_PER_KIND: usize = 32;
 
 // No headers, credentials, external player, torrent or license exchanges.
 // Skip a rejected callback without losing other renditions from this server.
-pub(crate) fn direct(row: &Value) -> bool {
+pub fn direct(row: &Value) -> bool {
     if ["type", "kind", "role"].iter().any(|key| {
         row[*key].as_str().is_some_and(|value| {
             value.eq_ignore_ascii_case("trailer") || value.eq_ignore_ascii_case("preview")
@@ -29,11 +29,27 @@ pub(crate) fn direct(row: &Value) -> bool {
                         || value.as_bool() == Some(false)
                         || !matches!(
                             name.to_ascii_lowercase().as_str(),
-                            "infohash" | "torrent" | "externalurl" | "ytid" | "headers"
-                                | "trailer" | "preview" | "istrailer" | "ispreview"
-                                | "proxyheaders" | "referer" | "useragent" | "cookies"
-                                | "drm" | "drminfo" | "license" | "licenseurl" | "keysystem"
-                                | "widevine" | "clearkey" | "encrypted"
+                            "infohash"
+                                | "torrent"
+                                | "externalurl"
+                                | "ytid"
+                                | "headers"
+                                | "trailer"
+                                | "preview"
+                                | "istrailer"
+                                | "ispreview"
+                                | "proxyheaders"
+                                | "referer"
+                                | "useragent"
+                                | "cookies"
+                                | "drm"
+                                | "drminfo"
+                                | "license"
+                                | "licenseurl"
+                                | "keysystem"
+                                | "widevine"
+                                | "clearkey"
+                                | "encrypted"
                         )
                 })
             })
@@ -49,9 +65,16 @@ fn format_hint(raw: &str, caption: bool) -> Option<&'static str> {
         (false, "mp4" | "video/mp4") => Some("mp4"),
         (false, "m4v") => Some("m4v"),
         (false, "webm" | "video/webm") => Some("webm"),
-        (false, "m3u8" | "hls" | "application/vnd.apple.mpegurl" | "application/x-mpegurl") => {
-            Some("hls")
-        }
+        (
+            false,
+            "m3u8"
+            | "hls"
+            | "application/vnd.apple.mpegurl"
+            | "application/x-mpegurl"
+            | "application/mpegurl"
+            | "audio/mpegurl"
+            | "audio/x-mpegurl",
+        ) => Some("hls"),
         (false, "mpd" | "dash" | "application/dash+xml") => Some("dash"),
         (true, "srt" | "application/x-subrip" | "application/srt" | "text/srt") => Some("srt"),
         (true, "vtt" | "webvtt" | "text/vtt") => Some("vtt"),
@@ -61,18 +84,49 @@ fn format_hint(raw: &str, caption: bool) -> Option<&'static str> {
     }
 }
 
+/// Some documented HLS endpoints are handlers or opaque locators. Require
+/// an explicit provider format and let the host validate MIME and playlist
+/// bytes before the player sees a track. Do not infer from a URL query.
+pub fn playlist_endpoint(url: &str) -> bool {
+    let Some((_, rest)) = url
+        .strip_prefix("https://")
+        .and_then(|rest| rest.split_once('/'))
+    else {
+        return false;
+    };
+    let path = rest.split('?').next().unwrap_or_default();
+    if path.is_empty() {
+        return false;
+    }
+    let leaf = path.rsplit('/').next().unwrap_or_default();
+    let Some((_, ext)) = leaf.rsplit_once('.') else {
+        return true;
+    };
+    if format_hint(ext, false).is_some() || format_hint(ext, true).is_some() {
+        return false;
+    }
+    // Recognized non-video resources cannot become streams by adding a hint.
+    matches!(
+        ext.to_ascii_lowercase().as_str(),
+        "php" | "aspx" | "ashx" | "cgi" | "do" | "jsp"
+    ) || leaf.to_ascii_lowercase().contains(".m3u8.")
+        && ext
+            .strip_prefix('v')
+            .is_some_and(|v| !v.is_empty() && v.bytes().all(|b| b.is_ascii_digit()))
+        || (6..=512).contains(&ext.len())
+            && ext.bytes().any(|b| b.is_ascii_digit())
+            && ext
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
+}
+
 fn file<'a>(
     row: &'a Value,
     origins: &[&str],
     caption: bool,
 ) -> Option<(&'a str, &'static str, Option<u64>)> {
     let url = row["url"].as_str()?;
-    if url.len() > 4096
-        || url.contains(['#', '\\'])
-        || url.contains(char::is_control)
-        || url.contains(char::is_whitespace)
-        || !direct(row)
-    {
+    if !safe_url(url) || !direct(row) {
         return None;
     }
     // Origins are canonical public HTTPS origins admitted by the host.
@@ -83,15 +137,19 @@ fn file<'a>(
         return None;
     }
     let path = path.split('?').next()?;
-    let name = path.rsplit('/').next().filter(|s| !s.is_empty())?;
-    let ext = name.rsplit_once('.').map(|(_, ext)| ext).unwrap_or_default();
+    let name = path.rsplit('/').next()?;
+    let ext = name
+        .rsplit_once('.')
+        .map(|(_, ext)| ext)
+        .unwrap_or_default();
     let declared = ["format", "mimeType", "contentType", "type"]
         .iter()
         .find_map(|key| format_hint(row[*key].as_str()?, caption));
     let format = match format_hint(ext, caption) {
         Some("m4v") if declared == Some("mp4") => "m4v",
         Some(format) if declared.is_none_or(|hint| hint == format) => format,
-        None if !name.contains('.') => declared?,
+        None if declared == Some("hls") && playlist_endpoint(url) => "hls",
+        None if !name.is_empty() && !name.contains('.') => declared?,
         _ => return None,
     };
     // Preserve an explicit Unix deadline. The host owns the clock, refuses
@@ -107,7 +165,10 @@ fn text(value: &Value) -> Option<&str> {
     value
         .as_str()
         .filter(|s| s.len() <= 48 && !s.is_empty() && *s == s.trim())
-        .filter(|s| s.chars().all(|c| c.is_alphanumeric() || matches!(c, '-' | '_' | ' ')))
+        .filter(|s| {
+            s.chars()
+                .all(|c| c.is_alphanumeric() || matches!(c, '-' | '_' | ' '))
+        })
 }
 
 fn language(row: &Value) -> Option<&str> {
@@ -178,14 +239,14 @@ fn quality(row: &Value) -> Option<String> {
 }
 
 /// Only advertise a direct server when at least one callback can play.
-pub(super) fn offered(streams: &[Value], origins: &[&str]) -> bool {
+pub fn offered(streams: &[Value], origins: &[&str]) -> bool {
     streams
         .iter()
         .take(MAX_ROWS)
         .any(|row| file(row, origins, false).is_some())
 }
 
-pub(super) fn collect(
+pub fn collect(
     streams: &[Value],
     subtitles: &[Value],
     allowed_origins: &[&str],
@@ -214,7 +275,10 @@ pub(super) fn collect(
         track.codec = row["codec"]
             .as_str()
             .filter(|s| !s.is_empty() && s.len() <= 64)
-            .filter(|s| s.bytes().all(|c| c.is_ascii_alphanumeric() || b"._-".contains(&c)))
+            .filter(|s| {
+                s.bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || b"._-".contains(&c))
+            })
             .map(str::to_owned);
         if let Some((w, h)) = dimensions(row) {
             track.width = Some(w);
@@ -253,4 +317,57 @@ pub(super) fn collect(
         }
     }
     Ok(())
+}
+
+/// Only a proposal for the native player. Never a guest HTTP grant.
+// The host validates them again and asks about the chosen media destination.
+fn safe_url(raw: &str) -> bool {
+    raw.len() <= 4096
+        && !raw.contains(['#', '\\'])
+        && !raw.contains(char::is_whitespace)
+        && !raw.contains(char::is_control)
+        && !raw.as_bytes().windows(3).any(|s| {
+            s[0] == b'%'
+                && (matches!(s[1], b'0' | b'1')
+                    || (s[1] == b'7' && s[2].eq_ignore_ascii_case(&b'f'))
+                    || (s[1] == b'5' && s[2].eq_ignore_ascii_case(&b'c')))
+        })
+}
+
+pub fn candidate(raw: &str) -> Option<&str> {
+    if !safe_url(raw) {
+        return None;
+    }
+    let (domain, _) = raw.strip_prefix("https://")?.split_once('/')?;
+    if domain.len() > 253
+        || !domain.contains('.')
+        || domain.ends_with(".local")
+        || domain.ends_with(".localhost")
+        || !domain
+            .rsplit('.')
+            .next()?
+            .bytes()
+            .any(|b| b.is_ascii_lowercase())
+        || domain.split('.').any(|s| {
+            !(1..=63).contains(&s.len())
+                || s.starts_with('-')
+                || s.ends_with('-')
+                || !s
+                    .bytes()
+                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+        })
+    {
+        return None;
+    }
+    Some(&raw[.."https://".len() + domain.len()])
+}
+
+pub fn proposals(streams: &[Value], captions: &[Value], links: &mut Links) -> Result<(), Failure> {
+    let origins = streams
+        .iter()
+        .take(128)
+        .chain(captions.iter().take(128))
+        .filter_map(|row| candidate(row["url"].as_str()?))
+        .collect::<Vec<_>>();
+    collect(streams, captions, &origins, links)
 }

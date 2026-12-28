@@ -1,0 +1,6 @@
+Independent Rust implementation of the public Discovery catalog described by
+Bnyro's GermanProviders, revision b18b9ef0730a2499cb7be9d4f1339539c643b7b2,
+Discovery v2, src/main/kotlin/com/bnyro/Dmax.kt and Tele5.kt.
+Upstream license and this draft: GPL-3.0-or-later
+https://www.gnu.org/licenses/gpl-3.0.html
+No rights to view, record or redistribute media are implied by this notice.

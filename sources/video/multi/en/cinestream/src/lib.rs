@@ -3,7 +3,7 @@
 mod addon;
 mod builtin;
 mod catalog;
-mod renditions;
+use omnira_cloud_video::renditions;
 mod routes;
 
 use omnira_source_sdk::{
@@ -17,6 +17,7 @@ use omnira_source_sdk::{
     protocol::*,
 };
 
+const CONTEXT: Feature = Feature::new("host.playback_context", 1);
 const PROVIDERS: Feature = Feature::new("source.playback_providers", 1);
 const SERVICES: Feature = Feature::new("source.playback_services", 1);
 
@@ -31,7 +32,7 @@ impl Source for CineStream {
             id: "org.omnira.local.cinestream".into(),
             name: "CineStream".into(),
             lang: "en".into(),
-            version: 5,
+            version: 6,
             nsfw: false,
             base_urls: [catalog::META, catalog::HOME, catalog::ANIME, catalog::KITSU]
                 .into_iter()
@@ -121,6 +122,7 @@ impl ExtendedSource for CineStream {
             UTILITIES.optional(),
             SERVICES.optional(),
             PROVIDERS.optional(),
+            CONTEXT.optional(),
             DISCOVERY.optional(),
         ]
     }

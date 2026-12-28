@@ -1,0 +1,361 @@
+{
+  "version": 1,
+  "source": "org.omnira.de.dmax",
+  "cases": [
+    {
+      "name": "episode-review-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "sendungen/feldtest"
+      },
+      "responses": [
+        {
+          "url": "https://public.aurora.enhanced.live/site/page/feldtest/?filter[environment]=dmaxde&parent_slug=sendungen&v=2",
+          "contentType": "application/json",
+          "body": "{\"blocks\":[{\"items\":[{\"episodeNumber\":3,\"id\":\"71001\",\"seasonNumber\":1,\"title\":\"Norden\"}],\"showId\":\"840\"},{\"items\":[{\"episodeNumber\":3,\"id\":\"71999\",\"seasonNumber\":1,\"title\":\"Andere Folge\"}],\"showId\":\"899\"}],\"slug\":\"feldtest\",\"title\":\"Feldtest\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "sendungen/feldtest",
+          "kind": "mixed",
+          "title": "Dmax",
+          "metadata": {
+            "omnira.playback.provider.dmaxde": {
+              "version": 1,
+              "values": {
+                "origin": "https://public.aurora.enhanced.live"
+              }
+            },
+            "omnira.playback.exchange.dmaxde": {
+              "version": 1,
+              "values": {
+                "bootstrap": "/token?realm=de",
+                "field": "data.attributes.token",
+                "submit": "/playback/v3/videoPlaybackInfo"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "episode-71001",
+              "kind": "episode",
+              "title": "Norden",
+              "segments": [
+                {
+                  "key": "video",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "key": "server-dmaxde",
+                      "kind": "video",
+                      "label": "Dmax",
+                      "server": "Dmax",
+                      "url": null,
+                      "deferred_key": "links.v1.builtin.dmaxde.s.episode-71001.sendungen.feldtest",
+                      "seekable": true,
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ],
+              "collection_key": "season-1",
+              "number": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "film-review-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "sendungen/feldtest"
+      },
+      "responses": [
+        {
+          "url": "https://public.aurora.enhanced.live/site/page/feldtest/?filter[environment]=dmaxde&parent_slug=sendungen&v=2",
+          "contentType": "application/json",
+          "body": "{\"blocks\":[{\"title\":\"Vorschau\",\"videoId\":\"71999\"},{\"title\":\"Feldtest\",\"videoId\":\"71002\"}],\"slug\":\"feldtest\",\"title\":\"Feldtest\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "sendungen/feldtest",
+          "kind": "mixed",
+          "title": "Dmax",
+          "metadata": {
+            "omnira.playback.provider.dmaxde": {
+              "version": 1,
+              "values": {
+                "origin": "https://public.aurora.enhanced.live"
+              }
+            },
+            "omnira.playback.exchange.dmaxde": {
+              "version": 1,
+              "values": {
+                "bootstrap": "/token?realm=de",
+                "field": "data.attributes.token",
+                "submit": "/playback/v3/videoPlaybackInfo"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "film-71002",
+              "kind": "movie",
+              "title": "Feldtest",
+              "segments": [
+                {
+                  "key": "video",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "key": "server-dmaxde",
+                      "kind": "video",
+                      "label": "Dmax",
+                      "server": "Dmax",
+                      "url": null,
+                      "deferred_key": "links.v1.builtin.dmaxde.m.film-71002.sendungen.feldtest",
+                      "seekable": true,
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "write-not-approved",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.dmaxde.s.episode-71001.sendungen.feldtest"
+      },
+      "grants": [
+        "https://public.aurora.enhanced.live"
+      ],
+      "playbackProvider": "dmaxde",
+      "playbackExchange": {
+        "bootstrap": "/token?realm=de",
+        "field": "data.attributes.token",
+        "submit": "/playback/v3/videoPlaybackInfo"
+      },
+      "approveWrite": false,
+      "expectError": "source.permission"
+    },
+    {
+      "name": "episode-only-clear-hls",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.dmaxde.s.episode-71001.sendungen.feldtest"
+      },
+      "grants": [
+        "https://public.aurora.enhanced.live"
+      ],
+      "playbackProvider": "dmaxde",
+      "playbackExchange": {
+        "bootstrap": "/token?realm=de",
+        "field": "data.attributes.token",
+        "submit": "/playback/v3/videoPlaybackInfo"
+      },
+      "approveWrite": true,
+      "responses": [
+        {
+          "method": "GET",
+          "url": "https://public.aurora.enhanced.live/token?realm=de",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"attributes\":{\"token\":\"offline-original\"}}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "method": "POST",
+          "url": "https://public.aurora.enhanced.live/playback/v3/videoPlaybackInfo",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"attributes\":{\"streaming\":[{\"protection\":{\"clearkeyEnabled\":false,\"drmEnabled\":true},\"type\":\"dash\",\"url\":\"https://other.example.org/locked.mpd\"},{\"protection\":{\"clearkeyEnabled\":false,\"drmEnabled\":false},\"type\":\"hls\",\"url\":\"https://media.example.org/field/master.m3u8\"}]},\"id\":\"71001\",\"type\":\"video\"}}",
+          "expectRequest": {
+            "credential": "original",
+            "cookie": false,
+            "body": "{\"deviceInfo\":{\"adBlocker\":false,\"drmSupported\":false,\"hdrCapabilities\":[\"SDR\"],\"hwDecodingCapabilities\":[],\"soundCapabilities\":[\"STEREO\"]},\"videoId\":\"71001\",\"visteriaProperties\":{}}"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.dmaxde.s.episode-71001.sendungen.feldtest",
+          "title": "Dmax",
+          "kind": "series",
+          "parts": [
+            {
+              "key": "selection",
+              "kind": "episode",
+              "title": "Dmax",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "key": "video:hls::::HLS:",
+                      "kind": "video",
+                      "label": "HLS",
+                      "format": "hls",
+                      "url": "https://media.example.org/field/master.m3u8",
+                      "adaptive": true,
+                      "download": false,
+                      "cast": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "film-no-clear-rendition",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.dmaxde.m.film-71002.sendungen.feldtest"
+      },
+      "grants": [
+        "https://public.aurora.enhanced.live"
+      ],
+      "playbackProvider": "dmaxde",
+      "playbackExchange": {
+        "bootstrap": "/token?realm=de",
+        "field": "data.attributes.token",
+        "submit": "/playback/v3/videoPlaybackInfo"
+      },
+      "approveWrite": true,
+      "responses": [
+        {
+          "method": "GET",
+          "url": "https://public.aurora.enhanced.live/token?realm=de",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"attributes\":{\"token\":\"offline-original\"}}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "method": "POST",
+          "url": "https://public.aurora.enhanced.live/playback/v3/videoPlaybackInfo",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"attributes\":{\"streaming\":[{\"protection\":{\"clearkeyEnabled\":false,\"drmEnabled\":true},\"type\":\"dash\",\"url\":\"https://other.example.org/locked.mpd\"},{\"protection\":{\"clearkeyEnabled\":true,\"drmEnabled\":false},\"type\":\"hls\",\"url\":\"https://other.example.org/other.m3u8\"},{\"type\":\"hls\",\"url\":\"https://media.example.org/field/film.mp4\"}]},\"id\":\"71002\",\"type\":\"video\"}}",
+          "expectRequest": {
+            "credential": "original",
+            "cookie": false,
+            "body": "{\"deviceInfo\":{\"adBlocker\":false,\"drmSupported\":false,\"hdrCapabilities\":[\"SDR\"],\"hwDecodingCapabilities\":[],\"soundCapabilities\":[\"STEREO\"]},\"videoId\":\"71002\",\"visteriaProperties\":{}}"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "fresh-review-clear-film",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.dmaxde.m.film-71002.sendungen.feldtest"
+      },
+      "grants": [
+        "https://public.aurora.enhanced.live"
+      ],
+      "playbackProvider": "dmaxde",
+      "playbackExchange": {
+        "bootstrap": "/token?realm=de",
+        "field": "data.attributes.token",
+        "submit": "/playback/v3/videoPlaybackInfo"
+      },
+      "approveWrite": true,
+      "responses": [
+        {
+          "method": "GET",
+          "url": "https://public.aurora.enhanced.live/token?realm=de",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"attributes\":{\"token\":\"offline-original\"}}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "method": "POST",
+          "url": "https://public.aurora.enhanced.live/playback/v3/videoPlaybackInfo",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"attributes\":{\"streaming\":[{\"protection\":{\"clearkeyEnabled\":false,\"drmEnabled\":true},\"type\":\"dash\",\"url\":\"https://other.example.org/locked.mpd\"},{\"protection\":{\"clearkeyEnabled\":false,\"drmEnabled\":false},\"type\":\"mp4\",\"url\":\"https://media.example.org/field/film.mp4\"}]},\"id\":\"71002\",\"type\":\"video\"}}",
+          "expectRequest": {
+            "credential": "original",
+            "cookie": false,
+            "body": "{\"deviceInfo\":{\"adBlocker\":false,\"drmSupported\":false,\"hdrCapabilities\":[\"SDR\"],\"hwDecodingCapabilities\":[],\"soundCapabilities\":[\"STEREO\"]},\"videoId\":\"71002\",\"visteriaProperties\":{}}"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.dmaxde.m.film-71002.sendungen.feldtest",
+          "title": "Dmax",
+          "kind": "movie",
+          "parts": [
+            {
+              "key": "selection",
+              "kind": "movie",
+              "title": "Dmax",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "key": "video:mp4::::MP4:",
+                      "kind": "video",
+                      "label": "MP4",
+                      "format": "mp4",
+                      "url": "https://media.example.org/field/film.mp4",
+                      "adaptive": false,
+                      "download": false,
+                      "cast": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

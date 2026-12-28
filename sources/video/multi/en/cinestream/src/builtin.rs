@@ -4,7 +4,7 @@
 mod anizone;
 mod vaplayer;
 
-use crate::{catalog, renditions};
+use crate::catalog;
 use omnira_source_sdk::{
     capabilities::Failure,
     content::{MetadataValue, Track, Work},
@@ -28,12 +28,17 @@ impl<'a> Providers<'a> {
                     let lower = title.to_ascii_lowercase();
                     title.len() <= 256
                         && !title.contains('\\')
-                        && !["//", "http:", "https:", "www."].iter().any(|s| lower.contains(*s))
+                        && !["//", "http:", "https:", "www."]
+                            .iter()
+                            .any(|s| lower.contains(*s))
                 })
         } else {
             None
         };
-        Self { enabled, anime_title }
+        Self {
+            enabled,
+            anime_title,
+        }
     }
 
     pub(super) fn add(
@@ -76,8 +81,12 @@ impl<'a> Providers<'a> {
             ("vaplayer", vaplayer::ORIGIN, None),
             ("anizone", anizone::ORIGIN, self.anime_title),
         ] {
-            if !work.parts.iter().flat_map(|p| &p.segments)
-                .flat_map(|s| &s.tracks).any(|track| track.key == key)
+            if !work
+                .parts
+                .iter()
+                .flat_map(|p| &p.segments)
+                .flat_map(|s| &s.tracks)
+                .any(|track| track.key == key)
             {
                 continue;
             }
@@ -93,10 +102,33 @@ impl<'a> Providers<'a> {
     }
 }
 
+/// Use only the provider's negotiated format. The host derives any
+/// same-origin referrer from a successful lookup. No external site can
+/// supply a header, guest cookie or unreviewed request origin.
+pub(super) fn request_context(work: &mut Work) {
+    if work
+        .metadata
+        .contains_key("omnira.playback.provider.vaplayer")
+    {
+        work.metadata.insert(
+            "omnira.playback.context.vaplayer".into(),
+            MetadataValue {
+                version: 1,
+                values: BTreeMap::from([
+                    ("accept".into(), "json".into()),
+                    ("referrer".into(), "same-origin".into()),
+                ]),
+            },
+        );
+    }
+}
+
 fn kitsu_episode(id: &str) -> Option<u32> {
     let (work, episode) = id.strip_prefix("kitsu:")?.split_once(':')?;
-    if !(1..=12).contains(&work.len()) || !work.bytes().all(|b| b.is_ascii_digit())
-        || !(1..=6).contains(&episode.len()) || !episode.bytes().all(|b| b.is_ascii_digit())
+    if !(1..=12).contains(&work.len())
+        || !work.bytes().all(|b| b.is_ascii_digit())
+        || !(1..=6).contains(&episode.len())
+        || !episode.bytes().all(|b| b.is_ascii_digit())
     {
         return None;
     }
@@ -127,37 +159,7 @@ fn get(url: &str) -> Result<String, Failure> {
     catalog::body(catalog::anonymous_get(url)?)
 }
 
-// These strings are candidates only. They never become guest HTTP grants.
-// The host validates them again and asks about the chosen media destination.
-fn candidate(row: &Value) -> Option<&str> {
-    let raw = row["url"].as_str()?;
-    if raw.len() > 4096 {
-        return None;
-    }
-    let (domain, _) = raw.strip_prefix("https://")?.split_once('/')?;
-    if domain.len() > 253
-        || !domain.contains('.')
-        || domain.ends_with(".local")
-        || domain.ends_with(".localhost")
-        || !domain.rsplit('.').next()?.bytes().any(|b| b.is_ascii_lowercase())
-        || domain.split('.').any(|s| {
-            !(1..=63).contains(&s.len())
-                || s.starts_with('-')
-                || s.ends_with('-')
-                || !s.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
-        })
-    {
-        return None;
-    }
-    Some(&raw[.."https://".len() + domain.len()])
-}
-
-fn collect(streams: &[Value], captions: &[Value], links: &mut Links) -> Result<(), Failure> {
-    let origins = streams.iter().take(128).chain(captions.iter().take(128))
-        .filter_map(candidate)
-        .collect::<Vec<_>>();
-    renditions::collect(streams, captions, &origins, links)
-}
+use crate::renditions::proposals as collect;
 
 #[cfg(test)]
 mod tests {
@@ -168,18 +170,27 @@ mod tests {
     #[test]
     fn media_suggestions_are_bounded_and_do_not_authorize_any_requests() {
         let mut links = Links::default();
-        collect(&[
-            json!({"url":"https://127.0.0.1/test.m3u8"}),
-            json!({"url":"https://internal.local/movie.mp4"}),
-            json!({"url":"https://user@video.test/private.mp4"}),
-            json!({"url":"https://video.test:8443/movie.mp4"}),
-            json!({"url":"https://video.test/locked.mp4","drm":true}),
-            json!({"url":"https://media.test/film.m3u8"}),
-        ], &[json!({"url":"https://cc.test/film.vtt", "lang":"es"})], &mut links).unwrap();
+        collect(
+            &[
+                json!({"url":"https://127.0.0.1/test.m3u8"}),
+                json!({"url":"https://internal.local/movie.mp4"}),
+                json!({"url":"https://user@video.test/private.mp4"}),
+                json!({"url":"https://video.test:8443/movie.mp4"}),
+                json!({"url":"https://video.test/locked.mp4","drm":true}),
+                json!({"url":"https://media.test/film.m3u8"}),
+            ],
+            &[json!({"url":"https://cc.test/film.vtt", "lang":"es"})],
+            &mut links,
+        )
+        .unwrap();
         let tracks = links.segment(Edition::movie(), "selection").unwrap().tracks;
         assert_eq!(tracks.len(), 2);
         assert!(tracks[0].adaptive);
         assert_eq!(tracks[1].language.as_deref(), Some("es"));
-        assert!(tracks.iter().all(|t| !t.download && !t.cast && t.deferred_key.is_none()));
+        assert!(
+            tracks
+                .iter()
+                .all(|t| !t.download && !t.cast && t.deferred_key.is_none())
+        );
     }
 }

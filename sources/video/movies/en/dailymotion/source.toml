@@ -1,0 +1,11 @@
+id = "org.omnira.en.dailymotion"
+name = "Dailymotion"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie"]
+nsfw = false
+origins = ["https://api.dailymotion.com"]
+cover_origins = ["https://s1.dmcdn.net"]
+description = "Search and browse public Dailymotion videos. Load available player qualities and captions on selection."

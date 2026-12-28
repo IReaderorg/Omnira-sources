@@ -1,0 +1,144 @@
+use super::*;
+use serde_json::json;
+fn public_media(url: &str) -> bool {
+    renditions::candidate(url).is_some()
+}
+
+#[test]
+fn public_track_candidates_are_not_guest_grants() {
+    assert!(public_media("https://media.example/v.m3u8?a=1"));
+    for url in [
+        "https://127.0.0.1/path",
+        "https://media.example:449/clip",
+        "https://login@media.example/test",
+        "https://host.local/private",
+        "https://localhost/x",
+        "https://[::1]/media",
+        "http://media.example/test",
+        "https://media.example/#private",
+        "https://media.example/\\evil",
+        "https://media.example/%0aheader",
+    ] {
+        assert!(!public_media(url), "{url}");
+    }
+}
+
+#[test]
+fn identity_rejects_paths_queries_and_cross_origin_keys() {
+    assert_eq!(checked_id("video/x1", "video/", |id| id == "x1"), Ok("x1"));
+    for key in [
+        "video/",
+        "/video/x1",
+        "video/..",
+        "video/x/1",
+        "video/x%2F1",
+        "video/a.b",
+        "video/x?1",
+        "video/x#1",
+        "https://other.invalid/video/x1",
+    ] {
+        assert_eq!(
+            checked_id(key, "video/", |_| true),
+            Err(Failure::Permission)
+        );
+    }
+}
+
+#[test]
+fn display_only_captions_never_make_a_playable_option() {
+    assert_eq!(
+        renditions::proposals(
+            &[],
+            &[json!({"url":"https://media.example/chapter.vtt","lang":"en"})],
+            &mut Links::default()
+        ),
+        Err(Failure::Unavailable)
+    );
+}
+
+#[test]
+fn an_allowed_host_does_not_validate_unsafe_sibling_tracks() {
+    let mut links = Links::default();
+    let clean = "https://media.example/clean.mp4";
+    renditions::proposals(
+        &[
+            json!({"url":clean}),
+            json!({"url":"https://media.example/unsafe.mp4?name=%0aHeader"}),
+            json!({"url":"https://media.example/%5cclean.mp4"}),
+        ],
+        &[json!({"url":"https://media.example/extra.vtt?x=%7F","lang":"es"})],
+        &mut links,
+    )
+    .expect("retain the safe stream");
+    let tracks = links
+        .segment(Edition::movie(), "media")
+        .expect("video")
+        .tracks;
+    assert_eq!(tracks.len(), 1);
+    assert_eq!(tracks[0].url.as_deref(), Some(clean));
+}
+
+#[test]
+fn duplicate_streams_and_untrusted_subtitles_do_not_mask_other_options() {
+    let mut links = Links::default();
+    renditions::proposals(
+        &[
+            json!({"url":"https://media.example/a.m3u8"}),
+            json!({"url":"https://media.example/a.m3u8"}),
+            json!({"url":"https://media.example/locked.mp4","drm":true}),
+        ],
+        &[
+            json!({"url":"https://media.example/file.vtt","lang":"en"}),
+            json!({"url":"http://media.example/file.vtt","lang":"es"}),
+        ],
+        &mut links,
+    )
+    .expect("one public stream");
+    let tracks = links
+        .segment(Edition::movie(), "media")
+        .expect("selection")
+        .tracks;
+    assert_eq!(tracks.len(), 2);
+    assert!(tracks[0].adaptive);
+    assert!(tracks.iter().all(|t| !t.download && !t.cast));
+}
+
+#[test]
+fn playlist_routes_require_a_media_hint_and_never_accept_html_or_caption_paths() {
+    for path in [
+        "stream",
+        "edge.php?nonce=synthetic",
+        "path/master.m3u8.v2",
+        "delivery.4b7CFX",
+        "route/",
+    ] {
+        let url = format!("https://media.example/{path}");
+        assert!(!renditions::offered(
+            &[json!({"url":url})],
+            &["https://media.example"]
+        ));
+        assert!(
+            renditions::offered(
+                &[json!({"url":url,"format":"hls"})],
+                &["https://media.example"]
+            ),
+            "{path}"
+        );
+    }
+    for path in [
+        "login.html",
+        "status.json",
+        "clip.mp4",
+        "clip.webm",
+        "en.vtt",
+        "track.srt",
+        "preview.jpg",
+        "playlist.mpd",
+        "link.torrent",
+    ] {
+        assert!(!renditions::offered(
+            &[json!({"url":format!("https://media.example/{path}"),"format":"hls"})],
+            &["https://media.example"]
+        ));
+    }
+}

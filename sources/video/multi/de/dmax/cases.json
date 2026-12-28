@@ -1,0 +1,286 @@
+{
+  "version": 1,
+  "source": "org.omnira.de.dmax",
+  "cases": [
+    {
+      "name": "only-local-showpages-in-order",
+      "request": {
+        "op": "book_list",
+        "listing_id": "home",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://public.aurora.enhanced.live/site/page/homepage/?filter[environment]=dmaxde&v=2&include=default",
+          "contentType": "application/json",
+          "body": "{\"blocks\":[{\"items\":[{\"pageType\":\"clip\",\"title\":\"Vorschau\",\"alternateId\":\"weg\"},{\"pageType\":\"showpage\",\"title\":\"Feldtest\",\"link\":{\"url\":\"/sendungen/feldtest/\"}},{\"pageType\":\"showpage\",\"title\":\"Fremd\",\"link\":{\"url\":\"https://other.example.org/sendungen/feldtest\"}}]},{\"items\":[{\"pageType\":\"showpage\",\"title\":\"Feldtest\",\"alternateId\":\"feldtest\"},{\"pageType\":\"showpage\",\"title\":\"Norden\",\"url\":\"norden\"}]}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://dmax.de/sendungen/feldtest",
+              "title": "Feldtest"
+            },
+            {
+              "key": "https://dmax.de/sendungen/norden",
+              "title": "Norden"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "scoped-search",
+      "request": {
+        "op": "search",
+        "query": "Field Test",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://public.aurora.enhanced.live/site/search/page/?q=Field%20Test&filter[environment]=dmaxde&filter[type]=showpage&page[size]=20&v=2&include=default",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"title\":\"Feldtest\",\"slug\":\"feldtest\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://dmax.de/sendungen/feldtest",
+              "title": "Feldtest"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search-has-one-window",
+      "request": {
+        "op": "search",
+        "query": "Field Test",
+        "page": 2,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "show-details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://dmax.de/sendungen/feldtest"
+      },
+      "responses": [
+        {
+          "url": "https://public.aurora.enhanced.live/site/page/feldtest/?filter[environment]=dmaxde&parent_slug=sendungen&v=2",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"feldtest\",\"title\":\"Feldtest\",\"metaDescription\":\"Eine kurze Reise\",\"taxonomies\":[{\"title\":\"Magazin\"},{\"title\":\"Magazin\"}],\"blocks\":[{\"showId\":\"real-show\",\"items\":[{\"id\":\"first\",\"title\":\"Norden\",\"seasonNumber\":1,\"episodeNumber\":3},{\"title\":\"Ungebunden\"},{\"id\":\"first\",\"title\":\"Norden\",\"seasonNumber\":1,\"episodeNumber\":3},{\"id\":\"second\",\"seasonNumber\":2,\"episodeNumber\":1}]},{\"showId\":\"related\",\"items\":[{\"id\":\"elsewhere\",\"title\":\"Zweite Reihe\",\"seasonNumber\":9,\"episodeNumber\":9}]}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://dmax.de/sendungen/feldtest",
+          "title": "Feldtest",
+          "description": "Eine kurze Reise",
+          "genres": [
+            "Magazin"
+          ]
+        }
+      }
+    },
+    {
+      "name": "offline-catalog",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "sendungen/feldtest"
+      },
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "sendungen/feldtest",
+          "kind": "mixed",
+          "title": "Dmax",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "version": 1,
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "stable-episodes-no-authorized-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "sendungen/feldtest"
+      },
+      "responses": [
+        {
+          "url": "https://public.aurora.enhanced.live/site/page/feldtest/?filter[environment]=dmaxde&parent_slug=sendungen&v=2",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"feldtest\",\"title\":\"Feldtest\",\"metaDescription\":\"Eine kurze Reise\",\"taxonomies\":[{\"title\":\"Magazin\"},{\"title\":\"Magazin\"}],\"blocks\":[{\"showId\":\"real-show\",\"items\":[{\"id\":\"first\",\"title\":\"Norden\",\"seasonNumber\":1,\"episodeNumber\":3},{\"title\":\"Ungebunden\"},{\"id\":\"first\",\"title\":\"Norden\",\"seasonNumber\":1,\"episodeNumber\":3},{\"id\":\"second\",\"seasonNumber\":2,\"episodeNumber\":1}]},{\"showId\":\"related\",\"items\":[{\"id\":\"elsewhere\",\"title\":\"Zweite Reihe\",\"seasonNumber\":9,\"episodeNumber\":9}]}]}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "sendungen/feldtest",
+          "title": "Dmax",
+          "kind": "mixed",
+          "parts": [
+            {
+              "key": "episode-first",
+              "title": "Norden",
+              "kind": "episode",
+              "segments": [],
+              "collection_key": "season-1",
+              "number": "3"
+            },
+            {
+              "key": "episode-second",
+              "title": "Folge 1",
+              "kind": "episode",
+              "segments": [],
+              "collection_key": "season-2",
+              "number": "1"
+            }
+          ],
+          "collections": [
+            {
+              "key": "season-1",
+              "kind": "season",
+              "title": "1",
+              "number": 1
+            },
+            {
+              "key": "season-2",
+              "kind": "season",
+              "title": "2",
+              "number": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "own-film-id-only",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "sendungen/feldtest"
+      },
+      "responses": [
+        {
+          "url": "https://public.aurora.enhanced.live/site/page/feldtest/?filter[environment]=dmaxde&parent_slug=sendungen&v=2",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"feldtest\",\"title\":\"Feldtest\",\"blocks\":[{\"title\":\"Vorschau\",\"videoId\":\"trailer\"},{\"title\":\"Feldtest\",\"videoId\":\"film-a\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "sendungen/feldtest",
+          "title": "Dmax",
+          "kind": "mixed",
+          "parts": [
+            {
+              "key": "film-film-a",
+              "title": "Feldtest",
+              "kind": "movie",
+              "segments": []
+            }
+          ],
+          "collections": []
+        }
+      }
+    },
+    {
+      "name": "no-video-id-no-listing",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "sendungen/feldtest"
+      },
+      "responses": [
+        {
+          "url": "https://public.aurora.enhanced.live/site/page/feldtest/?filter[environment]=dmaxde&parent_slug=sendungen&v=2",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"feldtest\",\"title\":\"Feldtest\",\"blocks\":[{\"title\":\"Vorschau\",\"videoId\":\"clip\"}]}"
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "different-slug-refused",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "sendungen/feldtest"
+      },
+      "responses": [
+        {
+          "url": "https://public.aurora.enhanced.live/site/page/feldtest/?filter[environment]=dmaxde&parent_slug=sendungen&v=2",
+          "contentType": "application/json",
+          "body": "{\"title\":\"Feldtest\",\"slug\":\"other\"}"
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "ambiguous-numbering",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "sendungen/feldtest"
+      },
+      "responses": [
+        {
+          "url": "https://public.aurora.enhanced.live/site/page/feldtest/?filter[environment]=dmaxde&parent_slug=sendungen&v=2",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"feldtest\",\"title\":\"Feldtest\",\"blocks\":[{\"showId\":\"series\",\"items\":[{\"id\":\"dup\",\"episodeNumber\":1},{\"id\":\"dup\",\"episodeNumber\":2}]}]}"
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "foreign-service-path",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://dmax.de/mediathek/feldtest"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-site-no-network",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://other.example.org/media/foreign"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

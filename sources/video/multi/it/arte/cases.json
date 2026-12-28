@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "source": "org.omnira.it.arte",
+  "cases": [
+    {
+      "name": "localized-section",
+      "request": {"op":"book_list","listing_id":"SER","page":1,"filters":[]},
+      "responses": [{"url":"https://api.arte.tv/api/emac/v4/it/web/pages/SER","contentType":"application/json","body":"{\"zones\":[{\"content\":{\"data\":[{\"kind\":{\"code\":\"SHOW\"},\"title\":\"Synthetic series\",\"url\":\"/it/videos/RC-001/example/\"},{\"kind\":{\"code\":\"TOPIC\"},\"title\":\"Synthetic series\",\"url\":\"/it/videos/RC-001/example/\"},{\"kind\":{\"code\":\"SHOW\"},\"title\":\"Synthetic series\",\"url\":\"/zz/videos/RC-003/\"}]}}]}"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.arte.tv/it/videos/RC-001/","title":"Synthetic series"}],"has_next_page":false}}
+    },
+    {
+      "name": "search-page-two",
+      "request": {"op":"search","query":"Field Test","page":2,"filters":[]},
+      "responses": [{"url":"https://api.arte.tv/api/emac/v4/it/web/pages/SEARCH/?page=2&query=Field%20Test","contentType":"application/json","body":"{\"zones\":[{\"content\":{\"pagination\":{\"page\":2,\"pages\":3},\"data\":[{\"title\":\"Field Test\",\"url\":\"/it/videos/123456-001-A/\"}]}}]}"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.arte.tv/it/videos/123456-001-A/","title":"Field Test"}],"has_next_page":true}}
+    },
+    {
+      "name": "player-title",
+      "request": {"op":"book_details","book_key":"https://www.arte.tv/it/videos/123456-001-A/"},
+      "responses": [{"url":"https://api.arte.tv/api/player/v2/config/it/123456-001-A","contentType":"application/json","body":"{\"data\":{\"attributes\":{\"live\":false,\"metadata\":{\"providerId\":\"123456-001-A\",\"title\":\"Field Test\"},\"streams\":[{\"slot\":1,\"protocol\":\"HLS\",\"url\":\"https://video.example.org/master.m3u8\",\"versions\":[{\"code\":\"VO\",\"audioLanguage\":\"it\",\"shortLabel\":\"VO\"}]}]}}}"}],
+      "expect": {"kind":"book_details","details":{"key":"https://www.arte.tv/it/videos/123456-001-A/","title":"Field Test"}}
+    },
+    {
+      "name": "offline-catalog",
+      "request": {"op":"content","version":1,"work_key":"it/videos/RC-001/"},
+      "expect": {"kind":"content","version":1,"work":{"key":"it/videos/RC-001/","kind":"series","title":"ARTE","parts":[],"metadata":{"omnira.playback":{"version":1,"values":{"catalog":"online"}}}}}
+    },
+    {
+      "name": "selected-film",
+      "request": {"op":"resolve","version":1,"work_key":"it/videos/123456-001-A/"},
+      "responses": [{"url":"https://api.arte.tv/api/player/v2/config/it/123456-001-A","contentType":"application/json","body":"{\"data\":{\"attributes\":{\"live\":false,\"metadata\":{\"providerId\":\"123456-001-A\",\"title\":\"Field Test\"},\"streams\":[{\"slot\":1,\"protocol\":\"HLS\",\"url\":\"https://video.example.org/master.m3u8\",\"versions\":[{\"code\":\"VO\",\"audioLanguage\":\"it\",\"shortLabel\":\"VO\"}]}]}}}"}],
+      "expect": {"kind":"content","version":1,"work":{"key":"it/videos/123456-001-A/","kind":"movie","title":"ARTE","parts":[{"key":"item-123456-001-A","kind":"movie","title":"Field Test","segments":[{"key":"video","kind":"video","tracks":[{"key":"arte","kind":"video","label":"ARTE","server":"ARTE","deferred_key":"links.v1.builtin.arte.m.123456-001-A","seekable":true}]}]}],"metadata":{"omnira.playback.provider.arte":{"version":1,"values":{"origin":"https://api.arte.tv"}}}}}
+    },
+    {
+      "name": "foreign-site-no-network",
+      "request": {"op":"book_details","book_key":"https://other.example.org/media/foreign"},
+      "expectError": "source.permission"
+    }
+  ]
+}

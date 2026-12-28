@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 pub(super) const ORIGIN: &str = "https://anizone.to";
 type Row = Vec<Option<String>>;
 
-fn normalized(title: &str) -> Option<String> {
+pub(super) fn normalized(title: &str) -> Option<String> {
     if title.len() > 512 || !title.chars().any(char::is_alphanumeric) {
         return None;
     }
@@ -22,7 +22,7 @@ fn normalized(title: &str) -> Option<String> {
     )
 }
 
-fn preview(value: &str) -> bool {
+pub(super) fn preview(value: &str) -> bool {
     value
         .split(|c: char| !c.is_ascii_alphanumeric())
         .any(|part| {

@@ -6,10 +6,19 @@ use serde_json::json;
 fn offline_catalog_and_approved_listings_are_independent_of_setup() {
     for (key, meta) in [
         ("meta/movie/tt01.json", json!({"name":"Film"})),
-        ("meta/series/tt02.json", json!({"videos":[{"id":"tt02:2:1","season":2,"episode":1}]})),
-        ("anime/12/", json!({"videos":[{"id":"kitsu:12:9","episode":9}]})),
+        (
+            "meta/series/tt02.json",
+            json!({"videos":[{"id":"tt02:2:1","season":2,"episode":1}]}),
+        ),
+        (
+            "anime/12/",
+            json!({"videos":[{"id":"kitsu:12:9","episode":9}]}),
+        ),
     ] {
-        let request = Request { work_key: key.into(), ..Request::default() };
+        let request = Request {
+            work_key: key.into(),
+            ..Request::default()
+        };
         let offline = index(&request, false).unwrap().work;
         assert!(offline.parts.is_empty());
         let title = Title::parse(key).unwrap();
@@ -19,7 +28,10 @@ fn offline_catalog_and_approved_listings_are_independent_of_setup() {
         assert_eq!(offline.kind, listed.kind);
         assert_eq!(listed.parts.len(), 1);
         assert!(listed.parts[0].segments.is_empty());
-        assert!(matches!(build_index(title, &meta, &[], false, false), Err(Failure::Unavailable)));
+        assert!(matches!(
+            build_index(title, &meta, &[], false, false),
+            Err(Failure::Unavailable)
+        ));
     }
 }
 
@@ -35,12 +47,17 @@ fn season_and_episode_coordinates_survive_reordering_and_bad_rows() {
         {"id":"tt123:1:2","season":"1","number":"2"}
     ]});
     let services = [(2, "player.test".to_owned())];
-    let work = build_index(title, &meta, &services, true, false).unwrap().work;
+    let work = build_index(title, &meta, &services, true, false)
+        .unwrap()
+        .work;
     let keys: Vec<_> = work.parts.iter().map(|p| p.key.as_str()).collect();
     assert_eq!(keys, ["s1-e1", "s1-e2", "s2-e1"]);
     assert_eq!(work.collections.len(), 2);
     let server = &work.parts[2].segments[0].tracks[0];
-    assert_eq!(server.deferred_key.as_deref(), Some("links.v1.svc.2.series.tt123.2.1"));
+    assert_eq!(
+        server.deferred_key.as_deref(),
+        Some("links.v1.svc.2.series.tt123.2.1")
+    );
     assert!(server.url.is_none() && !server.cast && !server.download);
 }
 
@@ -57,12 +74,21 @@ fn direct_tracks_are_resolved_by_identity_and_never_serialize_transport_urls_in_
     ]});
     let work = build_index(title, &row, &[], true, false).unwrap().work;
     let server = &work.parts[0].segments[0].tracks[0];
-    assert_eq!(server.deferred_key.as_deref(), Some("links.v1.direct.series.tt123.1.1"));
+    assert_eq!(
+        server.deferred_key.as_deref(),
+        Some("links.v1.direct.series.tt123.1.1")
+    );
     assert!(server.url.is_none());
     assert!(work.parts[1].segments.is_empty());
     assert!(inline(title, "tt123:1:1", &row).is_ok());
-    assert!(matches!(inline(title, "tt123:1:2", &row), Err(Failure::Stale)));
-    assert!(matches!(inline(title, "tt123:2:1", &row), Err(Failure::Stale)));
+    assert!(matches!(
+        inline(title, "tt123:1:2", &row),
+        Err(Failure::Stale)
+    ));
+    assert!(matches!(
+        inline(title, "tt123:2:1", &row),
+        Err(Failure::Stale)
+    ));
 }
 
 #[test]
@@ -73,9 +99,16 @@ fn anime_requires_explicit_imdb_episode_mapping() {
         {"id":"kitsu:25:5","episode":5,"imdbSeason":3},
         {"id":"kitsu:26:1","episode":1}
     ]});
-    let work = build_index(title, &meta, &[(1, "player.test".into())], true, false).unwrap().work;
+    let work = build_index(title, &meta, &[(1, "player.test".into())], true, false)
+        .unwrap()
+        .work;
     assert_eq!(work.parts.len(), 2);
-    let handle = |idx: usize| work.parts[idx].segments[0].tracks[0].deferred_key.clone().unwrap();
+    let handle = |idx: usize| {
+        work.parts[idx].segments[0].tracks[0]
+            .deferred_key
+            .clone()
+            .unwrap()
+    };
     assert_eq!(handle(0), "links.v1.svc.1.anime.kitsu.25.4.alt.tt701.3.6");
     assert_eq!(handle(1), "links.v1.svc.1.anime.kitsu.25.5");
 }
@@ -83,7 +116,10 @@ fn anime_requires_explicit_imdb_episode_mapping() {
 #[test]
 fn long_seasons_use_a_stable_catalog_continuation() {
     let title = Title::parse("meta/series/tt40.json").unwrap();
-    let videos: Vec<_> = (1..=310).rev().map(|n| json!({"season":1,"episode":n})).collect();
+    let videos: Vec<_> = (1..=310)
+        .rev()
+        .map(|n| json!({"season":1,"episode":n}))
+        .collect();
     let meta = json!({"videos":videos});
     let catalog = || build_index(title, &meta, &[], true, false).unwrap();
     let first = window(catalog(), None).unwrap();
@@ -93,7 +129,10 @@ fn long_seasons_use_a_stable_catalog_continuation() {
     assert_eq!(next.work.parts.len(), 54);
     assert_eq!(next.work.collections.len(), 1);
     assert!(next.next_cursor.is_none());
-    assert!(matches!(window(catalog(), Some("256.s1-e15")), Err(Failure::Stale)));
+    assert!(matches!(
+        window(catalog(), Some("256.s1-e15")),
+        Err(Failure::Stale)
+    ));
 }
 
 #[test]
@@ -103,24 +142,40 @@ fn service_handles_never_borrow_a_catalog_origin() {
         ..Request::default()
     };
     let handle = request.playback_links().unwrap().unwrap();
-    assert!(matches!(resolve(&request, handle), Err(Failure::Permission)));
+    assert!(matches!(
+        resolve(&request, handle),
+        Err(Failure::Permission)
+    ));
 }
 
 #[test]
 fn builtin_choices_need_no_manifest_and_have_no_media_grant() {
     for (key, meta, expected) in [
-        ("meta/movie/tt12.json", json!({"name":"Film"}), "vaplayer.movie.tt12"),
-        ("meta/series/tt12.json", json!({"videos":[{"season":2,"episode":3}]}),
-         "vaplayer.series.tt12.2.3"),
-        ("anime/18/", json!({"name":"Lost Moon","videos":[{"episode":4}]}),
-         "anizone.anime.kitsu.18.4"),
+        (
+            "meta/movie/tt12.json",
+            json!({"name":"Film"}),
+            "vaplayer.movie.tt12",
+        ),
+        (
+            "meta/series/tt12.json",
+            json!({"videos":[{"season":2,"episode":3}]}),
+            "vaplayer.series.tt12.2.3",
+        ),
+        (
+            "anime/18/",
+            json!({"name":"Lost Moon","videos":[{"episode":4}]}),
+            "anizone.anime.kitsu.18.4",
+        ),
     ] {
         let item = Title::parse(key).unwrap();
         let work = build_index(item, &meta, &[], true, true).unwrap().work;
         let tracks = &work.parts[0].segments[0].tracks;
         assert_eq!(tracks.len(), 1);
         let server = &tracks[0];
-        assert_eq!(server.deferred_key, Some(format!("links.v1.builtin.{expected}")));
+        assert_eq!(
+            server.deferred_key,
+            Some(format!("links.v1.builtin.{expected}"))
+        );
         assert!(server.url.is_none() && !server.download && !server.cast);
         let info = &work.metadata[&format!("omnira.playback.provider.{}", server.key)];
         assert_eq!(info.version, 1);
@@ -131,7 +186,10 @@ fn builtin_choices_need_no_manifest_and_have_no_media_grant() {
             ..Request::default()
         };
         let handle = request.playback_links().unwrap().unwrap();
-        assert!(matches!(resolve(&request, handle), Err(Failure::Permission)));
+        assert!(matches!(
+            resolve(&request, handle),
+            Err(Failure::Permission)
+        ));
     }
 }
 
@@ -141,17 +199,30 @@ fn anime_only_maps_to_tv_with_explicit_coordinates_and_keeps_other_services() {
     let meta = json!({"name":"Lost Moon", "imdb_id":"tt44","videos":[
         {"episode":9,"imdbSeason":2,"imdbEpisode":3}, {"episode":10}
     ]});
-    let work = build_index(item, &meta, &[(1, "media.test".into())], true, true).unwrap().work;
+    let work = build_index(item, &meta, &[(1, "media.test".into())], true, true)
+        .unwrap()
+        .work;
     let tracks = &work.parts[0].segments[0].tracks;
     assert_eq!(tracks[0].key, "anizone");
-    assert_eq!(tracks[1].deferred_key.as_deref(), Some("links.v1.builtin.vaplayer.anime.tt44.2.3"));
+    assert_eq!(
+        tracks[1].deferred_key.as_deref(),
+        Some("links.v1.builtin.vaplayer.anime.tt44.2.3")
+    );
     assert_eq!(tracks[2].key, "service-1");
-    assert!(!work.parts[1].segments[0].tracks.iter().any(|t| t.key == "vaplayer"));
+    assert!(
+        !work.parts[1].segments[0]
+            .tracks
+            .iter()
+            .any(|t| t.key == "vaplayer")
+    );
     let film = json!({"name":"Film","type":"movie","imdb_id":"tt45"});
     let work = build_index(item, &film, &[], true, true).unwrap().work;
     let tracks = &work.parts[0].segments[0].tracks;
     assert_eq!(tracks.len(), 1);
-    assert_eq!(tracks[0].deferred_key.as_deref(), Some("links.v1.builtin.vaplayer.anime.tt45"));
+    assert_eq!(
+        tracks[0].deferred_key.as_deref(),
+        Some("links.v1.builtin.vaplayer.anime.tt45")
+    );
 }
 
 #[test]
@@ -159,7 +230,9 @@ fn many_long_episodes_keep_a_server_and_stay_within_the_player_budget() {
     let item = Title::parse("meta/series/tt40.json").unwrap();
     let videos: Vec<_> = (1..=512).map(|n| json!({"season":1,"episode":n})).collect();
     let services = [(1, "one.test".into()), (2, "two.test".into())];
-    let work = build_index(item, &json!({"videos":videos}), &services, true, true).unwrap().work;
+    let work = build_index(item, &json!({"videos":videos}), &services, true, true)
+        .unwrap()
+        .work;
     assert_eq!(work.parts.len(), 512);
     assert!(work.parts.iter().all(|p| !p.segments[0].tracks.is_empty()));
     let choices: usize = work.parts.iter().map(|p| p.segments[0].tracks.len()).sum();

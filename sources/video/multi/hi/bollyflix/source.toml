@@ -1,0 +1,11 @@
+id = "org.omnira.hi.bollyflix"
+name = "BollyFlix"
+lang = "hi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series", "anime"]
+nsfw = false
+origins = ["https://bollyflix.frl"]
+cover_origins = []
+description = "फ़िल्मों और सीरीज़ की सूची और उपलब्ध एपिसोड की जानकारी। वीडियो प्लेबैक उपलब्ध नहीं है।"

@@ -1,0 +1,5 @@
+Original Rust implementation of the public Invidious wire protocol.
+Behavioral reference: recloudstream/extensions@cf16b3b45cda911a36ddca69f9acbe4763c6a4b1
+InvidiousProvider/src/main/kotlin/recloudstream/InvidiousProvider.kt
+No upstream Kotlin or Android binary is bundled.
+Service terms and individual media permissions apply.

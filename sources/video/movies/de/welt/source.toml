@@ -1,0 +1,11 @@
+id = "org.omnira.de.welt"
+name = "WELT Mediathek"
+lang = "de"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie"]
+nsfw = false
+origins = ["https://www.welt.de"]
+cover_origins = []
+description = "Frei zugängliche Reportagen, Dokumentationen, Magazine und Gespräche von WELT."

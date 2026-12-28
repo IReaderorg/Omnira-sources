@@ -42,12 +42,28 @@ fn wrong_namespace_or_service_never_dispatches() {
         (MANIFEST, "anime", "tt12:3:4", Failure::InvalidResponse),
         (MANIFEST, "anime", "kitsu:1:../2", Failure::InvalidResponse),
         (MANIFEST, "movie", "tt12?query", Failure::InvalidResponse),
-        ("https://service.test.other.test/manifest.json", "movie", "tt12", Failure::Permission),
-        ("https://media.test/manifest.json", "movie", "tt12", Failure::Permission),
+        (
+            "https://service.test.other.test/manifest.json",
+            "movie",
+            "tt12",
+            Failure::Permission,
+        ),
+        (
+            "https://media.test/manifest.json",
+            "movie",
+            "tt12",
+            Failure::Permission,
+        ),
     ] {
-        let result = resolve_with(manifest, id, kind, None, ORIGINS, &mut Links::default(), |_, _| {
-            panic!("unexpected request")
-        });
+        let result = resolve_with(
+            manifest,
+            id,
+            kind,
+            None,
+            ORIGINS,
+            &mut Links::default(),
+            |_, _| panic!("unexpected request"),
+        );
         assert_eq!(result, Err(reason));
     }
 }
@@ -62,19 +78,29 @@ fn matching_resources_preserve_target_and_prefix_with_no_id_prefix_constraint() 
     ] {
         let mut links = Links::default();
         let mut requests = Vec::new();
-        resolve_with(MANIFEST, id, kind, None, ORIGINS, &mut links, |origin, path| {
-            assert_eq!(origin, SERVICE);
-            requests.push(path.to_owned());
-            match requests.len() {
-                1 => Ok(json!({
-                    "resources":["stream", {"name":"subtitles", "types":[kind]}],
-                    "types":[kind]
-                })),
-                2 => Ok(json!({"streams":[{"url":"https://media.test/story.mp4"}]})),
-                3 => Ok(json!({"subtitles":[{"url":"https://media.test/en.srt", "lang":"en"}]})),
-                _ => panic!("unexpected request"),
-            }
-        })
+        resolve_with(
+            MANIFEST,
+            id,
+            kind,
+            None,
+            ORIGINS,
+            &mut links,
+            |origin, path| {
+                assert_eq!(origin, SERVICE);
+                requests.push(path.to_owned());
+                match requests.len() {
+                    1 => Ok(json!({
+                        "resources":["stream", {"name":"subtitles", "types":[kind]}],
+                        "types":[kind]
+                    })),
+                    2 => Ok(json!({"streams":[{"url":"https://media.test/story.mp4"}]})),
+                    3 => {
+                        Ok(json!({"subtitles":[{"url":"https://media.test/en.srt", "lang":"en"}]}))
+                    }
+                    _ => panic!("unexpected request"),
+                }
+            },
+        )
         .unwrap();
         assert_eq!(
             requests,
@@ -97,8 +123,14 @@ fn alternate_namespace_requires_explicit_kitsu_support_and_caption_consent_is_se
         {"name":"subtitles", "types":["series"], "idPrefixes":["tt"]}
     ]});
     let episode = "kitsu:44:2";
-    assert_eq!(resource_type(&doc, "stream", "anime", episode), Some("series"));
-    assert_eq!(resource_type(&doc, "stream", "anime", "kitsu:44"), Some("movie"));
+    assert_eq!(
+        resource_type(&doc, "stream", "anime", episode),
+        Some("series")
+    );
+    assert_eq!(
+        resource_type(&doc, "stream", "anime", "kitsu:44"),
+        Some("movie")
+    );
     assert_eq!(resource_type(&doc, "subtitles", "anime", episode), None);
     let unrelated = json!({"resources":["stream"], "types":["series"]});
     assert_eq!(resource_type(&unrelated, "stream", "anime", episode), None);
@@ -106,22 +138,36 @@ fn alternate_namespace_requires_explicit_kitsu_support_and_caption_consent_is_se
 
 #[test]
 fn configuration_denial_is_typed_and_precedes_stream_request() {
-    let result = resolve_with(MANIFEST, "tt12", "movie", None, ORIGINS, &mut Links::default(), |_, path| {
-        assert_eq!(path, "/region/manifest.json");
-        Ok(json!({
-            "resources":["stream"],
-            "types":["movie"],
-            "behaviorHints":{"configurationRequired":true}
-        }))
-    });
+    let result = resolve_with(
+        MANIFEST,
+        "tt12",
+        "movie",
+        None,
+        ORIGINS,
+        &mut Links::default(),
+        |_, path| {
+            assert_eq!(path, "/region/manifest.json");
+            Ok(json!({
+                "resources":["stream"],
+                "types":["movie"],
+                "behaviorHints":{"configurationRequired":true}
+            }))
+        },
+    );
     assert_eq!(result, Err(Failure::Authentication));
 }
 
 #[test]
 fn unavailable_optional_subtitles_keep_playable_variants_and_embedded_captions() {
     let mut links = Links::default();
-    resolve_with(MANIFEST, "tt12", "movie", None, ORIGINS, &mut links, |_, path| {
-        match path {
+    resolve_with(
+        MANIFEST,
+        "tt12",
+        "movie",
+        None,
+        ORIGINS,
+        &mut links,
+        |_, path| match path {
             "/region/manifest.json" => Ok(json!({
                 "resources":["stream","subtitles"],"types":["movie"]
             })),
@@ -133,8 +179,9 @@ fn unavailable_optional_subtitles_keep_playable_variants_and_embedded_captions()
             ]})),
             "/region/subtitles/movie/tt12.json" => Err(Failure::Network),
             _ => panic!("unexpected request"),
-        }
-    }).unwrap();
+        },
+    )
+    .unwrap();
     let tracks = links.segment(Edition::movie(), "main").unwrap().tracks;
     assert_eq!(tracks.len(), 4);
     assert_eq!(tracks[0].label, "480p");
