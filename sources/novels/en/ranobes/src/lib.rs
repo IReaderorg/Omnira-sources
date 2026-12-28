@@ -119,14 +119,7 @@ impl Site for Ranobes {
         if !(1..=100).contains(&page) {
             return Err(LIMIT.into());
         }
-        let book = public_key(ORIGIN, key)?;
-        let id = book
-            .strip_prefix(ORIGIN)
-            .ok_or(DENIED)?
-            .split('/')
-            .filter_map(|s| s.split(['-', '.']).next())
-            .find_map(|s| s.parse::<u64>().ok())
-            .ok_or(INVALID)?;
+        let id = index_id(key)?;
         let first = get(self, &format!("{ORIGIN}/chapters/{id}/page/1/"))?;
         let (mut entries, total, book_id) = parse_index(&first)?;
         let recent =
@@ -181,17 +174,18 @@ impl Site for Ranobes {
 
     fn parse_chapters(
         &self,
-        _def: &Definition<'_>,
-        _key: &str,
+        def: &Definition<'_>,
+        key: &str,
         _page: Option<u32>,
         response: &HostHttpResponse,
     ) -> Result<ChapterPage, String> {
-        let (list, total, _) = parse_index(&response.body)?;
+        // The host strips scripts from reviewed pages. Inspect only visible
+        // chapter rows and pagination links, without following those links.
+        let more = visible_continuation(def, key, &response.body)?;
+        let list = visible_chapters(&response.body)?;
         let recent =
             PREFERENCES.supported() && self.setting("chapters").as_deref() == Some("recent");
-        // The factory rejects a partial reader-supplied document. It cannot
-        // retrieve the other pages as part of the approved page operation.
-        ordered(list, recent, total > 1)
+        ordered(list, recent, more)
     }
 
     fn parse_content(
@@ -295,6 +289,37 @@ impl Ranobes {
     }
 }
 
+fn index_id(key: &str) -> Result<u64, String> {
+    let book = public_key(ORIGIN, key)?;
+    book.strip_prefix(ORIGIN)
+        .ok_or(DENIED)?
+        .split('/')
+        .filter_map(|s| s.split(['-', '.']).next())
+        .find_map(|s| s.parse::<u64>().ok())
+        .ok_or_else(|| INVALID.into())
+}
+
+fn visible_continuation(def: &Definition<'_>, key: &str, html: &str) -> Result<bool, String> {
+    let id = index_id(key)?;
+    let path = format!("/chapters/{id}/page/");
+    let prefix = format!("{ORIGIN}{path}");
+    let selector = format!("a[href^='{path}'], a[href^='{prefix}']");
+    let mut more = false;
+    for row in rows(html, &selector, &[("", "href")], 100)? {
+        let link = def.link(key, cell(&row, 0), Use::Page)?;
+        let page = link
+            .strip_prefix(&prefix)
+            .ok_or(INVALID)?
+            .trim_end_matches('/')
+            .parse::<u32>()
+            .ok()
+            .filter(|n| *n > 0)
+            .ok_or(INVALID)?;
+        more |= page > 1;
+    }
+    Ok(more)
+}
+
 // Ranobes.kt keeps the first title for a key and counts distinct entries
 // before applying the recent limit. Reverse only the selected entries.
 fn ordered(list: Vec<ChapterItem>, recent: bool, more: bool) -> Result<ChapterPage, String> {
@@ -347,6 +372,11 @@ fn parse_index(html: &str) -> Result<(Vec<ChapterItem>, u32, Option<u64>), Strin
         };
         return Ok((list, count, numeric(&data["book_id"])));
     }
+    Ok((visible_chapters(html)?, 1, None))
+}
+
+fn visible_chapters(html: &str) -> Result<Vec<ChapterItem>, String> {
+    let mut list = Vec::new();
     let mut entries = rows(
         html,
         ".cat_line",
@@ -368,7 +398,7 @@ fn parse_index(html: &str) -> Result<(Vec<ChapterItem>, u32, Option<u64>), Strin
             list.push(chapter(public_key(ORIGIN, cell(&row, 0))?, name));
         }
     }
-    Ok((list, 1, None))
+    Ok(list)
 }
 
 export_extended_source!(Factory<Ranobes>, ireader_ids = [13, 7992304614005451099]);

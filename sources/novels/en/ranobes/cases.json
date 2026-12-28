@@ -22,12 +22,12 @@
     },
     {
       "name": "approved-page-needs-complete-index",
-      "request": {"op":"page","version":1,"action":"chapters","url":"https://ranobes.top/novels/42-stars.html","book_key":"https://ranobes.top/novels/42-stars.html","html":"<script>window.__DATA__ = {\"book_id\":42,\"pages_count\":3,\"chapters\":[{\"id\":1,\"title\":\"Morning\"}]};</script>"},
+      "request": {"op":"page","version":1,"action":"chapters","url":"https://ranobes.top/novels/42-stars.html","book_key":"https://ranobes.top/novels/42-stars.html","html":"<div class='cat_line'><a href='/read-1.html' title='Morning'>Morning</a></div><a href='/chapters/42/page/3/'>3</a>"},
       "expectError": "page.incomplete"
     },
     {
       "name": "approved-page-keeps-first-label",
-      "request": {"op":"page","version":1,"action":"chapters","url":"https://ranobes.top/novels/42-stars.html","book_key":"https://ranobes.top/novels/42-stars.html","html":"<script>window.__DATA__ = {\"book_id\":42,\"pages_count\":1,\"chapters\":[{\"id\":2,\"title\":\"Evening\"},{\"id\":1,\"title\":\"Morning\"},{\"id\":2,\"title\":\"Copy\"}]};</script>"},
+      "request": {"op":"page","version":1,"action":"chapters","url":"https://ranobes.top/novels/42-stars.html","book_key":"https://ranobes.top/novels/42-stars.html","html":"<div class='cat_line'><a href='/read-2.html' title='Evening'>Evening</a></div><div class='cat_line'><a href='/read-1.html' title='Morning'>Morning</a></div><div class='cat_line'><a href='/read-2.html' title='Copy'>Copy</a></div>"},
       "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://ranobes.top/read-1.html","title":"Morning"},{"key":"https://ranobes.top/read-2.html","title":"Evening"}],"has_next_page":false}}
     },
     {
@@ -51,7 +51,7 @@
     },
     {
       "name": "malformed-page-count-not-complete",
-      "request": {"op":"page","version":1,"action":"chapters","url":"https://ranobes.top/novels/42-stars.html","book_key":"https://ranobes.top/novels/42-stars.html","html":"<script>window.__DATA__ = {\"book_id\":42,\"pages_count\":\"many\",\"chapters\":[{\"id\":1,\"title\":\"Morning\"}]};</script>"},
+      "request": {"op":"page","version":1,"action":"chapters","url":"https://ranobes.top/novels/42-stars.html","book_key":"https://ranobes.top/novels/42-stars.html","html":"<div class='cat_line'><a href='/read-1.html' title='Morning'>Morning</a></div><a href='/chapters/42/page/many/'>many</a>"},
       "expectError": "source.invalid_response"
     },
     {
@@ -218,6 +218,27 @@
           "has_next_page": false
         }
       }
+    },
+    {
+      "name": "malformed-index-response-page-count",
+      "request": {"op":"chapters","book_key":"https://ranobes.top/novels/42-stars.html","page":1},
+      "responses": [{"url":"https://ranobes.top/chapters/42/page/1/","body":"<script>window.__DATA__ = {\"book_id\":42,\"pages_count\":\"many\",\"chapters\":[{\"id\":1,\"title\":\"Morning\"}]};</script>"}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "approved-script-only-index-is-not-a-page",
+      "request": {"op":"page","version":1,"action":"chapters","url":"https://ranobes.top/novels/42-stars.html","book_key":"https://ranobes.top/novels/42-stars.html","html":"<script>window.__DATA__ = {\"book_id\":42,\"pages_count\":1,\"chapters\":[{\"id\":2,\"title\":\"Evening\"},{\"id\":1,\"title\":\"Morning\"},{\"id\":2,\"title\":\"Copy\"}]};</script>"},
+      "expectError": "page.invalid"
+    },
+    {
+      "name": "approved-page-ignores-other-book-pagination",
+      "request": {"op":"page","version":1,"action":"chapters","url":"https://ranobes.top/novels/42-stars.html","book_key":"https://ranobes.top/novels/42-stars.html","html":"<div class='cat_line'><a href='/read-1.html' title='Morning'>Morning</a></div><a href='/chapters/420/page/3/'>3</a><a href='https://ranobes.top/chapters/142/page/2/'>2</a>"},
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://ranobes.top/read-1.html","title":"Morning"}],"has_next_page":false}}
+    },
+    {
+      "name": "approved-paged-index-needs-selected-book-id",
+      "request": {"op":"page","version":1,"action":"chapters","url":"https://ranobes.top/novels/stars.html","book_key":"https://ranobes.top/novels/stars.html","html":"<div class='cat_line'><a href='/read-1.html' title='Morning'>Morning</a></div><a href='/chapters/42/page/3/'>3</a>"},
+      "expectError": "source.invalid_response"
     }
   ]
 }
