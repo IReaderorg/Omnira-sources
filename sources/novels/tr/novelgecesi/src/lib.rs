@@ -14,9 +14,7 @@ use omnira_source_sdk::{
     },
     simple::encode_query_component,
 };
-use omnira_template_serial_fiction::{
-    Grid, article, bolum_number, document, texts, with_heading,
-};
+use omnira_template_serial_fiction::{Grid, article, bolum_number, document, texts, with_heading};
 use omnira_template_simple_html::factory::{
     Browse, Definition, Factory, Operation, Site, Use, novel,
 };

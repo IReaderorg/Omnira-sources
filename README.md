@@ -50,7 +50,7 @@ up to 128 ABI 1 packages. Readers that only support sources ignore that array.
 
 ## Public SDK and ABI 1
 
-Depend on `omnira_source_sdk` alone. Implement `Source` and call
+The [public SDK](https://github.com/IReaderorg/Omnira/tree/main/engine/source_sdk) is pinned in Cargo.toml. Workspace guests inherit `omnira_source_sdk.workspace = true`. Independent crates can copy the Git dependency line from Cargo.toml. Cargo fetches it automatically. Implement `Source` and call
 `export_source!(YourType)`. The SDK exposes manifest, listings, filters,
 browsing, search, details, chapter pages and ordered text, HTML or image
 content. A custom implementation can call `host::{http, html, settings,
@@ -79,7 +79,7 @@ those hosts. A required extension needs a compatible host before use.
   headers or network access. Reject incomplete or unrelated documents.
   Never report a partial page as the entire chapter list.
 
-Check the SDK independently with `cargo test --locked -p omnira_source_sdk`
+In the [Omnira engine workspace](https://github.com/IReaderorg/Omnira/tree/main/engine), check the SDK independently with `cargo test --locked -p omnira_source_sdk`
 and `cargo check --locked -p omnira_source_sdk --target wasm32-unknown-unknown`.
 Neither command builds the template or a packaged source.
 
@@ -115,7 +115,7 @@ intact previously generated repository.
 
 ```text
 plugins/                   # Optional themes, timer, speech and translation data (plugin ABI 1)
-sdk/                       # Omnira Source SDK (ABI v1)
+Cargo.toml                 # Public Omnira SDK revision (ABI 1)
 templates/
   simple_html/             # Reusable CSS-selector template for standard HTML sites
 sources/

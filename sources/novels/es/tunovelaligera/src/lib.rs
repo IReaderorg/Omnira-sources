@@ -14,8 +14,7 @@ impl Profile for Origin {
     const ORIGIN: &'static str = "https://tunovelaligera.com";
     const ARCHIVE: &'static str = "novelas";
     const ADULT: bool = true;
-    const INDEX: omnira_template_madara::Index =
-        omnira_template_madara::Index::ListCategoryPosts;
+    const INDEX: omnira_template_madara::Index = omnira_template_madara::Index::ListCategoryPosts;
 }
 
 omnira_source_sdk::export_extended_source!(

@@ -26,6 +26,7 @@ checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 [[package]]
 name = "omnira_source_sdk"
 version = "0.1.0"
+source = "git+https://github.com/IReaderorg/Omnira.git?rev=d993f3ade94f4b9e38eb5d93d0c4318bceee9d79#d993f3ade94f4b9e38eb5d93d0c4318bceee9d79"
 dependencies = [
  "serde",
  "serde_json",

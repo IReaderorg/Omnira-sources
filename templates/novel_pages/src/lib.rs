@@ -96,11 +96,9 @@ pub fn public_key(origin: &str, value: &str) -> Result<String, String> {
     let upgraded = raw
         .strip_prefix("http://")
         .map(|rest| format!("https://{rest}"));
-    let url = omnira_template_simple_html::address::resolve(
-        origin,
-        upgraded.as_deref().unwrap_or(raw),
-    )
-    .map_err(|_| DENIED)?;
+    let url =
+        omnira_template_simple_html::address::resolve(origin, upgraded.as_deref().unwrap_or(raw))
+            .map_err(|_| DENIED)?;
     if url
         .strip_prefix(origin)
         .is_none_or(|path| !path.starts_with('/') || path.len() < 2)

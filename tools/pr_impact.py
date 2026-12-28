@@ -229,6 +229,8 @@ def plan(old: Project, new: Project, changed: list[str]) -> dict:
         if path.startswith("sdk/") or path == "tools/cli.toml":
             sdk = full = True
         elif path == "Cargo.toml":
+            if old.config["workspace"].get("dependencies", {}).get("omnira_source_sdk") != new.config["workspace"].get("dependencies", {}).get("omnira_source_sdk"):
+                sdk = full = True
             guests = added_guests(old, new)
             touched.update(guests)
             full |= not guests

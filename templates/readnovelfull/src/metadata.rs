@@ -6,9 +6,7 @@
 
 use crate::{INVALID, LIMIT, non_blank};
 use omnira_source_sdk::host::html::Node;
-use omnira_source_sdk::protocol::{
-    BookDetails, BookItem, BookPage, FilterValue, HostHttpResponse,
-};
+use omnira_source_sdk::protocol::{BookDetails, BookItem, BookPage, FilterValue, HostHttpResponse};
 use omnira_template_simple_html::factory::{Browse, Definition, Operation, Site, Use, novel};
 use std::collections::BTreeSet;
 

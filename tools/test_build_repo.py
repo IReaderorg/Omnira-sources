@@ -419,7 +419,7 @@ class PackagingTests(unittest.TestCase):
         with (self.src / "source.toml").open("a", encoding="utf-8") as manifest:
             manifest.write('supported_types=["manhwa","manga","manhua"]\n')
             for n, types in enumerate((None, ["novel", "audio", "movie", "series", "anime"])):
-                manifest.write(f'[[variants]]\nid="variant.{n}"\nname="Variant"\nlang="ko"\n'
+                manifest.write(f'[[variants]]\nid="testvariant.{n}"\nname="Variant"\nlang="ko"\n'
                                f'version=1\norigins=["{BASE}"]\n')
                 if types:
                     manifest.write(f"supported_types={json.dumps(types)}\n")
@@ -437,7 +437,8 @@ class PackagingTests(unittest.TestCase):
             self.assertEqual(row["sha256"], digest)
         self.assertEqual(self.payload.read_bytes(), wasm(b"old payload"))
         expected = (b'{"org.omnira.testsource":["manhwa","manga","manhua"],'
-                    b'"variant.1":["novel","audio","movie","series","anime"]}')
+                    b'"testvariant.1":["novel","audio","movie","series","anime"]}')
+        # Keep the section at the two-byte LEB128 boundary.
         body = b"\x0fomnira.types.v1" + expected
         self.assertEqual(packed, self.payload.read_bytes() + b"\0\x80\x01" + body)
 
