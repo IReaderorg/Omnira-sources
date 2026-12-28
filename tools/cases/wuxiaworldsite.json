@@ -112,6 +112,12 @@
       "request": {"op":"chapter_content","chapter_key":"https://wuxiaworld.site/novel/cloud/chapter-1/"},
       "responses": [{"url":"https://wuxiaworld.site/novel/cloud/chapter-1/","body":"<div class='chapter-locked'>Private</div>"}],
       "expectError": "source.subscription"
+    },
+    {
+      "name": "verification-header-overrides-usable-chapter-rows",
+      "request": {"op":"chapters","book_key":"https://wuxiaworld.site/novel/cloud/","page":1},
+      "responses": [{"method":"POST","url":"https://wuxiaworld.site/novel/cloud/ajax/chapters/","expectRequest":{"credential":"none","cookie":false},"headers":{"cf-mitigated":"challenge"},"body":"<ul><li class='wp-manga-chapter'><a href='https://wuxiaworld.site/novel/cloud/chapter-2/'>Wind</a></li><li class='wp-manga-chapter'><a href='https://wuxiaworld.site/novel/cloud/chapter-1/'>Sun</a></li></ul>"}],
+      "expectError": "source.verification"
     }
   ]
 }

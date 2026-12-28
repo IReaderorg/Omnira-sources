@@ -6,7 +6,7 @@
       "name": "found-relative-to-search-endpoint",
       "request": {"op":"search","query":"Moon & Sun","page":1},
       "responses": [
-        {"method":"POST","url":"https://www.wuxiabox.com/e/search/index.php","status":302,"expectRequest":{"body":"show=title&tempid=1&tbname=news&keyboard=Moon+%26+Sun","cookie":false,"credential":"none"},"headers":{"Location":"result/?searchid=42"},"body":""},
+        {"method":"POST","url":"https://www.wuxiabox.com/e/search/index.php","status":302,"expectRequest":{"body":"show=title&tempid=1&tbname=news&keyboard=Moon+%26+Sun","cookie":false,"credential":"none"},"headers":{"location":"result/?searchid=42"},"body":""},
         {"method":"GET","url":"https://www.wuxiabox.com/e/search/result/?searchid=42","expectRequest":{"cookie":false,"credential":"none"},"body":"<li class='novel-item'><a href='../../../novel/moon.html'><h4>Moon</h4></a></li>"}
       ],
       "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.wuxiabox.com/novel/moon.html","title":"Moon"}],"has_next_page":false}}
