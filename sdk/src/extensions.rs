@@ -402,6 +402,13 @@ fn dispatch_with<S: ExtendedSource>(input: &[u8], ireader: bool) -> Vec<u8> {
             };
             match result {
                 Ok(reply) => encode(&reply),
+                // Only a chapter index has a completeness contract. Preserve
+                // its exact public errors without exposing guest diagnostics.
+                Err(reason) if action == page::Action::Chapters => match reason.as_str() {
+                    "page.incomplete" => error("page.incomplete"),
+                    "source.invalid_response" => error(Failure::InvalidResponse.code()),
+                    _ => error("page.invalid"),
+                },
                 Err(_) => error("page.invalid"),
             }
         }

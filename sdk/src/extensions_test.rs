@@ -104,6 +104,71 @@ fn page_input_preserves_only_the_authorized_document() {
     assert!(!format!("{command:?}").contains("body"));
 }
 
+#[derive(Default)]
+struct FailingPage;
+
+impl Source for FailingPage {
+    fn manifest(&self) -> SourceManifest {
+        test_manifest()
+    }
+
+    // No legacy catalog fallback for a supplied document.
+    crate::extractor_catalog!();
+}
+
+impl ExtendedSource for FailingPage {
+    fn page_actions(&self) -> Vec<Action> {
+        actions()
+    }
+
+    fn page_details(&self, _: &str, response: &HostHttpResponse) -> Result<BookDetails, String> {
+        Err(response.body.clone())
+    }
+
+    fn page_chapters(&self, _: &str, response: &HostHttpResponse) -> Result<ChapterPage, String> {
+        Err(response.body.clone())
+    }
+}
+
+fn dispatch_page_failure(action: Action, message: &str) -> Vec<u8> {
+    let input = encode(&Command {
+        op: Operation::Page,
+        version: page::VERSION,
+        action,
+        book_key: "abc".into(),
+        url: "https://example.test/title".into(),
+        html: message.into(),
+    });
+    crate::dispatch_extended::<FailingPage>(&input)
+}
+
+#[test]
+fn reviewed_chapters_preserve_only_exact_public_errors() {
+    for code in ["page.incomplete", "source.invalid_response"] {
+        assert_eq!(dispatch_page_failure(Action::Chapters, code), error(code));
+    }
+    for message in [
+        "page.incomplete: private suffix",
+        "source.invalid_response: private suffix",
+        "arbitrary guest message",
+    ] {
+        assert_eq!(
+            dispatch_page_failure(Action::Chapters, message),
+            error("page.invalid")
+        );
+    }
+}
+
+#[test]
+fn reviewed_book_details_redact_even_public_chapter_errors() {
+    for code in ["page.incomplete", "source.invalid_response"] {
+        assert_eq!(
+            dispatch_page_failure(Action::BookDetails, code),
+            error("page.invalid")
+        );
+    }
+}
+
 #[test]
 fn media_command_has_stable_wire_names_and_private_links_stay_out_of_debug() {
     let input = br#"{"op":"media","version":1,"work_key":"abc","media_kind":"movie"}"#;
