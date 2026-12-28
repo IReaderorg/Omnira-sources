@@ -1,0 +1,256 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Direct responses for one selected, authorized server. Omnira validates
+//! the resulting tracks again against that installation's active grants.
+use omnira_source_sdk::{
+    capabilities::Failure,
+    content::Track,
+    templates::{media::subtitle, playback::Links},
+};
+use serde_json::Value;
+
+const MAX_ROWS: usize = 128;
+const MAX_TRACKS_PER_KIND: usize = 32;
+
+// No headers, credentials, external player, torrent or license exchanges.
+// Skip a rejected callback without losing other renditions from this server.
+fn direct(row: &Value) -> bool {
+    if ["type", "kind", "role"].iter().any(|key| {
+        row[*key].as_str().is_some_and(|value| {
+            value.eq_ignore_ascii_case("trailer") || value.eq_ignore_ascii_case("preview")
+        })
+    }) {
+        return false;
+    }
+    [row, &row["behaviorHints"]].into_iter().all(|object| {
+        object.is_null()
+            || object.as_object().is_some_and(|fields| {
+                fields.iter().all(|(name, value)| {
+                    value.is_null()
+                        || value.as_bool() == Some(false)
+                        || !matches!(
+                            name.to_ascii_lowercase().as_str(),
+                            "infohash" | "torrent" | "externalurl" | "ytid" | "headers"
+                                | "trailer" | "preview" | "istrailer" | "ispreview"
+                                | "proxyheaders" | "referer" | "useragent" | "cookies"
+                                | "drm" | "drminfo" | "license" | "licenseurl" | "keysystem"
+                                | "widevine" | "clearkey" | "encrypted"
+                        )
+                })
+            })
+    })
+}
+
+fn format_hint(raw: &str, caption: bool) -> Option<&'static str> {
+    if raw.len() > 128 {
+        return None;
+    }
+    let value = raw.split(';').next()?.trim().to_ascii_lowercase();
+    match (caption, value.as_str()) {
+        (false, "mp4" | "video/mp4") => Some("mp4"),
+        (false, "m4v") => Some("m4v"),
+        (false, "webm" | "video/webm") => Some("webm"),
+        (false, "m3u8" | "hls" | "application/vnd.apple.mpegurl" | "application/x-mpegurl") => {
+            Some("hls")
+        }
+        (false, "mpd" | "dash" | "application/dash+xml") => Some("dash"),
+        (true, "srt" | "application/x-subrip" | "application/srt" | "text/srt") => Some("srt"),
+        (true, "vtt" | "webvtt" | "text/vtt") => Some("vtt"),
+        (true, "ass" | "text/x-ass") => Some("ass"),
+        (true, "ssa" | "text/x-ssa") => Some("ssa"),
+        _ => None,
+    }
+}
+
+fn file<'a>(
+    row: &'a Value,
+    origins: &[&str],
+    caption: bool,
+) -> Option<(&'a str, &'static str, Option<u64>)> {
+    let url = row["url"].as_str()?;
+    if url.len() > 4096
+        || url.contains(['#', '\\'])
+        || url.contains(char::is_control)
+        || url.contains(char::is_whitespace)
+        || !direct(row)
+    {
+        return None;
+    }
+    // Origins are canonical public HTTPS origins admitted by the host.
+    // Match the whole authority, never a hostname substring or URL prefix.
+    let (authority, path) = url.strip_prefix("https://")?.split_once('/')?;
+    let origin = &url[..url.len() - path.len() - 1];
+    if authority.is_empty() || authority.contains(['@', '?', '%']) || !origins.contains(&origin) {
+        return None;
+    }
+    let path = path.split('?').next()?;
+    let name = path.rsplit('/').next().filter(|s| !s.is_empty())?;
+    let ext = name.rsplit_once('.').map(|(_, ext)| ext).unwrap_or_default();
+    let declared = ["format", "mimeType", "contentType", "type"]
+        .iter()
+        .find_map(|key| format_hint(row[*key].as_str()?, caption));
+    let format = match format_hint(ext, caption) {
+        Some("m4v") if declared == Some("mp4") => "m4v",
+        Some(format) if declared.is_none_or(|hint| hint == format) => format,
+        None if !name.contains('.') => declared?,
+        _ => return None,
+    };
+    // Preserve an explicit Unix deadline. The host owns the clock, refuses
+    // expired media and intersects it with the selected server's deadline.
+    let expires = match row.get("expiresAt").or_else(|| row.get("expires_at")) {
+        None | Some(Value::Null) => None,
+        Some(raw) => Some(raw.as_u64().filter(|v| (1..=253_402_300_799).contains(v))?),
+    };
+    Some((url, format, expires))
+}
+
+fn text(value: &Value) -> Option<&str> {
+    value
+        .as_str()
+        .filter(|s| s.len() <= 48 && !s.is_empty() && *s == s.trim())
+        .filter(|s| s.chars().all(|c| c.is_alphanumeric() || matches!(c, '-' | '_' | ' ')))
+}
+
+fn language(row: &Value) -> Option<&str> {
+    ["lang", "language", "lang_code"].iter().find_map(|key| {
+        text(&row[*key]).filter(|s| {
+            s.split(['-', '_']).all(|p| {
+                (1..=12).contains(&p.len()) && p.bytes().all(|b| b.is_ascii_alphanumeric())
+            })
+        })
+    })
+}
+
+// Bind re-resolution to operator IDs and rendition properties. A reordered
+// list or a new signed URL must never swap the selected quality by ordinal.
+fn key(row: &Value, kind: &str, format: &str, label: &str) -> String {
+    let id = &row["id"];
+    let id = match id.as_u64() {
+        Some(number) => number.to_string(),
+        None => text(id).unwrap_or_default().to_owned(),
+    };
+    let lang = language(row).unwrap_or_default();
+    let edition = text(&row["edition"]).unwrap_or_default();
+    let server = text(&row["server"]).unwrap_or_default();
+    format!("{kind}:{format}:{lang}:{edition}:{server}:{label}:{id}")
+}
+
+fn dimension(v: &Value) -> Option<u32> {
+    let n = v.as_u64().or_else(|| v.as_str()?.parse().ok())?;
+    (1..=65536).contains(&n).then_some(n as u32)
+}
+
+fn dimensions(row: &Value) -> Option<(u32, u32)> {
+    if let (Some(w), Some(h)) = (dimension(&row["width"]), dimension(&row["height"])) {
+        return Some((w, h));
+    }
+    let (w, h) = row["resolution"].as_str()?.split_once(['x', 'X'])?;
+    let pair = (w.parse().ok()?, h.parse().ok()?);
+    matches!(pair, (1..=65536, 1..=65536)).then_some(pair)
+}
+
+fn quality(row: &Value) -> Option<String> {
+    let height = dimension(&row["height"])
+        .or_else(|| dimensions(row).map(|(_, h)| h))
+        .or_else(|| dimension(&row["quality"]));
+    if let Some(height) = height {
+        return Some(format!("{height}p"));
+    }
+    for key in ["quality", "resolution", "name", "title", "description"] {
+        let Some(raw) = row[key].as_str().filter(|s| s.len() <= 1024) else {
+            continue;
+        };
+        // Extract a quality token only. Never show a server's free-form text,
+        // which may contain a private link or an account-specific filename.
+        for word in raw.split(|c: char| !c.is_ascii_alphanumeric()) {
+            if matches!(word, "4K" | "4k" | "8K" | "8k") {
+                return Some(word.to_ascii_uppercase());
+            }
+            if let Some(height) = word.strip_suffix(['p', 'P'])
+                && (3..=4).contains(&height.len())
+                && height.bytes().all(|c| c.is_ascii_digit())
+                && !height.starts_with('0')
+            {
+                return Some(format!("{height}p"));
+            }
+        }
+    }
+    None
+}
+
+/// Only advertise a direct server when at least one callback can play.
+pub(super) fn offered(streams: &[Value], origins: &[&str]) -> bool {
+    streams
+        .iter()
+        .take(MAX_ROWS)
+        .any(|row| file(row, origins, false).is_some())
+}
+
+pub(super) fn collect(
+    streams: &[Value],
+    subtitles: &[Value],
+    allowed_origins: &[&str],
+    links: &mut Links,
+) -> Result<(), Failure> {
+    let mut nested = Vec::new();
+    let mut videos = 0;
+    for row in streams.iter().take(MAX_ROWS) {
+        let Some((url, format, expires)) = file(row, allowed_origins, false) else {
+            continue;
+        };
+        let label = quality(row).unwrap_or_else(|| format.to_ascii_uppercase());
+        let id = key(row, "video", format, &label);
+        let mut track = Track::file(&id, "video", &label, url.to_owned());
+        track.format = Some(format.into());
+        track.adaptive = matches!(format, "hls" | "dash");
+        track.seekable = row["seekable"].as_bool() == Some(true);
+        track.expires_at = expires;
+        track.language = language(row).map(str::to_owned);
+        track.edition = text(&row["edition"]).map(str::to_owned);
+        track.server = text(&row["server"]).map(str::to_owned);
+        track.bitrate = row["bitrate"]
+            .as_u64()
+            .and_then(|n| u32::try_from(n).ok())
+            .filter(|n| *n > 0);
+        track.codec = row["codec"]
+            .as_str()
+            .filter(|s| !s.is_empty() && s.len() <= 64)
+            .filter(|s| s.bytes().all(|c| c.is_ascii_alphanumeric() || b"._-".contains(&c)))
+            .map(str::to_owned);
+        if let Some((w, h)) = dimensions(row) {
+            track.width = Some(w);
+            track.height = Some(h);
+        }
+        if links.add(track)? {
+            videos += 1;
+            if let Some(group) = row["subtitles"].as_array() {
+                nested.push(group);
+            }
+            if videos == MAX_TRACKS_PER_KIND {
+                break;
+            }
+        }
+    }
+    if videos == 0 {
+        return Err(Failure::Unavailable);
+    }
+    let embedded = nested
+        .into_iter()
+        .flat_map(|group| group.iter().take(MAX_TRACKS_PER_KIND));
+    let mut count = 0;
+    for row in subtitles.iter().take(MAX_ROWS).chain(embedded) {
+        let Some((url, format, expires)) = file(row, allowed_origins, true) else {
+            continue;
+        };
+        let lang = language(row).unwrap_or("und");
+        let id = key(row, "caption", format, "cc");
+        let mut track = subtitle(&id, lang, format, url.to_owned());
+        track.expires_at = expires;
+        if links.add(track)? {
+            count += 1;
+            if count == MAX_TRACKS_PER_KIND {
+                break;
+            }
+        }
+    }
+    Ok(())
+}

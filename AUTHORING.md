@@ -146,7 +146,7 @@ reading or playback path to choose the category.
 | `novels` | [FreeWebNovel](sources/novels/en/freewebnovel/) provides prose chapters. A novel may also contain illustrations. |
 | `manga` | [ManhwaZ](sources/manga/en/manhwaz/) provides ordered illustrated pages. |
 | `manga` with language `multi` | [MangaDex](sources/manga/multi/mangadex/) keeps a single multilingual identity. |
-| `video/multi` | [CineStream](sources/video/multi/en/cinestream/) has film, series and anime metadata. Playback requires a separately approved binding. |
+| `video/multi` | [CineStream](sources/video/multi/en/cinestream/) separates listings, episode lookup and the selected server. See the [CineStream host contract](#optional-playback-services). |
 | `video/movies` | [Internet Archive Movies](sources/video/movies/en/internetarchive_movies/) provides film playback descriptors. |
 
 Use workspace dependencies for the SDK. A local template path starts with
@@ -397,3 +397,9 @@ The signed contract uses a detached Ed25519 signature over the exact served prim
 A compatible update adds optional fields or features. If the meaning of an operation changes, keep the old decoder and introduce a new version. Do not reuse an old key for a new work, chapter, translation, edition or asset. Preserve old setting aliases and support both directions of rollback until every supported reader can migrate. Retire a version only after documenting the replacement, minimum compatible reader, fallback behavior, deprecation window and evidence on old and new guests.
 
 Release acceptance remains open. It includes a clean single-checkout run on each supported tool platform, the independent SDK build, original and current versions of both guests on controlled responses, old and new hosts, malformed contracts, upgrade, offline reopen, rollback with saved data, packaged size and the applicable app and device gates.
+
+## Optional playback services
+
+[The CineStream preview](sources/video/multi/en/cinestream/src/routes.rs) uses ABI 1 and the existing public SDK. Declare `Feature::new("source.playback_services", 1).optional()` together with v1 preferences, playback index, playback links, content and resolve. The reader owns service review. An empty preference schema is sufficient. Never accept service grants from ordinary guest fields. Older hosts skip this optional capability. Gate display-only rows on `Feature::supported()`, and omit unavailable choices on older hosts.
+
+During a reviewed index request, `host::settings::get("playback.service.1")` and channel 2 can supply display names. Use `Track::playback_server` with an opaque `svc.1.` or `svc.2.` handle followed by a content kind and public ID with dots between fields. For example, `svc.1.series.tt123.2.7` scopes both streams and subtitles to the one selected episode. A mapped anime episode can carry an exact second identity with `.alt.` only when supplied by the catalog. Do not put transport URLs in handles. Only a selected callback receives `playback.manifest` and the JSON list `playback.origins`. The first origin belongs to the reviewed manifest. Additional origins authorize media and captions only. Use anonymous HTTPS GET under the reviewed prefix for the manifest, advertised stream and optional subtitles. Return direct tracks through `templates::playback::load_links`. Keep download and cast disabled. See the [migration note](MIGRATIONS.md#cinestream-v487-worked-trace) for scope and pending evidence.

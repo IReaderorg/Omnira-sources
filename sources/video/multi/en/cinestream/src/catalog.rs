@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! CSX CineStreamProvider v487: preserve (type,id) through search and load.
-//! A Kitsu web key is distinct from the percent-encoded metadata request.
-use crate::routes;
+//! Catalog access does not depend on the availability of a playback server.
 use omnira_source_sdk::{
     capabilities::Failure,
-    host::http,
-    protocol::{BookDetails, BookItem, HostHttpRequest},
+    host::{http, utilities},
+    protocol::{BookDetails, BookItem, HostHttpRequest, HostHttpResponse},
     simple::encode_query_component,
 };
 use serde_json::Value;
@@ -22,6 +21,9 @@ pub const SECTIONS: [(&str, &str); 4] = [
     ("trending", "Top Anime"),
 ];
 
+const MAX_RESULTS: usize = 128;
+const MAX_OFFSET: u32 = 100_000;
+
 fn digits(s: &str) -> bool {
     (1..=12).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_digit())
 }
@@ -29,23 +31,33 @@ fn digits(s: &str) -> bool {
 #[derive(Clone, Copy)]
 pub struct Title<'a> {
     pub kind: &'static str,
-    id: &'a str,
+    pub(super) id: &'a str,
 }
 
 impl<'a> Title<'a> {
     fn from_pair(kind: &str, id: &'a str) -> Option<Self> {
-        let kind =
-            match kind {
-                "movie" | "series" if id.strip_prefix("tt").is_some_and(digits) => {
-                    if kind == "movie" { "movie" } else { "series" }
-                }
-                "anime" if id.strip_prefix("kitsu:").is_some_and(digits) => "anime",
-                _ => return None,
-            };
-        Some(Self {
-            kind,
-            id: id.strip_prefix("kitsu:").unwrap_or(id),
-        })
+        // The anime feed can classify Kitsu entries as movies or series.
+        // Only their explicit Kitsu identity can select the anime resolver.
+        if let Some(id) = id
+            .strip_prefix("kitsu:")
+            .or_else(|| id.strip_prefix("kitsu%3A"))
+            .or_else(|| id.strip_prefix("kitsu%3a"))
+        {
+            return (matches!(kind, "anime" | "series" | "movie") && digits(id))
+                .then_some(Self { kind: "anime", id });
+        }
+        if kind == "anime" && digits(id) {
+            return Some(Self { kind: "anime", id });
+        }
+        if !id.strip_prefix("tt").is_some_and(digits) {
+            return None;
+        }
+        let kind = match kind {
+            "movie" => "movie",
+            "series" => "series",
+            _ => return None,
+        };
+        Some(Self { kind, id })
     }
 
     pub fn parse(path: &'a str) -> Result<Self, Failure> {
@@ -74,24 +86,30 @@ impl<'a> Title<'a> {
         }
     }
 
-    fn url(self) -> String {
-        let origin = if self.kind == "anime" { KITSU } else { META };
-        format!("{origin}/{}", self.path())
+    pub(super) fn url(self) -> String {
+        // Omnira binds book keys to the first origin. An anime key is a
+        // stable app identity only. Fetch Kitsu metadata separately below.
+        format!("{META}/{}", self.path())
     }
 
     pub fn load(self) -> Result<Value, Failure> {
-        // Never turn an arbitrary catalog URL into a request.
-        if !routes::has_work(&self.path()) {
-            return Err(Failure::Permission);
-        }
-        let url = if self.kind == "anime" {
-            format!("{ANIME}/meta/anime/kitsu%3A{}.json", self.id)
+        let mut body = if self.kind == "anime" {
+            // Keep the original Kitsu key. Some feeds classify the work as a
+            // series or film instead. Only a missing resource can try another
+            // category, never an access denial, network error or rate limit.
+            let get = |kind: &str| metadata_get(format!("{ANIME}/meta/{kind}/kitsu%3A{}.json", self.id));
+            match get("anime") {
+                Err(Failure::Removed) => match get("series") {
+                    Err(Failure::Removed) => get("movie")?,
+                    result => result?,
+                },
+                result => result?,
+            }
         } else {
-            self.url()
+            metadata_get(self.url())?
         };
-        let mut body = get(url)?;
-        let meta = body["meta"].take();
-        let current = identify(&meta).ok_or(Failure::InvalidResponse)?;
+        let meta = body.get_mut("meta").ok_or(Failure::InvalidResponse)?.take();
+        let current = identify(&meta, self.kind).ok_or(Failure::InvalidResponse)?;
         if current.kind != self.kind || current.id != self.id {
             return Err(Failure::Stale);
         }
@@ -107,36 +125,60 @@ pub fn field(v: &Value) -> Option<&str> {
 pub fn title(row: &Value) -> Option<&str> {
     row["aliases"]
         .as_array()
-        .and_then(|a| a.first())
-        .and_then(field)
+        .and_then(|a| a.iter().find_map(field))
         .or_else(|| field(&row["name"]))
+        .or_else(|| field(&row["title"]))
 }
 
-fn identify(row: &Value) -> Option<Title<'_>> {
-    Title::from_pair(row["type"].as_str()?, row["id"].as_str()?)
+fn identify<'a>(row: &'a Value, expected: &str) -> Option<Title<'a>> {
+    let kind = match &row["type"] {
+        Value::Null => expected,
+        value => value.as_str()?,
+    };
+    let id = match &row["id"] {
+        Value::Null if expected != "anime" => row["imdb_id"].as_str()?,
+        value => value.as_str()?,
+    };
+    let item = Title::from_pair(kind, id)?;
+    if item.kind != "anime"
+        && let Some(imdb) = row["imdb_id"].as_str()
+        && !imdb.is_empty()
+        && imdb != item.id
+    {
+        return None;
+    }
+    Some(item)
 }
 
-fn get(url: String) -> Result<Value, Failure> {
+fn anonymous_get(url: &str) -> Result<HostHttpResponse, Failure> {
     let mut request = HostHttpRequest::get(url);
     request.use_cookies = false;
     request.allow_redirects = false;
-    request
-        .headers
-        .insert("Accept".into(), "application/json".into());
     let response = http::request(&request).map_err(|e| match e.as_str() {
+        "source.authentication" => Failure::Authentication,
         "source.verification" => Failure::Verification,
         "source.rate_limited" => Failure::RateLimited,
         "source.permission" => Failure::Permission,
+        "source.invalid_response" => Failure::InvalidResponse,
+        "source.stale" => Failure::Stale,
+        "source.unavailable" => Failure::Unavailable,
         _ => Failure::Network,
     })?;
     if response.final_url != request.url {
         return Err(Failure::Permission);
     }
+    Ok(response)
+}
+
+fn decode(response: HostHttpResponse) -> Result<Value, Failure> {
     match response.status {
         200 => {}
-        401 | 403 | 451 => return Err(Failure::Permission),
+        401 => return Err(Failure::Authentication),
+        402 => return Err(Failure::Subscription),
+        403 => return Err(Failure::Permission),
         404 | 410 => return Err(Failure::Removed),
         429 => return Err(Failure::RateLimited),
+        451 => return Err(Failure::Region),
         _ => return Err(Failure::Unavailable),
     }
     if response.body.len() > 2 * 1024 * 1024 {
@@ -145,13 +187,99 @@ fn get(url: String) -> Result<Value, Failure> {
     serde_json::from_str(&response.body).map_err(|_| Failure::InvalidResponse)
 }
 
+// Follow redirects only inside the initial public metadata namespace. Each
+// target goes back through host validation. Never relay a query to another site.
+pub(super) fn metadata_get(mut url: String) -> Result<Value, Failure> {
+    let (origin, prefix) = [
+        (META, "/meta/"),
+        (META, "/catalog/"),
+        (HOME, "/top/catalog/"),
+        (ANIME, "/meta/"),
+        (ANIME, "/catalog/"),
+    ]
+    .into_iter()
+    .find(|(base, path)| url.strip_prefix(*base).is_some_and(|p| p.starts_with(*path)))
+    .ok_or(Failure::Permission)?;
+    let mut seen = BTreeSet::new();
+    for _ in 0..=3 {
+        if !seen.insert(url.clone()) {
+            return Err(Failure::InvalidResponse);
+        }
+        let response = anonymous_get(&url)?;
+        if !matches!(response.status, 301 | 302 | 303 | 307 | 308) {
+            return decode(response);
+        }
+        let mut locations = response
+            .headers
+            .iter()
+            .filter(|(name, _)| name.eq_ignore_ascii_case("location"));
+        let (_, location) = locations.next().ok_or(Failure::InvalidResponse)?;
+        if locations.next().is_some()
+            || location.is_empty()
+            || location.len() > 4096
+            || location.contains(['\\', '#', '@'])
+            || location.chars().any(|c| c.is_control() || c.is_whitespace())
+        {
+            return Err(Failure::Permission);
+        }
+        url = utilities::join(&url, location).map_err(|_| Failure::Permission)?;
+        if !url
+            .strip_prefix(origin)
+            .is_some_and(|p| p.starts_with(prefix))
+        {
+            return Err(Failure::Permission);
+        }
+    }
+    Err(Failure::InvalidResponse)
+}
+
+// Callers supply a reviewed service origin and a path built from verified
+// title/episode IDs. A stream response cannot authorize a redirect or a login.
+pub(super) fn endpoint_get(origin: &str, path: &str) -> Result<Value, Failure> {
+    let host = origin.strip_prefix("https://").ok_or(Failure::Permission)?;
+    if host.is_empty()
+        || host.len() > 253
+        || !host
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-'))
+        || !path.starts_with('/')
+        || path.len() > 2048
+        || path[1..]
+            .split('/')
+            .any(|part| matches!(part, "" | "." | ".."))
+        || !path.bytes().all(|b| {
+            b.is_ascii_alphanumeric() || matches!(b, b'/' | b'.' | b'-' | b'_' | b'~' | b':')
+        })
+    {
+        return Err(Failure::Permission);
+    }
+    decode(anonymous_get(&format!("{origin}{path}"))?)
+}
+
+fn poster(row: &Value) -> Option<String> {
+    let url = row["poster"].as_str()?;
+    // No third-party image proxy, newly granted CDN or signed query in
+    // persistent metadata. An unavailable poster never hides the work.
+    if url.len() > 2048
+        || url.contains(['?', '#', '@', '\\'])
+        || url.chars().any(|c| c.is_control() || c.is_whitespace())
+    {
+        return None;
+    }
+    [META, HOME, ANIME, KITSU]
+        .iter()
+        .any(|base| url.strip_prefix(*base).is_some_and(|tail| tail.starts_with('/')))
+        .then(|| url.to_owned())
+}
+
 pub fn details(url: &str) -> Result<BookDetails, Failure> {
     let raw = [META, KITSU]
         .into_iter()
         .find_map(|base| url.strip_prefix(base)?.strip_prefix('/'))
         .ok_or(Failure::Permission)?;
     let item = Title::parse(raw)?;
-    if item.url() != url {
+    // Keep the old Kitsu identity readable without turning it into a fetch.
+    if item.url() != url && !(item.kind == "anime" && url == format!("{KITSU}/{}", item.path())) {
         return Err(Failure::Permission);
     }
     let meta = item.load()?;
@@ -175,20 +303,22 @@ pub fn details(url: &str) -> Result<BookDetails, Failure> {
         genres,
         status: field(&meta["status"]).map(str::to_owned),
         author: None,
-        cover_url: None,
+        cover_url: poster(&meta),
     })
 }
 
 fn entries(body: &Value, expected: &str) -> Result<(Vec<BookItem>, u32), Failure> {
     let rows = body["metas"].as_array().ok_or(Failure::InvalidResponse)?;
-    if rows.len() > 128 {
+    if rows.len() > MAX_RESULTS {
         return Err(Failure::InvalidResponse);
     }
     let mut keys = BTreeSet::new();
     let mut items = Vec::new();
     for row in rows {
-        let Some(work) = identify(row) else { continue };
-        if work.kind != expected || !routes::has_work(&work.path()) {
+        let Some(work) = identify(row, expected) else {
+            continue;
+        };
+        if work.kind != expected {
             continue;
         }
         let Some(name) = title(row) else { continue };
@@ -198,7 +328,7 @@ fn entries(body: &Value, expected: &str) -> Result<(Vec<BookItem>, u32), Failure
                 key,
                 title: name.into(),
                 author: None,
-                cover_url: None,
+                cover_url: poster(row),
             });
         }
     }
@@ -216,17 +346,15 @@ pub fn browse(section: &str, offset: u32) -> Result<(Vec<BookItem>, Option<u32>)
         ),
         _ => return Err(Failure::Unsupported),
     };
-    if !routes::has_kind(kind) {
-        return Err(Failure::Permission);
-    }
-    if offset > 100_000 {
+    if offset > MAX_OFFSET {
         return Err(Failure::InvalidResponse);
     }
-    let body = get(format!("{prefix}/skip={offset}.json"))?;
+    let body = metadata_get(format!("{prefix}/skip={offset}.json"))?;
     let (books, received) = entries(&body, kind)?;
-    // Skip is the received row count, including rows filtered by rights or duplicates.
-    let more = body["hasMore"].as_bool().unwrap_or(true) && received > 0;
-    Ok((books, more.then_some(offset + received)))
+    // The provider's offset counts every row, including malformed duplicates.
+    let next = offset + received;
+    let more = body["hasMore"].as_bool().unwrap_or(true) && received > 0 && next <= MAX_OFFSET;
+    Ok((books, more.then_some(next)))
 }
 
 pub fn search(query: &str) -> Result<Vec<BookItem>, Failure> {
@@ -235,35 +363,41 @@ pub fn search(query: &str) -> Result<Vec<BookItem>, Failure> {
     }
     let encoded = encode_query_component(query.trim());
     let mut pages = Vec::new();
+    let mut error = None;
     for (root, kind, section) in [
         (META, "movie", "top"),
         (META, "series", "top"),
         (ANIME, "anime", "kitsu-anime-airing"),
     ] {
-        if routes::has_kind(kind) {
-            let body = get(format!(
-                "{root}/catalog/{kind}/{section}/search={encoded}.json"
-            ))?;
-            pages.push(entries(&body, kind)?.0.into_iter());
+        let url = format!("{root}/catalog/{kind}/{section}/search={encoded}.json");
+        match metadata_get(url).and_then(|body| entries(&body, kind)) {
+            Ok((items, _)) => pages.push(items.into_iter()),
+            Err(reason) => {
+                error.get_or_insert(reason);
+            }
         }
     }
-    if pages.is_empty() {
-        return Err(Failure::Permission);
-    }
+    // A failed feed must not hide the other feeds' matches. Each feed has
+    // already deduplicated within its own disjoint movie/series/anime keys.
     let mut out = Vec::new();
     loop {
         let before = out.len();
         for page in &mut pages {
             if let Some(book) = page.next() {
                 out.push(book);
+                if out.len() == MAX_RESULTS {
+                    return Ok(out);
+                }
             }
         }
         if out.len() == before {
             break;
         }
-        if out.len() > 128 {
-            return Err(Failure::InvalidResponse);
-        }
+    }
+    if out.is_empty()
+        && let Some(reason) = error
+    {
+        return Err(reason);
     }
     Ok(out)
 }

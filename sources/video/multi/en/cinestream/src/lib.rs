@@ -1,17 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Private CSX CineStream v487 adaptation. See NOTICE and routes::APPROVED.
+//! Private CSX CineStream v487 adaptation. See NOTICE.
+mod addon;
 mod catalog;
+mod renditions;
 mod routes;
 
 use omnira_source_sdk::{
     ExtendedSource, Source,
     capabilities::{
-        CONTENT, Capability, DISCOVERY, Failure, METADATA, PAGINATION, PLAYBACK_INDEX, RESOLVE,
+        CONTENT, Capability, DISCOVERY, Failure, Feature, PAGINATION, PLAYBACK_INDEX, PLAYBACK_LINKS,
+        PREFERENCES, RESOLVE, UTILITIES,
     },
     content, discovery,
     host::pagination,
     protocol::*,
 };
+
+const SERVICES: Feature = Feature::new("source.playback_services", 1);
 
 #[derive(Default)]
 struct CineStream;
@@ -24,12 +29,14 @@ impl Source for CineStream {
             id: "org.omnira.local.cinestream".into(),
             name: "CineStream".into(),
             lang: "en".into(),
-            version: 1,
+            version: 2,
             nsfw: false,
             base_urls: [catalog::META, catalog::HOME, catalog::ANIME, catalog::KITSU]
-                .into_iter().map(String::from).collect(),
+                .into_iter()
+                .map(String::from)
+                .collect(),
             supports_latest: true,
-            description: "Private CineStream port. Only independently approved title and episode bindings are eligible.".into(),
+            description: "Browse movies, series and anime. Playback requires a direct stream or a compatible HTTPS service approved in source settings.".into(),
         }
     }
 
@@ -104,12 +111,24 @@ impl ExtendedSource for CineStream {
     fn capabilities(&self) -> Vec<Capability> {
         vec![
             CONTENT.required(),
-            METADATA.required(),
             RESOLVE.required(),
             PLAYBACK_INDEX.required(),
+            PLAYBACK_LINKS.optional(),
             PAGINATION.required(),
+            PREFERENCES.optional(),
+            UTILITIES.optional(),
+            SERVICES.optional(),
             DISCOVERY.optional(),
         ]
+    }
+
+    fn preferences(&self) -> Result<omnira_source_sdk::preferences::Schema, Failure> {
+        // The reader owns service review and storage. The guest has no
+        // text preference capable of granting an origin or passing a token.
+        Ok(omnira_source_sdk::preferences::Schema {
+            version: 1,
+            items: vec![],
+        })
     }
 
     fn content(&self, request: &content::Request) -> Result<content::Page, Failure> {
@@ -117,7 +136,10 @@ impl ExtendedSource for CineStream {
     }
 
     fn resolve(&self, request: &content::Request) -> Result<content::Page, Failure> {
-        routes::index(request, true)
+        match request.playback_links()? {
+            Some(handle) => routes::resolve(request, handle),
+            None => routes::index(request, true),
+        }
     }
 
     fn discovery(&self, request: &discovery::Request) -> Result<discovery::Response, Failure> {

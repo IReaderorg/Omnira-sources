@@ -1,16 +1,17 @@
-CineStream, private Omnira trial
+CineStream, Omnira preview
 SPDX-License-Identifier: GPL-3.0-or-later
 Original CSX extension by the CSX contributors (com.megix), revision
 13903aa1c788a5cdd725b88d38bf2b9c1565a134, CineStream v487.
 Upstream license statement in CSX README.md, lines 19–23.
 https://www.gnu.org/licenses/gpl-3.0.html
 
-Adapted on 2026-12-27 for ABI 1 from CineStream/src/main/kotlin/com/megix/
-CineStreamProvider.kt and the ordered server dispatch in CineStreamExtractors.kt
-and ProviderRegistry.kt. The Rust guest replaces automatic fan-out with
-selection of an independently installed extractor for an explicitly matched
-edition. No upstream settings, identifiers for users, keys, proxies, player
-code, cookies, audio, captions or other media are bundled.
+Adapted on 2026-12-27 and 2026-12-28 for ABI 1 from
+CineStream/src/main/kotlin/com/megix/CineStreamProvider.kt,
+CineStreamExtractors.kt and ProviderRegistry.kt. This Rust version separates
+catalog access, selection and resolution. It reads direct tracks and supports
+explicitly reviewed public HTTPS add-ons for streams and subtitles.
+No upstream settings, identifiers for users, keys, proxies, player code,
+cookies, audio, captions or other media are bundled.
 
 The code license does not establish any catalog or stream authorization.
-No third-party edition is currently approved. No publication or live use.
+No external playback service is preconfigured.

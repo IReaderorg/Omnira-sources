@@ -1,0 +1,226 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Selected public Stremio HTTP add-on, after the reader's service review.
+//! Keep both the origin and the path prefix pinned to that manifest.
+use crate::{catalog::endpoint_get, renditions};
+use omnira_source_sdk::{capabilities::Failure, templates::playback::Links};
+use serde_json::Value;
+
+const MAX_ROWS: usize = 128;
+
+fn valid_target(kind: &str, id: &str) -> bool {
+    let digits = |n: &str| (1..=12).contains(&n.len()) && n.bytes().all(|b| b.is_ascii_digit());
+    let imdb = |v: &str| v.strip_prefix("tt").is_some_and(digits);
+    if id.len() > 64 {
+        return false;
+    }
+    let mut fields = id.split(':');
+    let first = fields.next().unwrap_or_default();
+    let second = fields.next();
+    let third = fields.next();
+    if fields.next().is_some() {
+        return false;
+    }
+    match (kind, first, second, third) {
+        ("movie", work, None, None) => imdb(work),
+        ("series", work, Some(s), Some(e)) => imdb(work) && digits(s) && digits(e),
+        ("anime", "kitsu", Some(work), episode) => digits(work) && episode.is_none_or(digits),
+        _ => false,
+    }
+}
+
+fn check(body: &Value) -> Result<(), Failure> {
+    if !body.is_object() {
+        return Err(Failure::InvalidResponse);
+    }
+    for settings in [body, &body["behaviorHints"]] {
+        for key in ["configurationRequired", "authenticationRequired"] {
+            match settings.get(key) {
+                None | Some(Value::Bool(false)) => {}
+                Some(Value::Bool(true)) => return Err(Failure::Authentication),
+                Some(_) => return Err(Failure::InvalidResponse),
+            }
+        }
+    }
+    if let Some(error) = body
+        .get("error")
+        .filter(|e| !e.is_null() && e.as_bool() != Some(false))
+    {
+        let code = error.get("code").unwrap_or(error);
+        return Err(match (code.as_u64(), code.as_str()) {
+            (Some(401), _) | (_, Some("401" | "UNAUTHORIZED" | "AUTHENTICATION_REQUIRED")) => {
+                Failure::Authentication
+            }
+            (Some(403), _) | (_, Some("403" | "FORBIDDEN")) => Failure::Permission,
+            (Some(429), _) | (_, Some("429" | "RATE_LIMITED")) => Failure::RateLimited,
+            _ => Failure::Unavailable,
+        });
+    }
+    Ok(())
+}
+
+fn allows(list: &Value, matches: impl Fn(&str) -> bool) -> bool {
+    let Some(values) = list.as_array().filter(|v| (1..=128).contains(&v.len())) else {
+        return false;
+    };
+    let mut matched = false;
+    for value in values {
+        let Some(token) = value.as_str() else {
+            return false;
+        };
+        if token.is_empty()
+            || token.len() > 128
+            || token.contains(char::is_control)
+            || token.contains(char::is_whitespace)
+        {
+            return false;
+        }
+        matched |= matches(token);
+    }
+    matched
+}
+
+fn advertises(doc: &Value, resource: &str, kind: &str, id: &str, alternate: bool) -> bool {
+    let Some(resources) = doc["resources"].as_array() else {
+        return false;
+    };
+    resources.iter().take(64).any(|entry| {
+        // A resource may narrow the manifest constraints. Only an omitted
+        // prefix list allows every valid ID in the selected native namespace.
+        if entry.as_str().or_else(|| entry["name"].as_str()) != Some(resource) {
+            return false;
+        }
+        let mut typed = false;
+        let mut prefixed = false;
+        for scope in [doc, entry] {
+            if let Some(types) = scope.get("types") {
+                if !allows(types, |value| value == kind) {
+                    return false;
+                }
+                typed = true;
+            }
+            if let Some(prefixes) = scope.get("idPrefixes") {
+                if !allows(prefixes, |prefix| {
+                    id.starts_with(prefix)
+                        && (!alternate || prefix == "kitsu" || prefix.starts_with("kitsu:"))
+                }) {
+                    return false;
+                }
+                prefixed = true;
+            }
+        }
+        typed && (!alternate || prefixed)
+    })
+}
+
+// A validated Kitsu identity includes the episode component only for series.
+fn anime_kind(id: &str) -> &'static str {
+    if id.matches(':').count() == 2 {
+        "series"
+    } else {
+        "movie"
+    }
+}
+
+fn resource_type<'a>(doc: &Value, resource: &str, kind: &'a str, id: &str) -> Option<&'a str> {
+    if advertises(doc, resource, kind, id, false) {
+        return Some(kind);
+    }
+    // Keep the original Kitsu identity. Never translate episode numbers,
+    // query unrelated namespaces or look up a similar title on another site.
+    if kind == "anime" {
+        let alternate = anime_kind(id);
+        return advertises(doc, resource, alternate, id, true).then_some(alternate);
+    }
+    None
+}
+
+fn rows(body: &mut Value, key: &str) -> Option<Vec<Value>> {
+    let Value::Array(mut values) = body.as_object_mut()?.remove(key)? else {
+        return None;
+    };
+    values.truncate(MAX_ROWS);
+    Some(values)
+}
+
+pub(super) fn resolve(
+    manifest: &str,
+    id: &str,
+    kind: &str,
+    imdb_id: Option<&str>,
+    allowed_origins: &[&str],
+    links: &mut Links,
+) -> Result<(), Failure> {
+    resolve_with(manifest, id, kind, imdb_id, allowed_origins, links, endpoint_get)
+}
+
+fn resolve_with(
+    manifest: &str,
+    id: &str,
+    kind: &str,
+    imdb_id: Option<&str>,
+    allowed_origins: &[&str],
+    links: &mut Links,
+    mut get: impl FnMut(&str, &str) -> Result<Value, Failure>,
+) -> Result<(), Failure> {
+    if !valid_target(kind, id) {
+        return Err(Failure::InvalidResponse);
+    }
+    // The catalog owns the mapping. Never derive an IMDb episode number
+    // from a Kitsu number, title, display order or a default season.
+    let mapped = if let Some(target) = imdb_id {
+        if kind != "anime" || !valid_target(anime_kind(id), target) {
+            return Err(Failure::InvalidResponse);
+        }
+        Some((anime_kind(id), target))
+    } else {
+        None
+    };
+    let (&origin, _) = allowed_origins.split_first().ok_or(Failure::Permission)?;
+    let path = manifest.strip_prefix(origin).ok_or(Failure::Permission)?;
+    let prefix = path
+        .strip_suffix("/manifest.json")
+        .ok_or(Failure::Permission)?;
+    if path.len() > 1536 || !path.starts_with('/') || path.contains(':') {
+        return Err(Failure::Permission);
+    }
+    // endpoint_get validates HTTPS, DNS authority syntax and path components,
+    // rejects credentials, queries and redirects, and caps each JSON response.
+    let ((stream_type, stream_id), caption) = {
+        let doc = get(origin, path)?;
+        check(&doc)?;
+        // Decide both routes from one manifest, before any stream request.
+        // A failure on the chosen route never triggers a second provider call.
+        let choose = |resource: &str| {
+            resource_type(&doc, resource, kind, id)
+                .map(|ty| (ty, id))
+                .or_else(|| {
+                    mapped.filter(|&(ty, target)| advertises(&doc, resource, ty, target, false))
+                })
+        };
+        (choose("stream").ok_or(Failure::Unsupported)?, choose("subtitles"))
+    };
+    let (streams, mut captions) = {
+        let mut body = get(origin, &format!("{prefix}/stream/{stream_type}/{stream_id}.json"))?;
+        check(&body)?;
+        let streams = rows(&mut body, "streams").ok_or(Failure::InvalidResponse)?;
+        if !renditions::offered(&streams, allowed_origins) {
+            return Err(Failure::Unavailable);
+        }
+        (streams, rows(&mut body, "subtitles").unwrap_or_default())
+    };
+    // Caption discovery is optional. Its failure cannot erase a successfully
+    // resolved stream or any inline captions returned alongside it.
+    if let Some((ty, caption_id)) = caption
+        && captions.len() < MAX_ROWS
+        && let Ok(mut body) = get(origin, &format!("{prefix}/subtitles/{ty}/{caption_id}.json"))
+        && check(&body).is_ok()
+        && let Some(more) = rows(&mut body, "subtitles")
+    {
+        captions.extend(more.into_iter().take(MAX_ROWS - captions.len()));
+    }
+    renditions::collect(&streams, &captions, allowed_origins, links)
+}
+
+#[cfg(test)]
+#[path = "resolver_tests.rs"]
+mod tests;

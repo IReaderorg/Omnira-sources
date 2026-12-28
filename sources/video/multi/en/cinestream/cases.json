@@ -1,0 +1,164 @@
+{
+  "version": 1,
+  "source": "org.omnira.local.cinestream",
+  "cases": [
+    {
+      "name": "popular-before-playback-setup",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://cinemeta-catalogs.strem.io/top/catalog/movie/top/skip=0.json",
+          "contentType": "application/json",
+          "body": "{\"metas\":[{\"type\":\"movie\",\"id\":\"tt9000001\",\"name\":\"Example film\"}],\"hasMore\":false}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://v3-cinemeta.strem.io/meta/movie/tt9000001.json",
+              "title": "Example film"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "series-before-playback-setup",
+      "request": {
+        "op": "book_list",
+        "listing_id": "series",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://cinemeta-catalogs.strem.io/top/catalog/series/top/skip=0.json",
+          "contentType": "application/json",
+          "body": "{\"metas\":[{\"type\":\"series\",\"id\":\"tt9000002\",\"name\":\"Example series\"}],\"hasMore\":false}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://v3-cinemeta.strem.io/meta/series/tt9000002.json",
+              "title": "Example series"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "latest-before-playback-setup",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://anime-kitsu.strem.fun/catalog/anime/kitsu-anime-airing/skip=0.json",
+          "contentType": "application/json",
+          "body": "{\"metas\":[{\"type\":\"anime\",\"id\":\"kitsu:900003\",\"name\":\"Example airing anime\"}],\"hasMore\":false}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://v3-cinemeta.strem.io/anime/900003/",
+              "title": "Example airing anime"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "trending-before-playback-setup",
+      "request": {
+        "op": "book_list",
+        "listing_id": "trending",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://anime-kitsu.strem.fun/catalog/anime/kitsu-anime-trending/skip=0.json",
+          "contentType": "application/json",
+          "body": "{\"metas\":[{\"type\":\"anime\",\"id\":\"kitsu:900004\",\"name\":\"Example top anime\"}],\"hasMore\":false}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://v3-cinemeta.strem.io/anime/900004/",
+              "title": "Example top anime"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "interleaved-search-before-playback-setup",
+      "request": {
+        "op": "search",
+        "query": "Example",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://v3-cinemeta.strem.io/catalog/movie/top/search=Example.json",
+          "contentType": "application/json",
+          "body": "{\"metas\":[{\"id\":\"tt9000001\",\"name\":\"Example film\",\"type\":\"movie\"}]}"
+        },
+        {
+          "url": "https://v3-cinemeta.strem.io/catalog/series/top/search=Example.json",
+          "contentType": "application/json",
+          "body": "{\"metas\":[{\"id\":\"tt9000002\",\"name\":\"Example series\",\"type\":\"series\"}]}"
+        },
+        {
+          "url": "https://anime-kitsu.strem.fun/catalog/anime/kitsu-anime-airing/search=Example.json",
+          "contentType": "application/json",
+          "body": "{\"metas\":[{\"id\":\"kitsu:900003\",\"name\":\"Example airing anime\",\"type\":\"anime\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://v3-cinemeta.strem.io/meta/movie/tt9000001.json",
+              "title": "Example film"
+            },
+            {
+              "key": "https://v3-cinemeta.strem.io/meta/series/tt9000002.json",
+              "title": "Example series"
+            },
+            {
+              "key": "https://v3-cinemeta.strem.io/anime/900003/",
+              "title": "Example airing anime"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    }
+  ]
+}
