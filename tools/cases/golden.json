@@ -48,6 +48,30 @@
       "request": {"op":"reader_chapter","chapter_key":"https://golden.rest/api/releases/501","version":1},
       "responses": [{"url":"https://golden.rest/api/releases/501","body":"{\"content\":\"<p>عدنا إلى المرفأ.</p>\"}"}],
       "expect": {"kind":"reader_chapter","text":"عدنا إلى المرفأ.","images":[]}
+    },
+    {
+      "name": "absent-html-keeps-ordered-webp-pages",
+      "request": {"op":"chapter_content","chapter_key":"https://golden.rest/api/releases/501"},
+      "responses": [{"url":"https://golden.rest/api/releases/501","contentType":"application/json","body":"{\"storage_key\":\"part\",\"pages\":[\"z.jpg\"],\"webp_pages\":[\"2.webp\",\"1.webp\"]}"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://golden.rest/uploads/releases/part/hq/2.webp"},{"kind":"image_url","url":"https://golden.rest/uploads/releases/part/hq/1.webp"}]}
+    },
+    {
+      "name": "visible-prose-precedes-release-art",
+      "request": {"op":"reader_chapter","chapter_key":"https://golden.rest/api/releases/501","version":1},
+      "responses": [{"url":"https://golden.rest/api/releases/501","contentType":"application/json","body":"{\"content\":\"<p>عند المرفأ.</p>\",\"storage_key\":\"part\",\"pages\":[\"z.jpg\"],\"webp_pages\":[\"2.webp\",\"1.webp\"]}"}],
+      "expect": {"kind":"reader_chapter","text":"عند المرفأ.","images":[]}
+    },
+    {
+      "name": "blank-fragment-uses-ordered-originals-without-webp",
+      "request": {"op":"chapter_content","chapter_key":"https://golden.rest/api/releases/501"},
+      "responses": [{"url":"https://golden.rest/api/releases/501","contentType":"application/json","body":"{\"content\":\"<p>&nbsp;</p>\",\"storage_key\":\"part\",\"pages\":[\"b.jpg\",\"a.jpg\"],\"webp_pages\":[]}"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://golden.rest/uploads/releases/part/hq/b.jpg"},{"kind":"image_url","url":"https://golden.rest/uploads/releases/part/hq/a.jpg"}]}
+    },
+    {
+      "name": "no-prose-or-art-stays-unavailable",
+      "request": {"op":"chapter_content","chapter_key":"https://golden.rest/api/releases/501"},
+      "responses": [{"url":"https://golden.rest/api/releases/501","contentType":"application/json","body":"{\"content\":\"\",\"storage_key\":\"part\",\"pages\":[],\"webp_pages\":[]}"}],
+      "expectError": "source.unavailable"
     }
   ]
 }
