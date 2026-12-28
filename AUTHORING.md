@@ -338,7 +338,7 @@ See [the MangaDex draft](sources/manga/multi/mangadex/src/illustrated.rs). Use t
 2. **Preview.** In an isolated profile, use Omnira's local file installer with one reviewed `.wasm`. Compare its digest with the trusted record. Review the website origin, separate image or media destinations and each extractor's own grants. Stop on missing approvals, unmet dependencies or missing adult opt-in. Record the app version and each authorized live step from discovery through reading or playback and reopen. Keep failed and untested steps explicit.
 3. **Stable.** Require maintainer review and the release checks below. Preserve the source ID and saved keys. Give changed bytes a higher integer version, including rebuilt SDK output. Never replace published bytes under the same ID and version. Keep each previous trusted package, digest and grants list. Exercise the update and rollback with saved progress, offline reopen and denied access before releasing that source independently.
 
-The five historical catalog listings have no complete live Omnira journey recorded for their published bytes.
+On 28 December, Omnira `4885f61c` and sources `6cf97a27` passed all 60 offline cases on the original version 2 packages and on each of the raw and packaged rebuilds. Separate clean builds reproduced the new bytes. All five rebuilds differ from version 2. The update guard refused all five same-version replacements. Keep the originals until a separately reviewed version increase. Test Source and FreeWebNovel passed upgrade, reopen and rollback. The five historical catalog listings have no complete live Omnira journey recorded for their published bytes.
 
 | Listing | Evidence and next step |
 | --- | --- |
