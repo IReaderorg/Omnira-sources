@@ -118,6 +118,94 @@ class CompiledSizeTests(unittest.TestCase):
                     self.assertLess(len(repo.precompress(after)), len(repo.precompress(before)))
 
 
+class CliSetupTests(unittest.TestCase):
+    def setUp(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        self.src = root / source.BIN
+        self.src.write_bytes(b"synthetic cli")
+        self.src.chmod(0o700)
+        self.digest = hashlib.sha256(self.src.read_bytes()).hexdigest()
+        self.tools = root / "checkout" / "tools"
+        self.tools.mkdir(parents=True)
+        self.dest = self.tools / "bin" / "linux-x86_64" / source.BIN
+        self.enterContext(patch.object(source, "TOOLS", self.tools))
+        self.enterContext(patch.object(Path, "home", return_value=root / "user"))
+        self.enterContext(patch.object(source, "target", return_value="linux-x86_64"))
+        self.enterContext(patch.dict(os.environ, {}, clear=True))
+        self.pins = {}
+        self.enterContext(patch.dict(source.PINS, {"sha256": self.pins}))
+        self.enterContext(patch.object(source.shutil, "which", return_value=None))
+        self.launch = self.enterContext(patch.object(source.subprocess, "run"))
+        self.report = {"name": "omnira-source", "version": source.PINS["version"],
+                       "protocol": 1, "abi": 1, "commands": ["test", "inspect"]}
+        self.launch.return_value.stdout = json.dumps(self.report).encode()
+        self.enterContext(contextlib.redirect_stdout(io.StringIO()))
+
+    def install(self, *args):
+        return source.run(["setup", str(self.src), *args])
+
+    def test_one_time_checkout_install_without_path_or_app(self):
+        self.assertEqual(self.install("--sha256", self.digest.upper()), 0)
+        self.assertEqual(source.resolve_cli(), (self.dest, self.report, self.digest))
+        self.assertEqual(self.dest.read_bytes(), self.src.read_bytes())
+        self.assertEqual(source.run(["setup"]), 0)
+        self.dest.write_bytes(b"changed")
+        self.launch.reset_mock()
+        with self.assertRaisesRegex(ValueError, "digest mismatch"):
+            source.resolve_cli()
+        self.launch.assert_not_called()
+
+    def test_release_pin_is_sufficient_and_cannot_be_overridden(self):
+        self.pins["linux-x86_64"] = self.digest
+        with self.assertRaises(ValueError):
+            self.install("--sha256", "a" * 64)
+        self.launch.assert_not_called()
+        self.assertEqual(self.install(), 0)
+        self.assertEqual(source.resolve_cli()[0], self.dest)
+
+    def test_missing_or_wrong_digest_never_executes_or_overwrites(self):
+        for args in ((), ("--sha256", "abc"), ("--sha256", "a" * 64)):
+            with self.subTest(args=args), self.assertRaises(ValueError):
+                self.install(*args)
+        self.launch.assert_not_called()
+        self.assertFalse(self.dest.exists())
+
+    def test_incompatible_upgrade_preserves_previous_tool_and_pin(self):
+        self.install("--sha256", self.digest)
+        self.src.write_bytes(b"other binary")
+        self.launch.return_value.stdout = json.dumps(self.report | {"abi": 2}).encode()
+        with self.assertRaisesRegex(ValueError, "Incompatible CLI"):
+            self.install("--sha256", hashlib.sha256(self.src.read_bytes()).hexdigest())
+        self.launch.return_value.stdout = json.dumps(self.report).encode()
+        self.assertEqual(source.resolve_cli()[2], self.digest)
+
+    def test_local_approval_never_applies_to_ci_another_checkout_or_external_path(self):
+        self.install("--sha256", self.digest)
+        self.launch.reset_mock()
+        with patch.dict(os.environ, {"CI": "true"}):
+            with self.assertRaisesRegex(ValueError, "No approved SHA-256"):
+                source.resolve_cli()
+            with self.assertRaises(ValueError):
+                self.install("--sha256", self.digest)
+        other = self.tools.parent.parent / "other" / "tools"
+        with patch.object(source, "TOOLS", other):
+            with self.assertRaisesRegex(ValueError, "No approved SHA-256"):
+                source.resolve_cli()
+        with patch.dict(os.environ, {"OMNIRA_SOURCE_CLI": str(self.src)}):
+            with self.assertRaisesRegex(ValueError, "No approved SHA-256"):
+                source.resolve_cli()
+        self.launch.assert_not_called()
+
+    def test_symlink_does_not_redirect_checkout_installation(self):
+        elsewhere = self.src.parent / "elsewhere"
+        elsewhere.mkdir()
+        with patch.object(source, "redirected", side_effect=lambda p: p == self.tools / "bin"):
+            with self.assertRaises(ValueError):
+                self.install("--sha256", self.digest)
+        self.assertFalse(self.dest.exists())
+        self.launch.assert_not_called()
+
+
 class CliVersionTests(unittest.TestCase):
     def setUp(self):
         directory = self.enterContext(tempfile.TemporaryDirectory())

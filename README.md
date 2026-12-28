@@ -148,6 +148,15 @@ tools/
 
 ## Quick Start for Contributors
 
+With a trusted prebuilt CLI and its independently reviewed SHA-256, install once in this checkout and run the first offline case suite. No PATH changes or app checkout are required.
+
+```shell
+python tools/source.py setup "/path/to/omnira-source" --sha256 "<trusted-sha256>"
+python tools/source.py test testsource
+```
+
+Use `omnira-source.exe` on Windows. See [setup and compatible binaries](AUTHORING.md#use-a-compatible-standalone-cli-when-available) for platform requirements and local approval. A prebuilt CLI has yet to be published.
+
 Keep each guest in `sources/<category>/<language>/<slug>/`. Use `multi`
 as the language for a multilingual provider and `video/multi` for a catalog
 spanning video formats. Real providers belong here throughout development.

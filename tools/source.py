@@ -30,6 +30,7 @@ BIN = "omnira-source" + (".exe" if os.name == "nt" else "")
 USAGE = """Run from the omnira-sources root.
   python tools/source.py list
   python tools/source.py version
+  python tools/source.py setup [FILE [--sha256 TRUSTED_DIGEST]]
   python tools/source.py new LANG SLUG NAME ORIGIN [--template direct|simple_html] [--nsfw]
                              [--category FOLDER] [--supported-types TYPE,TYPE]
   python tools/source.py build SOURCE [--wasm-only | --watch]
@@ -75,29 +76,14 @@ def require_binary(path: Path, expected: str) -> None:
         raise ValueError(f"CLI digest mismatch. Obtain the approved {PINS['version']} binary for {target()}.")
 
 
-def resolve_cli() -> tuple[Path, dict, str]:
-    """Never download a CLI, run an unpinned file or fall back to a sibling host."""
-    system = target()
+def checkout_pin(system: str) -> Path:
+    # Keep local trust outside the checkout. A clone cannot supply its own development pin.
+    key = hashlib.sha256(os.fsencode(TOOLS.resolve())).hexdigest()
+    return Path.home() / ".config" / "omnira-source" / key / f"{system}-{PINS['version']}.sha256"
+
+
+def check_cli(path: Path, expected: str, system: str) -> dict:
     version = PINS["version"]
-    expected = PINS["sha256"].get(system)
-    if not expected and not os.getenv("CI"):
-        expected = os.getenv("OMNIRA_SOURCE_CLI_SHA256")
-    if not isinstance(expected, str) or not re.fullmatch(r"[a-f0-9]{64}", expected):
-        raise ValueError(
-            f"No approved SHA-256 for omnira-source {version} on {system}. "
-            "See AUTHORING.md for the trusted prebuilt CLI prerequisites. No file was run."
-        )
-    explicit = os.getenv("OMNIRA_SOURCE_CLI")
-    if explicit and not Path(explicit).is_absolute():
-        raise ValueError("OMNIRA_SOURCE_CLI must point to an absolute executable path.")
-    local = TOOLS / "bin" / system / BIN
-    candidate = explicit or (local if local.is_file() else shutil.which(BIN))
-    if not candidate:
-        raise ValueError(
-            f"Place the trusted {version} tool at tools/bin/{system}/{BIN}, "
-            "put it on PATH or set OMNIRA_SOURCE_CLI."
-        )
-    path = Path(candidate).resolve(strict=True)
     require_binary(path, expected)
     try:
         info = subprocess.run(
@@ -118,7 +104,95 @@ def resolve_cli() -> tuple[Path, dict, str]:
             f"Incompatible CLI. Use omnira-source {version}, protocol {PINS['protocol']}, "
             f"ABI {PINS['abi']} for {system}."
         )
-    return path, report, expected
+    return report
+
+
+def setup_cli(args: list[str]) -> int:
+    """Copy a reviewed local binary. Never fetch or trust a hash from the download."""
+    system = target()
+    if not args:
+        _, info, _ = resolve_cli()
+        print(f"Ready: omnira-source {info['version']} ({system}, ABI {info['abi']}).")
+        return 0
+    if len(args) not in (1, 3) or args[0].startswith("-") or (len(args) == 3 and args[1] != "--sha256"):
+        raise ValueError("Usage: python tools/source.py setup FILE [--sha256 TRUSTED_DIGEST]")
+    if os.getenv("OMNIRA_SOURCE_CLI"):
+        raise ValueError("Unset OMNIRA_SOURCE_CLI to install a checkout-local tool, or use setup without FILE.")
+    pin = PINS["sha256"].get(system)
+    supplied = args[2].lower() if len(args) == 3 else None
+    if pin and supplied is not None and supplied != pin:
+        raise ValueError(f"Use the reviewed CLI digest from tools/cli.toml for {system}.")
+    expected = pin or (None if os.getenv("CI") else supplied or os.getenv("OMNIRA_SOURCE_CLI_SHA256"))
+    if not isinstance(expected, str) or not re.fullmatch(r"[a-f0-9]{64}", expected):
+        raise ValueError(f"No approved SHA-256 for {system}. Local setup requires --sha256 TRUSTED_DIGEST. "
+                         "CI requires tools/cli.toml. No file was run.")
+    src = Path(args[0]).expanduser()
+    if redirected(src) or not src.is_file() or not 0 < src.stat().st_size <= 256 * 1024 * 1024:
+        raise ValueError(f"Supply a regular prebuilt {BIN} file for {system}.")
+    folder = TOOLS / "bin" / system
+    dest = folder / BIN
+    if any(redirected(item) for item in (TOOLS, folder.parent, folder, dest)):
+        raise ValueError("The local CLI destination cannot be a link or redirected directory.")
+    folder.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=folder) as temp:
+        staged = Path(temp) / BIN
+        shutil.copyfile(src, staged)
+        staged.chmod(0o700)
+        report = check_cli(staged, expected, system)
+        require_binary(staged, expected)
+        if pin:
+            staged.replace(dest)
+        else:
+            # Only this exact checkout and version can reuse the explicit local review.
+            approval = checkout_pin(system)
+            approval.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            with tempfile.TemporaryDirectory(dir=approval.parent) as private:
+                receipt = Path(private) / "review"
+                receipt.write_text(expected, encoding="ascii")
+                backup = Path(temp) / "previous"
+                if dest.is_file():
+                    shutil.copy2(dest, backup)
+                staged.replace(dest)
+                try:
+                    receipt.replace(approval)
+                except OSError:
+                    if backup.exists():
+                        backup.replace(dest)
+                    else:
+                        dest.unlink()
+                    raise
+    print(f"Installed omnira-source {report['version']} ({system}, ABI {report['abi']}) in tools/bin. "
+          "Run python tools/source.py version or test SOURCE.")
+    return 0
+
+
+def resolve_cli() -> tuple[Path, dict, str]:
+    """Never download a CLI, run an unpinned file or fall back to a sibling host."""
+    system = target()
+    version = PINS["version"]
+    local = TOOLS / "bin" / system / BIN
+    explicit = os.getenv("OMNIRA_SOURCE_CLI")
+    expected = PINS["sha256"].get(system)
+    if not expected and not os.getenv("CI"):
+        if not explicit and local.is_file() and checkout_pin(system).is_file():
+            expected = bounded_file(checkout_pin(system), 64).decode("ascii")
+        else:
+            expected = os.getenv("OMNIRA_SOURCE_CLI_SHA256")
+    if not isinstance(expected, str) or not re.fullmatch(r"[a-f0-9]{64}", expected):
+        raise ValueError(
+            f"No approved SHA-256 for omnira-source {version} on {system}. "
+            "See AUTHORING.md for the trusted prebuilt CLI prerequisites. No file was run."
+        )
+    if explicit and not Path(explicit).is_absolute():
+        raise ValueError("OMNIRA_SOURCE_CLI must point to an absolute executable path.")
+    candidate = explicit or (local if local.is_file() else shutil.which(BIN))
+    if not candidate:
+        raise ValueError(
+            f"Place the trusted {version} tool at tools/bin/{system}/{BIN}, "
+            "put it on PATH or set OMNIRA_SOURCE_CLI."
+        )
+    path = Path(candidate).resolve(strict=True)
+    return path, check_cli(path, expected, system), expected
 
 
 def packages():
@@ -150,6 +224,8 @@ def run(args: list[str]) -> int:
         print(USAGE)
         return 0
     operation, *args = args
+    if operation == "setup":
+        return setup_cli(args)
     if operation == "list":
         for label, package, source, _ in packages():
             print(f"{label}\t{package}\t{source}")

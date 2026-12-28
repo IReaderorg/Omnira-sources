@@ -197,18 +197,21 @@ Request construction, headers, authorization, transport, parsing, pagination, so
 
 ## Use a compatible standalone CLI when available
 
-The native executable is named `omnira-source`, distinct from the reader's `omnira source` command. Use the standalone executable on PATH. It needs no Flutter, app checkout, native host build or submodule. Use only a binary authenticated through a trusted distribution channel for your operating system and CPU.
+Install a reviewed `omnira-source` binary once for this checkout. This works without a PATH edit, Flutter, an app checkout or a native host build. The reader's separate `omnira source` command operates on installed providers.
 
-The optional Python selector verifies the executable digest before each launch. It looks first at an explicit `OMNIRA_SOURCE_CLI` path, then at `tools/bin/<platform>/omnira-source` in this checkout, then on PATH. On 64-bit Windows the portable location is `tools/bin/windows-x86_64/omnira-source.exe`. The portable directory is ignored by Git. [tools/cli.toml](tools/cli.toml) pins the expected version, protocol, ABI and reviewed per-platform digests. Until release, a maintainer can supply an **independently trusted** local binary and expected SHA-256 for development. In PowerShell, set both variables in the same terminal. Replace the placeholders with the actual absolute path and trusted 64-character lowercase hex digest.
+Obtain the binary for your OS and CPU and its expected SHA-256 from a trusted maintainer through an independent channel. Use the extracted executable, named `omnira-source.exe` on Windows. There is no pinned public CLI distribution yet. Do not use a digest computed from an untrusted download as approval.
 
-```powershell
-$env:OMNIRA_SOURCE_CLI = '<absolute path to omnira-source.exe>'
-$env:OMNIRA_SOURCE_CLI_SHA256 = '<trusted sha256>'
-python tools/source.py version
-python tools/source.py list
+```shell
+python tools/source.py setup "/path/to/omnira-source" --sha256 "<trusted-sha256>"
+python tools/source.py setup
+python tools/source.py test testsource
 ```
 
-On macOS or Linux use `export OMNIRA_SOURCE_CLI=...` and `export OMNIRA_SOURCE_CLI_SHA256=...`. The helper rejects an unpinned binary in CI and refuses an incompatible handshake. Verify the raw executable before first use if you skip the Python helper. Do not store absolute paths in the repository.
+The first command checks the supplied digest **before** running the version handshake, checks the CLI version, protocol and ABI, then installs in the Git-ignored `tools/bin/<platform>/` folder. The second checks the active installation. Rerun the first command with a new reviewed build to replace it. Version or digest failures preserve the previous installation.
+
+Development approval is scoped to this checkout, platform and CLI version under `~/.config/omnira-source/`. No credentials or machine paths enter Git. A checkout at a different path needs its own approval. CI accepts only [reviewed platform pins](tools/cli.toml). Once a release pin exists for your platform, omit `--sha256`. Local overrides cannot replace a release pin.
+
+For an existing installation the selector checks an explicit absolute `OMNIRA_SOURCE_CLI`, then the checkout, then PATH. Without a release pin, external tools require `OMNIRA_SOURCE_CLI_SHA256`. Unset the explicit path before switching to a checkout install. The wrapper rechecks the executable digest before each launch.
 
 With a trusted compatible CLI, run one of these workflows. The helper accepts a category path such as `novels/en/testsource` or `video/movies/en/internetarchive_movies`, with an optional `sources/` prefix. A language/slug pair, a unique slug, a Cargo package or a source ID also works. Use the exact ID for a bundled variant.
 
