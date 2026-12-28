@@ -15,9 +15,9 @@
       "expect": {"kind":"book_details","details":{"key":"https://novelhall.com/stars/","title":"Stars","status":"Ongoing"}}
     },
     {
-      "name": "serializing-status",
+      "name": "serializing-status-ascii-colon",
       "request": {"op":"book_details","book_key":"https://novelhall.com/stars/"},
-      "responses": [{"url":"https://novelhall.com/stars/","body":"<div class='book-info'><h1>Stars</h1></div><div class='total'><span>Status：Serializing</span></div>"}],
+      "responses": [{"url":"https://novelhall.com/stars/","body":"<div class='book-info'><h1>Stars</h1></div><div class='total'><span>Status:Serializing</span></div>"}],
       "expect": {"kind":"book_details","details":{"key":"https://novelhall.com/stars/","title":"Stars","status":"Ongoing"}}
     },
     {

@@ -48,7 +48,7 @@
       "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.webnovel.com/book/moon_123","title":"Moon","cover_url":"https://www.webnovel.com/cover.jpg"}],"has_next_page":false}}
     },
     {
-      "name": "filters together",
+      "name": "filters-together",
       "request": {"op":"book_list","listing_id":"popular","page":1,"filters":[{"id":"gender","value":"Female"},{"id":"status","value":"Ongoing"},{"id":"sort","value":"Rating"}]},
       "responses": [{"url":"https://www.webnovel.com/stories/novel?gender=2&bookStatus=1&orderBy=4&pageIndex=1","body":"<div class='j_category_wrapper'><ul><li><a class='g_thumb' title='Moon' href='/book/moon_123'><img src='/cover.jpg'></a></li></ul></div>"}],
       "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.webnovel.com/book/moon_123","title":"Moon","cover_url":"https://www.webnovel.com/cover.jpg"}],"has_next_page":false}}
@@ -78,7 +78,7 @@
       "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Sky"},{"kind":"text","text":"Blue."}]}
     },
     {
-      "name": "preview unavailable",
+      "name": "preview-unavailable",
       "request": {"op":"chapter_content","chapter_key":"https://www.webnovel.com/book/moon_123/sky_87"},
       "responses": [{"url":"https://www.webnovel.com/book/moon_123/sky_87","body":"<div class='cha-preview'><div class='cha-content'><p>Partial.</p></div></div>"}],
       "expectError": "source.subscription"
