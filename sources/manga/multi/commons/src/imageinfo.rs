@@ -21,7 +21,7 @@ impl Scan {
             .headers
             .insert("Accept".into(), "application/json".into());
         request.headers.insert("Api-User-Agent".into(),
-            "OmniraSourceTrial/0.1 (https://github.com/IReaderorg/nextreader-sources; Commons Comics)".into());
+            "OmniraSourceTrial/0.1 (https://github.com/IReaderorg/Omnira-sources; Commons Comics)".into());
         let reply = http::request(&request).map_err(|e| match e.as_str() {
             "source.permission" => Failure::Permission,
             "source.rate_limited" => Failure::RateLimited,

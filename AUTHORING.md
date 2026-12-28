@@ -118,7 +118,7 @@ The host rechecks the session before use and after delivery. Expired sign-in can
 
 ## Start with the existing checkout
 
-Open a terminal at the root of `nextreader-sources`. Use Rustup with the [pinned toolchain](rust-toolchain.toml). The first two commands install the toolchain and WASM target. Fetch locked dependencies once when online. The optional helper scripts use Python 3.11 or newer.
+Open a terminal at the root of `Omnira-sources`. Use Rustup with the [pinned toolchain](rust-toolchain.toml). The first two commands install the toolchain and WASM target. Fetch locked dependencies once when online. The optional helper scripts use Python 3.11 or newer.
 
 ```sh
 rustup toolchain install 1.98.1 --profile minimal

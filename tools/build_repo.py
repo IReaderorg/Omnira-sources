@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build released Rust WASM sources under sources/ into a NextReader repository.
+"""Build released Rust WASM sources under sources/ into a Omnira repository.
 
 Produces:
   <out-dir>/wasm/<source-id>.wasm
@@ -40,7 +40,7 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parent.parent
 SUPPORTED_ABI = 1
 DEFAULT_BASE_URL = "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo"
-DEFAULT_REPO_NAME = "NextReader Official Sources"
+DEFAULT_REPO_NAME = "Omnira Official Sources"
 SOURCE_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,120}$")
 SOURCE_CATEGORIES = (
     "novels", "manga", "video/movies", "video/series", "video/anime", "video/multi",
@@ -1153,7 +1153,7 @@ def write_package(out_dir: Path, base_url: str, repo_name: str, *, gzip_transfer
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Package NextReader Rust WASM sources and optional plugins.")
+    parser = argparse.ArgumentParser(description="Package Omnira Rust WASM sources and optional plugins.")
     parser.add_argument("--out-dir", type=Path, default=ROOT / "repo")
     parser.add_argument("--base-url", default=DEFAULT_BASE_URL)
     parser.add_argument("--repo-name", default=DEFAULT_REPO_NAME)

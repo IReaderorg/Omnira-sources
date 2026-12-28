@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Select a local source and delegate to a digest-pinned NextReader CLI."""
+"""Select a local source and delegate to a digest-pinned Omnira CLI."""
 from __future__ import annotations
 
 import hashlib

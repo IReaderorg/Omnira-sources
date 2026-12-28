@@ -40,7 +40,7 @@ impl Source for Archive {
             id: "org.nextreader.local.commons.archive".into(),
             name: "Commons Comic Archive".into(),
             lang: "multi".into(),
-            version: 1,
+            version: 2,
             nsfw: false,
             base_urls: vec![SITE.into(), "https://thumb.wikimedia.org".into()],
             supports_latest: false,

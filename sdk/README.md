@@ -18,7 +18,7 @@ nextreader_source_sdk.workspace = true
 ```
 
 For a separate project beside this checkout, replace the dependency line with
-`nextreader_source_sdk = { path = "../nextreader-sources/sdk" }`. Paths are
+`nextreader_source_sdk = { path = "../Omnira-sources/sdk" }`. Paths are
 relative to the guest manifest. Keep the reviewed SDK revision and Cargo lock
 together. With the [pinned toolchain](../rust-toolchain.toml), WASM target
 and locked dependencies available, run this from the guest crate.

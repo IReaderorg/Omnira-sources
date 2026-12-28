@@ -88,7 +88,7 @@ jobs:
           python3 tools/build_repo.py --assemble batches --shard-count 8 \
             --out-dir repo \
             --base-url "https://raw.githubusercontent.com/${{ github.repository }}/repo" \
-            --repo-name "NextReader Official Sources"
+            --repo-name "Omnira Official Sources"
           test -f repo/index.json
           test -f repo/index.min.json
           ls -lh repo/ repo/wasm/

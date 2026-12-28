@@ -70,7 +70,7 @@ fn api(args: &str) -> Result<Value, Failure> {
     req.use_cookies = false;
     req.headers
         .insert("Accept".into(), "application/json".into());
-    req.headers.insert("Api-User-Agent".into(),"OmniraArchiveTrial/0.1 (https://github.com/IReaderorg/nextreader-sources; comic library search)".into());
+    req.headers.insert("Api-User-Agent".into(),"OmniraArchiveTrial/0.1 (https://github.com/IReaderorg/Omnira-sources; comic library search)".into());
     let reply = http::request(&req).map_err(|e| match e.as_str() {
         "source.permission" => Failure::Permission,
         "source.verification" => Failure::Verification,

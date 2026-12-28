@@ -181,11 +181,11 @@ impl Site for TestSource {
             id: "org.nextreader.testsource".into(),
             name: "Test Source".into(),
             lang: "en".into(),
-            version: 2,
+            version: 3,
             nsfw: false,
             base_urls: vec![ORIGIN.into()],
             supports_latest: true,
-            description: "Offline-friendly dummy Rust WASM source for testing NextReader.".into(),
+            description: "Offline-friendly dummy Rust WASM source for testing Omnira.".into(),
         })
     }
 

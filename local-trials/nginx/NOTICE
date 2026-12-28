@@ -4,7 +4,7 @@ Local Rust adaptation of NginxProvider by the Cloudstream contributors.
 https://github.com/recloudstream/cloudstream/blob/7106fbfc/app/src/main/java/com/lagradost/cloudstream3/movieproviders/NginxProvider.kt
 Upstream license https://github.com/recloudstream/cloudstream/blob/7106fbfc/LICENSE
 
-Modified for NextReader ABI 1. The original directory, NFO, season and
+Modified for Omnira ABI 1. The original directory, NFO, season and
 matching media sibling model is retained. This adapter omits credentials,
 external posters and trailers. It adds bounded folder search, playback
 index pages, explicit rendition names and matching local caption files.

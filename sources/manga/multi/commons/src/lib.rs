@@ -40,7 +40,7 @@ impl Source for Commons {
             id: "org.nextreader.local.commons".into(),
             name: "Commons Comics".into(),
             lang: "multi".into(),
-            version: 1,
+            version: 2,
             nsfw: false,
             base_urls: vec![SITE.into(), "https://thumb.wikimedia.org".into()],
             supports_latest: false,

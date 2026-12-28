@@ -115,7 +115,7 @@ intact previously generated repository.
 
 ```text
 plugins/                   # Optional themes, timer, speech and translation data (plugin ABI 1)
-sdk/                       # NextReader Source SDK (ABI v1)
+sdk/                       # Omnira Source SDK (ABI v1)
 templates/
   simple_html/             # Reusable CSS-selector template for standard HTML sites
 sources/

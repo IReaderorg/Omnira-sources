@@ -15,7 +15,7 @@ from build_repo import (
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Scaffold a NextReader source without publishing it.")
+    parser = argparse.ArgumentParser(description="Scaffold a Omnira source without publishing it.")
     parser.add_argument("lang")
     parser.add_argument("slug")
     parser.add_argument("name")
