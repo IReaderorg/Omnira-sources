@@ -39,7 +39,7 @@ from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
 SUPPORTED_ABI = 1
-DEFAULT_BASE_URL = "https://raw.githubusercontent.com/IReaderorg/nextreader-sources/repo"
+DEFAULT_BASE_URL = "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo"
 DEFAULT_REPO_NAME = "NextReader Official Sources"
 SOURCE_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,120}$")
 SOURCE_CATEGORIES = (
@@ -102,7 +102,7 @@ def discover_sources() -> list[Path]:
 
 
 def author_packages() -> list[Path]:
-    """Include separately installed extractors for development, never in source indexes."""
+    """Discover independent extractors as well as source packages."""
     found = discover_sources()
     root = ROOT / "extractors"
     if redirected(root):
@@ -117,13 +117,16 @@ def author_packages() -> list[Path]:
 
 
 def source_stage(meta: dict) -> str:
-    """Release candidates can be packaged locally but cannot enter a public index."""
+    """Only explicit public previews may ship before stable acceptance."""
     draft = meta.get("draft", False)
     candidate = meta.get("release_candidate", False)
     if type(draft) is not bool:
         raise ValueError("Source draft must be a boolean")
-    if type(candidate) is not bool or (draft and candidate):
+    preview = meta.get("public_preview", False)
+    if type(candidate) is not bool or type(preview) is not bool or sum((draft, candidate, preview)) > 1:
         raise ValueError("Expected a single boolean source stage")
+    if preview:
+        return "preview"
     return "draft" if draft else "candidate" if candidate else "released"
 
 
@@ -155,7 +158,7 @@ def source_manifests(meta: dict, seen_ids: set[str] | None = None) -> list[dict]
     """An extra identity has its own metadata, never the primary row's defaults."""
     extra = meta.get("variants", [])
     if (not isinstance(extra, list) or len(extra) > 31
-            or any(not isinstance(it, dict) or "draft" in it or "release_candidate" in it for it in extra)):
+            or any(not isinstance(it, dict) or "draft" in it or "release_candidate" in it or "public_preview" in it for it in extra)):
         raise ValueError("Expected at most 31 additional variant tables")
     manifests = [meta, *extra]
     if seen_ids is None:
@@ -927,7 +930,7 @@ def build_repo(out_dir: Path, base_url: str, repo_name: str, *, gzip_transfer: b
 def write_package(out_dir: Path, base_url: str, repo_name: str, *, gzip_transfer: bool,
                   release_plan: Path | None = None, source_dirs: list[Path] | None = None) -> int:
     base_url = base_url.rstrip("/")
-    discovered = discover_sources()
+    discovered = author_packages()
     if not discovered:
         raise RuntimeError("No source manifests found under sources/")
     selected = None
@@ -963,7 +966,12 @@ def write_package(out_dir: Path, base_url: str, repo_name: str, *, gzip_transfer
         stage = source_stage(meta)
         meta.pop("draft", None)
         meta.pop("release_candidate", None)
-        if stage != "released":
+        meta.pop("public_preview", None)
+        if src_dir.parent == ROOT / "extractors" and stage != "preview":
+            if selected is not None and src_dir in selected:
+                raise ValueError("Extractor requires explicit public preview approval")
+            continue
+        if stage not in ("released", "preview"):
             if selected is not None and src_dir in selected:
                 if stage == "candidate":
                     raise ValueError("Local release candidates cannot enter a repository")
@@ -983,6 +991,8 @@ def write_package(out_dir: Path, base_url: str, repo_name: str, *, gzip_transfer
                 raise ValueError(f"{source_id}: nsfw must be a boolean")
             if not isinstance(variant.get("description", ""), str):
                 raise ValueError(f"{source_id}: description must be a string")
+            if stage == "preview":
+                variant["description"] = "Preview · Live use unverified. " + variant.get("description", "")
             release_references(variant)
             abi = variant.get("abi", SUPPORTED_ABI)
             if type(abi) is not int or abi != SUPPORTED_ABI:

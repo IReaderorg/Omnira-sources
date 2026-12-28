@@ -1,4 +1,4 @@
-release_candidate = true
+public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["5671794839356442001"]
 id = "org.nextreader.ar.novltime"

@@ -250,7 +250,7 @@ def run(args: list[str]) -> int:
         metadata = tomllib.loads(bounded_file(folder / "source.toml", 128 * 1024).decode("utf-8"))
         release_options = {"--index", "--repo-url"}
         stage = source_stage(metadata)
-        if isolated and stage != "candidate":
+        if isolated and stage not in ("candidate", "preview"):
             raise ValueError("Independent drafts cannot be packaged. Use inspect, test or validate.")
         if stage == "candidate" and any(arg.partition("=")[0] in release_options for arg in args):
             raise ValueError("Release candidates support local package output only.")

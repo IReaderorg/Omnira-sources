@@ -1,4 +1,4 @@
-release_candidate = true
+public_preview = true
 ireader_ids = ["500", "1923878708529299131"]
 id = "org.nextreader.en.storyseedling"
 name = "StorySeedling"

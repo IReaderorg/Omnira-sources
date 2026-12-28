@@ -1,4 +1,4 @@
-release_candidate = true
+public_preview = true
 ireader_ids = ["24", "1730623472997427810"]
 id = "org.nextreader.en.lightnovelpub"
 name = "LightNovelPub"

@@ -1,4 +1,4 @@
-release_candidate = true
+public_preview = true
 ireader_ids = ["94", "6553279975040906178"]
 id = "org.nextreader.en.readfrom"
 name = "Read From Net"

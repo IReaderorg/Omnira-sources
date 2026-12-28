@@ -1,4 +1,4 @@
-release_candidate = true
+public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["61", "476516676913011994"]
 id = "org.nextreader.en.wuxiabox"

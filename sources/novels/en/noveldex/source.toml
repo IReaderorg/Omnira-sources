@@ -1,5 +1,5 @@
 # IReader source ID: 7550046916586684998
-release_candidate = true
+public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["7550046916586684998"]
 id = "org.nextreader.en.noveldex"

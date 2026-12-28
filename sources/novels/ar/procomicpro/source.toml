@@ -1,4 +1,4 @@
-release_candidate = true
+public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["4864989315006513282"]
 id = "org.nextreader.ar.procomicpro"

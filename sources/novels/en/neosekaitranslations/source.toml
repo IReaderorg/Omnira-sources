@@ -1,4 +1,4 @@
-release_candidate = true
+public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["45", "3148538527760704097"]
 id = "org.nextreader.en.neosekaitranslations"

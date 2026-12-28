@@ -1,4 +1,4 @@
-release_candidate = true
+public_preview = true
 ireader_ids = ["26", "6540843430852844328"]
 id = "org.nextreader.en.wuxiaworld"
 name = "Wuxiaworld"

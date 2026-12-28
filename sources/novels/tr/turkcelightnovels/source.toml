@@ -1,4 +1,4 @@
-release_candidate = true
+public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["76", "6268824866070402479"]
 id = "org.nextreader.tr.turkcelightnovels"

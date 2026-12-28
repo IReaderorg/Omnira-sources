@@ -1,4 +1,4 @@
-release_candidate = true
+public_preview = true
 ireader_ids = ["7165539527173321330"]
 id = "org.nextreader.en.novelfire"
 name = "Novelfire"

@@ -1,4 +1,4 @@
-release_candidate = true
+public_preview = true
 supported_types = ["novel"]
 ireader_ids = ["3356054362536333166"]
 id = "org.nextreader.en.onekissnovel"

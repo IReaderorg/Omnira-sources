@@ -433,8 +433,9 @@ def packages(root, output, impact):
         else:
             ids = set(impact["ids"])
             selected = sorted({folder for _, _, sid, folder in source.packages() if sid in ids})
-            selected = [folder for folder in selected if repo.source_stage(metadata(folder / "source.toml")) == "released"]
-            if any(not folder.resolve().is_relative_to(root / "sources") for folder in selected):
+            selected = [folder for folder in selected if repo.source_stage(metadata(folder / "source.toml")) in ("released", "preview")]
+            if any(not (folder.resolve().is_relative_to(root / "sources") or
+                        folder.resolve().parent == root / "extractors") for folder in selected):
                 raise ValueError("Source selection outside the checkout")
             if not selected:
                 return {"repo_version": 1, "sources": []}, {}

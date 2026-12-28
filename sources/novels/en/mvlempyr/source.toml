@@ -1,4 +1,4 @@
-release_candidate = true
+public_preview = true
 ireader_ids = ["79", "1545118809145757900"]
 id = "org.nextreader.en.mvlempyr"
 name = "Mvlempyr"
