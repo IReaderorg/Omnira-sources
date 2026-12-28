@@ -22,8 +22,7 @@
     {
       "name": "details",
       "request": {"op":"book_details","book_key":"https://wuxia.click/novel/moon"},
-      "grants": ["https://cdn.wuxiaworld.eu"],
-      "responses": [{"url":"https://wuxia.click/novel/moon","body":"<script type=\"application/json\" id=\"__NEXT_DATA__\">{\"props\":{\"pageProps\":{\"novel\":{\"title\":\"Moon\",\"slug\":\"moon\",\"status\":\"ONGOING\",\"author\":{\"name\":\"Ray\"},\"genres\":[{\"name\":\"Adventure\"}],\"coverKey\":\"covers/moon\"}}}}</script>"}],
+      "responses": [{"url":"https://wuxia.click/novel/moon","expectRequest":{"credential":"none","cookie":false},"body":"<script type=\"application/json\" id=\"__NEXT_DATA__\">{\"props\":{\"pageProps\":{\"novel\":{\"title\":\"Moon\",\"slug\":\"moon\",\"status\":\"ONGOING\",\"author\":{\"name\":\"Ray\"},\"genres\":[{\"name\":\"Adventure\"}],\"coverKey\":\"covers/moon\"}}}}</script>"}],
       "expect": {"kind":"book_details","details":{"key":"https://wuxia.click/novel/moon","title":"Moon","status":"Ongoing","author":"Ray","genres":["Adventure"],"cover_url":"https://cdn.wuxiaworld.eu/covers/moon-480.webp"}}
     },
     {
