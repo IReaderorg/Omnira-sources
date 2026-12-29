@@ -298,6 +298,8 @@ For normal packaging, build with `cargo build --locked --offline --release --tar
 
 ## Mihon-compatible sources
 
+**Mangack host check, 29 December.** With the upstream revisions below, Keiyoushi's `src/en/mangack/.../Mangack.kt` uses `getPopularMangaList` and `mangaList` with `Dto.kt` featured media, followed by `getMangaUpdate`, `chapterListParse` and `getPageList`. In this tree at `46d507a7`, `sources/manga/en/mangack/src/lib.rs` selects `templates/mihon_wpmedia/src/{lib,reader}.rs`. The illustrated guest supplies relative work and chapter keys. Omnira `70640999` maps those keys to linked identities for installed catalogs, restores the guest keys on reads and decodes still WebP covers. The optimized guest returned 24 linked identities and one approved cover rendered on a test shelf. The unoptimized live catalog hit `source.limit`. Offline replay covered the guest chapter and a synthetic browse through page references. Keep the port open for a permitted live chapter check and add from the installed package, whose digest differed from this local build. No source code or publication change.
+
 Read-only references are `../mihon` at `2c2122124d5d33981833919a424ca022a1afdfce` and `../extensions-source` (Keiyoushi) at `79b9d048914d49008d943dbc4aacd8e6dea07af5`. This is a source trace. No Mihon installation or upstream playback is implied. In the table **app** means `app/src/main/java/eu/kanade/tachiyomi`, **API** means `source-api/src/main/kotlin/eu/kanade/tachiyomi/source`, and **network** means `core/common/src/main/kotlin/eu/kanade/tachiyomi/network` in Mihon. The extension repository's `stub/` contains compile-time declarations.
 
 | Action | Mihon runtime | Omnira equivalent or boundary |
