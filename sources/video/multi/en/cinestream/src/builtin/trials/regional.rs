@@ -3,8 +3,11 @@
 //! Public, direct branches only. A search result identifies an article;
 //! neither an article nor a host wrapper is a playable rendition.
 mod akwam;
+mod articles;
 mod direct;
+mod fibwatch;
 mod steps;
+mod ultra;
 #[cfg(test)]
 mod tests;
 
@@ -69,7 +72,10 @@ const DRIVE: Site = Site {
     name: "MoviesDrive",
     origin: "https://moviesdrive.forum",
 };
-pub(super) const SITES: [Site; 7] = [SKY, MLS, BOLLY, AKWAM, VEGA, ROG, DRIVE];
+pub(super) const SITES: [Site; 11] = [
+    SKY, MLS, BOLLY, AKWAM, VEGA, ROG, DRIVE, ultra::SITE, fibwatch::SITE,
+    articles::MOVIES4U, articles::UHD,
+];
 
 /// Native CineStream chooses between VegaMovies and RogMovies from the
 /// production country, never a display language or the user's location.
@@ -93,24 +99,35 @@ pub(super) fn indian_production(meta: &Value) -> Option<bool> {
 
 impl Site {
     pub(super) fn needs_title(self) -> bool {
-        matches!(self, SKY | MLS | AKWAM)
+        matches!(self, SKY | MLS | AKWAM | ultra::SITE | fibwatch::SITE | articles::MOVIES4U | articles::UHD)
     }
 
     pub(super) fn eligible(self, kind: &str, india: Option<bool>) -> bool {
         match self {
-            VEGA => kind == "anime" || india == Some(false),
+            VEGA | ultra::SITE | articles::UHD => kind == "anime" || india == Some(false),
             ROG => kind != "anime" && india == Some(true),
             _ => true,
         }
     }
 
     pub(super) fn stepped(self, kind: &str) -> bool {
-        matches!(self, AKWAM | VEGA | ROG | DRIVE) || self == BOLLY && kind != "movie"
+        matches!(self, AKWAM | VEGA | ROG | DRIVE | fibwatch::SITE | articles::MOVIES4U)
+            || self == BOLLY && kind != "movie"
     }
 
     pub(super) fn supports(self, kind: &str) -> bool {
+        if self == fibwatch::SITE {
+            return kind == "movie" && crate::STEPS.supported();
+        }
+        if self == articles::MOVIES4U {
+            return matches!(kind, "movie" | "series" | "anime") && crate::STEPS.supported();
+        }
+        if matches!(self, ultra::SITE | articles::UHD) {
+            return matches!(kind, "movie" | "series" | "anime")
+                && omnira_regional_video::routing::ROUTING.supported();
+        }
         let branch = match kind {
-            "movie" => self != DRIVE,
+            "movie" => self != DRIVE || omnira_regional_video::routing::ROUTING.supported(),
             "series" => self != MLS,
             "anime" => matches!(self, VEGA | BOLLY | DRIVE),
             _ => false,
@@ -360,6 +377,15 @@ pub(super) fn resolve(
     id: &str,
     links: &mut Links,
 ) -> Result<(), Failure> {
+    super::film::direct(routed(provider, kind, id, links)?)
+}
+
+pub(super) fn routed(
+    provider: &str,
+    kind: &str,
+    id: &str,
+    links: &mut Links,
+) -> Result<super::film::Choices, Failure> {
     let site = SITES
         .into_iter()
         .find(|s| s.key == provider && s.supports(kind))
@@ -373,7 +399,17 @@ pub(super) fn resolve(
         None
     };
     if site == AKWAM {
-        return akwam::resolve(&target, title.as_deref().ok_or(Failure::Permission)?, links);
+        akwam::resolve(&target, title.as_deref().ok_or(Failure::Permission)?, links)?;
+        return super::film::Choices::default().finish(true);
+    }
+    if site == ultra::SITE {
+        return ultra::resolve(&target, title.as_deref().ok_or(Failure::Permission)?);
+    }
+    if site == fibwatch::SITE {
+        return fibwatch::resolve(&target, title.as_deref().ok_or(Failure::Permission)?, links);
+    }
+    if matches!(site, articles::UHD | articles::MOVIES4U) {
+        return articles::resolve(site, &target, title.as_deref().ok_or(Failure::Permission)?, links);
     }
     if site.stepped(kind) && (site != BOLLY || target.episode.is_some()) {
         return steps::resolve(site, &target, links);
@@ -412,5 +448,5 @@ pub(super) fn resolve(
         &selector,
         &[("", "href"), ("", ""), ("", "hreflang"), ("", "type")],
     )?;
-    emit(site, scope, &media, links)
+    direct::routed(site, scope, &media, links)
 }

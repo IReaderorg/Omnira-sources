@@ -43,7 +43,7 @@ pub(super) fn excluded(text: &str) -> bool {
     })
 }
 
-fn audio(label: &str) -> (Option<&'static str>, Option<&'static str>) {
+pub(super) fn audio(label: &str) -> (Option<&'static str>, Option<&'static str>) {
     let text = label.to_ascii_lowercase();
     let mut languages = text.split(|c: char| !c.is_ascii_alphabetic()).filter_map(language);
     let first = languages.next();
@@ -187,6 +187,16 @@ pub(super) fn emit(
     rows: &[Row],
     links: &mut Links,
 ) -> Result<(), Failure> {
+    super::super::film::direct(routed(site, scope, rows, links)?)
+}
+
+pub(super) fn routed(
+    site: Site,
+    scope: Scope,
+    rows: &[Row],
+    links: &mut Links,
+) -> Result<super::super::film::Choices, Failure> {
+    let mut choices = super::super::film::Choices::default();
     let mut streams = Vec::new();
     let mut captions = Vec::new();
     let mut heading = None;
@@ -213,6 +223,30 @@ pub(super) fn emit(
             continue;
         };
         let path = &url[start..];
+        // Check episode coordinates before delegating an exact file-page
+        // reference. A path prefix is not a title or an episode qualifier.
+        let asset = path.strip_prefix("/embed-")
+            .or_else(|| path.strip_prefix("/web/embed/file/")).unwrap_or(path);
+        if site != super::AKWAM && mime.as_deref().is_none_or(|s| s == "text/html")
+            && scope.permits(label, "") && scope.permits(label, asset)
+            && subtitle_language(label).is_none()
+        {
+            let (lang, edition) = audio(label);
+            let hint = json!({"quality": heading.unwrap_or(label), "lang": lang, "edition": edition});
+            if let Some(track) = crate::csx_file_players::proposed(&url) {
+                if site != super::DRIVE || scope != Scope::Film
+                    || matches!(track.label.as_str(), "HubCloud" | "GDFlix" | "GDLink")
+                {
+                    choices.offer(track, &[&hint]);
+                }
+            } else if site != super::DRIVE || scope != Scope::Film {
+                choices.consider(&url, &[&hint]);
+            }
+        }
+        // extractMdrive is only a directory of named resolver choices.
+        if site == super::DRIVE && scope == Scope::Film {
+            continue;
+        }
         if !scope.permits(label, &path.replace("%20", " ")) {
             continue;
         }
@@ -269,5 +303,54 @@ pub(super) fn emit(
             _ => {}
         }
     }
-    super::super::collect(&streams, &captions, links)
+    if !streams.is_empty() {
+        super::super::collect(&streams, &captions, links)?;
+    }
+    choices.finish(!streams.is_empty())
+}
+
+#[cfg(test)]
+mod selected_tests {
+    use super::*;
+    use crate::builtin::trials::regional::{DRIVE, SKY};
+
+    fn row(label: &str, url: &str) -> Row {
+        vec![Some(url.into()), Some(label.into()), None, None]
+    }
+
+    #[test]
+    fn mirrors_are_limited_to_the_same_episode_and_do_not_replace_direct_links() {
+        let scope = Scope::Season(2, 3);
+        let good = row("Episode 3", "https://send.now/Example1");
+        let wrong = row("Episode 4", "https://send.now/Other123");
+        let mut links = Links::default();
+        let second = row("Episode 3 Hindi audio 720p", "https://vcloud.fit/file/Example2");
+        let file = row("Episode 3", "https://media.example.org/main.mp4");
+        let choices = routed(SKY, scope, &[wrong, good, second, file], &mut links).unwrap();
+        assert!(choices.direct);
+        assert_eq!(choices.tracks.len(), 2);
+        assert_eq!(choices.tracks[0].deferred_key.as_deref(), Some("extract/org.omnira.en.sendnowpublic/public1.Example1"));
+        assert_eq!(choices.tracks[1].deferred_key.as_deref(), Some("extract/host/vcloud.fit/csx1.file.Example2"));
+        assert_eq!(choices.tracks[1].language.as_deref(), Some("hi"));
+        assert!(choices.tracks.iter().all(|t| t.url.is_none() && !t.download && !t.cast));
+    }
+
+    #[test]
+    fn mdrive_uses_only_exact_named_services_for_films() {
+        let anchors = [
+            row("720p", "https://hubcloud.in/file/Unit01"),
+            row("1080p", "https://gdflix.io/drive/Unit02"),
+            row("Episode 2", "https://gdflix.io/drive/Other1"),
+            row("Trailer", "https://gdlink.dev/file/Other2"),
+            row("Unrelated", "https://hubcloud.in.invalid/file/Other3"),
+            row("Other", "https://vcloud.fit/file/Other4"),
+            row("Locked", "https://hubcloud.in/file/Other5"),
+            row("Unknown", "https://media.example.org/other.mp4"),
+        ];
+        let choices = routed(DRIVE, Scope::Film, &anchors, &mut Links::default()).unwrap();
+        assert!(!choices.direct);
+        assert_eq!(choices.tracks.len(), 2);
+        assert_eq!(choices.tracks[0].label, "GDFlix 1080p");
+        assert_eq!(choices.tracks[1].label, "HubCloud 720p");
+    }
 }

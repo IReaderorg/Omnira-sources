@@ -2,6 +2,7 @@
 //! CSX 13903aa1 CineStreamExtractors.invokeAnidb and invokeAnikoto.
 //! Only for a host-approved steps handle. Four anonymous GETs at most.
 //! Never recover a missing coordinate by taking a result or episode ordinal.
+use super::anime_choices::Servers;
 use super::{anime_direct as direct, anizone, get, mapped_anime::{self, ANIDB, document}};
 use omnira_source_sdk::{
     capabilities::Failure,
@@ -161,7 +162,9 @@ fn server(raw: &str, target: &Target<'_>) -> Result<(String,String,&'static str)
     Ok((id,name,kind))
 }
 
-fn koto(title: &str, name: &str, target: &Target<'_>, links: &mut Links) -> Result<(), Failure> {
+fn koto(
+    title: &str, name: &str, target: &Target<'_>, links: &mut Links, options: &mut Servers,
+) -> Result<(), Failure> {
     let base = utilities::query(&format!("{ANIKOTO}/filter"),"keyword",title)
         .map_err(|_|Failure::InvalidResponse)?;
     let url = format!("{base}&type=&year%5B%5D={}&ep_min=&ep_max=&sort=default", target.year);
@@ -179,21 +182,32 @@ fn koto(title: &str, name: &str, target: &Target<'_>, links: &mut Links) -> Resu
     let row = public_result(&file)?;
     if !direct::clear(row) {return Err(Failure::Unavailable);}
     let url = row["url"].as_str().ok_or(Failure::Unavailable)?;
-    let id = direct::media_id(url).ok_or(Failure::Unavailable)?;
     let filename = url.split('?').next().and_then(|s|s.rsplit('/').next()).unwrap_or_default();
     if !direct::same_episode(filename, Some(target.episode)) { return Err(Failure::Stale); }
+    if options.offer(url, target.episode, Some(&name), Some(edition),
+        row.get("expiresAt").or_else(|| row.get("expires_at")))
+    {
+        return Err(Failure::Unavailable);
+    }
+    let id = direct::media_id(url).ok_or(Failure::Unavailable)?;
     super::collect(&[json!({"id":id,"url":url,"server":name,"edition":edition,
         "title":filename,"expiresAt":row.get("expiresAt").or_else(||row.get("expires_at"))})], &[], links)
 }
 
 pub(super) fn resolve(provider:&str, id:&str, title:&str, links:&mut Links) -> Result<(), Failure> {
+    selected(provider, id, title, links, &mut Servers::default())
+}
+
+pub(super) fn selected(
+    provider: &str, id: &str, title: &str, links: &mut Links, options: &mut Servers,
+) -> Result<(), Failure> {
     if !crate::STEPS.supported() {return Err(Failure::Unsupported);}
     let target = Target::parse(provider, id)?;
     let name = anizone::normalized(title).filter(|_| !anizone::preview(title))
         .ok_or(Failure::InvalidResponse)?;
     match provider {
         "anidb" => database(title, &name, &target, links),
-        "anikoto" => koto(title, &name, &target, links),
+        "anikoto" => koto(title, &name, &target, links, options),
         _ => Err(Failure::Unsupported),
     }
 }

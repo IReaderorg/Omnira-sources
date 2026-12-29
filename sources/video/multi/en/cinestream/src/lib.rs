@@ -7,6 +7,9 @@ use omnira_cloud_video::renditions;
 mod routes;
 #[cfg(feature = "csx-trials")]
 mod crosswalk;
+#[cfg(feature = "csx-trials")]
+#[path = "../../../../../../extractors/hubcloud_mov/src/reference.rs"]
+pub mod csx_file_players;
 
 use omnira_source_sdk::{
     ExtendedSource, Source,

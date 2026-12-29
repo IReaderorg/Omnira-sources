@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! CSX 13903aa1, invokeAnineko (3985–4022). Only direct data-video
-//! files can be proposed. An iframe or extractor URL is not itself media.
-use super::{anime_direct, anizone};
+//! CSX 13903aa1, invokeAnineko. Separate clear data-video files and
+//! reviewed extractor references. Never fetch the embed in this guest.
+use super::{anime_choices::Servers, anime_direct, anizone};
 use crate::renditions;
 use omnira_source_sdk::{capabilities::Failure, host::utilities, templates::playback::Links};
 use serde_json::{Value, json};
@@ -117,7 +117,14 @@ fn button_name(label: Option<&str>, tag: Option<&str>) -> String {
     format!("{NAME} / {code}")
 }
 
+#[cfg(test)]
 fn files(episode: u32, rows: &[Row], links: &mut Links) -> Result<(), Failure> {
+    sources(episode, rows, links, &mut Servers::default())
+}
+
+fn sources(
+    episode: u32, rows: &[Row], links: &mut Links, options: &mut Servers,
+) -> Result<(), Failure> {
     let mut streams = Vec::new();
     let mut captions = Vec::new();
     for row in rows {
@@ -155,9 +162,6 @@ fn files(episode: u32, rows: &[Row], links: &mut Links) -> Result<(), Failure> {
         } else {
             raw
         };
-        let Some(id) = anime_direct::media_id(identity) else {
-            continue;
-        };
         let path = identity.split('?').next().unwrap_or_default();
         let file = path.rsplit('/').next().unwrap_or_default();
         if !anime_direct::same_episode(file, Some(episode))
@@ -175,6 +179,12 @@ fn files(episode: u32, rows: &[Row], links: &mut Links) -> Result<(), Failure> {
             None => None,
         };
         let name = button_name(label.as_deref(), tag.as_deref());
+        if options.offer(raw, episode, (name != NAME).then_some(name.as_str()), edition, None) {
+            continue;
+        }
+        let Some(id) = anime_direct::media_id(identity) else {
+            continue;
+        };
         let stream = json!({"id":id,"url":raw,"name":label,"server":name,"edition":edition});
         if !renditions::offered(std::slice::from_ref(&stream), &[origin]) {
             continue;
@@ -193,6 +203,12 @@ fn files(episode: u32, rows: &[Row], links: &mut Links) -> Result<(), Failure> {
 }
 
 pub(super) fn resolve(title: &str, id: &str, links: &mut Links) -> Result<(), Failure> {
+    selected(title, id, links, &mut Servers::default())
+}
+
+pub(super) fn selected(
+    title: &str, id: &str, links: &mut Links, options: &mut Servers,
+) -> Result<(), Failure> {
     let episode = anime_direct::episode(id)?.ok_or(Failure::Unsupported)?;
     let name = anizone::normalized(title)
         .filter(|_| !anizone::preview(title))
@@ -224,7 +240,7 @@ pub(super) fn resolve(title: &str, id: &str, links: &mut Links) -> Result<(), Fa
         64,
     )
     .map_err(|_| Failure::InvalidResponse)?;
-    files(episode, &rows, links)
+    sources(episode, &rows, links, options)
 }
 
 #[cfg(test)]
@@ -341,5 +357,28 @@ mod tests {
             Some("https://cc.example.org/de.vtt")
         );
         assert!(tracks.iter().all(|track| !track.cast && !track.download));
+    }
+
+    #[test]
+    fn only_selected_episode_buttons_can_delegate_without_cue_transfer() {
+        let mut blocked = button("https://send.now/River777");
+        blocked[7] = Some("headers".into());
+        let mut other = button("https://send.now/River778");
+        other[2] = Some("8".into());
+        let rows = [
+            other, blocked, button("https://send.now/River779"),
+            button("https://vidoza.net/embed-River101.html"),
+            button("https://video.example.org/ep7.mp4?sub=https://cc.example.org/es.vtt&sub_1=es"),
+        ];
+        let mut links = Links::default();
+        let mut options = Servers::default();
+        sources(7, &rows, &mut links, &mut options).unwrap();
+        let groups = options.segments(links.segment(Edition::anime(), "renditions"), true, true).unwrap();
+        assert_eq!(groups.len(), 2);
+        assert_eq!(groups[0].tracks[1].language.as_deref(), Some("es"));
+        assert_eq!(groups[1].tracks.len(), 2);
+        assert_eq!(groups[1].tracks[0].deferred_key.as_deref(),
+            Some("extract/org.omnira.en.sendnowpublic/public1.River779"));
+        assert_eq!(groups[1].tracks[1].edition.as_deref(), Some("sub"));
     }
 }

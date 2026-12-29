@@ -3,7 +3,7 @@
 //! invokeAnidb (3866), invokeAnimetoshoHttp (1606). Trial dispatch only.
 //! The resolver cannot perform a crosswalk, infer a numeric ID, or authorize
 //! a second service. Enter only with the reviewed mapping for this episode.
-use super::{anime_direct as direct, anizone, collect, get};
+use super::{anime_choices::Servers, anime_direct as direct, anizone, collect, get};
 use crate::renditions;
 use omnira_source_sdk::{
     capabilities::Failure,
@@ -70,7 +70,9 @@ pub(super) fn document(url: &str) -> Result<Value, Failure> {
     serde_json::from_str(&text).map_err(|_| Failure::InvalidResponse)
 }
 
-fn reanime(selection: &Selection<'_>, body: &Value, links: &mut Links) -> Result<(), Failure> {
+fn reanime(
+    selection: &Selection<'_>, body: &Value, links: &mut Links, options: &mut Servers,
+) -> Result<(), Failure> {
     selection.verify(body)?;
     if body["success"] != true {
         return Err(Failure::Unavailable);
@@ -90,8 +92,17 @@ fn reanime(selection: &Selection<'_>, body: &Value, links: &mut Links) -> Result
         ) else { continue };
         // A player/extractor URL is not a media file. No page follow-ups,
         // challenge helpers, required client headers or protected payloads.
+        if anizone::preview(name) || !direct::same_episode(name, Some(selection.episode))
+            || item.get("anilistId").is_some_and(|n| direct::number(n) != Some(selection.mapped))
+        {
+            continue;
+        }
+        if options.offer(url, selection.episode, Some(name), Some(edition),
+            item.get("expiresAt").or_else(|| item.get("expires_at")))
+        {
+            continue;
+        }
         let Some(id) = selection.accepts(url) else { continue };
-        if anizone::preview(name) { continue; }
         rows.push(json!({"id":id,"url":url,"server":name,"edition":edition,
             "quality":item["quality"],"title":url.split('?').next().and_then(|s|s.rsplit('/').next()),
             "expiresAt":item.get("expiresAt").or_else(||item.get("expires_at"))}));
@@ -174,7 +185,14 @@ fn anidb(selection: &Selection<'_>, links: &mut Links) -> Result<(), Failure> {
         "lang":language,"format":"hls"})], &[], links)
 }
 
+#[cfg(test)]
 fn tosho_file(selection: &Selection<'_>, title: &str, label: &str, url: &str) -> Option<Value> {
+    tosho_link(selection, title, label, url, &mut Servers::default())
+}
+
+fn tosho_link(
+    selection: &Selection<'_>, title: &str, label: &str, url: &str, options: &mut Servers,
+) -> Option<Value> {
     if title.is_empty() || url.len() > 4096 || title.len() > 512 || label.len() > 128 || anizone::preview(title)
         || !direct::same_episode(title, Some(selection.episode))
         || !direct::same_episode(label, Some(selection.episode))
@@ -188,17 +206,18 @@ fn tosho_file(selection: &Selection<'_>, title: &str, label: &str, url: &str) ->
             return None;
         }
     }
-    let id = selection.accepts(url)?;
     let lower = title.to_ascii_lowercase();
     let edition = if lower.contains("dual audio") {
         Some("dual")
     } else {
         lower.split(|c:char| !c.is_ascii_alphanumeric()).find_map(direct::edition)
     };
+    if options.offer(url, selection.episode, None, edition, None) { return None; }
+    let id = selection.accepts(url)?;
     Some(json!({"id":id,"url":url,"server":"AnimeTosho","name":title,"edition":edition}))
 }
 
-fn tosho(selection: &Selection<'_>, links: &mut Links) -> Result<(), Failure> {
+fn tosho(selection: &Selection<'_>, links: &mut Links, options: &mut Servers) -> Result<(), Failure> {
     let body = get(&format!("{TOSHO}/episode/{}", selection.mapped))?;
     let doc = html::Node::parse(&body).map_err(|_| Failure::InvalidResponse)?;
     let rows = doc.select("div.home_list_entry").map_err(|_| Failure::InvalidResponse)?;
@@ -213,7 +232,7 @@ fn tosho(selection: &Selection<'_>, links: &mut Links) -> Result<(), Failure> {
         remaining -= files.len();
         for file in files {
             let Some(url) = file.attr("href") else { continue };
-            if let Some(item) = tosho_file(selection, &title, &file.text(), &url)
+            if let Some(item) = tosho_link(selection, &title, &file.text(), &url, options)
                 && renditions::offered(std::slice::from_ref(&item), &[renditions::candidate(&url).ok_or(Failure::Permission)?])
             {
                 streams.push(item);
@@ -224,14 +243,20 @@ fn tosho(selection: &Selection<'_>, links: &mut Links) -> Result<(), Failure> {
 }
 
 pub(super) fn resolve(key: &str, id: &str, links: &mut Links) -> Result<(), Failure> {
+    selected(key, id, links, &mut Servers::default())
+}
+
+pub(super) fn selected(
+    key: &str, id: &str, links: &mut Links, options: &mut Servers,
+) -> Result<(), Failure> {
     let selection = Selection::parse(key, id)?;
     match key {
         "reanime" => {
             let reply = document(&format!("{REANIME}/api/flix/{}/{}", selection.mapped, selection.episode))?;
-            reanime(&selection, &reply, links)
+            reanime(&selection, &reply, links, options)
         }
         "anidb" => anidb(&selection, links),
-        "animetoshohttp" => tosho(&selection, links),
+        "animetoshohttp" => tosho(&selection, links, options),
         _ => Err(Failure::Unsupported),
     }
 }
@@ -263,14 +288,37 @@ mod tests {
             {"serverName":"Other","dataType":"sub","dataLink":"https://a.example.org/ep22.mp4"},
             {"serverName":"Blocked","dataType":"dub","dataLink":"https://a.example.org/ep2.mp4","drm":true}
         ]});
-        reanime(&s, &body, &mut links).unwrap();
+        reanime(&s, &body, &mut links, &mut Servers::default()).unwrap();
         let tracks = links.segment(Edition::anime(), "video").unwrap().tracks;
         assert_eq!(tracks.len(), 2);
         assert!(tracks[0].adaptive);
         assert_eq!(tracks[1].edition.as_deref(), Some("dub"));
         assert_eq!(tracks[1].label, "720p");
         assert!(tracks.iter().all(|t| !t.cast && !t.download));
-        assert!(reanime(&s, &json!({"success":false}), &mut Links::default()).is_err());
+        assert!(reanime(&s, &json!({"success":false}), &mut Links::default(), &mut Servers::default()).is_err());
+    }
+
+    #[test]
+    fn mapped_releases_do_not_lose_direct_media_or_delegate_a_denied_row() {
+        let selection = Selection::parse("reanime", "kitsu:42:2:anilist:7300").unwrap();
+        let body = json!({"success":true,"anilistId":7300,"episodeNumber":2,"servers":[
+            {"serverName":"Blue","dataType":"sub","dataLink":"https://a.example.org/ep2.m3u8"},
+            {"serverName":"East","dataType":"dub","dataLink":"https://send.now/River03","expiresAt":300},
+            {"serverName":"West","dataType":"sub","dataLink":"https://vidoza.net/embed-River009.html"},
+            {"serverName":"Stale","dataType":"dub","episodeNumber":3,"dataLink":"https://send.now/River04"},
+            {"serverName":"Denied","dataType":"sub","dataLink":"https://send.now/River05","isPremium":true}
+        ]});
+        let mut links = Links::default();
+        let mut servers = Servers::default();
+        reanime(&selection, &body, &mut links, &mut servers).unwrap();
+        let groups = servers.segments(links.segment(Edition::anime(), "renditions"), true, true).unwrap();
+        assert_eq!(groups.len(), 1);
+        let [file, east, west] = groups[0].tracks.as_slice() else { panic!() };
+        assert!(file.adaptive);
+        assert_eq!(east.label, "East / SendNow");
+        assert_eq!(east.expires_at, Some(300));
+        assert_eq!(east.edition.as_deref(), Some("dub"));
+        assert_eq!(west.label, "West / Vidoza");
     }
 
     #[test]

@@ -5,16 +5,16 @@
 use super::super::get;
 use super::{
     BOLLY, DRIVE, Failure, ImdbTarget, Links, ROG, Row, Scope, Site, VEGA, Value, coordinate, direct,
-    emit, imdb, lookup, rows,
+    imdb, lookup, rows,
 };
 
-const CLEAR: &str = concat!(
+pub(super) const CLEAR: &str = concat!(
     "[href]:not([onclick]):not([data-drm]):not([data-license]):not([data-key])",
     ":not([data-encrypted]):not([data-headers]):not([data-cookie]):not([data-referer])",
     ":not([data-preview]):not([data-trailer]):not([hidden]):not(.trailer):not(.ad)"
 );
 
-fn landing(site: Site, raw: &str) -> Result<String, Failure> {
+pub(super) fn landing(site: Site, raw: &str) -> Result<String, Failure> {
     let path = raw.strip_prefix(site.origin).unwrap_or(raw);
     let tail = path.strip_prefix('/').ok_or(Failure::Permission)?;
     let segments = tail.strip_suffix('/').unwrap_or(tail);
@@ -65,7 +65,7 @@ fn matched(site: Site, json: &str, expected: &str) -> Result<String, Failure> {
     selected.ok_or(Failure::Unavailable)
 }
 
-fn matches_season(label: &str, season: u32) -> bool {
+pub(super) fn matches_season(label: &str, season: u32) -> bool {
     // No episode or pack belongs in a whole-season heading.
     if label.len() > 512 || !Scope::Episode(season, u32::MAX).permits(label, "") {
         return false;
@@ -83,13 +83,13 @@ fn matches_season(label: &str, season: u32) -> bool {
     false
 }
 
-fn quality(label: &str) -> Option<&str> {
+pub(super) fn quality(label: &str) -> Option<&str> {
     label.split(|c: char| !c.is_ascii_alphanumeric()).find(|word| {
         matches!(word.to_ascii_lowercase().as_str(), "480p" | "720p" | "1080p" | "2160p" | "4k")
     })
 }
 
-fn add_page(
+pub(super) fn add_page(
     site: Site,
     href: &str,
     quality: &str,
@@ -165,7 +165,7 @@ fn episode_files(site: Site, media: &[Row], s: u32, e: u32, hint: &str) -> Vec<R
     files
 }
 
-fn links_from(body: &str, selector: &str) -> Result<Vec<Row>, Failure> {
+pub(super) fn links_from(body: &str, selector: &str) -> Result<Vec<Row>, Failure> {
     rows(body, selector, &[("", "href"), ("", ""), ("", "hreflang"), ("", "type")])
 }
 
@@ -181,6 +181,10 @@ fn episode_index(site: Site, body: &str, season: u32) -> Result<Vec<(String, Str
 fn film_index(site: Site, body: &str) -> Result<Vec<(String, String)>, Failure> {
     let mut pages = vec![];
     let mut foreign = false;
+    if site == DRIVE {
+        let selector = format!("h5:not([href]), h5 > a{CLEAR}");
+        return film_pages(&links_from(body, &selector)?);
+    }
     for row in rows(body, &format!("a{CLEAR}"), &[("", "href"), ("button.dwd-button", "")])? {
         if let [Some(href), Some(button)] = row.as_slice()
             && Scope::Film.permits(button, "")
@@ -194,13 +198,36 @@ fn film_index(site: Site, body: &str) -> Result<Vec<(String, String)>, Failure> 
     Ok(pages)
 }
 
+fn film_pages(links: &[Row]) -> Result<Vec<(String, String)>, Failure> {
+    let mut pages = Vec::new();
+    let mut foreign = false;
+    let mut current = None;
+    for row in links {
+        let [href, label, ..] = row.as_slice() else { continue };
+        let text = label.as_deref().unwrap_or_default();
+        let Some(href) = href else {
+            current = (text.len() <= 512 && Scope::Film.permits(text, ""))
+                .then(|| quality(text).unwrap_or_default());
+            continue;
+        };
+        if let Some(hint) = current
+            && Scope::Film.permits(text, href)
+        {
+            add_page(DRIVE, href, quality(text).unwrap_or(hint), &mut pages, &mut foreign);
+        }
+    }
+    if pages.is_empty() && foreign {
+        return Err(Failure::Permission);
+    }
+    Ok(pages)
+}
+
 pub(super) fn resolve(
     site: Site,
     target: &ImdbTarget<'_>,
     links: &mut Links,
-) -> Result<(), Failure> {
-    if site == DRIVE && target.episode.is_none() {
-        // The movie-only extractMdrive branch returns third-party wrappers.
+) -> Result<super::super::film::Choices, Failure> {
+    if site == DRIVE && target.episode.is_none() && !omnira_regional_video::routing::ROUTING.supported() {
         return Err(Failure::Unsupported);
     }
     let article = if site == BOLLY {
@@ -239,6 +266,17 @@ pub(super) fn resolve(
                 _ => format!("h4:not([href]), h4 + * a{CLEAR}"),
             };
             files.extend(episode_files(site, &links_from(&page, &selector)?, s, e, &quality));
+        } else if site == DRIVE {
+            for mut row in links_from(&page, &format!("a{CLEAR}"))? {
+                if let [Some(_), label, ..] = row.as_mut_slice() {
+                    let name = label.get_or_insert_with(String::new);
+                    if !quality.is_empty() && self::quality(name).is_none() {
+                        name.push(' ');
+                        name.push_str(&quality);
+                    }
+                    files.push(row);
+                }
+            }
         } else {
             files.extend(links_from(&page, &format!("p > a{CLEAR}"))?);
         }
@@ -246,7 +284,7 @@ pub(super) fn resolve(
     if files.is_empty() {
         return Err(failure);
     }
-    emit(site, scope, &files, links)
+    direct::routed(site, scope, &files, links)
 }
 
 #[cfg(test)]
@@ -260,6 +298,22 @@ mod tests {
 
     fn header(label: &str) -> Row {
         vec![None, Some(label.into()), None, None]
+    }
+
+    #[test]
+    fn mdrive_does_not_fetch_foreign_or_serial_landings_for_a_film() {
+        let choices = [
+            header("Season 2"), anchor("/season-two/", "1080p"),
+            header("Movie 720p"), anchor("/file-index/", "Watch"),
+            anchor("https://foreign.example.org/file/", "Watch"),
+            anchor("/file-index/", "Watch"),
+            header("Trailer"), anchor("/clip/", "Watch"),
+        ];
+        assert_eq!(film_pages(&choices).unwrap(), [
+            ("https://moviesdrive.forum/file-index/".into(), "720p".into()),
+        ]);
+        assert_eq!(film_pages(&[header("Film"), anchor("https://foreign.example.org/a", "Watch")]),
+            Err(Failure::Permission));
     }
 
     #[test]

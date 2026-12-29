@@ -484,6 +484,13 @@ pub fn resolve(request: &Request, handle: &str) -> Result<Page, Failure> {
     {
         return builtin::trials::just4anime::grouped(request, grouped);
     }
+    #[cfg(feature = "csx-trials")]
+    if let Route::Provider(name) = route
+        && kind == "anime"
+        && builtin::trials::anime_choices::handles(name)
+    {
+        return builtin::trials::anime_choices::resolve(request, name);
+    }
     let edition = edition(kind)?;
     #[cfg(feature = "csx-trials")]
     if let Route::Provider(name) = route

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Explicit local replay builds only. The shipping guest cannot announce
 //! these origins or dispatch these resolvers until their live gates pass.
+pub(crate) mod anime_choices;
 mod anime_direct;
 mod anime_steps;
 mod anineko;
@@ -147,7 +148,9 @@ impl<'a> Offers<'a> {
             if !site.supports(kind)
                 || !site.eligible(kind, self.indian_production)
                 || (site.needs_title() && self.regional_title.is_none())
-                || (site.key == "moviesdrive" && target.episode.is_none())
+                || (site.key == "moviesdrive"
+                    && target.episode.is_none()
+                    && !omnira_regional_video::routing::ROUTING.supported())
             {
                 continue;
             }
@@ -214,7 +217,7 @@ pub(crate) fn target<'a>(provider: &str, input: &'a str) -> Result<&'a str, Fail
 
 pub(crate) fn film_choices(provider: &str) -> bool {
     matches!(provider, projectfreetv::KEY | primesrc::KEY)
-        || regional::SITES.iter().any(|site| site.key == provider)
+        || (provider != "akwam" && regional::SITES.iter().any(|site| site.key == provider))
 }
 
 pub(super) fn resolve(
