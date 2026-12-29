@@ -338,7 +338,8 @@ fn anonymous_get(
         "source.verification" => Fail::Verification,
         "source.rate_limited" => Fail::RateLimited,
         "source.permission" => Fail::Permission,
-        "source.invalid_response" => Fail::InvalidResponse,
+        "source.invalid_response" | "source.limit" => Fail::InvalidResponse,
+        "source.unsupported" => Fail::Unsupported,
         "source.removed" => Fail::Removed,
         "source.stale" => Fail::Stale,
         "source.unavailable" => Fail::Unavailable,
@@ -361,7 +362,7 @@ fn anonymous_get(
         200 => Err(Fail::InvalidResponse),
         401 => Err(Fail::Authentication),
         402 => Err(Fail::Subscription),
-        403 => Err(Fail::Permission),
+        300..=399 | 403 => Err(Fail::Permission),
         404 | 410 => Err(Fail::Removed),
         429 => Err(Fail::RateLimited),
         451 => Err(Fail::Region),
@@ -505,5 +506,77 @@ mod tests {
             );
             assert_eq!(result, Err(expected));
         }
+    }
+}
+
+#[cfg(test)]
+mod index_cases {
+    use super::*;
+
+    struct Station;
+    impl Service for Station {
+        const ID: &'static str = "org.example.station";
+        const NAME: &'static str = "Station";
+        const LANGUAGE: &'static str = "de";
+        const DESCRIPTION: &'static str = "Fixtures";
+        const SECTIONS: &'static [(&'static str, &'static str)] = &[("popular", "Popular")];
+        const ORIGINS: &'static [&'static str] = &["https://station.example"];
+        const PROVIDER: &'static str = "public";
+        const RESOLVER: &'static str = "https://station.example";
+        fn browse(_: &str, _: u32) -> Result<BookPage> { panic!("offline index") }
+        fn search(_: &str, _: u32) -> Result<BookPage> { panic!("offline index") }
+        fn details(_: &str) -> Result<BookDetails> { panic!("offline index") }
+        fn edition(_: &str) -> Result<Edition<'static>> { Ok(Edition::series()) }
+        fn programmes(_: &str) -> Result<Vec<Programme>> { panic!("offline index") }
+        fn supports(id: &str, _: bool) -> bool { id != "item0" }
+        fn selected(_: &str, _: bool, _: &mut Links) -> Result<()> { panic!("no selected server") }
+    }
+
+    fn episodes() -> Vec<Programme> {
+        (0..257).map(|n| Programme {
+            id: format!("item{n}"),
+            title: format!("Episode {n}"),
+            number: Some(n),
+            season: Some(0),
+        }).collect()
+    }
+
+    #[test]
+    fn reject_id_reuse_across_page_boundary_before_publishing_any_choice() {
+        let mut rows = episodes();
+        rows[256].id = rows[0].id.clone();
+        let request = Request { work_key: "show".into(), ..Request::default() };
+        assert!(matches!(
+            index::<Station>(&request, Edition::series(), rows), Err(Fail::InvalidResponse)
+        ));
+    }
+
+    #[test]
+    fn explicitly_unsupported_items_stay_visible_without_fabricating_a_server() {
+        let mut request = Request { work_key: "show".into(), ..Request::default() };
+        let first = index::<Station>(&request, Edition::series(), episodes()).unwrap();
+        assert!(first.work.parts[0].segments.is_empty());
+        assert_eq!(first.work.parts[0].number.as_deref(), Some("0"));
+        request.cursor = first.next_cursor;
+        let last = index::<Station>(&request, Edition::series(), episodes()).unwrap();
+        assert_eq!(last.work.collections[0].number, Some(0));
+        let selected = &last.work.parts[0].segments[0].tracks[0];
+        assert_eq!(selected.deferred_key.as_deref(), Some("links.v1.builtin.public.s.item256"));
+        let mut shifted = episodes();
+        shifted.swap(254, 255);
+        assert!(matches!(
+            index::<Station>(&request, Edition::series(), shifted), Err(Fail::Stale)
+        ));
+    }
+
+    #[test]
+    fn a_response_limit_cannot_be_retried_as_a_network_failure() {
+        let result = anonymous_get(
+            "https://station.example/feed",
+            None,
+            |_, _| panic!("no projection"),
+            |_| Err("source.limit".into()),
+        );
+        assert_eq!(result, Err(Fail::InvalidResponse));
     }
 }
