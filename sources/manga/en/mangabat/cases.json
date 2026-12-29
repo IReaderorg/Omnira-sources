@@ -28,6 +28,39 @@
           }
         ]
       }
+    },
+    {
+      "name": "genre-wire-name",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "genre",
+            "value": "Action"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://www.mangabats.com/genre/action?filter=4&page=1",
+          "contentType": "text/html",
+          "body": "<div class='list-comic-item-wrap'><h3><a href='/manga/example'>Example</a></h3></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.mangabats.com/manga/example",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

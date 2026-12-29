@@ -325,43 +325,7 @@ impl ExtendedSource for Reader {
             // Recheck public chapter membership before requesting any image plan.
             let row = rows.iter().find(|r| part_key(r) == *wanted).ok_or(Failure::Permission)?;
             let urls = pages(&row.key).map_err(failure)?;
-            let mut review = None;
-            for url in &urls {
-                let host = origin(url).map_err(failure)?;
-                if host != SITE && *review.get_or_insert(host) != host {
-                    return Err(Failure::Permission);
-                }
-            }
-            let review = review.map(str::to_owned);
-            let images = edition.numbered_images(0, urls)?;
-            let mut selected = edition.work(&req.work_key, NAME, vec![]);
-            let mut part = edition.part(wanted, &row.title, vec![]);
-            row.describe(&mut selected, &mut part);
-            let Some(host) = review else {
-                part.segments = images;
-                selected.parts.push(part);
-                return Ok(selected.into());
-            };
-
-            // SDK review accepts only the candidate host. Keep granted segments
-            // apart, then restore the original page order and positional keys.
-            let mut local_pages = Vec::new();
-            for (position, segment) in images.into_iter().enumerate() {
-                let url = segment.tracks.first().and_then(|t| t.url.as_deref()).ok_or(Failure::InvalidResponse)?;
-                if origin(url).map_err(failure)? == SITE {
-                    local_pages.push((position, segment));
-                } else {
-                    part.segments.push(segment);
-                }
-            }
-            selected.parts.push(part);
-            let mut result = review_origin(req, selected.into(), &host)?;
-            let part = result.work.parts.first_mut().ok_or(Failure::InvalidResponse)?;
-            for (position, segment) in local_pages {
-                if position > part.segments.len() { return Err(Failure::InvalidResponse); }
-                part.segments.insert(position, segment);
-            }
-            return Ok(result);
+            return selected_images(req,&edition,row,urls);
         }
         let n = match req.cursor.as_deref() {
             None => 0,
@@ -378,4 +342,46 @@ impl ExtendedSource for Reader {
             next_cursor: (rows.len() > (n+1)*WINDOW).then(|| (n+1).to_string()),
         })
     }
+}
+
+// Called only after the selector has matched a current public chapter row.
+fn selected_images(req:&Request, edition:&Edition<'_>, row:&ChapterRow, urls:Vec<String>) -> Result<Page, Failure> {
+    let wanted=req.part_key.as_deref().ok_or(Failure::Permission)?;
+    let mut review = None;
+    for url in &urls {
+        let host = origin(url).map_err(failure)?;
+        if host != SITE && *review.get_or_insert(host) != host {
+            return Err(Failure::Permission);
+        }
+    }
+    let review = review.map(str::to_owned);
+    let images = edition.numbered_images(0, urls)?;
+    let mut selected = edition.work(&req.work_key, NAME, vec![]);
+    let mut part = edition.part(wanted, &row.title, vec![]);
+    row.describe(&mut selected, &mut part);
+    let Some(host) = review else {
+        part.segments = images;
+        selected.parts.push(part);
+        return Ok(selected.into());
+    };
+
+    // SDK review accepts only the candidate host. Keep granted segments
+    // apart, then restore the original page order and positional keys.
+    let mut local_pages = Vec::new();
+    for (position, segment) in images.into_iter().enumerate() {
+        let url = segment.tracks.first().and_then(|t| t.url.as_deref()).ok_or(Failure::InvalidResponse)?;
+        if origin(url).map_err(failure)? == SITE {
+            local_pages.push((position, segment));
+        } else {
+            part.segments.push(segment);
+        }
+    }
+    selected.parts.push(part);
+    let mut result = review_origin(req, selected.into(), &host)?;
+    let part = result.work.parts.first_mut().ok_or(Failure::InvalidResponse)?;
+    for (position, segment) in local_pages {
+        if position > part.segments.len() { return Err(Failure::InvalidResponse); }
+        part.segments.insert(position, segment);
+    }
+    Ok(result)
 }
