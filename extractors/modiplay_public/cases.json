@@ -1,0 +1,511 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.modiplay",
+  "cases": [
+    {
+      "name": "single-listed-player-needs-own-review",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.h.River09"
+      },
+      "grants": [
+        "https://rozgarlelo.modiplay.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://rozgarlelo.modiplay.xyz/embed/River09.html",
+          "contentType": "text/html",
+          "body": "<button  onclick=\"switchServer('https://vidnest.io/e/River09')\">S01E09 720p English</button>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.embed.h.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Vidnest",
+                      "key": "vidnestio-player1.e.p.River09",
+                      "deferred_key": "extract/org.omnira.en.vidnestio/player1.e.p.River09",
+                      "seekable": true,
+                      "label": "Vidnest 720p",
+                      "language": "en"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "same-episode-keeps-two-renditions-and-file-service",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.h.River09"
+      },
+      "grants": [
+        "https://rozgarlelo.modiplay.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://rozgarlelo.modiplay.xyz/embed/River09.html",
+          "contentType": "text/html",
+          "body": "<title>River S01E09</title><button  onclick=\"switchServer('https://vidnest.io/e/River09')\">S01E09 720p English</button><button  onclick=\"switchServer('https://vidnest.io/e/River09')\">S01E09 720p English</button><button  onclick=\"switchServer('https://vidnest.io/e/River10')\">S01E10</button><button  onclick=\"switchServer('https://vidnest.io/e/Alt09')\">S01E09 1080p Hindi</button><a href=\"#\" onclick='switchServer(\"https://hubcloud.mov/video/River09\");'>Mirror</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.embed.h.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Vidnest",
+                      "key": "vidnestio-player1.e.p.River09",
+                      "deferred_key": "extract/org.omnira.en.vidnestio/player1.e.p.River09",
+                      "seekable": true,
+                      "label": "Vidnest 720p",
+                      "language": "en"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Vidnest",
+                      "key": "vidnestio-player1.e.p.Alt09",
+                      "deferred_key": "extract/org.omnira.en.vidnestio/player1.e.p.Alt09",
+                      "seekable": true,
+                      "label": "Vidnest 1080p",
+                      "language": "hi"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "HubCloud",
+                      "deferred_key": "extract/host/hubcloud.mov/csx1.video.River09",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "broken-choice-does-not-lose-public-sibling",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.h.River09"
+      },
+      "grants": [
+        "https://rozgarlelo.modiplay.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://rozgarlelo.modiplay.xyz/embed/River09.html",
+          "contentType": "text/html",
+          "body": "<a onclick=\"switchServer('https://unknown.example.org/embed/River09')\">Server</a><button  onclick=\"switchServer('https://vidnest.io/e/River02?sub=en')\">View</button><button  onclick=\"switchServer('https://vidnest.io/e/River09')\">S01E09 720p English</button>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.embed.h.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Vidnest",
+                      "key": "vidnestio-player1.e.p.River09",
+                      "deferred_key": "extract/org.omnira.en.vidnestio/player1.e.p.River09",
+                      "seekable": true,
+                      "label": "Vidnest 720p",
+                      "language": "en"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "other-installer-retains-exact-plain-page",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.h.River09"
+      },
+      "grants": [
+        "https://rozgarlelo.modiplay.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://rozgarlelo.modiplay.xyz/embed/River09.html",
+          "contentType": "text/html",
+          "body": "<span role=\"button\" onclick=\"switchServer('https://vidoza.net/River009')\" title=\"480p\">Watch</span>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.embed.h.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Vidoza",
+                      "label": "Vidoza 480p",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/relay1.p.River009",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "role-and-label-conflict-with-item",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.h.River09"
+      },
+      "grants": [
+        "https://rozgarlelo.modiplay.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://rozgarlelo.modiplay.xyz/embed/River09.html",
+          "contentType": "text/html",
+          "body": "<h1>Season 1 Episode 9</h1><button aria-label=\"S01E10\" onclick=\"switchServer('https://vidnest.io/e/River10')\">View</button>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "missing-item-identity-with-conflicting-results",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.h.River09"
+      },
+      "grants": [
+        "https://rozgarlelo.modiplay.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://rozgarlelo.modiplay.xyz/embed/River09.html",
+          "contentType": "text/html",
+          "body": "<button  onclick=\"switchServer('https://vidnest.io/e/River09')\">S01E09 720p English</button><button  onclick=\"switchServer('https://vidnest.io/e/River10')\">Episode 10</button>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "script-source-does-not-constitute-a-button",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.h.River09"
+      },
+      "grants": [
+        "https://rozgarlelo.modiplay.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://rozgarlelo.modiplay.xyz/embed/River09.html",
+          "contentType": "text/html",
+          "body": "<script>switchServer('https://vidnest.io/e/River09');</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "script-concatenation-and-compound-clicks-denied",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.h.River09"
+      },
+      "grants": [
+        "https://rozgarlelo.modiplay.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://rozgarlelo.modiplay.xyz/embed/River09.html",
+          "contentType": "text/html",
+          "body": "<button onclick=\"switchServer('https://vidnest.io/e/River09'); other()\">View</button><button onclick=\"switchServer('https://vidnest.io/e/' + item)\">View</button>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "cannot-select-a-hidden-or-locked-control",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.h.River09"
+      },
+      "grants": [
+        "https://rozgarlelo.modiplay.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://rozgarlelo.modiplay.xyz/embed/River09.html",
+          "contentType": "text/html",
+          "body": "<div hidden><button  onclick=\"switchServer('https://vidnest.io/e/River09')\">S01E09 720p English</button></div><button disabled onclick=\"switchServer('https://vidnest.io/e/Alt09')\">View</button><button data-drm onclick=\"switchServer('https://vidnest.io/e/Third09')\">View</button><button aria-hidden=\"TRUE\" onclick=\"switchServer('https://vidnest.io/e/Fourth09')\">View</button>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "instructions-never-serve-as-direct-tracks",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.h.River09"
+      },
+      "grants": [
+        "https://rozgarlelo.modiplay.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://rozgarlelo.modiplay.xyz/embed/River09.html",
+          "contentType": "text/html",
+          "body": "<a href=\"#\" onclick=\"switchServer('https://video.example.org/River09.mp4')\">Clear</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "unapproved-origin-and-relay-loop",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.h.River09"
+      },
+      "grants": [
+        "https://rozgarlelo.modiplay.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://rozgarlelo.modiplay.xyz/embed/River09.html",
+          "contentType": "text/html",
+          "body": "<a onclick=\"switchServer('https://vidnest.io.example.org/e/River09')\">Other</a><button onclick=\"switchServer('https://rozgarlelo.modiplay.xyz/embed/River09.html')\">Again</button>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "inconsistent-anchor-destination",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.h.River09"
+      },
+      "grants": [
+        "https://rozgarlelo.modiplay.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://rozgarlelo.modiplay.xyz/embed/River09.html",
+          "contentType": "text/html",
+          "body": "<a href=\"https://example.org/other\" onclick=\"switchServer('https://vidnest.io/e/River09')\">Other</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-forwarded-query-or-unprotected-origin",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.h.River09"
+      },
+      "grants": [
+        "https://rozgarlelo.modiplay.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://rozgarlelo.modiplay.xyz/embed/River09.html",
+          "contentType": "text/html",
+          "body": "<button  onclick=\"switchServer('https://vidnest.io/e/River09?sub=en')\">View</button><button onclick=\"switchServer('http://vidnest.io/e/River09')\">View</button>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-automatic-redirect",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.h.River09"
+      },
+      "grants": [
+        "https://rozgarlelo.modiplay.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://rozgarlelo.modiplay.xyz/embed/River09.html",
+          "contentType": "text/html",
+          "body": "",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 302,
+          "headers": {
+            "location": "https://vidnest.io/e/River09"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "challenge-overrides-usable-server",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.h.River09"
+      },
+      "grants": [
+        "https://rozgarlelo.modiplay.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://rozgarlelo.modiplay.xyz/embed/River09.html",
+          "contentType": "text/html",
+          "body": "<button  onclick=\"switchServer('https://vidnest.io/e/River09')\">S01E09 720p English</button>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "headers": {
+            "cf-mitigated": "challenge"
+          }
+        }
+      ],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "account-form-prevents-downstream-handoff",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.h.River09"
+      },
+      "grants": [
+        "https://rozgarlelo.modiplay.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://rozgarlelo.modiplay.xyz/embed/River09.html",
+          "contentType": "text/html",
+          "body": "<form><input type=\"password\"></form><button  onclick=\"switchServer('https://vidnest.io/e/River09')\">S01E09 720p English</button>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "private-reference-never-requests",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.login"
+      },
+      "grants": [
+        "https://rozgarlelo.modiplay.xyz"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}

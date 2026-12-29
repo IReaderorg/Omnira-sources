@@ -1,0 +1,17 @@
+Omnira Modiplay • separate extractor draft
+SPDX-License-Identifier: GPL-3.0-or-later
+
+Adapted 2026-12-29 from CSX CineStream contributor workflow, v487.
+CSX@13903aa1c788a5cdd725b88d38bf2b9c1565a134
+CineStream/src/main/kotlin/com/megix/{CineStream,Extractors}.kt
+Modiplay.getUrl. License in CSX README.md lines 19–23.
+https://www.gnu.org/licenses/gpl-3.0.html
+
+Matching registration only, no Kotlin or other assets copied
+hungrysturdy@03675774661d2cf994f720f6e71266ee0675d0e4
+MovieFox/src/main/kotlin/com/hungrysturdy/{Plugin,Extractor}.kt
+
+Only listed public server controls on an already selected item. No script
+execution, credentialed access, challenge handling or silent delegation.
+Grant each selected service separately. Keep this draft inactive pending
+permission, media rights and end-to-end playback evidence.

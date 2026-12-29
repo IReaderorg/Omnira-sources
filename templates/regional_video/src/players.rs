@@ -8,6 +8,12 @@ mod renditions;
 pub use literal::Layout;
 pub use renditions::{page_scope, tracks};
 
+/// Visible text may supply episode, quality and audio hints. Never forward
+/// control text as a URL, an identifier or an access instruction.
+pub fn public_hint(label: &str) -> bool {
+    label.len() <= 512 && !renditions::blocked(label)
+}
+
 use crate::{routing, web::Result};
 use omnira_source_sdk::{capabilities::Failure, content::Track};
 
@@ -51,6 +57,15 @@ players! {
     FSST, "fsst.online", "fsstonline", "FsstOnline";
     DSST, "dsst.online", "dsstonline", "DsstOnline";
 }
+
+/// CineStream and MovieFox explicitly register this relay. It is not
+/// a generic player. Use MODIPLAY.proposed(url) only at that named handoff.
+pub const MODIPLAY: Player = Player {
+    origin: "https://rozgarlelo.modiplay.xyz",
+    name: "Modiplay",
+    id: "org.omnira.en.modiplay",
+    tag: "modiplay",
+};
 
 impl Player {
     fn prefix(self, value: &str) -> Option<&'static str> {
@@ -130,6 +145,9 @@ impl Player {
     /// must use the same named branch as the selected embed.
     pub fn listed(self, url: &str, body: &str) -> Result<Vec<Track>> {
         let key = self.asset(url).ok_or(Failure::Permission)?;
+        if self == MODIPLAY {
+            return Err(Failure::Unsupported);
+        }
         if self == KRAKENFILES || self == USERSCLOUD {
             if self.page(&key)? != url {
                 return Err(Failure::Permission);
@@ -188,6 +206,26 @@ pub fn registered(url: &str) -> Option<Player> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn modiplay_is_a_named_relay_only_and_retains_the_exact_item() {
+        let url = "https://rozgarlelo.modiplay.xyz/embed/River_07.html";
+        let key = "player1.embed.h.River_07";
+        assert!(registered(url).is_none());
+        assert_eq!(MODIPLAY.page(key).expect("exact page"), url);
+        let track = MODIPLAY.proposed(url).expect("named relay");
+        assert_eq!(track.deferred_key.as_deref(), Some("extract/org.omnira.en.modiplay/player1.embed.h.River_07"));
+        assert!(track.url.is_none() && track.seekable && !track.cast && !track.download);
+        assert!(MODIPLAY.listed(url, "<script>sources:[]</script>").is_err());
+        for denied in [
+            "https://rozgarlelo.modiplay.xyz/redirect",
+            "https://rozgarlelo.modiplay.xyz/embed/Other/River",
+            "https://rozgarlelo.modiplay.xyz/e/River_07?sub=en",
+            "https://rozgarlelo.modiplay.xyz.invalid/e/River_07",
+        ] {
+            assert!(MODIPLAY.proposed(denied).is_err());
+        }
+    }
 
     #[test]
     fn literal_public_players_keep_their_item_and_edition() {
