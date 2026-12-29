@@ -1,0 +1,7 @@
+{"version":1,"source":"org.omnira.en.killsixbilliondemons","cases":[
+ {"name":"newest","request":{"op":"chapter_content","chapter_key":"pages/b/chapter/p"},
+ "responses":[{"url":"https://killsixbilliondemons.com/","contentType":"text/html","body":"<select id='chapter'><option value='/b'>Demo</option><option value='/c'>1</option></select>"},
+ {"url":"https://killsixbilliondemons.com/c?order=ASC","contentType":"text/html","body":"<div class='comic-thumbnail-in-archive'><a href='/p'>Page</a></div>"},
+ {"url":"https://killsixbilliondemons.com/p?order=ASC","contentType":"text/html","body":"<div id='comic'><img src='/a-100x200.png'><img src='/b.png'></div>"}],
+ "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://killsixbilliondemons.com/a.png"},{"kind":"image_url","url":"https://killsixbilliondemons.com/b.png"}]}}
+]}

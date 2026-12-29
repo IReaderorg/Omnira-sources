@@ -1,0 +1,11 @@
+id = "org.omnira.en.schlockmercenary"
+name = "Schlock Mercenary"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://www.schlockmercenary.com"]
+cover_origins = ["https://www.schlockmercenary.com"]
+description = "Howard Tayler’s books and daily strips."

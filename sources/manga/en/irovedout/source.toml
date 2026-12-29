@@ -1,0 +1,11 @@
+id = "org.omnira.en.irovedout"
+name = "I Roved Out"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.irovedout.com","https://i.ibb.co"]
+cover_origins = ["https://i.ibb.co"]
+description = "I Roved Out book and chapter archive."
