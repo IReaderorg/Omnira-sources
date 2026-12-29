@@ -4,12 +4,13 @@
 use crate::{DESCRIPTION, ID, KIND, LANGUAGE, LATEST, MATURE, NAME, ORIGINS, SITE, provider};
 use omnira_source_sdk::{
     ExtendedSource, Source,
-    capabilities::{CONTENT, Capability, Failure, Feature, ILLUSTRATED, RESOLVE},
+    capabilities::{CONTENT, Capability, DATES, Failure, Feature, ILLUSTRATED, PREFERENCES, RESOLVE},
     content::{Page, Request, Track, Work},
     host::http,
     templates::media::{Edition, illustrated},
 };
 pub use omnira_source_sdk::{host::html::Node, protocol::*};
+pub use omnira_source_sdk::{host::settings, preferences::{Choice, Field, Schema, VERSION as PREF_VERSION}};
 pub use serde_json::Value;
 
 pub type ResultOf<T> = Result<T, String>;
@@ -152,8 +153,25 @@ pub enum Images {
     Deferred(usize, fn(&str, &str, usize) -> ResultOf<String>),
 }
 
+pub trait Profile: Default {
+    fn fields() -> Vec<Field> { vec![] }
+
+    fn language(_path: &str) -> &'static str { LANGUAGE }
+}
+
+impl Profile for () {}
+
+pub fn choices(key: &str, kind: &str, label: &str, default: Option<&str>, options: &[(&str, &str)]) -> Field {
+    Field {
+        key: key.into(), kind: kind.into(), label: label.into(),
+        choices: options.iter().map(|&(key, label)| Choice { key: key.into(), label: label.into() }).collect(),
+        defaults: default.into_iter().map(str::to_owned).collect(),
+        ..Field::default()
+    }
+}
+
 #[derive(Default)]
-pub struct Reader;
+pub struct Reader<P = ()>(std::marker::PhantomData<P>);
 
 fn relative(key: &str) -> ResultOf<&str> {
     key.strip_prefix(SITE).and_then(|s| s.strip_prefix('/')).ok_or_else(|| DENIED.into())
@@ -263,7 +281,7 @@ fn browse(mode: &str, q: &str, page: u32, filters: &[FilterValue]) -> ResultOf<B
     provider::catalog(mode, q, page, filters)
 }
 
-impl Source for Reader {
+impl<P: Profile> Source for Reader<P> {
     fn manifest(&self) -> SourceManifest {
         SourceManifest {
             id: ID.into(), name: NAME.into(), lang: LANGUAGE.into(), version: 1,
@@ -340,9 +358,22 @@ fn failure(s: String) -> Failure {
     }
 }
 
-impl ExtendedSource for Reader {
+impl<P: Profile> ExtendedSource for Reader<P> {
     fn capabilities(&self) -> Vec<Capability> {
-        vec![CONTENT.optional(), RESOLVE.optional(), ILLUSTRATED.optional(), INDEX_HINT.optional()]
+        let mut features = vec![
+            CONTENT.optional(), RESOLVE.optional(), ILLUSTRATED.optional(),
+            INDEX_HINT.optional(), DATES.optional(),
+        ];
+        if !P::fields().is_empty() {
+            features.push(PREFERENCES.optional());
+        }
+        features
+    }
+
+    fn preferences(&self) -> Result<Schema, Failure> {
+        let items = P::fields();
+        if items.is_empty() { return Err(Failure::Unsupported); }
+        Ok(Schema { version: PREF_VERSION, items })
     }
 
     fn content(&self, req: &Request) -> Result<Page, Failure> {
@@ -350,7 +381,9 @@ impl ExtendedSource for Reader {
         if req.part_key.is_some() || req.asset_key.is_some() || req.cursor.is_some() {
             return Err(Failure::Unsupported);
         }
-        Ok(Work::illustrated_catalog(&req.work_key, KIND, NAME).into())
+        let mut work = Work::illustrated_catalog(&req.work_key, KIND, NAME);
+        work.language = Some(P::language(&req.work_key).to_owned());
+        Ok(work.into())
     }
 
     fn resolve(&self, req: &Request) -> Result<Page, Failure> {
@@ -361,7 +394,7 @@ impl ExtendedSource for Reader {
             "manhua" => Edition::manhua(),
             _ => Edition::manga(),
         };
-        edition.language = Some(LANGUAGE);
+        edition.language = Some(P::language(path));
         let mut work = edition.work(path, NAME, vec![]);
         let Some(part) = &req.part_key else {
             if req.asset_key.is_some() {
