@@ -1,0 +1,11 @@
+id = "org.omnira.multi.baramangaonline"
+name = "Bara Manga Online"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://baramangaonline.com"]
+cover_origins = ["https://baramangaonline.com"]
+description = "Bara Manga Online language and category search."
