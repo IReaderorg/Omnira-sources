@@ -97,20 +97,24 @@ fn vega_summary(doc: &Node) -> Result<Option<String>> {
 
 pub(super) fn load<S: Site>(url: &str, body: &str) -> Result<ListingDetails> {
     let doc = Node::parse(body).map_err(|_| Fail::InvalidResponse)?;
+    parse::<S>(url, &doc, true)
+}
+
+pub(super) fn parse<S: Site>(url: &str, doc: &Node, enrich: bool) -> Result<ListingDetails> {
     let profile = S::PROFILE;
     let label = if profile == Profile::Mod {
-        attr(&doc, r#"meta[property="og:title"]"#, "content")?
+        attr(doc, r#"meta[property="og:title"]"#, "content")?
     } else {
-        first(&doc, "title")?.map(|n| n.text())
+        first(doc, "title")?.map(|n| n.text())
     };
     let label = label
         .as_deref()
         .and_then(title)
         .ok_or(Fail::InvalidResponse)?;
     let image = match profile {
-        Profile::Bolly | Profile::Mod => attr(&doc, r#"meta[property="og:image"]"#, "content")?,
-        Profile::Drive => attr(&doc, "main > p > img", "src")?,
-        Profile::Vega => attr(&doc, "p > img", "src")?,
+        Profile::Bolly | Profile::Mod => attr(doc, r#"meta[property="og:image"]"#, "content")?,
+        Profile::Drive => attr(doc, "main > p > img", "src")?,
+        Profile::Vega => attr(doc, "p > img", "src")?,
     };
     // A 200 response with a title alone is not evidence of a movie.
     // Require one of the detail fields actually read by this site.
@@ -127,14 +131,14 @@ pub(super) fn load<S: Site>(url: &str, body: &str) -> Result<ListingDetails> {
         }
     };
     if image.as_deref().is_none_or(|s| s.trim().is_empty())
-        && first(&doc, detail_selector)?.is_none()
+        && first(doc, detail_selector)?.is_none()
     {
         return Err(Fail::InvalidResponse);
     }
     let mut synopsis = match profile {
-        Profile::Bolly => first(&doc, "span#summary")?.and_then(|n| clean(&n.text(), 4096)),
-        Profile::Mod => first(&doc, "div.imdbwp__teaser")?.and_then(|n| clean(&n.text(), 4096)),
-        Profile::Vega => vega_summary(&doc)?,
+        Profile::Bolly => first(doc, "span#summary")?.and_then(|n| clean(&n.text(), 4096)),
+        Profile::Mod => first(doc, "div.imdbwp__teaser")?.and_then(|n| clean(&n.text(), 4096)),
+        Profile::Vega => vega_summary(doc)?,
         Profile::Drive => None,
     };
 
@@ -157,7 +161,7 @@ pub(super) fn load<S: Site>(url: &str, body: &str) -> Result<ListingDetails> {
         || url.contains("/web-series/")
         || (profile == Profile::Drive && lower_title.contains("episode"));
     if profile == Profile::Mod
-        && let Some(main) = first(&doc, "div.thecontent")?
+        && let Some(main) = first(doc, "div.thecontent")?
     {
         series |= main.text().to_ascii_lowercase().contains("season");
     }
@@ -176,7 +180,11 @@ pub(super) fn load<S: Site>(url: &str, body: &str) -> Result<ListingDetails> {
         coordinates.observe(&value)?;
     }
     series |= coordinates.is_serial();
-    let meta = vega_meta::<S>(&doc, series)?;
+    let meta = if enrich {
+        vega_meta::<S>(doc, series)?
+    } else {
+        None
+    };
     let mut genres = Vec::new();
     let mut name = label;
     if let Some(extra) = &meta {
