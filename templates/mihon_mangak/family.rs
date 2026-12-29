@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Keiyoushi MangaKSource.kt, Dto.kt, Filters.kt and ToonTop.kt.
 use super::*;
+include!("../mihon_mangathemesia/catalog_filters.rs");
 use omnira_source_sdk::simple::encode_query_component as encode;
 include!("../mihon_mangathemesia/html.rs");
 include!("../mihon_mangathemesia/labels.rs");
@@ -9,14 +10,26 @@ include!("../mihon_mangathemesia/input.rs");
 use serde_json::Value;
 
 pub fn filters() -> Vec<FilterDef> {
-    vec![choice("sort","Sort",&["Any","popular","latest","newest","rating","views_today","views_7days","views_30days","views","bookmarks","comments","reviews","chapters"]),
+    let mut defs = vec![choice("sort","Sort",&["Any","popular","latest","newest","rating","views_today","views_7days","views_30days","views","bookmarks","comments","reviews","chapters"]),
         choice("content_rating","Content rating",&["Any","safe","suggestive","erotica","pornographic"]),
         choice("status","Status",&["Any","ongoing","completed"]),
         choice("type","Type",&["Any","manga","manhwa","manhua"]),
         choice("format","Format",&["Any","oneshot","adaptation"]),
         choice("demographic","Demographics",&["Any","shounen,seinen","shoujo,josei","shounen","shoujo","seinen","josei"]),
-        input("author","Author"),input("tag","Tag"),input("min_ch","Min chapters"),input("max_ch","Max chapters"),
-        input("genres","Genre slugs, comma-separated"),input("exclude","Exclude genre slugs, comma-separated")]
+        input("author","Author"),input("tag","Tag"),input("min_ch","Min chapters"),input("max_ch","Max chapters")];
+    defs.extend(catalog_fields("genres","Include genre",3));
+    defs.extend(catalog_fields("exclude","Exclude genre",3));
+    defs
+}
+
+fn public_genres() -> Reply<Catalog> {
+    let body=response_from(http::get(format!("{API}/genres"))?,API)?;
+    let data:Value=serde_json::from_str(&body).map_err(|_|INVALID)?;
+    let options:Catalog=data["data"]["items"].as_array().ok_or(INVALID)?.iter().take(256)
+        .map(|item|Ok((string(&item["name"])?.into(),component(&item["slug"])?.into())))
+        .collect::<Reply<_>>()?;
+    remember(&options);
+    Ok(options)
 }
 
 fn api(route: &str) -> Reply<Value> {
@@ -57,12 +70,20 @@ pub fn browse(listing: &str, q: &str, n: u32, f: &[FilterValue]) -> Reply<BookPa
     if listing!="search" { args.push(if listing=="latest" { "sort=latest".into() } else { "sort=views_today".into() }); }
     args.push(format!("page={n}&limit=24"));
     if !q.is_empty() { args.push(format!("q={}",encode(&q.chars().take(50).collect::<String>()))); }
-    for name in ["sort","content_rating","status","type","demographic","format","tag","author","min_ch","max_ch","genres","exclude"] {
+    for name in ["sort","content_rating","status","type","demographic","format","tag","author","min_ch","max_ch"] {
         let v=field(f,name);
         if matches!(v,""|"Any") || (name=="sort" && listing!="search")
             || (name=="tag" && SLUG=="toonilyme" && !q.is_empty()) { continue; }
         let value=if matches!(name,"tag"|"author") { slug(v) } else { v.to_owned() };
         args.push(format!("{name}={}",encode(&value)));
+    }
+    let include=selections(f,"genres");
+    let exclude=selections(f,"exclude");
+    if !include.is_empty() || !exclude.is_empty() {
+        let options=public_genres()?;
+        for (key,values) in [("genres",include),("exclude",exclude)] {
+            if !values.is_empty() {args.push(format!("{key}={}",encode(&wire_values(&values,&options)?.join(","))));}
+        }
     }
     let data=api(&format!("search?{}",args.join("&")))?;
     let mut books=vec![];

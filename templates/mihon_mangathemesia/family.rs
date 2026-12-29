@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Keiyoushi MangaThemesia, MangaThemesiaAlt and paid chapter helper.
 use super::*;
+include!("../mihon_mangathemesia/catalog_filters.rs");
 use omnira_source_sdk::simple::encode_query_component as encode;
 include!("../mihon_mangathemesia/html.rs");
 include!("../mihon_mangathemesia/label.rs");
@@ -17,13 +18,15 @@ const TYPES: &[&str] = &["All", "Manga", "Manhwa", "Manhua", "Comic"];
 const ORDER: &[&str] = &["Default", "title", "titlereverse", "update", "latest", "popular"];
 
 pub fn filters() -> Vec<FilterDef> {
-    if matches!(SLUG,"mangacan"|"goonscans") { return vec![]; }
+    if SLUG=="goonscans" { return vec![]; }
+    if SLUG=="mangacan" { return catalog_fields("genres","Genre name",1); }
     let mut defs = vec![
         choice("status", "Status", if matches!(SLUG,"manhwadesu"|"arenascans") { &STATUS[..4] } else { STATUS }),
         choice("type", "Type", TYPES),
         choice("order", "Order", if SLUG == "comicasura" { &["Default","name_desc","latest","rating"] } else { ORDER }),
-        input("genres", "Genre IDs (comma-separated, prefix exclusions with -)"),
     ];
+    defs.extend(catalog_fields("genres","Include genre",3));
+    if SLUG!="comicasura" { defs.extend(catalog_fields("exclude","Exclude genre",3)); }
     if SLUG=="mihentai" {
         defs[0]=choice("status","Status",&["All","publishing","finished","drop"]);
         defs[1]=choice("type","Type",&["Default","Manga","Manhwa","Manhua","webtoon","One-Shot","doujin"]);
@@ -39,6 +42,58 @@ pub fn filters() -> Vec<FilterDef> {
     }
     if !PROJECT.is_empty() { defs.push(FilterDef::Toggle { id:"project".into(), label:"Projects".into(), default:false }); }
     defs
+}
+
+fn categories(doc:&Node) -> Reply<Catalog> {
+    let mut options = vec![];
+    if SLUG=="mangacan" {
+        for item in doc.select(".textwidget.custom-html-widget a")?.into_iter().take(128) {
+            if let Some(href)=item.attr("href") && let Ok(url)=link(&format!("{BASE}/"),&href)
+                && let Ok(route)=path(&url) {
+                options.push((item.text().trim().into(),route.into()));
+            }
+        }
+        return Ok(options);
+    }
+    let selector=match SLUG {
+        "comicasura"=>".filter-dropdown-container label",
+        "arenascans"=>"label",
+        _=>"ul.genrez li",
+    };
+    for item in doc.select(selector)?.into_iter().take(256) {
+        let input=match SLUG {
+            "comicasura"=>"input[type=checkbox][name*=genres]",
+            "arenascans"=>"input[name='genre[]']",
+            _=>"input[type=checkbox]",
+        };
+        let Some(value)=item.select_first(input)?.and_then(|v|v.attr("value")) else { continue };
+        if value.is_empty() || (SLUG=="miauscan" && value=="307") { continue; }
+        let name=match SLUG {
+            "comicasura"=>label(&item,"span")?,
+            "arenascans"=>Some(item.text().trim().into()),
+            _=>label(&item,"label")?,
+        };
+        if let Some(name)=name {options.push((name,value));}
+    }
+    Ok(options)
+}
+
+fn selected(f:&[FilterValue]) -> Reply<Vec<String>> {
+    let mut include=vec![];
+    let mut exclude=selections(f,"exclude");
+    for name in selections(f,"genres") {
+        if let Some(skip)=name.strip_prefix('-') { exclude.push(skip.to_owned()); }
+        else { include.push(name); }
+    }
+    if include.is_empty() && exclude.is_empty() { return Ok(vec![]); }
+    let dir=if SLUG=="lectorhentai" {"/tipo/all"} else {DIRECTORY};
+    let options=categories(&document(&format!("{BASE}{dir}"))?)?;
+    remember(&options);
+    let mut ids=wire_values(&include,&options)?;
+    if !matches!(SLUG,"comicasura"|"mangacan") {
+        ids.extend(wire_values(&exclude,&options)?.into_iter().map(|v|format!("-{v}")));
+    }
+    Ok(ids)
 }
 
 fn url(listing: &str, q: &str, n: u32, f: &[FilterValue]) -> Reply<String> {
@@ -70,11 +125,11 @@ fn url(listing: &str, q: &str, n: u32, f: &[FilterValue]) -> Reply<String> {
         return Ok(base);
     }
     if SLUG == "mangacan" {
-        return Ok(if q.is_empty() { format!("{BASE}/") } else {
+        return Ok(if q.is_empty() { format!("{BASE}/{}", selected(f)?.first().map_or("",String::as_str)) } else {
             format!("{BASE}/cari/{}/{n}.html", encode(&q.split_whitespace().collect::<Vec<_>>().join("-").to_lowercase()))
         });
     }
-    if SLUG == "rokaricomics" && !q.is_empty() && f.iter().all(|v| matches!(v.value.as_str(), "" | "All" | "Default")) {
+    if SLUG == "rokaricomics" && !q.is_empty() && f.iter().all(|v| matches!(v.value.as_str(), "" | "-" | "All" | "Default")) {
         return Ok(format!("{BASE}/page/{n}/?s={}", encode(q)));
     }
     if SLUG == "sushiscan" && listing == "search" {
@@ -94,12 +149,12 @@ fn url(listing: &str, q: &str, n: u32, f: &[FilterValue]) -> Reply<String> {
             ("order", "latest", true) => "latest",
             _ => field(f, key),
         };
-        if matches!(val, "" | "All" | "Default") { continue; }
+        if matches!(val, "" | "-" | "All" | "Default") { continue; }
         let param = if special && key == "order" { "sort" } else { key };
         let val = if (special || SLUG=="athreascans") && key == "type" { val.to_lowercase() } else { val.to_string() };
         args.push(format!("{param}={}", encode(&val)));
     }
-    let genres: Vec<_> = field(f,"genres").split(',').map(str::trim).filter(|s| !s.is_empty()).collect();
+    let genres=selected(f)?;
     if special && !genres.is_empty() {
         args.push(format!("genres={}", encode(&genres.join("_"))));
     } else {
@@ -165,6 +220,7 @@ pub fn browse(listing: &str, q: &str, n: u32, f: &[FilterValue]) -> Reply<BookPa
     if SLUG=="goonscans" && !q.is_empty() {return live_search(q);}
     let url = url(listing,q,n,f)?;
     let doc = document(&url)?;
+    if n==1 && let Ok(options)=categories(&doc) { remember(&options); }
     let mut books = vec![];
     for row in doc.select(CARDS)? {
         if matches!(SLUG,"violetscans"|"moondaisyscans"|"tsundokutraducoes") && row.select_first(".novelabel")?.is_some() { continue; }
@@ -348,6 +404,7 @@ pub fn pages(key: &str) -> Reply<Vec<String>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+include!("../mihon_mangathemesia/catalog_filters.rs");
     #[test]
     fn plain_reader_json_preserves_page_order() {
         let list = script_pages(r#"ts_reader.run({"sources":[{"images":["/10.png","/2.png"]}]});"#).expect("plain list");
