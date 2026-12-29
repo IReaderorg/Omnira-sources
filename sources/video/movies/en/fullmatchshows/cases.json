@@ -1,0 +1,349 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.fullmatchshows",
+  "cases": [
+    {
+      "name": "public-search",
+      "request": {
+        "op": "search",
+        "query": "River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://fullmatchshows.com/?s=River",
+          "body": "<article class=\"bloglo-article\"><h4 class=\"entry-title\"><a href=\"/river-show/\">River</a></h4></article>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://fullmatchshows.com/river-show/",
+              "title": "River"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "explicit-search-alternative",
+      "request": {
+        "op": "search",
+        "query": "River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://fullmatchshows.com/?s=River",
+          "body": "<p>No results</p>"
+        },
+        {
+          "url": "https://fullmatchshows.com/search/River/",
+          "body": "<article class=\"bloglo-article\"><h4 class=\"entry-title\"><a href=\"/river-show/\">River</a></h4></article>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://fullmatchshows.com/river-show/",
+              "title": "River"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "passive-catalog-no-requests",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "river-show/"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "river-show/",
+          "kind": "movie",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "ordered-episode-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "river-show/"
+      },
+      "responses": [
+        {
+          "url": "https://fullmatchshows.com/river-show/",
+          "body": "<h1 class=\"entry-title\">River</h1>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "river-show/",
+          "kind": "movie",
+          "metadata": {
+            "omnira.playback.provider.fullmatchshows": {
+              "values": {
+                "origin": "https://fullmatchshows.com"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "d.river-show",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "fullmatchshows",
+                      "server": "FullMatchShows",
+                      "deferred_key": "links.v1.builtin.fullmatchshows.movie.d.river-show"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "direct-and-extractor-choice",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.fullmatchshows.movie.d.river-show"
+      },
+      "playbackProvider": "fullmatchshows",
+      "grants": [
+        "https://fullmatchshows.com"
+      ],
+      "responses": [
+        {
+          "url": "https://fullmatchshows.com/river-show/",
+          "body": "<h1 class=\"entry-title\">River</h1><div class=\"entry-content\"><a class=\"myButton\" href=\"https://media.example.org/game.m3u8\">Full match 1080p</a><iframe data-src=\"//vidoza.net/embed-FullGame9.html\"></iframe><iframe src=\"https://video.example.org/unrelated.mp4\" hidden></iframe></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "1080p",
+                      "server": "FullMatchShows",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Vidoza",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.FullGame9",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "same-site-player-literal",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.fullmatchshows.movie.d.river-show"
+      },
+      "playbackProvider": "fullmatchshows",
+      "grants": [
+        "https://fullmatchshows.com"
+      ],
+      "responses": [
+        {
+          "url": "https://fullmatchshows.com/river-show/",
+          "body": "<h1 class=\"entry-title\">River</h1><div class=\"entry-content\"><iframe src=\"/player/river/\"></iframe></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://fullmatchshows.com/player/river/",
+          "body": "<script>pl.init('https://media.example.org/game.m3u8');</script>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "server": "FullMatchShows",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "opaque-player-is-not-a-file",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.fullmatchshows.movie.d.river-show"
+      },
+      "playbackProvider": "fullmatchshows",
+      "grants": [
+        "https://fullmatchshows.com"
+      ],
+      "responses": [
+        {
+          "url": "https://fullmatchshows.com/river-show/",
+          "body": "<h1 class=\"entry-title\">River</h1><div class=\"entry-content\"><a class=\"myButton\" href=\"https://unresolved.example.org/recording\">Watch</a></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "dynamic-playlist-refused",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.fullmatchshows.movie.d.river-show"
+      },
+      "playbackProvider": "fullmatchshows",
+      "grants": [
+        "https://fullmatchshows.com"
+      ],
+      "responses": [
+        {
+          "url": "https://fullmatchshows.com/river-show/",
+          "body": "<h1 class=\"entry-title\">River</h1><div class=\"entry-content\"><iframe src=\"/player/river/\"></iframe></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://fullmatchshows.com/player/river/",
+          "body": "<script>pl.init(value)</script>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-implicit-half-or-premium",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.fullmatchshows.movie.d.river-show"
+      },
+      "playbackProvider": "fullmatchshows",
+      "grants": [
+        "https://fullmatchshows.com"
+      ],
+      "responses": [
+        {
+          "url": "https://fullmatchshows.com/river-show/",
+          "body": "<h1 class=\"entry-title\">River</h1><div class=\"entry-content\"><a class=\"myButton\" href=\"https://media.example.org/game.m3u8\">First Half</a><iframe src=\"https://media.example.org/later.mp4\" data-premium></iframe></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "requires-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.fullmatchshows.movie.d.river-show"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "rejected-series-handle",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.fullmatchshows.series.d.river-show"
+      },
+      "playbackProvider": "fullmatchshows",
+      "grants": [
+        "https://fullmatchshows.com"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}

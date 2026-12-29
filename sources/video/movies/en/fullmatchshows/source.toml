@@ -1,0 +1,11 @@
+id = "org.omnira.en.fullmatchshows"
+name = "FullMatchShows"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie"]
+nsfw = false
+origins = ["https://fullmatchshows.com"]
+cover_origins = []
+description = "Search recorded match posts and select an authorized public replay."
