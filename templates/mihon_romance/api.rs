@@ -540,6 +540,11 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
 }
 
 pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
+    if matches!(MODULE, "dynasty" | "egotoons") { return complete_index(path, n, index_page); }
+    index_page(path, n)
+}
+
+fn index_page(path: &str, n: u32) -> ResultOf<ChapterPage> {
     if MODULE=="bdplus" { return french::volumes(path,n); }
     let [route, object, id_field, title_field, numeral, date, last] = CONFIG.index;
     if n > 1 && !route.contains("{page}") { return Err("source.removed".into()); }
@@ -611,6 +616,15 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
         let fallback = raw.map(|v| format!("{unit} {}",v.trim_end_matches(".0"))).unwrap_or_else(|| unit.to_string());
         let title = match MODULE {
             "banchanscan" => banchan_title(row, multi_season)?,
+            "dynasty" => {
+                let subtitle = value(row, title_field).filter(|s| s != "null");
+                match (number, subtitle) {
+                    (Some(n), Some(s)) => format!("Capítulo {n} - {s}"),
+                    (Some(n), None) => format!("Capítulo {n}"),
+                    (None, Some(s)) => s,
+                    _ => "Capítulo".into(),
+                }
+            }
             "eshadow" => {
                 let num = scalar(&row["number"])?;
                 let num = num.strip_suffix(".0").unwrap_or(&num);

@@ -9,6 +9,8 @@ mod islands;
 mod mixed;
 #[path = "fenix.rs"]
 mod fenix;
+#[path = "mhscans.rs"]
+mod mhscans;
 
 pub struct Layout {
     pub routes: [&'static str; 3],
@@ -24,6 +26,7 @@ pub struct Layout {
 
 pub fn filters() -> Vec<FilterDef> {
     if MODULE == "fenixproject" { return fenix::filters(); }
+    if MODULE == "mhscans" { return mhscans::filters(); }
     option_fields(CONFIG.filters)
 }
 
@@ -124,6 +127,7 @@ fn linked_title(input: &str) -> ResultOf<BookPage> {
     let parts: Vec<_> = path.split('?').next().ok_or(DENIED)?.trim_end_matches('/').split('/').collect();
     let key = match (MODULE, parts.as_slice()) {
         ("mangabab" | "mangadar", ["manga", name]) if *name != "page" => path.split('?').next().ok_or(BAD)?.to_owned(),
+        ("mhscans", ["comics", name, ..]) => format!("comics/{name}"),
         ("teamx", ["series", name, ..]) => format!("series/{name}"),
         ("visormangaunoriginal" | "fenixproject", ["manga", name, ..]) => format!("manga/{name}"),
         ("scantradunion", ["manga" | "projets", _, ..]) => path.split('?').next().ok_or(BAD)?.to_owned(),
@@ -148,6 +152,7 @@ fn named_fields(doc: &Node, info: &mut BookDetails) -> ResultOf<()> {
     let mut credits = Vec::new();
     match MODULE {
         "fenixproject" => return fenix::describe(doc, info),
+        "mhscans" => return mhscans::describe(doc, info),
         "mangadar" => {
             if info.description.is_none() { info.description = field(doc, "p.text-neutral-400")?; }
             let text = doc.text();
@@ -222,7 +227,7 @@ fn named_fields(doc: &Node, info: &mut BookDetails) -> ResultOf<()> {
 
 pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookPage> {
     if mode == "search" && q.starts_with("https://") && matches!(MODULE,
-        "mangabab" | "mangadar" | "teamx" | "visormangaunoriginal" | "scantradunion" | "yureiscan" | "fenixproject") {
+        "mangabab" | "mangadar" | "teamx" | "visormangaunoriginal" | "scantradunion" | "yureiscan" | "fenixproject" | "mhscans") {
         if n > 1 { return Ok(BookPage { books: vec![], has_next_page: false }); }
         return linked_title(q);
     }
@@ -328,7 +333,8 @@ pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookP
             url = format!("{SITE}/library?page={n}");
             if filter_text(f,"sort").is_empty() { parameter(&mut url,"sort","latest"); }
         }
-        if MODULE != "fenixproject" && (q.is_empty() || !matches!(MODULE,"teamx" | "hentailek")) { form(&mut url, f)?; }
+        if MODULE == "mhscans" { url = mhscans::search(q, n, f)?; }
+        else if MODULE != "fenixproject" && (q.is_empty() || !matches!(MODULE,"teamx" | "hentailek")) { form(&mut url, f)?; }
     }
     if MODULE == "montetai" { parameter(&mut url, "mt_page", &n.to_string()); }
     if matches!(MODULE,"teamx" | "mangabab") && n > 1 { parameter(&mut url,"page",&n.to_string()); }
@@ -649,6 +655,11 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
 }
 
 pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
+    if MODULE == "mhscans" { return complete_index(path, n, index_page); }
+    index_page(path, n)
+}
+
+fn index_page(path: &str, n: u32) -> ResultOf<ChapterPage> {
     let [row, link, name, date] = CONFIG.chapters;
     let mut url = format!("{SITE}/{path}");
     if n > 1 {
@@ -857,6 +868,7 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
         chapters.push(chapter(path, path, &format!("#{value}"), value.parse().ok())?);
     }
     if chapters.is_empty() { return Err("source.unavailable".into()); }
+    if MODULE == "mhscans" { dates = dates.into_iter().map(mhscans::date).collect(); }
     times(&mut chapters, &dates, if MODULE == "mhscans" { None } else { reference.as_deref() })?;
     if matches!(MODULE,"mantrazscan"|"superecchi") { chapters.sort_by(|a,b| a.number.partial_cmp(&b.number).unwrap_or(std::cmp::Ordering::Equal)); }
     else if !CONFIG.ascending { chapters.reverse(); }

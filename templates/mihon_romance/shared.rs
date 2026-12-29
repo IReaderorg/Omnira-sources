@@ -103,6 +103,27 @@ pub fn shown(node: &Node) -> ResultOf<bool> {
     Ok(node.select_first(".fa-lock, .chapter-locked, .locked, [aria-disabled=true]")?.is_none())
 }
 
+/// Some providers return one descending chapter index over multiple
+/// requests. Each parsed page already has oldest-first order. Visit the
+/// newest page first but prepend older pages before exposing the index.
+pub fn complete_index(path: &str, n: u32, fetch: fn(&str, u32) -> ResultOf<ChapterPage>) -> ResultOf<ChapterPage> {
+    if n != 1 { return Err("source.removed".into()); }
+    let mut batches = vec![];
+    let mut seen = BTreeSet::new();
+    for page_number in 1..=8 {
+        let mut page = fetch(path, page_number)?;
+        page.chapters.retain(|row| seen.insert(row.key.clone()));
+        if seen.len() > 4096 { return Err(LIMIT.into()); }
+        if page.chapters.is_empty() && page.has_next_page { return Err(BAD.into()); }
+        batches.push(page.chapters);
+        if !page.has_next_page {
+            let chapters = batches.into_iter().rev().flatten().collect();
+            return Ok(ChapterPage { chapters, has_next_page: false });
+        }
+    }
+    Err(LIMIT.into())
+}
+
 pub fn times(rows: &mut [ChapterItem], dates: &[String], reference: Option<&str>) -> ResultOf<()> {
     for (batch, raw) in rows.chunks_mut(100).zip(dates.chunks(100)) {
         if raw.iter().all(String::is_empty) { continue; }
