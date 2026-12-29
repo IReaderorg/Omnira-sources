@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "source": "org.omnira.es.novelaschafas",
+  "cases": [
+    {
+      "name": "warning-even-with-post-body-stops-before-feed",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://novelasmaschafas.blogspot.com/2024/01/dawn.html/episode/2024/02/first.html"
+      },
+      "responses": [
+        {
+          "url": "https://novelasmaschafas.blogspot.com/2024/01/dawn.html?m=1",
+          "contentType": "text/html",
+          "body": "<div class='post-body'><a href='/2024/02/first.html'>1</a></div>"
+        },
+        {
+          "url": "https://novelasmaschafas.blogspot.com/2024/02/first.html?m=1",
+          "contentType": "text/html",
+          "body": "<h1>Advertencia de contenido</h1><div class='post-body'><img src='/warning.png'></div>"
+        }
+      ],
+      "expect": {"kind":"error","message":"source.permission"}
+    }
+  ]
+}
