@@ -1,0 +1,180 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.mediafirepublic",
+  "cases": [
+    {
+      "name": "visible-selected-public-file",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "mf1f.River09.example_720p.webm"
+      },
+      "grants": [
+        "https://www.mediafire.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.mediafire.com/file/River09/example_720p.webm/file",
+          "contentType": "text/html",
+          "body": "<a id=\"downloadButton\" href=\"https://download9.mediafire.com/public/River09/example_720p.webm\">Download</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "mf1f.River09.example_720p.webm",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "webm",
+                      "label": "720p",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "mismatched-id",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "mf1f.River09.example_720p.webm"
+      },
+      "grants": [
+        "https://www.mediafire.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.mediafire.com/file/River09/example_720p.webm/file",
+          "contentType": "text/html",
+          "body": "<a id=\"downloadButton\" href=\"https://download9.mediafire.com/public/River10/example_720p.webm\">Download</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "no-foreign-host",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "mf1f.River09.example_720p.webm"
+      },
+      "grants": [
+        "https://www.mediafire.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.mediafire.com/file/River09/example_720p.webm/file",
+          "contentType": "text/html",
+          "body": "<a id=\"downloadButton\" href=\"https://foreign.example.org/public/River09/example_720p.webm\">Download</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-scrambled-page",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "mf1f.River09.example_720p.webm"
+      },
+      "grants": [
+        "https://www.mediafire.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.mediafire.com/file/River09/example_720p.webm/file",
+          "contentType": "text/html",
+          "body": "<a data-scrambled-url=\"blocked\" id=\"downloadButton\" href=\"https://download9.mediafire.com/public/River09/example_720p.webm\">Download</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-multiple-buttons",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "mf1f.River09.example_720p.webm"
+      },
+      "grants": [
+        "https://www.mediafire.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.mediafire.com/file/River09/example_720p.webm/file",
+          "contentType": "text/html",
+          "body": "<a id=\"downloadButton\" href=\"https://download9.mediafire.com/public/River09/example_720p.webm\">Download</a><a id=\"downloadButton\" href=\"https://download9.mediafire.com/public/River09/example_720p.webm\">Download</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "challenge-is-terminal",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "mf1f.River09.example_720p.webm"
+      },
+      "grants": [
+        "https://www.mediafire.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.mediafire.com/file/River09/example_720p.webm/file",
+          "contentType": "text/html",
+          "body": "<title>Just a moment...</title><a id=\"downloadButton\" href=\"https://download9.mediafire.com/public/River09/example_720p.webm\">Download</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "invalid-private-key-never-looks-up",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "unrecognized1"
+      },
+      "grants": [
+        "https://www.mediafire.com"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}

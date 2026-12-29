@@ -1,0 +1,11 @@
+id = "org.omnira.en.mediafirepublic"
+name = "MediaFire"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime", "movie", "series"]
+nsfw = false
+origins = ["https://www.mediafire.com"]
+cover_origins = []
+description = "Resolve a selected public MediaFire video from its visible file button."
