@@ -6,6 +6,7 @@ pub mod arabic_anime;
 pub mod episode;
 pub mod media;
 pub mod plavio;
+pub mod players;
 pub mod raghav;
 pub mod routing;
 pub mod web;

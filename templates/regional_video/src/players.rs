@@ -1,0 +1,167 @@
+// SPDX-License-Identifier: Apache-2.0
+//! Public, exact player identities. Called only for a literal link from
+//! the already selected item. No navigation or permission is performed here.
+use crate::{routing, web::Result};
+use omnira_source_sdk::{capabilities::Failure, content::Track};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Player {
+    pub origin: &'static str,
+    pub name: &'static str,
+    pub id: &'static str,
+    tag: &'static str,
+}
+
+macro_rules! players {
+    ($( $symbol:ident, $host:literal, $tag:literal, $name:literal; )+) => {
+        $(pub const $symbol: Player = Player {
+            origin: concat!("https://", $host),
+            name: $name,
+            id: concat!("org.omnira.en.", $tag),
+            tag: $tag,
+        };)+
+
+        pub const PUBLIC: &[Player] = &[$($symbol,)+];
+    };
+}
+
+// Cloudstream e873fe0c, utils/ExtractorApi.kt and extractors/JWPlayer.kt.
+// No fuzzy domain matching, fallback mirrors, redirects or referer rewriting.
+players! {
+    JWPLAYER, "www.jwplayer.com", "jwplayerpublic", "JW Player";
+    MEOWNIME, "meownime.ltd", "meownimeltd", "Meownime";
+    DESUSTREAM, "desustream.me", "desustreamme", "DesuStream";
+    VIDNEST, "vidnest.io", "vidnestio", "Vidnest";
+    BIGWARP_IO, "bigwarp.io", "bigwarpio", "Bigwarp IO";
+    BIGWARP_ART, "bigwarp.art", "bigwarpart", "Bigwarp Art";
+    BGWP, "bgwp.cc", "bgwpcc", "Bigwarp CC";
+}
+
+impl Player {
+    fn prefix(self, value: &str) -> Option<&'static str> {
+        if self == DESUSTREAM {
+            return match value {
+                "odchan" => Some("odchan"),
+                "arcg" => Some("arcg"),
+                "odvip" => Some("odvip"),
+                "desudrive" => Some("desudrive"),
+                _ => None,
+            };
+        }
+        match value {
+            "item" => Some(""),
+            "embed" => Some("embed"),
+            "e" => Some("e"),
+            "v" => Some("v"),
+            "players" if self == JWPLAYER => Some("players"),
+            _ => None,
+        }
+    }
+
+    pub fn asset(self, url: &str) -> Option<String> {
+        let path = url.strip_prefix(self.origin)?.strip_prefix('/')?;
+        if path.len() > 126 {
+            return None;
+        }
+        let (folder, tail) = match path.trim_end_matches('/').split_once('/') {
+            Some((prefix, _)) => {
+                let actual = self.prefix(prefix)?;
+                if actual.is_empty() {
+                    return None;
+                }
+                (prefix, path.strip_prefix(actual)?.strip_prefix('/')?)
+            }
+            None if self != DESUSTREAM => ("item", path),
+            None => return None,
+        };
+        // Retain the original public shape. A materialized key is never
+        // an arbitrary path or a URL. Only a single file slug is eligible.
+        let simple = format!("{}/{tail}", self.origin);
+        let link = routing::relay_link(self.origin, &simple)?;
+        let slug = link.strip_prefix("relay1.")?;
+        Some(format!("player1.{folder}.{slug}"))
+    }
+
+    pub fn page(self, key: &str) -> Result<String> {
+        let (folder, item) = key.strip_prefix("player1.").and_then(|s| s.split_once('.'))
+            .ok_or(Failure::Permission)?;
+        let prefix = self.prefix(folder).ok_or(Failure::Permission)?;
+        let plain = routing::relay_page(self.origin, &format!("relay1.{item}"))?;
+        let path = plain.strip_prefix(self.origin).ok_or(Failure::Permission)?;
+        let url = if prefix.is_empty() { plain } else { format!("{}/{prefix}{path}", self.origin) };
+        if self.asset(&url).as_deref() != Some(key) {
+            return Err(Failure::Permission);
+        }
+        Ok(url)
+    }
+
+    pub fn proposed(self, url: &str) -> Result<Track> {
+        let asset = self.asset(url).ok_or(Failure::Permission)?;
+        let name = if self == DESUSTREAM {
+            match asset.split('.').nth(1) {
+                Some("odchan") => "Desu Odchan",
+                Some("arcg") => "Desu Arcg",
+                Some("odvip") => "Desu Odvip",
+                Some("desudrive") => "Desu Drive",
+                _ => return Err(Failure::Permission),
+            }
+        } else {
+            self.name
+        };
+        let mut track = Track::extracted(
+            &format!("{}-{asset}", self.tag), "video", name, self.id, &asset,
+        ).map_err(|_| Failure::InvalidResponse)?;
+        track.server = Some(name.into());
+        track.seekable = true;
+        Ok(track)
+    }
+}
+
+/// Use this exact match before classifying a URL as direct media. If a
+/// registered site has an invalid key, leave that control unavailable.
+pub fn registered(url: &str) -> Option<Player> {
+    PUBLIC.iter().copied().find(|player| {
+        url.strip_prefix(player.origin).is_some_and(|path| path.starts_with('/'))
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn literal_public_players_keep_their_item_and_edition() {
+        for site in PUBLIC {
+            let folder = if *site == DESUSTREAM { "arcg" } else { "embed" };
+            let url = format!("{}/{folder}/First_09.html", site.origin);
+            let control = site.proposed(&url).expect("listed service");
+            let key = site.asset(&url).expect("opaque id");
+            assert_eq!(site.page(&key).expect("same page"), url);
+            assert_eq!(registered(&url), Some(*site));
+            assert_eq!(control.deferred_key, Some(format!("extract/{}/{key}", site.id)));
+            assert!(control.url.is_none() && !control.cast && !control.download);
+            for bad in [
+                format!("{url}?q=1"), format!("{url}#more"), format!("{url}/next"),
+                url.replace("https:", "http:"), url.replace("First_09", "premium"),
+                url.replace("First_09", "a%2fb"), url.replace("/First_09", "/../First_09"),
+            ] {
+                assert!(site.proposed(&bad).is_err());
+            }
+        }
+    }
+
+    #[test]
+    fn desu_directories_are_distinct_registrations_of_one_site() {
+        for folder in ["arcg", "odchan", "desudrive", "odvip"] {
+            let url = format!("{}/{folder}/River_09/", DESUSTREAM.origin);
+            let key = DESUSTREAM.asset(&url).expect("literal URL");
+            assert_eq!(key, format!("player1.{folder}.d.River_09"));
+            assert_eq!(DESUSTREAM.page(&key).expect("exact path"), url);
+            assert!(VIDNEST.page(&key).is_err());
+        }
+        assert!(DESUSTREAM.page("player1.item.p.River_09").is_err());
+        assert!(registered("https://desustream.me.invalid/arcg/River09").is_none());
+        assert!(registered("https://bigwarp.io:443/e/Film09").is_none());
+        assert!(registered("https://www.bigwarp.io/e/Film09").is_none());
+    }
+}
