@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.zettruyen",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.vi.zettruyen",
+          "lang": "vi",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.zettruyen6.com/tim-kiem-nang-cao?page=1&sort=rating",
+          "contentType": "text/html",
+          "body": "<div class=\"grid\"><a href=\"/truyen-tranh/may\"><span class=\"line-clamp-2\">Mây</span></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.zettruyen6.com/truyen-tranh/may",
+              "title": "Mây"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen-tranh/may",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.zettruyen6.com/truyen-tranh/may/episode/chuong-2"
+      },
+      "responses": [
+        {
+          "url": "https://www.zettruyen6.com/api/comics/may/chapters?page=1&per_page=100&order=desc",
+          "contentType": "application/json",
+          "body": "{\"success\": true, \"data\": {\"chapters\": [{\"chapter_name\": \"Hai\", \"chapter_slug\": \"chapter-2\"}], \"last_page\": 1}}"
+        },
+        {
+          "url": "https://www.zettruyen6.com/truyen-tranh/may/chuong-2",
+          "contentType": "text/html",
+          "body": "<div class=\"center\"><img src=\"/b\"><img src=\"/a\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.zettruyen6.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.zettruyen6.com/a"
+          }
+        ]
+      }
+    }
+  ]
+}

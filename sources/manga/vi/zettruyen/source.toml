@@ -1,0 +1,11 @@
+id = "org.omnira.vi.zettruyen"
+name = "ZetTruyen"
+lang = "vi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.zettruyen6.com"]
+cover_origins = ["https://www.zettruyen6.com"]
+description = "ZetTruyen · vi manga"
