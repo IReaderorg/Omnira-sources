@@ -12,14 +12,13 @@ use omnira_regional_video::{
     web::{self, Result, Row, Web},
 };
 use omnira_source_sdk::{
-    capabilities::{Failure, Feature},
+    capabilities::Failure,
     content::{Page, Request, Track},
-    templates::{media::Edition, playback::load_links},
+    templates::{media::Edition, playback::Links},
 };
 use routes::Service;
 use std::collections::BTreeMap;
 
-const CHOICES: Feature = Feature::new("host.extractor_choices", 1);
 
 fn known(url: &str) -> bool {
     [mediafire::BASE, Service::FourShared.origin(), Service::Vidoza.origin(), Service::Videzz.origin()]
@@ -53,7 +52,7 @@ pub fn choose(req: &Request, edition: Edition<'_>, page: &str, mut files: Vec<Ro
     files.retain(clean);
     let (services, files): (Vec<_>,Vec<_>) = files.into_iter().partition(|row|
         web::field(row,0).is_some_and(known));
-    let mut links = omnira_source_sdk::templates::playback::Links::default();
+    let mut links = Links::default();
     let has_files = arabic::collect(page, &files, &mut links)?;
     let mut choices = BTreeMap::new();
     if routing::ROUTING.supported() {
@@ -67,52 +66,38 @@ pub fn choose(req: &Request, edition: Edition<'_>, page: &str, mut files: Vec<Ro
             choices.entry(key).or_insert(next);
         }
     }
-    if choices.len()==1 && !has_files {
-        let (_,mut track) = choices.pop_first().ok_or(Failure::Unavailable)?;
-        // Keep the original single-service response and label.
-        if track.key == "public-file" {
-            track.label = mediafire::LABEL.to_string();
-        } else if let Some(name) = track.server.as_ref() {
-            track.label.clone_from(name);
-        }
-        return routing::handoff(req, edition, track);
-    }
-    // An older host can keep a direct video with its own captions. Never
-    // implicitly pick one of several indistinguishable unreviewed services.
-    if choices.is_empty() || !CHOICES.supported() {
-        return load_links(req, edition, Registration::NAME, |_,_,out| {
-            *out=links;
-            Ok(None)
-        });
-    }
-    let (key,cursor) = req.extraction()?;
-    if cursor.is_some() || !key.starts_with("links.v1.builtin.")
-        || edition.primary != "video" || choices.len()>16
-    {
-        return Err(Failure::InvalidResponse);
-    }
     let mut tracks = if has_files {
         links.segment(edition,"renditions")?.tracks
     } else {
-        Vec::new()
+        // Links cannot emit a caption-only segment. Carry sidecars when
+        // supported alongside an installed player for the same episode.
+        let mut captions = BTreeMap::new();
+        for row in files {
+            if let Some(lang) = web::field(&row,4).or_else(||web::field(&row,5))
+                && let Some(url) = web::field(&row,0).and_then(|s|web::direct_url(page,s))
+                && let Some(track) = omnira_regional_video::media::caption(&url,lang,web::field(&row,3))
+            {
+                captions.entry(track.key.clone()).or_insert(track);
+            }
+        }
+        captions.into_values().collect()
     };
+    if !has_files && choices.len() == 1 && (tracks.is_empty() || !routing::CHOICES.supported()) {
+        let (_,mut track) = choices.pop_first().ok_or(Failure::Unavailable)?;
+        if let Some(name) = track.server.as_ref() { track.label.clone_from(name); }
+        return routing::handoff(req, edition, track);
+    }
     for (resolved,mut track) in choices {
         if track.key == "public-file" {
-            // Keep distinct files on one service selectable across reorder.
+            // Keep different public files from the same site selectable.
             use std::hash::{DefaultHasher, Hasher};
             let mut id = DefaultHasher::new();
             id.write(resolved.as_bytes());
             track.key = format!("mediafire-{:016x}", id.finish());
         }
-        if tracks.iter().any(|t| t.key==track.key) || track.download || track.cast || track.url.is_some() {
-            return Err(Failure::InvalidResponse);
-        }
         tracks.push(track);
     }
-    if tracks.len()>64 { return Err(Failure::InvalidResponse); }
-    let section = edition.segment("renditions",tracks);
-    let selection = edition.part("selection",Registration::NAME,vec![section]);
-    Ok(edition.work(key,Registration::NAME,vec![selection]).into())
+    routing::selected(req, edition, Registration::NAME, tracks)
 }
 
 #[cfg(test)]
