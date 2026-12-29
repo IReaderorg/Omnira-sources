@@ -140,7 +140,7 @@ impl Service {
 /// Keep provider-specific allowlists separate. This does not expand the
 /// KMMovies, KMCloud or named-only service registries.
 pub fn public_player_origin(url: &str) -> bool {
-    url.starts_with("https://sendvid.com/")
+    url.starts_with("https://sendvid.com/") || url.starts_with("https://csst.online/")
         || omnira_regional_video::players::registered(url).is_some()
         || [Service::Vidoza, Service::Videzz].into_iter().any(|site| {
             url.strip_prefix(site.origin()).is_some_and(|path| path.starts_with('/'))
@@ -183,6 +183,21 @@ pub fn public_player_for(
 ) -> Option<Track> {
     if !matches!(edition.work_kind, "movie" | "series" | "anime") || edition.primary != "video" {
         return None;
+    }
+    // SecvideoOnline.kt's CsstOnline registration is already owned by
+    // the Ukrainian anime extractor. Keep its "csst" route, never try
+    // either of the other sites on that package's manifest.
+    if let Some(path) = url.strip_prefix("https://csst.online/") {
+        let id = path.strip_prefix("embed/")?;
+        if edition.work_kind != "anime" || !omnira_regional_video::routing::public_id(id) {
+            return None;
+        }
+        let mut option = Track::extracted(
+            &format!("csst-{id}"), "video", "CSST", "org.omnira.uk.csst", &format!("csst.{id}"),
+        ).ok()?;
+        option.server = Some("CSST".into());
+        option.seekable = true;
+        return Some(option);
     }
     let Some(path) = url.strip_prefix("https://sendvid.com/") else {
         return public_player(url);
@@ -240,6 +255,20 @@ pub fn km_file(url: &str) -> Option<Track> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn global_csst_uses_only_the_existing_ukrainian_anime_item() {
+        use omnira_source_sdk::templates::media::Edition;
+        let url = "https://csst.online/embed/Quiet009";
+        assert!(public_player_origin(url));
+        assert!(public_player(url).is_none());
+        assert!(public_player_for(url, Edition::movie()).is_none());
+        assert!(public_player_for(url, Edition::series()).is_none());
+        let proposed = public_player_for(url, Edition::anime()).expect("anime item");
+        assert_eq!(proposed.deferred_key.as_deref(), Some("extract/org.omnira.uk.csst/csst.Quiet009"));
+        assert!(public_player_for("https://csst.online/Quiet009", Edition::anime()).is_none());
+        assert!(!public_player_origin("https://monstro.site/embed/Quiet009"));
+    }
 
     #[test]
     fn sendvid_preserves_its_existing_series_scope_and_file_shape() {

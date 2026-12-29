@@ -1,0 +1,11 @@
+id = "org.omnira.en.secvideo1"
+name = "Secvideo1"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime", "movie", "series"]
+nsfw = false
+origins = ["https://secvideo1.online"]
+cover_origins = []
+description = "Read the selected public Secvideo1 file list and timed text."
