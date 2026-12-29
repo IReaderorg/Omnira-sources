@@ -1,0 +1,11 @@
+id = "org.omnira.multi.saymanhwa"
+name = "SayManhwa"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://saymanhwa.net", "https://saycomic.com"]
+cover_origins = ["https://saymanhwa.net", "https://saycomic.com"]
+description = "Public episode links selected from the current series index."

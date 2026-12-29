@@ -1,0 +1,11 @@
+id = "org.omnira.multi.qtoonunoriginal"
+name = "Qtoon (unoriginal)"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://qtoon.org"]
+cover_origins = ["https://qtoon.org"]
+description = "Public episode links selected from the current series index."
