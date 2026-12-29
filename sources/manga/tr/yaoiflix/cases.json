@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.yaoiflix",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.tr.yaoiflix",
+          "lang": "tr",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://yaoiflix.nl/manga?sirala=populer&page=1",
+          "contentType": "text/html",
+          "body": "<main><a href=\"/manga/rain\"><h3>Rain</h3></a></main>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://yaoiflix.nl/manga/rain",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://yaoiflix.nl/manga/rain/episode/first"
+      },
+      "responses": [
+        {
+          "url": "https://yaoiflix.nl/manga/rain",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\">{\"props\": {\"pageProps\": {\"mangaSlug\": \"rain\", \"chapters\": [{\"number\": 1, \"slug\": \"first\"}]}}}</script>"
+        },
+        {
+          "url": "https://yaoiflix.nl/manga/rain/first",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\">{\"props\": {\"pageProps\": {\"slug\": \"first\", \"images\": [{\"position\": 2, \"url\": \"/a\"}, {\"position\": 1, \"url\": \"/b\"}]}}}</script>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://yaoiflix.nl/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://yaoiflix.nl/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/rain",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
