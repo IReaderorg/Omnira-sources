@@ -44,7 +44,8 @@ fn file(value: &str, name: &str, version: &str, quality: Option<u32>) -> Option<
     { return None; }
     let url = web::direct_url(&format!("{}/",Api::BASE), value)?;
     let lower = url.to_ascii_lowercase();
-    if lower.contains("uqload") || lower.contains("/api/stream") ||
+    if lower.contains("uqload") || lower.contains("/api/stream")
+        || lower.contains("test-video") || lower.contains("test_video") ||
         lower.split('/').any(|p| matches!(p,"."|".."|"embed"|"proxy"|"vip"|"preview"|"trailer"))
     { return None; }
     let variant = match version.to_ascii_uppercase().as_str() {
@@ -54,6 +55,19 @@ fn file(value: &str, name: &str, version: &str, quality: Option<u32>) -> Option<
     let lang = (variant=="VF").then_some("fr");
     let host = url.strip_prefix("https://")?.split('/').next()?;
     let stable = format!("{variant}-{}",host.replace('.', "-"));
+    if let Some(mut caption) = media::caption(&url, if variant == "VOSTFR" { "fr" } else { "und" }, None) {
+        // The edition identifies the server choice. VF is a voice label,
+        // so it says nothing about the language of a separate text file.
+        caption.key.push_str(&format!(":{variant}:{}", label.replace(' ', "-")));
+        caption.label = format!("{label} · {variant}");
+        return Some(caption);
+    }
+    let quality = quality.or_else(|| {
+        let name = lower.rsplit('/').next()?;
+        media::quality(name).or_else(|| name.split(|c: char| !c.is_ascii_alphanumeric())
+            .find(|v| matches!(*v, "2160" | "1440" | "1080" | "720" | "480" | "360"))
+            .and_then(|n| n.parse().ok()))
+    });
     let mut track = media::video(&url,None,label,quality,None,lang,&stable)?;
     track.label.push_str(&format!(" · {variant}"));
     Some(track)
@@ -115,10 +129,13 @@ fn collect(body: &str, selected: Choice) -> Result<Option<Vec<Track>>> {
             { tracks.push(t); }
         }
     }
-    if tracks.is_empty() {
+    if !tracks.iter().any(|t| t.kind == "video") {
         if !listed && empty { return Ok(None); }
         return Err(if listed { Failure::Unavailable } else { Failure::InvalidResponse });
     }
+    // Preserve the server response's order within each group, with media
+    // before optional text. Subtitle-only replies cannot advance playback.
+    tracks.sort_by_key(|track| track.kind == "subtitle");
     Ok(Some(tracks))
 }
 
@@ -158,5 +175,29 @@ mod tests {
         }
         assert!(matches!(collect(r#"{"links":[]}"#,choice),Ok(None)));
         assert!(matches!(collect(r#"{"links":[{"url":"https://media.example.org/file.mp4","lang":"VF"}]}"#,choice),Ok(Some(ref v)) if v.len()==1));
+    }
+
+    #[test]
+    fn named_and_legacy_caption_files_never_count_as_a_video() {
+        let selected = choice("cloudstream/movie/6").unwrap();
+        let result = collect(r#"{"links":[
+            {"url":"https://files.test/film.vtt","lang":"VOSTFR","label":"Texte"},
+            {"url":"https://files.test/frembed-test-video.mp4","label":"Test"},
+            {"url":"https://files.test/film-720p.mp4","lang":"VOSTFR","label":"Libre"},
+            {"url":"https://files.test/locked.srt","vip":true}
+        ]}"#, selected).unwrap().unwrap();
+        assert_eq!(result.len(), 2);
+        assert_eq!(result[0].label, "720p · VOSTFR");
+        assert_eq!(result[1].kind, "subtitle");
+        assert_eq!(result[1].language.as_deref(), Some("fr"));
+        let legacy = collect(r#"{"link1":"https://files.test/movie.mp4","link2":"https://files.test/movie.srt"}"#, selected)
+            .unwrap().unwrap();
+        assert_eq!(legacy[1].language.as_deref(), Some("und"));
+        for payload in [
+            r#"{"links":[{"url":"https://files.test/alone.vtt"}]}"#,
+            r#"{"link1vo":"https://files.test/test_video.mp4"}"#,
+        ] {
+            assert!(matches!(collect(payload, selected), Err(Failure::Unavailable)));
+        }
     }
 }
