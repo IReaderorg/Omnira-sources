@@ -14,6 +14,8 @@ include!("../mihon_mangathemesia/controls.rs");
 include!("../mihon_mangathemesia/input.rs");
 use base64::Engine;
 
+pub const RELATED: Option<Related> = None;
+
 pub fn direct() -> Option<LinkHandler> { Some(details) }
 
 pub fn filters() -> Vec<FilterDef> {

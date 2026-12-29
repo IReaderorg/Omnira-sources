@@ -23,6 +23,8 @@ fn manga_slug(key:&str) -> Reply<&str> {
     Ok(slug)
 }
 
+pub const RELATED: Option<Related> = None;
+
 pub fn direct() -> Option<LinkHandler> { Some(from_link) }
 
 pub fn filters() -> Vec<FilterDef> {

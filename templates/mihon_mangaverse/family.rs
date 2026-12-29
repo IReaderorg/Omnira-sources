@@ -9,6 +9,8 @@ include!("../mihon_mangathemesia/images.rs");
 include!("../mihon_mangathemesia/controls.rs");
 use serde_json::Value;
 
+pub const RELATED: Option<Related> = None;
+
 pub fn direct() -> Option<LinkHandler> { Some(from_link) }
 
 pub fn filters() -> Vec<FilterDef> { vec![choice("lang","Language",LANGUAGES)] }

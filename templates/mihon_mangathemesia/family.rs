@@ -19,6 +19,8 @@ const STATUS: &[&str] = &["All", "ongoing", "completed", "hiatus", "dropped"];
 const TYPES: &[&str] = &["All", "Manga", "Manhwa", "Manhua", "Comic"];
 const ORDER: &[&str] = &["Default", "title", "titlereverse", "update", "latest", "popular"];
 
+pub const RELATED: Option<Related> = Some(related);
+
 pub fn direct() -> Option<LinkHandler> { Some(from_link) }
 
 pub fn filters() -> Vec<FilterDef> {
@@ -230,21 +232,7 @@ pub fn browse(listing: &str, q: &str, n: u32, f: &[FilterValue]) -> Reply<BookPa
     let url = url(listing,q,n,f)?;
     let doc = document(&url)?;
     if n==1 && let Ok(options)=categories(&doc) { remember(&options); }
-    let mut books = vec![];
-    for row in doc.select(CARDS)? {
-        if matches!(SLUG,"violetscans"|"moondaisyscans"|"tsundokutraducoes") && row.select_first(".novelabel")?.is_some() { continue; }
-        if SLUG=="lethescans" && row.select_first(".type.Novel")?.is_some() {continue;}
-        let href = if SLUG == "comicasura" { row.attr("href") } else { row.select_first("a")?.and_then(|a| a.attr("href")) };
-        let Some(href) = href else { continue };
-        let Ok(key) = link(&url, &href) else { continue };
-        let img = row.select_first(if SLUG == "komikstation" { "img.ts-post-image" } else { "img" })?;
-        let title = if SLUG=="goonscans" {img.as_ref().and_then(|i|i.attr("alt"))}
-            else if SLUG == "comicasura" { img.as_ref().and_then(|i| i.attr("title")) }
-            else { label(&row, ".bigor .tt, h3 a")?.or(row.select_first("a")?.and_then(|a| a.attr("title"))) };
-        if let Some(title) = title {
-            books.push(BookItem { title:clean_title(title), key: if auto_links() {permanent(&key)} else {key}, author:None, cover_url:cover(&url,img.and_then(|i|attr(&i,IMG))) });
-        }
-    }
+    let books=cards(&doc,&url)?;
     let next = if SLUG=="goonscans" {".next-btn"} else if SLUG == "comicasura" { "a img[alt=Next]" } else { "div.pagination .next, div.hpage .r" };
     Ok(BookPage { books, has_next_page: doc.select_first(next)?.is_some() && !(SLUG == "mangacan" && q.is_empty()) })
 }
@@ -452,4 +440,28 @@ fn from_link(url:&str) -> Reply<BookDetails> {
         }
     };
     if auto_links() {details(&permanent(&entry))} else {details(&entry)}
+}
+
+fn related(key:&str) -> Reply<Vec<BookItem>> {
+    let (doc,_)=series(key)?;
+    cards(&doc,key)
+}
+
+fn cards(doc:&Node,url:&str) -> Reply<Vec<BookItem>> {
+    let mut books = vec![];
+    for row in doc.select(CARDS)? {
+        if matches!(SLUG,"violetscans"|"moondaisyscans"|"tsundokutraducoes") && row.select_first(".novelabel")?.is_some() { continue; }
+        if SLUG=="lethescans" && row.select_first(".type.Novel")?.is_some() {continue;}
+        let href = if SLUG == "comicasura" { row.attr("href") } else { row.select_first("a")?.and_then(|a| a.attr("href")) };
+        let Some(href) = href else { continue };
+        let Ok(key) = link(url, &href) else { continue };
+        let img = row.select_first(if SLUG == "komikstation" { "img.ts-post-image" } else { "img" })?;
+        let title = if SLUG=="goonscans" {img.as_ref().and_then(|i|i.attr("alt"))}
+            else if SLUG == "comicasura" { img.as_ref().and_then(|i| i.attr("title")) }
+            else { label(&row, ".bigor .tt, h3 a")?.or(row.select_first("a")?.and_then(|a| a.attr("title"))) };
+        if let Some(title) = title {
+            books.push(BookItem { title:clean_title(title), key: if auto_links() {permanent(&key)} else {key}, author:None, cover_url:cover(url,img.and_then(|i|attr(&i,IMG))) });
+        }
+    }
+    Ok(books)
 }

@@ -7,6 +7,8 @@ include!("../mihon_mangathemesia/labels.rs");
 include!("../mihon_mangathemesia/attr.rs");
 include!("../mihon_mangathemesia/images.rs");
 
+pub const RELATED: Option<Related> = None;
+
 pub fn direct() -> Option<LinkHandler> { Some(from_link) }
 
 pub fn filters() -> Vec<FilterDef> { vec![] }

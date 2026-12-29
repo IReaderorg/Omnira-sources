@@ -8,6 +8,8 @@ include!("../mihon_mangathemesia/html.rs");
 include!("../mihon_mangathemesia/label.rs");
 include!("../mihon_mangathemesia/attr.rs");
 
+pub const RELATED: Option<Related> = None;
+
 pub fn direct() -> Option<LinkHandler> { if matches!(SLUG,"seinagi"|"seinagies"|"seinagiadulto"|"noranofansub") {Some(from_link)} else {None} }
 
 pub fn filters() -> Vec<FilterDef> { vec![] }

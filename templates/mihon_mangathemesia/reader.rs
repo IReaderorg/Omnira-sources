@@ -13,9 +13,7 @@ use omnira_source_sdk::{
 type Reply<T> = Result<T, String>;
 type LinkHandler = fn(&str) -> Reply<BookDetails>;
 
-fn supports_links() -> bool {
-    family::direct().is_some()
-}
+type Related = fn(&str) -> Reply<Vec<BookItem>>;
 
 fn direct_book(raw: &str) -> Reply<BookDetails> {
     let handler=family::direct().ok_or(UNSUPPORTED)?;
@@ -131,6 +129,13 @@ fn pages(key: &str) -> Reply<Vec<String>> {
 fn browse(listing: &str, query: &str, page: u32, filters: &[FilterValue]) -> Reply<BookPage> {
     if !(1..=100).contains(&page) || query.len() > 256 || filters.len() > 64
         || filters.iter().any(|f| f.value.len() > 256) { return Err(LIMIT.into()); }
+    let mut defaults=vec![];
+    let filters=if let Some(selected)=preferred_language()
+        && !filters.iter().any(|v|v.id==selected.id && !v.value.is_empty()) {
+        defaults.push(selected);
+        defaults.extend_from_slice(filters);
+        defaults.as_slice()
+    } else {filters};
     let mut result = family::browse(listing, query.trim(), page, filters)?;
     let mut keys = std::collections::BTreeSet::new();
     result.books.retain(|b| !b.title.trim().is_empty() && path(&b.key).is_ok() && keys.insert(b.key.clone()));
@@ -157,7 +162,18 @@ impl Source for Reader {
         rows
     }
 
-    fn filters(&self) -> Vec<FilterDef> { family::filters() }
+    fn filters(&self) -> Vec<FilterDef> {
+        let mut fields=family::filters();
+        if let Some(preferred)=preferred_language() {
+            for field in &mut fields {
+                if let FilterDef::Select {id,options,..}=field && *id==preferred.id
+                    && let Some(index)=options.iter().position(|s|s==&preferred.value) {
+                    options[..=index].rotate_right(1);
+                }
+            }
+        }
+        fields
+    }
 
     fn get_book_list(&self, id: &str, page: u32, filters: &[FilterValue]) -> Reply<BookPage> {
         if id != "popular" && !(LATEST && id == "latest") { return Err(UNSUPPORTED.into()); }
@@ -229,7 +245,7 @@ include!("source_preferences.rs");
 impl ExtendedSource for Reader {
     fn capabilities(&self) -> Vec<Capability> {
         let mut features = vec![CONTENT.optional(), RESOLVE.optional(), ILLUSTRATED.optional()];
-        if supports_links() {
+        if family::direct().is_some() || family::RELATED.is_some() {
             features.push(omnira_source_sdk::capabilities::DISCOVERY.optional());
         }
         if preference_schema().is_some() {
@@ -241,24 +257,43 @@ impl ExtendedSource for Reader {
     fn discovery(&self, request: &omnira_source_sdk::discovery::Request)
         -> Result<omnira_source_sdk::discovery::Response, Failure> {
         use omnira_source_sdk::discovery as d;
-        if !supports_links() {return Err(Failure::Unsupported);}
+        let direct=family::direct().is_some();
+        let related=family::RELATED;
+        if !direct && related.is_none() {return Err(Failure::Unsupported);}
         match request {
-            d::Request::Schema => Ok(d::Response::Schema(d::Schema {
-                sections: vec![d::Choice::new("series", "directLink", "Open series link")],
-                ..d::Schema::default()
-            })),
+            d::Request::Schema => {
+                let mut sections=vec![];
+                if direct {sections.push(d::Choice::new("series", "directLink", "Open series link"));}
+                if related.is_some() {sections.push(d::Choice::new("related", "related", "Related titles"));}
+                Ok(d::Response::Schema(d::Schema {sections,..d::Schema::default()}))
+            }
             d::Request::Query(query) => {
-                if query.section!="series" || query.cursor.is_some() || query.book_url.is_some() {
-                    return Err(Failure::Unsupported);
-                }
-                let book=direct_book(query.query.as_deref().ok_or(Failure::Permission)?).map_err(failure)?;
-                let key=path(&book.key).map_err(failure)?.to_owned();
-                let item=d::Item {
-                    key, kind:KIND.into(), title:book.title, author:book.author,
-                    book_url:book.key, cover_url:book.cover_url.filter(|s|path(s).is_ok()),
-                    ..d::Item::default()
+                if query.cursor.is_some() {return Err(Failure::Unsupported);}
+                let books=match query.section.as_str() {
+                    "series" if direct && query.book_url.is_none()=>{
+                        let book=direct_book(query.query.as_deref().ok_or(Failure::Permission)?).map_err(failure)?;
+                        vec![BookItem {key:book.key,title:book.title,author:book.author,cover_url:book.cover_url}]
+                    }
+                    "related"=>{
+                        let key=query.book_url.as_deref().ok_or(Failure::Permission)?;
+                        path(key).map_err(failure)?;
+                        related.ok_or(Failure::Unsupported)?(key).map_err(failure)?
+                    }
+                    _=>return Err(Failure::Unsupported),
                 };
-                Ok(d::Response::Page(d::Page {items:vec![item], ..d::Page::default()}))
+                let mut seen=std::collections::BTreeSet::new();
+                let mut items=vec![];
+                for book in books {
+                    let key=path(&book.key).map_err(failure)?.to_owned();
+                    if query.book_url.as_ref()==Some(&book.key) || book.title.trim().is_empty() || !seen.insert(key.clone()) {continue;}
+                    items.push(d::Item {
+                        key, kind:KIND.into(), title:book.title, author:book.author,
+                        book_url:book.key, cover_url:book.cover_url.filter(|s|path(s).is_ok()),
+                        ..d::Item::default()
+                    });
+                    if items.len()==128 {break;}
+                }
+                Ok(d::Response::Page(d::Page {items, ..d::Page::default()}))
             }
         }
     }
@@ -277,7 +312,9 @@ impl ExtendedSource for Reader {
         let key = work(req)?;
         let mut edition = if KIND == "manhwa" { Edition::manhwa() } else { Edition::manga() };
         edition.language = match (LANG, SLUG) {
-            ("multi", "mangaclub" | "mangamulti") => req.work_key.split('/').next(),
+            ("multi", "mangaclub" | "mangamulti") => req.work_key.split('/').next().map(|s|match s {
+                "pt"|"pt-br"=>"pt-BR", _=>s,
+            }),
             ("multi", _) => None,
             _ => Some(LANG),
         };

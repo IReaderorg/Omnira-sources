@@ -10,6 +10,8 @@ use serde_json::{Value, json};
 const NODE: &str = "databaseId title thumbnailUri firstEpisode { permalink } firstVolume { permalink } latestEpisode { publishedAt } latestVolume { thumbnailUri } likeCount";
 const DETAILS: &str = "query Series($id:String!) { series(databaseId:$id) { databaseId title author { name } description thumbnailUri firstEpisode { permalink } firstVolume { permalink } latestVolume { thumbnailUri } episodes:readableProducts(types:[EPISODE],first:0){totalCount} volumes:readableProducts(types:[VOLUME],first:0){totalCount} } }";
 
+pub const RELATED: Option<Related> = None;
+
 pub fn direct() -> Option<LinkHandler> { Some(from_link) }
 
 pub fn filters() -> Vec<FilterDef> {

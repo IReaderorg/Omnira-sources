@@ -11,6 +11,8 @@ include!("../mihon_mangathemesia/images.rs");
 include!("../mihon_mangathemesia/controls.rs");
 include!("../mihon_mangathemesia/genre_choices.rs");
 
+pub const RELATED: Option<Related> = None;
+
 pub fn direct() -> Option<LinkHandler> { None }
 
 pub fn filters() -> Vec<FilterDef> {

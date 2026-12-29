@@ -15,6 +15,8 @@ use serde_json::Value;
 
 const IMG:&[&str]=&["data-cfsrc","data-src","data-lazy-src","srcset","src"];
 
+pub const RELATED: Option<Related> = Some(related);
+
 pub fn direct() -> Option<LinkHandler> { Some(from_link) }
 
 pub fn filters() -> Vec<FilterDef> {
@@ -134,17 +136,7 @@ pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue]) -> Reply<BookPage> {
     }
     let url=route(listing,q,n,f,lang);
     let doc=public(&url)?;
-    let mut books=vec![];
-    for row in doc.select(CARDS)? {
-        if !q.is_empty() && !matching(&row,lang)? {continue;}
-        let href=if LINK.is_empty() {row.attr("href")} else {row.select_first(LINK)?.and_then(|a|a.attr("href"))};
-        let Some(mut href)=href else {continue};
-        if SLUG=="nhentaiwebsite" {href=href.replace("/read/","/g/");}
-        let Ok(key)=link(&url,&href) else {continue};
-        if gallery(&key).is_err() {continue;}
-        let Some(title)=label(&row,TITLE)? else {continue};
-        books.push(BookItem {key,title,author:None,cover_url:cover(&url,row.select_first(THUMB)?.as_ref().and_then(image))});
-    }
+    let books=cards(&doc,&url,lang,!q.is_empty())?;
     Ok(BookPage {books,has_next_page:doc.select_first(NEXT)?.is_some()})
 }
 
@@ -311,4 +303,30 @@ pub fn pages(key:&str) -> Reply<Vec<String>> {
 fn from_link(url:&str) -> Reply<BookDetails> {
     let id=path(url)?.split('/').nth(1).ok_or(DENIED)?;
     details(&format!("{BASE}/{PREFIX}/{id}/"))
+}
+
+fn cards(doc:&Node,url:&str,lang:&str,filter_language:bool) -> Reply<Vec<BookItem>> {
+    let mut books=vec![];
+    for row in doc.select(CARDS)? {
+        if filter_language && !matching(&row,lang)? {continue;}
+        let href=if LINK.is_empty() {row.attr("href")} else {row.select_first(LINK)?.and_then(|a|a.attr("href"))};
+        let Some(mut href)=href else {continue};
+        if SLUG=="nhentaiwebsite" {href=href.replace("/read/","/g/");}
+        let Ok(key)=link(url,&href) else {continue};
+        if gallery(&key).is_err() {continue;}
+        let Some(title)=label(&row,TITLE)? else {continue};
+        books.push(BookItem {key,title,author:None,cover_url:cover(url,row.select_first(THUMB)?.as_ref().and_then(image))});
+    }
+    Ok(books)
+}
+
+fn related(key:&str) -> Reply<Vec<BookItem>> {
+    let id=gallery(key)?;
+    let doc=if SLUG=="hentairox" {
+        let data:Value=serde_json::from_str(&get(&format!("{BASE}/api/gallery/{id}/related"))?).map_err(|_|INVALID)?;
+        Node::parse(data["html"].as_str().ok_or(INVALID)?)?
+    } else {public(key)?};
+    let saved=preferred_language();
+    let lang=saved.as_ref().map_or(LANGUAGES[0],|f|f.value.as_str());
+    cards(&doc,key,lang,true)
 }

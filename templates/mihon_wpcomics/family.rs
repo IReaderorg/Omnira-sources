@@ -19,6 +19,8 @@ use serde_json::Value;
 const ATTRS:&[&str]=&["data-original","data-src","src"];
 fn regional() -> bool { matches!(SLUG,"doctruyen3q"|"toptruyen") }
 
+pub const RELATED: Option<Related> = None;
+
 pub fn direct() -> Option<LinkHandler> { if matches!(SLUG,"xoxocomics"|"toptruyen"|"doctruyen3q") {None} else {Some(from_link)} }
 
 pub fn filters() -> Vec<FilterDef> {
