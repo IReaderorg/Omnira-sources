@@ -50,6 +50,21 @@ pub trait Provider: Sized {
     const EXCLUDE: &'static [&'static str] = &[];
     const PATHS: &'static [&'static str];
 
+    const IFRAMES: &'static str = "iframe";
+
+    fn list(section: &str, n: u32) -> Result<BookPage> {
+        if n > 1 { return Ok(web::empty()); }
+        let i = Self::LISTS.iter().position(|(key, _)| *key == section).ok_or(Failure::Unsupported)?;
+        let path = Self::PATHS.get(i).ok_or(Failure::Unsupported)?;
+        index::<Self>(&format!("{}/{path}", Self::BASE), section, n, None)
+    }
+
+    fn playback_path(path: &str) -> Result<String> { Ok(path.to_owned()) }
+
+    fn controls(_html: &str, _edition: Edition<'_>, _choices: &mut Players) -> Result<()> {
+        Ok(())
+    }
+
     fn cards(_: &str) -> &'static str { "a[href]" }
 
     fn search(term: &str, n: u32) -> Result<BookPage> {
@@ -119,10 +134,10 @@ pub fn page_of<T: Provider>(html: &str, selector: &str, query: Option<&str>) -> 
     for item in rows(html, selector, &[
         ("", "href"), ("", "title"), ("img", "title"), ("img", "alt"), ("img", "data-src"),
         ("img", "src"), ("img", "data-original"), (".name, .title, h2, h3, b", ""),
-        ("", ""), ("img", "data-lazy-src"),
+        ("", ""), ("img", "data-lazy-src"), ("", "data-title"),
     ], 512)? {
         let Some(url) = field(&item, 0) else { continue };
-        let Some(label) = [1, 2, 7, 3, 8].into_iter().filter_map(|i| field(&item, i))
+        let Some(label) = [10, 1, 2, 7, 3, 8].into_iter().filter_map(|i| field(&item, i))
             .find(|v| !v.eq_ignore_ascii_case("poster")) else { continue };
         if !title_valid(label) || field(&item, 8).is_some_and(excluded) { continue; }
         let Some(img) = [4, 6, 9, 5].into_iter().find_map(|i| field(&item, i)) else { continue };
@@ -162,12 +177,7 @@ impl<T: Provider> Web for Channel<T> {
     const EXTRACTOR_ROUTING: bool = true;
     const EXTRACTOR_CHOICES: bool = true;
 
-    fn list(section: &str, n: u32) -> Result<BookPage> {
-        if n > 1 { return Ok(web::empty()); }
-        let i = T::LISTS.iter().position(|(key, _)| *key == section).ok_or(Failure::Unsupported)?;
-        let path = T::PATHS.get(i).ok_or(Failure::Unsupported)?;
-        index::<T>(&format!("{}/{path}", T::BASE), section, n, None)
-    }
+    fn list(section: &str, n: u32) -> Result<BookPage> { T::list(section, n) }
 
     fn search(q: &str, n: u32) -> Result<BookPage> { T::search(q, n) }
 
@@ -175,8 +185,8 @@ impl<T: Provider> Web for Channel<T> {
 
     fn details(path: &str, html: &str) -> Result<BookDetails> {
         let mut info = web::info::<Self>(path, html, &[
-            ("meta[property='og:title']", "content"), ("#film-aciklama, .film-aciklama, .plot", ""),
-            ("meta[property='og:image']", "content"), ("h1", ""), ("img.poster", "src"),
+            ("meta[property='og:title']", "content"), ("#film-aciklama, .film-aciklama, .synopsis p, .post-info-content, .detail-summary, .plot", ""),
+            ("meta[property='og:image']", "content"), ("h1", ""), ("img.poster, .poster-img, .detail-poster, .post-info-poster img", "src"),
         ], None)?;
         if !title_valid(&info.title) { return Err(Failure::Permission); }
         if info.description.is_none() {

@@ -1,0 +1,11 @@
+id = "org.omnira.tr.izlefilm"
+name = "IzleFilm"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie"]
+nsfw = false
+origins = ["https://izlefilm.net"]
+cover_origins = []
+description = "Editörün önerileri ve türlere göre film arşivi."
