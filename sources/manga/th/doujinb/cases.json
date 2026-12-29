@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "source": "org.omnira.th.doujinb",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.th.doujinb",
+          "lang": "th",
+          "nsfw": true,
+          "supports_latest": false
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://doujinb.com/category/31/",
+          "contentType": "text/html",
+          "body": "<div class=\"manga-grid\"><a href=\"/manga/9/\"><span class=\"manga-title\">Sea</span></a></div><div class=\"ms-pg-select\"><select><option selected>1 / 2</option></select></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://doujinb.com/manga/9/",
+              "title": "Sea"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://doujinb.com/manga/9//episode/37"
+      },
+      "responses": [
+        {
+          "url": "https://doujinb.com/api/manga.php?action=manga&id=9",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"id\": 9, \"title\": \"Sea\", \"tags\": [{\"type\": \"category\", \"name\": \"มังฮวา\"}], \"chapters\": [{\"id\": 37, \"title\": \"One\", \"number\": \"7\"}]}}"
+        },
+        {
+          "url": "https://doujinb.com/api/manga.php?action=pages&chapter_id=37",
+          "contentType": "application/json",
+          "body": "{\"data\": [{\"url\": \"https://doujinb.com/b\"}, {\"url\": \"https://doujinb.com/a\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://doujinb.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://doujinb.com/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "exclude-tag-on-reopen",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://doujinb.com/manga/9//episode/37"
+      },
+      "responses": [
+        {
+          "url": "https://doujinb.com/api/manga.php?action=manga&id=9",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"id\": 9, \"title\": \"Sea\", \"tags\": [{\"type\": \"category\", \"name\": \"มังฮวา\"}, {\"type\": \"genre\", \"name\": \"นักเรียน\"}], \"chapters\": [{\"id\": 37, \"title\": \"One\", \"number\": \"7\"}]}}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/9/",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
