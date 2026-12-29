@@ -957,6 +957,60 @@
         }
       ],
       "expectError": "source.permission"
+    },
+    {
+      "name": "interleaved-visible-mirrors-keep-publisher-order",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "contentType": "text/html",
+          "body": "<a aria-disabled=\"true\" href=\"https://send.now/Other09\">Unavailable</a><iframe src=\"https://vikingfile.com/f/River09\"></iframe><iframe aria-hidden=\"TRUE\" src=\"https://send.now/Hidden09\"></iframe><a onclick=\"return false\" href=\"https://send.now/Button09\">Locked</a><a href=\"https://send.now/River09\">SendNow</a><a hidden href=\"https://send.now/Hidden02\">Hidden</a><a href=\"https://vikingfile.com/f/River09\">Mirror</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "public1.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "VikingFile",
+                      "key": "vikingfile-River09",
+                      "deferred_key": "extract/org.omnira.en.vikingfilepublic/public1.River09",
+                      "seekable": true
+                    },
+                    {
+                      "kind": "video",
+                      "server": "SendNow",
+                      "key": "sendnow-River09",
+                      "deferred_key": "extract/org.omnira.en.sendnowpublic/public1.River09",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

@@ -19,12 +19,23 @@ use omnira_source_sdk::{
 };
 use std::hash::{DefaultHasher, Hasher};
 
-const PUBLIC: &str = concat!(
-    ":not([hidden]):not([disabled]):not([aria-disabled=true]):not([onclick])",
-    ":not([data-drm]):not([data-license]):not([data-key]):not([data-encrypted])",
-    ":not([data-cookie]):not([data-headers]):not([data-referer])",
-    ":not(.ad):not(.preview):not(.trailer):not(.premium)"
-);
+macro_rules! public_control {
+    ($element:literal) => {
+        concat!(
+            $element,
+            ":not([hidden]):not([disabled]):not([onclick])",
+            ":not([data-drm]):not([data-license]):not([data-key]):not([data-encrypted])",
+            ":not([data-cookie]):not([data-headers]):not([data-referer])",
+            ":not(.ad):not(.preview):not(.trailer):not(.premium)"
+        )
+    };
+}
+
+const PUBLIC: &str = concat!(public_control!(""), ":not([aria-disabled=true])");
+// A single projection preserves the order of interleaved KMCloud mirrors.
+// Project the ARIA flags as columns to stay within the host selector budget.
+const MIRRORS: &str = concat!(public_control!("a[href]"), ",", public_control!("iframe[src]"));
+const _: () = assert!(MIRRORS.len() <= 512);
 
 #[derive(Default)]
 pub struct PublicService;
@@ -243,15 +254,23 @@ fn target(url: &str) -> Option<Track> {
 fn gather(
     page: &str, html: &str, id: &str, scope: episode::Coordinates, candidates: &mut Vec<Track>,
 ) -> Result<Option<(String, episode::Coordinates)>> {
-    let selector = format!("a[href]{PUBLIC},iframe[src]{PUBLIC}");
     let rows = web::rows(
-        html, &selector, &[("", "href"), ("", "src"), ("", ""), ("", "title")], 128,
+        html,
+        MIRRORS,
+        &[
+            ("", "href"), ("", "src"), ("", ""), ("", "title"),
+            ("", "aria-disabled"), ("", "aria-hidden"),
+        ],
+        128,
     )?;
     let direct = format!("{}/d/{id}/watch_online", SITE.origin());
     let mut child_scope = scope;
     let mut child = None;
     let mut ambiguous = false;
     for row in rows {
+        if [4, 5].iter().any(|&i| field(&row, i).is_some_and(|s| s.eq_ignore_ascii_case("true"))) {
+            continue;
+        }
         let title = field(&row, 3).unwrap_or_default();
         let label = field(&row, 2).unwrap_or(title);
         if unsuitable(label) || unsuitable(title) || !episode::agrees(scope, &[label, title]) {
