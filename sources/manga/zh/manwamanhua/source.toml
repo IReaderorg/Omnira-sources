@@ -1,0 +1,11 @@
+id = "org.omnira.zh.manwamanhua"
+name = "漫蛙漫画"
+lang = "zh"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhua"]
+nsfw = true
+origins = ["https://manwacx.cc"]
+cover_origins = ["https://manwacx.cc"]
+description = "漫蛙漫画 · zh manhua"

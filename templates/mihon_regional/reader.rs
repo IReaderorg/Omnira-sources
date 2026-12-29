@@ -458,6 +458,10 @@ pub fn linked_images(id: &str, selector: &str, fields: &[&str], distinct: bool) 
 /// Read-only JSON queries on the declared site. Site modules supply a fixed
 /// API path, never a response-supplied address or client credentials.
 pub fn post_json(path: &str, payload: Value) -> ResultOf<Value> {
+    post_query(path, payload, None)
+}
+
+pub fn post_query(path: &str, payload: Value, from: Option<&str>) -> ResultOf<Value> {
     let url = format!("{SITE}/{path}");
     if origin(&url)? != SITE || !ORIGINS.contains(&SITE) {
         return Err(DENIED.into());
@@ -465,6 +469,11 @@ pub fn post_json(path: &str, payload: Value) -> ResultOf<Value> {
     let mut req = HostHttpRequest::post(url, payload.to_string());
     req.allow_redirects = false;
     req.use_cookies = false;
+    if let Some(source) = from {
+        if origin(source)? != SITE { return Err(DENIED.into()); }
+        req.headers.insert("X-Requested-With".into(), "XMLHttpRequest".into());
+        req.headers.insert("Referer".into(), source.to_string());
+    }
     req.headers.insert("Content-Type".into(), "application/json".into());
     req.headers.insert("Accept".into(), "application/json".into());
     serde_json::from_str(&receive(req)?).map_err(|_| BAD.into())
