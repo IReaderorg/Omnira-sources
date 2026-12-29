@@ -1,0 +1,11 @@
+id = "org.omnira.en.complexbowler"
+name = "Complex Bowler"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://complexbowler.neocities.org", "https://imgchest.com"]
+cover_origins = ["https://complexbowler.neocities.org", "https://imgchest.com"]
+description = "Local project archive and externally hosted Imgchest chapters."

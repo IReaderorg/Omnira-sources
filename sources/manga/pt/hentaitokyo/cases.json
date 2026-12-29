@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "source": "org.omnira.pt.hentaitokyo",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "demo",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      },
+      "responses": [
+        {
+          "url": "https://hentaitokyo.net/",
+          "body": "<div class=\"meio\"><div class=\"lista\"><ul><li><a href=\"https://hentaitokyo.net/demo\"><span class=\"thumb-titulo\">Sample</span></a></li></ul></div></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "gallery",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "demo/chapter/single"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://hentaitokyo.net/sample.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://hentaitokyo.net/demo",
+          "body": "<div class=\"meio\"><div class=\"post-box\"><h1 class=\"post-titulo\">Sample</h1><ul class=\"post-fotos\"><li><a><img src=\"/sample-10x10.png\"></a></li></ul></div></div>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}

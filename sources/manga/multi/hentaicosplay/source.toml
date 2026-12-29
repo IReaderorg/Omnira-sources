@@ -1,0 +1,11 @@
+id = "org.omnira.multi.hentaicosplay"
+name = "Hentai Cosplay"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://hentai-cosplay-xxx.com"]
+cover_origins = ["https://hentai-cosplay-xxx.com"]
+description = "Mature gallery index, ranked tags and public gallery pages."

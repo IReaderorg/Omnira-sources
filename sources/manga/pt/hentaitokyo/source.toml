@@ -1,0 +1,11 @@
+id = "org.omnira.pt.hentaitokyo"
+name = "Hentai Tokyo"
+lang = "pt"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://hentaitokyo.net"]
+cover_origins = ["https://hentaitokyo.net"]
+description = "Publicações e galerias públicas para adultos."

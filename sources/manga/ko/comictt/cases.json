@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "source": "org.omnira.ko.comictt",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "1",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      },
+      "responses": [
+        {
+          "url": "https://comictt12.com/mlist.php?odtype=hits",
+          "body": "<div class=\"manga-card\" onclick=\"open('mview1.php?id=1')\"><p class=\"manga-title\">Sample</p></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "image",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "1/chapter/7"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://comictt12.com/1.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://comictt12.com/mview1.php?id=1",
+          "body": "<div class=\"episode-list\"><a href=\"mview2.php?id=7\"><p class=\"episode-number\">제 1화</p></a></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://comictt12.com/mview2.php?id=7",
+          "body": "<div class=\"fmans_image-view\"><img data-original=\"/1.png\"></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "unlisted",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "1/chapter/4"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://comictt12.com/mview1.php?id=1",
+          "body": "<div class=\"episode-list\"><a href=\"mview2.php?id=7\"><p class=\"episode-number\">제 1화</p></a></div>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}

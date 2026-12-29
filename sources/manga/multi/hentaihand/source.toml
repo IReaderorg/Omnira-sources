@@ -1,0 +1,11 @@
+id = "org.omnira.multi.hentaihand"
+name = "HentaiHand"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://hentaihand.com"]
+cover_origins = ["https://hentaihand.com"]
+description = "Mature catalog with registration-specific language filters and anonymous public chapters."

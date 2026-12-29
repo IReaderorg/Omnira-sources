@@ -1,0 +1,11 @@
+id = "org.omnira.ko.comictt"
+name = "코믹툰툰 (unoriginal)"
+lang = "ko"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://comictt12.com"]
+cover_origins = ["https://comictt12.com"]
+description = "공개 웹툰 목록, 검색 및 회차별 이미지."

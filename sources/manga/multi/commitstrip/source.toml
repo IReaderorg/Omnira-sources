@@ -1,0 +1,11 @@
+id = "org.omnira.multi.commitstrip"
+name = "Commit Strip"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://www.commitstrip.com", "https://i.imgur.com"]
+cover_origins = ["https://www.commitstrip.com", "https://i.imgur.com"]
+description = "Annual webcomic archives and individual strips."
