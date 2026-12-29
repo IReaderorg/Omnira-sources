@@ -12,9 +12,10 @@ pub(super) fn parts(path:&str,doc:&Node)->ResultOf<ChapterPage> {
         let data:Value=serde_json::from_str(&attr(doc,selector,link)?.ok_or(BAD)?).map_err(|_|BAD)?;
         let kind=clean(required(raw(&data["mangaType"]))?)?;
         let slug=clean(required(raw(&data["mangaSlug"]))?)?;
-        if kind=="novela" || !path.trim_end_matches('/').ends_with(slug) { return Err(DENIED.into()); }
+        if lectorxd::series(path)? != (kind,slug) { return Err(DENIED.into()); }
         for record in array(raw(&data["chapters"]))? {
             let row=raw(record);
+            if ["locked","isLocked","premium","isPremium","requiresLogin"].iter().any(|key| raw(&row[*key])==true) {continue;}
             let number=scalar(raw(&row[name]))?;
             let mut id=format!("{kind}/{slug}/leer/{}",clean(&number)?);
             if let Some(group)=string(raw(&row["groupId"])) {parameter(&mut id,"g",decimal(&group)?);}

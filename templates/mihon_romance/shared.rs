@@ -52,6 +52,44 @@ pub fn latin_slug(text: &str) -> String {
         .filter(|part| !part.is_empty()).collect::<Vec<_>>().join("-")
 }
 
+/// The regional ABI exposes labels as Select values. Keep request values
+/// next to the source labels and never forward arbitrary filter fields.
+pub struct Menu {
+    pub id: &'static str,
+    pub label: &'static str,
+    pub items: &'static [(&'static str, &'static str)],
+}
+
+impl Menu {
+    pub fn definition(&self) -> FilterDef {
+        FilterDef::Select { id:self.id.into(), label:self.label.into(),
+            options:self.items.iter().map(|(name, _)| name.to_string()).collect() }
+    }
+
+    pub fn selected(&self, filters: &[FilterValue]) -> ResultOf<&'static str> {
+        let label=filter_text(filters,self.id);
+        if label.is_empty() { return self.items.first().map(|v| v.1).ok_or_else(|| BAD.into()); }
+        self.items.iter().find(|v|v.0 == label).map(|v|v.1).ok_or_else(||BAD.into())
+    }
+}
+
+pub fn detail_line(description: &mut Option<String>, label: &str, text: &str) {
+    let value = text.trim();
+    if value.is_empty() || value.len() > 1024 { return; }
+    let block = description.get_or_insert_with(String::new);
+    if !block.is_empty() { block.push_str("\n\n"); }
+    block.push_str(label);
+    block.push_str(": ");
+    block.push_str(value);
+}
+
+pub fn spanish_rating(info:&mut BookDetails, score:Option<String>, allow_zero:bool) {
+    if let Some(score) = score.and_then(|v| v.trim().parse::<f64>().ok())
+        .filter(|n| (0.0..=5.0).contains(n) && (allow_zero || *n>0.0)) {
+        detail_line(&mut info.description,"Valoración",&format!("{score}/5"));
+    }
+}
+
 pub fn clean(raw: &str) -> ResultOf<&str> {
     if raw.is_empty() || raw.len() > 384 || raw.starts_with('.') ||
         raw.chars().any(|c| !(c.is_alphanumeric() || "-_.".contains(c))) { return Err(DENIED.into()); }
