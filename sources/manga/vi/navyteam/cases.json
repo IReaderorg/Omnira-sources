@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.navyteam",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.vi.navyteam",
+          "lang": "vi",
+          "nsfw": true,
+          "supports_latest": false
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://navyteams.com/danh-sach-truyen/truyen-tranh?page=1",
+          "contentType": "text/html",
+          "body": "<div class=comic-item><a href=\"/truyen/rain\" class=comic-title>Rain</a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://navyteams.com/truyen/rain",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://navyteams.com/truyen/rain/episode/truyen/rain/chap-1"
+      },
+      "responses": [
+        {
+          "url": "https://navyteams.com/truyen/rain",
+          "contentType": "text/html",
+          "body": "<div class=episode-title><a href=\"/truyen/rain/chap-1\"><h3>First</h3></a></div>"
+        },
+        {
+          "url": "https://navyteams.com/truyen/rain/chap-1",
+          "contentType": "text/html",
+          "body": "<img class=manga-img src=\"/b\"><img class=manga-img src=\"/a\">"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://navyteams.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://navyteams.com/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen/rain",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.lorangeteam",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.vi.lorangeteam",
+          "lang": "vi",
+          "nsfw": true,
+          "supports_latest": false
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://lorangeteam.art/truyen?page=1",
+          "contentType": "text/html",
+          "body": "<a class=manga-card href=\"/truyen/rain\"><h3>Rain</h3></a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://lorangeteam.art/truyen/rain",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://lorangeteam.art/truyen/rain/episode/truyen/rain/chuong/1"
+      },
+      "responses": [
+        {
+          "url": "https://lorangeteam.art/truyen/rain",
+          "contentType": "text/html",
+          "body": "<section><h2>Danh sách chương</h2><a href=\"/truyen/rain/chuong/1\"><span class=font-semibold>First</span></a></section>"
+        },
+        {
+          "url": "https://lorangeteam.art/truyen/rain/chuong/1",
+          "contentType": "text/html",
+          "body": "<main><img alt=\"Page 1\" src=\"/b\"><img alt=\"Page 2\" src=\"/a\"></main>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://lorangeteam.art/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://lorangeteam.art/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen/rain",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
