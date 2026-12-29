@@ -1,0 +1,11 @@
+id = "org.omnira.en.goodstreamuno"
+name = "Goodstream UNO"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime", "movie", "series"]
+nsfw = false
+origins = ["https://goodstream.uno"]
+cover_origins = []
+description = "Read the selected public Goodstream UNO file list and timed text."

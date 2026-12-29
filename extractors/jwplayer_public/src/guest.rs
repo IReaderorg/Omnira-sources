@@ -2,7 +2,7 @@
 //! One anonymous GET of the selected public item. The guest never
 //! requests a manifest, video or caption, or adopts a redirected origin.
 use crate::{SITE, page::request_page};
-use omnira_regional_video::{players, routing, web::Result};
+use omnira_regional_video::{routing, web::Result};
 use omnira_source_sdk::{
     ExtendedSource, Source,
     capabilities::{Capability, Failure, HTML_ROWS, RESOLVE, UTILITIES},
@@ -45,8 +45,7 @@ impl ExtendedSource for VisiblePlayer {
         }
         let url = SITE.page(item)?;
         let body = request_page(SITE.origin, &url)?;
-        let scope = players::page_scope(&body)?;
-        let tracks = players::tracks(SITE.origin, SITE.name, players::Layout::Jw, scope, &body)?;
+        let tracks = SITE.listed(&url, &body)?;
         routing::selected(request, Edition::video(), SITE.name, tracks)
     }
 }

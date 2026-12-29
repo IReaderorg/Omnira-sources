@@ -31,7 +31,8 @@ macro_rules! players {
     };
 }
 
-// Cloudstream e873fe0c, utils/ExtractorApi.kt and extractors/JWPlayer.kt.
+// Cloudstream e873fe0c, utils/ExtractorApi.kt and extractors/JWPlayer.kt,
+// GoodstreamExtractor.kt. Goodstream.uno is not Goodstream.one.
 // No fuzzy domain matching, fallback mirrors, redirects or referer rewriting.
 players! {
     JWPLAYER, "www.jwplayer.com", "jwplayerpublic", "JW Player";
@@ -41,6 +42,7 @@ players! {
     BIGWARP_IO, "bigwarp.io", "bigwarpio", "Bigwarp IO";
     BIGWARP_ART, "bigwarp.art", "bigwarpart", "Bigwarp Art";
     BGWP, "bgwp.cc", "bgwpcc", "Bigwarp CC";
+    GOODSTREAM_UNO, "goodstream.uno", "goodstreamuno", "Goodstream UNO";
 }
 
 impl Player {
@@ -99,6 +101,21 @@ impl Player {
             return Err(Failure::Permission);
         }
         Ok(url)
+    }
+
+    /// Desu registers four distinct player directories. A relative file
+    /// must use the same named branch as the selected embed.
+    pub fn listed(self, url: &str, body: &str) -> Result<Vec<Track>> {
+        let key = self.asset(url).ok_or(Failure::Permission)?;
+        let base = if self == DESUSTREAM {
+            let folder = key.split('.').nth(1).and_then(|folder| self.prefix(folder))
+                .ok_or(Failure::Permission)?;
+            format!("{}/{folder}", self.origin)
+        } else {
+            self.origin.to_owned()
+        };
+        let layout = if self == GOODSTREAM_UNO { Layout::Goodstream } else { Layout::Jw };
+        tracks(&base, self.name, layout, page_scope(body)?, body)
     }
 
     pub fn proposed(self, url: &str) -> Result<Track> {

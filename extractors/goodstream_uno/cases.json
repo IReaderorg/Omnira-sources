@@ -1,0 +1,340 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.goodstreamuno",
+  "cases": [
+    {
+      "name": "file-property-with-its-own-caption",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.item.h.embed-River09"
+      },
+      "grants": [
+        "https://goodstream.uno"
+      ],
+      "responses": [
+        {
+          "url": "https://goodstream.uno/embed-River09.html",
+          "contentType": "text/html",
+          "body": "<title>River S02E07</title><script>var player={ file: \"https://media.example.org/river.S02E07.1080p.m3u8\", type:\"hls\", label:\"1080p\", tracks: [{kind:\"subtitles\",file:\"/river.S02E07.vtt\",label:\"Deutsch\"}], };</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.item.h.embed-River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "1080p",
+                      "server": "Goodstream UNO",
+                      "seekable": true,
+                      "adaptive": true
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "de",
+                      "format": "vtt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "named-choices-with-literal-mirrors",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.item.h.embed-River09"
+      },
+      "grants": [
+        "https://goodstream.uno"
+      ],
+      "responses": [
+        {
+          "url": "https://goodstream.uno/embed-River09.html",
+          "contentType": "text/html",
+          "body": "<script>jwplayer(\"vplayer\").setup({sources:[{file:\"https://media.example.org/one.720p.mp4\",language:\"en\"},{file:\"https://other.example.org/two.720p.mp4\",language:\"de\"},{file:\"/unsupported.mp4\"}]});</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.item.h.embed-River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "language": "en"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "language": "de"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "unrelated-language-caption-does-not-import-another-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.item.h.embed-River09"
+      },
+      "grants": [
+        "https://goodstream.uno"
+      ],
+      "responses": [
+        {
+          "url": "https://goodstream.uno/embed-River09.html",
+          "contentType": "text/html",
+          "body": "<title>River S02E07</title><script>var player={ file: \"https://media.example.org/river.S02E07.1080p.m3u8\", type:\"hls\", label:\"1080p\", tracks: [{kind:\"subtitles\",file:\"/river.S02E08.vtt\",label:\"Deutsch\"}], };</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.item.h.embed-River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "1080p",
+                      "server": "Goodstream UNO",
+                      "seekable": true,
+                      "adaptive": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "caption-never-makes-a-page-playable",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.item.h.embed-River09"
+      },
+      "grants": [
+        "https://goodstream.uno"
+      ],
+      "responses": [
+        {
+          "url": "https://goodstream.uno/embed-River09.html",
+          "contentType": "text/html",
+          "body": "<title>River S02E07</title><script>var player={ file: \"https://media.example.org/river.S02E07.1080p.html\", type:\"hls\", label:\"1080p\", tracks: [{kind:\"subtitles\",file:\"/river.S02E07.vtt\",label:\"Deutsch\"}], };</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "private-item-before-network",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.item.p.private"
+      },
+      "grants": [
+        "https://goodstream.uno"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "conflicting-active-players",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.item.h.embed-River09"
+      },
+      "grants": [
+        "https://goodstream.uno"
+      ],
+      "responses": [
+        {
+          "url": "https://goodstream.uno/embed-River09.html",
+          "contentType": "text/html",
+          "body": "<title>River S02E07</title><script>var player={ file: \"https://media.example.org/river.S02E07.1080p.m3u8\", type:\"hls\", label:\"1080p\", tracks: [{kind:\"subtitles\",file:\"/river.S02E07.vtt\",label:\"Deutsch\"}], };</script><title>River S02E07</title><script>var player={ file: \"https://media.example.org/river.S02E07.1080p.m3u8\", type:\"hls\", label:\"1080p\", tracks: [{kind:\"subtitles\",file:\"/river.S02E07.vtt\",label:\"Deutsch\"}], };</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "dynamic-file-is-not-a-static-file",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.item.h.embed-River09"
+      },
+      "grants": [
+        "https://goodstream.uno"
+      ],
+      "responses": [
+        {
+          "url": "https://goodstream.uno/embed-River09.html",
+          "contentType": "text/html",
+          "body": "<script>var player = {file: buildUrl()};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-paid-preview",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.item.h.embed-River09"
+      },
+      "grants": [
+        "https://goodstream.uno"
+      ],
+      "responses": [
+        {
+          "url": "https://goodstream.uno/embed-River09.html",
+          "contentType": "text/html",
+          "body": "<div class=\"paywall\">Unavailable</div><title>River S02E07</title><script>var player={ file: \"https://media.example.org/river.S02E07.1080p.m3u8\", type:\"hls\", label:\"1080p\", tracks: [{kind:\"subtitles\",file:\"/river.S02E07.vtt\",label:\"Deutsch\"}], };</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "challenge-hides-links",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.item.h.embed-River09"
+      },
+      "grants": [
+        "https://goodstream.uno"
+      ],
+      "responses": [
+        {
+          "url": "https://goodstream.uno/embed-River09.html",
+          "contentType": "text/html",
+          "body": "<title>River S02E07</title><script>var player={ file: \"https://media.example.org/river.S02E07.1080p.m3u8\", type:\"hls\", label:\"1080p\", tracks: [{kind:\"subtitles\",file:\"/river.S02E07.vtt\",label:\"Deutsch\"}], };</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "headers": {
+            "cf-mitigated": "challenge"
+          }
+        }
+      ],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "no-alias-or-redirect",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.item.h.embed-River09"
+      },
+      "grants": [
+        "https://goodstream.uno"
+      ],
+      "responses": [
+        {
+          "url": "https://goodstream.uno/embed-River09.html",
+          "contentType": "text/html",
+          "body": "",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 302,
+          "headers": {
+            "location": "https://goodstream.one/embed-River09.html"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-embedded-headers",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.item.h.embed-River09"
+      },
+      "grants": [
+        "https://goodstream.uno"
+      ],
+      "responses": [
+        {
+          "url": "https://goodstream.uno/embed-River09.html",
+          "contentType": "text/html",
+          "body": "<script>var player = {file:\"https://media.example.org/river.mp4\", headers:{}};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

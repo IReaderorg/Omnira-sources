@@ -140,7 +140,8 @@ impl Service {
 /// Keep provider-specific allowlists separate. This does not expand the
 /// KMMovies, KMCloud or named-only service registries.
 pub fn public_player_origin(url: &str) -> bool {
-    omnira_regional_video::players::registered(url).is_some()
+    url.starts_with("https://sendvid.com/")
+        || omnira_regional_video::players::registered(url).is_some()
         || [Service::Vidoza, Service::Videzz].into_iter().any(|site| {
             url.strip_prefix(site.origin()).is_some_and(|path| path.starts_with('/'))
         })
@@ -174,6 +175,41 @@ pub fn public_player(url: &str) -> Option<Track> {
     Some(exact)
 }
 
+/// Cloudstream e873fe0c, ExtractorApi.kt:1084, Sendvid.getUrl.
+/// The installed Sendvid guest supports series only. Do not submit a movie
+/// or anime as a series to make an incompatible installed service available.
+pub fn public_player_for(
+    url: &str, edition: omnira_source_sdk::templates::media::Edition<'_>,
+) -> Option<Track> {
+    if !matches!(edition.work_kind, "movie" | "series" | "anime") || edition.primary != "video" {
+        return None;
+    }
+    let Some(path) = url.strip_prefix("https://sendvid.com/") else {
+        return public_player(url);
+    };
+    if edition.work_kind != "series" {
+        return None;
+    }
+    let (kind, id) = if let Some(id) = path.strip_prefix("embed/") {
+        ("e", id)
+    } else if let Some(id) = path.strip_suffix(".html") {
+        ("h", id)
+    } else {
+        ("p", path)
+    };
+    if !omnira_regional_video::routing::public_id(id) {
+        return None;
+    }
+    omnira_regional_video::web::route(path).ok()?;
+    let mut track = Track::extracted(
+        &format!("sendvid-{kind}-{id}"), "video", "Sendvid", "org.omnira.es.sendvid",
+        &format!("{kind}.{id}"),
+    ).ok()?;
+    track.server = Some("Sendvid".into());
+    track.seekable = true;
+    Some(track)
+}
+
 pub fn km_route(url: &str) -> Option<Service> {
     [Service::SendNow, Service::VikingFile, Service::KmCloud]
         .into_iter().find(|site| site.code(url).is_some())
@@ -204,6 +240,31 @@ pub fn km_file(url: &str) -> Option<Track> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sendvid_preserves_its_existing_series_scope_and_file_shape() {
+        use omnira_source_sdk::templates::media::Edition;
+        for (path, key) in [("Quiet009", "p.Quiet009"), ("embed/Quiet009", "e.Quiet009"),
+            ("embed-Quiet009.html", "h.embed-Quiet009")]
+        {
+            let url = format!("https://sendvid.com/{path}");
+            assert!(public_player_origin(&url));
+            assert!(public_player(&url).is_none());
+            for other in [Edition::anime(), Edition::movie()] {
+                assert!(public_player_for(&url, other).is_none());
+            }
+            let option = public_player_for(&url, Edition::series()).expect("series item");
+            assert_eq!(option.deferred_key, Some(format!("extract/org.omnira.es.sendvid/{key}")));
+            assert!(option.url.is_none() && !option.cast && !option.download);
+        }
+        for path in ["login", "embed/Quiet009.html", "Quiet009?q=1", "Quiet009/other", "wp-admin"] {
+            let url = format!("https://sendvid.com/{path}");
+            assert!(public_player_for(&url, Edition::series()).is_none());
+        }
+        assert!(!public_player_origin("https://sendvid.com.example.org/Quiet009"));
+        assert!(!public_player_origin("https://goodstream.one/embed-Quiet009.html"));
+        assert!(public_player_origin("https://goodstream.uno/embed-Quiet009.html"));
+    }
 
     #[test]
     fn exact_cloudstream_frames_and_named_handoffs_do_not_rewrite_each_other() {

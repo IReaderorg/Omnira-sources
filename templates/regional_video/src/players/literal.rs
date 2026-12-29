@@ -9,6 +9,7 @@ use omnira_source_sdk::capabilities::Failure;
 pub enum Layout {
     Jw,
     Vidoza,
+    Goodstream,
 }
 
 impl Layout {
@@ -16,6 +17,7 @@ impl Layout {
         match self {
             Self::Jw => "sources",
             Self::Vidoza => "sourcesCode",
+            Self::Goodstream => "file",
         }
     }
 }
@@ -188,13 +190,14 @@ fn configuration<'a>(text: &'a str, layout: Layout) -> Result<Cursor<'a>> {
     Ok(Cursor(object))
 }
 
-/// The two schemas share scalar and array syntax but do not share URL
+/// These schemas share scalar and array syntax but do not share URL
 /// fields. A second primary list or an ambiguous media identity is refused.
 pub fn parse(text: &str, layout: Layout) -> Result<List<'_>> {
     let mut cursor = configuration(text, layout)?;
     cursor.need('{')?;
     let mut fields = Vec::new();
     let mut result = List::default();
+    let mut single = Entry::default();
     while !cursor.consume('}') {
         let key = cursor.field()?;
         if fields.len() >= 32 || fields.contains(&key) {
@@ -202,7 +205,14 @@ pub fn parse(text: &str, layout: Layout) -> Result<List<'_>> {
         }
         fields.push(key);
         match key {
-            k if k == layout.field() => result.video = cursor.entries()?,
+            "sources" if matches!(layout, Layout::Jw | Layout::Goodstream) => {
+                result.video = cursor.entries()?;
+            }
+            "sourcesCode" if layout == Layout::Vidoza => result.video = cursor.entries()?,
+            "file" | "type" | "label" | "language" | "lang" | "res" | "expiresAt" | "expires_at"
+                if layout == Layout::Goodstream => {
+                    single.fields.push((key, cursor.scalar()?));
+                }
             "tracks" => result.captions = cursor.entries()?,
             "title" => result.title = Some(cursor.quoted()?),
             // Scalar display options convey neither permission nor identity.
@@ -223,6 +233,12 @@ pub fn parse(text: &str, layout: Layout) -> Result<List<'_>> {
         }
         cursor.need(',')?;
     }
+    if !single.fields.is_empty() {
+        if fields.contains(&"sources") || single.text("file").is_none() {
+            return Err(Failure::InvalidResponse);
+        }
+        result.video.push(single);
+    }
     if !cursor.0.is_empty() || result.video.len() + result.captions.len() > 64 {
         return Err(Failure::InvalidResponse);
     }
@@ -235,6 +251,23 @@ pub fn parse(text: &str, layout: Layout) -> Result<List<'_>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn single_public_file_belongs_to_the_goodstream_schema_only() {
+        let raw = r#"var player = {file: "https://media.example.org/movie.mp4", label:"720p",};"#;
+        let choices = parse(raw, Layout::Goodstream).expect("declared file");
+        assert_eq!(choices.video.len(), 1);
+        assert_eq!(choices.video[0].text("label"), Some("720p"));
+        assert!(parse(raw, Layout::Jw).is_err());
+        for other in [
+            "{file:'https://a.example.org/a.mp4', sources:[{file:'https://b.example.org/b.mp4'}]}",
+            "{file:'https://a.example.org/a.mp4', file:'https://b.example.org/b.mp4'}",
+            "{file:pick(), label:'720p'}",
+            "{file:'https://a.example.org/a.mp4', headers:{}}",
+        ] {
+            assert!(parse(other, Layout::Goodstream).is_err());
+        }
+    }
 
     #[test]
     fn direct_literal_options_only() {
