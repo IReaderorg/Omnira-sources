@@ -4,7 +4,7 @@
 use crate::{DESCRIPTION, ID, KIND, LANGUAGE, LATEST, MATURE, NAME, ORIGINS, SITE, provider};
 use omnira_source_sdk::{
     ExtendedSource, Source,
-    capabilities::{CONTENT, Capability, Failure, ILLUSTRATED, RESOLVE},
+    capabilities::{CONTENT, Capability, Failure, Feature, ILLUSTRATED, RESOLVE},
     content::{Page, Request, Track, Work},
     host::http,
     templates::media::{Edition, illustrated},
@@ -165,7 +165,14 @@ fn checked_index(path: &str, n: u32) -> ResultOf<ChapterPage> {
         return Err(LIMIT.into());
     }
     let page = provider::chapters(path, n)?;
+    let prefix = format!("{SITE}/{path}/episode/");
     let mut keys = std::collections::BTreeSet::new();
+    for row in &page.chapters {
+        let id = row.key.strip_prefix(&prefix).ok_or(DENIED)?;
+        if id.is_empty() || id.contains("/episode/") || row.title.trim().is_empty() {
+            return Err(BAD.into());
+        }
+    }
     if page.chapters.len() > 4096 || page.chapters.iter().any(|row| !keys.insert(&row.key)) {
         return Err(BAD.into());
     }
@@ -176,19 +183,67 @@ fn checked_index(path: &str, n: u32) -> ResultOf<ChapterPage> {
 // independently of the site's continuation flag and of host request quotas.
 const MAX_INDEX_REQUESTS: u32 = 8;
 
-fn member(path: &str, id: &str) -> ResultOf<ChapterItem> {
-    let key = format!("{SITE}/{path}/episode/{id}");
-    for n in 1..=MAX_INDEX_REQUESTS {
-        let page = checked_index(path, n)?;
+const INDEX_HINT: Feature = Feature::new("host.illustrated_index_hint", 1);
+
+fn index_cursor(cursor: &str) -> Option<(u32, usize)> {
+    let (page, offset) = match cursor.split_once('.') {
+        None => (cursor, 0),
+        Some((page, raw)) => {
+            let offset = raw.parse::<usize>().ok()?;
+            if !(256..4096).contains(&offset) || !offset.is_multiple_of(256) || raw != offset.to_string() {
+                return None;
+            }
+            (page, offset)
+        }
+    };
+    let n = page.parse::<u32>().ok()?;
+    ((1..=MAX_INDEX_REQUESTS).contains(&n) && page == n.to_string()).then_some((n, offset))
+}
+
+fn selected_index() -> Option<u32> {
+    if !INDEX_HINT.supported() {
+        return None;
+    }
+    let cursor = omnira_source_sdk::host::settings::get("omnira.illustrated.index_cursor.v1")?;
+    index_cursor(&cursor).map(|(page, _)| page).filter(|&page| page > 1)
+}
+
+// A remembered index is only a scheduling hint. Recheck the full fresh
+// page even for a sub-page cursor, since rows can move within that page.
+fn find_member(
+    key: &str,
+    hint: Option<u32>,
+    mut load: impl FnMut(u32) -> ResultOf<ChapterPage>,
+) -> ResultOf<ChapterItem> {
+    let mut terminal = None;
+    let first = hint.filter(|n| (2..=MAX_INDEX_REQUESTS).contains(n));
+    for n in first.into_iter().chain((1..=MAX_INDEX_REQUESTS).filter(|n| Some(*n) != first)) {
+        if terminal.is_some_and(|last| n > last) {
+            break;
+        }
+        let page = load(n)?;
         if let Some(item) = page.chapters.into_iter().find(|item| item.key == key) {
             return Ok(item);
         }
         if !page.has_next_page {
-            return Err(DENIED.into());
+            terminal = Some(n);
+            if first != Some(n) {
+                return Err(DENIED.into());
+            }
         }
     }
-    // Never turn a bounded, incomplete lookup into an authorization decision.
+    if terminal.is_some() {
+        return Err(DENIED.into());
+    }
     Err(LIMIT.into())
+}
+
+fn member(path: &str, id: &str, hint: Option<u32>) -> ResultOf<ChapterItem> {
+    if id.is_empty() || id.len() > 512 || id.contains("/episode/") {
+        return Err(DENIED.into());
+    }
+    let key = format!("{SITE}/{path}/episode/{id}");
+    find_member(&key, hint, |n| checked_index(path, n))
 }
 
 fn browse(mode: &str, q: &str, page: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
@@ -256,7 +311,7 @@ impl Source for Reader {
 
     fn get_chapter_content(&self, key: &str) -> ResultOf<Vec<ChapterPageContent>> {
         let (path, id) = relative(key)?.split_once("/episode/").ok_or(DENIED)?;
-        member(path, id)?;
+        member(path, id, None)?;
         let Images::Direct(urls) = provider::images(path, id)? else {
             return Err(UNSUPPORTED.into());
         };
@@ -287,7 +342,7 @@ fn failure(s: String) -> Failure {
 
 impl ExtendedSource for Reader {
     fn capabilities(&self) -> Vec<Capability> {
-        vec![CONTENT.optional(), RESOLVE.optional(), ILLUSTRATED.optional()]
+        vec![CONTENT.optional(), RESOLVE.optional(), ILLUSTRATED.optional(), INDEX_HINT.optional()]
     }
 
     fn content(&self, req: &Request) -> Result<Page, Failure> {
@@ -313,12 +368,7 @@ impl ExtendedSource for Reader {
                 return Err(Failure::Permission);
             }
             let cursor = req.cursor.as_deref().unwrap_or("1");
-            let (page_number, offset) = cursor.split_once('.').unwrap_or((cursor, "0"));
-            let n = page_number.parse::<u32>().map_err(|_| Failure::Permission)?;
-            let offset = offset.parse::<usize>().map_err(|_| Failure::Permission)?;
-            if !(1..=MAX_INDEX_REQUESTS).contains(&n) || offset >= 4096 || !offset.is_multiple_of(256) {
-                return Err(Failure::Permission);
-            }
+            let (n, offset) = index_cursor(cursor).ok_or(Failure::Permission)?;
             let page = checked_index(path, n).map_err(failure)?;
             if offset > 0 && offset >= page.chapters.len() {
                 return Err(Failure::Removed);
@@ -347,7 +397,7 @@ impl ExtendedSource for Reader {
         if parent != path {
             return Err(Failure::Permission);
         }
-        let row = member(path, id).map_err(failure)?;
+        let row = member(path, id, selected_index()).map_err(failure)?;
         let mut review = None;
         let segments = match provider::images(path, id).map_err(failure)? {
             Images::Direct(urls) => {
@@ -664,5 +714,85 @@ pub fn upload_dates(items: &mut [ChapterItem], texts: &[String]) {
                 if let Some(ms) = date.filter(|ms| *ms > 0) { item.date_upload = Some(ms); }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod index_selection {
+    use super::*;
+
+    fn index(n: u32, selected: u32, more: bool) -> ResultOf<ChapterPage> {
+        let chapters = if n == selected {
+            vec![chapter("series", "winter", "Snow", None)?]
+        } else {
+            vec![chapter("series", "spring", "Rain", None)?]
+        };
+        Ok(ChapterPage { chapters, has_next_page: more })
+    }
+
+    #[test]
+    fn absent_hint_scans_from_first_page() -> ResultOf<()> {
+        let mut seen = vec![];
+        let key = format!("{SITE}/series/episode/winter");
+        let row = find_member(&key, None, |n| {
+            seen.push(n);
+            index(n, 3, n < 3)
+        })?;
+        assert_eq!(row.key, key);
+        assert_eq!(seen, [1, 2, 3]);
+        Ok(())
+    }
+
+    #[test]
+    fn shifted_member_skips_already_fetched_page() -> ResultOf<()> {
+        let mut seen = vec![];
+        let key = format!("{SITE}/series/episode/winter");
+        let (page, _) = index_cursor("3.256").ok_or(BAD)?;
+        let row = find_member(&key, Some(page), |n| {
+            seen.push(n);
+            index(n, 4, n < 5)
+        })?;
+        assert_eq!(row.key, key);
+        assert_eq!(seen, [3, 1, 2, 4]);
+        Ok(())
+    }
+
+    #[test]
+    fn last_page_can_shift_back_without_repeating_requests() -> ResultOf<()> {
+        let mut seen = vec![];
+        let key = format!("{SITE}/series/episode/winter");
+        find_member(&key, Some(4), |n| {
+            seen.push(n);
+            index(n, 2, n < 4)
+        })?;
+        assert_eq!(seen, [4, 1, 2]);
+        Ok(())
+    }
+
+    #[test]
+    fn cursor_is_canonical_and_bounded() {
+        for value in ["", "+3", "03", "3.0", "1.257", "2.0256", "3.4096", "2.256.0", "9"] {
+            assert_eq!(index_cursor(value), None);
+        }
+        assert_eq!(index_cursor("8.3840"), Some((8, 3840)));
+    }
+
+    #[test]
+    fn fresh_denial_and_missing_rows_do_not_authorize_images() {
+        let mut seen = vec![];
+        let key = format!("{SITE}/series/episode/winter");
+        let denied = find_member(&key, Some(4), |n| {
+            seen.push(n);
+            Err(DENIED.into())
+        });
+        assert_eq!(seen, [4]);
+        assert_eq!(denied.err().as_deref(), Some(DENIED));
+        seen.clear();
+        let absent = find_member(&key, Some(8), |n| {
+            seen.push(n);
+            index(n, 0, n < 8)
+        });
+        assert_eq!(seen, [8, 1, 2, 3, 4, 5, 6, 7]);
+        assert_eq!(absent.err().as_deref(), Some(DENIED));
     }
 }
