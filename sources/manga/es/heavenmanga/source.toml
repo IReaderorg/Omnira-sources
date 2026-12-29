@@ -1,0 +1,11 @@
+id = "org.omnira.es.heavenmanga"
+name = "HeavenManga"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://heavenmanga.com"]
+cover_origins = ["https://heavenmanga.com"]
+description = "Illustrated series from HeavenManga."
