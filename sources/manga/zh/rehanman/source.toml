@@ -1,0 +1,11 @@
+id = "org.omnira.zh.rehanman"
+name = "Rehanman"
+lang = "zh"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhwa"]
+nsfw = true
+origins = ["https://rehanman.com", "https://api.rehanman.com", "https://img.rehanman.com"]
+cover_origins = ["https://rehanman.com", "https://api.rehanman.com", "https://img.rehanman.com"]
+description = "Rehanman · zh manhwa"

@@ -466,6 +466,14 @@ pub fn post_query(path: &str, payload: Value, from: Option<&str>) -> ResultOf<Va
     if origin(&url)? != SITE || !ORIGINS.contains(&SITE) {
         return Err(DENIED.into());
     }
+    api_query(&url, payload, from)
+}
+
+/// Public read queries at a fixed, explicitly declared API address.
+pub fn api_query(url: &str, payload: Value, from: Option<&str>) -> ResultOf<Value> {
+    if !ORIGINS.contains(&origin(url)?) || (from.is_some() && origin(url)? != SITE) {
+        return Err(DENIED.into());
+    }
     let mut req = HostHttpRequest::post(url, payload.to_string());
     req.allow_redirects = false;
     req.use_cookies = false;
