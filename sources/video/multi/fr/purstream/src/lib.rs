@@ -184,7 +184,7 @@ impl Web for Api {
     const KEY: &'static str = "purstream";
     const NAME: &'static str = "Purstream";
     const LANG: &'static str = "fr";
-    const BASE: &'static str = "https://api.purstream.now";
+    const BASE: &'static str = "https://api.purstream.bot";
     const INFO: &'static str = "Films et séries de Purstream par titre, saison, langue et qualité disponibles.";
     const LISTS: &'static [(&'static str,&'static str)] = &[
         ("movie","Derniers films"), ("tv","Dernières séries"),
