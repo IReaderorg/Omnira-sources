@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "source": "org.omnira.ko.rawdex",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ko.rawdex",
+          "lang": "ko",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://rawdex.net/manga/page/1/?m_orderby=views",
+          "contentType": "text/html",
+          "body": "<article class=\"rdx-library-card\"><div class=\"rdx-library-card__body\"><h2><a href=\"/manga/sample/\">Sample</a></h2></div></article>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://rawdex.net/manga/sample/",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample/",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

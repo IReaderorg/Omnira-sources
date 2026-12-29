@@ -31,6 +31,10 @@ pub fn origin(url: &str) -> ResultOf<&str> {
 }
 
 pub fn fetch(url: &str, json: bool) -> ResultOf<String> {
+    request(url, json, false)
+}
+
+fn request(url: &str, json: bool, xhr: bool) -> ResultOf<String> {
     if !ORIGINS.contains(&origin(url)?) {
         return Err(DENIED.into());
     }
@@ -39,6 +43,9 @@ pub fn fetch(url: &str, json: bool) -> ResultOf<String> {
     req.use_cookies = false;
     if json {
         req.headers.insert("Accept".into(), "application/json".into());
+        if xhr {
+            req.headers.insert("X-Requested-With".into(), "XMLHttpRequest".into());
+        }
     }
     let res = http::request(&req)?;
     if res.final_url != url {
@@ -48,6 +55,7 @@ pub fn fetch(url: &str, json: bool) -> ResultOf<String> {
         200 if res.body.len() <= 2 * 1024 * 1024 => Ok(res.body),
         200 => Err(LIMIT.into()),
         401 | 403 => Err(DENIED.into()),
+        404 => Err("source.removed".into()),
         429 => Err("source.rate_limited".into()),
         _ => Err("source.unavailable".into()),
     }
@@ -55,6 +63,10 @@ pub fn fetch(url: &str, json: bool) -> ResultOf<String> {
 
 pub fn json(url: &str) -> ResultOf<Value> {
     serde_json::from_str(&fetch(url, true)?).map_err(|_| BAD.into())
+}
+
+pub fn xhr_json(url: &str) -> ResultOf<Value> {
+    serde_json::from_str(&request(url, true, true)?).map_err(|_| BAD.into())
 }
 
 pub fn document(url: &str) -> ResultOf<Node> {
@@ -88,9 +100,6 @@ pub fn image(base: &str, src: &str) -> ResultOf<String> {
     } else {
         return Err(BAD.into());
     };
-    if url.ends_with('/') {
-        return Err(BAD.into());
-    }
     origin(&url)?;
     Ok(url)
 }
@@ -252,6 +261,7 @@ fn failure(s: String) -> Failure {
         BAD => Failure::InvalidResponse,
         LIMIT | "source.unavailable" => Failure::Unavailable,
         UNSUPPORTED => Failure::Unsupported,
+        "source.removed" => Failure::Removed,
         "source.verification" => Failure::Verification,
         "source.rate_limited" => Failure::RateLimited,
         _ => Failure::Network,
