@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.hattorimanga",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.tr.hattorimanga",
+          "lang": "tr",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://hattorimanga.net/manga?page=1",
+          "contentType": "text/html",
+          "body": "<div class=\"product-card grow-box\" onclick=\"location.href='/manga/rain'\"><h5>Rain</h5></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://hattorimanga.net/manga/rain",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://hattorimanga.net/manga/rain/episode/first"
+      },
+      "responses": [
+        {
+          "url": "https://hattorimanga.net/load-more-chapters/rain?page=1",
+          "contentType": "application/json",
+          "body": "{\"chapters\": [{\"title\": \"First\", \"chapter_slug\": \"first\"}], \"currentPage\": 1, \"lastPage\": 1}"
+        },
+        {
+          "url": "https://hattorimanga.net/manga/rain/first",
+          "contentType": "text/html",
+          "body": "<div class=\"image-wrapper\"><img data-src=\"/b\"><img data-src=\"/a\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://hattorimanga.net/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://hattorimanga.net/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/rain",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
