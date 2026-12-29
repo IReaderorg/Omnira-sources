@@ -1,0 +1,11 @@
+id = "org.omnira.en.modiplay"
+name = "Modiplay"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime", "movie", "series"]
+nsfw = false
+origins = ["https://rozgarlelo.modiplay.xyz"]
+cover_origins = []
+description = "Review the listed servers on a selected public Modiplay item."
