@@ -125,6 +125,8 @@ impl<T: Records> omnira_regional_video::Site for Feed<T> {
     const BASE: &'static str = T::BASE;
     const INFO: &'static str = T::INFO;
     const LISTS: &'static [(&'static str, &'static str)] = T::LISTS;
+    const EXTRACTOR_ROUTING: bool = T::EXTRACTOR_ROUTING;
+    const EXTRACTOR_CHOICES: bool = T::EXTRACTOR_CHOICES;
 
     fn list(section: &str, page: u32) -> Result<omnira_source_sdk::protocol::BookPage> {
         T::list(section, page)

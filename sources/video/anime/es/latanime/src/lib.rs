@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Public-page implementation for the Latin American and Castilian filters.
+use base64::{Engine as _, engine::general_purpose::{STANDARD, STANDARD_NO_PAD}};
+use film_controls::frames::Frames;
 use omnira_regional_video::{
-    Guest, media,
+    Guest, media, routing,
     web::{self, Episode, Hosted, Result, Web},
 };
 use omnira_source_sdk::{
     capabilities::Failure,
+    content::{Page, Request},
     protocol::{BookDetails, BookPage},
-    templates::playback::Links,
+    templates::media::Edition,
 };
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -96,6 +99,8 @@ fn language(label: &str) -> Option<&'static str> {
 }
 
 impl Web for Registration {
+    const EXTRACTOR_ROUTING: bool = true;
+    const EXTRACTOR_CHOICES: bool = true;
     const ID: &'static str = "org.omnira.es.latanime";
     const KEY: &'static str = "latanime";
     const NAME: &'static str = "Latanime";
@@ -193,14 +198,37 @@ impl Web for Registration {
         part(target).is_some()
     }
 
-    fn resolve(page: &str, html: &str, links: &mut Links) -> Result<()> {
+    fn selection(req: &Request, edition: Edition<'_>, target: &str) -> Result<Page> {
+        if edition.work_kind != "anime" || !Self::playable(target) {
+            return Err(Failure::Permission);
+        }
+        let page = format!("{}/{target}", Self::BASE);
+        let html = web::fetch::<Self>(&page)?;
+        let mut frames = Frames::default();
+        let mut tracks = Vec::new();
+        let mut seen = BTreeSet::new();
+        // Only a plain public embed URL carried by the selected control.
+        // No player scripts, redirected destinations or file-site URL rewrites.
+        let buttons = format!("ul.cap_repro li a[data-player]{}", film_controls::PASSIVE);
+        for row in web::rows(&html, &buttons, &[("", "data-player"), ("", "")], 64)? {
+            let Some(word) = web::field(&row, 0).filter(|v| v.len() <= 1024) else { continue };
+            let hint = web::field(&row, 1).unwrap_or("");
+            if excluded(hint) { continue; }
+            let Ok(bytes) = STANDARD.decode(word).or_else(|_| STANDARD_NO_PAD.decode(word))
+                else { continue };
+            if let Ok(url) = std::str::from_utf8(&bytes)
+                && !excluded(url) && !url.contains(['?', '#', '%', '\\'])
+            {
+                frames.push(url, hint, "anime");
+            }
+        }
         let selector = concat!(
             "div.descarga2 div a[href]:not([data-player]):not([onclick]):not([hidden])",
             ":not([data-key]):not([data-referer]):not([data-cookie]):not([data-headers])",
             ":not([data-drm]):not([data-encrypted]):not([data-license])"
         );
         for row in web::rows(
-            html, selector,
+            &html, selector,
             &[("", "href"), ("", ""), ("", "type"), ("", "hreflang")], 64,
         )? {
             let Some(raw) = web::field(&row, 0) else { continue };
@@ -211,7 +239,7 @@ impl Web for Registration {
             {
                 continue;
             }
-            let Some(url) = web::direct_url(page, raw) else { continue };
+            let Some(url) = web::direct_url(&page, raw) else { continue };
             let mut hash = DefaultHasher::new();
             hash.write(url.as_bytes());
             let id = format!("{:x}", hash.finish());
@@ -220,14 +248,21 @@ impl Web for Registration {
                 && let Some(mut subtitle) = media::caption(&url, language, mime)
             {
                 subtitle.key.push_str(&format!(":{id}"));
-                links.add(subtitle)?;
+                if seen.insert(subtitle.key.clone()) {
+                    tracks.push(subtitle);
+                }
             } else if let Some(video) = media::video(
                 &url, mime, Self::NAME, media::quality(label), None, language(label), &id,
             ) {
-                links.add(video)?;
+                if seen.insert(video.key.clone()) {
+                    tracks.push(video);
+                }
+            } else {
+                frames.push(&url, label, "anime");
             }
         }
-        Ok(())
+        tracks.extend(frames.into_tracks());
+        routing::selected(req, edition, Self::NAME, tracks)
     }
 }
 
