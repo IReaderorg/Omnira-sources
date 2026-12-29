@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "source": "org.omnira.zh.budingmanhua",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.zh.budingmanhua",
+          "lang": "zh",
+          "nsfw": true,
+          "supports_latest": false
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://hxy4.com/booklist?page=1",
+          "contentType": "text/html",
+          "body": "<ul class=\"manga-list-2\"><li><p class=\"manga-list-2-title\"><a href=\"/manhua/3\">树</a></p></li></ul>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://hxy4.com/manhua/3",
+              "title": "树"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manhua/3",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://hxy4.com/manhua/3/episode/chapter/6"
+      },
+      "responses": [
+        {
+          "url": "https://hxy4.com/manhua/3",
+          "contentType": "text/html",
+          "body": "<div id=\"detail-list-select\"><a class=\"chapteritem\" href=\"/chapter/6\">一</a></div>"
+        },
+        {
+          "url": "https://hxy4.com/chapter/6",
+          "contentType": "text/html",
+          "body": "<div class=\"readForm\"><img data-original=\"/b\"></div><a class=\"view-bottom-bar-item\" title=\"下一页\" href=\"/chapter/6?page=2\"></a>"
+        },
+        {
+          "url": "https://hxy4.com/chapter/6?page=2",
+          "contentType": "text/html",
+          "body": "<div class=\"readForm\"><img data-original=\"/a\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://hxy4.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://hxy4.com/a"
+          }
+        ]
+      }
+    }
+  ]
+}

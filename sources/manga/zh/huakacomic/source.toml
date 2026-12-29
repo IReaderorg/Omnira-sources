@@ -1,0 +1,11 @@
+id = "org.omnira.zh.huakacomic"
+name = "花咔漫畫"
+lang = "zh"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhua"]
+nsfw = true
+origins = ["https://app.huakacomic.com"]
+cover_origins = ["https://app.huakacomic.com"]
+description = "花咔漫畫 · zh manhua"

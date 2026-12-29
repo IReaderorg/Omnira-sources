@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.zh.yiqiqimanhua",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.zh.yiqiqimanhua",
+          "lang": "zh",
+          "nsfw": true,
+          "supports_latest": false
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.177pica.com/?cat=30%2C24%2C32%2C36%2C37%2C35",
+          "contentType": "text/html",
+          "body": "<main id=\"main\"><article><div class=\"entry-title\"><a href=\"/html/9.html\">云</a></div></article></main>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.177pica.com/9",
+              "title": "云"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "9",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.177pica.com/9/episode/9"
+      },
+      "responses": [
+        {
+          "url": "https://www.177pica.com/?rest_route=%2Fwp%2Fv2%2Fposts%2F9&_fields=title%2Cdate_gmt%2Ccategories%2Ccontent",
+          "contentType": "application/json",
+          "body": "{\"title\": {\"rendered\": \"云\"}, \"categories\": [], \"content\": {\"rendered\": \"<img src=\\\"/z\\\"><img src=\\\"/a\\\">\"}}"
+        },
+        {
+          "url": "https://www.177pica.com/?rest_route=%2Fwp%2Fv2%2Fposts%2F9&_fields=title%2Cdate_gmt%2Ccategories%2Ccontent",
+          "contentType": "application/json",
+          "body": "{\"title\": {\"rendered\": \"云\"}, \"categories\": [], \"content\": {\"rendered\": \"<img src=\\\"/z\\\"><img src=\\\"/a\\\">\"}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.177pica.com/z"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.177pica.com/a"
+          }
+        ]
+      }
+    }
+  ]
+}

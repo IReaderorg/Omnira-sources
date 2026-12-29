@@ -520,3 +520,20 @@ pub fn inertia(url: &str, version: &str) -> ResultOf<Value> {
     }
     Ok(data["props"].take())
 }
+
+/// Backlinks on registered aliases map to the configured site. A submitted
+/// URL never selects the host for a request.
+pub fn linked_series(q: &str, aliases: &[&str], prefix: &str, selector: &str) -> ResultOf<Option<BookPage>> {
+    let Some(raw) = aliases.iter().find_map(|alias| q.strip_prefix(*alias).and_then(|s| s.strip_prefix('/'))) else {
+        return Ok(None);
+    };
+    let mut path = local_path(raw)?;
+    if path.starts_with("chapter/") {
+        work_path(&path, "chapter/")?;
+        let doc = document(&format!("{SITE}/{path}"))?;
+        path = href(&doc.select_first(selector)?.ok_or(BAD)?)?;
+    }
+    work_path(&path, prefix)?;
+    provider::validate(&path)?;
+    Ok(Some(one_book(provider::details(&path)?)))
+}
