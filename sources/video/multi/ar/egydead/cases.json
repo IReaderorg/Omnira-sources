@@ -1,0 +1,569 @@
+{
+  "version": 1,
+  "source": "org.omnira.ar.egydead",
+  "cases": [
+    {
+      "name": "public-search",
+      "request": {
+        "op": "search",
+        "query": "River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://tv11.egydead.live/?s=River",
+          "body": "<li class=\"movieItem\"><a href=\"/movies/river/watch/\"><h2 class=\"BottomTitle\">River</h2></a></li><li class=\"movieItem\"><a href=\"https://reject.example.org/movies/river/\"><h2 class=\"BottomTitle\">Other</h2></a></li>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://tv11.egydead.live/movies/river/",
+              "title": "River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "passive-catalog-no-requests",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "movies/river/"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "movies/river/",
+          "kind": "movie",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "ordered-episode-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "series/river/"
+      },
+      "responses": [
+        {
+          "url": "https://tv11.egydead.live/series/river/",
+          "body": "<h1 class=\"entry-title\">River</h1><div class=\"seasons-list\"><li class=\"movieItem\"><a href=\"/seasons/river-season-1/\"><h3 class=\"BottomTitle\">River Season 1</h3></a></li></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://tv11.egydead.live/seasons/river-season-1/",
+          "body": "<h1 class=\"entry-title\">River Season 1</h1><ul class=\"EpsList\"><li><a href=\"/episodes/river-s01e02/\">الحلقة ٢</a></li><li><a href=\"/episodes/river-s01e01/\">الحلقة ١</a></li></ul>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series/river/",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.egydead": {
+              "values": {
+                "origin": "https://tv11.egydead.live"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "d.episodes.river-s01e01",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "egydead",
+                      "server": "EgyDead",
+                      "deferred_key": "links.v1.builtin.egydead.series.d.episodes.river-s01e01"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "key": "d.episodes.river-s01e02",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "egydead",
+                      "server": "EgyDead",
+                      "deferred_key": "links.v1.builtin.egydead.series.d.episodes.river-s01e02"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "one-selected-film",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "movies/river/"
+      },
+      "responses": [
+        {
+          "url": "https://tv11.egydead.live/movies/river/",
+          "body": "<h1 class=\"entry-title\">River</h1>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "movies/river/",
+          "kind": "movie",
+          "metadata": {
+            "omnira.playback.provider.egydead": {
+              "values": {
+                "origin": "https://tv11.egydead.live"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "d.movies.river",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "egydead",
+                      "server": "EgyDead",
+                      "deferred_key": "links.v1.builtin.egydead.movie.d.movies.river"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "grant-required",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.egydead.series.d.episodes.river-s01e01"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "forged-kind",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.egydead.series.d.movies.river"
+      },
+      "playbackProvider": "egydead",
+      "grants": [
+        "https://tv11.egydead.live"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "episode-file-and-caption",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.egydead.series.d.episodes.river-s01e01"
+      },
+      "playbackProvider": "egydead",
+      "grants": [
+        "https://tv11.egydead.live"
+      ],
+      "responses": [
+        {
+          "url": "https://tv11.egydead.live/episodes/river-s01e01/watch/",
+          "body": "<video><source src='https://media.example.org/river.mp4' label='720p'><track kind='subtitles' srclang='ar' src='/subtitles/river.vtt'></video>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "server": "EgyDead",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "ar"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "empty-watch-uses-selected-article",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.egydead.movie.d.movies.river"
+      },
+      "playbackProvider": "egydead",
+      "grants": [
+        "https://tv11.egydead.live"
+      ],
+      "responses": [
+        {
+          "url": "https://tv11.egydead.live/movies/river/watch/",
+          "body": "<h1>River</h1>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://tv11.egydead.live/movies/river/",
+          "body": "<li data-link=\"https://media.example.org/river.m3u8\">1080p</li>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "1080p",
+                      "server": "EgyDead",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "separate-vidoza-permission",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.egydead.series.d.episodes.river-s01e01"
+      },
+      "playbackProvider": "egydead",
+      "grants": [
+        "https://tv11.egydead.live"
+      ],
+      "responses": [
+        {
+          "url": "https://tv11.egydead.live/episodes/river-s01e01/watch/",
+          "body": "<li data-link='https://vidoza.net/embed-River001.html'>720p</li>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.egydead.series.d.episodes.river-s01e01",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "vidoza-river001",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.River001",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "separate-mediafire-permission",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.egydead.movie.d.movies.river"
+      },
+      "playbackProvider": "egydead",
+      "grants": [
+        "https://tv11.egydead.live"
+      ],
+      "responses": [
+        {
+          "url": "https://tv11.egydead.live/movies/river/watch/",
+          "body": "<li data-server-url=\"https://www.mediafire.com/file/River09/river_720p.webm/file\">720p</li>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.egydead.movie.d.movies.river",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "public-file",
+                      "deferred_key": "extract/org.omnira.en.mediafirepublic/mf1f.River09.river_720p.webm",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "direct-choice-kept-with-installed-service",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.egydead.series.d.episodes.river-s01e01"
+      },
+      "playbackProvider": "egydead",
+      "grants": [
+        "https://tv11.egydead.live"
+      ],
+      "responses": [
+        {
+          "url": "https://tv11.egydead.live/episodes/river-s01e01/watch/",
+          "body": "<li data-link='https://vidoza.net/embed-River001.html'>720p</li><button data-link='https://cdn.example.org/show.mp4'>720p</button><video><track kind=\"subtitles\" srclang=\"ar\" src=\"https://edge.example.org/river.vtt\"></video>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "server": "EgyDead",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "ar"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Vidoza",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.River001",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "distinct-services-require-explicit-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.egydead.series.d.episodes.river-s01e01"
+      },
+      "playbackProvider": "egydead",
+      "grants": [
+        "https://tv11.egydead.live"
+      ],
+      "responses": [
+        {
+          "url": "https://tv11.egydead.live/episodes/river-s01e01/watch/",
+          "body": "<li data-link='https://vidoza.net/embed-River001.html'>720p</li><li data-server-url=\"https://www.mediafire.com/file/River09/river_720p.webm/file\">720p</li>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "MediaFire",
+                      "deferred_key": "extract/org.omnira.en.mediafirepublic/mf1f.River09.river_720p.webm",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Vidoza",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.River001",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "blocked-player-no-fallback",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.egydead.series.d.episodes.river-s01e01"
+      },
+      "playbackProvider": "egydead",
+      "grants": [
+        "https://tv11.egydead.live"
+      ],
+      "responses": [
+        {
+          "url": "https://tv11.egydead.live/episodes/river-s01e01/watch/",
+          "body": "<video data-encrypted=\"yes\"><source src='https://media.example.org/show.mp4'></video>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-unknown-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.egydead.series.d.episodes.river-s01e01"
+      },
+      "playbackProvider": "egydead",
+      "grants": [
+        "https://tv11.egydead.live"
+      ],
+      "responses": [
+        {
+          "url": "https://tv11.egydead.live/episodes/river-s01e01/watch/",
+          "body": "<iframe src='https://embed.example.org/play/show'></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    }
+  ]
+}

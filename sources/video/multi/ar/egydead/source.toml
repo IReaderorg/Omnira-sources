@@ -1,0 +1,11 @@
+id = "org.omnira.ar.egydead"
+name = "EgyDead"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie","series"]
+nsfw = false
+origins = ["https://tv11.egydead.live"]
+cover_origins = []
+description = "تصفّح الأفلام والمواسم والحلقات المدبلجة والمترجمة. تحتاج خوادم التشغيل المنفصلة إلى موافقة مستقلة."
