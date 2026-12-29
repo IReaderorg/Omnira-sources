@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Only GUpload's visible, literal public config. No evaluation, tracking
 //! requests, alternate scripts, protected responses or client assertions.
-use super::{GUPLOAD, literal::{Entry, Layout}, page_scope, renditions};
+use super::{GUPLOAD, page_scope, single};
 use crate::{episode, web::{self, Result}};
 use omnira_source_sdk::{capabilities::Failure, content::Track};
 use serde::{Deserialize, de::IgnoredAny};
@@ -42,14 +42,7 @@ fn config(key: &str, raw: &str, scope: episode::Coordinates) -> Result<Track> {
     {
         return Err(Failure::Stale);
     }
-    if !data.video_url.starts_with("https://") {
-        return Err(Failure::Permission);
-    }
-    let player = renditions::Player {
-        origin: GUPLOAD.origin, name: GUPLOAD.name, layout: Layout::Jw, scope, fallback_height: None,
-    };
-    let row = Entry::listed(&[("file", Some(data.video_url.as_str()))]);
-    player.track(&row, false).ok_or(Failure::Unavailable)
+    single::video(GUPLOAD, &data.video_url, scope)
 }
 
 pub(super) fn listed(key: &str, body: &str) -> Result<Vec<Track>> {

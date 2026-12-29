@@ -8,4 +8,4 @@ supported_types = ["anime", "movie", "series"]
 nsfw = false
 origins = ["https://gupload.xyz"]
 cover_origins = []
-description = "Read the selected public GUpload file list and timed text."
+description = "Review the file on one selected public GUpload player."

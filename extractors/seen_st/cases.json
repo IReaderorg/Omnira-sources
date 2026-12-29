@@ -1,0 +1,301 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.seenst",
+  "cases": [
+    {
+      "name": "matching-pl-cfg",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://seen.st"
+      ],
+      "responses": [
+        {
+          "url": "https://seen.st/e/River09",
+          "contentType": "text/html",
+          "body": "<script id=\"pl-cfg\" type=\"application/json\">{\"id\":\"River09\",\"src\":\"https://media.example.org/River.S02E03.720p.mp4\"}</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.e.p.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Seen",
+                      "seekable": true,
+                      "label": "720p",
+                      "format": "mp4"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selected-clear-playlist",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://seen.st"
+      ],
+      "responses": [
+        {
+          "url": "https://seen.st/e/River09",
+          "contentType": "text/html",
+          "body": "<script id=\"pl-cfg\" type=\"application/json\">{\"id\":\"River09\",\"src\":\"https://media.example.org/River.S02E03.1080p.m3u8\"}</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.e.p.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Seen",
+                      "seekable": true,
+                      "label": "1080p",
+                      "format": "hls",
+                      "adaptive": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "changed-pl-cfg-id",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://seen.st"
+      ],
+      "responses": [
+        {
+          "url": "https://seen.st/e/River09",
+          "contentType": "text/html",
+          "body": "<script id=\"pl-cfg\" type=\"application/json\">{\"id\":\"Other09\",\"src\":\"https://media.example.org/River.S02E03.720p.mp4\"}</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "multiple-pl-cfg-records",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://seen.st"
+      ],
+      "responses": [
+        {
+          "url": "https://seen.st/e/River09",
+          "contentType": "text/html",
+          "body": "<script id=\"pl-cfg\" type=\"application/json\">{\"id\":\"River09\",\"src\":\"https://media.example.org/River.S02E03.720p.mp4\"}</script><script id=\"pl-cfg\" type=\"application/json\">{\"id\":\"River09\",\"src\":\"https://media.example.org/River.S02E03.720p.mp4\"}</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "no-untyped-or-gated-fields",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://seen.st"
+      ],
+      "responses": [
+        {
+          "url": "https://seen.st/e/River09",
+          "contentType": "text/html",
+          "body": "<script id=\"pl-cfg\" type=\"application/json\">{\"id\":\"River09\",\"src\":\"https://media.example.org/River.S02E03.720p.mp4\",\"protected\":true}</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "no-query-authorization",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://seen.st"
+      ],
+      "responses": [
+        {
+          "url": "https://seen.st/e/River09",
+          "contentType": "text/html",
+          "body": "<script id=\"pl-cfg\" type=\"application/json\">{\"id\":\"River09\",\"src\":\"https://media.example.org/River.S02E03.720p.mp4?part=1\"}</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "competing-episode-heading",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://seen.st"
+      ],
+      "responses": [
+        {
+          "url": "https://seen.st/e/River09",
+          "contentType": "text/html",
+          "body": "<title>S02E04</title><script id=\"pl-cfg\" type=\"application/json\">{\"id\":\"River09\",\"src\":\"https://media.example.org/River.S02E03.720p.mp4\"}</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-client-script-decoding",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://seen.st"
+      ],
+      "responses": [
+        {
+          "url": "https://seen.st/e/River09",
+          "contentType": "text/html",
+          "body": "<script id=\"pl-cfg\">readPlayer()</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "protected-config-cannot-be-picked",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://seen.st"
+      ],
+      "responses": [
+        {
+          "url": "https://seen.st/e/River09",
+          "contentType": "text/html",
+          "body": "<script hidden id=\"pl-cfg\" type=\"application/json\">{\"id\":\"River09\",\"src\":\"https://media.example.org/River.S02E03.720p.mp4\"}</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-fallback-over-challenge",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://seen.st"
+      ],
+      "responses": [
+        {
+          "url": "https://seen.st/e/River09",
+          "contentType": "text/html",
+          "body": "<script id=\"pl-cfg\" type=\"application/json\">{\"id\":\"River09\",\"src\":\"https://media.example.org/River.S02E03.720p.mp4\"}</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "headers": {
+            "cf-mitigated": "challenge"
+          }
+        }
+      ],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "unknown-player-id-no-get",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.login"
+      },
+      "grants": [
+        "https://seen.st"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}
