@@ -1,0 +1,11 @@
+id = "org.omnira.multi.webcomics"
+name = "Webcomics"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://webcomicsapp.com","https://official-website-api.webcomicsapp.com"]
+cover_origins = ["https://webcomicsapp.com"]
+description = "Webcomics localized discovery and free episodes."

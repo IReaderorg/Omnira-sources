@@ -285,3 +285,13 @@ pub fn json_lookup(site:&Site,path:&str,body:&str)->ResultOf<String> {
     request.headers.insert("Content-Type".into(),"application/json".into());
     Ok(anonymous(request)?.body)
 }
+
+// Webcomics v4 negotiates language with a small numeric lang header.
+pub fn localized_lookup(site:&Site,path:&str,body:&str,lang:u8)->ResultOf<String> {
+    if !path.starts_with('/') || path.starts_with("//") || body.len()>65536 { return Err(DENIED.into()); }
+    let url=site.image(path)?;
+    let mut request=HostHttpRequest::post(url,body);
+    request.headers.insert("Content-Type".into(),"application/json".into());
+    request.headers.insert("lang".into(),lang.to_string());
+    Ok(anonymous(request)?.body)
+}

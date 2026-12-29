@@ -1,0 +1,13 @@
+{
+ "version":1,"source":"org.omnira.multi.webcomics",
+ "cases":[
+  {"name":"free","request":{"op":"chapter_content","chapter_key":"es/000000000000000000000001/chapter/1"},
+   "responses":[
+    {"method":"POST","url":"https://official-website-api.webcomicsapp.com/api/web/v4/book/chapter/list","contentType":"application/json","body":"{\"code\":1000,\"data\":{\"list\":[{\"is_pay\":true},{\"is_pay\":false,\"chapter_id\":\"1\",\"index\":1,\"name\":\"Intro\"}]}}"},
+    {"method":"POST","url":"https://official-website-api.webcomicsapp.com/api/web/v4/book/chapter/detail","contentType":"application/json","body":"{\"code\":1000,\"data\":{\"base_url\":\"https://webcomicsapp.com/\",\"images\":[{\"url\":\"1.png\"}]}}"}],
+   "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://webcomicsapp.com/1.png"}]}},
+  {"name":"paid","request":{"op":"chapter_content","chapter_key":"fr/000000000000000000000001/chapter/1"},
+   "responses":[{"method":"POST","url":"https://official-website-api.webcomicsapp.com/api/web/v4/book/chapter/list","contentType":"application/json","body":"{\"code\":1000,\"data\":{\"list\":[{\"is_pay\":true,\"chapter_id\":\"1\"}]}}"}],
+   "expect":{"kind":"error","message":"source.permission"}}
+ ]
+}
