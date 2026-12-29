@@ -1,0 +1,11 @@
+id = "org.omnira.ar.stardima"
+name = "StarDima"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie","series"]
+nsfw = false
+origins = ["https://www.stardima.com"]
+cover_origins = []
+description = "تصفّح الأفلام والمسلسلات وحلقات كل موسم، وشغّل الروابط المباشرة المتاحة فقط."
