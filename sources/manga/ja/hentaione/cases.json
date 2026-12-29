@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "source": "org.omnira.ja.hentaione",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ja.hentaione",
+          "lang": "ja",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://hentai-one.com/articles/rank?t=daily",
+          "contentType": "text/html",
+          "body": "<div class=\"container\"><h1>Daily</h1><a class=\"group\" href=\"/articles/8\"><div title=\"River\"></div></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://hentai-one.com/articles/8",
+              "title": "River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://hentai-one.com/articles/8/episode/viewer"
+      },
+      "responses": [
+        {
+          "url": "https://hentai-one.com/articles/8",
+          "contentType": "text/html",
+          "body": "<div id=\"article-details\"><a href=\"/viewer?articleId=8\"></a></div>"
+        },
+        {
+          "url": "https://hentai-one.com/viewer?articleId=8",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\">{\"slides\":[{\"src\":\"/b\"},{\"src\":\"/a\"}]}</script>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://hentai-one.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://hentai-one.com/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "viewer-parent-mismatch",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://hentai-one.com/articles/8/episode/viewer"
+      },
+      "responses": [
+        {
+          "url": "https://hentai-one.com/articles/8",
+          "contentType": "text/html",
+          "body": "<div id=\"article-details\"><a href=\"/viewer?articleId=9\"></a></div>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "articles/8",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

@@ -2,10 +2,10 @@
 use crate::{SITE, reader::*};
 
 // Follow just the requested fields. Devalue data may be cyclic.
-pub(crate) struct Table(Vec<Value>);
+pub struct Table(Vec<Value>);
 
 impl Table {
-    pub(crate) fn load(route: &str, last_only: bool) -> ResultOf<Self> {
+    pub fn load(route: &str, last_only: bool) -> ResultOf<Self> {
         let url = format!("{SITE}/{route}");
         let mut response = if last_only { xhr_json(&url)? } else { json(&url)? };
         let node = response["nodes"].as_array_mut().and_then(|nodes| {
@@ -15,6 +15,10 @@ impl Table {
                 nodes.iter_mut().rev().find(|node| node["type"] == "data")
             }
         }).ok_or(BAD)?;
+        Self::from_node(node)
+    }
+
+    pub(crate) fn from_node(node: &mut Value) -> ResultOf<Self> {
         let data = node["data"].as_array_mut().ok_or(BAD)?;
         if data.len() > 64000 || data.first().is_none_or(|v| !v.is_object()) {
             return Err(BAD.into());
