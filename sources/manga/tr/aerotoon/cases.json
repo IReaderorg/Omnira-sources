@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.aerotoon",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.tr.aerotoon",
+          "lang": "tr",
+          "nsfw": false,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://aerotoon.vercel.app/api/series?sort=popular&limit=24&page=1",
+          "contentType": "application/json",
+          "body": "{\"series\": [{\"id\": 8, \"title\": \"Deniz\"}], \"hasMore\": false}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://aerotoon.vercel.app/seri/8",
+              "title": "Deniz"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://aerotoon.vercel.app/seri/8/episode/3"
+      },
+      "responses": [
+        {
+          "url": "https://aerotoon.vercel.app/api/series/8",
+          "contentType": "application/json",
+          "body": "{\"series\": {\"id\": 8, \"title\": \"Deniz\"}, \"chapters\": [{\"id\": 3, \"chapter_number\": 1.5}, {\"id\": 9, \"chapter_number\": 1, \"external_url\": \"https://other.invalid/\"}]}"
+        },
+        {
+          "url": "https://aerotoon.vercel.app/api/chapters/3",
+          "contentType": "application/json",
+          "body": "{\"pages\": [{\"page_number\": 2, \"display_image\": \"/z\"}, {\"page_number\": 1, \"display_image\": \"/a\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://aerotoon.vercel.app/z"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://aerotoon.vercel.app/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "seri/8",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

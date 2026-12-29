@@ -1,0 +1,11 @@
+id = "org.omnira.tr.mangadiyari"
+name = "Manga Diyarı"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://mangadiyari.com"]
+cover_origins = ["https://mangadiyari.com"]
+description = "Manga Diyarı · tr manga"
