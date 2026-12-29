@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "source": "org.omnira.zh.komiic",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.zh.komiic",
+          "lang": "zh",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://komiic.com/api/query",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"comics\": [{\"id\": \"3\", \"title\": \"Cloud\", \"authors\": []}]}}",
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://komiic.com/comic/3",
+              "title": "Cloud"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://komiic.com/comic/3/episode/comic/3/chapter/8"
+      },
+      "responses": [
+        {
+          "url": "https://komiic.com/api/query",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"chaptersByComicId\": [{\"type\": \"book\", \"serial\": \"1\", \"id\": \"8\"}, {\"type\": \"chapter\", \"serial\": \"2\", \"id\": \"9\"}]}}",
+          "method": "POST"
+        },
+        {
+          "url": "https://komiic.com/api/query",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"imagesByChapterId\": [{\"kid\": \"b\"}, {\"kid\": \"a\"}]}}",
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://komiic.com/api/image/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://komiic.com/api/image/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/3",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
