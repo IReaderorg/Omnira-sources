@@ -361,3 +361,54 @@ impl ExtendedSource for Reader {
         }
     }
 }
+
+/// Helpers for visible HTML readers. Never use a returned link as an
+/// authority, header or new permission.
+pub fn local_path(raw: &str) -> ResultOf<String> {
+    let url = image(SITE, raw)?;
+    let path = url.strip_prefix(SITE).and_then(|s| s.strip_prefix('/')).ok_or(DENIED)?;
+    let path = path.split('?').next().ok_or(DENIED)?;
+    if path.len() > 500 || path.trim_end_matches('/').split('/').any(|part| {
+        part.is_empty() || part.starts_with('.') || !part.chars().all(|c| c.is_alphanumeric() || "_-.%".contains(c))
+    }) || ["%2e", "%2f", "%5c", "%25"].iter().any(|token| path.to_ascii_lowercase().contains(token)) {
+        return Err(DENIED.into());
+    }
+    Ok(path.into())
+}
+
+pub fn work_path(path: &str, prefix: &str) -> ResultOf<()> {
+    let slug = path.strip_prefix(prefix).ok_or(DENIED)?.trim_end_matches('/');
+    if slug.contains('/') || local_path(&format!("/{path}"))? != path {
+        return Err(DENIED.into());
+    }
+    Ok(())
+}
+
+pub fn field(node: &Node, selector: &str) -> ResultOf<Option<String>> {
+    Ok(node.select_first(selector)?.map(|el| el.text().trim().to_string()).filter(|s| !s.is_empty()))
+}
+
+pub fn attr(node: &Node, selector: &str, key: &str) -> ResultOf<Option<String>> {
+    Ok(node.select_first(selector)?.and_then(|el| el.attr(key)).filter(|s| !s.is_empty()))
+}
+
+pub fn href(node: &Node) -> ResultOf<String> {
+    local_path(&node.attr("href").ok_or(BAD)?)
+}
+
+pub fn linked_images(id: &str, selector: &str, fields: &[&str], distinct: bool) -> ResultOf<Images> {
+    if local_path(&format!("/{id}"))? != id {
+        return Err(DENIED.into());
+    }
+    let doc = document(&format!("{SITE}/{id}"))?;
+    let mut urls = vec![];
+    let mut seen = std::collections::BTreeSet::new();
+    for img in doc.select(selector)? {
+        let src = fields.iter().find_map(|key| img.attr(key).filter(|s| !s.trim().is_empty())).ok_or(BAD)?;
+        let url = image(SITE, src.trim())?;
+        if !distinct || seen.insert(url.clone()) {
+            urls.push(url);
+        }
+    }
+    Ok(Images::Direct(urls))
+}
