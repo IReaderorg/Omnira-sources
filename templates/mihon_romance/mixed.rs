@@ -59,6 +59,21 @@ pub(super) fn jpg(doc:&Node)->ResultOf<Images> {
 
 pub(super) fn extras(doc:Node,url:&str,n:u32)->ResultOf<(Node,bool)> {
     match MODULE {
+        "mangakawaii"=>{
+            let base=match select(&doc,"[data-url*=chapitres]@data-url")? {
+                Some(raw)=>at(url,&raw)?,
+                None=>format!("{}/chapitres",url.trim_end_matches('/')),
+            };
+            if !base.starts_with(&format!("{SITE}/")) {return Err(DENIED.into());}
+            let chunk=|number:u32| {
+                let mut address=base.clone();
+                parameter(&mut address,"page",&number.to_string());
+                page(&address)
+            };
+            let current=if n==1 && doc.select_first("div.ch-row")?.is_some() {doc} else {chunk(n)?};
+            let more=chunk(n+1)?.select_first("div.ch-row")?.is_some();
+            Ok((current,more))
+        }
         "submanhwa"=>{
             let work=need(&doc,"#item-rating@data-item")?;
             let data=xhr_json(&format!("{SITE}/lista-capitulos/serie/{}?orden=desc&offset={}&limit=50",

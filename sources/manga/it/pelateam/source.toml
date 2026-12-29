@@ -1,0 +1,11 @@
+id = "org.omnira.it.pelateam"
+name = "PelaTeam"
+lang = "it"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://pelateam.org"]
+cover_origins = ["https://pelateam.org"]
+description = "Illustrated series from PelaTeam."
