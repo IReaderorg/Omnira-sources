@@ -1,0 +1,11 @@
+id = "org.omnira.tr.hdfilmdelisi"
+name = "HDFilmDelisi"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie"]
+nsfw = false
+origins = ["https://hdfilmdelisi1.com"]
+cover_origins = []
+description = "Türler, film araması ve film sayfasındaki kaynaklar."

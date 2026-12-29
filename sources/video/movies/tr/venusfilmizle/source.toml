@@ -1,0 +1,11 @@
+id = "org.omnira.tr.venusfilmizle"
+name = "VenusFilmizle"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie"]
+nsfw = false
+origins = ["https://venusfilmizle.com"]
+cover_origins = []
+description = "Tür ve puan seçeneklerine göre filmler, dublaj ve altyazılı kaynaklar."
