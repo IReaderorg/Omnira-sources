@@ -1,0 +1,11 @@
+id = "org.omnira.vi.otakusic"
+name = "Otakusic"
+lang = "vi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://otakusic.com", "https://img.otakusic.com"]
+cover_origins = ["https://otakusic.com", "https://img.otakusic.com"]
+description = "Otakusic · vi manga"

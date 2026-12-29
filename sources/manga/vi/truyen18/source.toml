@@ -1,0 +1,11 @@
+id = "org.omnira.vi.truyen18"
+name = "Truyen18"
+lang = "vi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://truyen18.co"]
+cover_origins = ["https://truyen18.co"]
+description = "Truyen18 · vi manga"

@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.otakusic",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.vi.otakusic",
+          "lang": "vi",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://otakusic.com/tim-kiem?page=1&sort=views",
+          "contentType": "text/html",
+          "body": "<a href=\"/chi-tiet/rain\"><img alt=\"Rain\"></a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://otakusic.com/chi-tiet/rain",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://otakusic.com/chi-tiet/rain/episode/first/chapter-1"
+      },
+      "responses": [
+        {
+          "url": "https://otakusic.com/api/v1/manga/chapters/rain",
+          "contentType": "application/json",
+          "body": "{\"data\": [{\"chapter_name\": 1, \"chapter_slug\": \"chapter-1\", \"chapter_original_slug\": \"first\", \"api_url\": \"[\\\"b\\\",\\\"a\\\"]\"}, {\"status\": \"inactive\"}]}"
+        },
+        {
+          "url": "https://otakusic.com/api/v1/manga/chapters/rain",
+          "contentType": "application/json",
+          "body": "{\"data\": [{\"chapter_name\": 1, \"chapter_slug\": \"chapter-1\", \"chapter_original_slug\": \"first\", \"api_url\": \"[\\\"b\\\",\\\"a\\\"]\"}, {\"status\": \"inactive\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://img.otakusic.com/manga/uploads/chapter/rain/first/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://img.otakusic.com/manga/uploads/chapter/rain/first/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "chi-tiet/rain",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
