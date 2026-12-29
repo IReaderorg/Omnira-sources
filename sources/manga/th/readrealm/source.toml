@@ -1,0 +1,11 @@
+id = "org.omnira.th.readrealm"
+name = "ReadRealm"
+lang = "th"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://readrealm.co", "https://api.readrealm.co", "https://image.readrealm.co"]
+cover_origins = ["https://readrealm.co", "https://api.readrealm.co", "https://image.readrealm.co"]
+description = "ReadRealm · th manga"
