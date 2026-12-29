@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "source": "org.omnira.zh.hanime1",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.zh.hanime1",
+          "lang": "zh",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://hanimeone.me/comics",
+          "contentType": "text/html",
+          "body": "<section><h3>發燒漫畫</h3><div class=\"comic-rows-videos-div\"><a href=\"/comics/sea\"></a><div class=\"comic-rows-videos-title\">Sea</div></div></section>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://hanimeone.me/comics/sea",
+              "title": "Sea"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://hanimeone.me/comics/sea/episode/comics/sea/1"
+      },
+      "responses": [
+        {
+          "url": "https://hanimeone.me/comics/sea",
+          "contentType": "text/html",
+          "body": "<h3 class=\"title comics-metadata-top-row\">Sea</h3><a href=\"https://hanimeone.me/comics/sea/2\"><img data-srcset=\"/2t.webp,/tiny.webp\"></a>"
+        },
+        {
+          "url": "https://hanimeone.me/comics/sea/1",
+          "contentType": "text/html",
+          "body": "<img id=\"current-page-image\" data-prefix=\"/pages/\" data-extension=\"jpg\"><div class=\"comic-show-content-nav\" data-pages=\"2\"></div>"
+        },
+        {
+          "url": "https://hanimeone.me/comics/sea",
+          "contentType": "text/html",
+          "body": "<h3 class=\"title comics-metadata-top-row\">Sea</h3><a href=\"https://hanimeone.me/comics/sea/2\"><img data-srcset=\"/2t.webp,/tiny.webp\"></a>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://hanimeone.me/pages/1.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://hanimeone.me/pages/2.webp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comics/sea",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+id = "org.omnira.zh.hanime1"
+name = "Hanime1.me"
+lang = "zh"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://hanimeone.me"]
+cover_origins = ["https://hanimeone.me"]
+description = "Hanime1.me · zh manga"
