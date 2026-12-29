@@ -1011,6 +1011,447 @@
           ]
         }
       }
+    },
+    {
+      "name": "direct-filename-binds-service-rows-and-sidecars",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "contentType": "text/html",
+          "body": "<video><source src=\"/River.S02E03.720p.mp4\"><track kind=\"captions\" srclang=\"es\" src=\"/River.S02E04.vtt\"><track kind=\"subtitles\" srclang=\"en\" src=\"/River.S02E03.vtt\"></video><a href=\"https://send.now/River10\">SendNow S02E04</a><a href=\"https://send.now/River09\">SendNow S02E03</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "public1.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "seekable": true
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "en",
+                      "format": "vtt"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "SendNow",
+                      "key": "sendnow-River09",
+                      "deferred_key": "extract/org.omnira.en.sendnowpublic/public1.River09",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "conflicting-mirror-labels-under-generic-heading",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "contentType": "text/html",
+          "body": "<a href=\"https://send.now/River09\">SendNow S02E03</a><a href=\"https://send.now/River10\">SendNow S02E04</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "ambiguous-mirrors-preserve-independent-direct-video",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "contentType": "text/html",
+          "body": "<video src=\"/River.720p.mp4\"></video><a href=\"https://send.now/River10\">SendNow S02E04</a><a href=\"https://send.now/River09\">SendNow S02E03</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "public1.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "ambiguous-video-group-without-an-alternative",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "contentType": "text/html",
+          "body": "<video><source src=\"/River.S02E03.720p.mp4\"><source src=\"/River.S02E04.480p.mp4\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "ambiguous-video-group-preserves-only-independent-option",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "contentType": "text/html",
+          "body": "<video><source src=\"/River.S02E03.720p.mp4\"><source src=\"/River.S02E04.480p.mp4\"></video><a href=\"https://send.now/River09\">SendNow S02E03</a><a href=\"/d/River09/watch_online\">Watch online</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "public1.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "SendNow",
+                      "key": "sendnow-River09",
+                      "deferred_key": "extract/org.omnira.en.sendnowpublic/public1.River09",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "wrong-episode-watch-button-never-requested",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "contentType": "text/html",
+          "body": "<a href=\"https://send.now/River09\">SendNow S02E03</a><a href=\"/d/River09/watch_online\" title=\"S2E4\">Play</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "public1.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "SendNow",
+                      "key": "sendnow-River09",
+                      "deferred_key": "extract/org.omnira.en.sendnowpublic/public1.River09",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "external-episode-binds-later-watch-page",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "contentType": "text/html",
+          "body": "<a href=\"https://send.now/River09\">SendNow S02E03</a><a href=\"/d/River09/watch_online\">Watch online</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://one.kmcloud.lol/d/River09/watch_online",
+          "contentType": "text/html",
+          "body": "<video><source src=\"/River.S02E03.720p.mp4\"><source src=\"/River.S02E04.480p.mp4\"></video><a href=\"https://send.now/River10\">SendNow S02E04</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "public1.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "seekable": true
+                    },
+                    {
+                      "kind": "video",
+                      "server": "SendNow",
+                      "key": "sendnow-River09",
+                      "deferred_key": "extract/org.omnira.en.sendnowpublic/public1.River09",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a-second-watch-listing-cannot-duplicate-the-first-service",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "contentType": "text/html",
+          "body": "<a href=\"https://send.now/River09\">SendNow S02E03</a><a href=\"/d/River09/watch_online\">Watch online</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://one.kmcloud.lol/d/River09/watch_online",
+          "contentType": "text/html",
+          "body": "<a href=\"https://send.now/River09\">SendNow S02E03</a><a href=\"https://send.now/River10\">SendNow S02E04</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "public1.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "SendNow",
+                      "key": "sendnow-River09",
+                      "deferred_key": "extract/org.omnira.en.sendnowpublic/public1.River09",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "blocked-watch-page-wins-over-known-item",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "contentType": "text/html",
+          "body": "<a href=\"https://send.now/River09\">SendNow S02E03</a><a href=\"/d/River09/watch_online\">Watch online</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://one.kmcloud.lol/d/River09/watch_online",
+          "contentType": "text/html",
+          "body": "<form data-premium></form><video><source src=\"/River.S02E03.720p.mp4\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "empty-media-keeps-no-unbound-subtitle-with-mirror",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "contentType": "text/html",
+          "body": "<video><track kind=\"captions\" srclang=\"es\" src=\"/River.S02E04.vtt\"><track kind=\"subtitles\" srclang=\"en\" src=\"/River.S02E03.vtt\"></video><a href=\"https://send.now/River09\">SendNow S02E03</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "public1.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "SendNow",
+                      "key": "sendnow-River09",
+                      "deferred_key": "extract/org.omnira.en.sendnowpublic/public1.River09",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }
