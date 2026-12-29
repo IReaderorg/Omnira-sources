@@ -1,0 +1,277 @@
+// SPDX-License-Identifier: Apache-2.0
+//! Index requests emit opaque choices. A direct file is rediscovered on
+//! the exact selected page before the reader reviews its media origin.
+use super::{Catalog, EPISODES, article, details, index, page, protected, public_path, routes};
+use omnira_regional_video::{
+    Site, media,
+    web::{self, Result},
+};
+use omnira_source_sdk::{
+    capabilities::Failure,
+    content::{Page, Request, Track},
+    templates::{
+        media::Edition,
+        playback::{Links, load_links},
+    },
+};
+use std::{
+    collections::BTreeMap,
+    hash::{DefaultHasher, Hasher},
+};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Position {
+    Movie,
+    Episode(u32, u32),
+}
+
+impl Position {
+    pub fn id(self) -> String {
+        match self {
+            Self::Movie => "film".into(),
+            Self::Episode(s, e) => format!("s{s}e{e}"),
+        }
+    }
+
+    fn decode(value: &str) -> Result<Self> {
+        if value == "film" {
+            return Ok(Self::Movie);
+        }
+        let (s, e) = value.strip_prefix('s').and_then(|v| v.split_once('e'))
+            .ok_or(Failure::Permission)?;
+        let n = |v: &str| v.parse::<u32>().ok().filter(|n| (1..=999_999).contains(n));
+        let pos = Self::Episode(n(s).ok_or(Failure::Permission)?, n(e).ok_or(Failure::Permission)?);
+        if pos.id() != value {
+            return Err(Failure::Permission);
+        }
+        Ok(pos)
+    }
+
+    pub fn edition(self) -> Edition<'static> {
+        match self {
+            Self::Movie => Edition::movie(),
+            Self::Episode(..) => Edition::series(),
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Route {
+    pub origin: &'static str,
+    pub path: String,
+    pub directory: bool,
+}
+
+impl Route {
+    pub fn article(path: &str) -> Result<Self> {
+        Ok(Self { origin: Catalog::BASE, path: public_path(path)?.into(), directory: false })
+    }
+
+    pub fn directory(page: &str, href: &str) -> Option<Self> {
+        if href.starts_with("//") || href.contains(['?', '#', '%', '\\'])
+            || href.split('/').any(|v| matches!(v, "." | ".."))
+        {
+            return None;
+        }
+        let url = web::direct_url(page, href)?;
+        let (origin, path) = [Catalog::BASE, EPISODES].into_iter().find_map(|origin| {
+            let path = url.strip_prefix(origin)?.strip_prefix('/')?;
+            Some((origin, public_path(path).ok()?))
+        })?;
+        if url == page || routes::km_route(&url).is_some() {
+            return None;
+        }
+        Some(Self { origin, path: path.to_owned(), directory: true })
+    }
+
+    pub fn url(&self) -> String {
+        format!("{}/{}", self.origin, self.path)
+    }
+
+    pub fn provider(&self) -> &'static str {
+        if self.origin == EPISODES { "kmepisodes" } else { "kmmovies" }
+    }
+
+    fn handle(&self, pos: Position) -> String {
+        let scope = if self.directory { "list" } else { "post" };
+        let suffix = if self.path.ends_with('/') { "d" } else { "p" };
+        let path = self.path.trim_end_matches('/').replace('/', ".");
+        format!(
+            "builtin.{}.{}.{}.{scope}.{suffix}.{path}",
+            self.provider(), pos.edition().work_kind, pos.id(),
+        )
+    }
+
+    fn decode(handle: &str, provider: &str) -> Result<(Self, Position)> {
+        let rest = handle.strip_prefix(&format!("builtin.{provider}.")).ok_or(Failure::Permission)?;
+        let mut pieces = rest.splitn(5, '.');
+        let kind = pieces.next().ok_or(Failure::Permission)?;
+        let pos = Position::decode(pieces.next().ok_or(Failure::Permission)?)?;
+        let directory = match pieces.next() {
+            Some("post") if provider == "kmmovies" => false,
+            Some("list") if pos != Position::Movie => true,
+            _ => return Err(Failure::Permission),
+        };
+        let origin = match provider {
+            "kmmovies" => Catalog::BASE,
+            "kmepisodes" => EPISODES,
+            _ => return Err(Failure::Permission),
+        };
+        let suffix = match pieces.next() {
+            Some("d") => "/",
+            Some("p") => "",
+            _ => return Err(Failure::Permission),
+        };
+        let mut path = pieces.next().ok_or(Failure::Permission)?.replace('.', "/");
+        path.push_str(suffix);
+        public_path(&path)?;
+        let route = Self { origin, path, directory };
+        if pos.edition().work_kind != kind || handle != route.handle(pos) {
+            return Err(Failure::Permission);
+        }
+        Ok((route, pos))
+    }
+
+    pub fn server(&self, pos: Position) -> Result<Track> {
+        let label = if self.origin == EPISODES { "MagicLinks" } else { Catalog::NAME };
+        let key = format!("{}-{}", self.provider(), identity(&self.path));
+        let mut track = Track::playback_server(&key, "video", label, &self.handle(pos))?;
+        track.seekable = true;
+        Ok(track)
+    }
+}
+
+fn identity(value: &str) -> String {
+    let mut id = DefaultHasher::new();
+    id.write(value.as_bytes());
+    format!("{:016x}", id.finish())
+}
+
+fn audio(label: &str) -> (Option<&'static str>, Option<&'static str>) {
+    let mut lang = None;
+    for word in label.split(|c: char| !c.is_alphanumeric()) {
+        let code = match word.to_ascii_lowercase().as_str() {
+            "dual" | "multi" => return (None, Some("बहुभाषी")),
+            "hindi" | "हिंदी" => "hi",
+            "english" => "en",
+            "tamil" => "ta",
+            "telugu" => "te",
+            "bengali" | "bangla" => "bn",
+            "punjabi" => "pa",
+            "malayalam" => "ml",
+            "kannada" => "kn",
+            "japanese" => "ja",
+            "korean" => "ko",
+            _ => continue,
+        };
+        if lang.is_some_and(|old| old != code) {
+            return (None, Some("बहुभाषी"));
+        }
+        lang = Some(code);
+    }
+    (lang, None)
+}
+
+pub struct Sheet {
+    pub route: Route,
+    pub tracks: BTreeMap<Position, Vec<Track>>,
+}
+
+impl Sheet {
+    pub fn new(route: Route) -> Self {
+        Self { route, tracks: BTreeMap::new() }
+    }
+
+    pub fn add(
+        &mut self,
+        pos: Position,
+        href: &str,
+        label: &str,
+        mime: Option<&str>,
+        hreflang: Option<&str>,
+    ) -> Result<()> {
+        if protected(href) || protected(label) || label.len() > 512 || href.len() > 2048
+            || href.starts_with("//") || href.contains(['?', '#', '%', '\\'])
+            || href.split('/').any(|s| matches!(s, ".." | "."))
+        {
+            return Ok(());
+        }
+        let Some(url) = web::direct_url(&self.route.url(), href) else { return Ok(()) };
+        let (lang, edition) = audio(label);
+        let q = media::quality(label).or_else(|| media::quality(&url));
+        let id = identity(&url);
+        let mut track = if let Some(service) = routes::km_route(&url) {
+            let mut track = service.proposed(&url)?;
+            if let Some(q) = q {
+                track.label = format!("{} {q}p", service.label());
+            }
+            track.language = lang.map(str::to_owned);
+            track
+        } else if let Some(mut caption) = hreflang.and_then(|v| media::caption(&url, v, mime)) {
+            caption.key.push_str(&format!(":{id}"));
+            caption
+        } else if let Some(mut file) = media::video(&url, mime, Catalog::NAME, q, None, lang, &id) {
+            file.seekable = true;
+            file
+        } else {
+            return Ok(());
+        };
+        if track.kind == "video" {
+            track.edition = edition.map(str::to_owned);
+        }
+        let tracks = self.tracks.entry(pos).or_default();
+        if tracks.iter().any(|v| v.key == track.key || v.url.is_some() && v.url == track.url) {
+            return Ok(());
+        }
+        if tracks.len() == 64 {
+            return Err(Failure::InvalidResponse);
+        }
+        tracks.push(track);
+        Ok(())
+    }
+}
+
+pub fn selected(request: &Request, handle: &str, provider: &str) -> Result<Page> {
+    let (route, pos) = Route::decode(handle, provider)?;
+    load_links(request, pos.edition(), Catalog::NAME, |_, _, links: &mut Links| {
+        let mut sheet = if route.directory {
+            let Position::Episode(season, _) = pos else { return Err(Failure::Permission) };
+            let body = page::request_page(route.origin, &route.url())?;
+            index::directory(route, &body, season, "")?
+        } else {
+            let body = article(&route.path)?;
+            let book = details(&route.path, &body)?;
+            index::post(route, &body, &book.title)?.0
+        };
+        for track in sheet.tracks.remove(&pos).ok_or(Failure::Stale)? {
+            if track.url.is_some() {
+                links.add(track)?;
+            }
+        }
+        Ok(None)
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn keys_do_not_switch_site_kind_or_coordinate() {
+        let page = "https://kmmovies.casa/quiet/";
+        let route = Route::directory(page, "https://episodes.magiclinks.lol/quiet/s2/").unwrap();
+        let pos = Position::Episode(2, 7);
+        let handle = route.handle(pos);
+        assert_eq!(Route::decode(&handle, "kmepisodes").unwrap(), (route, pos));
+        assert!(Route::decode(&handle, "kmmovies").is_err());
+        for bad in ["s02e7", "s2e0", "s2e7.pack", "film"] {
+            assert!(Route::decode(&handle.replace("s2e7", bad), "kmepisodes").is_err());
+        }
+        for bad in [
+            "//episodes.magiclinks.lol/quiet/", "https://episodes.magiclinks.lol.invalid/quiet/",
+            "/quiet/../elsewhere", "/login", "/quiet/?id=1", "https://other.example.org/show",
+        ] {
+            assert!(Route::directory(page, bad).is_none());
+        }
+    }
+}

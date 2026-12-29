@@ -1,0 +1,11 @@
+id = "org.omnira.hi.kmmovies"
+name = "KMMovies"
+lang = "hi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime", "movie", "series"]
+nsfw = false
+origins = ["https://kmmovies.casa", "https://episodes.magiclinks.lol"]
+cover_origins = []
+description = "फ़िल्म और सीरीज़ खोजें। हर सर्वर और फ़ाइल सेवा की अनुमति अलग है।"

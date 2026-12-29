@@ -1,0 +1,581 @@
+{
+  "version": 1,
+  "source": "org.omnira.hi.kmmovies",
+  "cases": [
+    {
+      "name": "public-movie-search",
+      "request": {
+        "op": "search",
+        "query": "Quiet River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://kmmovies.casa/?s=Quiet+River",
+          "contentType": "text/html",
+          "body": "<article class=\"movie-card\"><a href=\"/quiet-river/\"><h3 class=\"movie-title\">Quiet River</h3></a></article><article class=\"movie-card\"><a href=\"https://kmmovies.casa.invalid/bad/\"><h3 class=\"movie-title\">Other</h3></a></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://kmmovies.casa/quiet-river/",
+              "title": "Quiet River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "passive-preview-without-server-or-folder-lookup",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "quiet-river/"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "quiet-river/",
+          "kind": "mixed",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "three-explicit-mirrors-no-extra-network",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "quiet-river/"
+      },
+      "responses": [
+        {
+          "url": "https://kmmovies.casa/quiet-river/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"hero-title\">Quiet River</h1><div class=\"downloads-section\"><div class=\"download-category\"><span class=\"category-title\">Hindi</span><div class=\"download-buttons\"><a class=\"dl-btn\" href=\"https://one.kmcloud.lol/s/River09\" >1080p</a><a class=\"dl-btn\" href=\"https://vikingfile.com/f/River09\" >720p</a><a class=\"dl-btn\" href=\"https://send.now/River09\" >480p</a><a class=\"dl-btn\" href=\"https://send.now/River09\" >480p</a><a class=\"dl-btn\" href=\"https://send.now.invalid/River09\" >Dubbed</a></div></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "quiet-river/",
+          "kind": "mixed",
+          "parts": [
+            {
+              "key": "film",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "kmcloud-River09",
+                      "server": "KMCloud",
+                      "label": "KMCloud 1080p",
+                      "deferred_key": "extract/org.omnira.en.kmcloudpublic/public1.River09",
+                      "seekable": true
+                    },
+                    {
+                      "kind": "video",
+                      "key": "vikingfile-River09",
+                      "server": "VikingFile",
+                      "label": "VikingFile 720p",
+                      "deferred_key": "extract/org.omnira.en.vikingfilepublic/public1.River09",
+                      "seekable": true
+                    },
+                    {
+                      "kind": "video",
+                      "key": "sendnow-River09",
+                      "server": "SendNow",
+                      "label": "SendNow 480p",
+                      "deferred_key": "extract/org.omnira.en.sendnowpublic/public1.River09",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "sorted-seasons-explicit-episodes-only",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "quiet-river/"
+      },
+      "responses": [
+        {
+          "url": "https://kmmovies.casa/quiet-river/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"hero-title\">Quiet River S02</h1><div class=\"downloads-section\"><div class=\"season-block\"><span class=\"season-block-title\">Season 2</span><div class=\"type-content\" data-type=\"episodes-2\"><a class=\"dl-btn\" href=\"https://episodes.magiclinks.lol/river/s2/\" ><span class=\"dl-res\">720p</span></a></div><div class=\"type-content\" data-type=\"combined-2\"><a class=\"dl-btn\" href=\"https://one.kmcloud.lol/s/River09\" >Combined</a></div></div><div class=\"season-block\"><span class=\"season-block-title\">Season 1</span><div class=\"type-content\" data-type=\"episodes-1\"><a class=\"dl-btn\" href=\"https://episodes.magiclinks.lol/river/s1/\" ><span class=\"dl-res\">720p</span></a></div><div class=\"type-content\" data-type=\"combined-1\"><a class=\"dl-btn\" href=\"https://one.kmcloud.lol/s/River09\" >Combined</a></div></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://episodes.magiclinks.lol/river/s1/",
+          "contentType": "text/html",
+          "body": "<div class=\"ep-row\"><span class=\"ep-name\">Episode 5</span><a class=\"dl-btn\" href=\"https://send.now/River09\" >Server</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://episodes.magiclinks.lol/river/s2/",
+          "contentType": "text/html",
+          "body": "<div class=\"ep-row\"><span class=\"ep-name\">Episode 3</span><a class=\"dl-btn\" href=\"https://send.now/River09\" >Server</a></div><div class=\"ep-row\"><span class=\"ep-name\">Episode 2</span><a class=\"dl-btn\" href=\"https://vikingfile.com/f/River09\" >Server</a></div><div class=\"ep-row\"><span class=\"ep-name\">Episode 3</span><a class=\"dl-btn\" href=\"https://one.kmcloud.lol/s/River09\" >Server</a></div><div class=\"ep-row\"><span class=\"ep-name\">Bonus</span><a class=\"dl-btn\" href=\"https://send.now/River09\" >Server</a></div><div class=\"ep-row\"><span class=\"ep-name\">S1E01</span><a class=\"dl-btn\" href=\"https://media.example.org/stream.m3u8\" >Server</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "quiet-river/",
+          "kind": "mixed",
+          "parts": [
+            {
+              "key": "s1e5",
+              "number": "5",
+              "collection_key": "s1",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "sendnow-River09",
+                      "server": "SendNow",
+                      "label": "SendNow 720p",
+                      "deferred_key": "extract/org.omnira.en.sendnowpublic/public1.River09",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "key": "s2e2",
+              "number": "2",
+              "collection_key": "s2",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "vikingfile-River09",
+                      "server": "VikingFile",
+                      "label": "VikingFile 720p",
+                      "deferred_key": "extract/org.omnira.en.vikingfilepublic/public1.River09",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "key": "s2e3",
+              "number": "3",
+              "collection_key": "s2",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "sendnow-River09",
+                      "server": "SendNow",
+                      "label": "SendNow 720p",
+                      "deferred_key": "extract/org.omnira.en.sendnowpublic/public1.River09",
+                      "seekable": true
+                    },
+                    {
+                      "kind": "video",
+                      "key": "kmcloud-River09",
+                      "server": "KMCloud",
+                      "label": "KMCloud 720p",
+                      "deferred_key": "extract/org.omnira.en.kmcloudpublic/public1.River09",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "same-list-cannot-switch-season",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "quiet-river/"
+      },
+      "responses": [
+        {
+          "url": "https://kmmovies.casa/quiet-river/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"hero-title\">Quiet River S02</h1><div class=\"downloads-section\"><div class=\"season-block\"><span class=\"season-block-title\">Season 1</span><div class=\"type-content\" data-type=\"episodes-1\"><a class=\"dl-btn\" href=\"https://episodes.magiclinks.lol/river/s2/\" ><span class=\"dl-res\">720p</span></a></div><div class=\"type-content\" data-type=\"combined-1\"><a class=\"dl-btn\" href=\"https://one.kmcloud.lol/s/River09\" >Combined</a></div></div><div class=\"season-block\"><span class=\"season-block-title\">Season 2</span><div class=\"type-content\" data-type=\"episodes-2\"><a class=\"dl-btn\" href=\"https://episodes.magiclinks.lol/river/s2/\" ><span class=\"dl-res\">720p</span></a></div><div class=\"type-content\" data-type=\"combined-2\"><a class=\"dl-btn\" href=\"https://one.kmcloud.lol/s/River09\" >Combined</a></div></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "ambiguous-pack-cannot-stand-in-for-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "quiet-river/"
+      },
+      "responses": [
+        {
+          "url": "https://kmmovies.casa/quiet-river/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"hero-title\">Quiet River S02</h1><div class=\"downloads-section\"><div class=\"season-block\"><span class=\"season-block-title\">Season 1</span><div class=\"type-content\" data-type=\"combined-1\"><a class=\"dl-btn\" href=\"https://send.now/River09\" >Combined</a></div></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "flat-explicit-episode-fallback",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "quiet-river/"
+      },
+      "responses": [
+        {
+          "url": "https://kmmovies.casa/quiet-river/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"hero-title\">Quiet River S02</h1><div class=\"downloads-section\"><div class=\"season-block\"><span class=\"season-block-title\">Season 2</span><div class=\"type-content\" data-type=\"episodes-2\"><a class=\"dl-btn\" href=\"https://episodes.magiclinks.lol/river/s2/\" ><span class=\"dl-res\">720p</span></a></div><div class=\"type-content\" data-type=\"combined-2\"><a class=\"dl-btn\" href=\"https://one.kmcloud.lol/s/River09\" >Combined</a></div></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://episodes.magiclinks.lol/river/s2/",
+          "contentType": "text/html",
+          "body": "<a class=\"dl-btn\" href=\"https://vikingfile.com/f/River09\" >Episode 3</a><a class=\"dl-btn\" href=\"https://send.now/River09\" >480p</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "quiet-river/",
+          "kind": "mixed",
+          "parts": [
+            {
+              "key": "s2e3",
+              "number": "3",
+              "collection_key": "s2",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "vikingfile-River09",
+                      "server": "VikingFile",
+                      "label": "VikingFile 720p",
+                      "deferred_key": "extract/org.omnira.en.vikingfilepublic/public1.River09",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "only-listed-and-granted-directory-host",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "quiet-river/"
+      },
+      "responses": [
+        {
+          "url": "https://kmmovies.casa/quiet-river/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"hero-title\">Quiet River S02</h1><div class=\"downloads-section\"><div class=\"season-block\"><span class=\"season-block-title\">Season 2</span><div class=\"type-content\" data-type=\"episodes-2\"><a class=\"dl-btn\" href=\"https://episodes.magiclinks.lol.invalid/river/\" ><span class=\"dl-res\">720p</span></a></div><div class=\"type-content\" data-type=\"combined-2\"><a class=\"dl-btn\" href=\"https://one.kmcloud.lol/s/River09\" >Combined</a></div></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "direct-choice-on-its-own-reviewed-directory",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "quiet-river/"
+      },
+      "responses": [
+        {
+          "url": "https://kmmovies.casa/quiet-river/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"hero-title\">Quiet River S02</h1><div class=\"downloads-section\"><div class=\"season-block\"><span class=\"season-block-title\">Season 2</span><div class=\"type-content\" data-type=\"episodes-2\"><a class=\"dl-btn\" href=\"https://episodes.magiclinks.lol/river/s2/\" ><span class=\"dl-res\">720p</span></a></div><div class=\"type-content\" data-type=\"combined-2\"><a class=\"dl-btn\" href=\"https://one.kmcloud.lol/s/River09\" >Combined</a></div></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://episodes.magiclinks.lol/river/s2/",
+          "contentType": "text/html",
+          "body": "<div class=\"ep-row\"><span class=\"ep-name\">Episode 3</span><a class=\"dl-btn\" href=\"https://media.example.org/stream.m3u8\" >1080p Hindi</a><a class=\"dl-btn\" href=\"https://text.example.org/story.vtt\" hreflang=\"en\">Subtitles</a></div><div class=\"ep-row\"><span class=\"ep-name\">Episode 8</span><a class=\"dl-btn\" href=\"https://media.example.org/another.mp4\" >480p</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "quiet-river/",
+          "kind": "mixed",
+          "parts": [
+            {
+              "key": "s2e3",
+              "number": "3",
+              "collection_key": "s2",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "MagicLinks",
+                      "deferred_key": "links.v1.builtin.kmepisodes.series.s2e3.list.d.river.s2"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "key": "s2e8",
+              "number": "8",
+              "collection_key": "s2",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "MagicLinks"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selected-directory-episode-only",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.kmepisodes.series.s2e3.list.d.river.s2"
+      },
+      "playbackProvider": "kmepisodes",
+      "grants": [
+        "https://episodes.magiclinks.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://episodes.magiclinks.lol/river/s2/",
+          "contentType": "text/html",
+          "body": "<div class=\"ep-row\"><span class=\"ep-name\">Episode 3</span><a class=\"dl-btn\" href=\"https://media.example.org/stream.m3u8\" >1080p Hindi</a><a class=\"dl-btn\" href=\"https://text.example.org/story.vtt\" hreflang=\"en\">Subtitles</a></div><div class=\"ep-row\"><span class=\"ep-name\">Episode 8</span><a class=\"dl-btn\" href=\"https://media.example.org/another.mp4\" >480p</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.kmepisodes.series.s2e3.list.d.river.s2",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "language": "hi",
+                      "label": "1080p",
+                      "seekable": true
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "en",
+                      "format": "vtt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "disappearing-episode-does-not-choose-next",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.kmepisodes.series.s2e3.list.d.river.s2"
+      },
+      "playbackProvider": "kmepisodes",
+      "grants": [
+        "https://episodes.magiclinks.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://episodes.magiclinks.lol/river/s2/",
+          "contentType": "text/html",
+          "body": "<div class=\"ep-row\"><span class=\"ep-name\">Episode 4</span><a class=\"dl-btn\" href=\"https://media.example.org/stream.m3u8\" >Server</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "never-infer-a-direct-player-from-account-or-wrapper",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "quiet-river/"
+      },
+      "responses": [
+        {
+          "url": "https://kmmovies.casa/quiet-river/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"hero-title\">Quiet River</h1><div class=\"downloads-section\"><div class=\"download-category\"><span class=\"category-title\">Hindi</span><div class=\"download-buttons\"><a class=\"dl-btn\" href=\"https://send.now/account\" >720p</a><a class=\"dl-btn\" href=\"https://unreviewed.example.org/other.html\" >480p</a></div></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "refuse-premium-controls",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "quiet-river/"
+      },
+      "responses": [
+        {
+          "url": "https://kmmovies.casa/quiet-river/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"hero-title\">Quiet River</h1><div class=\"downloads-section\"><div class=\"download-category\"><span class=\"category-title\">Hindi</span><div class=\"download-buttons\"><a class=\"dl-btn\" href=\"https://one.kmcloud.lol/s/River09\" data-drm=\"1\">1080p</a></div></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-opportunistic-directory-access-after-challenge",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "quiet-river/"
+      },
+      "responses": [
+        {
+          "url": "https://kmmovies.casa/quiet-river/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"hero-title\">Quiet River S02</h1><div class=\"downloads-section\"><div class=\"season-block\"><span class=\"season-block-title\">Season 2</span><div class=\"type-content\" data-type=\"episodes-2\"><a class=\"dl-btn\" href=\"https://episodes.magiclinks.lol/river/s2/\" ><span class=\"dl-res\">720p</span></a></div><div class=\"type-content\" data-type=\"combined-2\"><a class=\"dl-btn\" href=\"https://one.kmcloud.lol/s/River09\" >Combined</a></div></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://episodes.magiclinks.lol/river/s2/",
+          "contentType": "text/html",
+          "body": "<title>Just a moment...</title><div class=\"ep-row\"><span class=\"ep-name\">Episode 3</span><a class=\"dl-btn\" href=\"https://send.now/River09\" >Server</a></div><div class=\"ep-row\"><span class=\"ep-name\">Episode 2</span><a class=\"dl-btn\" href=\"https://vikingfile.com/f/River09\" >Server</a></div><div class=\"ep-row\"><span class=\"ep-name\">Episode 3</span><a class=\"dl-btn\" href=\"https://one.kmcloud.lol/s/River09\" >Server</a></div><div class=\"ep-row\"><span class=\"ep-name\">Bonus</span><a class=\"dl-btn\" href=\"https://send.now/River09\" >Server</a></div><div class=\"ep-row\"><span class=\"ep-name\">S1E01</span><a class=\"dl-btn\" href=\"https://media.example.org/stream.m3u8\" >Server</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.verification"
+    }
+  ]
+}
