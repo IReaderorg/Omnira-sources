@@ -35,7 +35,7 @@ impl Portal for SouthFreak {
         "main.page-body h5,main.page-body h6",
     ));
     const ANCHORS: &'static str = "main.page-body a[href]";
-    const DIRECTORY: bool = true;
+    const DIRECTORY: Option<(&'static str, &'static str)> = Some(("view/", "a[href^='https://']"));
     const PLAYERS: &'static [&'static str] = &["HubCloud"];
 }
 

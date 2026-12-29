@@ -1,0 +1,288 @@
+{
+  "version": 1,
+  "source": "org.omnira.bn.cinedoze",
+  "cases": [
+    {
+      "name": "category-pagination",
+      "request": {
+        "op": "book_list",
+        "listing_id": "web-series",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://cinedoze.me/genre/web-series/page/2/",
+          "contentType": "text/html",
+          "body": "<article class=\"item\"><div class=\"data\"><h3><a href=\"https://cinedoze.me/quiet-river-s02/\">Quiet River S02</a></h3></div></article><article class=\"item\"><div class=\"data\"><h3><a href=\"https://cinedoze.me/adult-trailer/\">Adult trailer</a></h3></div></article><article class=\"item\"><div class=\"data\"><h3><a href=\"https://unrelated.invalid/quiet-river/\">Quiet River S02</a></h3></div></article><article class=\"item\"><div class=\"data\"><h3><a href=\"https://cinedoze.me/quiet-river-s02/\">Quiet River S02</a></h3></div></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://cinedoze.me/quiet-river-s02/",
+              "title": "Quiet River S02"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "public-search",
+      "request": {
+        "op": "search",
+        "query": "Quiet River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://cinedoze.me/?s=Quiet+River",
+          "contentType": "text/html",
+          "body": "<div class=\"result-item\"><article><div class=\"details\"><span class=\"title\"><a href=\"https://cinedoze.me/quiet-river-s02/\">Quiet River S02</a></span></div></article></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://cinedoze.me/quiet-river-s02/",
+              "title": "Quiet River S02"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "read-metadata",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://cinedoze.me/quiet-river-s02/"
+      },
+      "responses": [
+        {
+          "url": "https://cinedoze.me/quiet-river-s02/",
+          "contentType": "text/html",
+          "body": "<h1>Quiet River S02</h1><table class=\"links_table\"><tbody><tr><td><a href=\"https://new3.gdflix.cfd/file/River03\">Download</a></td><td>720p</td><td>Bangla</td><td>Episode 3</td></tr><tr><td><a href=\"https://cinedoze.me/links/River03/\">Download</a></td><td>720p</td><td>Hindi</td><td>Episode 3</td></tr><tr><td><a href=\"https://gdflix.io/file/fake03\">Watch trailer</a></td><td>720p</td><td>Hindi</td><td>Episode 3</td></tr></tbody></table>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://cinedoze.me/quiet-river-s02/",
+          "title": "Quiet River S02"
+        }
+      }
+    },
+    {
+      "name": "no-foreign-details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://other.invalid/quiet-river-s02/"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "work-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "quiet-river-s02/"
+      },
+      "responses": [
+        {
+          "url": "https://cinedoze.me/quiet-river-s02/",
+          "contentType": "text/html",
+          "body": "<h1>Quiet River S02</h1><table class=\"links_table\"><tbody><tr><td><a href=\"https://new3.gdflix.cfd/file/River03\">Download</a></td><td>720p</td><td>Bangla</td><td>Episode 3</td></tr><tr><td><a href=\"https://cinedoze.me/links/River03/\">Download</a></td><td>720p</td><td>Hindi</td><td>Episode 3</td></tr><tr><td><a href=\"https://gdflix.io/file/fake03\">Watch trailer</a></td><td>720p</td><td>Hindi</td><td>Episode 3</td></tr></tbody></table>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "quiet-river-s02/",
+          "kind": "series",
+          "parts": [
+            {
+              "key": "d.s2e3.quiet-river-s02",
+              "number": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "same-episode-choices",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cinedoze.series.d.s2e3.quiet-river-s02"
+      },
+      "playbackProvider": "cinedoze",
+      "grants": [
+        "https://cinedoze.me"
+      ],
+      "responses": [
+        {
+          "url": "https://cinedoze.me/quiet-river-s02/",
+          "contentType": "text/html",
+          "body": "<h1>Quiet River S02</h1><table class=\"links_table\"><tbody><tr><td><a href=\"https://new3.gdflix.cfd/file/River03\">Download</a></td><td>720p</td><td>Bangla</td><td>Episode 3</td></tr><tr><td><a href=\"https://cinedoze.me/links/River03/\">Download</a></td><td>720p</td><td>Hindi</td><td>Episode 3</td></tr><tr><td><a href=\"https://gdflix.io/file/fake03\">Watch trailer</a></td><td>720p</td><td>Hindi</td><td>Episode 3</td></tr></tbody></table>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://cinedoze.me/links/River03/",
+          "contentType": "text/html",
+          "body": "<a id=\"link\" href=\"https://new3.multicloudlinks.com/view/River03\">Alternate</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.cinedoze.series.d.s2e3.quiet-river-s02",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "GDFlix 720p",
+                      "deferred_key": "extract/host/new3.gdflix.cfd/csx1.file.River03",
+                      "seekable": true,
+                      "language": "bn"
+                    },
+                    {
+                      "kind": "video",
+                      "label": "MultiCloud 720p",
+                      "deferred_key": "extract/host/new3.multicloudlinks.com/cloud1.view.River03",
+                      "seekable": true,
+                      "language": "hi"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "stale-slot",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cinedoze.series.d.s2e3.quiet-river-s02"
+      },
+      "playbackProvider": "cinedoze",
+      "grants": [
+        "https://cinedoze.me"
+      ],
+      "responses": [
+        {
+          "url": "https://cinedoze.me/quiet-river-s02/",
+          "contentType": "text/html",
+          "body": "<h1>Quiet River S02</h1><table class=\"links_table\"><tbody><tr><td><a href=\"https://new3.gdflix.cfd/file/River04\">Download</a></td><td>720p</td><td>Bangla</td><td>Episode 4</td></tr></tbody></table>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "wrong-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cinedoze.movie.d.s2e3.quiet-river-s02"
+      },
+      "playbackProvider": "cinedoze",
+      "grants": [
+        "https://cinedoze.me"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "film-fallback",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cinedoze.movie.d.quiet-river-2024"
+      },
+      "playbackProvider": "cinedoze",
+      "grants": [
+        "https://cinedoze.me"
+      ],
+      "responses": [
+        {
+          "url": "https://cinedoze.me/quiet-river-2024/",
+          "contentType": "text/html",
+          "body": "<h1>Quiet River 2024</h1><table class=\"links_table\"><tbody></tbody></table><div id=\"download\"><a href=\"https://gdflix.vip/file/Film24\">1080p</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.cinedoze.movie.d.quiet-river-2024",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "GDFlix 1080p",
+                      "deferred_key": "extract/host/gdflix.vip/csx1.file.Film24",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

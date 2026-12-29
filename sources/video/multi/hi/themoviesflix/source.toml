@@ -1,0 +1,11 @@
+id = "org.omnira.hi.themoviesflix"
+name = "TheMoviesFlix"
+lang = "hi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = true
+origins = ["https://themoviesflix.wine"]
+cover_origins = []
+description = "फ़िल्म और एपिसोड की सूची में उपलब्ध सार्वजनिक फ़ाइल सर्वर चुनें।"

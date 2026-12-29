@@ -1,0 +1,11 @@
+id = "org.omnira.bn.cinedoze"
+name = "CineDoze"
+lang = "bn"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = true
+origins = ["https://cinedoze.me"]
+cover_origins = []
+description = "ছবি বা পর্ব বেছে নিন। ফাইল দেখার জন্য প্রতিটি সার্ভারের অনুমতি আলাদা।"
