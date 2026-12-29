@@ -1,0 +1,11 @@
+id = "org.omnira.en.tinyview"
+name = "Tinyview"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://tinyview.com","https://cdn.tinyview.com"]
+cover_origins = ["https://cdn.tinyview.com"]
+description = "Tinyview series and released public panels."

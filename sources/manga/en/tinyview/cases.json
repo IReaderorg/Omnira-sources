@@ -1,0 +1,20 @@
+{
+  "version":1,"source":"org.omnira.en.tinyview",
+  "cases":[
+    {
+      "name":"released-nonbonus",
+      "request":{"op":"chapter_content","chapter_key":"demo/chapter/demo/one"},
+      "responses":[
+        {"url":"https://cdn.tinyview.com/demo/index.json","headers":{"Date":"Mon, 01 Jan 2024 00:00:00 GMT"},"contentType":"application/json","body":"{\"comics\":{\"panels\":[{\"title\":\"One\",\"action\":\"/demo/one/index.json\",\"datetime\":\"2023-12-31T10:00:00Z\"}]}}"},
+        {"url":"https://cdn.tinyview.com/demo/one/index.json","contentType":"application/json","body":"{\"comics\":{\"panels\":[{\"image\":\"page.png\"},{\"image\":\"bonus.png\",\"template\":\"bonus\"}]}}"}
+      ],
+      "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://cdn.tinyview.com/demo/one/page.png"}]}
+    },
+    {
+      "name":"scheduled",
+      "request":{"op":"chapter_content","chapter_key":"demo/chapter/demo/two"},
+      "responses":[{"url":"https://cdn.tinyview.com/demo/index.json","headers":{"Date":"Mon, 01 Jan 2024 00:00:00 GMT"},"contentType":"application/json","body":"{\"comics\":{\"panels\":[{\"title\":\"Two\",\"action\":\"/demo/two/index.json\",\"datetime\":\"2025-01-01T00:00:00Z\"}]}}"}],
+      "expect":{"kind":"error","message":"source.permission"}
+    }
+  ]
+}
