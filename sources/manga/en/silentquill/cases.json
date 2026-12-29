@@ -1,0 +1,11 @@
+{
+ "version":1,"source":"org.omnira.en.silentquill",
+ "cases":[
+  {"name":"slug","request":{"op":"chapter_content","chapter_key":"x/chapter/9"},
+   "responses":[
+    {"url":"https://silentquill.net/series/x/","contentType":"text/html","body":"<script>self.__next_f.push([1,\"1:[{\\\"id\\\":9,\\\"slug\\\":\\\"demo\\\",\\\"chapter_no\\\":\\\"1\\\"}]\"])</script>"},
+    {"url":"https://silentquill.net/series/x/demo/","contentType":"text/x-component","body":"1:{\"pages\":[{\"url\":\"/img/demo.png\"}]}"}],
+   "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://silentquill.net/img/demo.png"}]}},
+  {"name":"denied","request":{"op":"chapter_content","chapter_key":"x/y/chapter/1"},"responses":[],"expect":{"kind":"error","message":"source.permission"}}
+ ]
+}
