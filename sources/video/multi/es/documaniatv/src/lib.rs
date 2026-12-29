@@ -51,16 +51,49 @@ fn metadata<'a>(path: &str, html: &'a str) -> Result<&'a str> {
 }
 
 fn public_row(row: &Value) -> bool {
-    renditions::direct(row) && !["paid", "restricted", "premium", "requiresLogin", "blocked", "encrypted", "adult"]
+    row.is_object() && renditions::direct(row) && !["paid", "restricted", "premium", "requiresLogin",
+        "blocked", "encrypted", "adult", "private", "protected", "locked", "explicit"]
         .into_iter().any(|key| !matches!(row.get(key), None | Some(Value::Null | Value::Bool(false))))
+}
+
+fn address(row: &Value, names: &[&str]) -> Option<String> {
+    let mut chosen = None;
+    for name in names {
+        let value = &row[*name];
+        if value.is_null() { continue; }
+        let url = web::direct_url(Docu::BASE, value.as_str()?)?;
+        https(&url)?;
+        if chosen.as_ref().is_some_and(|prior| prior != &url) { return None; }
+        chosen = Some(url);
+    }
+    chosen
+}
+
+fn captions(row: &Value, expected: &str) -> Vec<Value> {
+    row["subtitles"].as_array().into_iter().flatten().take(32).filter_map(|entry| {
+        if !public_row(entry) || entry.get("uniq_id").is_some_and(|id| id != expected) {
+            return None;
+        }
+        let url = address(entry, &["src", "file", "url"])?;
+        let mut sub = entry.clone();
+        sub["url"] = url.into();
+        sub["server"] = Docu::NAME.into();
+        if sub["lang"].is_null() && !entry["srclang"].is_null() {
+            sub["lang"] = entry["srclang"].clone();
+        }
+        Some(sub)
+    }).collect()
 }
 
 fn candidate(row: &Value) -> Option<Value> {
     if !public_row(row) { return None; }
-    let url = row.get("src").or_else(|| row.get("file"))?.as_str().and_then(https)?;
+    let url = address(row, &["src", "file"])?;
     let mut stream = row.clone();
     stream["url"] = url.into();
     stream["server"] = Docu::NAME.into();
+    // Do not let an unfiltered nested caption go through the common
+    // callback collector. Reattach only entries bound to this video.
+    stream.as_object_mut()?.remove("subtitles");
     Some(stream)
 }
 
@@ -73,14 +106,18 @@ fn direct(body: &str, expected: &str, links: &mut Links) -> Result<()> {
         if json.get("uniq_id").is_some_and(|v| v.as_str() != Some(expected)) { return Err(Fail::Stale); }
         if let Some(track) = candidate(&json) { tracks.push(track); }
     }
+    let shared = captions(&json, expected);
     if let Some(group) = json.as_array().or_else(|| json["sources"].as_array()) {
         if group.len() > 32 { return Err(Fail::InvalidResponse); }
         for row in group {
             if row.get("uniq_id").is_some_and(|v| v.as_str() != Some(expected)) { continue; }
-            if let Some(track) = candidate(row) { tracks.push(track); }
+            if let Some(mut track) = candidate(row) {
+                track["subtitles"] = Value::Array(captions(row, expected));
+                tracks.push(track);
+            }
         }
     }
-    renditions::proposals(&tracks, &[], links)
+    renditions::proposals(&tracks, &shared, links)
 }
 
 fn cards(body: &str, selector: &str, fields: &[web::Field], paged: bool) -> Result<BookPage> {
@@ -125,7 +162,22 @@ impl Web for Docu {
         if n != 1 { return Ok(web::empty()); }
         let query = encode_query_component(term).replace("%20", "+");
         let body = search_form(&format!("{}/ajax_search.php", Self::BASE), format!("queryString={query}"))?;
-        cards(&body, "li a[href*='video_']", &[("", "href"), ("", ""), ("img", "src")], false)
+        let mut page = web::empty();
+        let mut seen = BTreeSet::new();
+        for row in rows(&body, "li", &[("a", "href"), ("a", ""), ("", "data-video-id")], 256)? {
+            let Some(path) = field(&row, 0).and_then(web::path::<Self>) else { continue };
+            let Some(id) = video_id(path) else { continue };
+            let Some(title) = field(&row, 1) else { continue };
+            let thumb = field(&row, 2).unwrap_or(id);
+            let poster = (identifier(thumb) && !thumb.contains('.') && thumb.len() <= 64)
+                .then(|| format!("{}/uploads/thumbs/{thumb}-1.webp", Self::BASE));
+            if let Some(book) = web::item::<Self>(path, title, poster.as_deref())
+                && seen.insert(id.to_owned())
+            {
+                page.books.push(book);
+            }
+        }
+        Ok(page)
     }
 
     fn kind(path: &str) -> Result<&'static str> {
@@ -164,11 +216,16 @@ impl Web for Docu {
         for row in rows(body, "h3 a[href*='video_']", &[("", "href"), ("", "")], 512)?.into_iter().rev() {
             let Some(path) = field(&row, 0).and_then(web::path::<Self>) else { continue };
             let Some(id) = video_id(path) else { continue };
-            let Some(title) = field(&row, 1) else { continue };
-            if seen.insert(id.to_owned()) && let Some(ep) = web::episode::<Self>(path, title, None) {
+            let n = result.len() as u32 + 1;
+            let fallback = format!("Episodio {n}");
+            let title = field(&row, 1).unwrap_or(&fallback);
+            if let Some(ep) = web::episode::<Self>(path, title, Some(n))
+                && seen.insert(id.to_owned())
+            {
                 result.push(ep);
             }
         }
+        if result.is_empty() { return Err(Fail::Unavailable); }
         Ok(result)
     }
     fn playable(path: &str) -> bool { video_id(path).is_some() }
@@ -225,6 +282,23 @@ mod tests {
         assert!(metadata("sea_video_id7.html", &data.repeat(2)).is_err());
         assert!(!series("documentales/sea_video_id7.html"));
         assert!(video_id("video_id7.html?ref=abc").is_none());
+    }
+
+    #[test]
+    fn retain_only_the_selected_documentarys_public_sidecars() {
+        let raw = r#"{"uniq_id":"item7","sources":[
+            {"src":"https://edge.example.org/main.mp4","height":720},
+            {"src":"https://edge.example.org/one.mp4","file":"https://edge.example.org/two.mp4"}
+        ],"subtitles":[
+            {"src":"https://edge.example.org/main.vtt","srclang":"es"},
+            {"url":"https://edge.example.org/new.vtt","lang":"en","uniq_id":"item8"},
+            {"url":"https://edge.example.org/sub.vtt","lang":"fr","paid":true}
+        ]}"#;
+        let mut links = Links::default();
+        direct(raw, "item7", &mut links).unwrap();
+        let result = links.segment(omnira_source_sdk::templates::media::Edition::movie(), "main").unwrap();
+        assert_eq!(result.tracks.len(), 2);
+        assert_eq!(result.tracks[1].language.as_deref(), Some("es"));
     }
 
     #[test]
