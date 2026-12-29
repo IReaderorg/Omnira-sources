@@ -1227,11 +1227,18 @@ PRIMARY_MANGA = {
 
 
 def catalog_group(folder: Path, rows: list[dict]) -> str:
-    if not folder.is_relative_to(ROOT / "sources" / "manga") or any(
+    if folder.parent == ROOT / "extractors":
+        # Preserve the one extractor already published at the root. New
+        # packages share the reader's three existing language indexes.
+        if rows[0]["id"] == "org.omnira.local.archive.screen.media":
+            return ""
+        language = rows[0]["lang"]
+    elif folder.is_relative_to(ROOT / "sources" / "manga") and not any(
         row["id"] in PRIMARY_MANGA for row in rows
     ):
+        language = folder.parent.name
+    else:
         return ""
-    language = folder.parent.name
     if language == "en":
         return "manga-en"
     if language in {"multi", "zh", "ja", "ko", "hi", "id", "vi", "th"}:

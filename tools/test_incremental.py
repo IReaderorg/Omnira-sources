@@ -7,6 +7,16 @@ import incremental as inc
 
 
 class IncrementalTests(unittest.TestCase):
+    def test_current_catalogs_fit_the_reader_before_compiling(self):
+        # Count every identity, including variants sharing a single WASM.
+        groups = {}
+        for folder, rows in inc.repo.release_packages(inc.repo.author_packages()):
+            group = inc.repo.catalog_group(folder, rows)
+            groups.setdefault(group, set()).update(row["id"] for row in rows)
+        for group, ids in groups.items():
+            self.assertLessEqual(len(ids), inc.repo.MAX_RELEASES, group or "main")
+        self.assertIn("org.omnira.local.archive.screen.media", groups[""])
+
     def test_matrix(self):
         self.assertEqual([inc.workers(n) for n in (0, 1, 5, 6, 30, 31, 100, 101)],
                          [1, 1, 1, 2, 2, 4, 4, 8])

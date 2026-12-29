@@ -17,11 +17,11 @@ https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/index.min.json
 ```
 
 The main address keeps the original sources and plugins. Readers that
-support catalog discovery can find all three manga collections from that
-address. To add a collection directly or use an older reader, choose
-**Add repository** with its address below.
+support catalog discovery can find all three language collections from that
+address. They include manga sources and video extractors. On older readers,
+choose **Add repository** and enter a collection address from the table.
 
-| Manga collection | Repository URL |
+| Language collection | Repository URL |
 | --- | --- |
 | English | `https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-en/index.min.json` |
 | Multilingual, Chinese, Hindi, Indonesian, Japanese, Korean, Thai and Vietnamese | `https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-asia/index.min.json` |
