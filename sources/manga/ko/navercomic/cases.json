@@ -176,6 +176,108 @@
           "has_next_page": false
         }
       }
+    },
+    {
+      "name": "fifth-index-page",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://comic.naver.com/webtoon/7/episode/5"
+      },
+      "responses": [
+        {
+          "url": "https://comic.naver.com/api/article/list?titleId=7&page=1",
+          "contentType": "application/json",
+          "body": "{\"titleId\": 7, \"pageInfo\": {\"nextPage\": 2}, \"articleList\": [{\"no\": 9, \"subtitle\": \"Episode 9\"}]}"
+        },
+        {
+          "url": "https://comic.naver.com/api/article/list?titleId=7&page=2",
+          "contentType": "application/json",
+          "body": "{\"titleId\": 7, \"pageInfo\": {\"nextPage\": 3}, \"articleList\": [{\"no\": 8, \"subtitle\": \"Episode 8\"}]}"
+        },
+        {
+          "url": "https://comic.naver.com/api/article/list?titleId=7&page=3",
+          "contentType": "application/json",
+          "body": "{\"titleId\": 7, \"pageInfo\": {\"nextPage\": 4}, \"articleList\": [{\"no\": 7, \"subtitle\": \"Episode 7\"}]}"
+        },
+        {
+          "url": "https://comic.naver.com/api/article/list?titleId=7&page=4",
+          "contentType": "application/json",
+          "body": "{\"titleId\": 7, \"pageInfo\": {\"nextPage\": 5}, \"articleList\": [{\"no\": 6, \"subtitle\": \"Episode 6\"}]}"
+        },
+        {
+          "url": "https://comic.naver.com/api/article/list?titleId=7&page=5",
+          "contentType": "application/json",
+          "body": "{\"titleId\": 7, \"pageInfo\": {\"nextPage\": 0}, \"articleList\": [{\"no\": 5, \"subtitle\": \"Episode 5\"}]}"
+        },
+        {
+          "url": "https://comic.naver.com/webtoon/detail?titleId=7&no=5",
+          "contentType": "text/html",
+          "body": "<div class=wt_viewer><img src=\"/b\"><img src=\"/a\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://comic.naver.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://comic.naver.com/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "incomplete-index",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://comic.naver.com/webtoon/7/episode/1"
+      },
+      "responses": [
+        {
+          "url": "https://comic.naver.com/api/article/list?titleId=7&page=1",
+          "contentType": "application/json",
+          "body": "{\"titleId\": 7, \"pageInfo\": {\"nextPage\": 2}, \"articleList\": [{\"no\": 9, \"subtitle\": \"Episode 9\"}]}"
+        },
+        {
+          "url": "https://comic.naver.com/api/article/list?titleId=7&page=2",
+          "contentType": "application/json",
+          "body": "{\"titleId\": 7, \"pageInfo\": {\"nextPage\": 3}, \"articleList\": [{\"no\": 8, \"subtitle\": \"Episode 8\"}]}"
+        },
+        {
+          "url": "https://comic.naver.com/api/article/list?titleId=7&page=3",
+          "contentType": "application/json",
+          "body": "{\"titleId\": 7, \"pageInfo\": {\"nextPage\": 4}, \"articleList\": [{\"no\": 7, \"subtitle\": \"Episode 7\"}]}"
+        },
+        {
+          "url": "https://comic.naver.com/api/article/list?titleId=7&page=4",
+          "contentType": "application/json",
+          "body": "{\"titleId\": 7, \"pageInfo\": {\"nextPage\": 5}, \"articleList\": [{\"no\": 6, \"subtitle\": \"Episode 6\"}]}"
+        },
+        {
+          "url": "https://comic.naver.com/api/article/list?titleId=7&page=5",
+          "contentType": "application/json",
+          "body": "{\"titleId\": 7, \"pageInfo\": {\"nextPage\": 6}, \"articleList\": [{\"no\": 5, \"subtitle\": \"Episode 5\"}]}"
+        },
+        {
+          "url": "https://comic.naver.com/api/article/list?titleId=7&page=6",
+          "contentType": "application/json",
+          "body": "{\"titleId\": 7, \"pageInfo\": {\"nextPage\": 7}, \"articleList\": [{\"no\": 4, \"subtitle\": \"Episode 4\"}]}"
+        },
+        {
+          "url": "https://comic.naver.com/api/article/list?titleId=7&page=7",
+          "contentType": "application/json",
+          "body": "{\"titleId\": 7, \"pageInfo\": {\"nextPage\": 8}, \"articleList\": [{\"no\": 3, \"subtitle\": \"Episode 3\"}]}"
+        },
+        {
+          "url": "https://comic.naver.com/api/article/list?titleId=7&page=8",
+          "contentType": "application/json",
+          "body": "{\"titleId\": 7, \"pageInfo\": {\"nextPage\": 9}, \"articleList\": [{\"no\": 2, \"subtitle\": \"Episode 2\"}]}"
+        }
+      ],
+      "expectError": "source.limit"
     }
   ]
 }

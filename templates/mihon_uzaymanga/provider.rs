@@ -204,6 +204,7 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
 
 pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     let mut chapters = vec![];
+    let mut dates = vec![];
     if n == 1 {
         let table = series(path)?;
         let row = table.work(path)?;
@@ -220,9 +221,12 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
             if let Some(title) = table.string(ep, "name").filter(|s| *s != order && !s.is_empty()) {
                 name = if order.is_empty() { title.into() } else { format!("{name} - {title}") };
             }
+            let created = table.at(&ep["createdDate"]).ok().and_then(|date| date[1].as_str());
+            dates.push(created.unwrap_or_default().to_owned());
             chapters.push(chapter(path, id, &name, order.parse().ok())?);
         }
     }
+    upload_dates(&mut chapters, &dates);
     Ok(ChapterPage { chapters, has_next_page: false })
 }
 

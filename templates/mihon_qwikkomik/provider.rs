@@ -155,6 +155,7 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
 
 pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     let mut chapters = vec![];
+    let mut dates = vec![];
     if n == 1 {
         let table = Table::load(&format!("{path}/"), None)?;
         let row = table.series(path)?;
@@ -169,8 +170,11 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
             if !num.is_finite() || !value.bytes().all(|b| b.is_ascii_digit() || b == b'.') {
                 return Err(BAD.into());
             }
+            let date = table.text(table.at(r)?, "created_at").unwrap_or_default();
+            dates.push(date.trim_start_matches('\u{6}').to_owned());
             chapters.push(chapter(path, &value, &format!("Chapter {value}"), Some(num))?);
         }
+        upload_dates(&mut chapters, &dates);
         chapters.sort_by(|a, b| b.number.partial_cmp(&a.number).unwrap_or(std::cmp::Ordering::Equal));
         chapters.dedup_by(|a, b| a.number == b.number);
     }
