@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.id.voratoon",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.id.voratoon",
+          "lang": "id",
+          "nsfw": false,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://voratoon.co/browse?page=1&sort=popular",
+          "contentType": "text/html",
+          "body": "0:{\"series\": [{\"id\": 7, \"data\": {\"slug\": \"rain\", \"title\": \"Rain\"}}], \"seriesMeta\": {\"page\": 1, \"lastPage\": 2}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://voratoon.co/series/rain",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://voratoon.co/series/rain/episode/1.5"
+      },
+      "responses": [
+        {
+          "url": "https://voratoon.co/series/rain",
+          "contentType": "text/html",
+          "body": "8:{\"series\": [{\"id\": 7, \"data\": {\"slug\": \"rain\", \"title\": \"Rain\"}}], \"chapters\": [{\"data\": {}, \"chapterIndex\": 1.5}]}"
+        },
+        {
+          "url": "https://voratoon.co/series/rain/chapter/1.5",
+          "contentType": "text/html",
+          "body": "0:{\"chapter\":{\"data\":{\"images\":[\"/b\",\"/a\"]}}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://voratoon.co/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://voratoon.co/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/rain",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

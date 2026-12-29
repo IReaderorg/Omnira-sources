@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "source": "org.omnira.id.siimanga",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.id.siimanga",
+          "lang": "id",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://siikomik.com/api/v1/comic?limit=50&page=1&sort=popular",
+          "contentType": "application/json",
+          "body": "{\"items\": [{\"slug\": \"rain\", \"title\": \"Rain\"}], \"nextCursor\": \"next\"}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://siikomik.com/komik/rain/",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "locked-is-absent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "https://siikomik.com/komik/rain/",
+        "part_key": "https://siikomik.com/komik/rain//episode/winter"
+      },
+      "responses": [
+        {
+          "url": "https://siikomik.com/api/v1/comic/rain/chapters",
+          "contentType": "application/json",
+          "body": "{\"items\": [{\"slug\": \"winter\", \"locked\": true, \"price\": 1}, {\"slug\": \"spring\", \"locked\": false, \"name\": \"First\", \"number\": 1}]}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "komik/rain/",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
