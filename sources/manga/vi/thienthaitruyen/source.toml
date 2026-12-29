@@ -1,0 +1,11 @@
+id = "org.omnira.vi.thienthaitruyen"
+name = "ThienThaiTruyen"
+lang = "vi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://thienthaitruyen17.com"]
+cover_origins = ["https://thienthaitruyen17.com"]
+description = "ThienThaiTruyen · vi manga"

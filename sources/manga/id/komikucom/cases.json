@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "source": "org.omnira.id.komikucom",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.id.komikucom",
+          "lang": "id",
+          "nsfw": false,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://01.komiku.asia/api/v2/comics?sort=popular&page=1",
+          "contentType": "application/json",
+          "body": "{\"items\": [{\"slug\": \"rain\", \"id\": 5, \"title\": \"Rain\"}], \"page\": 1, \"totalPages\": 2}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://01.komiku.asia/manga/rain",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://01.komiku.asia/manga/rain//episode/5/8"
+      },
+      "responses": [
+        {
+          "url": "https://01.komiku.asia/api/v2/comics/rain",
+          "contentType": "application/json",
+          "body": "{\"slug\": \"rain\", \"id\": 5, \"title\": \"Rain\"}"
+        },
+        {
+          "url": "https://01.komiku.asia/api/v2/comics/5/chapters",
+          "contentType": "application/json",
+          "body": "[{\"id\": 8, \"n\": 1.5}]"
+        },
+        {
+          "url": "https://01.komiku.asia/api/v2/comics/5/chapters/id/8",
+          "contentType": "application/json",
+          "body": "{\"id\": 8, \"pages\": [{\"url\": \"https://01.komiku.asia/b\"}, {\"url\": \"https://01.komiku.asia/a\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://01.komiku.asia/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://01.komiku.asia/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/rain/",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
