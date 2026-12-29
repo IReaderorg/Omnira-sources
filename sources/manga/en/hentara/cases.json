@@ -1,0 +1,12 @@
+{
+  "version":1,"source":"org.omnira.en.hentara",
+  "cases":[{
+    "name":"numbered-panels",
+    "request":{"op":"chapter_content","chapter_key":"demo/chapter/1"},
+    "responses":[
+      {"url":"https://hentara.com/r2-data/comics/demo.json","contentType":"application/json","body":"{\"comic\":{\"slug\":\"demo\"},\"episodes\":[{\"episode_number\":1}]}"},
+      {"url":"https://hentara.com/r2-data/episodes/demo/1.json","contentType":"application/json","body":"{\"pages\":[{\"page_number\":2,\"image_url\":\"/b\"},{\"page_number\":1,\"image_url\":\"/a\"}]}"}
+    ],
+    "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://hentara.com/a"},{"kind":"image_url","url":"https://hentara.com/b"}]}
+  }]
+}

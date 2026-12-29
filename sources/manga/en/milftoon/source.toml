@@ -1,0 +1,11 @@
+id = "org.omnira.en.milftoon"
+name = "Milftoon"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://milftoon.xxx","https://fdc1.azhentai.com"]
+cover_origins = ["https://fdc1.azhentai.com"]
+description = "Mature illustrated works with a public chapter index."
