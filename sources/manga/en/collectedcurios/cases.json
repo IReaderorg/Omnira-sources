@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.collectedcurios",
+  "cases": [
+    {
+      "name": "resolve-strip",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "sequentialart/chapter/1"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.collectedcurios.com/a.jpg"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://www.collectedcurios.com/sequentialart.php",
+          "body": "<a href=\"?s=2\"><img title=\"Last\"></a>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://www.collectedcurios.com/sequentialart.php?s=1",
+          "body": "<img class=\"w3-image\" src=\"a.jpg\">",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "outside-archive",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "sequentialart/chapter/3"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://www.collectedcurios.com/sequentialart.php",
+          "body": "<a href=\"?s=2\"><img title=\"Last\"></a>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}
