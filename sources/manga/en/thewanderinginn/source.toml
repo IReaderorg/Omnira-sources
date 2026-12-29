@@ -1,0 +1,11 @@
+id = "org.omnira.en.thewanderinginn"
+name = "The Wandering Inn"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://webcomic.wanderinginn.com"]
+cover_origins = ["https://webcomic.wanderinginn.com"]
+description = "Main comic and mini comics grouped by public WordPress terms."

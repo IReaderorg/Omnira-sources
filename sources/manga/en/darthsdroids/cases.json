@@ -1,0 +1,13 @@
+{
+  "version":1,"source":"org.omnira.en.darthsdroids",
+  "cases":[{
+    "name":"linked-panel",
+    "request":{"op":"chapter_content","chapter_key":"book.html/chapter/episodes/demo.html"},
+    "responses":[
+      {"url":"https://www.darthsanddroids.net/archive.html","contentType":"text/html","body":"<div class='text'><table class='text'><tbody><tr><th>Demo</th></tr><tr><td colspan='3'><a href='book.html'>Book</a></td></tr></tbody></table></div>"},
+      {"url":"https://www.darthsanddroids.net/book.html","contentType":"text/html","body":"<div class='text'><table class='text'><tbody><tr><td>1</td><td></td><td><a href='episodes/demo.html'>Episode</a></td></tr></tbody></table></div>"},
+      {"url":"https://www.darthsanddroids.net/episodes/demo.html","contentType":"text/html","body":"<div class='center'><p><a><img src='../a.png'></a></p></div>"}
+    ],
+    "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://www.darthsanddroids.net/a.png"}]}
+  }]
+}

@@ -1,0 +1,12 @@
+{
+  "version":1,"source":"org.omnira.en.thewanderinginn",
+  "cases":[{
+    "name":"deny-early-access-group",
+    "request":{"op":"chapter_content","chapter_key":"category/mini-comics/chapter/demo"},
+    "responses":[
+      {"url":"https://webcomic.wanderinginn.com/wp-json/wp/v2/collection?_fields=id%2Cname%2Cslug&per_page=100&page=1","headers":{"X-WP-TotalPages":"1"},"contentType":"application/json","body":"[{\"id\":9,\"name\":\"Demo\",\"slug\":\"demo\"}]"},
+      {"url":"https://webcomic.wanderinginn.com/wp-json/wp/v2/posts?categories=37&_fields=date_gmt%2Ctitle%2Cclass_list&per_page=100&page=1","headers":{"X-WP-TotalPages":"1"},"contentType":"application/json","body":"[{\"date_gmt\":\"2001-01-01\",\"title\":{\"rendered\":\"Demo: Page 1\"},\"class_list\":[\"post-password-required\"]}]"}
+    ],
+    "expect":{"kind":"error","message":"source.permission"}
+  }]
+}

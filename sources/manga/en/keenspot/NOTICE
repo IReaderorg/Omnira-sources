@@ -1,0 +1,4 @@
+Adapted from Keiyoushi extensions-source src/en/keenspot.
+https://github.com/keiyoushi/extensions-source/tree/79b9d048914d49008d943dbc4aacd8e6dea07af5/src/en/keenspot
+Copyright the original contributors, Apache License 2.0. See repository LICENSE.
+Omnira changes include ABI 1 bindings and grouped archive traversal.
