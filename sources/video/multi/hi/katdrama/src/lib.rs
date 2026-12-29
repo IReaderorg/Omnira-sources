@@ -17,7 +17,8 @@ use std::collections::BTreeSet;
 const SECTIONS: bool = false;
 const CLEAR: &str = concat!(
     ":not([onclick]):not([hidden]):not([data-drm]):not([data-license]):not([data-key])",
-    ":not([data-referer]):not([data-cookie]):not([data-headers]):not([data-encrypted])"
+    ":not([data-referer]):not([data-cookie]):not([data-headers]):not([data-encrypted])",
+    ":not([disabled]):not([aria-disabled='true'])"
 );
 
 struct Registration;
@@ -187,9 +188,14 @@ fn controls(body: &str, fallback: Option<u32>) -> Result<(Vec<Row>, BTreeSet<(St
             archives.insert((path.to_string(), height));
         } else if url.ends_with(".m3u8") || url.ends_with(".mp4") || url.ends_with(".webm") {
             let quality = height.map(|n| format!("{n}p")).unwrap_or_default();
+            // type="button" describes the control. An anchor's MIME
+            // declaration still has to agree with the literal file type.
+            let mime = web::field(&row, 5)
+                .filter(|kind| web::field(&row, 0).is_some() || !kind.eq_ignore_ascii_case("button"))
+                .map(str::to_owned);
             out.push(vec![
-                Some(url.to_owned()), Some(format!("{label} {heading} {quality}")),
-                row[4].clone(), row[5].clone(), None,
+                Some(url.to_owned()), Some(format!("{quality} {label} {heading}")),
+                row[4].clone(), mime, None,
             ]);
         }
     }
