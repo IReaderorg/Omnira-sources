@@ -1,0 +1,414 @@
+{
+  "version": 1,
+  "source": "org.omnira.it.animeunion",
+  "cases": [
+    {
+      "name": "section-bounds",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://animeunion.tv/",
+          "contentType": "text/html",
+          "body": "<section><h2>Ultimi episodi</h2><a href=\"/anime/fiume\"><img src=\"/post.jpg\"><p>Il Fiume</p></a><a href=\"/anime/fiume\"><img src=\"/post.jpg\"><p>Il Fiume</p></a></section><section><h2>Nuove serie</h2><a href=\"/anime/mare\"><img src=\"/b.jpg\"><p>Mare</p></a></section>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Il Fiume",
+              "key": "https://animeunion.tv/anime/fiume"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search-exact",
+      "request": {
+        "op": "search",
+        "query": "Il Fiume",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://animeunion.tv/anime?q=Il%20Fiume",
+          "contentType": "text/html",
+          "body": "<a href=\"/anime/mare\"><img src=\"/b.jpg\"><p>Mare</p></a><a href=\"/anime/fiume\"><img src=\"/post.jpg\"><p>Il Fiume</p></a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Il Fiume",
+              "key": "https://animeunion.tv/anime/fiume"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search-alternate-public-param",
+      "request": {
+        "op": "search",
+        "query": "fiume",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://animeunion.tv/anime?q=fiume",
+          "contentType": "text/html",
+          "body": "<a href=\"/anime/mare\"><img src=\"/b.jpg\"><p>Mare</p></a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://animeunion.tv/anime?search=fiume",
+          "contentType": "text/html",
+          "body": "<a href=\"/anime/fiume\"><img src=\"/post.jpg\"><p>Il Fiume</p></a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Il Fiume",
+              "key": "https://animeunion.tv/anime/fiume"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://animeunion.tv/anime/fiume"
+      },
+      "responses": [
+        {
+          "url": "https://animeunion.tv/anime/fiume",
+          "contentType": "text/html",
+          "body": "<h1>Il Fiume</h1><p class=\"whitespace-pre-line\">Il test</p><a href=\"/anime/genere/a\">A</a><a href=\"/anime/fiume/1\"><span class=\"text-primary\">1</span></a><a href=\"/anime/fiume/1?lang=DUB_ITA\">1</a><a href=\"/anime/fiume/2\" class=\"group\"><img src=\"/i.jpg\"></a><a href=\"/anime/mare/1\">1</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "title": "Il Fiume",
+          "key": "https://animeunion.tv/anime/fiume",
+          "description": "Il test",
+          "genres": [
+            "A"
+          ]
+        }
+      }
+    },
+    {
+      "name": "offline",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "anime/fiume"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "kind": "anime",
+          "key": "anime/fiume",
+          "parts": []
+        }
+      }
+    },
+    {
+      "name": "one-edition-independent-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "anime/fiume"
+      },
+      "responses": [
+        {
+          "url": "https://animeunion.tv/anime/fiume",
+          "contentType": "text/html",
+          "body": "<h1>Il Fiume</h1><p class=\"whitespace-pre-line\">Il test</p><a href=\"/anime/genere/a\">A</a><a href=\"/anime/fiume/1\"><span class=\"text-primary\">1</span></a><a href=\"/anime/fiume/1?lang=DUB_ITA\">1</a><a href=\"/anime/fiume/2\" class=\"group\"><img src=\"/i.jpg\"></a><a href=\"/anime/mare/1\">1</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "anime/fiume",
+          "parts": [
+            {
+              "key": "p.anime.fiume.1",
+              "number": "1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "episode-number-changed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "anime/fiume"
+      },
+      "responses": [
+        {
+          "url": "https://animeunion.tv/anime/fiume",
+          "contentType": "text/html",
+          "body": "<h1>Il Fiume</h1><p class=\"whitespace-pre-line\">Il test</p><a href=\"/anime/genere/a\">A</a><a href=\"/anime/fiume/1\"><span class=\"text-primary\">2</span></a><a href=\"/anime/fiume/1?lang=DUB_ITA\">1</a><a href=\"/anime/fiume/2\" class=\"group\"><img src=\"/i.jpg\"></a><a href=\"/anime/mare/1\">1</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "no-provider",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.animeunion.anime.p.anime.fiume.1"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "sub-and-dub",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.animeunion.anime.p.anime.fiume.1"
+      },
+      "playbackProvider": "animeunion",
+      "grants": [
+        "https://animeunion.tv"
+      ],
+      "responses": [
+        {
+          "url": "https://animeunion.tv/anime/fiume/1",
+          "contentType": "text/html",
+          "body": "<link rel=\"canonical\" href=\"/anime/fiume/1\"><script>const entry={streamLinks:[{isActive:true,language:\"DUB_ITA\",quality:\"Q_1080P\",server:\"D\",url:\"https://cdn.example.org/test.mp4\"},{isActive:true,language:\"SUB_ITA\",quality:\"Q_720P\",server:\"S\",url:\"https://cdn.example.org/test.m3u8\"},{isActive:false,language:\"DUB_ITA\",url:\"https://cdn.example.org/not.mp4\"}]}</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.animeunion.anime.p.anime.fiume.1",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "edition": "Sub ITA",
+                      "server": "S",
+                      "format": "hls"
+                    },
+                    {
+                      "kind": "video",
+                      "label": "1080p",
+                      "language": "it",
+                      "edition": "Dub ITA",
+                      "server": "D",
+                      "format": "mp4"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "html5",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.animeunion.anime.p.anime.fiume.1"
+      },
+      "playbackProvider": "animeunion",
+      "grants": [
+        "https://animeunion.tv"
+      ],
+      "responses": [
+        {
+          "url": "https://animeunion.tv/anime/fiume/1",
+          "contentType": "text/html",
+          "body": "<link rel=\"canonical\" href=\"/anime/fiume/1\"><video src=\"https://cdn.example.org/direct.mp4\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.animeunion.anime.p.anime.fiume.1",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "stale-canonical",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.animeunion.anime.p.anime.fiume.1"
+      },
+      "playbackProvider": "animeunion",
+      "grants": [
+        "https://animeunion.tv"
+      ],
+      "responses": [
+        {
+          "url": "https://animeunion.tv/anime/fiume/1",
+          "contentType": "text/html",
+          "body": "<link rel=\"canonical\" href=\"/anime/fiume/2\"><script>const entry={streamLinks:[{isActive:true,language:\"DUB_ITA\",quality:\"Q_1080P\",server:\"D\",url:\"https://cdn.example.org/test.mp4\"},{isActive:true,language:\"SUB_ITA\",quality:\"Q_720P\",server:\"S\",url:\"https://cdn.example.org/test.m3u8\"},{isActive:false,language:\"DUB_ITA\",url:\"https://cdn.example.org/not.mp4\"}]}</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "protected-no-html5-fallback",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.animeunion.anime.p.anime.fiume.1"
+      },
+      "playbackProvider": "animeunion",
+      "grants": [
+        "https://animeunion.tv"
+      ],
+      "responses": [
+        {
+          "url": "https://animeunion.tv/anime/fiume/1",
+          "contentType": "text/html",
+          "body": "<link rel=\"canonical\" href=\"/anime/fiume/1\"><script>const x={streamLinks:[{url:\"https://cdn.example.org/locked.mp4\",drm:true}]}</script><video src=\"https://cdn.example.org/t.mp4\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "literal-only",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.animeunion.anime.p.anime.fiume.1"
+      },
+      "playbackProvider": "animeunion",
+      "grants": [
+        "https://animeunion.tv"
+      ],
+      "responses": [
+        {
+          "url": "https://animeunion.tv/anime/fiume/1",
+          "contentType": "text/html",
+          "body": "<link rel=\"canonical\" href=\"/anime/fiume/1\"><script>const x={streamLinks:[{url:player()}]}</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "challenge-stop",
+      "request": {
+        "op": "search",
+        "query": "fiume",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://animeunion.tv/anime?q=fiume",
+          "contentType": "text/html",
+          "body": "<title>Just a moment...</title>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.verification"
+    }
+  ]
+}
