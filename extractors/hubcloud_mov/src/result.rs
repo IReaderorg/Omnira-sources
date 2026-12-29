@@ -112,6 +112,8 @@ pub struct Results {
     local: BTreeMap<(View, String), Option<episode::Coordinates>>,
     targets: Vec<Track>,
     offered: BTreeSet<String>,
+    binding: episode::Coordinates,
+    captions: BTreeMap<String, episode::Coordinates>,
 }
 
 impl Results {
@@ -130,7 +132,8 @@ impl Results {
             return None;
         }
         let ((view, url), selected) = self.local.first_key_value()?;
-        Some((*view, url.as_str(), (*selected)?))
+        let evidence = episode::merge(self.binding, (*selected)?)?;
+        Some((*view, url.as_str(), evidence))
     }
 
     pub fn add(&mut self, site: reference::Site, page: Collection, hint: &str) -> Result<()> {
@@ -144,49 +147,80 @@ impl Results {
         hint: &str,
         selected: episode::Coordinates,
     ) -> Result<()> {
-        let Some(scope) = episode::include(selected, hint).and_then(|pos| episode::include(pos, &page.name))
+        let Some(scope) = episode::merge(self.binding, selected)
+            .and_then(|pos| episode::include(pos, hint))
+            .and_then(|pos| episode::include(pos, &page.name))
         else {
             // A linked local listing changed episode. Keep any separately
             // identified peers, never attach the new listing to them.
             return if self.has_alternative() { Ok(()) } else { Err(Failure::Stale) };
         };
         let title = if page.name.is_empty() { hint } else { &page.name };
+        let mut binding = scope;
+        let mut pending = Vec::new();
+        let mut local = Vec::new();
         for entry in page.options {
             let Some(candidate) = episode::include(scope, &entry.text) else { continue };
-            if !is_local(site.origin, &entry.url)
+            let (track, evidence) = if !is_local(site.origin, &entry.url)
                 && entry.language.is_none()
                 && let Some(mut track) = listed_service(site, &entry)
             {
-                if let Some(asset) = &track.deferred_key
-                    && self.offered.insert(asset.clone())
-                {
-                    media::describe_choice(&mut track, &entry.text, "Multi Audio");
-                    self.targets.push(track);
-                }
-                continue;
-            }
-            if let Some(label) = entry.file
-                && episode::include(candidate, episode::filename(&entry.url)).is_some()
+                media::describe_choice(&mut track, &entry.text, "Multi Audio");
+                (track, candidate)
+            } else if let Some(label) = entry.file
+                && let Some(file) = episode::include(candidate, episode::filename(&entry.url))
                 && let Some(track) = rendition(site.name, &entry, title, label)
             {
-                if self.seen.insert(entry.url) {
+                (track, file)
+            } else {
+                if let Some(view) = entry.next
+                    && local_entry(site.origin, &entry.url, view)
+                {
+                    local.push(((view, entry.url), candidate));
+                }
+                continue;
+            };
+            if track.kind == "video" {
+                // An unnumbered heading cannot bind a whole episode list.
+                // Stage the complete listing before merging it into an
+                // earlier, separately identified set of public mirrors.
+                let Some(next) = episode::merge(binding, evidence) else {
+                    return if self.has_alternative() { Ok(()) } else { Err(Failure::Stale) };
+                };
+                binding = next;
+            }
+            pending.push((track, evidence));
+        }
+        self.binding = binding;
+        for (key, evidence) in local {
+            self.local.entry(key)
+                .and_modify(|seen| *seen = seen.and_then(|pos| episode::merge(pos, evidence)))
+                .or_insert(Some(evidence));
+        }
+        for (track, evidence) in pending {
+            if let Some(asset) = &track.deferred_key {
+                if self.offered.insert(asset.clone()) {
+                    self.targets.push(track);
+                }
+            } else if let Some(url) = &track.url {
+                if track.kind == "subtitle" {
+                    if episode::merge(binding, evidence).is_none() {
+                        continue;
+                    }
+                    self.captions.entry(track.key.clone()).or_insert(evidence);
+                }
+                if self.seen.insert(url.clone()) {
                     if self.tracks.len() == 64 {
                         return Err(Failure::InvalidResponse);
                     }
                     self.tracks.push(track);
                 }
-                continue;
-            }
-            if let Some(view) = entry.next
-                && local_entry(site.origin, &entry.url, view)
-            {
-                self.local.entry((view, entry.url))
-                    .and_modify(|seen| {
-                        *seen = seen.and_then(|bound| episode::include(bound, &entry.text));
-                    })
-                    .or_insert(Some(candidate));
             }
         }
+        // A preceding page may have named a subtitle before the video
+        // itself supplied the missing episode. Never let a caption select it.
+        self.tracks.retain(|track| self.captions.get(&track.key)
+            .is_none_or(|&evidence| episode::merge(binding, evidence).is_some()));
         Ok(())
     }
 
@@ -257,6 +291,32 @@ mod tests {
         assert!(result.tracks.iter().all(|t| t.url.as_deref().is_some_and(|v| v.contains("S02E3."))));
         let next = Collection { name: "Quiet S2E4".into(), options: vec![entry("mp4", "FSL", 4)] };
         assert!(matches!(result.add(crate::SITE, next, "Quiet S2E3"), Err(Failure::Stale)));
+    }
+
+    #[test]
+    fn caption_order_cannot_select_an_episode_or_merge_a_mixed_second_listing() {
+        let entry = |ext: &str, file, number: u32| Entry {
+            url: format!("https://cdn.example.org/quiet.S02E{number}.{ext}"),
+            file: Some(file), text: "720p".into(), next: None, mime: None,
+            language: (ext == "vtt").then(|| "en".to_owned()),
+        };
+        let mut result = Results::default();
+        result.add(crate::SITE, Collection {
+            name: "Quiet".into(),
+            options: vec![
+                entry("vtt", "Caption", 4), entry("mp4", "FSL", 3),
+                entry("vtt", "Caption", 3),
+            ],
+        }, "").expect("video selects the sidecar");
+        assert_eq!(result.tracks.len(), 2);
+        assert!(result.tracks.iter().all(|t| t.url.as_deref().is_some_and(|v| v.contains("S02E3."))));
+        let mut ambiguous = Results::default();
+        let collection = Collection {
+            name: "Quiet".into(),
+            options: vec![entry("mp4", "FSL", 3), entry("mp4", "FSL", 4)],
+        };
+        assert!(matches!(ambiguous.add(crate::SITE, collection, ""), Err(Failure::Stale)));
+        assert!(ambiguous.tracks.is_empty());
     }
 
     #[test]

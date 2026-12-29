@@ -1077,6 +1077,289 @@
         }
       ],
       "expectError": "source.permission"
+    },
+    {
+      "name": "two-episodes-under-a-generic-heading-are-not-renditions",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.video.River_09"
+      },
+      "grants": [
+        "https://hubcloud.mov"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcloud.mov/video/River_09",
+          "contentType": "text/html",
+          "body": "<h2><a class=\"btn\" href=\"https://cdn.example.org/River.S2E3.720p.mp4\">FSL Server</a><a class=\"btn\" href=\"https://cdn.example.org/River.S2E4.1080p.mp4\">FSL Server</a></h2>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "caption-before-video-cannot-decide-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.video.River_09"
+      },
+      "grants": [
+        "https://hubcloud.mov"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcloud.mov/video/River_09",
+          "contentType": "text/html",
+          "body": "<h2><a class=\"btn\" href=\"https://cc.example.org/River.S2E4.vtt\" hreflang=\"de\">Deutsch</a><a class=\"btn\" href=\"https://cc.example.org/River.S2E3.vtt\" hreflang=\"en\">English</a><a class=\"btn\" href=\"https://cdn.example.org/River.S2E3.720p.mp4\">FSL Server</a></h2>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "csx1.video.River_09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "subtitle",
+                      "language": "en",
+                      "format": "vtt"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "FSL",
+                      "label": "720p",
+                      "format": "mp4",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "first-page-caption-must-match-selected-child",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.video.River_09"
+      },
+      "grants": [
+        "https://hubcloud.mov"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcloud.mov/video/River_09",
+          "contentType": "text/html",
+          "body": "<h2><a class=\"btn\" href=\"https://cc.example.org/River.S2E4.vtt\" hreflang=\"de\">Deutsch</a><a class=\"btn\" href=\"https://cc.example.org/River.S2E3.vtt\" hreflang=\"en\">English</a></h2><a id=\"download\" href=\"/server/River_09\">Servers</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://hubcloud.mov/server/River_09",
+          "contentType": "text/html",
+          "body": "<h2><a class=\"btn\" href=\"https://cdn.example.org/River.S2E3.720p.mp4\">FSL Server</a></h2>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "csx1.video.River_09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "subtitle",
+                      "language": "en",
+                      "format": "vtt"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "FSL",
+                      "label": "720p",
+                      "format": "mp4",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "contradictory-local-button-never-followed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.video.River_09"
+      },
+      "grants": [
+        "https://hubcloud.mov"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcloud.mov/video/River_09",
+          "contentType": "text/html",
+          "body": "<div class=\"vd\"><center><a class=\"btn\" href=\"https://gdflix.io/file/File09\" title=\"S2E3\">Mirrors</a></center></div><a id=\"download\" href=\"/server/River_09\" title=\"S2E4\">Servers</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "csx1.video.River_09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "GDFlix",
+                      "deferred_key": "extract/host/gdflix.io/csx1.file.File09",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "ambiguous-later-listing-keeps-initial-mirror-without-leaking-first-row",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.video.River_09"
+      },
+      "grants": [
+        "https://hubcloud.mov"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcloud.mov/video/River_09",
+          "contentType": "text/html",
+          "body": "<div class=\"vd\"><center><a class=\"btn\" href=\"https://gdflix.io/file/File09\">Mirrors</a></center></div><a id=\"download\" href=\"/server/River_09\">Servers</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://hubcloud.mov/server/River_09",
+          "contentType": "text/html",
+          "body": "<h2><a class=\"btn\" href=\"https://cdn.example.org/River.S2E3.720p.mp4\">FSL Server</a><a class=\"btn\" href=\"https://cdn.example.org/River.S2E4.1080p.mp4\">FSL Server</a></h2>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "csx1.video.River_09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "GDFlix",
+                      "deferred_key": "extract/host/gdflix.io/csx1.file.File09",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "two-external-episodes-are-not-the-same-choice",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.video.River_09"
+      },
+      "grants": [
+        "https://hubcloud.mov"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcloud.mov/video/River_09",
+          "contentType": "text/html",
+          "body": "<div class=\"vd\"><center><a class=\"btn\" href=\"https://gdflix.io/file/File09\" title=\"S2E3\">Mirrors</a><a class=\"btn\" href=\"https://gdflix.io/file/File10\" title=\"S2E4\">Mirrors</a></center></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "season-heading-does-not-mix-two-episodes",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.video.River_09"
+      },
+      "grants": [
+        "https://hubcloud.mov"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcloud.mov/video/River_09",
+          "contentType": "text/html",
+          "body": "<div class=\"card-header\">Quiet Season 2</div><h2><a class=\"btn\" href=\"https://cdn.example.org/River.S2E3.720p.mp4\">FSL Server</a><a class=\"btn\" href=\"https://cdn.example.org/River.S2E4.1080p.mp4\">FSL Server</a></h2>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
     }
   ]
 }

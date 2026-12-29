@@ -23,6 +23,17 @@ pub fn number(word: &str) -> Option<u32> {
 
 pub type Coordinates = (Option<u32>, Option<u32>);
 
+/// Bind two independently scoped controls. Neither an omitted season nor
+/// an omitted episode can erase the other control's explicit coordinate.
+pub fn merge((s, e): Coordinates, (other_s, other_e): Coordinates) -> Option<Coordinates> {
+    if s.zip(other_s).is_some_and(|(a, b)| a != b)
+        || e.zip(other_e).is_some_and(|(a, b)| a != b)
+    {
+        return None;
+    }
+    Some((s.or(other_s), e.or(other_e)))
+}
+
 // A nonnumeric word such as "English" is not an episode. In contrast,
 // a numeric zero or an overflow next to an explicit marker is invalid.
 fn marker(raw: &str) -> Option<Option<u32>> {
@@ -96,14 +107,8 @@ pub fn include((mut season, mut episode): Coordinates, label: &str) -> Option<Co
             Some('e') if digits(&w) => (None, marker(&w)?),
             _ => compact(&w)?,
         };
-        if s.is_some() && season.is_some() && s != season
-            || e.is_some() && episode.is_some() && e != episode
-        {
-            return None;
-        }
         previous = s.is_some() || e.is_some();
-        season = season.or(s);
-        episode = episode.or(e);
+        (season, episode) = merge((season, episode), (s, e))?;
     }
     Some((season, episode))
 }
@@ -126,6 +131,16 @@ pub fn filename(url: &str) -> &str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn combine_independent_heading_control_and_filename_evidence() {
+        let first = merge((Some(2), None), (None, Some(7))).expect("same selection");
+        assert_eq!(first, (Some(2), Some(7)));
+        assert_eq!(merge(first, (None, None)), Some(first));
+        assert_eq!(merge(first, (Some(2), Some(7))), Some(first));
+        assert!(merge(first, (Some(3), None)).is_none());
+        assert!(merge(first, (None, Some(8))).is_none());
+    }
 
     #[test]
     fn unrelated_and_ambiguous_coordinates_do_not_match() {
