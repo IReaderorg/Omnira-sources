@@ -1,0 +1,9 @@
+{"version":1,"source":"org.omnira.en.babesrater","cases":[
+ {"name":"listed","request":{"op":"chapter_content","chapter_key":"person/example/chapter/gallery/demo"},
+ "responses":[{"method":"GET","url":"https://babesrater.com/person/example","contentType":"text/html","body":"<div id='galleriesContainer'><ul><li class='galleries'><a href='/gallery/demo'>Example</a></li></ul></div>"},
+ {"method":"GET","url":"https://babesrater.com/gallery/demo","contentType":"text/html","body":"<div class='galleryPics'><img data-src='/example.png'></div>"}],
+ "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://babesrater.com/example.png"}]}},
+ {"name":"unlisted","request":{"op":"chapter_content","chapter_key":"person/example/chapter/gallery/unknown"},
+ "responses":[{"method":"GET","url":"https://babesrater.com/person/example","contentType":"text/html","body":"<div></div>"}],
+ "expect":{"kind":"error","message":"source.permission"}}
+]}

@@ -1,0 +1,11 @@
+id = "org.omnira.en.babesrater"
+name = "Babes Rater"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://babesrater.com"]
+cover_origins = ["https://babesrater.com"]
+description = "Babes Rater public gallery lists and picture sections."
