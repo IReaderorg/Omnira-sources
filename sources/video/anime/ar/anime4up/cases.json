@@ -1,0 +1,212 @@
+{
+  "version": 1,
+  "source": "org.omnira.ar.anime4up",
+  "cases": [
+    {
+      "name": "public-search",
+      "request": {
+        "op": "search",
+        "query": "Quiet River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://w1.anime4up.rest/?s=Quiet+River",
+          "contentType": "text/html",
+          "body": "<div class=\"anime-grid\"><div class=\"anime-card-themex\"><div class=\"anime-card-title\"><h3><a href=\"/anime/quiet-river/\">Quiet River</a></h3></div></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://w1.anime4up.rest/anime/quiet-river/",
+              "title": "Quiet River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "passive-catalog",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "anime/quiet-river/"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "anime/quiet-river/",
+          "kind": "anime",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "selected-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "anime/quiet-river/"
+      },
+      "responses": [
+        {
+          "url": "https://w1.anime4up.rest/anime/quiet-river/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"anime-details-title\">Quiet River</h1><div id=\"episodesList\"><div class=\"themexblock\"><a href=\"/episode/quiet-river-episode-3/\"><span class=\"badge light-soft\"><span>٣</span></span></a></div><div class=\"themexblock\"><a href=\"/episode/quiet-river-extended-episode-3/\"><span class=\"badge light-soft\"><span>3</span></span></a></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "anime/quiet-river/",
+          "kind": "anime",
+          "metadata": {
+            "omnira.playback.provider.anime4up": {
+              "values": {
+                "origin": "https://w1.anime4up.rest"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "d.episode.quiet-river-episode-3",
+              "number": "3",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "anime4up",
+                      "server": "Anime4Up",
+                      "deferred_key": "links.v1.builtin.anime4up.anime.d.episode.quiet-river-episode-3"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selected-tracks",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anime4up.anime.d.episode.quiet-river-episode-3"
+      },
+      "grants": [
+        "https://w1.anime4up.rest"
+      ],
+      "playbackProvider": "anime4up",
+      "responses": [
+        {
+          "url": "https://w1.anime4up.rest/episode/quiet-river-episode-3/",
+          "contentType": "text/html",
+          "body": "<div class=\"anime-page-link\"><a href=\"/anime/quiet-river/\">Quiet River</a></div><ul id=\"episode-servers\"><li data-watch=\"https://one.example.org/anime.m3u8\">720p</li><li data-watch=\"opaque-public-button\">360p</li></ul><div class=\"download-list\"><table class=\"table\"><tbody><tr><td class=\"td-link\"><a href=\"https://media.example.org/file.mp4\">1080p</a></td></tr></tbody></table></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.anime4up.anime.d.episode.quiet-river-episode-3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "720p"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "1080p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "refuse-unavailable-match",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "anime/quiet-river/"
+      },
+      "responses": [
+        {
+          "url": "https://w1.anime4up.rest/anime/quiet-river/",
+          "contentType": "text/html",
+          "body": "<title>Just a moment...</title><h1 class=\"anime-details-title\">Quiet River</h1><div id=\"episodesList\"><div class=\"themexblock\"><a href=\"/episode/quiet-river-episode-3/\"><span class=\"badge light-soft\"><span>٣</span></span></a></div><div class=\"themexblock\"><a href=\"/episode/quiet-river-extended-episode-3/\"><span class=\"badge light-soft\"><span>3</span></span></a></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "opaque-watch-id-never-posted",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anime4up.anime.d.episode.quiet-river-episode-3"
+      },
+      "grants": [
+        "https://w1.anime4up.rest"
+      ],
+      "playbackProvider": "anime4up",
+      "responses": [
+        {
+          "url": "https://w1.anime4up.rest/episode/quiet-river-episode-3/",
+          "contentType": "text/html",
+          "body": "<ul id=\"episode-servers\"><li data-watch=\"dummy-id\">720p</li></ul><a data-a4sl-download=\"dummy\">1080p</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    }
+  ]
+}

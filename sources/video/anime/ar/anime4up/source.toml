@@ -1,0 +1,11 @@
+id = "org.omnira.ar.anime4up"
+name = "Anime4Up"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime"]
+nsfw = false
+origins = ["https://w1.anime4up.rest"]
+cover_origins = []
+description = "تصفّح الأنمي واختر الحلقات والأفلام التي تعرض روابط فيديو مباشرة."
