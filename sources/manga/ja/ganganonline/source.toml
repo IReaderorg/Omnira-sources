@@ -1,0 +1,11 @@
+id = "org.omnira.ja.ganganonline"
+name = "Gangan Online"
+lang = "ja"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://www.ganganonline.com"]
+cover_origins = ["https://www.ganganonline.com"]
+description = "Gangan Online · ja manga"
