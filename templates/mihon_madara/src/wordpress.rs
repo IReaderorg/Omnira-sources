@@ -61,7 +61,7 @@ impl Default for Madara {
     }
 }
 
-fn post_id(doc: &Node) -> ResultOf<String> {
+pub(super) fn post_id(doc: &Node) -> ResultOf<String> {
     for (sel, key) in [
         ("[id^=manga-chapters-holder]", "data-id"), ("input.rating-post-id", "value"),
         ("a[data-post]", "data-post"), ("link[rel=shortlink]", "href"), ("#manga-reading-nav-head[data-id]", "data-id"),
@@ -189,6 +189,8 @@ impl Madara {
 }
 
 impl Reader for Madara {
+    fn madara_discovery(&self) -> Option<&Madara> { Some(self) }
+
     fn filters(&self, site: &Site) -> Vec<FilterDef> { catalog::filters(self, site) }
 
     fn browse(&self, site: &Site, listing: &str, page: u32, query: &str, f: &[FilterValue]) -> ResultOf<BookPage> {

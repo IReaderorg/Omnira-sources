@@ -13,6 +13,7 @@ pub use omnira_source_sdk::{
 };
 
 mod catalog;
+mod discovery;
 mod taxonomy;
 mod dates;
 mod edition;
@@ -51,6 +52,7 @@ pub trait Profile {
 }
 
 pub trait Reader {
+    fn madara_discovery(&self) -> Option<&Madara> { None }
     fn filters(&self, site: &Site) -> Vec<FilterDef>;
     fn browse(&self, site: &Site, listing: &str, page: u32, query: &str, filters: &[FilterValue]) -> ResultOf<BookPage>;
     fn details(&self, site: &Site, key: &str) -> ResultOf<BookDetails>;
@@ -229,10 +231,20 @@ impl<P: Profile> Source for Guest<P> {
 impl<P: Profile> ExtendedSource for Guest<P> {
     fn capabilities(&self) -> Vec<Capability> {
         let mut features = vec![CONTENT.optional(), RESOLVE.optional(), ILLUSTRATED.optional()];
+        if P::reader().madara_discovery().is_some_and(|c| discovery::available(c, &P::SITE)) {
+            features.push(omnira_source_sdk::capabilities::DISCOVERY.optional());
+        }
         if preferences::schema(&P::SITE).is_some() {
             features.push(omnira_source_sdk::capabilities::PREFERENCES.optional());
         }
         features
+    }
+
+    fn discovery(&self, r: &omnira_source_sdk::discovery::Request)
+        -> Result<omnira_source_sdk::discovery::Response, Failure> {
+        let reader = P::reader();
+        let c = reader.madara_discovery().ok_or(Failure::Unsupported)?;
+        discovery::dispatch(c, &P::SITE, r)
     }
 
     fn preferences(&self) -> Result<omnira_source_sdk::preferences::Schema, Failure> {
