@@ -1,0 +1,11 @@
+id = "org.omnira.uk.mangainua"
+name = "MANGA/in/UA"
+lang = "uk"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://manga.in.ua"]
+cover_origins = ["https://manga.in.ua"]
+description = "MANGA/in/UA · uk manga"

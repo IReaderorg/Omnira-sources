@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "source": "org.omnira.uk.mangainua",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.uk.mangainua",
+          "lang": "uk",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://manga.in.ua/engine/ajax/mgsearch.php?mode=catalog&sort=pop&page=1&per=36",
+          "contentType": "application/json",
+          "body": "{\"pages\": 2, \"items\": [{\"id\": 8, \"url\": \"/mangas/8-sea.html\", \"name\": \"Море\", \"img\": \"/cover\"}, {\"img\": \"\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://manga.in.ua/mangas/8-sea.html",
+              "title": "Море"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://manga.in.ua/mangas/8-sea.html/episode/read/1"
+      },
+      "responses": [
+        {
+          "url": "https://manga.in.ua/engine/ajax/controller.php?mod=mgchapters",
+          "contentType": "application/json",
+          "body": "{\"chapters\": [{\"tom\": \"1\", \"num\": \"1\", \"name\": \"\", \"date\": 1, \"link\": \"/read/1\"}]}",
+          "method": "POST"
+        },
+        {
+          "url": "https://manga.in.ua/read/1",
+          "contentType": "text/html",
+          "body": "<div class=\"rd-pages\"><img data-src=\"/b\" src=\"/blank\"><img src=\"/a\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://manga.in.ua/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://manga.in.ua/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "mangas/8-sea.html",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
