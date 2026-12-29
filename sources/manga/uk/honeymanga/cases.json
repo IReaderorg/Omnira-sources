@@ -54,6 +54,11 @@
       },
       "responses": [
         {
+          "url": "https://data.api.honey-manga.com.ua/manga/sky",
+          "contentType": "application/json",
+          "body": "{\"id\":\"sky\",\"title\":\"Sky\",\"type\":\"Манґа\",\"adult\":\"12+\",\"genresAndTags\":[]}"
+        },
+        {
           "url": "https://data.api.honey-manga.com.ua/v3/comics/sky/chapters?sortOrder=DESC&page=1&pageSize=1000",
           "contentType": "application/json",
           "body": "{\"total\": 2, \"data\": [{\"id\": \"two\", \"mangaId\": \"sky\", \"isMonetized\": true}, {\"id\": \"one\", \"mangaId\": \"sky\", \"isMonetized\": false, \"volume\": 1, \"chapterNum\": 1, \"subChapterNum\": 5, \"title\": \"Wind\"}]}"
@@ -85,6 +90,11 @@
         "chapter_key": "https://honey-manga.com.ua/book/sky/episode/read/two/sky"
       },
       "responses": [
+        {
+          "url": "https://data.api.honey-manga.com.ua/manga/sky",
+          "contentType": "application/json",
+          "body": "{\"id\":\"sky\",\"title\":\"Sky\",\"type\":\"Манґа\",\"adult\":\"12+\",\"genresAndTags\":[]}"
+        },
         {
           "url": "https://data.api.honey-manga.com.ua/v3/comics/sky/chapters?sortOrder=DESC&page=1&pageSize=1000",
           "contentType": "application/json",
@@ -170,6 +180,11 @@
       },
       "responses": [
         {
+          "url": "https://data.api.honey-manga.com.ua/manga/sky",
+          "contentType": "application/json",
+          "body": "{\"id\":\"sky\",\"title\":\"Sky\",\"type\":\"Манґа\",\"adult\":\"12+\",\"genresAndTags\":[]}"
+        },
+        {
           "url": "https://data.api.honey-manga.com.ua/v3/comics/sky/chapters?sortOrder=DESC&page=1&pageSize=1000",
           "contentType": "application/json",
           "body": "{\"total\": 2, \"data\": [{\"id\": \"two\", \"mangaId\": \"sky\", \"isMonetized\": true}, {\"id\": \"one\", \"mangaId\": \"sky\", \"isMonetized\": false, \"volume\": 1, \"chapterNum\": 1, \"subChapterNum\": 5, \"title\": \"Wind\", \"lastUpdated\": \"2024-01-01T00:00:00.000Z\"}]}"
@@ -197,12 +212,97 @@
       },
       "responses": [
         {
+          "url": "https://data.api.honey-manga.com.ua/manga/sky",
+          "contentType": "application/json",
+          "body": "{\"id\":\"sky\",\"title\":\"Sky\",\"type\":\"Манґа\",\"adult\":\"12+\",\"genresAndTags\":[]}"
+        },
+        {
           "url": "https://data.api.honey-manga.com.ua/v3/comics/sky/chapters?sortOrder=DESC&page=1&pageSize=1000",
           "contentType": "application/json",
           "body": "{\"total\": 2, \"data\": [{\"id\": \"two\", \"mangaId\": \"sky\", \"isMonetized\": true}, {\"id\": \"one\", \"mangaId\": \"sky\", \"volume\": 1, \"chapterNum\": 1, \"subChapterNum\": 5, \"title\": \"Wind\", \"lastUpdated\": \"2024-01-01T00:00:00.000Z\"}]}"
         }
       ],
       "expectError": "source.permission"
+    },
+    {
+      "name": "later-page-single-title",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://honey-manga.com.ua/book/sky/episode/read/one/sky"
+      },
+      "responses": [
+        {
+          "url": "https://data.api.honey-manga.com.ua/manga/sky",
+          "contentType": "application/json",
+          "body": "{\"id\":\"sky\",\"title\":\"Sky\",\"type\":\"Манґа\",\"adult\":\"12+\",\"genresAndTags\":[]}"
+        },
+        {
+          "url": "https://data.api.honey-manga.com.ua/v3/comics/sky/chapters?sortOrder=DESC&page=1&pageSize=1000",
+          "contentType": "application/json",
+          "body": "{\"total\":1001,\"data\":[{\"id\":\"skip\",\"mangaId\":\"sky\",\"isMonetized\":true}]}"
+        },
+        {
+          "url": "https://data.api.honey-manga.com.ua/v3/comics/sky/chapters?sortOrder=DESC&page=2&pageSize=1000",
+          "contentType": "application/json",
+          "body": "{\"total\": 1001, \"data\": [{\"id\": \"two\", \"mangaId\": \"sky\", \"isMonetized\": true}, {\"id\": \"one\", \"mangaId\": \"sky\", \"isMonetized\": false, \"volume\": 1, \"chapterNum\": 1, \"subChapterNum\": 5, \"title\": \"Wind\"}]}"
+        },
+        {
+          "url": "https://data.api.honey-manga.com.ua/v3/chapters/one/frames",
+          "contentType": "application/json",
+          "body": "[{\"frameIndex\": 1, \"dataUrl\": \"public-resources/a\"}, {\"frameIndex\": 0, \"dataUrl\": \"public-resources/b\"}]"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://hmvolumestorage.b-cdn.net/public-resources/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://hmvolumestorage.b-cdn.net/public-resources/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "novel-deep-link",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://honey-manga.com.ua/book/sky/episode/read/one/sky"
+      },
+      "responses": [
+        {
+          "url": "https://data.api.honey-manga.com.ua/manga/sky",
+          "contentType": "application/json",
+          "body": "{\"id\": \"sky\", \"title\": \"Sky\", \"type\": \"Новела\", \"adult\": \"12+\"}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "restricted-deep-link",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://honey-manga.com.ua/book/sky/episode/read/one/sky"
+      },
+      "responses": [
+        {
+          "url": "https://data.api.honey-manga.com.ua/manga/sky",
+          "contentType": "application/json",
+          "body": "{\"id\": \"sky\", \"title\": \"Sky\", \"type\": \"Манґа\", \"adult\": \"18+\"}"
+        }
+      ],
+      "expectError": "source.permission",
+      "preferences": [
+        {
+          "key": "pref_content_type",
+          "values": [
+            "NOT_IN"
+          ]
+        }
+      ]
     }
   ]
 }

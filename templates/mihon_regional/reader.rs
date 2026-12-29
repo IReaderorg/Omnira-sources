@@ -160,6 +160,10 @@ pub trait Profile: Default {
     fn fields() -> Vec<Field> { vec![] }
 
     fn language(_path: &str) -> &'static str { LANGUAGE }
+
+    /// For split title/index APIs whose access rules live on the title.
+    /// One fresh decision per lookup, even when membership needs several pages.
+    fn index_title(_path: &str) -> ResultOf<Option<String>> { Ok(None) }
 }
 
 impl Profile for () {}
@@ -225,7 +229,7 @@ impl Publication {
     }
 
     fn apply(&self, work: &mut Work, row: &ChapterItem, mut part: omnira_source_sdk::content::Part) {
-        if let Some(title) = self.title.as_deref().filter(|s| !s.trim().is_empty()) {
+        if let Some(title) = self.title.as_deref().filter(|s| !s.trim().is_empty() && work.title != *s) {
             work.title = title.to_owned();
         }
         part.scanlator = self.scanlators.get(&row.key).cloned();
@@ -245,12 +249,19 @@ impl From<ChapterPage> for Index {
     }
 }
 
-fn checked_index(path: &str, n: u32) -> ResultOf<Index> {
+fn checked_index<P: Profile>(path: &str, n: u32, current: &mut Option<String>) -> ResultOf<Index> {
     provider::validate(path)?;
     if !(1..=100).contains(&n) {
         return Err(LIMIT.into());
     }
-    check_rows(path, provider::chapters(path, n)?)
+    if current.is_none() {
+        *current = P::index_title(path)?;
+    }
+    let mut index = check_rows(path, provider::chapters(path, n)?)?;
+    if index.publication.title.is_none() {
+        index.publication.title.clone_from(current);
+    }
+    Ok(index)
 }
 
 fn check_rows(path: &str, index: impl Into<Index>) -> ResultOf<Index> {
@@ -329,12 +340,13 @@ fn find_member(
     Err(LIMIT.into())
 }
 
-fn member(path: &str, id: &str, hint: Option<u32>) -> ResultOf<(ChapterItem, Publication)> {
+fn member<P: Profile>(path: &str, id: &str, hint: Option<u32>) -> ResultOf<(ChapterItem, Publication)> {
     if id.is_empty() || id.len() > 512 || id.contains("/episode/") {
         return Err(DENIED.into());
     }
     let key = format!("{SITE}/{path}/episode/{id}");
-    find_member(&key, hint, |n| checked_index(path, n))
+    let mut current = None;
+    find_member(&key, hint, |n| checked_index::<P>(path, n, &mut current))
 }
 
 fn browse(mode: &str, q: &str, page: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
@@ -397,12 +409,12 @@ impl<P: Profile> Source for Reader<P> {
     }
 
     fn get_chapters(&self, key: &str, page: Option<u32>) -> ResultOf<ChapterPage> {
-        checked_index(relative(key)?, page.unwrap_or(1)).map(|index| index.page)
+        checked_index::<P>(relative(key)?, page.unwrap_or(1), &mut None).map(|index| index.page)
     }
 
     fn get_chapter_content(&self, key: &str) -> ResultOf<Vec<ChapterPageContent>> {
         let (path, id) = relative(key)?.split_once("/episode/").ok_or(DENIED)?;
-        let (_, publication) = member(path, id, None)?;
+        let (_, publication) = member::<P>(path, id, None)?;
         let Images::Direct(urls) = publication.images(path, id)? else {
             return Err(UNSUPPORTED.into());
         };
@@ -475,7 +487,7 @@ impl<P: Profile> ExtendedSource for Reader<P> {
             }
             let cursor = req.cursor.as_deref().unwrap_or("1");
             let (n, offset) = index_cursor(cursor).ok_or(Failure::Permission)?;
-            let Index { page, publication } = checked_index(path, n).map_err(failure)?;
+            let Index { page, publication } = checked_index::<P>(path, n, &mut None).map_err(failure)?;
             if offset > 0 && offset >= page.chapters.len() {
                 return Err(Failure::Removed);
             }
@@ -503,7 +515,7 @@ impl<P: Profile> ExtendedSource for Reader<P> {
         if parent != path {
             return Err(Failure::Permission);
         }
-        let (row, publication) = member(path, id, selected_index()).map_err(failure)?;
+        let (row, publication) = member::<P>(path, id, selected_index()).map_err(failure)?;
         let mut review = None;
         let segments = match publication.images(path, id).map_err(failure)? {
             Images::Direct(urls) => {

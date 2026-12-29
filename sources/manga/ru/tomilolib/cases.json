@@ -163,6 +163,48 @@
           ]
         }
       }
+    },
+    {
+      "name": "later-page-title-once",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://tomilo-lib.ru/rain/work/episode/first"
+      },
+      "responses": [
+        {
+          "url": "https://tomilo-lib.ru/api/titles/work",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"slug\": \"rain\", \"_id\": \"work\", \"name\": \"Rain\", \"isAdult\": false}}"
+        },
+        {
+          "url": "https://tomilo-lib.ru/api/chapters?titleId=work&page=1&limit=200",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"chapters\":[{\"_id\":\"second\",\"chapterNumber\":2}],\"pagination\":{\"pages\":2}}}"
+        },
+        {
+          "url": "https://tomilo-lib.ru/api/chapters?titleId=work&page=2&limit=200",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"chapters\": [{\"_id\": \"skip\", \"isPaid\": true}, {\"_id\": \"first\", \"chapterNumber\": 1}]}}"
+        },
+        {
+          "url": "https://tomilo-lib.ru/api/chapters/first",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"pages\": [\"/uploads/b\", \"/a\"]}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://tomilolib.s3.regru.cloud/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://tomilolib.s3.regru.cloud/a"
+          }
+        ]
+      }
     }
   ]
 }
