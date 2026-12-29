@@ -8,6 +8,7 @@ fn digit(c: char) -> Option<u32> {
         '٠'..='٩' => Some(c as u32 - '٠' as u32),
         '۰'..='۹' => Some(c as u32 - '۰' as u32),
         '०'..='९' => Some(c as u32 - '०' as u32),
+        '০'..='৯' => Some(c as u32 - '০' as u32),
         _ => None,
     }
 }
@@ -44,7 +45,9 @@ fn marker(raw: &str) -> Option<Option<u32>> {
 }
 
 fn compact(word: &str) -> Option<Coordinates> {
-    if let Some(v) = word.strip_prefix("season") {
+    if let Some(v) = ["season", "staffel", "الموسم", "موسم"].into_iter()
+        .find_map(|prefix| word.strip_prefix(prefix))
+    {
         return Some((marker(v)?, None));
     }
     if let Some(v) = word.strip_prefix('s') {
@@ -57,8 +60,8 @@ fn compact(word: &str) -> Option<Coordinates> {
         }
         return Some((marker(v)?, None));
     }
-    if let Some(v) = word.strip_prefix("episode")
-        .or_else(|| word.strip_prefix("ep")).or_else(|| word.strip_prefix('e'))
+    if let Some(v) = ["episode", "folge", "الحلقة", "الحلقه", "حلقة", "حلقه", "ep", "e"]
+        .into_iter().find_map(|prefix| word.strip_prefix(prefix))
     {
         if v.chars().next().is_some_and(|c| c.is_numeric()) {
             return Some((None, Some(number(v)?)));
@@ -68,8 +71,8 @@ fn compact(word: &str) -> Option<Coordinates> {
     // An explicit two-digit season and episode is different from a video
     // dimension such as 1280x720. Do not interpret "x264" as an episode.
     if let Some((s, e)) = word.split_once('x')
-        && (1..=2).contains(&s.len()) && (1..=2).contains(&e.len())
-        && s.bytes().chain(e.bytes()).all(|b| b.is_ascii_digit())
+        && (1..=2).contains(&s.chars().count()) && (1..=2).contains(&e.chars().count())
+        && digits(s) && digits(e)
     {
         return Some((Some(number(s)?), Some(number(e)?)));
     }
@@ -81,6 +84,7 @@ fn compact(word: &str) -> Option<Coordinates> {
 pub fn include((mut season, mut episode): Coordinates, label: &str) -> Option<Coordinates> {
     let mut expect = None;
     let mut previous = false;
+    let mut range = false;
     let mut tail = label;
     while let Some(start) = tail.find(char::is_alphanumeric) {
         let (gap, rest) = tail.split_at(start);
@@ -89,11 +93,19 @@ pub fn include((mut season, mut episode): Coordinates, label: &str) -> Option<Co
         tail = &rest[end..];
         // An abbreviated range is not a single-item button. A quality
         // suffix such as " - 1080p" still belongs to this item.
-        if previous && gap.contains(['-', '–', '—', '+', '&', '/', ',', '،']) && digits(word) {
+        if (range || previous && gap.contains(['-', '–', '—', '~', '+', '&', '/', ',', '،']))
+            && digits(word)
+        {
             return None;
         }
         let w = word.to_ascii_lowercase();
+        range = previous && matches!(w.as_str(),
+            "to" | "through" | "and" | "or" | "bis" | "und" | "oder" | "إلى" | "الى" | "و" | "أو"
+        );
         previous = false;
+        if range {
+            continue;
+        }
         match w.as_str() {
             "season" | "s" | "staffel" | "الموسم" | "موسم" => { expect = Some('s'); continue; }
             "episode" | "ep" | "e" | "folge" | "الحلقة" | "الحلقه" | "حلقة" | "حلقه" => {
@@ -159,6 +171,23 @@ mod tests {
         assert_eq!(explicit("FSL 1080p"), Some((None, None)));
         assert_eq!(filename("https://video.example.org/s1e1/cloud.mp4?v=5"), "cloud.mp4");
         assert_eq!(filename("https://video.example.org/s1e1"), "");
+    }
+
+    #[test]
+    fn localized_compact_controls_and_abbreviated_ranges_preserve_one_item() {
+        let selected = (Some(2), Some(3));
+        for single in [
+            "Staffel02 Folge03", "الموسم٢ الحلقة٣", "S০২E০৩", "০২x০৩", "٠٢x٠٣",
+        ] {
+            assert_eq!(explicit(single), Some(selected), "{single}");
+        }
+        assert!(agrees(selected, &["Episode 3 - 1080p", "1280x720"]));
+        for other in [
+            "Staffel02 Folge04", "الموسم٢ الحلقة٤", "S০২E০৪", "E3~4", "Episode 3 to 4",
+            "Episode 3 and 4", "Folge03 bis 04", "الحلقة ٣ إلى ٤", "٠٢x٠٤",
+        ] {
+            assert!(!agrees(selected, &[other]), "{other}");
+        }
     }
 
     #[test]
