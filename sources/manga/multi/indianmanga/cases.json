@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.indianmanga",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "hi-Latn/demo",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      },
+      "responses": [
+        {
+          "url": "https://indianmanga.com/api/manga?limit=24&offset=0&sort=popular",
+          "body": "{\"items\": [{\"language\": \"hinglish\", \"title\": \"Sample\", \"slug\": \"demo\"}], \"total\": 1}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "panels",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "hi-Latn/demo/chapter/1"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://indianmanga.com/1"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://indianmanga.com/2"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://indianmanga.com/api/manga/demo/chapters?limit=500",
+          "body": "{\"items\": [{\"chapter_number\": 2, \"is_free\": true, \"early_access_until\": \"2099-01-01T00:00:00Z\"}, {\"chapter_number\": 1, \"is_free\": true}, {\"chapter_number\": 3, \"is_free\": false, \"is_premium\": true}, {\"chapter_number\": 4, \"is_hidden\": true}]}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://indianmanga.com/manga/demo/chapter/1",
+          "body": "<script>self.__next_f.push([1, \"0:{\\\"panels\\\": [{\\\"panel_order\\\": 2, \\\"image_url\\\": \\\"/2\\\"}, {\\\"panel_order\\\": 1, \\\"image_url\\\": \\\"/1\\\"}]}\\n\"])</script>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "denied-2",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "hi-Latn/demo/chapter/2"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://indianmanga.com/api/manga/demo/chapters?limit=500",
+          "body": "{\"items\": [{\"chapter_number\": 2, \"is_free\": true, \"early_access_until\": \"2099-01-01T00:00:00Z\"}, {\"chapter_number\": 1, \"is_free\": true}, {\"chapter_number\": 3, \"is_free\": false, \"is_premium\": true}, {\"chapter_number\": 4, \"is_hidden\": true}]}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "denied-3",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "hi-Latn/demo/chapter/3"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://indianmanga.com/api/manga/demo/chapters?limit=500",
+          "body": "{\"items\": [{\"chapter_number\": 2, \"is_free\": true, \"early_access_until\": \"2099-01-01T00:00:00Z\"}, {\"chapter_number\": 1, \"is_free\": true}, {\"chapter_number\": 3, \"is_free\": false, \"is_premium\": true}, {\"chapter_number\": 4, \"is_hidden\": true}]}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "denied-4",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "hi-Latn/demo/chapter/4"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://indianmanga.com/api/manga/demo/chapters?limit=500",
+          "body": "{\"items\": [{\"chapter_number\": 2, \"is_free\": true, \"early_access_until\": \"2099-01-01T00:00:00Z\"}, {\"chapter_number\": 1, \"is_free\": true}, {\"chapter_number\": 3, \"is_free\": false, \"is_premium\": true}, {\"chapter_number\": 4, \"is_hidden\": true}]}",
+          "contentType": "application/json"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+id = "org.omnira.multi.indianmanga"
+name = "IndianManga"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://indianmanga.com"]
+cover_origins = ["https://indianmanga.com"]
+description = "English, Hindi and Hinglish public editions with ordered panels."
