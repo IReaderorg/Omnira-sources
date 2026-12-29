@@ -77,6 +77,77 @@ fn post_id(doc: &Node) -> ResultOf<String> {
 }
 
 impl Madara {
+    fn collect(&self, s: &Site, key: &str, mut info: Option<&mut EditionInfo>) -> ResultOf<Vec<ChapterItem>> {
+        let requested = s.reader_url(key)?;
+        let key = requested.as_str();
+        if self.route == "dragontranslationorg" { return other::dragon_index(s, key); }
+        if self.route == "cartoonporn" { return other::cartoon_index(s, key); }
+        let rows = ChapterRows { row: self.chapters, link: self.chapter_link, title: self.chapter_title, date: self.chapter_date };
+        match self.route {
+            "littletyrant" => return other::tyrant(s, key, &rows, post_id),
+            "mangarama" => return other::ukrainian_chapters(s, key, &rows),
+            "mangasnosekai" => return Err(UNSUPPORTED.into()),
+            _ => {}
+        }
+        let mut chapters = Vec::new();
+        let mut seen = BTreeSet::new();
+        let mut last = None;
+        for page in 1..=32 {
+            let doc = match self.index(s, key, page) {
+                Err(e) if e == "source.removed" && page > 1 => break,
+                other => other?,
+            };
+            if let Some(data) = info.as_deref_mut() {
+                if page == 1 {
+                    if self.mode == ChapterMode::MangaPage {
+                        data.series(self, s, &doc)?;
+                    } else if EditionInfo::needs_series(s) {
+                        data.series(self, s, &s.get(key)?)?;
+                    }
+                }
+                data.index(self, s, &doc, key)?;
+            }
+            let batch = rows.parse(s, &doc, key)?;
+            let current = batch.last().map(|row| row.key.clone());
+            if current == last || current.is_none() { break; }
+            last = current;
+            for mut row in batch {
+                let part = s.path(&row.key)?.rsplit('/').next().ok_or(INVALID)?;
+                row.key = match self.route {
+                    "battleinfivesecondsaftermeeting" | "frierenonline" => format!("{}/manga/{part}/", s.base),
+                    _ => format!("{}/{part}/", key.trim_end_matches('/')),
+                };
+                if self.route == "battleinfivesecondsaftermeeting" {
+                    row.title = row.title.trim_start_matches("Battle in 5 Seconds After Meeting, ").into();
+                }
+                if self.route == "goodtoon" {
+                    row.number = row.title.rsplit_once('화').and_then(|(v, _)| v.rsplit(|c: char| !c.is_ascii_digit() && c != '.').next())
+                        .and_then(|v| v.parse::<f32>().ok()).filter(|v| v.is_finite());
+                }
+                if !seen.insert(row.key.clone()) { continue; }
+                let raw = match self.route {
+                    "mangaforfree" => row.title.contains("Raw"),
+                    "manhwaclubnet" => row.title.ends_with(" raw"),
+                    _ => { chapters.push(row); continue; }
+                };
+                if s.language == "multi" || (s.language == "ko") == raw { chapters.push(row); }
+            }
+            if self.mode != ChapterMode::MangaAjaxPaginated { break; }
+            if page == 32 { return Err(LIMIT.into()); }
+        }
+        preferences::chapters(s, &mut chapters);
+        if chapters.is_empty() { return Err("source.unavailable".into()); }
+        if s.provider() == "gedecomix" {
+            let names: BTreeSet<_> = chapters.iter().map(|c| c.title.clone()).collect();
+            for row in &mut chapters {
+                if names.contains(&format!("{} 2", row.title)) { row.number = Some(1.0); }
+            }
+        }
+        if s.provider() == "doujinshell" && chapters.len() == 1 { chapters[0].title = "Capítulo".into(); }
+        if !matches!(s.provider(), "acervohentai" | "manga24") { chapters.reverse(); }
+        Ok(chapters)
+    }
+
     fn index(&self, s: &Site, key: &str, page: u32) -> ResultOf<Node> {
         use ChapterMode::*;
         let base = s.base;
@@ -166,64 +237,11 @@ impl Reader for Madara {
     }
 
     fn chapters(&self, s: &Site, key: &str) -> ResultOf<Vec<ChapterItem>> {
-        let requested = s.reader_url(key)?;
-        let key = requested.as_str();
-        if self.route == "dragontranslationorg" { return other::dragon_index(s, key); }
-        if self.route == "cartoonporn" { return other::cartoon_index(s, key); }
-        let rows = ChapterRows { row: self.chapters, link: self.chapter_link, title: self.chapter_title, date: self.chapter_date };
-        match self.route {
-            "littletyrant" => return other::tyrant(s, key, &rows, post_id),
-            "mangarama" => return other::ukrainian_chapters(s, key, &rows),
-            "mangasnosekai" => return Err(UNSUPPORTED.into()),
-            _ => {}
-        }
-        let mut chapters = Vec::new();
-        let mut seen = BTreeSet::new();
-        let mut last = None;
-        for page in 1..=32 {
-            let doc = match self.index(s, key, page) {
-                Err(e) if e == "source.removed" && page > 1 => break,
-                other => other?,
-            };
-            let batch = rows.parse(s, &doc, key)?;
-            let current = batch.last().map(|row| row.key.clone());
-            if current == last || current.is_none() { break; }
-            last = current;
-            for mut row in batch {
-                let part = s.path(&row.key)?.rsplit('/').next().ok_or(INVALID)?;
-                row.key = match self.route {
-                    "battleinfivesecondsaftermeeting" | "frierenonline" => format!("{}/manga/{part}/", s.base),
-                    _ => format!("{}/{part}/", key.trim_end_matches('/')),
-                };
-                if self.route == "battleinfivesecondsaftermeeting" {
-                    row.title = row.title.trim_start_matches("Battle in 5 Seconds After Meeting, ").into();
-                }
-                if self.route == "goodtoon" {
-                    row.number = row.title.rsplit_once('화').and_then(|(v, _)| v.rsplit(|c: char| !c.is_ascii_digit() && c != '.').next())
-                        .and_then(|v| v.parse::<f32>().ok()).filter(|v| v.is_finite());
-                }
-                if !seen.insert(row.key.clone()) { continue; }
-                let raw = match self.route {
-                    "mangaforfree" => row.title.contains("Raw"),
-                    "manhwaclubnet" => row.title.ends_with(" raw"),
-                    _ => { chapters.push(row); continue; }
-                };
-                if s.language == "multi" || (s.language == "ko") == raw { chapters.push(row); }
-            }
-            if self.mode != ChapterMode::MangaAjaxPaginated { break; }
-            if page == 32 { return Err(LIMIT.into()); }
-        }
-        preferences::chapters(s, &mut chapters);
-        if chapters.is_empty() { return Err("source.unavailable".into()); }
-        if s.provider() == "gedecomix" {
-            let names: BTreeSet<_> = chapters.iter().map(|c| c.title.clone()).collect();
-            for row in &mut chapters {
-                if names.contains(&format!("{} 2", row.title)) { row.number = Some(1.0); }
-            }
-        }
-        if s.provider() == "doujinshell" && chapters.len() == 1 { chapters[0].title = "Capítulo".into(); }
-        if !matches!(s.provider(), "acervohentai" | "manga24") { chapters.reverse(); }
-        Ok(chapters)
+        self.collect(s, key, None)
+    }
+
+    fn illustrated_index(&self, s: &Site, key: &str, info: &mut EditionInfo) -> ResultOf<Vec<ChapterItem>> {
+        self.collect(s, key, Some(info))
     }
 
     fn images(&self, s: &Site, key: &str) -> ResultOf<Vec<String>> {
