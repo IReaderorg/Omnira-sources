@@ -12,7 +12,7 @@ resolver = "3"
 crate-type = ["cdylib"]
 
 [dependencies]
-omnira_source_sdk = "=0.1.1"
+omnira_source_sdk = "=0.1.2"
 omnira_regional_video = { path = "../../../../../templates/regional_video" }
 film_controls = { path = "../../../../../templates/film_controls" }
 base64 = "=0.22.1"

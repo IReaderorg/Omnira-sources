@@ -6,7 +6,7 @@ publish = false
 license = "GPL-3.0-or-later"
 
 [dependencies]
-omnira_source_sdk = "=0.1.1"
+omnira_source_sdk = "=0.1.2"
 film_controls = { path = "../film_controls" }
 omnira_cloud_video = { path = "../cloud_video" }
 omnira_regional_video = { path = "../regional_video" }

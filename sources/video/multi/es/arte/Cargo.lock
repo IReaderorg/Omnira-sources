@@ -35,9 +35,9 @@ checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
 name = "omnira_source_sdk"
-version = "0.1.1"
+version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5b21e8fd910ab91da18396f85440f3488d619b60d3367b93aac4019a6b6a0f62"
+checksum = "09b56b6aaa46d293a25dd6c5a975f914f69ca556f438c66694a7bf74e33d10dc"
 dependencies = [
  "serde",
  "serde_json",

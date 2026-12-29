@@ -9,6 +9,6 @@ license = "GPL-3.0-or-later"
 resolver = "3"
 
 [dependencies]
-omnira_source_sdk = "=0.1.1"
+omnira_source_sdk = "=0.1.2"
 omnira_regional_video = { path = "../regional_video" }
 europe_video = { path = "../europe_video" }

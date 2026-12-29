@@ -13,10 +13,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "base64"
+version = "0.22.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "72b3254f16251a8381aa12e40e3c4d2f0199f8c6508fbecb9d91f575e0fbb8c6"
+
+[[package]]
+name = "bigbull_public"
+version = "1.0.0"
+dependencies = [
+ "film_controls",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
 name = "csx_catalog"
 version = "1.0.0"
 dependencies = [
  "europe_video",
+ "omnira_cloud_video",
+ "omnira_regional_video",
  "omnira_source_sdk",
  "serde",
  "video_listings",
@@ -35,12 +53,59 @@ dependencies = [
 ]
 
 [[package]]
+name = "equivalent"
+version = "1.0.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
+
+[[package]]
 name = "europe_video"
 version = "1.0.0"
 dependencies = [
  "omnira_source_sdk",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "film_controls"
+version = "1.0.0"
+dependencies = [
+ "omnira_regional_video",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "foldhash"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
+
+[[package]]
+name = "german_players"
+version = "1.0.0"
+dependencies = [
+ "film_controls",
+ "omnira_cloud_video",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "hashbrown"
+version = "0.17.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc"
+
+[[package]]
+name = "indexmap"
+version = "2.15.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "79f7d9f3c5adb32b20c91a75e49ba642d67cf8a0c3df7432e685f2bfefa14b78"
+dependencies = [
+ "equivalent",
+ "hashbrown",
 ]
 
 [[package]]
@@ -56,11 +121,531 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
+name = "mihon_album"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "mihon_archive"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "mihon_article"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "mihon_bakkin"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "mihon_blocks"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "mihon_blog"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "mihon_blossomscans"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "mihon_books"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "mihon_calendar"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "mihon_chapters"
+version = "1.0.0"
+dependencies = [
+ "mihon_flight",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "mihon_crunchyscanst"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "mihon_ddtoon"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "mihon_editions"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "mihon_encoded"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "mihon_episodes"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "mihon_eromuse"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "mihon_ezmanhwa"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "mihon_fansubscat"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "mihon_flight"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "mihon_gallery"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "mihon_gattsu"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "mihon_greenshit"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "mihon_guya"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "mihon_hentaicosplayxxx"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "mihon_hentaihand"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "mihon_hentaireadio"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "mihon_herald"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "mihon_html"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "mihon_iken"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "mihon_illustrated"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "mihon_imperiomanhwa"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "mihon_issue"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "mihon_kairatoon"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "mihon_keyoapp"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "mihon_komiko"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "mihon_liliana"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "mihon_madara"
+version = "0.1.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "mihon_manhuarm"
+version = "0.1.0"
+dependencies = [
+ "mihon_madara",
+]
+
+[[package]]
+name = "mihon_photos"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "mihon_route"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "serde_json",
+]
+
+[[package]]
+name = "mihon_single"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "mihon_strips"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "mihon_wpmedia"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "mihon_yiimadara"
+version = "0.1.0"
+dependencies = [
+ "mihon_madara",
+]
+
+[[package]]
+name = "mihon_yiimanga"
+version = "0.1.0"
+dependencies = [
+ "mihon_madara",
+ "mihon_yiimadara",
+]
+
+[[package]]
+name = "mihon_zinmangaart"
+version = "0.1.0"
+dependencies = [
+ "mihon_madara",
+ "serde_json",
+]
+
+[[package]]
+name = "mihon_zmanga"
+version = "0.1.0"
+dependencies = [
+ "mihon_madara",
+]
+
+[[package]]
+name = "omnira_anime3rb"
+version = "1.0.0"
+dependencies = [
+ "omnira_regional_video",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "omnira_asia2tv"
+version = "1.0.0"
+dependencies = [
+ "omnira_regional_video",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "omnira_bristege"
+version = "1.0.0"
+dependencies = [
+ "omnira_regional_video",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "omnira_cartoony_public"
+version = "0.1.0"
+dependencies = [
+ "omnira_regional_video",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "omnira_cimalight"
+version = "1.0.0"
+dependencies = [
+ "omnira_regional_video",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "omnira_cimatn"
+version = "1.0.0"
+dependencies = [
+ "omnira_regional_video",
+ "omnira_source_sdk",
+]
+
+[[package]]
 name = "omnira_cloud_video"
 version = "1.0.0"
 dependencies = [
  "omnira_source_sdk",
  "serde_json",
+]
+
+[[package]]
+name = "omnira_egydead"
+version = "1.0.0"
+dependencies = [
+ "omnira_regional_video",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "omnira_elifnews"
+version = "1.0.0"
+dependencies = [
+ "omnira_regional_video",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "omnira_fullmatchshows"
+version = "1.0.0"
+dependencies = [
+ "omnira_regional_video",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "omnira_indomax"
+version = "1.0.0"
+dependencies = [
+ "omnira_regional_video",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "omnira_klikxxi"
+version = "1.0.0"
+dependencies = [
+ "omnira_regional_video",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "omnira_larozatv"
+version = "1.0.0"
+dependencies = [
+ "omnira_regional_video",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "omnira_ngefilm"
+version = "1.0.0"
+dependencies = [
+ "omnira_regional_video",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "omnira_pencurimovie"
+version = "1.0.0"
+dependencies = [
+ "omnira_regional_video",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "omnira_pusatfilm"
+version = "1.0.0"
+dependencies = [
+ "omnira_regional_video",
+ "omnira_source_sdk",
 ]
 
 [[package]]
@@ -73,10 +658,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "omnira_shahidwbas"
+version = "1.0.0"
+dependencies = [
+ "omnira_regional_video",
+ "omnira_source_sdk",
+]
+
+[[package]]
 name = "omnira_source_sdk"
-version = "0.1.1"
+version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5b21e8fd910ab91da18396f85440f3488d619b60d3367b93aac4019a6b6a0f62"
+checksum = "09b56b6aaa46d293a25dd6c5a975f914f69ca556f438c66694a7bf74e33d10dc"
 dependencies = [
  "serde",
  "serde_json",
@@ -161,6 +754,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "omnira_tuniflix"
+version = "1.0.0"
+dependencies = [
+ "omnira_regional_video",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "omnira_viola"
+version = "1.0.0"
+dependencies = [
+ "omnira_regional_video",
+ "omnira_source_sdk",
+]
+
+[[package]]
 name = "proc-macro2"
 version = "1.0.107"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -214,6 +823,8 @@ version = "1.0.157"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
 dependencies = [
+ "foldhash",
+ "indexmap",
  "itoa",
  "memchr",
  "serde",
@@ -222,11 +833,37 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_ar_arabmanhwa"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
 name = "source_ar_arabnovels"
 version = "1.0.0"
 dependencies = [
  "omnira_source_sdk",
  "omnira_template_novel_profiles",
+]
+
+[[package]]
+name = "source_ar_arabtaku"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ar_areamanga"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
 ]
 
 [[package]]
@@ -246,11 +883,38 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_ar_azora"
+version = "1.0.0"
+dependencies = [
+ "mihon_iken",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
 name = "source_ar_azorafly"
 version = "1.0.0"
 dependencies = [
  "omnira_source_sdk",
  "omnira_template_novel_profiles",
+]
+
+[[package]]
+name = "source_ar_comicverse"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ar_esheaq"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "film_controls",
+ "omnira_regional_video",
+ "omnira_source_sdk",
 ]
 
 [[package]]
@@ -270,6 +934,33 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_ar_goonscans"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ar_hentaislayer"
+version = "1.0.0"
+dependencies = [
+ "mihon_html",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_ar_hijala"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
 name = "source_ar_kolnovel"
 version = "1.0.0"
 dependencies = [
@@ -278,11 +969,44 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_ar_lavascans"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
 name = "source_ar_linovels"
 version = "1.0.0"
 dependencies = [
  "omnira_source_sdk",
  "omnira_template_novel_profiles",
+]
+
+[[package]]
+name = "source_ar_lonertranslations"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ar_mangaailand"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ar_manhatok"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
 ]
 
 [[package]]
@@ -299,6 +1023,14 @@ version = "1.0.0"
 dependencies = [
  "omnira_source_sdk",
  "omnira_template_novel_profiles",
+]
+
+[[package]]
+name = "source_ar_murim"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
 ]
 
 [[package]]
@@ -334,6 +1066,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_ar_onma"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
 name = "source_ar_procomicpro"
 version = "1.0.0"
 dependencies = [
@@ -347,6 +1087,14 @@ version = "1.0.0"
 dependencies = [
  "omnira_source_sdk",
  "omnira_template_novel_profiles",
+]
+
+[[package]]
+name = "source_ar_reuomanga"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
 ]
 
 [[package]]
@@ -406,6 +1154,165 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_ar_xsanomanga"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ar_yokai"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ar_yurimoonsub"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_bg_utsukushii"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_bn_cinedoze"
+version = "1.0.0"
+dependencies = [
+ "film_controls",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_bn_emwbd"
+version = "1.0.0"
+dependencies = [
+ "film_controls",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ca_fansubscat"
+version = "1.0.0"
+dependencies = [
+ "mihon_fansubscat",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_ca_fansubscathentai"
+version = "1.0.0"
+dependencies = [
+ "mihon_fansubscat",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_cs_evilproduction"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_cs_mangaboomers"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_de_filmfrei24"
+version = "1.0.0"
+dependencies = [
+ "europe_video",
+ "omnira_cloud_video",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "source_de_huhu"
+version = "1.0.0"
+dependencies = [
+ "europe_video",
+ "german_players",
+ "omnira_cloud_video",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_de_netzkino"
+version = "1.0.0"
+dependencies = [
+ "europe_video",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_de_onepiecetube"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_de_xcine"
+version = "1.0.0"
+dependencies = [
+ "europe_video",
+ "german_players",
+ "omnira_cloud_video",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+ "serde_json",
+ "video_listings",
+]
+
+[[package]]
+name = "source_en_aethonwebcomics"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_akazascans"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
 name = "source_en_allnovel"
 version = "1.0.0"
 dependencies = [
@@ -430,6 +1337,102 @@ dependencies = [
  "omnira_source_sdk",
  "omnira_template_novel_pages",
  "omnira_template_simple_html",
+]
+
+[[package]]
+name = "source_en_arcrelight"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_arenascans"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_arknightscomics"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_artlapsa"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_keyoapp",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_asmotoon"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_keyoapp",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_assortedscans"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_asterscans"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_athreascans"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_babesrater"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_bakaloli"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_bakkin"
+version = "1.0.0"
+dependencies = [
+ "mihon_bakkin",
+ "mihon_illustrated",
+ "omnira_source_sdk",
 ]
 
 [[package]]
@@ -458,6 +1461,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_en_buttsmithy"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_cathexis"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_characterdesignreferences"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
 name = "source_en_chrysanthemumgarden"
 version = "1.0.0"
 dependencies = [
@@ -472,6 +1501,49 @@ version = "1.0.0"
 dependencies = [
  "omnira_source_sdk",
  "omnira_template_madara",
+]
+
+[[package]]
+name = "source_en_coffeemangaunoriginal"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_imperiomanhwa",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_collectedcurios"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_comicasura"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_comizy"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_complexbowler"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
 ]
 
 [[package]]
@@ -500,6 +1572,58 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_en_cyrisia"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_dankefurslesen"
+version = "1.0.0"
+dependencies = [
+ "mihon_guya",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_darklegacycomics"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_darkscience"
+version = "1.0.0"
+dependencies = [
+ "mihon_archive",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_darthsdroids"
+version = "1.0.0"
+dependencies = [
+ "mihon_books",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_deathtollscans"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
 name = "source_en_divinedaolibrary"
 version = "1.0.0"
 dependencies = [
@@ -509,12 +1633,120 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_en_doujins"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
 name = "source_en_dreambigtl"
 version = "1.0.0"
 dependencies = [
  "omnira_source_sdk",
  "omnira_template_novel_pages",
  "omnira_template_simple_html",
+]
+
+[[package]]
+name = "source_en_dynasty"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_eahentai"
+version = "1.0.0"
+dependencies = [
+ "mihon_editions",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_egscomics"
+version = "1.0.0"
+dependencies = [
+ "mihon_archive",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_eighteenporncomic"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_elanschool"
+version = "1.0.0"
+dependencies = [
+ "mihon_archive",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_erisscans"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_keyoapp",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_erofus"
+version = "1.0.0"
+dependencies = [
+ "mihon_eromuse",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_erosscans"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_evascans"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_existentialcomics"
+version = "1.0.0"
+dependencies = [
+ "mihon_archive",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_ezmanga"
+version = "1.0.0"
+dependencies = [
+ "mihon_ezmanhwa",
+ "mihon_illustrated",
+ "omnira_source_sdk",
 ]
 
 [[package]]
@@ -612,12 +1844,174 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_en_genztoons"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_keyoapp",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_goda"
+version = "1.0.0"
+dependencies = [
+ "mihon_html",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_grimscans"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_keyoapp",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_gunnerkriggcourt"
+version = "1.0.0"
+dependencies = [
+ "mihon_archive",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
 name = "source_en_gutenberg"
 version = "1.0.0"
 dependencies = [
  "omnira_source_sdk",
  "omnira_template_novel_pages",
  "omnira_template_simple_html",
+]
+
+[[package]]
+name = "source_en_guya"
+version = "1.0.0"
+dependencies = [
+ "mihon_guya",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_gwtb"
+version = "1.0.0"
+dependencies = [
+ "mihon_archive",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_hachirumi"
+version = "1.0.0"
+dependencies = [
+ "mihon_guya",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_hentaideck"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_hentaidesi"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_hentaiforce"
+version = "1.0.0"
+dependencies = [
+ "mihon_encoded",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_hentaikisu"
+version = "1.0.0"
+dependencies = [
+ "mihon_encoded",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_hentairead"
+version = "1.0.0"
+dependencies = [
+ "mihon_encoded",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_hentaireadio"
+version = "1.0.0"
+dependencies = [
+ "mihon_hentaireadio",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_hentara"
+version = "1.0.0"
+dependencies = [
+ "mihon_editions",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_hivescans"
+version = "1.0.0"
+dependencies = [
+ "mihon_iken",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_honkaiimpact"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_hyakuro"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_hypercomic"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
 ]
 
 [[package]]
@@ -639,6 +2033,41 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_en_irovedout"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_strips",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_iwatchoffice"
+version = "1.0.0"
+dependencies = [
+ "film_controls",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_kaijimangaonline"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_kaizenscan"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_keyoapp",
+ "omnira_source_sdk",
+]
+
+[[package]]
 name = "source_en_kaystls"
 version = "1.0.0"
 dependencies = [
@@ -657,12 +2086,92 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_en_keenspot"
+version = "1.0.0"
+dependencies = [
+ "mihon_books",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_kenscans"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_kewnscans"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_keyoapp",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_killsixbilliondemons"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_strips",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_kingofshojo"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_kitsunedawn"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_keyoapp",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_komix"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_lagoonscans"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
 name = "source_en_leafstudio"
 version = "1.0.0"
 dependencies = [
  "omnira_source_sdk",
  "omnira_template_novel_pages",
  "omnira_template_simple_html",
+]
+
+[[package]]
+name = "source_en_leslievictims"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
 ]
 
 [[package]]
@@ -708,11 +2217,38 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_en_likemangas"
+version = "1.0.0"
+dependencies = [
+ "mihon_hentaireadio",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
 name = "source_en_lnmtl"
 version = "1.0.0"
 dependencies = [
  "omnira_source_sdk",
  "omnira_template_novel_profiles",
+]
+
+[[package]]
+name = "source_en_loadingartist"
+version = "1.0.0"
+dependencies = [
+ "mihon_archive",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_lolobun"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
 ]
 
 [[package]]
@@ -732,12 +2268,149 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_en_lunatoons"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_keyoapp",
+ "omnira_source_sdk",
+]
+
+[[package]]
 name = "source_en_lunox"
 version = "1.0.0"
 dependencies = [
  "omnira_source_sdk",
  "omnira_template_novel_pages",
  "omnira_template_simple_html",
+]
+
+[[package]]
+name = "source_en_madarascans"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_maidsamamangaonline"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_manga18club"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_mangabat"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_mangabuddy"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_mangack"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_wpmedia",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_mangakakalot"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_mangakatana"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_manganelo"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_manganow"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_mangatellers"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_mangatrend"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_manhuaplusorg"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_liliana",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_manhuatop"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_manhwaread"
+version = "1.0.0"
+dependencies = [
+ "mihon_encoded",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
 ]
 
 [[package]]
@@ -750,11 +2423,81 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_en_megatokyo"
+version = "1.0.0"
+dependencies = [
+ "mihon_archive",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_meitoon"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_keyoapp",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_milftoon"
+version = "1.0.0"
+dependencies = [
+ "mihon_editions",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_mistscans"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_keyoapp",
+ "omnira_source_sdk",
+]
+
+[[package]]
 name = "source_en_mixednovelnet"
 version = "1.0.0"
 dependencies = [
  "omnira_source_sdk",
  "omnira_template_madara",
+]
+
+[[package]]
+name = "source_en_mlbblore"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_monochromecustom"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_monochromescans"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_movipk"
+version = "1.0.0"
+dependencies = [
+ "film_controls",
+ "omnira_regional_video",
+ "omnira_source_sdk",
 ]
 
 [[package]]
@@ -784,6 +2527,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_en_murimscan"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
 name = "source_en_mvlempyr"
 version = "1.0.0"
 dependencies = [
@@ -809,11 +2560,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_en_myhentaicomics"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
 name = "source_en_mysticalseries"
 version = "1.0.0"
 dependencies = [
  "omnira_source_sdk",
  "omnira_template_madara",
+]
+
+[[package]]
+name = "source_en_mythtoons"
+version = "1.0.0"
+dependencies = [
+ "mihon_flight",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
 ]
 
 [[package]]
@@ -830,6 +2599,24 @@ version = "1.0.0"
 dependencies = [
  "omnira_source_sdk",
  "omnira_template_madara",
+]
+
+[[package]]
+name = "source_en_ninehentai"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_novatoon"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
 ]
 
 [[package]]
@@ -963,11 +2750,81 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_en_nyanukafe"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_keyoapp",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_nyraxmanga"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_nyxscans"
+version = "1.0.0"
+dependencies = [
+ "mihon_iken",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
 name = "source_en_onekissnovel"
 version = "1.0.0"
 dependencies = [
  "omnira_source_sdk",
  "omnira_template_madara",
+]
+
+[[package]]
+name = "source_en_onepunchmanonline"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_oots"
+version = "1.0.0"
+dependencies = [
+ "mihon_archive",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_oppaistream"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_orionscans"
+version = "1.0.0"
+dependencies = [
+ "mihon_iken",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_otranslations"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
 ]
 
 [[package]]
@@ -986,6 +2843,60 @@ dependencies = [
  "omnira_source_sdk",
  "omnira_template_novel_pages",
  "omnira_template_simple_html",
+]
+
+[[package]]
+name = "source_en_pornhwa18"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_route",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_pornhwapro"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_qiscans"
+version = "1.0.0"
+dependencies = [
+ "mihon_ezmanhwa",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_questionablecontent"
+version = "1.0.0"
+dependencies = [
+ "mihon_archive",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_rackus"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_ragescans"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
 ]
 
 [[package]]
@@ -1015,11 +2926,124 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_en_ravenscans"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_readattackontitanshingekinokyojinmanga"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_readberserkmanga"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_readblackclovermangaonline"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_readbleachmangaonline"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_readbluelockmangaonline"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_readchainsawmanmangaonline"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_readcomicsonline"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_readfairytailedenszeromangaonline"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
 name = "source_en_readfrom"
 version = "1.0.0"
 dependencies = [
  "omnira_source_sdk",
  "omnira_template_novel_profiles",
+]
+
+[[package]]
+name = "source_en_readhorimiyaonline"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_readichithewitchmangaonline"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_readjujutsukaisenmangaonline"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_readkagurabachimangaonline"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_readkingdommangaonline"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
 ]
 
 [[package]]
@@ -1031,6 +3055,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_en_readnanatsunotaizai7deadlysinsmangaonline"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
 name = "source_en_readnovelfull"
 version = "1.0.0"
 dependencies = [
@@ -1038,6 +3070,55 @@ dependencies = [
  "omnira_template_readnovelfull",
  "omnira_template_serial_fiction",
  "omnira_template_simple_html",
+]
+
+[[package]]
+name = "source_en_readonepiecemangaonline"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_readonepunchmanmangaonlinetwo"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_readsakamotodaysmangaonline"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_readsololevelingmangamanhwaonline"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_readtokyoghoulretokyoghoulmangaonline"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_readvagabondmanga"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
 ]
 
 [[package]]
@@ -1057,6 +3138,50 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_en_reallifecomics"
+version = "1.0.0"
+dependencies = [
+ "mihon_calendar",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_reinbach"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_renascans"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_ritharscans"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_keyoapp",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_rokaricomics"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
 name = "source_en_royalroad"
 version = "1.0.0"
 dependencies = [
@@ -1065,11 +3190,73 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_en_rule34comic"
+version = "1.0.0"
+dependencies = [
+ "mihon_blocks",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_ruridragonmangaonline"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_sabrinaonline"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_sanascans"
+version = "1.0.0"
+dependencies = [
+ "mihon_iken",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_schlockmercenary"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_strips",
+ "omnira_source_sdk",
+]
+
+[[package]]
 name = "source_en_scribblehub"
 version = "1.0.0"
 dependencies = [
  "omnira_source_sdk",
  "omnira_template_simple_html",
+]
+
+[[package]]
+name = "source_en_silentquill"
+version = "1.0.0"
+dependencies = [
+ "mihon_flight",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_sirenscans"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_keyoapp",
+ "omnira_source_sdk",
 ]
 
 [[package]]
@@ -1106,11 +3293,132 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_en_swordscomic"
+version = "1.0.0"
+dependencies = [
+ "mihon_archive",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_tailspace"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_route",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_tapastic"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
 name = "source_en_testsource"
 version = "1.0.0"
 dependencies = [
  "omnira_source_sdk",
  "omnira_template_simple_html",
+]
+
+[[package]]
+name = "source_en_thebeginningaftertheendmangaonline"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_theduckwebcomics"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_theexiledheavyknightmangaonline"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_thefarside"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_thegirlfromrandomchattingmangaonline"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_thewanderinginn"
+version = "1.0.0"
+dependencies = [
+ "mihon_books",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_thunderscans"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_timelesstoons"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_keyoapp",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_tinyview"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_toonilyme"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_towerofgodmangaonline"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
 ]
 
 [[package]]
@@ -1127,6 +3435,41 @@ version = "1.0.0"
 dependencies = [
  "omnira_source_sdk",
  "omnira_template_madara",
+]
+
+[[package]]
+name = "source_en_vgperson"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_violetscans"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_vortexscans"
+version = "1.0.0"
+dependencies = [
+ "mihon_iken",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_en_voyceme"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
 ]
 
 [[package]]
@@ -1163,6 +3506,24 @@ dependencies = [
  "omnira_template_madara",
  "omnira_template_serial_fiction",
  "omnira_template_simple_html",
+]
+
+[[package]]
+name = "source_en_wildtoon"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_en_writerscans"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_keyoapp",
+ "omnira_source_sdk",
 ]
 
 [[package]]
@@ -1242,6 +3603,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_en_xoxocomics"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
 name = "source_en_zetrotranslation"
 version = "1.0.0"
 dependencies = [
@@ -1258,6 +3627,187 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_es_animeav1"
+version = "1.0.0"
+dependencies = [
+ "europe_video",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_es_animejara"
+version = "1.0.0"
+dependencies = [
+ "film_controls",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "source_es_asialotus"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_es_bloomscans"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_es_bokugentranslation"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_es_bymichiscan"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_es_cerberusseries"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_es_chochox"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_es_cinecalidad"
+version = "1.0.0"
+dependencies = [
+ "europe_video",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+ "storm_players",
+]
+
+[[package]]
+name = "source_es_darkroomfansub"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_es_datgarscanlation"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_es_documaniatv"
+version = "1.0.0"
+dependencies = [
+ "europe_video",
+ "omnira_cloud_video",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_es_doramaslatinox"
+version = "1.0.0"
+dependencies = [
+ "film_controls",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "source_es_elvosque"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_es_emperorscan"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_imperiomanhwa",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_es_kokkokuteiscankt"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_es_lacartoons"
+version = "1.0.0"
+dependencies = [
+ "europe_video",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+ "storm_players",
+]
+
+[[package]]
+name = "source_es_lectorasteria"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_es_lolivault"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_es_menudofansub"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
 name = "source_es_mtlnoveles"
 version = "1.0.0"
 dependencies = [
@@ -1267,11 +3817,108 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_es_nekoscans"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_es_noranofansub"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_es_peliculasflix"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "europe_video",
+ "omnira_cloud_video",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_es_pzykosis666hfansub"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_es_rakuentranslations"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_es_traduccionesmoonlight"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
 name = "source_es_tunovelaligera"
 version = "1.0.0"
 dependencies = [
  "omnira_source_sdk",
  "omnira_template_madara",
+]
+
+[[package]]
+name = "source_es_uchuujinprojects"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_es_undertranslations"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_es_vcpvmp"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_fr_blossomscans"
+version = "1.0.0"
+dependencies = [
+ "mihon_blossomscans",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_fr_bluesolo"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
 ]
 
 [[package]]
@@ -1284,11 +3931,116 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_fr_crunchyscanunoriginal"
+version = "1.0.0"
+dependencies = [
+ "mihon_crunchyscanst",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_fr_fmteam"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_fr_hentaiorigines"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_fr_hotmanga"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_komiko",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_fr_japscanst"
+version = "1.0.0"
+dependencies = [
+ "mihon_crunchyscanst",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_fr_kanakonohast"
+version = "1.0.0"
+dependencies = [
+ "mihon_crunchyscanst",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_fr_komiko"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_komiko",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_fr_lelmanga"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_fr_lelscanvf"
+version = "1.0.0"
+dependencies = [
+ "mihon_html",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
 name = "source_fr_lnmtlfr"
 version = "1.0.0"
 dependencies = [
  "omnira_source_sdk",
  "omnira_template_madara",
+]
+
+[[package]]
+name = "source_fr_mangacorporation"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_fr_mangadraftst"
+version = "1.0.0"
+dependencies = [
+ "mihon_crunchyscanst",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_fr_mangasoriginesst"
+version = "1.0.0"
+dependencies = [
+ "mihon_crunchyscanst",
+ "mihon_illustrated",
+ "omnira_source_sdk",
 ]
 
 [[package]]
@@ -1309,12 +4061,209 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_fr_noblescans"
+version = "1.0.0"
+dependencies = [
+ "mihon_blossomscans",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
 name = "source_fr_noveldeglace"
 version = "1.0.0"
 dependencies = [
  "omnira_source_sdk",
  "omnira_template_serial_fiction",
  "omnira_template_simple_html",
+]
+
+[[package]]
+name = "source_fr_scanvf"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_fr_sushiscan"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_fr_sushiscanst"
+version = "1.0.0"
+dependencies = [
+ "mihon_crunchyscanst",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_fr_universotakust"
+version = "1.0.0"
+dependencies = [
+ "mihon_crunchyscanst",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_hi_ninekmovies"
+version = "1.0.0"
+dependencies = [
+ "film_controls",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_hi_ninekmoviesorg"
+version = "1.0.0"
+dependencies = [
+ "film_controls",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_hi_readhindimanga"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_hi_southfreak"
+version = "1.0.0"
+dependencies = [
+ "film_controls",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_hi_themoviesflix"
+version = "1.0.0"
+dependencies = [
+ "film_controls",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_id_aarlas"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_apkomik"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_areakomik"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_bacakomik"
+version = "1.0.0"
+dependencies = [
+ "mihon_html",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_id_bacakomikpics"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_bacami"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_dojingnet"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_doujinku"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_hatsu"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_hentaicrot"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_hwago"
+version = "1.0.0"
+dependencies = [
+ "mihon_html",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_id_ikiru"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_inazumanga"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
 ]
 
 [[package]]
@@ -1327,11 +4276,285 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_id_iniotaku"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_izanamiscans"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_kanzenin"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_keikomik"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_kombatch"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_komikav"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_komikdewasa"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_komikdewasaart"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_komikindo"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_komikindoid"
+version = "1.0.0"
+dependencies = [
+ "mihon_html",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_id_komikmu"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_komiknextgonline"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_komikrealm"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_komikstation"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_komiktap"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_komiku"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_komikucom"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_komikzoid"
+version = "1.0.0"
+dependencies = [
+ "mihon_html",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_id_koronaxscan"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_kumapoi"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_kuromanga"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_lepoytl"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_lightsaberscanlation"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_lumoskomik"
+version = "1.0.0"
+dependencies = [
+ "mihon_html",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_id_mangacan"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_mangasusu"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_manhwadesu"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_manhwaindo"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_manhwalandbaby"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_manhwalistid"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
 name = "source_id_meionovel"
 version = "1.0.0"
 dependencies = [
  "omnira_source_sdk",
  "omnira_template_madara",
+]
+
+[[package]]
+name = "source_id_mgkomik"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_mihentai"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
 ]
 
 [[package]]
@@ -1352,11 +4575,477 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_id_mynimeku"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_nekokun"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "bigbull_public",
+ "film_controls",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_id_ngamenkomik"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_ngomik"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_noromax"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_omicaso"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_pixhentai"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_pramramadhan"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_rosyscans"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_ryukomik"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_sasangeyou"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_sektedoujin"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_sektekomik"
+version = "1.0.0"
+dependencies = [
+ "mihon_html",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_id_shinigami"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_shiyurasub"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_siimanga"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_themanga"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_thrivemoe"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_voratoon"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
 name = "source_id_wbnovel"
 version = "1.0.0"
 dependencies = [
  "omnira_source_sdk",
  "omnira_template_simple_html",
+]
+
+[[package]]
+name = "source_id_wurmz"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_id_yukomik"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_it_animeunion"
+version = "1.0.0"
+dependencies = [
+ "europe_video",
+ "omnira_cloud_video",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_it_animeworld"
+version = "1.0.0"
+dependencies = [
+ "europe_video",
+ "omnira_cloud_video",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_it_ddtteam"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_it_gto"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_it_hastateam"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_it_juinjutsuteamreader"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_it_lupiteam"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_it_mangaworld"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_it_mangaworldadult"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_it_nifteam"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_it_phoenixscans"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_it_tuttoanimemanga"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_it_walpurgisscan"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_it_zeurelscan"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_comicaction"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_comicborder"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_comicdays"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_comicearthstar"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_comicgardo"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_comicogyaaa"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_comicseasons"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_comictrail"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_comicyours"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_daysneo"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_dennomavo"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_dokiraw"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_feelweb"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_ganganonline"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_hachiraw"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_hentaione"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_ichicomi"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_jestful"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_jmanga"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_jumprookie"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
 ]
 
 [[package]]
@@ -1370,12 +5059,311 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_ja_kumaraw"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_kuragebunch"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_magcomi"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_manga1000"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_mangakoma"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_liliana",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_ja_mangakuro"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_mangameets"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_mangaraw"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_mangarawink"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_mangarawjp"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_mangarw"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_mangatimesquare"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_mangaupjapan"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_miuraw"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_momonga"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_nihonkuni"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_nikkangecchan"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_nukibooks"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_ourfeel"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_raw1001"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_liliana",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_ja_raw18"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_rawdevartart"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_rawinu"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_rawlh"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_rawotaku"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_rawsakura"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_rawuwu"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_senmanga"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_shonenjumpplus"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_sundaywebevery"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
 name = "source_ja_syosetu"
 version = "1.0.0"
 dependencies = [
  "omnira_source_sdk",
  "omnira_template_serial_fiction",
  "omnira_template_simple_html",
+]
+
+[[package]]
+name = "source_ja_tonarinoyoungjump"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_torchcomics"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_twi4"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_welovemangaone"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_yawarakaspirits"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ja_zenon"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
 ]
 
 [[package]]
@@ -1387,11 +5375,4642 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_ko_comictt"
+version = "1.0.0"
+dependencies = [
+ "mihon_ddtoon",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_ko_cookmana"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ko_ddtoon"
+version = "1.0.0"
+dependencies = [
+ "mihon_ddtoon",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_ko_manakor"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ko_mangatoki"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ko_marumaru"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ko_mootoon"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ko_nameetoon"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ko_navercomic"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ko_newtoon"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ko_newxtoon"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ko_pandatoons"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ko_qtoon"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ko_rawdex"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ko_toon11"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_ar_alkhariqun"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_ar_anyonemanga"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_ar_arabshentai"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_ar_arabtoons"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_ar_arbxcomix"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_ar_arhentai"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_ar_ariatoon"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_ar_comicsgate"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_ar_detectiveconanar"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_ar_duskoryvile"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_ar_empirewebtoon"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_ar_eshadow"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_ar_hentailek"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_ar_hizomanga"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_ar_iimanga"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_ar_manga3asq"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_ar_mangaar"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_ar_mangabab"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_ar_mangadar"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_ar_mangahub"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_ar_mangalek"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_ar_mangalink"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_ar_mangalionz"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_ar_mangaorigin"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_ar_mangaspark"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_ar_mangastarz"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_ar_mangaswat"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_ar_mangatik"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_ar_mangatime"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_ar_mangatuk"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_ar_nijitranslations"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_ar_oduto"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_ar_paradisebl"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_ar_rocksmanga"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_ar_teamx"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_ar_yonabar"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_allporncomic"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_allporncomicio"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_apcomics"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_aquamanga"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_battleinfivesecondsaftermeeting"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_boratscans"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_brainrotcomics"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_bunmanga"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_cartoonporn"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_clanmanhwa"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "mihon_zinmangaart",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_cocomic"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_cucumbermanga"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_decadencescans"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_dragontea"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_ero18x"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_fourporncomic"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "mihon_yiimanga",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_frierenonline"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_gakamangas"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_galaxydegenscans"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_gedecomix"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_gourmetscans"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_harimangacouk"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "mihon_zinmangaart",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_harimangauscom"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "mihon_zinmangaart",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_hentai1io"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_hentai20lol"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "mihon_yiimanga",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_hentai4free"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_hentaixcomic"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_hentaixdickgirl"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_hentaixyuri"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_hm2d"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_hunlightcomics"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_kaliscanorg"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_kensscan"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_kissmangain"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_ksgroupscans"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_kunmangacouk"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "mihon_zinmangaart",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_kunmangaonline"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "mihon_zinmangaart",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_lgbtics"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_lhtranslation"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_lilymanga"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_linkmanga"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_lovesjanescans"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_madaradex"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_manga18free"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_manga18x"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_mangadass"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "mihon_yiimadara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_mangadistrict"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_mangaeclipse"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_mangaforfreecom"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_mangafree"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_mangagg"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_mangahot"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_mangamaniacs"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_mangamtl"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "mihon_manhuarm",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_mangaowlio"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_mangaparktv"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_mangareadorg"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_mangasushi"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_manhuahot"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_manhuanext"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_manhuaplus"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_manhuausunoriginal"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_manhwa18today"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_manhwa18tx"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "mihon_yiimanga",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_manhwa68"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_manhwabuddy"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "mihon_yiimanga",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_manhwacomics"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_manhwaddict"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "mihon_yiimanga",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_manhwaden"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_manhwafan"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "mihon_zinmangaart",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_manhwagalaxy"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "mihon_yiimanga",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_manhwahubto"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_manhwaonline"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "mihon_yiimanga",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_manhwareads"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_manhwatoon"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_manhwatop"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_manhwaus"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "mihon_yiimadara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_myreadingcomic"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "mihon_yiimanga",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_novelcrow"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_octopusmanga"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_orchisasia"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_paritehaber"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_petrotechsociety"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_pornhwaz"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_readmanga18"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "mihon_yiimadara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_rosesquadscans"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_rubycomics"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_s2manga"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_setsuscans"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_sleepytranslations"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_toongod"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_toongodcc"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "mihon_yiimanga",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_toonizy"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_topmanhua"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_topmanhuafan"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_tritiniascans"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_wearehunger"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_webtoonscan"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_webtoonxyz"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_yakshacomics"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_yaoiscan"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_yaoiscanme"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "mihon_yiimanga",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_zazamanga"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_zinmangaart"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "mihon_zinmangaart",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_en_zinmanganet"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "mihon_zinmangaart",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_es_animebbg"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_apollcomics"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_es_barmanga"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_es_begatranslation"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_es_capibaracomic"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_es_celestialmoon"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_colorcitoscan"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_comics18"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_doujinhentai"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_doujinshell"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_es_dragontranslationorg"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_es_dynasty"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_enchiladascan"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_eternalmangas"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_fokascans"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_gcomics"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_hadesnofansub"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_es_heavenmanga"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_hentaimode"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_hmanga"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_houseofotakus"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_es_ichijou"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_ikuhentai"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_inmanga"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_inmortalscan"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_es_insanosscan"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_inventariooculto"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_es_kazokuden"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_es_lectorjpg"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_lectormangalat"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_lectormonline"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_lectortmoonlineunoriginal"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_lectorxd"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_leercapitulo"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_leermangaesp"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_leermanhwas"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "mihon_yiimanga",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_es_lhentaiunoriginal"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_lmtoonline"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_locorabiazine"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_mangako"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_mangamx"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_mangashiina"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_mangasnosekai"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_es_manhwalatino"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_es_manhwaonline"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_es_manhwaweb"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_mantrazscan"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_marmota"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_es_megabanana"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_melapelacomics"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_mhscans"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_minuscreators"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_monopolyscan"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_es_mundomanhwa"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_es_novelaschafas"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_olympusscanlation"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_omniscientscan"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_orckumangas"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_platinumlilyscan"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_plottwistnofansub"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_ragnarokscanlation"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_es_ragnascans"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_ranoa"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_richtoscan"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_es_shadowmanga"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_shonensemanal"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_sinergiasincontrol"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_spicyscan"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_spnmanga"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_submanhwa"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_taurusfansub"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_es_tmohentaiunoriginal"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_tmomanhwa"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "mihon_yiimanga",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_es_toones"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_es_topcomicporno"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_es_topcomicpornonet"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_es_vermanhwas"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_es_visormangaunoriginal"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_yuriisland"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_yurionline"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_es_zonatmoorgunoriginal"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_es_zonatmoto"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_fr_animesama"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_fr_aniverse"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_fr_aralosbd"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_fr_astralmanga"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_fr_banchanscan"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_fr_bdplus"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_fr_bigsolo"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_fr_chaostrad"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_fr_dassouscan"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_fr_furyosquad"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_fr_hentaiscantrad"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_fr_hentaizone"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_fr_hentaizonebeta"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_fr_lanortrad"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_fr_lesporoiniens"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_fr_mabrute"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_fr_mangahubfr"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_fr_mangakawaii"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_fr_mangaplexe"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_fr_mangascantrad"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_fr_mangasoriginesfr"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_fr_mugiwaranostreaming"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_fr_ortegascans"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_fr_pantheonscan"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_fr_poseidonscans"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_fr_punkrecords"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_fr_rimuscans"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_fr_scanhentaimenu"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_fr_scanr"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_fr_scantradunion"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_fr_solarisscans"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_fr_toonfr"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_fr_toonkr"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_fr_yureiscan"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_hi_indimanga"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_id_crotpedia"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "mihon_zmanga",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_id_klikmanga"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_id_maidmanga"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "mihon_zmanga",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_id_mangapoi"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "mihon_zmanga",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_id_otascans"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_id_shirodoujin"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "mihon_zmanga",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_it_animeshinigami"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_it_hentaiarchive"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_it_hentaifantasy"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_it_hentaiita"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_it_hentaizone"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_it_pelateam"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_it_shinobiscans"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_ja_kmansin09"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_ko_goodtoon"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_ko_manga24"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_multi_allporncomicsco"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_multi_fastestmanga"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_multi_grabberzone"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_multi_hentai20ink"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_multi_manga18fx"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "mihon_yiimadara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_multi_manga18me"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "mihon_yiimadara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_multi_mangacrazy"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_multi_mangadna"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "mihon_yiimadara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_multi_mangaforfree"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_multi_manhuarm"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "mihon_manhuarm",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_multi_manhwa18cc"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "mihon_yiimadara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_multi_manhwaclubnet"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_multi_manhwadashraw"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_multi_nhentaiyaoi"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_multi_seraphicdeviltry"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_pt_acervohentai"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_pt_akaitomangas"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_amuy"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_pt_animexnovel"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_animy"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_arthurscan"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_pt_astratoons"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_bakai"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_bendezomnihero"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_blackparadise"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_pt_blitztoons"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_borutoexplorer"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_pt_brasilhentai"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_brscans"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_bryaoi"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_cafecomyaoi"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_pt_cerisescans"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_covenscan"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_pt_dropescan"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_egotoons"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_euphoriascan"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_pt_exhentainetbr"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_fenixproject"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_fleurblanche"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_pt_flowermanga"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_pt_geasscomics"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_hentaicomics"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_hentaidatia"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_hentaifusion"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_hentaikai"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_hentaiteca"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_pt_hentaitecanet"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_pt_hentaiyaoi"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_horahentai"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_hotcabaretscan"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_pt_hqdesexo"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_hqnow"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_huntersscans"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_pt_inkapk"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_pt_kamisamaexplorer"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_pt_lapkzone"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_leituramanga"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_littletyrant"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_pt_lycantoons"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_mangaflix"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_mangalivreto"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_pt_mangaonline"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_mangastop"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_mangotoons"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_manhastro"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_minitwoscan"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_pt_montetai"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_mrtenzus"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_pt_muitohentai"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_mundohentai"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_nebulosascan"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_pt_ninjascan"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_pt_nocturnesummer"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_pt_noindexscan"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_pt_pandasuki"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_pinkseaunicorn"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_pt_plumacomics"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_pointzerotoons"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_portalyaoi"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_pt_quadrinhosdesexo"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_revistasequadrinhos"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_risentoons"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_saikaiscan"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_shiraiscans"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_spectralx"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_sssscanlator"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_superecchi"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_superhentai"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_superhq"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_taimumangas"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_taiyo"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_tankouhentai"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_pt_taosect"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_tiamanhwa"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_pt_toonbr"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_yaoifanclub"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_pt_yomumangas"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_pt_yuriverso"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_pt_zettahq"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_manga_th_cat300"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_th_doodmanga"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_th_doujinlc"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_th_doujinxh"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_th_doujinza"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_th_mangaisekaithai"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_th_mangalc"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_th_mangasuper"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_th_manhuabug"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_th_manhuathai"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_th_manhwabreakup"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_th_nanomanga"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_th_rankermanga"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "mihon_zmanga",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_tr_anikiga"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_tr_averisfansub"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_tr_diamondfansub"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_tr_ghosthentai"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_tr_kuroimanga"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_tr_laviniafansub"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_tr_lunascans"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_tr_mangatilkisi"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_tr_mangawow"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_tr_merlinmanga"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_tr_milasub"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_tr_mindafansub"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_tr_niverafansub"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_tr_nonafansub"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_tr_opiatoon"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_tr_outcatsscans"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_tr_ruyamanga"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_tr_sacguzellik"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_tr_tarotscans"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_tr_tonizutoon"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_tr_tortugaceviri"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_tr_turkcemanga"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_tr_turkcemangaoku"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_tr_webtoonhatti"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_tr_webtoonia"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_tr_yaoimangaoku"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_uk_mangarama"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_vi_hentaicube"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_vi_hongtrateam"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_vi_jellycomics"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_vi_quadaocute"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_vi_roadsteam"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_vi_ruahapchanhday"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_vi_truyentranhdammy"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_vi_truyentuoitho"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_manga_zh_bakamh"
+version = "1.0.0"
+dependencies = [
+ "mihon_madara",
+ "omnira_source_sdk",
+]
+
+[[package]]
 name = "source_mul_foxaholic"
 version = "1.0.0"
 dependencies = [
  "omnira_source_sdk",
  "omnira_template_madara",
+]
+
+[[package]]
+name = "source_multi_airibox"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_asmhentai"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_baobua"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_photos",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_baramangaonline"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_wpmedia",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_buondua"
+version = "1.0.0"
+dependencies = [
+ "mihon_article",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_cinblue"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_comicklive"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_comicskingdom"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_commitstrip"
+version = "1.0.0"
+dependencies = [
+ "mihon_calendar",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_cosplayrule34"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_cosplaytele"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_photos",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_d9comics"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_danbooru"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_dbnewhope"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_digimonweb"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_dokibl"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_doudoudoujin"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_route",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_doujiva"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_elitebabes"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_everiaclub"
+version = "1.0.0"
+dependencies = [
+ "mihon_blog",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_everiaclubcom"
+version = "1.0.0"
+dependencies = [
+ "mihon_blog",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_femjoyhunter"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_foamgirl"
+version = "1.0.0"
+dependencies = [
+ "mihon_album",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_fourkhd"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_wpmedia",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_freeadultcomix"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_issue",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_fsicomics"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_issue",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_ftvhunter"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_galleryepic"
+version = "1.0.0"
+dependencies = [
+ "mihon_flight",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_gaoqingpao"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_wpmedia",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_hentai3"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_single",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_hentaiclap"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_hentaicosplay"
+version = "1.0.0"
+dependencies = [
+ "mihon_hentaicosplayxxx",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_hentaienvy"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_hentaiera"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_hentaifox"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_hentaihand"
+version = "1.0.0"
+dependencies = [
+ "mihon_hentaihand",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_hentaiimage"
+version = "1.0.0"
+dependencies = [
+ "mihon_hentaicosplayxxx",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_hentainame"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_hentaipaw"
+version = "1.0.0"
+dependencies = [
+ "mihon_flight",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_hentairox"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_hentaizap"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_historyofhyrule"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_hniscantrad"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_holonometria"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_imhentai"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_indianmanga"
+version = "1.0.0"
+dependencies = [
+ "mihon_flight",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_inkrush"
+version = "1.0.0"
+dependencies = [
+ "mihon_chapters",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_ithinkilikeyou"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_jagodibuja"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_jjcos"
+version = "1.0.0"
+dependencies = [
+ "mihon_album",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_joymiihub"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_junmeitu"
+version = "1.0.0"
+dependencies = [
+ "mihon_album",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_kaktustoon"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_karhscans"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_kiutaku"
+version = "1.0.0"
+dependencies = [
+ "mihon_article",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_kodokustudio"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_kusowanka"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_leagueoflegends"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_magicaltranslators"
+version = "1.0.0"
+dependencies = [
+ "mihon_guya",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_mangaball"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_mangaclub"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_mangalotus"
+version = "1.0.0"
+dependencies = [
+ "mihon_herald",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_mangamulti"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_mangaplustv"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_manhwa18net"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_mayotune"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_metarthunter"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_miauscan"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_misskon"
+version = "1.0.0"
+dependencies = [
+ "mihon_blog",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_mitaku"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_issue",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_nakedpics"
+version = "1.0.0"
+dependencies = [
+ "mihon_gallery",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_nhentaicom"
+version = "1.0.0"
+dependencies = [
+ "mihon_hentaihand",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_nhentaito"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_nhentaiwebsite"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_nhentaixxx"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_onepiecefans"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_palscans"
+version = "1.0.0"
+dependencies = [
+ "mihon_chapters",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_peppercarrot"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_photos18"
+version = "1.0.0"
+dependencies = [
+ "mihon_album",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_playmatehunter"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_plumics"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_pornsticky"
+version = "1.0.0"
+dependencies = [
+ "mihon_gallery",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_projectsuki"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_qtoonunoriginal"
+version = "1.0.0"
+dependencies = [
+ "mihon_episodes",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_rokuhentai"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_sandraandwoo"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_saymanhwa"
+version = "1.0.0"
+dependencies = [
+ "mihon_episodes",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_seinagi"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_seinagiadulto"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_seinagies"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_sexkomix2"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_single",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_simplycosplay"
+version = "1.0.0"
+dependencies = [
+ "mihon_album",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_simplyhentai"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_susunova"
+version = "1.0.0"
+dependencies = [
+ "mihon_episodes",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_swordmangas"
+version = "1.0.0"
+dependencies = [
+ "mihon_flight",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_thehentai"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_photos",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_thelibraryofohara"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_toonspace"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_vinnieveritas"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_webcomics"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_webtoons"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_wporncomics"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_issue",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_xarthunter"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_xasiatalbums"
+version = "1.0.0"
+dependencies = [
+ "mihon_blocks",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_xiutaku"
+version = "1.0.0"
+dependencies = [
+ "mihon_article",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_xkcd"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_yaoihavenreborn"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_yaoimangaonline"
+version = "1.0.0"
+dependencies = [
+ "mihon_herald",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_yespornpics"
+version = "1.0.0"
+dependencies = [
+ "mihon_gallery",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_multi_yskcomics"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_multi_zealplane"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_pt_animesfhd"
+version = "1.0.0"
+dependencies = [
+ "europe_video",
+ "omnira_cloud_video",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_pt_anitube"
+version = "1.0.0"
+dependencies = [
+ "europe_video",
+ "omnira_cloud_video",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_pt_apecomics"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_pt_apenasumafa"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_pt_doramogo"
+version = "1.0.0"
+dependencies = [
+ "europe_video",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_pt_duoscans"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_pt_fliptru"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_pt_galaxscanlator"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_pt_hanmokkuscan"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_pt_hentaiseason"
+version = "1.0.0"
+dependencies = [
+ "mihon_gattsu",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_pt_hentaitokyo"
+version = "1.0.0"
+dependencies = [
+ "mihon_gattsu",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_pt_leitorreverse"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_pt_ler999"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_pt_maidscan"
+version = "1.0.0"
+dependencies = [
+ "mihon_greenshit",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_pt_mendigoflix"
+version = "1.0.0"
+dependencies = [
+ "europe_video",
+ "omnira_regional_video",
+ "omnira_source_sdk",
 ]
 
 [[package]]
@@ -1404,12 +10023,115 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_pt_pinkrosa"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_pt_pizzariascan"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_pt_streamflix"
+version = "1.0.0"
+dependencies = [
+ "europe_video",
+ "omnira_cloud_video",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_pt_temakimangas"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_pt_traducoesdolipe"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
 name = "source_pt_tsundoku"
 version = "1.0.0"
 dependencies = [
  "omnira_source_sdk",
  "omnira_template_serial_fiction",
  "omnira_template_simple_html",
+]
+
+[[package]]
+name = "source_pt_tsundokutraducoes"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_pt_universohentai"
+version = "1.0.0"
+dependencies = [
+ "mihon_gattsu",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_pt_vegitoons"
+version = "1.0.0"
+dependencies = [
+ "mihon_greenshit",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_pt_verdinha"
+version = "1.0.0"
+dependencies = [
+ "mihon_greenshit",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_ru_acomics"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ru_astramanga"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ru_desu"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
 ]
 
 [[package]]
@@ -1422,6 +10144,54 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_ru_mangabuff"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ru_mangachan"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ru_mangahub"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ru_mangamen"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ru_mangapoisk"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ru_mangashi"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
 name = "source_ru_neobook"
 version = "1.0.0"
 dependencies = [
@@ -1431,11 +10201,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_ru_ninegrid"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
 name = "source_ru_novelovh"
 version = "1.0.0"
 dependencies = [
  "omnira_source_sdk",
  "omnira_template_simple_html",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ru_nudemoon"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
  "serde_json",
 ]
 
@@ -1458,12 +10244,629 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_ru_tomilolib"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ru_unicomics"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ru_wamanga"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ru_webfandom"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ru_webofcomics"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_ru_yaoichan"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_th_bocchimanga"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_th_bullymanga"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_th_comicgo"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_th_doujin69"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_th_doujinb"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_th_doujinmoon"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_th_ecchidoujin"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_th_finmanga"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_th_flashmanga"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_th_goddoujin"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_th_godhman"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_th_gomanga"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_th_inumanga"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_th_kingsmanga"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_th_kurotoon"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_th_manga168"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_th_mangablackcat"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_th_mangad"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_th_mangakimi"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_th_manganeko"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_th_mangastep"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_th_mangathnet"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_th_mikudoujin"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_th_nekohentai"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_th_niceoppai"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_th_ntrmanga"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_th_one08read"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_th_one668manga"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_th_readrealm"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_th_reapertrans"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_th_singmanga"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_th_slowmanga"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_th_sodsaime"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_th_speedmanga"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_th_tanukimanga"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_th_thaimanga"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_th_toomtammanga"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_th_toonhunter"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_th_toonjai"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_th_upmanga"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_th_whytoon"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_aerotoon"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_aesirscans"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_afroditscans"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_aftertoon"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_amangaplanet"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_aniarsiv"
+version = "1.0.0"
+dependencies = [
+ "bigbull_public",
+ "film_controls",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_animeler"
+version = "1.0.0"
+dependencies = [
+ "bigbull_public",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_tr_animetr"
+version = "1.0.0"
+dependencies = [
+ "bigbull_public",
+ "film_controls",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_arcurafansub"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_asyaanimeleri"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "bigbull_public",
+ "film_controls",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_tr_asyadizi"
+version = "1.0.0"
+dependencies = [
+ "bigbull_public",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_tr_asyadizileriizle"
+version = "1.0.0"
+dependencies = [
+ "bigbull_public",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_tr_belgeselx"
+version = "1.0.0"
+dependencies = [
+ "bigbull_public",
+ "film_controls",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_tr_birasyadizi"
+version = "1.0.0"
+dependencies = [
+ "bigbull_public",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_tr_canlidizi"
+version = "1.0.0"
+dependencies = [
+ "bigbull_public",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_tr_diziabi"
+version = "1.0.0"
+dependencies = [
+ "bigbull_public",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_tr_diziboxtv"
+version = "1.0.0"
+dependencies = [
+ "bigbull_public",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_tr_dizican"
+version = "1.0.0"
+dependencies = [
+ "bigbull_public",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_tr_dizifilmizle"
+version = "1.0.0"
+dependencies = [
+ "bigbull_public",
+ "film_controls",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_dizifon"
+version = "1.0.0"
+dependencies = [
+ "bigbull_public",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_tr_dizigom"
+version = "1.0.0"
+dependencies = [
+ "bigbull_public",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_tr_dizirella"
+version = "1.0.0"
+dependencies = [
+ "bigbull_public",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_tr_eldermanga"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
 name = "source_tr_epiknovel"
 version = "1.0.0"
 dependencies = [
  "omnira_source_sdk",
  "omnira_template_serial_fiction",
  "omnira_template_simple_html",
+]
+
+[[package]]
+name = "source_tr_eskimangalar"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_faichisubs"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
 ]
 
 [[package]]
@@ -1477,12 +10880,250 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_tr_filmizyon"
+version = "1.0.0"
+dependencies = [
+ "bigbull_public",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_tr_gafeland"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_gaiatoon"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_hattorimanga"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_hayalistic"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_hdfilmcehennemi2"
+version = "1.0.0"
+dependencies = [
+ "bigbull_public",
+ "film_controls",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_hdfilmdiziizle"
+version = "1.0.0"
+dependencies = [
+ "bigbull_public",
+ "film_controls",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_kairatoon"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_kairatoon",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_tr_kazescans"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_koreliscans"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_lethescans"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_limonmanga"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
 name = "source_tr_lnmakineceviri"
 version = "1.0.0"
 dependencies = [
  "omnira_source_sdk",
  "omnira_template_blogger",
  "omnira_template_simple_html",
+]
+
+[[package]]
+name = "source_tr_mangadiyari"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_mangadusleri"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_mangakulesi"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_mangakusu"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_mangamac"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_mangaportali"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_mangatepesi"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_mangawt"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_mangitto"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_merlinshoujo"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_mikrokosmosfansub"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_monomanga"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_moondaisyscans"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_nairatoon"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_kairatoon",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_tr_nemesisscans"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_nirvanamanga"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
 ]
 
 [[package]]
@@ -1514,6 +11155,147 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_tr_noxsubs"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_okutoon"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_onepacetr"
+version = "1.0.0"
+dependencies = [
+ "bigbull_public",
+ "europe_video",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_otakuangel"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_patimanga"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_raindropfansub"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_saficizgi"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_sereinscan"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_shadowceviri"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_shijiescans"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_sonanime"
+version = "1.0.0"
+dependencies = [
+ "bigbull_public",
+ "film_controls",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_strayfansub"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_summertoon"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_tenshimanga"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_toontaku"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_trmanga"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
 name = "source_tr_turkcelightnovels"
 version = "1.0.0"
 dependencies = [
@@ -1531,6 +11313,76 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_tr_uzaymanga"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_weboo"
+version = "1.0.0"
+dependencies = [
+ "bigbull_public",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_tr_webtoonoku"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_xiaoaitoon"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_yaoiflix"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_yesilcamtv"
+version = "1.0.0"
+dependencies = [
+ "film_controls",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_tr_zenithscans"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_uk_anitubeinua"
+version = "1.0.0"
+dependencies = [
+ "europe_video",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "source_uk_bakainua"
 version = "1.0.0"
 dependencies = [
@@ -1540,11 +11392,416 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_uk_bambooua"
+version = "1.0.0"
+dependencies = [
+ "europe_video",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_uk_coaninet"
+version = "1.0.0"
+dependencies = [
+ "europe_video",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_uk_dgmanga"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_uk_doramyworld"
+version = "1.0.0"
+dependencies = [
+ "europe_video",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_uk_hentaiukr"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_uk_honeymanga"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_uk_kinostrain"
+version = "1.0.0"
+dependencies = [
+ "europe_video",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_uk_mangainua"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_uk_mangashelter"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_uk_uakino"
+version = "1.0.0"
+dependencies = [
+ "europe_video",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_uk_uamanga"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
 name = "source_uk_uaranobeclub"
 version = "1.0.0"
 dependencies = [
  "omnira_source_sdk",
  "omnira_template_simple_html",
+ "serde_json",
+]
+
+[[package]]
+name = "source_uk_unimay"
+version = "1.0.0"
+dependencies = [
+ "europe_video",
+ "omnira_regional_video",
+ "omnira_source_sdk",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "source_uk_zenko"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_daomeoden"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_dede"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_doctruyen3q"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_doctruyen5s"
+version = "1.0.0"
+dependencies = [
+ "mihon_illustrated",
+ "mihon_liliana",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_vi_fapmanga"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_fastscan"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_hentaibox"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_hentaivnreal"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_hentaivnx"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_khotruyen"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_kirakira"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_loppytoon"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_lorangeteam"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_luottruyen"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_luvaholic"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_luvevaland"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_mehentai"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_meosua"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_mimi"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_navyteam"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_nettruyenco"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_nettruyens"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_nettruyenviet"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_nettruyenx"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_nettruyenzz"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_nhattruyen"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_otakusic"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_sanyteam"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_sayhentai"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_sinhsieusao"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_suicaodex"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_teletruyen"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_thegioitruyen"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_thienthaitruyen"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_toptruyen"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_truyen18"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
  "serde_json",
 ]
 
@@ -1558,6 +11815,94 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_vi_truyenggvn"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_truyenhentai18"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_truyenhentaiz"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_truyenqq"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_truyenqqvn"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_truyentvn"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_tulinhtruyen"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_ungtycomics"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_vietmanhwa"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_vinahentai"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_vi_zettruyen"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
 name = "source_zh_aixdzs"
 version = "1.0.0"
 dependencies = [
@@ -1566,11 +11911,270 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_zh_bh3"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_zh_bikamanhua"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_zh_budingmanhua"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_zh_cartoon18"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_zh_dingmanhua"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_zh_dogemanga"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_zh_dongmanmanhua"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_zh_eighteenmanhua"
+version = "1.0.0"
+dependencies = [
+ "mihon_html",
+ "mihon_illustrated",
+ "omnira_source_sdk",
+]
+
+[[package]]
+name = "source_zh_guazimanhua"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_zh_hanime1"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_zh_hanman18"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_zh_hcomic"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_zh_hentaiclub"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_zh_huakacomic"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_zh_ikanmh"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
 name = "source_zh_ixdzs8"
 version = "1.0.0"
 dependencies = [
  "omnira_source_sdk",
  "omnira_template_novel_profiles",
+]
+
+[[package]]
+name = "source_zh_jiulingmanhua"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_zh_kanman"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_zh_komiic"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_zh_kuaikanmanhua"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_zh_longjinman"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_zh_mangaxiaosi"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_zh_manhuadui"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_zh_manhuamanga"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_zh_manhuashe"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_zh_manhuawu"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_zh_manwamanhua"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_zh_mh1234"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_zh_mh160"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_zh_mikagogo"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_zh_mkzhan"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_zh_mycomic"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_zh_nnhanman"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
 ]
 
 [[package]]
@@ -1590,11 +12194,76 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_zh_rehanman"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_zh_relamanhua"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
 name = "source_zh_shu69"
 version = "1.0.0"
 dependencies = [
  "omnira_source_sdk",
  "omnira_template_novel_profiles",
+]
+
+[[package]]
+name = "source_zh_terrahistoricus"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_zh_tibiucomics"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_zh_utifa"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_zh_woaimanhua"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "source_zh_yiqiqimanhua"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "storm_players"
+version = "0.1.0"
+dependencies = [
+ "europe_video",
+ "omnira_regional_video",
+ "omnira_source_sdk",
 ]
 
 [[package]]
