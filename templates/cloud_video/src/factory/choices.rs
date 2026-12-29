@@ -29,7 +29,7 @@ fn label_valid(label: &str) -> bool {
 }
 
 fn direct_valid(track: &Track) -> bool {
-    matches!(track.kind.as_str(), "video" | "audio" | "subtitle")
+    matches!(track.kind.as_str(), "video" | "subtitle")
         && track.deferred_key.is_none()
         && track.url.as_deref().and_then(renditions::candidate).is_some()
         && !track.cast
@@ -64,10 +64,11 @@ impl<'a> Choices<'a> {
 
     /// Preserve every field of the direct callback, including expiry and
     /// language. This is a shape check only, never an origin approval.
-    pub fn direct(&mut self, group: &str, track: Track) -> Result<bool, Failure> {
+    pub fn direct(&mut self, group: &str, mut track: Track) -> Result<bool, Failure> {
         if !direct_valid(&track) {
             return Err(Failure::Permission);
         }
+        super::clear::normalize(&mut track)?;
         self.insert(group, track)
     }
 

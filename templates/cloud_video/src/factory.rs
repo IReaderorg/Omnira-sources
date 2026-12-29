@@ -5,6 +5,7 @@
 
 mod catalog;
 mod choices;
+pub mod clear;
 mod index;
 mod routing;
 mod switches;
@@ -93,9 +94,11 @@ pub trait Cloudstream: Default {
         request: &Request,
         selection: &Selected<'_>,
     ) -> Result<Page, Failure> {
-        collect(request, selection, &self.manifest().name, |links| {
+        let mut page = collect(request, selection, &self.manifest().name, |links| {
             self.load_links(selection, links)
-        })
+        })?;
+        clear::retain_direct(&mut page, |url| crate::renditions::candidate(url).is_some())?;
+        Ok(page)
     }
 
     /// Override for service handles, provider-specific formats, or a custom
