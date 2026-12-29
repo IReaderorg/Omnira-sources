@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.kodokustudio",
+  "cases": [
+    {
+      "name": "sequence",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "reverend-insanity/en/chapter/1"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://kodokustudio.com/1"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://kodokustudio.com/2"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://kodokustudio.com/api/series/reverend-insanity/chapters",
+          "body": "[{\"chapterNumber\": \"1\", \"languageCode\": \"en\", \"available\": true}, {\"chapterNumber\": \"2\", \"languageCode\": \"en\", \"available\": false}, {\"chapterNumber\": \"2\", \"languageCode\": \"vi\", \"available\": true}]",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://kodokustudio.com/api/series/reverend-insanity/chapters/1/en",
+          "body": "{\"images\": [{\"sequence\": 2, \"url\": \"https://kodokustudio.com/2\"}, {\"sequence\": 1, \"url\": \"https://kodokustudio.com/1\"}]}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "locked-translation",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "reverend-insanity/en/chapter/2"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://kodokustudio.com/api/series/reverend-insanity/chapters",
+          "body": "[{\"chapterNumber\": \"1\", \"languageCode\": \"en\", \"available\": true}, {\"chapterNumber\": \"2\", \"languageCode\": \"en\", \"available\": false}, {\"chapterNumber\": \"2\", \"languageCode\": \"vi\", \"available\": true}]",
+          "contentType": "application/json"
+        }
+      ]
+    }
+  ]
+}
