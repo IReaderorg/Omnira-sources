@@ -1,0 +1,6 @@
+{"version":1,"source":"org.omnira.multi.hentai3","cases":[
+ {"name":"thumb","request":{"op":"chapter_content","chapter_key":"pl/d/42/chapter/1"},
+ "responses":[{"method":"GET","url":"https://3hentai.net/d/42","contentType":"text/html","body":"<section id='thumbnail-gallery'><div class='single-thumb'><a><img data-src='/demo/1t.jpg'></a></div></section>"}],
+ "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://3hentai.net/demo/1.jpg"}]}},
+ {"name":"bad-id","request":{"op":"chapter_content","chapter_key":"all/d/user/chapter/1"},"responses":[],"expect":{"kind":"error","message":"source.permission"}}
+]}

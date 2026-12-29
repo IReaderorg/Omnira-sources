@@ -1,0 +1,11 @@
+id = "org.omnira.multi.hentai3"
+name = "3Hentai"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://3hentai.net"]
+cover_origins = ["https://3hentai.net"]
+description = "Public one-shot language listings, advanced tag search and galleries."

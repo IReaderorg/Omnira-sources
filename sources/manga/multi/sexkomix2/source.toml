@@ -1,0 +1,11 @@
+id = "org.omnira.multi.sexkomix2"
+name = "SexKomix2"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://sexkomix2.com"]
+cover_origins = ["https://sexkomix2.com"]
+description = "Public one-shot comics in English, Spanish, Portuguese, German and Russian."

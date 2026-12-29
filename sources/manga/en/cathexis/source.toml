@@ -1,0 +1,11 @@
+id = "org.omnira.en.cathexis"
+name = "Cathexis"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.cathexis.world","https://static.wixstatic.com"]
+cover_origins = ["https://static.wixstatic.com"]
+description = "Cathexis comics and published Wix chapters."
