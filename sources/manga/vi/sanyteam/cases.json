@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.sanyteam",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.vi.sanyteam",
+          "lang": "vi",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://teamsany.com/manga/?orderby=comment_count",
+          "contentType": "text/html",
+          "body": "<div class=\"animposx\"><a href=\"/manga/mua/\"><span class=\"title\">Mưa</span></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://teamsany.com/manga/mua/",
+              "title": "Mưa"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://teamsany.com/manga/mua//episode/mua-1/"
+      },
+      "responses": [
+        {
+          "url": "https://teamsany.com/manga/mua/",
+          "contentType": "text/html",
+          "body": "<ol id=\"chapter_list\"><li><div class=\"lchx\"><a href=\"/mua-1/\">Một</a></div></li></ol>"
+        },
+        {
+          "url": "https://teamsany.com/mua-1/",
+          "contentType": "text/html",
+          "body": "<div class=\"reader-area\"><img src=\"/z\"><img src=\"/b\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://teamsany.com/z"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://teamsany.com/b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/mua/",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

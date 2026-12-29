@@ -1,0 +1,11 @@
+id = "org.omnira.vi.sanyteam"
+name = "Sany Team"
+lang = "vi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://teamsany.com"]
+cover_origins = ["https://teamsany.com"]
+description = "Sany Team · vi manga"
