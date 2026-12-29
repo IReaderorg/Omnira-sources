@@ -1,0 +1,13 @@
+Omnira Streamcash public item extractor
+Independent Rust implementation under Apache-2.0.
+
+Cloudstream contributors, GPL-3.0, e873fe0c2ea4023d0acf24634a44720ed6fe7de4
+library/src/commonMain/kotlin/com/lagradost/cloudstream3/
+  utils/ExtractorApi.kt:1113 Streamcash
+  extractors/Streamcash.kt getUrl
+
+Only the canonical HTTPS item and fixed public HLS mapping. No Kotlin,
+assets, client identity or media copied. No source HTTP operation. The
+CDN, any redirect and media access remain separately reviewed. Do not
+count a proposed playlist as playback. Keep the draft inactive pending
+operator permission, rights and real playback evidence.

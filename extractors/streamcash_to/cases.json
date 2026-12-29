@@ -1,0 +1,159 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.streamcash",
+  "cases": [
+    {
+      "name": "selected-identity-only",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://streamcash.to"
+      ],
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.e.p.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Streamcash",
+                      "label": "HLS",
+                      "format": "hls",
+                      "seekable": true,
+                      "adaptive": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "retains-original-final-segment",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.h.River09"
+      },
+      "grants": [
+        "https://streamcash.to"
+      ],
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.embed.h.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Streamcash",
+                      "label": "HLS",
+                      "format": "hls",
+                      "seekable": true,
+                      "adaptive": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "same-item-trailing-slash",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.v.d.River09"
+      },
+      "grants": [
+        "https://streamcash.to"
+      ],
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.v.d.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Streamcash",
+                      "label": "HLS",
+                      "format": "hls",
+                      "seekable": true,
+                      "adaptive": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "cannot-pass-private-item",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.item.p.login"
+      },
+      "grants": [
+        "https://streamcash.to"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "wrong-service-grammar",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://streamcash.to"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "nested-service-route",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.admin.p.River09"
+      },
+      "grants": [
+        "https://streamcash.to"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}
