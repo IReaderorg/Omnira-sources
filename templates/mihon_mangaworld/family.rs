@@ -17,12 +17,52 @@ pub const RELATED: Option<Related> = None;
 
 pub fn direct() -> Option<LinkHandler> { Some(from_link) }
 
+const SORTS:&[(&str,&str)]=&[
+    ("Rilevanza",""),("Più letti","most_read"),("Meno letti","less_read"),("Più votati","top_rated"),
+    ("Più recenti","newest"),("Meno recenti","oldest"),("A-Z","a-z"),("Z-A","z-a"),
+];
+const STATES:&[(&str,&str)]=&[
+    ("In corso","ongoing"),("Finito","completed"),("Droppato","dropped"),
+    ("In pausa","paused"),("Cancellato","canceled"),
+];
+const TYPES:&[(&str,&str)]=&[
+    ("Doujinshi","doujinshi"),("Manga","manga"),("Manhua","manhua"),("Manhwa","manhwa"),
+    ("Oneshot","oneshot"),("Thai","thai"),("Vietnamita","vietnamese"),
+];
+
 pub fn filters() -> Vec<FilterDef> {
-    let mut defs = vec![input("year","Anno di uscita"),choice("sort","Ordina per",&["Rilevanza","most_read","less_read","top_rated","newest","oldest","a-z","z-a"]),
-        choice("status","Stato",&["Tutti","ongoing","completed","dropped","paused","canceled"]),
-        choice("type","Tipologia",&["Tutti","doujinshi","manga","manhua","manhwa","oneshot","thai","vietnamese"])];
+    let sort:Vec<_>=SORTS.iter().map(|v|v.0).collect();
+    let mut defs = vec![input("year","Anno di uscita"),choice("sort","Ordina per",&sort)];
+    for (id,caption,options) in [("status","Stato",STATES),("type","Tipologia",TYPES)] {
+        for &(label,code) in options {
+            defs.push(FilterDef::Toggle {id:format!("{id}_{code}"),label:format!("{caption} · {label}"),default:false});
+        }
+    }
     genre_fields(&mut defs, GENRES, "genre", "Genere", 5);
+    defs.push(input("genre_extra","Altri generi separati da virgole"));
     defs
+}
+
+fn archive_filters(url:&mut String,f:&[FilterValue]) -> Reply<()> {
+    let year=field(f,"year");
+    if !year.is_empty() {url.push_str(&format!("&year={}",encode(year)));}
+    let sort=field(f,"sort");
+    let (_,value)=SORTS.iter().find(|&&(label,code)|sort==label || sort==code).ok_or(INVALID)?;
+    if !value.is_empty() {url.push_str(&format!("&sort={}",encode(value)));}
+    for (id,options) in [("status",STATES),("type",TYPES)] {
+        let mut chosen=std::collections::BTreeSet::new();
+        // The first draft used a single select. Accept saved names and wire values.
+        for token in field(f,id).split(',').map(str::trim).filter(|s|!matches!(*s,""|"Tutti")) {
+            let &(_,code)=options.iter().find(|&&(label,code)|token==label || token==code).ok_or(INVALID)?;
+            chosen.insert(code);
+        }
+        for &(_,code) in options {
+            if chosen.contains(code) || field(f,&format!("{id}_{code}"))=="true" {
+                url.push_str(&format!("&{id}={code}"));
+            }
+        }
+    }
+    Ok(())
 }
 
 pub fn browse(listing: &str, query: &str, page: u32, f: &[FilterValue]) -> Reply<BookPage> {
@@ -35,11 +75,7 @@ pub fn browse(listing: &str, query: &str, page: u32, f: &[FilterValue]) -> Reply
             for genre in selected_genres(f,GENRES,"genre").split(',').filter(|g|!g.is_empty()) {
                 url.push_str(&format!("&genre={}",encode(genre)));
             }
-            for param in ["year","sort","status","type"] {
-                for v in field(f,param).split(',').map(str::trim) {
-                    if !matches!(v,""|"Tutti"|"Rilevanza") { url.push_str(&format!("&{param}={}",encode(v))); }
-                }
-            }
+            archive_filters(&mut url,f)?;
             url
         }
     };
@@ -126,4 +162,23 @@ fn from_link(url:&str) -> Reply<BookDetails> {
     let pieces:Vec<_>=path(url)?.trim_end_matches('/').split('/').collect();
     let ["manga",id,slug,..]=pieces.as_slice() else {return Err(DENIED.into())};
     details(&format!("{BASE}/manga/{id}/{slug}"))
+}
+
+#[cfg(test)]
+mod archive_cases {
+    use super::*;
+
+    #[test]
+    fn archive_combines_saved_and_new_selections() {
+        let mut url=String::new();
+        let fields=[
+            FilterValue{id:"sort".into(),value:"Più letti".into()},
+            FilterValue{id:"status".into(),value:"completed".into()},
+            FilterValue{id:"status_ongoing".into(),value:"true".into()},
+            FilterValue{id:"type_manga".into(),value:"true".into()},
+            FilterValue{id:"type_manhwa".into(),value:"true".into()},
+        ];
+        archive_filters(&mut url,&fields).unwrap();
+        assert_eq!(url,"&sort=most_read&status=ongoing&status=completed&type=manga&type=manhwa");
+    }
 }
