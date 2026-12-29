@@ -68,6 +68,11 @@
           "body": "<div class=\"episode-list\"><div class=\"desc_item\"><a href=\"/8-3.html\">第三话</a></div></div>"
         },
         {
+          "url": "https://m.bikamanhua.com/api/data/chapter?mid=8",
+          "contentType": "application/json",
+          "body": "{\"data\": [{\"id\": \"3\", \"addtime\": \"2025-03-02 03:04:05\"}]}"
+        },
+        {
           "url": "https://m.bikamanhua.com/8-3.html",
           "contentType": "text/html",
           "body": "<img data-original=\"/b\"><img data-original=\"/a\">"

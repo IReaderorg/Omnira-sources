@@ -90,6 +90,7 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
 
 pub fn chapters(path: &str, page: u32) -> ResultOf<ChapterPage> {
     let mut chapters = vec![];
+    let mut dates = vec![];
     if page == 1 {
         let series = comic(path)?;
         for row in array(&series["chapters"])? {
@@ -103,9 +104,11 @@ pub fn chapters(path: &str, page: u32) -> ResultOf<ChapterPage> {
             if !teams.is_empty() {
                 title.push_str(&format!(" [{}]", teams.join(", ")));
             }
+            dates.push(row["published_on"].as_str().unwrap_or_default().to_owned());
             chapters.push(chapter(path, route(row)?, &title, num)?);
         }
     }
+    upload_dates(&mut chapters, &dates);
     Ok(ChapterPage { chapters, has_next_page: false })
 }
 

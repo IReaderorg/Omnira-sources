@@ -166,17 +166,35 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     Err(BAD.into())
 }
 
+fn bika_ids(link: &str) -> ResultOf<(&str, &str)> {
+    let raw = link.strip_suffix(".html").ok_or(BAD)?;
+    let (parent, id) = raw.split_once('-').ok_or(BAD)?;
+    Ok((decimal(parent)?, decimal(id)?))
+}
+
 pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     let mut chapters = vec![];
+    let mut dates = vec![];
     if n == 1 && BIKA {
         let doc = document(&format!("{SITE}/{path}"))?;
-        for link in doc.select(".episode-list .desc_item > a")?.into_iter().rev() {
-            let id = href(&link)?;
-            work_path(&id, "")?;
-            if !id.ends_with(".html") {
-                return Err(BAD.into());
+        let links = doc.select(".episode-list .desc_item > a")?;
+        if let Some(first) = links.first() {
+            let first_link = href(first)?;
+            let (parent, _) = bika_ids(&first_link)?;
+            let response = xhr_json(&format!("{SITE}/api/data/chapter?mid={parent}"))?;
+            let mut calendar = std::collections::BTreeMap::new();
+            for row in array(&response["data"])? {
+                if let (Ok(id), Ok(time)) = (required(&row["id"]), required(&row["addtime"])) {
+                    calendar.insert(id, time.replace(' ', "T"));
+                }
             }
-            chapters.push(chapter(path, &id, &link.text(), None)?);
+            for link in links.into_iter().rev() {
+                let route = href(&link)?;
+                let (series, id) = bika_ids(&route)?;
+                if parent != series { return Err(DENIED.into()); }
+                dates.push(calendar.get(id).cloned().unwrap_or_default());
+                chapters.push(chapter(path, &route, &link.text(), None)?);
+            }
         }
     } else if n == 1 {
         let id = path.strip_prefix("comic/").ok_or(DENIED)?;
@@ -184,9 +202,12 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
         for row in array(&response["data"])?.iter().rev() {
             let link = local_path(required(&row["link"])?)?;
             let title = unescape(required(&row["name"])?)?;
+            let date = required(&row["addtime"]).map(|s| format!("{s}T00:00:00+08:00")).unwrap_or_default();
+            dates.push(date);
             chapters.push(chapter(path, &link, &title, None)?);
         }
     }
+    upload_dates(&mut chapters, &dates);
     Ok(ChapterPage { chapters, has_next_page: false })
 }
 
