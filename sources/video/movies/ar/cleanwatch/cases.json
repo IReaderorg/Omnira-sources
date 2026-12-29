@@ -1,0 +1,163 @@
+{
+  "version": 1,
+  "source": "org.omnira.ar.cleanwatch",
+  "cases": [
+    {
+      "name": "anonymous-filtered-search",
+      "request": {
+        "op": "search",
+        "query": "River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://raw.githubusercontent.com/med1245/cartoonyrepo/refs/heads/master/cleanwatch_playlist.m3u",
+          "body": "#EXTM3U\n#EXTINF:-1 group-title=\"Channels\",River News\nhttps://media.example.org/live.m3u8\n#EXTINF:-1 group-title=\"Films\",River\nhttps://media.example.org/river.mp4\n",
+          "contentType": "text/plain"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "River",
+              "key": "https://raw.githubusercontent.com/movie/e32d42bd44a07bfb"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "requires-reviewed-provider",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cleanwatch.movie.p.movie.0000000000000001"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "removed-entry-cannot-follow-new-row-at-same-position",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cleanwatch.movie.p.movie.0000000000000001"
+      },
+      "playbackProvider": "cleanwatch",
+      "grants": [
+        "https://raw.githubusercontent.com"
+      ],
+      "responses": [
+        {
+          "url": "https://raw.githubusercontent.com/med1245/cartoonyrepo/refs/heads/master/cleanwatch_playlist.m3u",
+          "body": "#EXTM3U\n#EXTINF:-1 group-title=\"Channels\",River News\nhttps://media.example.org/live.m3u8\n#EXTINF:-1 group-title=\"Films\",River\nhttps://media.example.org/river.mp4\n",
+          "contentType": "text/plain",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "review-public-choices",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "movie/e32d42bd44a07bfb"
+      },
+      "responses": [
+        {
+          "url": "https://raw.githubusercontent.com/med1245/cartoonyrepo/refs/heads/master/cleanwatch_playlist.m3u",
+          "body": "#EXTM3U\n#EXTINF:-1 group-title=\"Channels\",River News\nhttps://media.example.org/live.m3u8\n#EXTINF:-1 group-title=\"Films\",River\nhttps://media.example.org/river.mp4\n",
+          "contentType": "text/plain"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "movie/e32d42bd44a07bfb",
+          "kind": "movie",
+          "metadata": {
+            "omnira.playback.provider.cleanwatch": {
+              "values": {
+                "origin": "https://raw.githubusercontent.com"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "p.movie.e32d42bd44a07bfb",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "cleanwatch",
+                      "server": "CleanWatch",
+                      "deferred_key": "links.v1.builtin.cleanwatch.movie.p.movie.e32d42bd44a07bfb"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selected-public-file",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cleanwatch.movie.p.movie.e32d42bd44a07bfb"
+      },
+      "playbackProvider": "cleanwatch",
+      "grants": [
+        "https://raw.githubusercontent.com"
+      ],
+      "responses": [
+        {
+          "url": "https://raw.githubusercontent.com/med1245/cartoonyrepo/refs/heads/master/cleanwatch_playlist.m3u",
+          "body": "#EXTM3U\n#EXTINF:-1 group-title=\"Channels\",River News\nhttps://media.example.org/live.m3u8\n#EXTINF:-1 group-title=\"Films\",River\nhttps://media.example.org/river.mp4\n",
+          "contentType": "text/plain",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "MP4",
+                      "format": "mp4",
+                      "server": "CleanWatch"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
