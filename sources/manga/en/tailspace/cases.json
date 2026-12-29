@@ -1,0 +1,5 @@
+{"version":1,"source":"org.omnira.en.tailspace","cases":[
+ {"name":"deferred","request":{"op":"chapter_content","chapter_key":"single/demo/chapter/demo"},
+ "responses":[{"url":"https://tailspace.com/c/demo.data?_routes=routes%2Fpages%2Fcomic%2FComicPage","contentType":"text/x-script","body":"[{\"_1\":2},\"routes/pages/comic/ComicPage\",{\"_3\":4},\"data\",{\"_5\":6},\"comic\",{\"_7\":8,\"_9\":10,\"_11\":12},\"slug\",\"demo\",\"id\",5,\"pages\",[\"P\",12]]\nP12:[[14],{\"_15\":16,\"_17\":18},\"pageNumber\",1,\"token\",\"synthetic\"]"}],
+ "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://pics.tailspace.com/comics/5/synthetic.jpg"}]}}
+]}

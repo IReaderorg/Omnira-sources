@@ -1,0 +1,6 @@
+{"version":1,"source":"org.omnira.en.pornhwa18","cases":[
+ {"name":"ordered","request":{"op":"chapter_content","chapter_key":"demo/chapter/7"},
+ "responses":[{"url":"https://pornhwa18.com/comic/demo/q-data.json","contentType":"application/json","body":"{\"_entry\":\"0\",\"_objs\":[{\"loaders\":\"1\"},{\"a\":\"2\"},{\"slug\":\"3\",\"chapters\":\"4\"},\"demo\",[\"5\"],{\"id\":\"6\",\"chapter\":\"7\"},7,1]}"},
+ {"url":"https://pornhwa18.com/comic/demo/chapter-1/q-data.json","contentType":"application/json","body":"{\"_entry\":\"0\",\"_objs\":[{\"loaders\":\"1\"},{\"a\":\"2\"},{\"data\":\"3\"},{\"slug\":\"4\",\"chapters\":\"5\"},\"demo\",[\"6\"],{\"id\":\"7\",\"images\":\"8\"},7,{\"10\":\"9\",\"2\":\"a\"},{\"src\":\"b\"},{\"src\":\"c\"},\"/b\",\"/a\"]}"}],
+ "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://pornhwa18.com/a"},{"kind":"image_url","url":"https://pornhwa18.com/b"}]}}
+]}
