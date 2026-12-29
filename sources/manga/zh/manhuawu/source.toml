@@ -1,0 +1,11 @@
+id = "org.omnira.zh.manhuawu"
+name = "漫画屋"
+lang = "zh"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhua"]
+nsfw = false
+origins = ["https://www.mhua5.com"]
+cover_origins = ["https://www.mhua5.com"]
+description = "漫画屋 · zh manhua"

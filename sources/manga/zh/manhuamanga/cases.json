@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "source": "org.omnira.zh.manhuamanga",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.zh.manhuamanga",
+          "lang": "zh",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.mh03.com/category/order/hits/page/1",
+          "contentType": "text/html",
+          "body": "<div class=\"comic-list\"><div class=\"comic-item\"><h3><a href=\"/comic_7.html\">Example</a></h3></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.mh03.com/comic_7.html",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "verification-stop",
+      "request": {
+        "op": "search",
+        "query": "test",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.mh03.com/search/test/1",
+          "body": "<div id=\"code-div\"></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic_7.html",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
