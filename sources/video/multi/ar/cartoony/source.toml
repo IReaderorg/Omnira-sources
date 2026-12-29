@@ -1,0 +1,11 @@
+id = "org.omnira.ar.cartoony"
+name = "Cartoony"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie","series"]
+nsfw = false
+origins = ["https://cartoony.net"]
+cover_origins = []
+description = "دليل كرتوني العام القديم مع اختيار الحلقة وفحص تطابق المسلسل قبل فتح الرابط المباشر."

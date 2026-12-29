@@ -107,6 +107,57 @@ pub fn player<T: Web>(page: &str, body: &str, links: &mut Links) -> Result<bool>
     Ok(true)
 }
 
+/// Catalogs whose work key names a record in a public data feed, not an
+/// endpoint to navigate. Only the provider's fixed record requests go out.
+pub trait Records: Web {
+    fn catalog() -> Result<String>;
+    fn selected(_path: &str) -> Result<String> {
+        Self::catalog()
+    }
+}
+
+pub struct Feed<T>(std::marker::PhantomData<T>);
+
+impl<T: Records> omnira_regional_video::Site for Feed<T> {
+    const ID: &'static str = T::ID;
+    const NAME: &'static str = T::NAME;
+    const LANG: &'static str = T::LANG;
+    const BASE: &'static str = T::BASE;
+    const INFO: &'static str = T::INFO;
+    const LISTS: &'static [(&'static str, &'static str)] = T::LISTS;
+
+    fn list(section: &str, page: u32) -> Result<omnira_source_sdk::protocol::BookPage> {
+        T::list(section, page)
+    }
+
+    fn search(q: &str, n: u32) -> Result<omnira_source_sdk::protocol::BookPage> {
+        T::search(q,n)
+    }
+
+    fn kind(path: &str) -> Result<&'static str> {
+        T::kind(T::catalog_path(path)?)
+    }
+
+    fn details(path: &str) -> Result<omnira_source_sdk::protocol::BookDetails> {
+        Self::kind(path)?;
+        T::details(path, &T::catalog()?)
+    }
+
+    fn episodes(req: &omnira_source_sdk::content::Request) -> Result<omnira_source_sdk::content::Page> {
+        Self::kind(&req.work_key)?;
+        T::episode_page(req, &T::selected(&req.work_key)?)
+    }
+
+    fn links(req: &omnira_source_sdk::content::Request, handle:&str, key:&str) -> Result<omnira_source_sdk::content::Page> {
+        let (kind,id) = handle.strip_prefix(&format!("builtin.{}.", T::KEY))
+            .and_then(|s| s.split_once(".p.")).ok_or(Failure::Permission)?;
+        if !matches!(kind,"movie"|"series") || !id.starts_with(&format!("{kind}.")) {
+            return Err(Failure::Permission);
+        }
+        <web::Hosted<T> as omnira_regional_video::Site>::links(req,handle,key)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

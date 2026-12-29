@@ -1,0 +1,11 @@
+id = "org.omnira.ar.cleanwatch"
+name = "CleanWatch"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie"]
+nsfw = false
+origins = ["https://raw.githubusercontent.com"]
+cover_origins = []
+description = "الأفلام ذات روابط العرض المباشرة في قائمة كلين واتش العامة."

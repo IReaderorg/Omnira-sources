@@ -1,0 +1,10 @@
+Shahid4u — independent Omnira guest, ABI 1
+SPDX-License-Identifier: Apache-2.0
+
+Upstream behavior from med1245/cartoonyrepo bfdd47754748d398a9ba208aa2a5b74611207ffb,
+Shahid4u/src/main/kotlin/com/shahid4u/Shahid4u.kt.
+The upstream README credits med1245 and states public-domain reuse.
+Cloudstream reference e873fe0c2ea4023d0acf24634a44720ed6fe7de4.
+Same-site categories, episode lists and watch pages only. No automated challenge handling,
+header spoofing, forced redirects, scraping of other hosts or DRM support.
+Code attribution does not grant media rights. Use only authorized public material.
