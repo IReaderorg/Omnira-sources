@@ -63,7 +63,11 @@ pub fn browse(listing: &str, q: &str, n: u32, f: &[FilterValue]) -> Reply<BookPa
                 }
             }
             if SLUG=="jmanga" { args.extend(["status=all".into(),"language=all".into()]); }
-            if LANG=="en" && !field(f,"sy").is_empty() { args.push(format!("sy={}",encode(field(f,"sy")))); }
+            if LANG=="en" && !field(f,"sy").is_empty() {
+                let year=field(f,"sy");
+                if !year.bytes().all(|b|b.is_ascii_digit()) {return Err(INVALID.into());}
+                args.push(format!("sy={year}"));
+            }
         }
         "filter/"
     };
@@ -119,15 +123,29 @@ pub fn details(key: &str) -> Reply<BookDetails> {
 
 pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
     let selector = if LANG=="ja" { "#ja-chaps > li.chapter-item" } else { "#en-chapters > li.chapter-item" };
-    document(key)?.select(selector)?.iter().rev().map(|node| {
-        let a=first(node,"a")?;
-        let key=link(key,&a.attr("href").ok_or(INVALID)?)?;
-        let mut row=chapter(key,label(&a,".name")?.unwrap_or_else(||a.text()))?;
-        if let Some(id)=node.attr("data-id").filter(|s|!s.trim().is_empty()) {
-            row.reader=Some(IndexedReader {id,pages:reader_images});
+    let doc=document(key)?;
+    let names=series_names(label(&doc,"#ani_detail .manga-name")?,label(&doc,"#ani_detail .manga-name-or")?);
+    let mut rows=Vec::new();
+    let mut identities=std::collections::BTreeMap::new();
+    for node in doc.select(selector)?.iter().rev() {
+        let Some(a)=node.select_first("a[href]")? else {continue};
+        let Some(raw)=a.attr("href") else {continue};
+        let raw=raw.trim();
+        if raw.is_empty() || raw.starts_with('#') || raw.to_ascii_lowercase().starts_with("javascript:") {continue;}
+        let url=link(key,raw)?;
+        if url.trim_end_matches('/')==key.trim_end_matches('/') {continue;}
+        let id=node.attr("data-id").filter(|s|!s.trim().is_empty());
+        if let Some(previous)=identities.insert(url.clone(),id.clone()) {
+            if previous!=id {return Err(INVALID.into());}
+            continue;
         }
-        Ok(row)
-    }).collect()
+        if rows.len()>=1600 {return Err(LIMIT.into());}
+        let mut row=chapter(url,label(&a,".name")?.unwrap_or_else(||a.text()))?;
+        row.series=names.clone();
+        if let Some(id)=id {row.reader=Some(IndexedReader {id,pages:reader_images});}
+        rows.push(row);
+    }
+    Ok(rows)
 }
 
 pub fn pages(key: &str) -> Reply<Vec<String>> {
@@ -144,6 +162,7 @@ fn reader_images(key:&str,id:&str) -> Reply<Vec<String>> {
     req.headers.insert("accept".into(),"application/json, text/javascript, */*; q=0.01".into());
     req.headers.insert("x-requested-with".into(),"XMLHttpRequest".into());
     let data: serde_json::Value=serde_json::from_str(&response(http::request(&req)?)?).map_err(|_|INVALID)?;
+    if data["success"].as_bool()==Some(false) {return Err(DENIED.into());}
     let doc=Node::parse(data["html"].as_str().ok_or(INVALID)?)?;
     let selector=if SLUG=="manganow" { ".container-reader-chapter > .iv-card:not([data-url$='manganow.jpg'])" }
         else { ".container-reader-chapter > div > img" };

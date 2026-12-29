@@ -13,6 +13,23 @@ struct IndexedReader {
     pages: fn(&str, &str) -> Reply<Vec<String>>,
 }
 
+// Share names from the parent detail document across all catalog windows.
+// A selected chapter retains the same names without a second details request.
+struct SeriesNames {
+    title: String,
+    alternatives: Vec<String>,
+}
+
+fn series_names(title: Option<String>, names: impl IntoIterator<Item=String>) -> Option<std::rc::Rc<SeriesNames>> {
+    let title = title?.trim().to_owned();
+    if title.is_empty() || title.len() > 512 {return None;}
+    let mut seen = std::collections::BTreeSet::from([title.to_lowercase()]);
+    let alternatives = names.into_iter().map(|s|s.trim().to_owned())
+        .filter(|s|!s.is_empty() && s!="-" && s.len()<=256 && seen.insert(s.to_lowercase()))
+        .take(16).collect();
+    Some(std::rc::Rc::new(SeriesNames {title, alternatives}))
+}
+
 #[derive(Default)]
 struct ChapterRow {
     key: String,
@@ -23,6 +40,7 @@ struct ChapterRow {
     scanlator: Option<String>,
     deferred: Option<DeferredGallery>,
     reader: Option<IndexedReader>,
+    series: Option<std::rc::Rc<SeriesNames>>,
     language: Option<String>,
 }
 
@@ -74,6 +92,10 @@ impl ChapterRow {
     }
 
     fn describe(&self, work: &mut Work, part: &mut Part) {
+        if work.parts.is_empty() && let Some(series) = &self.series {
+            work.title.clone_from(&series.title);
+            work.titles.clone_from(&series.alternatives);
+        }
         part.number = self.number.map(|v| v.to_string());
         part.scanlator.clone_from(&self.scanlator);
         if let Some(language)=&self.language {

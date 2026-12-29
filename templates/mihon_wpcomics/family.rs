@@ -11,11 +11,11 @@ include!("../mihon_mangathemesia/html.rs");
 include!("../mihon_mangathemesia/label.rs");
 include!("../mihon_mangathemesia/labels.rs");
 include!("../mihon_mangathemesia/attr.rs");
-include!("../mihon_mangathemesia/images.rs");
 include!("../mihon_mangathemesia/controls.rs");
 include!("../mihon_mangathemesia/input.rs");
 use serde_json::Value;
 
+const MIN_CHAPTERS:&[&str]=&["0","10","20","30","40","50","100","200","300","400","500"];
 const ATTRS:&[&str]=&["data-original","data-src","src"];
 fn regional() -> bool { matches!(SLUG,"doctruyen3q"|"toptruyen") }
 
@@ -27,7 +27,7 @@ pub fn filters() -> Vec<FilterDef> {
     if SLUG=="nettruyens" {
         let mut defs = vec![
             choice("status","Status",&["All","completed","on-going","on-hold","canceled"]),
-            choice("sex","Audience",&["All","Boy","Girl"]),input("chapter_count","Minimum chapters"),
+            choice("sex","Audience",&["All","Boy","Girl"]),choice("chapter_count","Minimum chapters",MIN_CHAPTERS),
             choice("sort","Order",&["latest-updated","views","views_month","views_week","views_day","score","az","za","chapters","new","old"])];
         genre_fields(&mut defs, NET, "genres", "Include genre", 4);
         genre_fields(&mut defs, NET, "notGenres", "Exclude genre", 4);
@@ -95,7 +95,14 @@ fn route(listing:&str,q:&str,n:u32,f:&[FilterValue],genre:&str) -> String {
                 picked=selected_genres(f,NET,id);
                 picked.as_str()
             } else { field(f,id) };
-            (!matches!(val,""|"All")).then(||format!("{id}={}",encode(val)))
+            let val=match (*id,val) {
+                ("sex","")=>"All",
+                ("sort","")=>"latest-updated",
+                ("chapter_count","")=>"0",
+                ("status",""|"All")=>return None,
+                _=>val,
+            };
+            Some(format!("{id}={}",encode(val)))
         }).collect::<Vec<_>>().join("&");
         let mut url=format!("{BASE}/tim-kiem-nang-cao{tail}");
         if !args.is_empty() {url.push('?');url.push_str(&args);}
@@ -137,6 +144,15 @@ fn route(listing:&str,q:&str,n:u32,f:&[FilterValue],genre:&str) -> String {
 }
 
 pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue]) -> Reply<BookPage> {
+    if SLUG=="nettruyens" && listing=="search" && q.is_empty() {
+        let minimum=field(f,"chapter_count");
+        if !minimum.is_empty() && !MIN_CHAPTERS.contains(&minimum) {return Err(INVALID.into());}
+        let included=selected_genres(f,NET,"genres");
+        let excluded=selected_genres(f,NET,"notGenres");
+        if included.split(',').any(|id|!id.is_empty() && excluded.split(',').any(|x|x==id)) {
+            return Err(INVALID.into());
+        }
+    }
     let names = selections(f,"genre");
     let dynamic = !matches!(SLUG, "nettruyens" | "toptruyen");
     let genre = if SLUG == "toptruyen" { selected_genres(f, TOP, "genre") }
@@ -168,8 +184,12 @@ pub fn details(key:&str) -> Reply<BookDetails> {
         ("h1.title-detail","li.author p.col-xs-8, li.author p.col-xs-10","div.detail-content div.shortened > *, div.detail-content p",
         "li.status p.col-xs-8, li.status p.col-xs-10","li.kind p.col-xs-8 a, li.kind p.col-xs-12 a","div.col-image img")
     };
-    let summary=labels(&doc,description)?.join("\n");
-    Ok(BookDetails {key:key.into(),title:first(&doc,title)?.text(),author:label(&doc,author)?,status:label(&doc,status)?,
+    let mut paragraphs=if SLUG=="raw18" {
+        if let Some(first)=doc.select_first("div.detail-content")? {labels(&first,"p")?} else {vec![]}
+    } else if !regional() {labels(&doc,"div.detail-content div.shortened > *")?} else {vec![]};
+    if paragraphs.is_empty() {paragraphs=labels(&doc,description)?;}
+    let summary=paragraphs.join("\n");
+    Ok(BookDetails {key:key.into(),title:first(&doc,title)?.text(),author:label(&doc,author)?.filter(|s|SLUG!="raw18" || s!="更新中"),status:label(&doc,status)?,
         genres:labels(&doc,genres)?,description:(!summary.is_empty()).then_some(summary),
         cover_url:cover(key,doc.select_first(poster)?.and_then(|v|attr(&v,ATTRS)))})
 }
@@ -189,6 +209,7 @@ fn api_chapters(key:&str) -> Reply<Vec<ChapterRow>> {
     let mut extra=String::new();
     if SLUG=="nettruyenco" {
         let (prefix,id)=slug.rsplit_once('-').ok_or(INVALID)?;
+        if prefix.is_empty() || id.is_empty() || !id.bytes().all(|b|b.is_ascii_digit()) {return Err(INVALID.into());}
         slug=prefix;
         extra=format!("&comicId={}",encode(id));
     }
@@ -196,41 +217,73 @@ fn api_chapters(key:&str) -> Reply<Vec<ChapterRow>> {
     let mut req=HostHttpRequest::get(url);
     req.headers.insert("x-requested-with".into(),"XMLHttpRequest".into());
     let data:Value=serde_json::from_str(&response(http::request(&req)?)?).map_err(|_|INVALID)?;
-    data["data"].as_array().ok_or(INVALID)?.iter().rev().map(|v| {
-        let id=v["chapter_slug"].as_str().filter(|s|!s.contains(['?','/'])).ok_or(INVALID)?;
+    let chapters=data["data"].as_array().ok_or(INVALID)?;
+    if chapters.len()>1600 {return Err(LIMIT.into());}
+    chapters.iter().rev().map(|v| {
+        let id=v["chapter_slug"].as_str().filter(|s|!s.is_empty() && !s.contains(['?','/','#'])).ok_or(INVALID)?;
         let mut url=format!("{BASE}/truyen-tranh/{slug}/{id}");
         if SLUG=="nettruyenco" {url.push_str(&format!("/{}",v["chapter_id"].as_u64().ok_or(INVALID)?));}
         let mut c=chapter(url,v["chapter_name"].as_str().ok_or(INVALID)?.into())?;
         c.number=v["chapter_num"].as_f64().map(|v|v as f32);
-        c.date_upload=v["updated_at"].as_str().and_then(|s|upload_date(s,None,false));
+        c.date_upload=v["updated_at"].as_str().and_then(|s| {
+            let timestamp=upload_date(s,None,false)?;
+            if SLUG=="nettruyenviet" && s.len()==19 && s.as_bytes()[10]==b' ' {
+                timestamp.checked_sub(7 * 3_600_000)
+            } else {Some(timestamp)}
+        });
         Ok(c)
     }).collect()
+}
+
+fn names(doc:&Node) -> Reply<Option<std::rc::Rc<SeriesNames>>> {
+    let title=label(doc,if regional() {"h1.title-manga"} else {"h1.title-detail"})?;
+    let alternative=if regional() {None} else if SLUG=="raw18" {
+        label(doc,"li.othername p:not(.name)")?
+    } else {label(doc,"article#item-detail h2.other-name")?};
+    Ok(series_names(title,alternative))
+}
+
+fn chapter_date(value:&str, reference:Option<&str>) -> Option<i64> {
+    if !regional() && !matches!(SLUG,"raw18"|"xoxocomics")
+        && let Some((clock,date))=value.split_once(" - ")
+        && clock.len()==5 && date.len()==10 && date.contains('/') {
+        return upload_date(&format!("{value} +0500"),reference,true);
+    }
+    upload_date(value,reference,SLUG!="xoxocomics")
 }
 
 pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
     if API_CHAPTERS {return api_chapters(key);}
     let mut rows=vec![];
+    let mut title=None;
     let mut url=key.to_owned();
     let mut visited=std::collections::BTreeSet::new();
     let mut seen=std::collections::BTreeSet::new();
     for page in 1..=8 {
         if !visited.insert(url.clone()) {return Err(INVALID.into());}
         let (doc,reference)=if SLUG=="luottruyen" {
-            let id=path(key)?.rsplit_once('-').ok_or(INVALID)?.1;
+            let id=path(key)?.trim_end_matches('/').rsplit_once('-').ok_or(INVALID)?.1;
+            if id.is_empty() || !id.bytes().all(|b|b.is_ascii_digit()) {return Err(INVALID.into());}
             let html=form(format!("{BASE}/Story/ListChapterByStoryID"),format!("StoryID={}",encode(id)))?;
             (Node::parse(&html)?,None)
         } else {dated_document(&url)?};
+        if page==1 {title=names(&doc)?;}
         let selector=if SLUG=="luottruyen" {"li.row:not(.heading)"} else if regional() {
             "div.list-chapter li.row:not(.heading):not([style])"
         } else {"div.list-chapter li.row:not(.heading)"};
         for row in doc.select(selector)? {
             let Some(a)=row.select_first("a[href]")? else {continue};
-            let href=link(&url,&a.attr("href").ok_or(INVALID)?)?;
+            let Some(raw)=a.attr("href") else {continue};
+            let raw=raw.trim();
+            if raw.is_empty() || raw.starts_with('#') || raw.to_ascii_lowercase().starts_with("javascript:") {continue;}
+            let href=link(&url,raw)?;
+            if href.trim_end_matches('/')==key.trim_end_matches('/') {continue;}
             if !seen.insert(href.clone()) {continue;}
             if seen.len()>1600 {return Err(LIMIT.into());}
             let mut c=chapter(href,a.text())?;
+            c.series=title.clone();
             c.date_upload=label(&row,if regional() {".chapters + div"} else if SLUG=="xoxocomics" {"div.col-xs-3"} else {"div.col-xs-4"})?
-                .and_then(|s|upload_date(&s,reference.as_deref(),SLUG!="xoxocomics"));
+                .and_then(|s|chapter_date(&s,reference.as_deref()));
             rows.push(c);
         }
         if SLUG!="xoxocomics" {break;}
@@ -240,6 +293,37 @@ pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
     }
     rows.reverse();
     Ok(rows)
+}
+
+// WPComics.imageOrNull skips empty placeholders. Preserve first occurrence order.
+fn images(doc:&Node,url:&str,selector:&str,attrs:&[&str]) -> Reply<Vec<String>> {
+    let mut pages=Vec::new();
+    let mut seen=std::collections::BTreeSet::new();
+    for item in doc.select(selector)? {
+        let Some(raw)=attr(&item,attrs) else {continue};
+        let image=absolute(url,&raw)?;
+        if (SLUG=="nettruyens" && image.contains("/uploads/tmp/"))
+            || (SLUG=="nettruyenviet" && image.contains("/assets/images/"))
+            || !seen.insert(image.clone()) {continue;}
+        if pages.len()>=512 {return Err(LIMIT.into());}
+        pages.push(image);
+    }
+    Ok(pages)
+}
+
+fn net_chapter_id(raw:&str) -> Reply<&str> {
+    let mut found=None;
+    for (start,_) in raw.match_indices("CHAPTER_ID") {
+        if raw[..start].ends_with(|c:char| c.is_ascii_alphanumeric() || c=='_') {continue;}
+        let Some(value)=raw[start+"CHAPTER_ID".len()..].trim_start().strip_prefix('=') else {continue};
+        let value=value.trim_start();
+        let n=value.bytes().take_while(u8::is_ascii_digit).count();
+        if n==0 {continue;}
+        let id=&value[..n];
+        if n>20 || found.is_some_and(|previous|previous!=id) {return Err(INVALID.into());}
+        found=Some(id);
+    }
+    found.ok_or_else(||INVALID.into())
 }
 
 pub fn pages(key:&str) -> Reply<Vec<String>> {
@@ -254,16 +338,23 @@ pub fn pages(key:&str) -> Reply<Vec<String>> {
     if urls.is_empty() && SLUG=="luottruyen" {
         urls=images(&doc,&url,".chapter-content img, .reading-content img, .content-chapter img, .reading-detail .page-chapter img[data-index]",attrs)?;
     }
-    if urls.is_empty() && SLUG=="nettruyens" {
-        let raw=html.split_once("CHAPTER_ID").and_then(|(_,s)|s.trim_start().strip_prefix('=')).ok_or(INVALID)?;
-        let id:String=raw.trim().chars().take_while(char::is_ascii_digit).collect();
-        if id.is_empty() {return Err(INVALID.into());}
+    if urls.is_empty() && SLUG=="nettruyens" && doc.select_first(PAGES)?.is_none() {
+        let id=net_chapter_id(&html)?;
         let data:Value=serde_json::from_str(&form(format!("{BASE}/ajax/image/list/chap/{id}?cache=0"),String::new())?).map_err(|_|INVALID)?;
-        urls=images(&Node::parse(data["html"].as_str().ok_or(INVALID)?)?,&url,PAGES,attrs)?;
+        urls=images(&Node::parse(data["html"].as_str().ok_or(INVALID)?)?,&format!("{BASE}/"),PAGES,attrs)?;
     }
-    let mut seen=std::collections::BTreeSet::new();
-    urls.retain(|v|seen.insert(v.clone()));
     Ok(urls)
+}
+
+#[cfg(test)]
+mod cases {
+    use super::*;
+    #[test]
+    fn image_request_must_belong_to_one_chapter() {
+        assert_eq!(net_chapter_id("OLD_CHAPTER_ID = 9; CHAPTER_ID = 42;").as_deref(),Ok("42"));
+        assert!(net_chapter_id("CHAPTER_ID = 11; CHAPTER_ID = 12;").is_err());
+        assert!(net_chapter_id("CHAPTER_ID = missing;").is_err());
+    }
 }
 
 fn from_link(url:&str) -> Reply<BookDetails> {
