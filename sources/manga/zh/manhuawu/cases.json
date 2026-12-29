@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "source": "org.omnira.zh.manhuawu",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.zh.manhuawu",
+          "lang": "zh",
+          "nsfw": false,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.mhua5.com/category/order/hits/page/1",
+          "contentType": "text/html",
+          "body": "<div class=\"common-comic-item\"><div class=\"comic__title\"><a href=\"/index.php/comic/7\">Example</a></div></div><div id=\"Pagination\"><a href=\"/last\"></a><a href=\"/last\"></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.mhua5.com/comic/7",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "verification-stop",
+      "request": {
+        "op": "search",
+        "query": "test",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.mhua5.com/search/test/1",
+          "body": "<div id=\"code-div\"></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/7",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
