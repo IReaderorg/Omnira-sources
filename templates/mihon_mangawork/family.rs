@@ -67,7 +67,7 @@ fn load(id: u64, count: u32, page: u32, order: &str) -> Reply<Node> {
     Node::parse(&response(http::request(&req)?)?)
 }
 
-pub fn chapters(key: &str) -> Reply<Vec<ChapterItem>> {
+pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
     let mut doc = document(key)?;
     let container = first(&doc,"#chapter_list.chapter_list_container")?;
     let post = container.attr("data-post-id").and_then(|s|s.parse().ok());

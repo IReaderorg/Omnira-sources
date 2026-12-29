@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Keiyoushi Manga18.kt and Filters.kt. All registrations are mature.
 use super::*;
+include!("../mihon_mangathemesia/catalog_filters.rs");
 use omnira_source_sdk::simple::encode_query_component as encode;
 include!("../mihon_mangathemesia/html.rs");
 include!("../mihon_mangathemesia/label.rs");
@@ -12,21 +13,40 @@ use base64::Engine;
 
 pub fn filters() -> Vec<FilterDef> {
     if SLUG == "hanman18" { return vec![]; }
-    vec![input("tag","Tag slug (without a search term)"),choice("sort","Tag sort",&["Latest","Views","A-Z"])]
+    let mut defs=catalog_fields("tag","Tag name",1);
+    defs.push(choice("sort","Tag sort",&["Latest","Views","A-Z"]));
+    defs
+}
+
+fn public_tags(doc:&Node) -> Reply<Catalog> {
+    let mut options=vec![];
+    for item in doc.select("div.grid_cate li > a")?.into_iter().take(128) {
+        if let Some(href)=item.attr("href")
+            && let Some(tag)=href.trim_end_matches('/').rsplit('/').next()
+            && !tag.contains(['?','#']) {
+            options.push((item.text().trim().into(),tag.into()));
+        }
+    }
+    Ok(options)
 }
 
 pub fn browse(listing: &str, query: &str, n: u32, f: &[FilterValue]) -> Reply<BookPage> {
-    let tag = field(f,"tag");
+    let tags=selections(f,"tag");
     let url = match listing {
         "popular" => format!("{BASE}/list-manga/{n}?order_by=views"),
         "latest" => format!("{BASE}/list-manga/{n}"),
-        _ if query.is_empty() && !tag.is_empty() && SLUG != "hanman18" => {
+        _ if query.is_empty() && !tags.is_empty() && SLUG != "hanman18" => {
+            let options=public_tags(&document(&format!("{BASE}/list-manga/1"))?)?;
+            remember(&options);
+            let selected=wire_values(&tags,&options)?;
+            let tag=selected.first().ok_or(INVALID)?;
             let sort = match field(f,"sort") { "Views"=>"?order_by=views","A-Z"=>"?order_by=name",_=>"" };
             format!("{BASE}/manga-list/{}/{n}{sort}",encode(tag))
         }
         _ => format!("{BASE}/list-manga/{n}?search={}",encode(query)),
     };
     let doc = document(&url)?;
+    if n==1 && SLUG!="hanman18" && let Ok(options)=public_tags(&doc) {remember(&options);} 
     let mut books = vec![];
     for node in doc.select("div.story_item")? {
         let href = first(&node,"a")?.attr("href").ok_or(INVALID)?;
@@ -53,7 +73,7 @@ pub fn details(key: &str) -> Reply<BookDetails> {
         cover_url:cover(key,doc.select_first("div.detail_avatar > img")?.and_then(|n|n.attr("src"))) })
 }
 
-pub fn chapters(key: &str) -> Reply<Vec<ChapterItem>> {
+pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
     document(key)?.select("div.chapter_box .item")?.iter().rev().map(|node| {
         let a = first(node,"a")?;
         let mut c = chapter(link(key,&a.attr("href").ok_or(INVALID)?)?,a.text())?;

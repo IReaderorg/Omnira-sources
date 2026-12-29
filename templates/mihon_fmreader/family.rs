@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Keiyoushi FMReader.kt; only public documents and standard host sessions.
 use super::*;
+include!("genres.rs");
+include!("../mihon_mangathemesia/genre_choices.rs");
 use omnira_source_sdk::simple::encode_query_component as encode;
 include!("../mihon_mangathemesia/html.rs");
 include!("../mihon_mangathemesia/label.rs");
@@ -11,9 +13,11 @@ include!("../mihon_mangathemesia/input.rs");
 use base64::Engine;
 
 pub fn filters() -> Vec<FilterDef> {
-    vec![input("author","Author"),input("group","Group"),choice("m_status","Status",&["All","Ongoing","Completed"]),
-        input("genre","Include genres, comma-separated"),input("ungenre","Exclude genres, comma-separated"),
-        choice("sort","Order",&["views","name","last_update"]),FilterDef::Toggle{id:"asc".into(),label:"Ascending".into(),default:false}]
+    let mut defs = vec![input("author","Author"),input("group","Group"),choice("m_status","Status",&["All","Ongoing","Completed"]),
+        choice("sort","Order",&["views","name","last_update"]),FilterDef::Toggle{id:"asc".into(),label:"Ascending".into(),default:false}];
+    genre_fields(&mut defs, GENRES, "genre", "Include genre", 4);
+    genre_fields(&mut defs, GENRES, "ungenre", "Exclude genre", 4);
+    defs
 }
 
 fn route(listing:&str,q:&str,n:u32,f:&[FilterValue]) -> String {
@@ -21,7 +25,11 @@ fn route(listing:&str,q:&str,n:u32,f:&[FilterValue]) -> String {
     if listing=="search" {
         let mut url=format!("{base}?name={}&page={n}",encode(q));
         for param in ["author","group","m_status","genre","ungenre","sort"] {
-            let mut value=field(f,param);
+            let selection;
+            let mut value=if matches!(param,"genre"|"ungenre") {
+                selection=selected_genres(f,GENRES,param);
+                selection.as_str()
+            } else {field(f,param)};
             if param=="m_status" {value=match value {"Ongoing"=>"1","Completed"=>"2",_=>""};}
             if !value.is_empty() {url.push_str(&format!("&{param}={}",encode(value)));}
         }
@@ -78,7 +86,7 @@ pub fn details(key:&str) -> Reply<BookDetails> {
         description:label(&doc,summary)?,cover_url:cover(key,info.select_first(poster)?.as_ref().and_then(photo))})
 }
 
-pub fn chapters(key:&str) -> Reply<Vec<ChapterItem>> {
+pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
     let api=format!("{BASE}/app/manga/controllers/cont.Listchapter.php");
     let doc=match SLUG {
         "rawinu"=>{

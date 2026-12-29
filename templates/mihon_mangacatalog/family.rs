@@ -66,7 +66,7 @@ pub fn details(key: &str) -> Reply<BookDetails> {
     Ok(row)
 }
 
-pub fn chapters(key: &str) -> Reply<Vec<ChapterItem>> {
+pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
     let (_, route) = find(key)?;
     let home = format!("{BASE}/");
     let doc = document(if SLUG == "towerofgodmangaonline" && key.ends_with("/manga/tower-of-god/") { &home } else { key })?;

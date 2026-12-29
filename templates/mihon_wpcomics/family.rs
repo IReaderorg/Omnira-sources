@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // Adapted from WPComics.kt, Dto.kt and the registered site overrides.
 use super::*;
+include!("genres.rs");
+include!("../mihon_mangathemesia/catalog_filters.rs");
+include!("../mihon_mangathemesia/genre_choices.rs");
 use omnira_source_sdk::simple::encode_query_component as encode;
 include!("../mihon_mangathemesia/html.rs");
 include!("../mihon_mangathemesia/label.rs");
@@ -16,12 +19,19 @@ fn regional() -> bool { matches!(SLUG,"doctruyen3q"|"toptruyen") }
 
 pub fn filters() -> Vec<FilterDef> {
     if SLUG=="nettruyens" {
-        return vec![input("genres","Genre IDs"),input("notGenres","Excluded genre IDs"),
+        let mut defs = vec![
             choice("status","Status",&["All","completed","on-going","on-hold","canceled"]),
             choice("sex","Audience",&["All","Boy","Girl"]),input("chapter_count","Minimum chapters"),
             choice("sort","Order",&["latest-updated","views","views_month","views_week","views_day","score","az","za","chapters","new","old"])];
+        genre_fields(&mut defs, NET, "genres", "Include genre", 4);
+        genre_fields(&mut defs, NET, "notGenres", "Exclude genre", 4);
+        return defs;
     }
-    let mut defs=vec![input("genre","Genre slug or category ID")];
+    let mut defs = if SLUG == "toptruyen" {
+        let mut rows = vec![];
+        genre_fields(&mut rows, TOP, "genre", "Genre", 1);
+        rows
+    } else { catalog_fields("genre", "Genre name", 1) };
     if SLUG!="raw18" { defs.push(choice("status","Status",&["All","Ongoing","Completed"])); }
     if !regional() && SLUG!="xoxocomics" {
         let labels:Vec<_>=SORT.iter().map(|v|v.0).collect();
@@ -35,7 +45,35 @@ pub fn filters() -> Vec<FilterDef> {
     defs
 }
 
-fn route(listing:&str,q:&str,n:u32,f:&[FilterValue]) -> String {
+fn categories(doc: &Node) -> Reply<Catalog> {
+    let mut entries = Vec::new();
+    if SLUG == "luottruyen" {
+        for item in doc.select("input[name=categories]")?.into_iter().take(128) {
+            let (Some(id),Some(value)) = (item.attr("id"),item.attr("value")) else { continue };
+            if !id.is_empty() && id.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b,b'-'|b'_'))
+                && let Some(name) = label(doc,&format!("label[for='{id}']"))? {
+                entries.push((name,value));
+            }
+        }
+        return Ok(entries);
+    }
+    let selector = match SLUG {
+        "xoxocomics" => ".genres h2 + ul.nav li a",
+        "doctruyen3q" | "toptruyen" => ".categories-detail ul.nav li:not(.active) a",
+        _ => ".genres ul.nav li:not(.active) a",
+    };
+    let delimiter = if SLUG=="raw18" { '=' } else { '/' };
+    for item in doc.select(selector)?.into_iter().take(128) {
+        if let Some(href) = item.attr("href")
+            && let Some((_, value)) = href.trim_end_matches('/').rsplit_once(delimiter)
+            && !value.contains(['?','#','&']) {
+            entries.push((item.text().trim().into(),value.into()));
+        }
+    }
+    Ok(entries)
+}
+
+fn route(listing:&str,q:&str,n:u32,f:&[FilterValue],genre:&str) -> String {
     let suffix=if n>1 {format!("?page={n}")} else {String::new()};
     if SLUG=="nettruyens" {
         let tail=if n>1 {format!("/{n}")} else {String::new()};
@@ -46,7 +84,11 @@ fn route(listing:&str,q:&str,n:u32,f:&[FilterValue]) -> String {
             _=>(),
         }
         let args=["genres","notGenres","status","sex","chapter_count","sort"].iter().filter_map(|id| {
-            let val=field(f,id);
+            let picked;
+            let val = if matches!(*id,"genres"|"notGenres") {
+                picked=selected_genres(f,NET,id);
+                picked.as_str()
+            } else { field(f,id) };
             (!matches!(val,""|"All")).then(||format!("{id}={}",encode(val)))
         }).collect::<Vec<_>>().join("&");
         let mut url=format!("{BASE}/tim-kiem-nang-cao{tail}");
@@ -65,7 +107,6 @@ fn route(listing:&str,q:&str,n:u32,f:&[FilterValue]) -> String {
     }
     let mut url=format!("{BASE}/{SEARCH}");
     let mut args=vec![];
-    let genre=field(f,"genre");
     let status=match field(f,"status") { "Ongoing"=>"1","Completed"=>"2",_=>"" };
     let sort=SORT.iter().find(|v|v.0==field(f,"sort")).map_or("",|v|v.1);
     if !q.is_empty() && matches!(SLUG,"xoxocomics"|"nettruyenviet") {
@@ -90,8 +131,19 @@ fn route(listing:&str,q:&str,n:u32,f:&[FilterValue]) -> String {
 }
 
 pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue]) -> Reply<BookPage> {
-    let url=route(listing,q,n,f);
+    let names = selections(f,"genre");
+    let dynamic = !matches!(SLUG, "nettruyens" | "toptruyen");
+    let genre = if SLUG == "toptruyen" { selected_genres(f, TOP, "genre") }
+        else if dynamic && listing=="search" && !names.is_empty()
+            && (q.is_empty() || !matches!(SLUG,"xoxocomics"|"nettruyenviet")) {
+            let route = if SLUG=="xoxocomics" { "comic-list" } else { SEARCH };
+            let options = categories(&document(&format!("{BASE}/{route}"))?)?;
+            remember(&options);
+            wire_values(&names,&options)?.into_iter().next().ok_or(INVALID)?
+        } else { String::new() };
+    let url=route(listing,q,n,f,&genre);
     let doc=document(&url)?;
+    if dynamic && n==1 && let Ok(options)=categories(&doc) { remember(&options); }
     let selector=if SLUG=="xoxocomics" && listing=="latest" {"li.row"} else {CARDS};
     let mut books=vec![];
     for row in doc.select(selector)? {
@@ -126,7 +178,7 @@ fn form(url:String,body:String) -> Reply<String> {
     response(res)
 }
 
-fn api_chapters(key:&str) -> Reply<Vec<ChapterItem>> {
+fn api_chapters(key:&str) -> Reply<Vec<ChapterRow>> {
     let mut slug=path(key)?.trim_end_matches('/').rsplit('/').next().ok_or(INVALID)?;
     let mut extra=String::new();
     if SLUG=="nettruyenco" {
@@ -149,7 +201,7 @@ fn api_chapters(key:&str) -> Reply<Vec<ChapterItem>> {
     }).collect()
 }
 
-pub fn chapters(key:&str) -> Reply<Vec<ChapterItem>> {
+pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
     if API_CHAPTERS {return api_chapters(key);}
     let mut rows=vec![];
     let mut url=key.to_owned();
