@@ -1,0 +1,11 @@
+id = "org.omnira.tr.asyafanatikleri"
+name = "AsyaFanatikleri"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://asyafanatikleri.vip"]
+cover_origins = []
+description = "Ülkelere göre Asya dizileri ve film arşivi."
