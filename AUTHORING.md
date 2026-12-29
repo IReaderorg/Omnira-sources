@@ -109,6 +109,8 @@ The provisional `host.playback_steps` v1 feature permits up to four distinct ano
 
 For SDK 0.1.1 declare `Feature::new("host.playback_steps", 1).optional()` with `source.playback_providers`. Offer a selection such as `Track::playback_server("film", "video", "Original", "builtin.film.steps.movie.tt123")?` only if the feature is supported. Keep the ordinary provider metadata and exact origin review. Resolve the title and return only the selected work’s authorized links. Omit that choice on earlier hosts unless a shorter independent lookup exists. The CLI accepts the usual `playbackProvider` and matching `links.v1.builtin.film.steps.movie.tt123` selection for offline replay.
 
+Use optional `Feature::new("host.playback_editions", 1)` alongside `host.playback_steps` for servers returning different cuts of one episode. A selected step handle can return one part with up to three video segments and 64 tracks total. Construct each segment with its own `Links::segment`, including only captions belonging to that rendition. Keep every segment and track key unique within the part. The four-request budget, origin review and denial handling remain unchanged. Older hosts need the single-server selection. See [Just4Anime](sources/video/multi/en/cinestream/src/builtin/trials/just4anime.rs) for a conditional implementation.
+
 ### Approved session reads
 
 Use [Novelight](sources/novels/en/novelight/src/lib.rs) for an optional session after an anonymous page proves insufficient. Keep each capability optional for an independently usable public path. If no public path exists, require all three at install time. Older hosts must skip the optional operation or reject an unsupported requirement. Never downgrade a session read to an unreviewed request.

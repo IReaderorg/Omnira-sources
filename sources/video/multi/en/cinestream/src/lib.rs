@@ -23,6 +23,8 @@ const CONTEXT: Feature = Feature::new("host.playback_context", 1);
 #[cfg(feature = "csx-trials")]
 const STEPS: Feature = Feature::new("host.playback_steps", 1);
 #[cfg(feature = "csx-trials")]
+const EDITIONS: Feature = Feature::new("host.playback_editions", 1);
+#[cfg(feature = "csx-trials")]
 const SWITCHES: Feature = Feature::new("host.playback_switches", 1);
 #[cfg(feature = "csx-trials")]
 const INDEX_CONTINUATIONS: Feature = Feature::new("host.index_continuations", 1);
@@ -144,6 +146,8 @@ impl ExtendedSource for CineStream {
             CONTEXT.optional(),
             #[cfg(feature = "csx-trials")]
             STEPS.optional(),
+            #[cfg(feature = "csx-trials")]
+            EDITIONS.optional(),
             #[cfg(feature = "csx-trials")]
             SWITCHES.optional(),
             #[cfg(feature = "csx-trials")]

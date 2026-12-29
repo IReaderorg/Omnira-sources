@@ -3,7 +3,12 @@
 //! reviewed with the selected Kitsu work. No fallback to its numeric ID.
 use super::anime_direct::{self, clear, code, number, positive};
 use crate::renditions;
-use omnira_source_sdk::{capabilities::Failure, templates::playback::Links};
+use omnira_source_sdk::{
+    capabilities::Failure,
+    content::{Page, Request, Segment},
+    host::settings,
+    templates::{extractor, media::Edition, playback::Links},
+};
 use serde_json::{Value, json};
 
 pub(super) const ORIGIN: &str = "https://api.just4anime.online";
@@ -67,15 +72,15 @@ impl<'a> Selection<'a> {
         Ok(())
     }
 
-    fn choose(&self, doc: &Value) -> Result<Server, Failure> {
+    fn declared(&self, doc: &Value) -> Result<Vec<Server>, Failure> {
         let data = data(doc)?;
         self.check_work(data)?;
         let servers = data["servers"]
             .as_array()
             .filter(|v| v.len() <= 64)
             .ok_or(Failure::InvalidResponse)?;
-        // One source lookup remains. Select a deterministic advertised pair,
-        // never a fabricated default, and never retry another on denial.
+        // Sort public pairs independently of callback order. The single-
+        // choice path and the negotiated path share the same validation.
         let mut available = std::collections::BTreeMap::new();
         for row in servers {
             let Some(provider) = row["code"].as_str().and_then(code) else {
@@ -112,14 +117,100 @@ impl<'a> Selection<'a> {
                 }
             }
         }
-        let ((_, provider, kind), id) = available.into_iter().next().ok_or(
-            if self.server.is_some() { Failure::Stale } else { Failure::Unavailable }
-        )?;
-        Ok(Server {
+        if available.is_empty() {
+            return Err(if self.server.is_some() { Failure::Stale } else { Failure::Unavailable });
+        }
+        Ok(available.into_iter().map(|((_, provider, kind), id)| Server {
             code: provider.into(),
             kind,
             episode_id: id.map(str::to_owned),
-        })
+        }).collect())
+    }
+
+    fn choose(&self, doc: &Value) -> Result<Server, Failure> {
+        self.declared(doc)?.into_iter().next().ok_or(Failure::Unavailable)
+    }
+
+    fn availability(&self) -> String {
+        format!("{ORIGIN}/api/v1/meta/availability/{}/servers", self.anilist)
+    }
+
+    fn editions(&self, mut get: impl FnMut(&str) -> Result<Value, Failure>) -> Result<Vec<Segment>, Failure> {
+        if self.server.is_some() {
+            return Err(Failure::InvalidResponse);
+        }
+        let servers = self.declared(&get(&self.availability())?)?;
+        // Prefer a distinct available voice or subtitle mode before more
+        // mirrors of the same edition. Availability consumes one of four GETs.
+        let mut seen = std::collections::BTreeSet::new();
+        let mut alternates = Vec::new();
+        for (i, server) in servers.iter().enumerate() {
+            if seen.insert(server.kind) {
+                alternates.push(i);
+            }
+        }
+        let mut groups = Vec::new();
+        let mut error = Failure::Unavailable;
+        for index in alternates.iter().copied()
+            .chain((0..servers.len()).filter(|i| !alternates.contains(i))).take(3)
+        {
+            let server = &servers[index];
+            let doc = match get(&self.sources_url(server)) {
+                Ok(value) => value,
+                Err(Failure::Removed) => continue,
+                Err(reason) => {
+                    error = reason;
+                    break;
+                }
+            };
+            // Never follow a denial, session request or restricted envelope.
+            if let Err(reason) = data(&doc) {
+                error = reason;
+                break;
+            }
+            let mut links = Links::default();
+            if let Err(reason) = self.collect(server, &doc, &mut links) {
+                error = reason;
+                if matches!(reason, Failure::Unavailable | Failure::Removed) {
+                    continue;
+                }
+                break;
+            }
+            let key = format!("{}.{}", server.code, server.kind);
+            let mut segment = links.segment(Edition::anime(), &key)?;
+            for track in &mut segment.tracks {
+                track.key = format!("{key}.{}", track.key);
+            }
+            groups.push(segment);
+        }
+        if groups.is_empty() {
+            return Err(error);
+        }
+        // Share the original 64-track response budget across successful
+        // groups. Redistribute unused slots while keeping sidecar room.
+        let mut remaining = 64;
+        let mut count = groups.len();
+        for group in &mut groups {
+            let quota = remaining / count;
+            if group.tracks.len() > quota {
+                let captions = group.tracks.iter().filter(|t| t.kind == "subtitle").count();
+                let mut video_slots = quota - captions.min(quota / 2);
+                group.tracks.retain(|track| {
+                    if track.kind != "video" {
+                        return true;
+                    }
+                    if video_slots == 0 {
+                        return false;
+                    }
+                    video_slots -= 1;
+                    true
+                });
+                group.tracks.truncate(quota);
+            }
+            remaining -= group.tracks.len();
+            count -= 1;
+        }
+        Ok(groups)
     }
 
     fn sources_url(&self, server: &Server) -> String {
@@ -227,12 +318,30 @@ fn request(url: &str) -> Result<Value, Failure> {
     serde_json::from_str(&body).map_err(|_| Failure::InvalidResponse)
 }
 
+pub(crate) fn grouped(request_data: &Request, id: &str) -> Result<Page, Failure> {
+    if !crate::STEPS.supported() || !crate::EDITIONS.supported() {
+        return Err(Failure::Unsupported);
+    }
+    if settings::get("playback.provider").as_deref() != Some("just4anime") {
+        return Err(Failure::Permission);
+    }
+    let selected = Selection::parse(id)?;
+    extractor::respond(request_data, |key, cursor| {
+        if cursor.is_some() {
+            return Err(Failure::Stale);
+        }
+        let edition = Edition::anime();
+        let part = edition.part("selection", "CineStream", selected.editions(request)?);
+        Ok(Page {
+            work: edition.work(key, "CineStream", vec![part]),
+            next_cursor: None,
+        })
+    })
+}
+
 pub(super) fn resolve(id: &str, links: &mut Links) -> Result<(), Failure> {
     let selected = Selection::parse(id)?;
-    let server = selected.choose(&request(&format!(
-        "{ORIGIN}/api/v1/meta/availability/{}/servers",
-        selected.anilist
-    ))?)?;
+    let server = selected.choose(&request(&selected.availability())?)?;
     let sources = request(&selected.sources_url(&server))?;
     selected.collect(&server, &sources, links)
 }
@@ -240,7 +349,6 @@ pub(super) fn resolve(id: &str, links: &mut Links) -> Result<(), Failure> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use omnira_source_sdk::templates::media::Edition;
 
     fn sample() -> Value {
         json!({"success":true,"data":{"animeId":"7300","servers":[
@@ -249,6 +357,53 @@ mod tests {
             {"hasEpisode":true,"code":"short","totalEpisodes":1,"types":["sub"]},
             {"hasEpisode":true,"code":"alpha","totalEpisodes":20,"types":["h-sub","sub"]}
         ]}})
+    }
+
+    #[test]
+    fn named_editions_share_one_lookup_and_keep_caption_sets_separate() {
+        let selected = Selection::parse("kitsu:42:2:anilist:7300").unwrap();
+        let mut urls = Vec::new();
+        let parts = selected.editions(|url| {
+            urls.push(url.to_owned());
+            match urls.len() {
+                1 => Ok(sample()),
+                2 => Ok(json!({"data":{"episode":{"number":2},"type":"sub",
+                    "sources":[{"url":"https://a.example.org/ep2.mp4","quality":"720p"}],
+                    "subtitles":[{"url":"https://a.example.org/sub.vtt","lang":"en"}]}})),
+                3 => Err(Failure::Removed),
+                4 => Ok(json!({"data":{"episode":{"number":2},"type":"dub",
+                    "sources":[{"url":"https://b.example.org/ep2.mp4","quality":"720p"}],
+                    "subtitles":[{"url":"https://b.example.org/sub.vtt","lang":"de"}]}})),
+                _ => panic!("exceeded selected lookup"),
+            }
+        }).unwrap();
+        assert_eq!(parts.len(), 2);
+        assert_eq!(urls.len(), 4);
+        assert_eq!(parts[0].key, "alpha.sub");
+        assert_eq!(parts[1].key, "dub.dub");
+        assert_eq!(parts[0].tracks[1].language.as_deref(), Some("en"));
+        assert_eq!(parts[1].tracks[1].language.as_deref(), Some("de"));
+        assert_ne!(parts[0].tracks[0].key, parts[1].tracks[0].key);
+    }
+
+    #[test]
+    fn preserve_earlier_media_but_stop_on_denial_and_never_expand_a_pinned_pair() {
+        let mut count = 0;
+        let selected = Selection::parse("kitsu:42:2:anilist:7300").unwrap();
+        let parts = selected.editions(|_| {
+            count += 1;
+            match count {
+                1 => Ok(sample()),
+                2 => Ok(json!({"data":{"episode":{"number":2},"type":"sub",
+                    "sources":[{"url":"https://a.example.org/ep2.mp4"}]}})),
+                3 => Err(Failure::Verification),
+                _ => panic!("no follow-up after verification"),
+            }
+        }).unwrap();
+        assert_eq!(parts.len(), 1);
+        assert_eq!(count, 3);
+        let chosen = Selection::parse("kitsu:42:2:anilist:7300:server:dub:dub").unwrap();
+        assert!(matches!(chosen.editions(|_| panic!("explicit choice")), Err(Failure::InvalidResponse)));
     }
 
     #[test]

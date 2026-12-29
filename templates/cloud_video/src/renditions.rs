@@ -201,6 +201,19 @@ pub fn caption_label(label: &str) -> Option<&str> {
     .then_some(label)
 }
 
+// Allow a public provider name paired with its server code. A URL, a
+// filesystem path or free-form response data must never become a label.
+fn server_name(value: &Value) -> Option<&str> {
+    text(value).or_else(|| {
+        let raw = value.as_str().filter(|s| s.len() <= 64)?;
+        let (left, right) = raw.split_once(" / ")?;
+        [left, right].iter().all(|part| {
+            (1..=40).contains(&part.len())
+                && part.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
+        }).then_some(raw)
+    })
+}
+
 fn language(row: &Value) -> Option<&str> {
     ["lang", "language", "lang_code"].iter().find_map(|key| {
         text(&row[*key]).filter(|s| {
@@ -328,7 +341,7 @@ fn collect_tracks(
         track.expires_at = expires;
         track.language = language(row).map(str::to_owned);
         track.edition = text(&row["edition"]).map(str::to_owned);
-        track.server = text(&row["server"]).map(str::to_owned);
+        track.server = server_name(&row["server"]).map(str::to_owned);
         track.bitrate = row["bitrate"]
             .as_u64()
             .and_then(|n| u32::try_from(n).ok())

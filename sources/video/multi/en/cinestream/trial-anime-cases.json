@@ -1064,7 +1064,7 @@
                   "tracks": [
                     {
                       "key": "just4anime",
-                      "deferred_key": "links.v1.builtin.just4anime.anime.kitsu.42.2.anilist.7300"
+                      "deferred_key": "links.v1.builtin.just4anime.steps.anime.many.kitsu.42.2.anilist.7300"
                     },
                     {
                       "key": "reanime",
@@ -1389,6 +1389,181 @@
             {
               "key": "s1-e2",
               "segments": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "anime4-just4anime-editions-separate-captions",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.just4anime.steps.anime.many.kitsu.42.2.anilist.7300"
+      },
+      "playbackProvider": "just4anime",
+      "grants": [
+        "https://api.just4anime.online"
+      ],
+      "responses": [
+        {
+          "url": "https://api.just4anime.online/api/v1/meta/availability/7300/servers",
+          "status": 200,
+          "contentType": "application/json",
+          "body": "{\"data\":{\"animeId\":7300,\"servers\":[{\"code\":\"beta\",\"hasEpisode\":true,\"types\":[\"dub\"],\"episodeId\":\"v2\"},{\"code\":\"alpha\",\"hasEpisode\":true,\"types\":[\"sub\",\"h-sub\"]},{\"code\":\"extras\",\"hasEpisode\":true,\"types\":[\"sub\"]}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://api.just4anime.online/api/v1/meta/sources/7300?provider=alpha&num=2&type=sub",
+          "status": 200,
+          "contentType": "application/json",
+          "body": "{\"data\":{\"animeId\":7300,\"episode\":{\"number\":2,\"id\":\"v2\"},\"type\":\"sub\",\"provider\":\"alpha\",\"sources\":[{\"url\":\"https://alpha.example.org/ep2.mp4\",\"quality\":\"720p\",\"server\":\"east\"}],\"subtitles\":[{\"url\":\"https://alpha.example.org/en.vtt\",\"lang\":\"en\"}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://api.just4anime.online/api/v1/meta/sources/7300?provider=alpha&num=2&type=hsub",
+          "status": 404,
+          "contentType": "application/json",
+          "body": "{}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://api.just4anime.online/api/v1/meta/sources/7300?provider=beta&num=2&type=dub",
+          "status": 200,
+          "contentType": "application/json",
+          "body": "{\"data\":{\"animeId\":7300,\"episode\":{\"number\":2,\"id\":\"v2\"},\"type\":\"dub\",\"provider\":\"beta\",\"sources\":[{\"url\":\"https://beta.example.org/ep2.mp4\",\"quality\":\"720p\",\"server\":\"east\"}],\"subtitles\":[{\"url\":\"https://beta.example.org/fr.vtt\",\"lang\":\"fr\"}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.just4anime.steps.anime.many.kitsu.42.2.anilist.7300",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "alpha.sub",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "url": "https://alpha.example.org/ep2.mp4",
+                      "server": "alpha / east",
+                      "edition": "sub"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "en",
+                      "url": "https://alpha.example.org/en.vtt"
+                    }
+                  ]
+                },
+                {
+                  "key": "beta.dub",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "url": "https://beta.example.org/ep2.mp4",
+                      "server": "beta / east",
+                      "edition": "dub"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "fr",
+                      "url": "https://beta.example.org/fr.vtt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "anime4-just4anime-editions-retain-before-denial",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.just4anime.steps.anime.many.kitsu.42.2.anilist.7300"
+      },
+      "playbackProvider": "just4anime",
+      "grants": [
+        "https://api.just4anime.online"
+      ],
+      "responses": [
+        {
+          "url": "https://api.just4anime.online/api/v1/meta/availability/7300/servers",
+          "status": 200,
+          "contentType": "application/json",
+          "body": "{\"data\":{\"animeId\":7300,\"servers\":[{\"code\":\"beta\",\"hasEpisode\":true,\"types\":[\"dub\"],\"episodeId\":\"v2\"},{\"code\":\"alpha\",\"hasEpisode\":true,\"types\":[\"sub\",\"h-sub\"]},{\"code\":\"extras\",\"hasEpisode\":true,\"types\":[\"sub\"]}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://api.just4anime.online/api/v1/meta/sources/7300?provider=alpha&num=2&type=sub",
+          "status": 200,
+          "contentType": "application/json",
+          "body": "{\"data\":{\"animeId\":7300,\"episode\":{\"number\":2,\"id\":\"v2\"},\"type\":\"sub\",\"provider\":\"alpha\",\"sources\":[{\"url\":\"https://alpha.example.org/ep2.mp4\",\"quality\":\"720p\",\"server\":\"east\"}],\"subtitles\":[{\"url\":\"https://alpha.example.org/en.vtt\",\"lang\":\"en\"}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://api.just4anime.online/api/v1/meta/sources/7300?provider=alpha&num=2&type=hsub",
+          "status": 403,
+          "contentType": "application/json",
+          "body": "{}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.just4anime.steps.anime.many.kitsu.42.2.anilist.7300",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "alpha.sub",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "url": "https://alpha.example.org/ep2.mp4",
+                      "server": "alpha / east",
+                      "edition": "sub"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "en",
+                      "url": "https://alpha.example.org/en.vtt"
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

@@ -446,6 +446,13 @@ pub fn resolve(request: &Request, handle: &str) -> Result<Page, Failure> {
         None => (raw, None),
     };
     let id = raw.replace('.', ":");
+    #[cfg(feature = "csx-trials")]
+    if let Route::Provider("just4anime") = route
+        && kind == "anime"
+        && let Some(grouped) = id.strip_prefix("many:")
+    {
+        return builtin::trials::just4anime::grouped(request, grouped);
+    }
     let edition = edition(kind)?;
     load_links(request, edition, "CineStream", |_, cursor, links| {
         if cursor.is_some() {

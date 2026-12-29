@@ -4,7 +4,7 @@
 mod anime_direct;
 mod anime_steps;
 mod anineko;
-mod just4anime;
+pub(crate) mod just4anime;
 mod mapped_anime;
 mod primesrc;
 mod projectfreetv;
@@ -106,11 +106,18 @@ impl<'a> Offers<'a> {
             if let Some(anilist) = self.mapping.anilist.filter(|_| kitsu_episode(id).is_some()) {
                 let target = id.replace(':', ".");
                 for (key, name) in [("just4anime", "Just4Anime"), ("reanime", "Reanime")] {
+                    let route = if key == "just4anime" && crate::STEPS.supported()
+                        && crate::EDITIONS.supported()
+                    {
+                        "steps.anime.many"
+                    } else {
+                        "anime"
+                    };
                     tracks.push(Track::playback_server(
                         key,
                         "video",
                         name,
-                        &format!("builtin.{key}.anime.{target}.anilist.{anilist}"),
+                        &format!("builtin.{key}.{route}.{target}.anilist.{anilist}"),
                     )?);
                 }
             }
@@ -192,6 +199,7 @@ pub(crate) fn target<'a>(provider: &str, input: &'a str) -> Result<&'a str, Fail
     let (kind, id) = target.split_once('.').ok_or(Failure::InvalidResponse)?;
     let stepped = match provider {
         primesrc::KEY => id.starts_with("many."),
+        "just4anime" => kind == "anime" && id.starts_with("many.") && crate::EDITIONS.supported(),
         "anidb" | "anikoto" => kind == "anime" && id.contains(".y"),
         _ => regional::SITES
             .iter()
@@ -262,7 +270,12 @@ mod tests {
         offers.add(&mut tracks, "anime", "kitsu:42:2", &Value::Null, None).unwrap();
         assert_eq!(tracks.len(), 2);
         for (track, key) in tracks.iter().zip(["just4anime", "reanime"]) {
-            let handle = format!("links.v1.builtin.{key}.anime.kitsu.42.2.anilist.7300");
+            let route = if key == "just4anime" && crate::STEPS.supported() && crate::EDITIONS.supported() {
+                "steps.anime.many"
+            } else {
+                "anime"
+            };
+            let handle = format!("links.v1.builtin.{key}.{route}.kitsu.42.2.anilist.7300");
             assert_eq!(track.deferred_key.as_deref(), Some(handle.as_str()));
         }
     }
