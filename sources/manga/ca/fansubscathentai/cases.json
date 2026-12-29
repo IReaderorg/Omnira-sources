@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "source": "org.omnira.ca.fansubscathentai",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      },
+      "responses": [
+        {
+          "url": "https://api.hentai.cat/manga/popular/1",
+          "body": "{\"result\": [{\"slug\": \"sample\", \"name\": \"Sample\", \"genres\": \"Fantasia\"}]}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "order",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "sample/chapter/42"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://manga.hentai.cat/b.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://manga.hentai.cat/a.jpg"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://api.hentai.cat/manga/chapters/sample",
+          "body": "{\"result\": [{\"id\": \"sample/42\", \"title\": \"First\", \"number\": 1, \"fansub\": \"Team\", \"created\": 123}]}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://api.hentai.cat/manga/pages/42",
+          "body": "{\"result\": [{\"url\": \"https://manga.hentai.cat/b.jpg\"}, {\"url\": \"https://manga.hentai.cat/a.jpg\"}]}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "unknown-edition",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "sample/chapter/10"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://api.hentai.cat/manga/chapters/sample",
+          "body": "{\"result\": []}",
+          "contentType": "application/json"
+        }
+      ]
+    }
+  ]
+}
