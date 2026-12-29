@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-use crate::{Channel, Provider, title_valid};
-use film_controls::{PASSIVE, coordinate::excluded, frames::{Frames, local_page}};
+use crate::{Channel, Players, Provider, title_valid};
+use film_controls::{PASSIVE, coordinate::excluded, frames::local_page, services::public_player_origin};
 use omnira_regional_video::{
     media, routing,
     web::{self, Result, field, rows},
@@ -13,11 +13,11 @@ use serde_json::Value;
 #[derive(Default)]
 struct Options {
     files: Vec<Track>,
-    frames: Frames,
+    frames: Players,
     next: Option<String>,
 }
 
-fn audio(label: &str) -> Option<&'static str> {
+pub(crate) fn audio(label: &str) -> Option<&'static str> {
     let text = label.to_lowercase();
     if text.contains("dual") || text.contains("multi") || text.contains("altyaz") {
         return None;
@@ -71,7 +71,7 @@ impl Options {
         }
     }
 
-    fn reference<T: Provider>(&mut self, page: &str, raw: &str, label: &str, kind: &str,
+    fn reference<T: Provider>(&mut self, page: &str, raw: &str, label: &str, edition: Edition<'_>,
         audio_tag: Option<&str>, expires: Option<u64>)
     {
         let Some(url) = web::direct_url(page, raw) else { return };
@@ -81,6 +81,10 @@ impl Options {
             return;
         }
         let Some((host, _)) = url.strip_prefix("https://").and_then(|s| s.split_once('/')) else { return };
+        if public_player_origin(&url) {
+            self.frames.push(&url, label, edition, expires);
+            return;
+        }
         let server = host.replace('.', "-");
         if let Some(mut track) = media::video(&url, None, T::NAME, media::quality(label), None,
             audio_tag.or_else(|| audio(label)), &server)
@@ -94,18 +98,18 @@ impl Options {
                     self.next = Some(url);
                 }
             } else {
-                self.frames.push(&url, label, kind);
+                self.frames.push(&url, label, edition, None);
             }
         }
     }
 
-    fn read<T: Provider>(&mut self, page: &str, html: &str, kind: &str) -> Result<()> {
+    fn read<T: Provider>(&mut self, page: &str, html: &str, edition: Edition<'_>) -> Result<()> {
         let permitted_video = "video:not([data-headers]):not([data-referer]):not([data-key])";
         match web::html5_tracks(page, html, T::NAME, permitted_video) {
             Ok(controls) => {
                 for track in controls {
                     let Some(file) = track.url.as_deref() else { continue };
-                    if !file.contains(['?', '#', '@']) && !excluded(file) { self.add(track); }
+                    if !public_player_origin(file) && !file.contains(['?', '#', '@']) && !excluded(file) { self.add(track); }
                 }
             }
             Err(Failure::Unavailable) => {}
@@ -118,7 +122,7 @@ impl Options {
             let Some(raw) = [0, 1, 2].into_iter().filter_map(|i| field(&row, i))
                 .find(|v| v.starts_with("https://") || v.starts_with('/')) else { continue };
             let label = field(&row, 3).or_else(|| field(&row, 4)).unwrap_or_default();
-            self.reference::<T>(page, raw, label, kind, None, None);
+            self.reference::<T>(page, raw, label, edition, None, None);
         }
         if let Some(data) = video_object(html)? {
             let expiry = match data.get("expiresAt") {
@@ -130,7 +134,7 @@ impl Options {
             let label = data["videoQuality"].as_str().unwrap_or("");
             for key in ["contentUrl", "embedUrl", "player_url", "embed_url"] {
                 if let Some(raw) = data[key].as_str() {
-                    self.reference::<T>(page, raw, label, kind, audio, expiry);
+                    self.reference::<T>(page, raw, label, edition, audio, expiry);
                 }
             }
         }
@@ -164,14 +168,13 @@ pub fn selected<T: Provider>(req: &Request, edition: Edition<'_>, path: &str) ->
     let page = format!("{}/{path}", T::BASE);
     let html = web::fetch::<Channel<T>>(&page)?;
     let mut controls = Options::default();
-    let kind = edition.work_kind;
-    controls.read::<T>(&page, &html, kind)?;
+    controls.read::<T>(&page, &html, edition)?;
     if controls.next.is_none() && T::HAS_ALTERNATIVES {
         controls.next = mirror::<T>(path, &html)?;
     }
     if let Some(url) = controls.next.take() {
         match web::fetch::<Channel<T>>(&url) {
-            Ok(inner) => controls.read::<T>(&url, &inner, kind)?,
+            Ok(inner) => controls.read::<T>(&url, &inner, edition)?,
             Err(Failure::Removed | Failure::Unavailable | Failure::Network) => {}
             Err(e) => return Err(e),
         }
