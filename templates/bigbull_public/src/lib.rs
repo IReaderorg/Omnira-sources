@@ -45,6 +45,8 @@ pub trait Provider: Sized {
     const PAGED_SEARCH: bool = false;
     const HAS_ALTERNATIVES: bool = false;
     const EPISODE_QUERY: bool = false;
+    const FRAME_LIMIT: usize = 64;
+    const EXCLUDE: &'static [&'static str] = &[];
     const PATHS: &'static [&'static str];
 
     fn cards(_: &str) -> &'static str { "a[href]" }
@@ -63,7 +65,8 @@ fn permitted<T: Provider>(path: &str) -> bool {
         return false;
     }
     let lower = path.trim_end_matches('/').to_ascii_lowercase();
-    if lower.contains("fragman") || lower.contains("yetiskin") || lower.contains("erotik")
+    if T::EXCLUDE.iter().any(|s| lower.split('/').next() == Some(*s))
+        || lower.contains("fragman") || lower.contains("yetiskin") || lower.contains("erotik")
         || lower.contains("izle-18") || lower.contains("bos-video") || lower.contains("reklam")
         || T::PATHS.iter().any(|v| v.trim_end_matches('/') == lower)
     {

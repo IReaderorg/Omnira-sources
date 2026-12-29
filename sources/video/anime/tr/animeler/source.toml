@@ -1,0 +1,11 @@
+id = "org.omnira.tr.animeler"
+name = "Animeler"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime"]
+nsfw = false
+origins = ["https://animeler.live"]
+cover_origins = []
+description = "Türkçe altyazılı anime, türler ve bölüm seçenekleri."
