@@ -1,0 +1,11 @@
+id = "org.omnira.es.mangako"
+name = "MangaKo"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://mangako.xyz", "https://api.mangako.xyz"]
+cover_origins = ["https://mangako.xyz", "https://api.mangako.xyz"]
+description = "Illustrated series from MangaKo."

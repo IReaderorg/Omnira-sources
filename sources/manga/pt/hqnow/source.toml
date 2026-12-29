@@ -1,0 +1,11 @@
+id = "org.omnira.pt.hqnow"
+name = "HQ Now!"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://www.hq-now.com", "https://admin.hq-now.com"]
+cover_origins = ["https://www.hq-now.com", "https://admin.hq-now.com"]
+description = "Illustrated series from HQ Now!."

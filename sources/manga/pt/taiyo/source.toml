@@ -1,0 +1,11 @@
+id = "org.omnira.pt.taiyo"
+name = "Taiyō"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://taiyo.moe", "https://api.taiyo.moe"]
+cover_origins = ["https://taiyo.moe", "https://api.taiyo.moe"]
+description = "Illustrated series from Taiyō."
