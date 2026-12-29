@@ -1,0 +1,11 @@
+id = "org.omnira.tr.gafeland"
+name = "gafeland"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://gafeland.com"]
+cover_origins = ["https://gafeland.com"]
+description = "gafeland · tr manga"

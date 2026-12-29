@@ -1,0 +1,11 @@
+id = "org.omnira.tr.mangamac"
+name = "MangaMAC"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://mangamac.com"]
+cover_origins = ["https://mangamac.com"]
+description = "MangaMAC · tr manga"
