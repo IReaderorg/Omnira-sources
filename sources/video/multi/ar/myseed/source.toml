@@ -1,0 +1,11 @@
+id = "org.omnira.ar.myseed"
+name = "MySeed"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://m.myseed.tv"]
+cover_origins = []
+description = "تصفّح الأفلام والمسلسلات حسب الموسم والحلقة واختر ملفات الفيديو المتاحة مباشرة."

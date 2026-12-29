@@ -37,6 +37,58 @@ pub fn digits(value: &str) -> Option<u32> {
     text.parse().ok().filter(|&n| n > 0)
 }
 
+pub fn coordinate(label: &str) -> Option<(u32, u32)> {
+    label.to_ascii_lowercase().split(|c: char| !c.is_alphanumeric()).find_map(|word| {
+        let (season, episode) = word.strip_prefix('s')?.split_once('e')?;
+        Some((digits(season)?, digits(episode)?))
+    })
+}
+
+pub fn season(label: &str) -> Option<u32> {
+    if let Some(n) = coordinate(label).map(|p| p.0)
+        .or_else(|| web::ordinal(label, &["الموسم", "موسم", "Season"]))
+    {
+        return Some(n);
+    }
+    if let Some((_, rest)) = label.split_once("الموسم") {
+        let mut words = rest.split_whitespace();
+        let base = match words.next()? {
+            "الأول" | "الاول" | "الحادي" | "الواحد" | "الأولى" | "الاولى" => 1,
+            "الثاني" | "الثانى" | "الثانية" => 2,
+            "الثالث" | "الثالثة" => 3,
+            "الرابع" | "الرابعة" => 4,
+            "الخامس" | "الخامسة" => 5,
+            "السادس" | "السادسة" => 6,
+            "السابع" | "السابعة" => 7,
+            "الثامن" | "الثامنة" => 8,
+            "التاسع" | "التاسعة" => 9,
+            "العاشر" | "العاشرة" => 10,
+            "العشرون" | "العشرين" => 20,
+            _ => return None,
+        };
+        return Some(match words.next() {
+            Some("عشر") if base < 10 => 10 + base,
+            Some("والعشرين" | "والعشرون") if base < 10 => 20 + base,
+            _ => base,
+        });
+    }
+    label.to_ascii_lowercase().split(|c: char| !c.is_alphanumeric())
+        .find_map(|word| word.strip_prefix('s').and_then(digits))
+}
+
+pub fn episode(label: &str) -> Option<u32> {
+    coordinate(label).map(|v| v.1)
+        .or_else(|| web::ordinal(label, &["الحلقة", "الحلقه", "حلقة", "Episode", "Ep", "Eps"]))
+        .filter(|n| (1..=999_999).contains(n))
+}
+
+pub fn compatible(a: Option<u32>, b: Option<u32>) -> Result<Option<u32>> {
+    if a.is_some() && b.is_some() && a != b {
+        return Err(Failure::Stale);
+    }
+    Ok(a.or(b))
+}
+
 fn decoded(raw: &str) -> Result<String> {
     if raw.len() > 768 || raw.contains('+') {
         return Err(Failure::Permission);
