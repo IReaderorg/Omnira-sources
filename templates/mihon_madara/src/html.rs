@@ -12,6 +12,9 @@ pub fn document(body: &str) -> ResultOf<Node> {
     if doc.select_first("#chapter-protector-data, canvas.protected-chapter-canvas, .reading-content .chapter-locked, .mkjp-tool-warning, [data-reader-progressive]")?.is_some() {
         return Err(DENIED.into());
     }
+    if text(&doc, "title")?.is_some_and(|v| v.to_lowercase().contains("giriş yapın")) {
+        return Err("source.authentication".into());
+    }
     Ok(doc)
 }
 
@@ -80,7 +83,7 @@ pub fn cover(site: &Site, doc: &Node, selector: &str, base: &str) -> ResultOf<Op
 }
 
 pub(crate) fn cover_for(site: &Site, doc: &Node, selector: &str, base: &str, archive: bool) -> ResultOf<Option<String>> {
-    if !archive && matches!(site.provider(), "nonafansub" | "hentaitecanet")
+    if !archive && matches!(site.provider(), "nonafansub" | "hentaitecanet" | "kensscan")
         && let Some(meta) = attr(doc, "meta[property='og:image']", "content")?
         && let Ok(url) = absolute(base, &meta)
         && origin(&url)? == site.origin {
@@ -104,6 +107,7 @@ pub fn images(doc: &Node, base: &str, selector: &str, attrs: &[&str]) -> ResultO
 pub fn cards(site: &Site, doc: &Node, url: &str, rows: &str, link: &str, thumb: &str) -> ResultOf<Vec<BookItem>> {
     let mut books = Vec::new();
     let mut seen = BTreeSet::new();
+    let clean = preferences::clean_titles(site, true);
     for row in doc.select(rows)? {
         let node = row.select_first(link)?;
         let anchor = node.as_ref().unwrap_or(&row);
@@ -114,12 +118,14 @@ pub fn cards(site: &Site, doc: &Node, url: &str, rows: &str, link: &str, thumb: 
             result => result?,
         };
         let title = match link {
+            ".post-title a, a.mq-card-story" => text(anchor, "h3")?,
             "a[href*='/porncomic/']" | "a" | "a[href]" => anchor.attr("title").filter(|v| !v.trim().is_empty()),
             "a.comic-block-link" => text(&row, "h3.comic-block-title")?,
             "a.acard, .post-title a" => text(&row, ".ac-t")?,
             _ => None,
         }.unwrap_or_else(|| anchor.text().trim().to_string());
         if title.is_empty() || !seen.insert(key.clone()) { continue; }
+        let title = if clean { preferences::strip_version(&title) } else { title };
         books.push(BookItem { key, title, author: None, cover_url: cover_for(site, &row, thumb, url, true)? });
     }
     Ok(books)
@@ -137,7 +143,11 @@ impl ChapterRows<'_> {
         let mut rows = Vec::new();
         let mut dates = Vec::new();
         let mut seen = BTreeSet::new();
+        let hide_scheduled = preferences::hide_scheduled(site);
         for item in doc.select(self.row)? {
+            if hide_scheduled && item.attr("class").is_some_and(|v| v.split_whitespace().any(|c| c == "scheduled")) {
+                continue;
+            }
             if item.select_first(".fa-lock, .chapter-locked, .chapter-protected, a.locked, a.premium")?.is_some()
                 || item.attr("class").is_some_and(|c| c.split_whitespace().any(|v| matches!(v, "locked" | "chapter-locked" | "premium" | "premium-block" | "kvp-row--locked" | "vip-permission"))) {
                 continue;

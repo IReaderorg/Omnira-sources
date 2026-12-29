@@ -14,6 +14,8 @@ pub use omnira_source_sdk::{
 
 mod catalog;
 mod routes;
+mod metadata;
+mod preferences;
 mod other;
 mod wordpress;
 mod html;
@@ -208,7 +210,15 @@ impl<P: Profile> Source for Guest<P> {
 
 impl<P: Profile> ExtendedSource for Guest<P> {
     fn capabilities(&self) -> Vec<Capability> {
-        vec![CONTENT.optional(), RESOLVE.optional(), ILLUSTRATED.optional()]
+        let mut features = vec![CONTENT.optional(), RESOLVE.optional(), ILLUSTRATED.optional()];
+        if preferences::schema(&P::SITE).is_some() {
+            features.push(omnira_source_sdk::capabilities::PREFERENCES.optional());
+        }
+        features
+    }
+
+    fn preferences(&self) -> Result<omnira_source_sdk::preferences::Schema, Failure> {
+        preferences::schema(&P::SITE).ok_or(Failure::Unsupported)
     }
 
     fn content(&self, r: &Request) -> Result<Page, Failure> {
