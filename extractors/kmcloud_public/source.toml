@@ -1,0 +1,11 @@
+id = "org.omnira.en.kmcloudpublic"
+name = "KMCloud"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime", "movie", "series"]
+nsfw = false
+origins = ["https://one.kmcloud.lol"]
+cover_origins = []
+description = "Resolve a selected public KMCloud file and its available tracks."

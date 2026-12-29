@@ -1,0 +1,216 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.sendnowpublic",
+  "cases": [
+    {
+      "name": "selected-visible-qualities-and-caption",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://send.now"
+      ],
+      "responses": [
+        {
+          "url": "https://send.now/River09",
+          "contentType": "text/html",
+          "body": "<video><source src=\"https://screen.example.org/flow.m3u8\" type=\"application/vnd.apple.mpegurl\" res=\"1080\"><source src=\"/view.webm\" label=\"720p\" lang=\"hi\"><source src=\"https://screen.example.org/sample.mp4\"><track kind=\"captions\" srclang=\"en\" src=\"https://text.example.org/flow.vtt\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "public1.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "1080p",
+                      "seekable": true,
+                      "adaptive": true
+                    },
+                    {
+                      "kind": "video",
+                      "format": "webm",
+                      "language": "hi",
+                      "label": "720p",
+                      "seekable": true
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "en"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "ambiguous-players",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://send.now"
+      ],
+      "responses": [
+        {
+          "url": "https://send.now/River09",
+          "contentType": "text/html",
+          "body": "<video><source src=\"https://screen.example.org/flow.m3u8\" type=\"application/vnd.apple.mpegurl\" res=\"1080\"><source src=\"/view.webm\" label=\"720p\" lang=\"hi\"><source src=\"https://screen.example.org/sample.mp4\"><track kind=\"captions\" srclang=\"en\" src=\"https://text.example.org/flow.vtt\"></video><video><source src=\"https://screen.example.org/flow.m3u8\" type=\"application/vnd.apple.mpegurl\" res=\"1080\"><source src=\"/view.webm\" label=\"720p\" lang=\"hi\"><source src=\"https://screen.example.org/sample.mp4\"><track kind=\"captions\" srclang=\"en\" src=\"https://text.example.org/flow.vtt\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "password-gate-hides-tracks",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://send.now"
+      ],
+      "responses": [
+        {
+          "url": "https://send.now/River09",
+          "contentType": "text/html",
+          "body": "<form><input type=\"password\"></form><video><source src=\"https://screen.example.org/flow.m3u8\" type=\"application/vnd.apple.mpegurl\" res=\"1080\"><source src=\"/view.webm\" label=\"720p\" lang=\"hi\"><source src=\"https://screen.example.org/sample.mp4\"><track kind=\"captions\" srclang=\"en\" src=\"https://text.example.org/flow.vtt\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-unlisted-or-query-playlist",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://send.now"
+      ],
+      "responses": [
+        {
+          "url": "https://send.now/River09",
+          "contentType": "text/html",
+          "body": "<video data-drm=\"1\"><source src=\"/hidden.mp4?ignored=1\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "challenge-cannot-supply-video",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://send.now"
+      ],
+      "responses": [
+        {
+          "url": "https://send.now/River09",
+          "contentType": "text/html",
+          "body": "<title>Just a moment...</title><video><source src=\"https://screen.example.org/flow.m3u8\" type=\"application/vnd.apple.mpegurl\" res=\"1080\"><source src=\"/view.webm\" label=\"720p\" lang=\"hi\"><source src=\"https://screen.example.org/sample.mp4\"><track kind=\"captions\" srclang=\"en\" src=\"https://text.example.org/flow.vtt\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "nonpublic-key-before-lookup",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.account"
+      },
+      "grants": [
+        "https://send.now"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "public-visible-file-button",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://send.now"
+      ],
+      "responses": [
+        {
+          "url": "https://send.now/River09",
+          "contentType": "text/html",
+          "body": "<title>River 1080p</title><a id=\"download-link\" href=\"https://files.example.org/movie.mp4\">Public file</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "public1.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "1080p",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

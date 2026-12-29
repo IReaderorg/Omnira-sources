@@ -1,0 +1,11 @@
+id = "org.omnira.en.vidozapublic"
+name = "Vidoza"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime", "movie", "series"]
+nsfw = false
+origins = ["https://vidoza.net"]
+cover_origins = []
+description = "Resolve a selected public Vidoza file and its available tracks."
