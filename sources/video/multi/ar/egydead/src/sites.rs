@@ -20,6 +20,51 @@ use routes::Service;
 use std::collections::BTreeMap;
 
 
+// Only literal player controls. A signed or credential-bound row may
+// advertise a real-looking URL and still require a different callback.
+pub fn controls(body: &str, selector: &str, field: &'static str) -> Result<Vec<Row>> {
+    let visible = format!(
+        "{selector}{}:not([data-signed]):not([data-token]):not([data-auth]):not([data-secure-url])\
+         :not([data-premium]):not([data-protected]):not([data-locked]):not([data-referrer])\
+         :not([disabled]):not([aria-hidden=true]):not([srcdoc]):not(.paid)",
+        arabic::PUBLIC,
+    );
+    let rows = web::rows(body, &visible, &[
+        ("", field), ("", "label"), ("", ""), ("", "type"), ("", "hreflang"),
+        ("", "srclang"), ("", "data-quality"), ("", "title"), ("strong", ""),
+        ("", "data-expiry"), ("", "data-expires"), ("", "data-expires-at"), ("", "expires"),
+    ], 64)?;
+    Ok(rows.into_iter().filter_map(control).collect())
+}
+
+fn control(row: Row) -> Option<Row> {
+    let raw = web::field(&row, 0)?;
+    let label = [1, 6, 7, 8].into_iter().find_map(|i| web::field(&row, i));
+    let hint = web::field(&row, 2);
+    if label.into_iter().chain(hint).any(|s| arabic::blocked(s)
+        || s.to_ascii_lowercase().split(|c: char| !c.is_alphanumeric())
+            .any(|word| matches!(word, "vip" | "premium" | "private" | "locked")))
+    {
+        return None;
+    }
+    let mut end = None;
+    for value in row.iter().skip(9).flatten() {
+        let n = value.parse::<u64>().ok()?;
+        if !(1..=253_402_300_799).contains(&n) || n.to_string() != *value { return None; }
+        end = Some(end.map_or(n, |old: u64| old.min(n)));
+    }
+    let mime = web::field(&row, 3).filter(|s| !s.eq_ignore_ascii_case("button"));
+    let mut file = [Some(raw), label, hint, mime, web::field(&row, 4), web::field(&row, 5)]
+        .into_iter().map(|s| s.map(str::to_owned)).collect::<Row>();
+    file.push(end.map(|n| n.to_string()));
+    Some(file)
+}
+
+fn expiry(row: &Row) -> Option<u64> {
+    if row.len() != 7 { return None; }
+    web::field(row, 6)?.parse().ok()
+}
+
 fn known(url: &str) -> bool {
     routes::public_player_origin(url) || [mediafire::BASE, Service::FourShared.origin(), Service::KoramaUp.origin()]
         .into_iter().any(|base| url.strip_prefix(base).is_some_and(|tail|tail.starts_with('/')))
@@ -46,6 +91,87 @@ fn clean(row: &Row) -> bool {
         && !(0..3).filter_map(|i|web::field(row,i)).any(arabic::blocked)
 }
 
+// Both Krmzy and Qeseh display ul.serversList. A numeric/PHP player
+// selector is not an extractor handle. Only "express" supplies a literal
+// URL in data-server. Other public links are read as visible controls.
+pub enum ListPage { Krmzy, Qeseh }
+
+pub fn servers(html: &str, layout: ListPage) -> Result<Vec<Row>> {
+    use omnira_source_sdk::host::html::Node;
+    const SAFE: &str = concat!(
+        ":not([hidden]):not([onclick]):not([aria-hidden=true]):not([disabled])",
+        ":not([srcdoc]):not([data-drm]):not([data-encrypted]):not([data-license])",
+        ":not([data-cookie]):not([data-key]):not([data-headers]):not([data-referer])",
+        ":not([data-secure-url]):not([data-auth]):not([data-premium]):not([data-token])",
+        ":not([data-locked]):not([data-protected]):not([data-signed]):not(.ad):not(.trailer)"
+    );
+    fn value(node: &Node, field: &str) -> Option<String> {
+        node.attr(field).filter(|s| !s.trim().is_empty())
+    }
+    fn row(parent: &Node, item: &Node, raw: String) -> Option<Row> {
+        let mut row = vec![
+            Some(raw), value(item, "label"), Some(item.text()), value(item, "type"),
+            value(item, "hreflang"), value(item, "srclang"), value(item, "data-quality"),
+            value(item, "title").or_else(|| value(parent, "data-name")), None,
+        ];
+        for node in [parent, item] {
+            for key in ["data-expiry", "data-expires", "data-expires-at", "expires"] {
+                row.push(node.attr(key));
+            }
+        }
+        control(row)
+    }
+
+    let root = Node::parse(html).map_err(|_| Failure::InvalidResponse)?;
+    let items = root.select(&format!("ul.serversList li{SAFE}"))
+        .map_err(|_| Failure::InvalidResponse)?;
+    if items.len() > 64 { return Err(Failure::InvalidResponse); }
+    let mut files = Vec::new();
+    let mut remaining = 64;
+    for server in items {
+        let krmzy = matches!(layout, ListPage::Krmzy);
+        let name = value(&server, "data-name").or_else(|| value(&server, "data-type"));
+        let id = value(&server, "data-server").or_else(|| value(&server, "data-server-id"));
+        if let Some(raw) = id {
+            if name.as_deref().is_some_and(|s| s.eq_ignore_ascii_case("express"))
+                && raw.starts_with("https://")
+                && let Some(file) = row(&server, &server, raw)
+            {
+                files.push(file);
+            }
+            continue;
+        }
+        if name.as_deref().is_some_and(|s| arabic::blocked(s) || krmzy && matches!(
+            s.trim().to_ascii_lowercase().as_str(),
+            "youtube" | "youtube_in" | "dailymotion" | "facebook" | "estream" | "arab hd"
+                | "arabhd" | "arab-hd" | "box" | "now" | "ok" | "red hd" | "redhd"
+                | "red-hd" | "pro hd" | "prohd" | "pro-hd" | "pro"
+        )) {
+            continue;
+        }
+        let before = files.len();
+        for (tag, attr) in [("code source", "src"), ("code iframe", "src"), ("a", "href")] {
+            if krmzy && tag != "a" { continue; }
+            let children = server.select(&format!("{tag}[{attr}]{SAFE}"))
+                .map_err(|_| Failure::InvalidResponse)?;
+            if children.len() > remaining { return Err(Failure::InvalidResponse); }
+            remaining -= children.len();
+            for item in children {
+                let Some(url) = value(&item, attr) else { continue };
+                if tag == "code iframe" && !routes::public_player_origin(&url) { continue; }
+                if let Some(file) = row(&server, &item, url) { files.push(file); }
+            }
+        }
+        if krmzy && files.len() == before
+            && let Some(raw) = value(&server, "data-src")
+            && let Some(file) = row(&server, &server, raw)
+        {
+            files.push(file);
+        }
+    }
+    Ok(files)
+}
+
 pub fn choose(req: &Request, edition: Edition<'_>, page: &str, files: Vec<Row>,
               allowed: &[Service]) -> Result<Page> {
     selected(req, edition, page, files, |url| approved(url, allowed))
@@ -69,6 +195,14 @@ fn selected(req: &Request, edition: Edition<'_>, page: &str, mut files: Vec<Row>
     files.retain(clean);
     let (services, files): (Vec<_>,Vec<_>) = files.into_iter().partition(|row|
         web::field(row,0).is_some_and(known));
+    let mut deadlines = BTreeMap::<String, u64>::new();
+    for row in &files {
+        if let Some(end) = expiry(row)
+            && let Some(url) = web::field(row, 0).and_then(|v| web::direct_url(page, v))
+        {
+            deadlines.entry(url).and_modify(|old| *old = (*old).min(end)).or_insert(end);
+        }
+    }
     let mut links = Links::default();
     let has_files = arabic::collect(page, &files, &mut links)?;
     let mut choices = BTreeMap::new();
@@ -80,7 +214,8 @@ fn selected(req: &Request, edition: Edition<'_>, page: &str, mut files: Vec<Row>
             let label = [1,2].into_iter().filter_map(|i| web::field(&row,i))
                 .collect::<Vec<_>>().join(" ");
             omnira_regional_video::media::describe_choice(&mut next, &label, "Multi Audio");
-            choices.entry(key).or_insert(next);
+            let track = choices.entry(key).or_insert(next);
+            track.expires_at = track.expires_at.into_iter().chain(expiry(&row)).min();
         }
     }
     let mut tracks = if has_files {
@@ -99,6 +234,11 @@ fn selected(req: &Request, edition: Edition<'_>, page: &str, mut files: Vec<Row>
         }
         captions.into_values().collect()
     };
+    for track in &mut tracks {
+        if let Some(end) = track.url.as_ref().and_then(|v| deadlines.get(v)) {
+            track.expires_at = Some(track.expires_at.unwrap_or(*end).min(*end));
+        }
+    }
     if !has_files && choices.len() == 1 && (tracks.is_empty() || !routing::CHOICES.supported()) {
         let (_,mut track) = choices.pop_first().ok_or(Failure::Unavailable)?;
         if let Some(name) = track.server.as_ref() { track.label.clone_from(name); }
@@ -120,6 +260,20 @@ fn selected(req: &Request, edition: Edition<'_>, page: &str, mut files: Vec<Row>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn public_controls_keep_the_shortest_expiry_and_reject_unknown_time_formats() {
+        let mut row = vec![None; 13];
+        row[0] = Some("https://media.example.org/show.webm".into());
+        row[9] = Some("2100000000".into());
+        row[10] = Some("2000000000".into());
+        assert_eq!(expiry(&control(row.clone()).unwrap()), Some(2_000_000_000));
+        row[11] = Some("today".into());
+        assert!(control(row.clone()).is_none());
+        row[11] = None;
+        row[7] = Some("Private".into());
+        assert!(control(row).is_none());
+    }
 
     #[test]
     fn named_approval_does_not_grant_a_different_registered_site() {
