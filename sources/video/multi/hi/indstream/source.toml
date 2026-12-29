@@ -1,0 +1,11 @@
+id = "org.omnira.hi.indstream"
+name = "IndStream"
+lang = "hi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://v3-cinemeta.strem.io", "https://v3.sg.media-imdb.com"]
+cover_origins = []
+description = "Global movie and series catalog with IMDb search. Only selected public direct players, subject to separate approval."

@@ -1,0 +1,14 @@
+IndStream — independent Omnira guest, ABI 1
+SPDX-License-Identifier: GPL-3.0-or-later
+
+Adapted for Omnira from dipender98/Indflix and contributors, revision
+df3bf30aec70ce542eb544e18da00e31a9c27720. GPL v3 or later.
+https://www.gnu.org/licenses/gpl-3.0.html
+IndStream/src/main/kotlin/com/indstream/{IndStreamPlugin.kt,
+catalog/Catalogue.kt, catalog/ImdbService.kt, catalog/ServerRegistry.kt,
+providers/{bingr/BingrResolver,vidrift/VidriftResolver,atlantic/AtlanticResolver}.kt,
+util/SubtitleKit.kt}. Cloudstream reference e873fe0c2ea4023d0acf24634a44720ed6fe7de4.
+Global public rows with exact work, service, season and episode coordinates.
+Anonymous direct proposals only. No authenticated service, app emulation, hidden
+configuration, intermediary, embedded code, keys or shipped media.
+Code attribution does not grant media rights. Use only authorized public material.
