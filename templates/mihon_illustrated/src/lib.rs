@@ -59,11 +59,23 @@ pub fn safe_path(path: &str) -> ResultOf<()> {
 }
 
 pub fn get(url: &str) -> ResultOf<String> {
+    anonymous(HostHttpRequest::get(url))
+}
+
+pub fn localized(url: &str, lang: &str) -> ResultOf<String> {
+    if lang.is_empty() || lang.len() > 24 || !lang.bytes().all(|b| b.is_ascii_alphabetic() || b == b'-') {
+        return Err(DENIED.into());
+    }
     let mut request = HostHttpRequest::get(url);
+    request.headers.insert("Accept-Language".into(),lang.into());
+    anonymous(request)
+}
+
+fn anonymous(mut request: HostHttpRequest) -> ResultOf<String> {
     request.allow_redirects = false;
     request.use_cookies = false;
     let response = http::request(&request)?;
-    if response.final_url != url {
+    if response.final_url != request.url {
         return Err(DENIED.into());
     }
     match response.status {

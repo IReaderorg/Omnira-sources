@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.mangaplustv",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "en/sample-8",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      },
+      "responses": [
+        {
+          "url": "https://mangaplus.shueisha.tv/top-monthly.html",
+          "body": "<div class=\"story-item\"><div class=\"sl-langs\"><a hreflang=\"en\" href=\"/manga/sample-8-en\" title=\"English — Sample\"></a></div></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "localized",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "ja/sample-8/chapter/1.5"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://mangaplus.shueisha.tv/2"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://mangaplus.shueisha.tv/1"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://mangaplus.shueisha.tv/manga/sample-8-jp",
+          "body": "<h1>Sample</h1><div class=\"works-chapter-item\" data-n=\"1.5\" title=\"Interlude\"></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://mangaplus.shueisha.tv/manga/sample-8-chap-1.5-jp.html",
+          "body": "<div class=\"story-see-content\"><img src=\"/2\"><img src=\"/1\"></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "unknown-chapter",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "ja/sample-8/chapter/2"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://mangaplus.shueisha.tv/manga/sample-8-jp",
+          "body": "<h1>Sample</h1><div class=\"works-chapter-item\" data-n=\"1.5\" title=\"Interlude\"></div>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}
