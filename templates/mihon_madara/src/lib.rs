@@ -15,6 +15,7 @@ pub use omnira_source_sdk::{
 mod catalog;
 mod discovery;
 mod taxonomy;
+pub use taxonomy::GenreMenu;
 mod dates;
 mod edition;
 pub use edition::EditionInfo;
@@ -51,7 +52,10 @@ pub trait Profile {
     fn reader() -> Self::Family;
 }
 
+pub type RelatedHandler=fn(&Site,&str)->ResultOf<Vec<BookItem>>;
+
 pub trait Reader {
+    fn recommendations(&self) -> Option<RelatedHandler> { None }
     fn direct_directory(&self) -> Option<&'static str> { None }
     fn madara_discovery(&self) -> Option<&Madara> { None }
     fn filters(&self, site: &Site) -> Vec<FilterDef>;

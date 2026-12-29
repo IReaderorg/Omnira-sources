@@ -114,26 +114,34 @@ fn extract(c:&Madara,s:&Site,field:&str,url:&str,doc:&Node) -> ResultOf<Entries>
 // from the current provider menu. Offline schema calls do not do network IO.
 fn facet(id:&str) -> &'static str {
     match id {
+        "type"=>"catalog.madara_types.v1",
+        "status"=>"catalog.madara_statuses.v1",
+        "translator"=>"catalog.madara_teams.v1",
         "language"=>"catalog.madara_languages.v1",
         "parody"=>"catalog.madara_parodies.v1",
         _=>"catalog.madara_genres.v1",
     }
 }
 
-fn remember(field:&str,list:&Entries) {
+pub(super) fn remember(field:&str,list:&Entries) {
     if list.is_empty() {return;}
+    let mut codes=std::collections::BTreeMap::<String,std::collections::BTreeSet<&str>>::new();
+    for (name,code) in list {
+        codes.entry(name.trim().to_lowercase()).or_default().insert(code.as_str());
+    }
     let mut labels=vec![];
     let mut used=std::collections::BTreeSet::new();
     let mut bytes=0;
     for (name,code) in list {
         let name=name.trim();
         if name.is_empty() || name.len()>80 || name.contains([',','\r','\n']) || name.starts_with('@') ||
-            name=="-" || slug(code).is_err() || !used.insert(name.to_lowercase()) {continue;}
+            name=="-" || slug(code).is_err() || codes[&name.to_lowercase()].len()!=1 ||
+            !used.insert(name.to_lowercase()) {continue;}
         if bytes+name.len()>3200 || labels.len()>=96 {break;}
         bytes+=name.len();
         labels.push(name);
     }
-    if !labels.is_empty() && let Ok(raw)=serde_json::to_string(&labels) && raw.len()<=4096 {
+    if let Ok(raw)=serde_json::to_string(&labels) && raw.len()<=4096 {
         let _=omnira_source_sdk::host::settings::set(facet(field),&raw);
     }
 }
@@ -147,8 +155,12 @@ pub(super) fn learn(c:&Madara,s:&Site,doc:&Node,url:&str) {
 }
 
 pub(super) fn choices(fields:&mut Vec<FilterDef>) {
-    for (id,label) in [("genre","Genre from catalog"),("exclude","Exclude genre from catalog"),
-        ("parody","Parody from catalog"),("language","Language from catalog")] {
+    catalog_choices(fields,&[("genre","Genre from catalog"),("exclude","Exclude genre from catalog"),
+        ("parody","Parody from catalog"),("language","Language from catalog")]);
+}
+
+pub(super) fn catalog_choices(fields:&mut Vec<FilterDef>,labels:&[(&str,&str)]) {
+    for &(id,label) in labels {
         if !fields.iter().any(|v|matches!(v,FilterDef::Text{id:name,..} if name==id)) {continue;}
         let Some(raw)=omnira_source_sdk::host::settings::get(facet(id)).filter(|s|s.len()<=4096) else {continue};
         let Ok(mut options)=serde_json::from_str::<Vec<String>>(&raw) else {continue};
@@ -158,9 +170,9 @@ pub(super) fn choices(fields:&mut Vec<FilterDef>) {
     }
 }
 
-fn merge(fields:&[FilterValue]) -> ResultOf<Vec<FilterValue>> {
+pub(super) fn merge(fields:&[FilterValue]) -> ResultOf<Vec<FilterValue>> {
     let mut result=fields.to_vec();
-    for id in ["genre","exclude","parody","language"] {
+    for id in ["genre","exclude","parody","language","type","status","translator"] {
         let name=field(fields,&format!("menu_{id}"));
         if name.is_empty() || name=="-" {continue;}
         if name.len()>80 || name.contains(',') || name.starts_with('@') {return Err(INVALID.into());}
@@ -173,6 +185,84 @@ fn merge(fields:&[FilterValue]) -> ResultOf<Vec<FilterValue>> {
         }
     }
     Ok(result)
+}
+
+// Genre controls for the related illustrated families. All four look up a
+// public roster on demand and leave the old slug/ID filter intact.
+#[derive(Clone,Copy)]
+pub enum GenreMenu { YiiMadara, YiiManga, Zin { home:bool }, ZManga }
+
+impl GenreMenu {
+    pub fn fields(self,defs:&mut Vec<FilterDef>) {choices(defs);}
+
+    fn entries(self,s:&Site,doc:&Node) -> ResultOf<Entries> {
+        let mut entries=Vec::new();
+        let mut seen=std::collections::BTreeSet::new();
+        if matches!(self,Self::ZManga) {
+            for node in doc.select("div.custom-checkbox:has(input[name='genre[]'])")?.into_iter().take(512) {
+                let Some(input)=node.select_first("input[name='genre[]']")? else {continue};
+                let Some(code)=input.attr("value") else {continue};
+                let Some(name)=text(&node,"input[name='genre[]'] + *")?.or(input.attr("id")) else {continue};
+                if slug(&code).is_ok() && seen.insert(code.clone()) {entries.push((name,code));}
+            }
+            return Ok(entries);
+        }
+        let selector=match self {
+            Self::YiiMadara=>"a[href*='genre/']",
+            Self::YiiManga=>".genre-list a, a.item-nav[href*='/genre/'], a.item-nav-mb[href*='/genre/']",
+            Self::Zin{..}=>".menu-item-object-wp-manga-genre a",
+            Self::ZManga=>return Err(UNSUPPORTED.into()),
+        };
+        for anchor in doc.select(selector)?.into_iter().take(512) {
+            let Some(href)=anchor.attr("href") else {continue};
+            let Ok(url)=absolute(&format!("{}/",s.base),&href) else {continue};
+            let Ok(path)=s.path(&url) else {continue};
+            let code=match self {
+                Self::YiiManga=>path.split('/').nth(1),
+                Self::YiiMadara=>path.strip_prefix("genre/"),
+                _=>path.rsplit('/').next(),
+            };
+            if let Some(code)=code.filter(|v|slug(v).is_ok()) && seen.insert(code.to_owned()) {
+                entries.push((anchor.text().trim().to_owned(),code.into()));
+            }
+        }
+        Ok(entries)
+    }
+
+    pub fn observe(self,s:&Site,doc:&Node) {
+        if let Ok(entries)=self.entries(s,doc) {remember("genre",&entries);}
+    }
+
+    pub fn selected(self,s:&Site,filters:&[FilterValue]) -> ResultOf<String> {
+        let merged=merge(filters)?;
+        let raw=field(&merged,"genre");
+        if raw.is_empty() {return Ok(String::new());}
+        let mut list=None;
+        let mut out=Vec::new();
+        for token in raw.split(',').map(str::trim).filter(|v|!v.is_empty()) {
+            if out.len()>=24 {return Err(LIMIT.into());}
+            let code=if let Some(name)=token.strip_prefix('@') {
+                if list.is_none() {
+                    let path=match self {
+                        Self::YiiManga|Self::YiiMadara=>"",
+                        Self::ZManga=>"/advanced-search/",
+                        Self::Zin{home:true}=>"/home",
+                        Self::Zin{home:false}=>"/",
+                    };
+                    let entries=self.entries(s,&s.get(&format!("{}{path}",s.base))?)?;
+                    remember("genre",&entries);
+                    list=Some(entries);
+                }
+                let mut matches=list.as_ref().ok_or(INVALID)?.iter().filter(|(label,_)|label.to_lowercase()==name.to_lowercase());
+                let (_,code)=matches.next().ok_or(INVALID)?;
+                if matches.next().is_some() {return Err(INVALID.into());}
+                code.clone()
+            } else {slug(token)?.to_owned()};
+            if !out.contains(&code) {out.push(code);}
+        }
+        if matches!(self,Self::YiiMadara|Self::YiiManga) && out.len()>1 {return Err(INVALID.into());}
+        Ok(out.join(","))
+    }
 }
 
 fn allporncomic(s: &Site, input: &str, query: bool) -> ResultOf<String> {

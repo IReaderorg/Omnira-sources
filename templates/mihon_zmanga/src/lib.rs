@@ -51,7 +51,8 @@ impl ZManga {
         Select { id: "type", label: "Type", options }
     }
 
-    fn url(&self, base: &str, listing: &str, page: u32, q: &str, f: &[FilterValue]) -> ResultOf<String> {
+    fn url(&self, site: &Site, listing: &str, page: u32, q: &str, f: &[FilterValue]) -> ResultOf<String> {
+        let base=site.base;
         let suffix = if page > 1 { format!("page/{page}/") } else { String::new() };
         let mut form = Form::default();
         if self.ranker {
@@ -75,7 +76,7 @@ impl ZManga {
             if let Some(value) = self.types().selected(f)? { form.add("type", value); }
             if let Some(value) = ORDER.selected(f)? { form.add("order", value); }
             else if self.maid { form.add("order", ""); }
-            for g in field(f, "genre").split(',').map(str::trim).filter(|v| !v.is_empty()) {
+            for g in GenreMenu::ZManga.selected(site,f)?.split(',').map(str::trim).filter(|v| !v.is_empty()) {
                 form.add("genre[]", slug(g)?);
             }
         }
@@ -87,14 +88,16 @@ impl Reader for ZManga {
     fn filters(&self, _: &Site) -> Vec<FilterDef> {
         if self.ranker { return vec![GENRES.definition()]; }
         let mut f = vec![input("author", "Author"), input("year", "Year"), STATUS.definition(),
-            self.types().definition(), ORDER.definition(), input("genre", "Genre IDs, comma separated")];
+            self.types().definition(), ORDER.definition(), input("genre", "Genre IDs or @names, comma separated")];
+        GenreMenu::ZManga.fields(&mut f);
         if self.project { f.push(FilterDef::Toggle { id: "project".into(), label: "Project list".into(), default: false }); }
         f
     }
 
     fn browse(&self, s: &Site, listing: &str, page: u32, q: &str, f: &[FilterValue]) -> ResultOf<BookPage> {
-        let url = self.url(s.base, listing, page, q, f)?;
+        let url = self.url(s, listing, page, q, f)?;
         let doc = s.get(&url)?;
+        if page==1 && !self.ranker {GenreMenu::ZManga.observe(s,&doc);}
         let popular = self.ranker && listing == "popular";
         let mut books = vec![];
         if self.shiro || (self.ranker && listing == "latest") {
