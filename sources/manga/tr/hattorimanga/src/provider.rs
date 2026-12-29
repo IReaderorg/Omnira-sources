@@ -78,12 +78,16 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     let slug = path.strip_prefix("manga/").ok_or(DENIED)?;
     let v = json(&format!("{SITE}/load-more-chapters/{slug}?page={n}"))?;
     let mut chapters = vec![];
+    let mut dates = vec![];
+    if v["currentPage"].as_u64() != Some(u64::from(n)) { return Err(DENIED.into()); }
     for row in array(&v["chapters"])? {
         let id = required(&row["chapter_slug"])?;
         work_path(id, "")?;
+        dates.push(row["formattedUploadTime"].as_str().and_then(day_first).unwrap_or_default());
         chapters.push(chapter(path, id, required(&row["title"])?, None)?);
     }
-    Ok(ChapterPage { chapters, has_next_page: v["currentPage"].as_u64() < v["lastPage"].as_u64() })
+    upload_dates(&mut chapters, &dates);
+    Ok(ChapterPage { chapters, has_next_page: u64::from(n) < v["lastPage"].as_u64().ok_or(BAD)? })
 }
 
 pub fn images(path: &str, id: &str) -> ResultOf<Images> {

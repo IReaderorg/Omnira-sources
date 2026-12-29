@@ -803,6 +803,19 @@ pub fn qwik_more(url: &str, function: &'static str, page: u32) -> ResultOf<Value
     serde_json::from_str(&receive(req)?).map_err(|_| BAD.into())
 }
 
+/// Normalize an explicitly day-first numeric date before the host parser
+/// applies its default month-first rule for ambiguous calendar dates.
+pub fn day_first(label: &str) -> Option<String> {
+    let mut fields = label.trim().split('.');
+    let (day, month, year) = (fields.next()?, fields.next()?, fields.next()?);
+    if fields.next().is_some() || day.len() != 2 || month.len() != 2 || year.len() != 4
+        || ![day, month, year].iter().all(|v| v.bytes().all(|b| b.is_ascii_digit()))
+    {
+        return None;
+    }
+    Some(format!("{year}-{month}-{day}"))
+}
+
 /// Enrich an index without making date parsing a prerequisite for reading.
 /// Host utility batches avoid a host call per episode. Empty slots preserve
 /// the correspondence between the chapter keys and their source rows.

@@ -64,8 +64,19 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     Ok(BookPage { books, has_next_page: v["current_page"].as_u64().unwrap_or(1) < v["total_pages"].as_u64().unwrap_or(1) })
 }
 
+fn comic(path: &str) -> ResultOf<Value> {
+    let row = xhr_json(&format!("{API}/{path}"))?;
+    let parent = path.strip_prefix("comics/").ok_or(DENIED)?;
+    if row.get("id").is_some_and(|v| v != parent)
+        || row["type"].as_str().is_some_and(|v| v.eq_ignore_ascii_case("novel"))
+    {
+        return Err(DENIED.into());
+    }
+    Ok(row)
+}
+
 pub fn details(path: &str) -> ResultOf<BookDetails> {
-    let v = xhr_json(&format!("{API}/{path}"))?;
+    let v = comic(path)?;
     Ok(BookDetails {
         key: format!("{SITE}/{path}"), title: required(&v["title"])?.into(), cover_url: cover(cover_src(&v)),
         status: v["status"].as_str().map(str::to_owned), author: v["authors"].as_str().map(str::to_owned),
@@ -78,23 +89,29 @@ fn free(row: &Value) -> bool {
     row["coinPrice"].is_null() || row["coinPrice"] == 0
 }
 
-pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
-    let data = xhr_json(&format!("{API}/{path}"))?;
+pub fn chapters(path: &str, _: u32) -> ResultOf<Index> {
+    let data = comic(path)?;
+    let mut dates = vec![];
     let mut chapters = vec![];
     for row in array(&data["chapters"])?.iter().filter(|v| free(v)) {
         if let Some(id) = row["id"].as_u64() && let Ok(name) = required(&row["name"]) {
+            dates.push(row["unlockAt"].as_str().unwrap_or_default().to_owned());
             chapters.push(chapter(path, &id.to_string(), name, None)?);
         }
     }
-    Ok(ChapterPage { chapters, has_next_page: false })
+    upload_dates(&mut chapters, &dates);
+    let publication = Publication { title: data["title"].as_str().map(str::to_owned), ..Publication::default() };
+    Ok(Index { page: ChapterPage { chapters, has_next_page: false }, publication })
 }
 
 pub fn images(path: &str, id: &str) -> ResultOf<Images> {
     let data = xhr_json(&format!("{API}/{path}/chapters/{id}"))?;
-    if !free(&data) { return Err(DENIED.into()); }
+    if !free(&data) || data.get("id").is_some_and(|v| v.as_u64().is_none_or(|n| n.to_string() != id)) {
+        return Err(DENIED.into());
+    }
     let mut urls = vec![];
     for row in array(&data["images"])? {
-        if let Ok(src) = required(&row["src"]) { urls.push(image(SITE, src)?); }
+        urls.push(image(SITE, required(&row["src"])?)?);
     }
     if urls.is_empty() { return Err(DENIED.into()); }
     Ok(Images::Direct(urls))

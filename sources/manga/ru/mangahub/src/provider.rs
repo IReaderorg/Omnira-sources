@@ -135,15 +135,34 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
-pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
+pub fn chapters(path: &str, _: u32) -> ResultOf<Index> {
     let doc = document(&format!("{SITE}/{}/chapters", path.trim_end_matches('/')))?;
     let mut chapters = vec![];
-    for a in doc.select(".detail-items .detail-item div.align-items-center > a")? {
+    let mut dates = vec![];
+    let mut publication = Publication { title: field(&doc, ".detail-panel h1")?, ..Publication::default() };
+    let mut translators = vec![];
+    for row in doc.select("*:has(> .attr-name + .attr-value)")? {
+        let children = row.select(":scope > .attr-name, :scope > .attr-value")?;
+        for pair in children.chunks_exact(2) {
+            if !pair[0].text().contains("Переводчик") { continue; }
+            for link in pair[1].select("a")? {
+                let name = link.text().trim_end_matches(',').trim().to_owned();
+                if !name.is_empty() && !translators.contains(&name) { translators.push(name); }
+            }
+        }
+    }
+    let credit = translators.join(", ");
+    for row in doc.select(".detail-items .detail-item")? {
+        let a = row.select_first("div.align-items-center > a")?.ok_or(BAD)?;
+        dates.push(field(&row, "div.text-muted")?.as_deref().and_then(day_first).unwrap_or_default());
         let title = a.text();
         let number = title.split_once("Глава").and_then(|(_, s)| s.split_whitespace().next()?.parse().ok());
-        chapters.push(chapter(path, &href(&a)?, &title, number)?);
+        let item = chapter(path, &href(&a)?, &title, number)?;
+        publication.credit(&item, Some(&credit));
+        chapters.push(item);
     }
-    Ok(ChapterPage { chapters, has_next_page: false })
+    upload_dates(&mut chapters, &dates);
+    Ok(Index { page: ChapterPage { chapters, has_next_page: false }, publication })
 }
 
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {

@@ -86,6 +86,52 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "public-chapter-date",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://truyenkira.net/comics/rain",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://api.truyenkira.net/comics/rain",
+          "contentType": "application/json",
+          "body": "{\"title\":\"Rain\",\"chapters\":[{\"id\":9,\"coinPrice\":5,\"name\":\"Second\"},{\"id\":8,\"coinPrice\":0,\"name\":\"First\",\"unlockAt\":\"2024-01-02T00:00:00Z\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://truyenkira.net/comics/rain/episode/8",
+              "date_upload": 1704153600000
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "paid-since-open",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://truyenkira.net/comics/rain/episode/8"
+      },
+      "responses": [
+        {
+          "url": "https://api.truyenkira.net/comics/rain",
+          "contentType": "application/json",
+          "body": "{\"chapters\": [{\"id\": 9, \"name\": \"Second\", \"coinPrice\": 1}, {\"id\": 8, \"name\": \"First\", \"coinPrice\": 0}]}"
+        },
+        {
+          "url": "https://api.truyenkira.net/comics/rain/chapters/8",
+          "contentType": "application/json",
+          "body": "{\"coinPrice\":2,\"isPurchased\":true,\"images\":[{\"src\":\"/b\"}]}"
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }
