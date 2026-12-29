@@ -454,6 +454,14 @@ pub fn resolve(request: &Request, handle: &str) -> Result<Page, Failure> {
         return builtin::trials::just4anime::grouped(request, grouped);
     }
     let edition = edition(kind)?;
+    #[cfg(feature = "csx-trials")]
+    if let Route::Provider(name) = route
+        && builtin::trials::film_choices(name)
+    {
+        // Keep the selected work key. The approved provider can propose
+        // multiple exact extractor targets without fetching any of them.
+        return builtin::trials::film::selected(request, name, kind, &id, edition);
+    }
     load_links(request, edition, "CineStream", |_, cursor, links| {
         if cursor.is_some() {
             return Err(Failure::Stale);

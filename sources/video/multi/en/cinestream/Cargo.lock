@@ -13,6 +13,7 @@ name = "local_cinestream"
 version = "1.0.0"
 dependencies = [
  "omnira_cloud_video",
+ "omnira_regional_video",
  "omnira_source_sdk",
  "serde",
  "serde_json",
@@ -29,6 +30,15 @@ name = "omnira_cloud_video"
 version = "1.0.0"
 dependencies = [
  "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "omnira_regional_video"
+version = "0.1.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde",
  "serde_json",
 ]
 

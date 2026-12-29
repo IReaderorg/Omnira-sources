@@ -4,6 +4,7 @@
 mod anime_direct;
 mod anime_steps;
 mod anineko;
+pub(crate) mod film;
 pub(crate) mod just4anime;
 mod mapped_anime;
 mod primesrc;
@@ -209,6 +210,11 @@ pub(crate) fn target<'a>(provider: &str, input: &'a str) -> Result<&'a str, Fail
         return Err(Failure::Unsupported);
     }
     Ok(target)
+}
+
+pub(crate) fn film_choices(provider: &str) -> bool {
+    matches!(provider, projectfreetv::KEY | primesrc::KEY)
+        || regional::SITES.iter().any(|site| site.key == provider)
 }
 
 pub(super) fn resolve(

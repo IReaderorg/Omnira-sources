@@ -149,6 +149,10 @@ impl ExtendedSource for CineStream {
             #[cfg(feature = "csx-trials")]
             EDITIONS.optional(),
             #[cfg(feature = "csx-trials")]
+            omnira_regional_video::routing::ROUTING.optional(),
+            #[cfg(feature = "csx-trials")]
+            omnira_regional_video::routing::CHOICES.optional(),
+            #[cfg(feature = "csx-trials")]
             SWITCHES.optional(),
             #[cfg(feature = "csx-trials")]
             INDEX_CONTINUATIONS.optional(),

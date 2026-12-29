@@ -10,13 +10,14 @@ resolver = "3"
 
 [features]
 # Explicit offline author builds. Never part of the normal catalog.
-csx-trials = []
+csx-trials = ["dep:omnira_regional_video"]
 
 [lib]
 crate-type = ["cdylib"]
 
 [dependencies]
 omnira_cloud_video = { path = "../../../../../templates/cloud_video" }
+omnira_regional_video = { path = "../../../../../templates/regional_video", optional = true }
 omnira_source_sdk = "=0.1.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
