@@ -347,7 +347,7 @@
                   "tracks": [
                     {
                       "kind": "video",
-                      "key": "vidoza-river001",
+                      "key": "vidoza-River001",
                       "deferred_key": "extract/org.omnira.en.vidozapublic/public1.River001",
                       "cast": false,
                       "download": false
