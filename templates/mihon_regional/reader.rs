@@ -300,16 +300,33 @@ impl ExtendedSource for Reader {
             if req.asset_key.is_some() {
                 return Err(Failure::Permission);
             }
-            let n = req.cursor.as_deref().unwrap_or("1").parse::<u32>().map_err(|_| Failure::Permission)?;
-            let page = checked_index(path, n).map_err(failure)?;
-            if n > 4 || (n == 4 && page.has_next_page) || page.chapters.len() > 256 {
-                return Err(Failure::Unavailable);
+            let cursor = req.cursor.as_deref().unwrap_or("1");
+            let (page_number, offset) = cursor.split_once('.').unwrap_or((cursor, "0"));
+            let n = page_number.parse::<u32>().map_err(|_| Failure::Permission)?;
+            let offset = offset.parse::<usize>().map_err(|_| Failure::Permission)?;
+            if !(1..=4).contains(&n) || offset >= 4096 || !offset.is_multiple_of(256) {
+                return Err(Failure::Permission);
             }
-            for row in page.chapters {
+            let page = checked_index(path, n).map_err(failure)?;
+            if offset > 0 && offset >= page.chapters.len() {
+                return Err(Failure::Removed);
+            }
+            let end = (offset + 256).min(page.chapters.len());
+            let next_cursor = if end < page.chapters.len() {
+                Some(format!("{n}.{end}"))
+            } else if page.has_next_page {
+                if n == 4 {
+                    return Err(Failure::Unavailable);
+                }
+                Some((n + 1).to_string())
+            } else {
+                None
+            };
+            for row in &page.chapters[offset..end] {
                 let key = relative(&row.key).map_err(failure)?;
                 work.parts.push(edition.part(key, &row.title, vec![]));
             }
-            return Ok(Page { work, next_cursor: page.has_next_page.then(|| (n + 1).to_string()) });
+            return Ok(Page { work, next_cursor });
         };
         if req.cursor.is_some() {
             return Err(Failure::Unsupported);
