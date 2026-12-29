@@ -1,0 +1,11 @@
+id = "org.omnira.ru.mangachan"
+name = "MangaChan"
+lang = "ru"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://im.manga-chan.me"]
+cover_origins = ["https://im.manga-chan.me"]
+description = "MangaChan · ru manga"
