@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 // Additional public fields for source.content. The legacy index uses the
 // original URL, title, upload timestamp and numeric chapter alone.
+struct DeferredGallery {
+    count: usize,
+    image: fn(&str, usize) -> Reply<String>,
+}
+
 #[derive(Default)]
 struct ChapterRow {
     key: String,
@@ -9,6 +14,8 @@ struct ChapterRow {
     date_upload: Option<i64>,
     volume: Option<u32>,
     scanlator: Option<String>,
+    deferred: Option<DeferredGallery>,
+    language: Option<String>,
 }
 
 impl From<ChapterRow> for ChapterItem {
@@ -61,6 +68,10 @@ impl ChapterRow {
     fn describe(&self, work: &mut Work, part: &mut Part) {
         part.number = self.number.map(|v| v.to_string());
         part.scanlator.clone_from(&self.scanlator);
+        if let Some(language)=&self.language {
+            part.language=Some(language.clone());
+            work.language=Some(language.clone());
+        }
         if let Some(n) = self.volume {
             let key = format!("volume-{n}");
             if !work.collections.iter().any(|c| c.key == key) {

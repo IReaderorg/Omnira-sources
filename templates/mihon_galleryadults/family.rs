@@ -26,7 +26,7 @@ pub fn filters() -> Vec<FilterDef> {
         let orders:&[&str]=match SLUG {
             "nhentaito"=>&["relevance","newest","most-favorited","most-liked"],
             "hentainame"=>&["Relevance","date","popular"],
-            "hentaiera"|"imhentai"|"hentaizap"=>&["Popular","Latest","Downloads","Top rated"],
+            "hentaiera"|"imhentai"|"hentaizap"|"hentaienvy"=>&["Popular","Latest","Downloads","Top rated"],
             _=>&["Popular","Latest"],
         };
         defs.push(choice("sort","Sort",orders));
@@ -34,7 +34,33 @@ pub fn filters() -> Vec<FilterDef> {
     if SLUG=="nhentaito" {
         defs.extend([input("exclude","Exclude tags"),input("min_pages","Minimum pages"),input("max_pages","Maximum pages")]);
     }
+    if matches!(SLUG,"hentaiera"|"imhentai"|"hentaizap"|"hentaienvy") {
+        for (id,name) in CATEGORY_KEYS {defs.push(choice(id,name,&["Include","Exclude"]));}
+    }
+    if matches!(SLUG,"hentaienvy"|"imhentai") {
+        for (id,name) in ADVANCED {defs.push(input(id,name));}
+    }
+    if matches!(SLUG,"asmhentai"|"hentaiclap"|"hentaienvy"|"hentaiera"|"hentairox"|"hentaizap"|"imhentai"|"nhentaito"|"nhentaixxx") {
+        defs.push(choice("speechless","Without dialogue",&["All","Only"]));
+    }
     defs
+}
+
+const CATEGORY_KEYS:[(&str,&str);6]=[("m","Manga"),("d","Doujinshi"),("w","Western"),("i","Image set"),("a","Artist CG"),("g","Game CG")];
+const ADVANCED:[(&str,&str);5]=[("tag","Tags"),("parody","Parodies"),("artist","Artists"),("character","Characters"),("group","Groups")];
+
+fn advanced_terms(f:&[FilterValue])->Vec<String> {
+    let mut terms=vec![];
+    for (id,_) in ADVANCED {
+        for raw in field(f,id).split(',').map(str::trim).filter(|s|!s.is_empty()) {
+            let sign=if raw.starts_with('-') {"-"} else {"%2B"};
+            let text=raw.trim_start_matches('-').trim_matches('"').trim();
+            if !text.is_empty() {
+                terms.push(format!("{sign}{id}:%22{}%22",encode(text).replace("%20","+")));
+            }
+        }
+    }
+    terms
 }
 
 fn gallery(key:&str) -> Reply<&str> {
@@ -62,6 +88,10 @@ fn route(listing:&str,q:&str,n:u32,f:&[FilterValue],lang:&str) -> String {
     let all=lang=="all";
     let mut query=encode(q).replace("%20","+");
     if SLUG=="hentaifox" && !all && search { query.push_str(&format!("+{lang}")); }
+    if listing=="search" && field(f,"speechless")=="Only" && (SLUG!="nhentaixxx" || lang=="english") {
+        let extra=if popular {"/popular"} else {""};
+        return format!("{BASE}/language/speechless{extra}/?page={n}");
+    }
     if SLUG=="hentainame" {
         if !search {return format!("{BASE}/new/?p={n}");}
         let slug=encode(&q.to_lowercase().split_whitespace().collect::<Vec<_>>().join("-"));
@@ -79,13 +109,22 @@ fn route(listing:&str,q:&str,n:u32,f:&[FilterValue],lang:&str) -> String {
         return format!("{url}&page={n}");
     }
     if SLUG=="nhentaiwebsite" && search {return format!("{BASE}/search?q={query}&page={n}");}
-    if listing=="search" && matches!(SLUG,"hentaiera"|"hentaizap"|"imhentai") {
+    let advanced=if listing=="search" && matches!(SLUG,"hentaienvy"|"imhentai") {advanced_terms(f)} else {vec![]};
+    if listing=="search" && (matches!(SLUG,"hentaiera"|"hentaizap"|"imhentai") || !advanced.is_empty()) {
         let mut args=vec![];
         for (label,id) in [("Popular","pp"),("Latest","lt"),("Downloads","dl"),("Top rated","tr")] {
             args.push(format!("{id}={}",u8::from(sort==label || (sort.is_empty() && id=="pp"))));
         }
+        for (idx,(key,_)) in CATEGORY_KEYS.iter().enumerate() {
+            let id=if SLUG=="hentaiera" {["mg","dj","ws","is","ac","gc"][idx]} else {*key};
+            args.push(format!("{id}={}",u8::from(field(f,key)!="Exclude")));
+        }
         for (label,id) in [("english","en"),("japanese","jp"),("spanish","es"),("french","fr"),("korean","kr"),("german","de"),("russian","ru")] {
             args.push(format!("{id}={}",u8::from(all || lang==label)));
+        }
+        if !advanced.is_empty() {
+            let path=if SLUG=="hentaienvy" {"advanced-search"} else {"advsearch"};
+            return format!("{BASE}/{path}/?{}&key={}&page={n}",args.join("&"),advanced.join("+"));
         }
         return format!("{BASE}/search/?{}&key={query}&page={n}",args.join("&"));
     }
@@ -142,10 +181,44 @@ pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue]) -> Reply<BookPage> {
 
 fn info(doc:&Node,kind:&str) -> Reply<Vec<String>> {
     if SLUG=="hentaifox" {return labels(doc,&format!("ul.{} a",kind.to_lowercase()));}
+    let inner=match SLUG {
+        "hentaienvy"=>".hnv-gallery-tag__name","hentaizap"=>".hz-gallery-tag__name",
+        "hentairox"=>".hr-gallery-tag__name","asmhentai"=>".tag",
+        "nhentaito"|"nhentaiwebsite"=>".name","nhentaixxx"=>".tag_name",_=>"",
+    };
+    let mut items=vec![];
     for section in doc.select(SECTION)? {
-        if section.text().to_lowercase().contains(&kind.to_lowercase()) {return labels(&section,VALUE);}
+        if !section.text().to_lowercase().contains(&kind.to_lowercase()) {continue;}
+        for tag in section.select(VALUE)? {
+            let child=if inner.is_empty() {None} else {label(&tag,inner)?};
+            let text=child.unwrap_or_else(||tag.text());
+            for name in text.split('|').map(str::trim).filter(|s|!s.is_empty()) {items.push(name.to_string());}
+            if let Some(other)=label(&tag,".split_tag")? {
+                let name=other.trim_start_matches('|').trim();
+                if !name.is_empty() {items.push(name.to_string());}
+            }
+        }
+        break;
     }
-    Ok(vec![])
+    items.sort();
+    items.dedup();
+    Ok(items)
+}
+
+fn gallery_language(names:Vec<String>)->Option<String> {
+    let mut codes=std::collections::BTreeSet::new();
+    for name in names {
+        let code=match name.trim().to_lowercase().as_str() {
+            "english"=>"en","japanese"=>"ja","chinese"=>"zh","korean"=>"ko","spanish"=>"es",
+            "french"=>"fr","german"=>"de","russian"=>"ru","italian"=>"it","portuguese"=>"pt",
+            "arabic"=>"ar","vietnamese"=>"vi","indonesian"=>"id","thai"=>"th","turkish"=>"tr",
+            "dutch"=>"nl","polish"=>"pl","ukrainian"=>"uk","hungarian"=>"hu","swedish"=>"sv",
+            "czech"=>"cs","greek"=>"el","finnish"=>"fi","danish"=>"da","norwegian"=>"no",
+            "romanian"=>"ro","hindi"=>"hi","persian"=>"fa","malay"=>"ms",_=>continue,
+        };
+        codes.insert(code);
+    }
+    if codes.len()>1 {Some("mul".into())} else {codes.first().map(|v|(*v).to_string())}
 }
 
 pub fn details(key:&str) -> Reply<BookDetails> {
@@ -165,6 +238,13 @@ pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
     let groups=info(&node,"Groups")?.join(", ");
     let mut row=chapter(key.into(),"Chapter".into())?;
     row.scanlator=(!groups.is_empty()).then_some(groups);
+    if LANG=="multi" {row.language=gallery_language(info(&node,"Languages")?);}
+    if matches!(SLUG,"hentaienvy"|"hentaizap") {
+        let id=gallery(key)?;
+        let current=first(&doc,"[data-gallery-id]")?.attr("data-gallery-id").ok_or(INVALID)?;
+        if current!=id {return Err(DENIED.into());}
+        row.deferred=Some(DeferredGallery {count:page_count(&doc)?,image:reader_image});
+    }
     let date=match SLUG {
         "hentainame"=>label(&doc,"#info time")?,
         "nhentaiwebsite"=>doc.select_first("#info time[datetime]")?.and_then(|n|n.attr("datetime")),
@@ -242,6 +322,14 @@ fn more_previews(doc:&Node, id:&str, loaded:usize, count:usize) -> Reply<Vec<Nod
     fragment.select("a img")
 }
 
+fn reader_image(key:&str,n:usize) -> Reply<String> {
+    let id=gallery(key)?;
+    if !(1..=512).contains(&n) {return Err(LIMIT.into());}
+    let url=format!("{BASE}/{READER}/{id}/{n}/");
+    let img=first(&public(&url)?,"img#gimg, img#fimg, img#readerImg")?;
+    absolute(&url,&image(&img).ok_or(INVALID)?)
+}
+
 pub fn pages(key:&str) -> Reply<Vec<String>> {
     let id=gallery(key)?;
     if matches!(SLUG,"hentaiclap"|"hentairox") {
@@ -277,11 +365,7 @@ pub fn pages(key:&str) -> Reply<Vec<String>> {
         let count=page_count(&doc)?;
         let gallery=first(&doc,"[data-gallery-id]")?.attr("data-gallery-id").ok_or(INVALID)?;
         if gallery!=id || count>8 {return Err(LIMIT.into());}
-        return (1..=count).map(|n| {
-            let url=format!("{BASE}/{READER}/{id}/{n}/");
-            let img=first(&public(&url)?,"img#gimg, img#fimg, img#readerImg")?;
-            absolute(&url,&image(&img).ok_or(INVALID)?)
-        }).collect();
+        return (1..=count).map(|n| reader_image(key,n)).collect();
     }
     let mut thumbs=doc.select(&format!("{PREVIEW} a img"))?;
     let count=if SLUG=="asmhentai" && doc.select_first("input[id=t_pages]")?.is_none() && (1..=10).contains(&thumbs.len()) {

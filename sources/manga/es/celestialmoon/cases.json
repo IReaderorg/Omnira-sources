@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "source": "org.omnira.es.celestialmoon",
+  "cases": [
+    {
+      "name": "published-import-in-page-order",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://lecturacelestialmoon.site/air/episode/3.5"
+      },
+      "responses": [
+        {
+          "url": "https://lecturacelestialmoon.site/api/index.php?action=public",
+          "contentType": "application/json",
+          "body": "{\"state\": {\"books\": [{\"id\": \"air\", \"visibility\": \"Publicada\", \"importedChapters\": [{\"status\": \"Publicado\", \"number\": 3.5, \"title\": \"A\"}, {\"status\": \"Borrador\", \"number\": 4}]}], \"chapters\": []}}"
+        },
+        {
+          "url": "https://lecturacelestialmoon.site/api/index.php?action=chapter&book=air&number=3.5",
+          "contentType": "application/json",
+          "body": "{\"chapter\": {\"pages\": [{\"src\": \"/10.jpg\"}, {\"src\": \"/2.jpg\"}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://lecturacelestialmoon.site/10.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://lecturacelestialmoon.site/2.jpg"
+          }
+        ]
+      }
+    }
+  ]
+}
