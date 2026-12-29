@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.kiutaku",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "demo",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      },
+      "responses": [
+        {
+          "url": "https://kiutaku.com/hot?start=0",
+          "body": "<div class=\"blog\"><div class=\"items-row\"><div class=\"item-content\"><a class=\"item-link\" href=\"/demo\">Sample</a></div><h2>Sample</h2></div></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "page",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "demo/chapter/2"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://kiutaku.com/1.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://kiutaku.com/demo",
+          "body": "<div class=\"article-header\">Sample</div><nav class=\"pagination\"><a href=\"?page=2\">2</a></nav>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://kiutaku.com/demo?page=2",
+          "body": "<div class=\"article-fulltext\"><img src=\"/1.png\"></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "out-of-range",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "demo/chapter/3"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://kiutaku.com/demo",
+          "body": "<div class=\"article-header\">Sample</div><nav class=\"pagination\"><a href=\"?page=2\">2</a></nav>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}
