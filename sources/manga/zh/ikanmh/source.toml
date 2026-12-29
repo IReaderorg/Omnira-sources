@@ -1,0 +1,11 @@
+id = "org.omnira.zh.ikanmh"
+name = "漫小肆韓漫"
+lang = "zh"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhwa"]
+nsfw = true
+origins = ["https://ikanmh.xyz", "https://www.jjmhw10.top"]
+cover_origins = ["https://ikanmh.xyz", "https://www.jjmhw10.top"]
+description = "漫小肆韓漫 · zh manhwa"
