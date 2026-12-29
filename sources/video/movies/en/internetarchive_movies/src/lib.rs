@@ -2,6 +2,8 @@
 //! `recloudstream/extensions@cf16b3b` (`InternetArchiveProvider`).
 //! Supports ABI 1 discovery/details plus Content v1 playback index
 //! (`source.content`, `source.resolve`, `source.playback_index`).
+mod captions;
+
 use omnira_source_sdk::{
     ExtendedSource, Source,
     capabilities::{CONTENT, Capability, Failure, PLAYBACK_INDEX, RESOLVE},
@@ -49,6 +51,8 @@ struct SearchDoc {
 #[derive(Deserialize)]
 struct MetadataEnvelope {
     #[serde(default)]
+    is_dark: Value,
+    #[serde(default)]
     metadata: Value,
     #[serde(default)]
     files: Vec<ArchiveFile>,
@@ -57,6 +61,10 @@ struct MetadataEnvelope {
 #[derive(Deserialize)]
 struct ArchiveFile {
     name: String,
+    #[serde(default)]
+    private: Value,
+    #[serde(default)]
+    language: Option<Value>,
     #[serde(default)]
     format: Option<String>,
     #[serde(default)]
@@ -69,6 +77,28 @@ struct ArchiveFile {
     width: Option<Value>,
     #[serde(default)]
     height: Option<Value>,
+}
+
+fn restricted(value: &Value) -> bool {
+    match value {
+        Value::Null | Value::Bool(false) => false,
+        Value::Number(n) if n.as_u64() == Some(0) => false,
+        Value::String(s) if s.eq_ignore_ascii_case("false") || s == "0" => false,
+        _ => true,
+    }
+}
+
+fn public_item(id: &str, envelope: &MetadataEnvelope) -> Result<(), Failure> {
+    if restricted(&envelope.is_dark)
+        || restricted(&envelope.metadata["access-restricted-item"])
+        || restricted(&envelope.metadata["private"])
+    {
+        return Err(Failure::Permission);
+    }
+    if envelope.metadata.get("identifier").is_some_and(|v| v.as_str() != Some(id)) {
+        return Err(Failure::Stale);
+    }
+    Ok(())
 }
 
 fn is_safe_identifier(id: &str) -> bool {
@@ -420,6 +450,7 @@ fn build_playback_page(
     id: &str,
     envelope: &MetadataEnvelope,
 ) -> Result<Page, Failure> {
+    public_item(id, envelope)?;
     let desired_part = request.part_key.as_deref();
     let selected_asset = request.asset_key.as_deref();
 
@@ -427,7 +458,7 @@ fn build_playback_page(
     let mut subtitles: Vec<(&ArchiveFile, &'static str)> = Vec::new();
 
     for file in &envelope.files {
-        if !is_safe_file_path(&file.name) {
+        if restricted(&file.private) || !is_safe_file_path(&file.name) {
             continue;
         }
         if let Some(fmt) = video_format(&file.name) {
@@ -454,16 +485,7 @@ fn build_playback_page(
 
     let work_title = work_title_from_id(id);
     let edition = Edition::movie();
-    let mut subtitle_tracks = Vec::new();
-    let mut sub_keys = HashSet::new();
-    for (idx, (sub, sub_fmt)) in subtitles.into_iter().take(8).enumerate() {
-        let key = make_unique_key(
-            format!("sub-{}", sanitize_key(&sub.name, &format!("{}", idx + 1))),
-            &mut sub_keys,
-        );
-        let url = format!("{SITE}/download/{id}/{}", encode_path_segments(&sub.name));
-        subtitle_tracks.push(media::subtitle(&key, "en", sub_fmt, url));
-    }
+    let mut subtitle_tracks = captions::by_part(id, &groups, subtitles);
 
     let mut parts = Vec::new();
     let mut part_keys = HashSet::new();
@@ -508,8 +530,8 @@ fn build_playback_page(
             return Err(Failure::Removed);
         }
 
-        if is_single {
-            tracks.extend(subtitle_tracks.clone());
+        if let Some(captions) = subtitle_tracks.remove(&group_name) {
+            tracks.extend(captions);
         }
 
         let part_title = if is_single {
@@ -619,6 +641,7 @@ impl Source for InternetArchiveMovies {
     fn get_book_details(&self, book_key: &str) -> Result<BookDetails, String> {
         let id = parse_book_key(book_key)?;
         let env: MetadataEnvelope = api_get(&format!("/metadata/{id}"))?;
+        public_item(id, &env).map_err(String::from)?;
         let title = first_string(&env.metadata["title"]).unwrap_or_else(|| id.to_owned());
         let creators = value_strings(&env.metadata["creator"]);
         let author = (!creators.is_empty()).then(|| creators.join(", "));
@@ -739,6 +762,43 @@ mod tests {
         assert_eq!(tracks[1].height, Some(240));
         assert_eq!(tracks[2].kind, "subtitle");
         assert_eq!(tracks[2].format.as_deref(), Some("vtt"));
+    }
+
+    #[test]
+    fn language_sidecars_bind_only_to_their_public_episode_on_reselection() {
+        let env: MetadataEnvelope = serde_json::from_value(json!({
+            "metadata":{"identifier":"serial"},
+            "files":[
+                {"name":"First.mp4"}, {"name":"Second.mp4"},
+                {"name":"First.es.vtt"}, {"name":"Second.pt-BR.srt"},
+                {"name":"First.fr.vtt","private":"true"}, {"name":"unattached.vtt"},
+                {"name":"other.vtt","original":"Second.mp4","language":"uk"}
+            ]
+        })).unwrap();
+        let request = Request { work_key:"details/serial".into(), ..Default::default() };
+        let page = build_playback_page(&request, "serial", &env).unwrap();
+        let first = &page.work.parts[0].segments[0].tracks;
+        assert_eq!(first.len(), 2);
+        assert_eq!(first[1].language.as_deref(), Some("es"));
+        let part = Request { part_key: Some("ep-second".into()), ..request };
+        let refreshed = build_playback_page(&part, "serial", &env).unwrap();
+        let second = &refreshed.work.parts[0].segments[0].tracks;
+        assert_eq!(second.len(), 3);
+        assert_eq!(second[1].language.as_deref(), Some("pt-BR"));
+        assert_eq!(second[2].language.as_deref(), Some("uk"));
+        assert_eq!(second[1].key, page.work.parts[1].segments[0].tracks[1].key);
+    }
+
+    #[test]
+    fn restricted_or_replaced_metadata_never_yields_tracks() {
+        let req = Request { work_key:"details/film".into(), ..Default::default() };
+        for (metadata, error) in [
+            (json!({"identifier":"other"}), Failure::Stale),
+            (json!({"access-restricted-item":"true"}), Failure::Permission),
+        ] {
+            let env = serde_json::from_value(json!({"metadata":metadata, "files":[{"name":"film.mp4"}]})).unwrap();
+            assert!(matches!(build_playback_page(&req, "film", &env), Err(err) if err == error));
+        }
     }
 
     #[test]

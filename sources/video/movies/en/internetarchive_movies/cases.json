@@ -236,6 +236,91 @@
       "name": "reject-invalid-work-key",
       "request": {"op": "content", "version": 1, "work_key": "invalid/classic"},
       "expectError": "source.permission"
+    },
+    {
+      "name": "sidecar-part-reselection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "details/serial_collection",
+        "part_key": "ep-second"
+      },
+      "responses": [
+        {
+          "url": "https://archive.org/metadata/serial_collection",
+          "contentType": "application/json",
+          "body": "{\"metadata\":{\"identifier\":\"serial_collection\"},\"files\":[{\"name\":\"First.mp4\"},{\"name\":\"Second.mp4\"},{\"name\":\"First.fr.srt\"},{\"name\":\"Second.pt-BR.vtt\"},{\"name\":\"First.de.vtt\",\"private\":\"true\"},{\"name\":\"Unbound.srt\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "ep-second",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "v-second-mp4"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "pt-BR",
+                      "format": "vtt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "restricted-item",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "details/serial_collection"
+      },
+      "responses": [
+        {
+          "url": "https://archive.org/metadata/serial_collection",
+          "contentType": "application/json",
+          "body": "{\"metadata\":{\"access-restricted-item\":\"true\"},\"files\":[{\"name\":\"First.mp4\"},{\"name\":\"Second.mp4\"},{\"name\":\"First.fr.srt\"},{\"name\":\"Second.pt-BR.vtt\"},{\"name\":\"First.de.vtt\",\"private\":\"true\"},{\"name\":\"Unbound.srt\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "stale-identifier",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "details/serial_collection"
+      },
+      "responses": [
+        {
+          "url": "https://archive.org/metadata/serial_collection",
+          "contentType": "application/json",
+          "body": "{\"metadata\":{\"identifier\":\"different\"},\"files\":[{\"name\":\"First.mp4\"},{\"name\":\"Second.mp4\"},{\"name\":\"First.fr.srt\"},{\"name\":\"Second.pt-BR.vtt\"},{\"name\":\"First.de.vtt\",\"private\":\"true\"},{\"name\":\"Unbound.srt\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
     }
   ]
 }
