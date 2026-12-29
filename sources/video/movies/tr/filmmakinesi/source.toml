@@ -1,0 +1,11 @@
+id = "org.omnira.tr.filmmakinesi"
+name = "FilmMakinesi"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie"]
+nsfw = false
+origins = ["https://filmmakinesi.co"]
+cover_origins = []
+description = "Filmleri tür, tarih ve popülerliğe göre arayın ve kaynak seçin."

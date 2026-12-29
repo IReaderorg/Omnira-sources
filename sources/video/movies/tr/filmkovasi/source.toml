@@ -1,0 +1,11 @@
+id = "org.omnira.tr.filmkovasi"
+name = "FilmKovasi"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie"]
+nsfw = false
+origins = ["https://filmkovasi.co"]
+cover_origins = []
+description = "Filmler, türler, arama ve film sayfasında yayımlanan oynatıcılar."

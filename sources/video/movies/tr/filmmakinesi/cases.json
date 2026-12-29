@@ -1,0 +1,239 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.filmmakinesi",
+  "cases": [
+    {
+      "name": "browse",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://filmmakinesi.co/",
+          "contentType": "text/html",
+          "body": "<div class=\"posters-4-col\"><a class=\"poster\" href=\"/nehir/\"><img class=\"wp-post-image\" src=\"/public.jpg\"><strong class=\"poster-title\">Nehir</strong></a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://filmmakinesi.co/nehir/"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "Nehir",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://filmmakinesi.co/?s=Nehir",
+          "contentType": "text/html",
+          "body": "<div class=\"posters-4-col\"><a class=\"poster\" href=\"/nehir/\"><img class=\"wp-post-image\" src=\"/public.jpg\"><strong class=\"poster-title\">Nehir</strong></a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://filmmakinesi.co/nehir/"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://filmmakinesi.co/nehir/"
+      },
+      "responses": [
+        {
+          "url": "https://filmmakinesi.co/nehir/",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "title": "Nehir",
+          "key": "https://filmmakinesi.co/nehir/"
+        }
+      }
+    },
+    {
+      "name": "identity",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "nehir/"
+      },
+      "responses": [
+        {
+          "url": "https://filmmakinesi.co/nehir/",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "nehir/",
+          "kind": "movie",
+          "parts": [
+            {
+              "key": "d.film.nehir",
+              "title": "Nehir"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "scoped-choices",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.filmmakinesi.movie.d.film.nehir"
+      },
+      "playbackProvider": "filmmakinesi",
+      "grants": [
+        "https://filmmakinesi.co"
+      ],
+      "responses": [
+        {
+          "url": "https://filmmakinesi.co/nehir/",
+          "contentType": "text/html",
+          "body": "<div class=\"player-container\"><iframe src=\"https://vidoza.net/embed-Example3.html\"></iframe></div><a href=\"/nehir/2/\" class=\"alternative-link\">Alternatif 2</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://filmmakinesi.co/nehir/2/",
+          "contentType": "text/html",
+          "body": "<div class=\"player-container\"><iframe src=\"https://vidoza.net/embed-Example4.html\"></iframe></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.filmmakinesi.movie.d.film.nehir",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Example3",
+                      "seekable": true,
+                      "label": "Vidoza"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Example4",
+                      "seekable": true,
+                      "label": "Vidoza 2"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-foreign-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.filmmakinesi.movie.d.film.nehir"
+      },
+      "playbackProvider": "filmmakinesi",
+      "grants": [
+        "https://filmmakinesi.co"
+      ],
+      "responses": [
+        {
+          "url": "https://filmmakinesi.co/nehir/",
+          "contentType": "text/html",
+          "body": "<iframe src=\"https://unknown.invalid/embed/filex\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "wrong-kind",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.filmmakinesi.series.d.film.nehir"
+      },
+      "playbackProvider": "filmmakinesi",
+      "grants": [
+        "https://filmmakinesi.co"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unapproved",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.filmmakinesi.movie.d.film.nehir"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}

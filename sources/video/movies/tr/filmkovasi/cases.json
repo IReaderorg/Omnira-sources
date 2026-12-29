@@ -1,0 +1,224 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.filmkovasi",
+  "cases": [
+    {
+      "name": "browse",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://filmkovasi.co/",
+          "contentType": "text/html",
+          "body": "<div id=\"listehizala\"><div class=\"movie-box\"><div class=\"poster\"><a href=\"/nehir/\"><img alt=\"Nehir\" src=\"/public.jpg\"></a></div></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://filmkovasi.co/nehir/"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "Nehir",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://filmkovasi.co/?s=Nehir",
+          "contentType": "text/html",
+          "body": "<div id=\"listehizala\"><div class=\"movie-box\"><div class=\"poster\"><a href=\"/nehir/\"><img alt=\"Nehir\" src=\"/public.jpg\"></a></div></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://filmkovasi.co/nehir/"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://filmkovasi.co/nehir/"
+      },
+      "responses": [
+        {
+          "url": "https://filmkovasi.co/nehir/",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "title": "Nehir",
+          "key": "https://filmkovasi.co/nehir/"
+        }
+      }
+    },
+    {
+      "name": "identity",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "nehir/"
+      },
+      "responses": [
+        {
+          "url": "https://filmkovasi.co/nehir/",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "nehir/",
+          "kind": "movie",
+          "parts": [
+            {
+              "key": "d.film.nehir",
+              "title": "Nehir"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "scoped-choices",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.filmkovasi.movie.d.film.nehir"
+      },
+      "playbackProvider": "filmkovasi",
+      "grants": [
+        "https://filmkovasi.co"
+      ],
+      "responses": [
+        {
+          "url": "https://filmkovasi.co/nehir/",
+          "contentType": "text/html",
+          "body": "<iframe src=\"https://vidoza.net/embed-Example3.html\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.filmkovasi.movie.d.film.nehir",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Example3",
+                      "seekable": true,
+                      "label": "Vidoza"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-foreign-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.filmkovasi.movie.d.film.nehir"
+      },
+      "playbackProvider": "filmkovasi",
+      "grants": [
+        "https://filmkovasi.co"
+      ],
+      "responses": [
+        {
+          "url": "https://filmkovasi.co/nehir/",
+          "contentType": "text/html",
+          "body": "<iframe src=\"https://unknown.invalid/embed/filex\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "wrong-kind",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.filmkovasi.series.d.film.nehir"
+      },
+      "playbackProvider": "filmkovasi",
+      "grants": [
+        "https://filmkovasi.co"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unapproved",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.filmkovasi.movie.d.film.nehir"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}
