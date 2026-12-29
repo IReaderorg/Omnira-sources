@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "source": "org.omnira.zh.dongmanmanhua",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.zh.dongmanmanhua",
+          "lang": "zh-Hans",
+          "nsfw": false,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.dongmanmanhua.cn/dailySchedule",
+          "contentType": "text/html",
+          "body": "<div id=\"dailyList\"><div class=\"daily_section\"><ul><li><a href=\"/genre/demo/list?title_no=42\"><p class=\"subj\">Sample</p></a></li></ul></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.dongmanmanhua.cn/genre/demo/list?title_no=42",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "genre/demo/list?title_no=42",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

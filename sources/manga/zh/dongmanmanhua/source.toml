@@ -1,0 +1,11 @@
+id = "org.omnira.zh.dongmanmanhua"
+name = "Dongman Manhua"
+lang = "zh-Hans"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhua"]
+nsfw = false
+origins = ["https://www.dongmanmanhua.cn"]
+cover_origins = ["https://www.dongmanmanhua.cn"]
+description = "Dongman Manhua · zh manhua"
