@@ -1,0 +1,11 @@
+id = "org.omnira.pt.akaitomangas"
+name = "Akaito Mangás"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://akaitomangas.com"]
+cover_origins = ["https://akaitomangas.com"]
+description = "Illustrated series from Akaito Mangás."

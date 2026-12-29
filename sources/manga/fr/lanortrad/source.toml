@@ -1,0 +1,11 @@
+id = "org.omnira.fr.lanortrad"
+name = "LanorTrad"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://lanortrad.com"]
+cover_origins = ["https://lanortrad.com"]
+description = "Illustrated series from LanorTrad."
