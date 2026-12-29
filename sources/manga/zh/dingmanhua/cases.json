@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.zh.dingmanhua",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.zh.dingmanhua",
+          "lang": "zh",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.dingmanhua.com/hot",
+          "contentType": "text/html",
+          "body": "<div class=\"manga-card\"><a href=\"/comic/7.html\"><img alt=\"花\"></a></div><div class=\"manga-card\"><a href=\"/comic/7.html\"><img alt=\"花\"></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.dingmanhua.com/comic/7.html",
+              "title": "花"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.dingmanhua.com/comic/7.html/episode/7-3"
+      },
+      "responses": [
+        {
+          "url": "https://www.dingmanhua.com/comic/7",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"chapters\": [{\"id\": 3, \"contentId\": 7, \"chapterName\": \"三\"}]}}"
+        },
+        {
+          "url": "https://www.dingmanhua.com/chapter/7-3.html",
+          "contentType": "text/html",
+          "body": "<script>var pasd = \"https://www.dingmanhua.com/p/\";var num =eval(\"2\");</script>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.dingmanhua.com/p/1.webp"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.dingmanhua.com/p/2.webp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/7.html",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

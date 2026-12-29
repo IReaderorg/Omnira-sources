@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.zh.cartoon18",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.zh.cartoon18",
+          "lang": "zh",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.cartoon18.com/zh-hans?sort=hits&page=1",
+          "contentType": "text/html",
+          "body": "<div id=\"videos\"><div class=\"card\"><a class=\"visited\" href=\"/zh-hans/v/sun\">日</a></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.cartoon18.com/zh-hans/v/sun",
+              "title": "日"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.cartoon18.com/zh-hans/v/sun/episode/read/2"
+      },
+      "responses": [
+        {
+          "url": "https://www.cartoon18.com/zh-hans/v/sun",
+          "contentType": "text/html",
+          "body": "<div class=\"content\"><h1 class=\"title\">日</h1><div><a href=\"/read/2\">二</a></div></div>"
+        },
+        {
+          "url": "https://www.cartoon18.com/read/2",
+          "contentType": "text/html",
+          "body": "<div id=\"app\"><img src=\"/b\"><img data-src=\"/a\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.cartoon18.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.cartoon18.com/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "zh-hans/v/sun",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+id = "org.omnira.zh.cartoon18"
+name = "Cartoon18"
+lang = "zh"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhua"]
+nsfw = true
+origins = ["https://www.cartoon18.com"]
+cover_origins = ["https://www.cartoon18.com"]
+description = "Cartoon18 · zh manhua"
