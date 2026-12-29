@@ -1,0 +1,289 @@
+{
+  "version": 1,
+  "source": "org.omnira.ar.tunflixblog",
+  "cases": [
+    {
+      "name": "public-search",
+      "request": {
+        "op": "search",
+        "query": "Quiet River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://ttunflix.blogspot.com/feeds/posts/default?alt=json&q=Quiet+River&max-results=20",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[{\"title\":{\"$t\":\"Quiet River Season 2\"},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://ttunflix.blogspot.com/2026/12/quiet-river-s2.html\"}]}]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://ttunflix.blogspot.com/2026/12/quiet-river-s2.html",
+              "title": "Quiet River Season 2"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "passive-catalog",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "2026/12/quiet-river-s2.html"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "2026/12/quiet-river-s2.html",
+          "kind": "series",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "selected-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "2026/12/quiet-river-s2.html"
+      },
+      "responses": [
+        {
+          "url": "https://ttunflix.blogspot.com/2026/12/quiet-river-s2.html",
+          "contentType": "text/html",
+          "body": "<h1 class=\"entry-title\">Quiet River Season 2</h1><div class=\"post-body\"><a href=\"/p/quiet-river.html\">المشاهدة</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://ttunflix.blogspot.com/p/quiet-river.html",
+          "contentType": "text/html",
+          "body": "<button data-embed-id=\"3\" data-embed-url=\"https://media.example.org/river-720p.mp4\">الحلقة ٣</button>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "2026/12/quiet-river-s2.html",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.tunflixblog": {
+              "values": {
+                "origin": "https://ttunflix.blogspot.com"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "h.e3.2026.12.quiet-river-s2",
+              "number": "3",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "tunflixblog",
+                      "server": "TUNFLIX BLOG",
+                      "deferred_key": "links.v1.builtin.tunflixblog.series.h.e3.2026.12.quiet-river-s2"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selected-tracks",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.tunflixblog.series.h.e3.2026.12.quiet-river-s2"
+      },
+      "grants": [
+        "https://ttunflix.blogspot.com"
+      ],
+      "playbackProvider": "tunflixblog",
+      "responses": [
+        {
+          "url": "https://ttunflix.blogspot.com/2026/12/quiet-river-s2.html",
+          "contentType": "text/html",
+          "body": "<h1 class=\"entry-title\">Quiet River Season 2</h1><div class=\"post-body\"><a href=\"/p/quiet-river.html\">المشاهدة</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://ttunflix.blogspot.com/p/quiet-river.html",
+          "contentType": "text/html",
+          "body": "<button data-embed-id=\"3\" data-embed-url=\"https://media.example.org/river-720p.mp4\">الحلقة ٣</button>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.tunflixblog.series.h.e3.2026.12.quiet-river-s2",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "refuse-unavailable-match",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "2026/12/quiet-river-s2.html"
+      },
+      "responses": [
+        {
+          "url": "https://ttunflix.blogspot.com/2026/12/quiet-river-s2.html",
+          "contentType": "text/html",
+          "body": "<h1 class=\"entry-title\">Quiet River Season 2</h1><div class=\"post-body\"><a href=\"https://example.org/p/quiet-river.html\">المشاهدة</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "explicit-object-with-hls",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.tunflixblog.series.h.e3.2026.12.quiet-river-s2"
+      },
+      "grants": [
+        "https://ttunflix.blogspot.com"
+      ],
+      "playbackProvider": "tunflixblog",
+      "responses": [
+        {
+          "url": "https://ttunflix.blogspot.com/2026/12/quiet-river-s2.html",
+          "contentType": "text/html",
+          "body": "<h1 class=\"entry-title\">Quiet River Season 2</h1><div class=\"post-body\"><a href=\"/p/quiet-river.html\">المشاهدة</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://ttunflix.blogspot.com/p/quiet-river.html",
+          "contentType": "text/html",
+          "body": "<script type=\"application/json\">[{\"id\":3,\"title\":\"Episode 3\",\"baseURL\":\"https://media.example.org/river-480p.m3u8\"}]</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.tunflixblog.series.h.e3.2026.12.quiet-river-s2",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "480p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-unlisted-episode-or-cdn-synthesis",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.tunflixblog.series.h.e3.2026.12.quiet-river-s2"
+      },
+      "grants": [
+        "https://ttunflix.blogspot.com"
+      ],
+      "playbackProvider": "tunflixblog",
+      "responses": [
+        {
+          "url": "https://ttunflix.blogspot.com/2026/12/quiet-river-s2.html",
+          "contentType": "text/html",
+          "body": "<h1 class=\"entry-title\">Quiet River Season 2</h1><div class=\"post-body\"><a href=\"/p/quiet-river.html\">المشاهدة</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://ttunflix.blogspot.com/p/quiet-river.html",
+          "contentType": "text/html",
+          "body": "<button data-embed-id=\"3\" data-embed-url=\"https://media.example.org/river/\">الحلقة ٣</button>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    }
+  ]
+}
