@@ -1,0 +1,11 @@
+id = "org.omnira.tr.merlinshoujo"
+name = "Merlin Shoujo"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://merlinshoujo.com"]
+cover_origins = ["https://merlinshoujo.com"]
+description = "Merlin Shoujo · tr manga"

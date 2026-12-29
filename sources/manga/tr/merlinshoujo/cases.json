@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.merlinshoujo",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.tr.merlinshoujo",
+          "lang": "tr",
+          "nsfw": false,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://merlinshoujo.com/manga/?nk_portal=all&nk_sort=popular",
+          "contentType": "text/html",
+          "body": "<div class=nk-catalog-card><a href=\"/manga/rain\"><h3>Rain</h3></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://merlinshoujo.com/manga/rain",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://merlinshoujo.com/manga/rain/episode/read/1"
+      },
+      "responses": [
+        {
+          "url": "https://merlinshoujo.com/manga/rain",
+          "contentType": "text/html",
+          "body": "<a data-sr-chapter href=\"/read/1\"><strong>First</strong></a>"
+        },
+        {
+          "url": "https://merlinshoujo.com/read/1",
+          "contentType": "text/html",
+          "body": "<div data-image-reader><img src=\"/b\"><img src=\"/a\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://merlinshoujo.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://merlinshoujo.com/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/rain",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
