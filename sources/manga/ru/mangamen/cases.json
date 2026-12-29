@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.ru.mangamen",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ru.mangamen",
+          "lang": "ru",
+          "nsfw": false,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://mangamen.com/manga-list?sort=views&dir=desc&page=1",
+          "contentType": "text/html",
+          "body": "<a class=media-card href=\"/rain\"><span class=media-card__title>Rain</span></a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://mangamen.com/rain",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://mangamen.com/rain/episode/read/1"
+      },
+      "responses": [
+        {
+          "url": "https://mangamen.com/rain",
+          "contentType": "text/html",
+          "body": "<div class=chapter-item data-number=\"1\"><div class=chapter-item__name><a href=\"/read/1\">First</a></div></div>"
+        },
+        {
+          "url": "https://mangamen.com/read/1",
+          "contentType": "text/html",
+          "body": "<script>window.__pg = [{\"p\":1,\"u\":\"/b\"},{\"p\":2,\"u\":\"/a\"}];</script>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://mangamen.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://mangamen.com/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "rain",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

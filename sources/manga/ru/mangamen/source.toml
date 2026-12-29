@@ -1,0 +1,11 @@
+id = "org.omnira.ru.mangamen"
+name = "MangaMen"
+lang = "ru"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://mangamen.com"]
+cover_origins = ["https://mangamen.com"]
+description = "MangaMen · ru manga"

@@ -1,0 +1,153 @@
+use crate::{SITE, reader::*};
+use omnira_source_sdk::{templates::catalog::Select};
+
+const EVENTS: Select<'static> = Select { id: "events", label: "События (только)", options: &[
+    ("Нет", ""),
+    ("в комиксах", "events"),
+] };
+
+pub fn filters() -> Vec<FilterDef> {
+    vec![EVENTS.definition(),
+        FilterDef::Text { id: "publisher".into(), label: "Издательство".into() },
+    ]
+}
+
+pub fn validate(path: &str) -> ResultOf<()> {
+    if !path.starts_with("comics/") || local_path(&format!("/{path}"))? != path { return Err(DENIED.into()); }
+    Ok(())
+}
+
+fn title(card: &Node) -> ResultOf<Option<String>> {
+    Ok(field(card, ".comic-title-ru, .event-title")?.or(field(card, ".comic-title-en")?))
+}
+
+pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
+    let mut books = vec![];
+    if let Some(raw) = q.strip_prefix(&format!("{SITE}/comics/series/")) {
+        let path = format!("comics/series/{}", raw.split(['/', '?', '#']).next().ok_or(BAD)?);
+        work_path(&path, "comics/series/")?;
+        return Ok(one_book(details(&path)?));
+    }
+    if !q.is_empty() {
+        let doc = document(&format!("{SITE}/map"))?;
+        let query = q.to_lowercase();
+        let mut seen = std::collections::BTreeSet::new();
+        for a in doc.select("a[href^='/comics/series/']")? {
+            let path = href(&a)?;
+            let name = a.text();
+            if name.is_empty() || !(name.to_lowercase().contains(&query) || path.to_lowercase().contains(&query)) { continue; }
+            if seen.insert(path.clone()) { books.push(book(&path, &name, None)?); }
+        }
+        return Ok(BookPage { books, has_next_page: false });
+    }
+    let publisher = filter_text(filters, "publisher");
+    let events = EVENTS.selected(filters)? == Some("events");
+    let path = if events {
+        "comics/events".to_owned()
+    } else if !publisher.is_empty() {
+        let doc = document(&format!("{SITE}/comics/publishers"))?;
+        let a = doc.select(".publishers-card > a:first-child")?.into_iter().find(|a| a.text() == publisher).ok_or(UNSUPPORTED)?;
+        let path = href(&a)?;
+        work_path(&path, "comics/publishers/")?;
+        format!("{}/page/{n}", path.trim_end_matches('/'))
+    } else if mode == "latest" { format!("comics/online/page/{n}") } else { format!("comics/series/page/{n}") };
+    let doc = document(&format!("{SITE}/{path}"))?;
+    let selector = if events { ".events-grid .event-card, .list_events" } else { ".comics-grid .comic-card" };
+    for card in doc.select(selector)? {
+        let Some(link) = card.select_first(".comic-title-link")?.or(card.select_first("a")?) else { continue };
+        let path = href(&link)?;
+        validate(&path)?;
+        let name = title(&card)?.unwrap_or_else(|| link.text());
+        books.push(book(&path, &name, attr(&card, "img", "src")?.as_deref())?);
+    }
+    Ok(BookPage { books, has_next_page: !events && doc.select_first("select.mobilePageSelector option[selected] ~ option")?.is_some() })
+}
+
+pub fn details(path: &str) -> ResultOf<BookDetails> {
+    let key = format!("{SITE}/{path}");
+    let doc = document(&key)?;
+    let issue = doc.select_first(".issue-info-grid")?.is_some();
+    let (labels, values, poster) = if issue {
+        (".issue-info-grid .issue-info-label", ".issue-info-grid .issue-info-value", ".issue-cover img")
+    } else {
+        (".series-info-grid .label", ".series-info-grid .value", ".cover-series img, .cover-series-mobile img")
+    };
+    let title = if issue { field(&doc, ".issue-info h1")? } else { field(&doc, ".series-main h1")?.or(field(&doc, ".series-main h2")?) };
+    let author = doc.select(labels)?.iter().zip(doc.select(values)?).find(|(label, _)| label.text().trim_end_matches(':') == "Издательство").map(|(_, el)| el.text());
+    Ok(BookDetails {
+        key, title: title.ok_or(BAD)?, author, status: None, genres: vec![],
+        description: field(&doc, ".series-description")?, cover_url: cover(attr(&doc, poster, "src")?.as_deref()),
+    })
+}
+
+fn options(doc: &Node) -> ResultOf<Vec<String>> {
+    doc.select("select.mobilePageSelector option")?.iter()
+        .filter_map(|el| el.attr("value").filter(|s| !s.trim().is_empty())).map(|s| local_path(&s)).collect()
+}
+
+fn issue(path: &str, id: &str, label: &str) -> ResultOf<ChapterItem> {
+    let number = label.split_once('№').and_then(|(_, rest)| rest.split_whitespace().next()?.parse().ok());
+    chapter(path, id, label, number)
+}
+
+fn issues(doc: &Node, path: &str, chapters: &mut Vec<ChapterItem>) -> ResultOf<()> {
+    for card in doc.select(".comics-grid .comic-card")? {
+        let link = card.select(".buttons-grid a")?.into_iter().find(|el| el.text().contains("Читать"))
+            .or(card.select_first(".comic-title-link")?).ok_or(BAD)?;
+        if chapters.len() >= 4096 { return Err(LIMIT.into()); }
+        chapters.push(issue(path, &href(&link)?, &title(&card)?.ok_or(BAD)?)?);
+    }
+    Ok(())
+}
+
+pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
+    let doc = document(&format!("{SITE}/{path}"))?;
+    let mut chapters = vec![];
+    if doc.select_first(".issue-info-grid")?.is_some() {
+        let label = field(&doc, ".issue-info h1")?.unwrap_or_else(|| "Глава".into());
+        let id = doc.select_first(".btn-read-online-issues")?.as_ref().map(href).transpose()?.unwrap_or_else(|| path.into());
+        chapters.push(issue(path, &id, &label)?);
+    } else {
+        issues(&doc, path, &mut chapters)?;
+        let pages = options(&doc)?;
+        if pages.len() > 8 { return Err(LIMIT.into()); }
+        for key in pages.iter().skip(1) { issues(&document(&format!("{SITE}/{key}"))?, path, &mut chapters)?; }
+        chapters.reverse();
+    }
+    Ok(ChapterPage { chapters, has_next_page: false })
+}
+
+fn reader_pages(doc: &Node) -> ResultOf<Vec<String>> {
+    let pages = options(doc)?;
+    if !pages.is_empty() { return Ok(pages); }
+    for el in doc.select("script")? {
+        let html = el.outer_html();
+        let Some((_, tail)) = html.split_once("new Paginator(") else { continue };
+        let args = tail.split_once(')').ok_or(BAD)?.0.splitn(5, ',').map(str::trim).collect::<Vec<_>>();
+        let [_, count, _, _, base] = args.as_slice() else { return Err(BAD.into()) };
+        let count = count.parse::<usize>().map_err(|_| BAD)?;
+        if !(1..=1024).contains(&count) { return Err(LIMIT.into()); }
+        let root = base.trim_matches(['\'', '"']);
+        return (1..=count).map(|page| local_path(&format!("{root}{page}"))).collect();
+    }
+    Ok(vec![])
+}
+
+fn page_image(doc: &Node) -> ResultOf<String> {
+    image(SITE, &attr(doc, ".image_online, #b_image, #image", "src")?.ok_or(BAD)?)
+}
+
+fn resolve_page(_: &str, id: &str, n: usize) -> ResultOf<String> {
+    let doc = document(&format!("{SITE}/{id}"))?;
+    let pages = reader_pages(&doc)?;
+    let selected = pages.get(n.checked_sub(1).ok_or(BAD)?).ok_or(BAD)?;
+    if selected == id { return page_image(&doc); }
+    page_image(&document(&format!("{SITE}/{selected}"))?)
+}
+
+pub fn images(_: &str, id: &str) -> ResultOf<Images> {
+    let doc = document(&format!("{SITE}/{id}"))?;
+    let pages = reader_pages(&doc)?;
+    if pages.is_empty() { return Ok(Images::Direct(vec![page_image(&doc)?])); }
+    Ok(Images::Deferred(pages.len(), resolve_page))
+}

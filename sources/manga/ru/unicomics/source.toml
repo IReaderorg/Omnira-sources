@@ -1,0 +1,11 @@
+id = "org.omnira.ru.unicomics"
+name = "UniComics"
+lang = "ru"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://unicomics.ru"]
+cover_origins = ["https://unicomics.ru"]
+description = "UniComics · ru manga"

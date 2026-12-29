@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "source": "org.omnira.ru.unicomics",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ru.unicomics",
+          "lang": "ru",
+          "nsfw": false,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://unicomics.ru/comics/series/page/1",
+          "contentType": "text/html",
+          "body": "<div class=comics-grid><div class=comic-card><a class=comic-title-link href=\"/comics/series/rain\">Rain</a><span class=comic-title-ru>Дождь</span></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://unicomics.ru/comics/series/rain",
+              "title": "Дождь"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://unicomics.ru/comics/series/rain/episode/comics/online/rain"
+      },
+      "responses": [
+        {
+          "url": "https://unicomics.ru/comics/series/rain",
+          "contentType": "text/html",
+          "body": "<div class=issue-info-grid></div><div class=issue-info><h1>Rain № 1</h1></div><a class=btn-read-online-issues href=\"/comics/online/rain\">Read</a>"
+        },
+        {
+          "url": "https://unicomics.ru/comics/online/rain",
+          "contentType": "text/html",
+          "body": "<img id=b_image src=\"/a\">"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://unicomics.ru/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comics/series/rain",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
