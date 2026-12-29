@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.truyenqq",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.vi.truyenqq",
+          "lang": "vi",
+          "nsfw": false,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://truyenqqko.com/truyen-yeu-thich",
+          "contentType": "text/html",
+          "body": "<ul class=\"list_grid grid\"><li><div class=\"book_info\"><h3 class=\"book_name qtip\"><a href=\"/truyen-tranh/may-7\">Mây</a></h3></div></li></ul>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://truyenqqko.com/truyen-tranh/may-7",
+              "title": "Mây"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen-tranh/may-7",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://truyenqqko.com/truyen-tranh/may-7/episode/truyen-tranh/may-7-chap-1"
+      },
+      "responses": [
+        {
+          "url": "https://truyenqqko.com/truyen-tranh/may-7",
+          "contentType": "text/html",
+          "body": "<div class=\"works-chapter-list list_chapter\"><div class=\"works-chapter-item\"><div class=\"name-chap\"><a href=\"/truyen-tranh/may-7-chap-1\">Một</a></div></div></div>"
+        },
+        {
+          "url": "https://truyenqqko.com/truyen-tranh/may-7-chap-1",
+          "contentType": "text/html",
+          "body": "<div class=\"page-chapter\"><img src=\"/b\"><img src=\"/a\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://truyenqqko.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://truyenqqko.com/a"
+          }
+        ]
+      }
+    }
+  ]
+}

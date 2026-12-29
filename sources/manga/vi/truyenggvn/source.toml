@@ -1,0 +1,11 @@
+id = "org.omnira.vi.truyenggvn"
+name = "TruyenGGVN"
+lang = "vi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://truyenggvn.com"]
+cover_origins = ["https://truyenggvn.com"]
+description = "TruyenGGVN · vi manga"
