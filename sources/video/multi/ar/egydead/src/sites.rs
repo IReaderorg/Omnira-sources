@@ -21,7 +21,7 @@ use std::collections::BTreeMap;
 
 
 fn known(url: &str) -> bool {
-    routes::public_player_origin(url) || [mediafire::BASE, Service::FourShared.origin()]
+    routes::public_player_origin(url) || [mediafire::BASE, Service::FourShared.origin(), Service::KoramaUp.origin()]
         .into_iter().any(|base| url.strip_prefix(base).is_some_and(|tail|tail.starts_with('/')))
 }
 
@@ -56,7 +56,7 @@ pub fn choose(req: &Request, edition: Edition<'_>, page: &str, files: Vec<Row>,
 pub fn registered(req: &Request, edition: Edition<'_>, page: &str, files: Vec<Row>) -> Result<Page> {
     selected(req, edition, page, files, |url| {
         if routes::public_player_origin(url) {
-            Ok(routes::public_player(url))
+            Ok(routes::public_player_for(url,edition))
         } else {
             approved(url, &[])
         }
@@ -129,6 +129,17 @@ mod tests {
         assert!(approved(url, &[Service::Vidoza]).expect("named").is_none());
         assert!(known("https://desustream.me/no/direct.mp4"));
         assert!(routes::public_player("https://desustream.me/no/direct.mp4").is_none());
+    }
+
+    #[test]
+    fn exact_public_korama_page_is_only_an_egydead_choice() {
+        let listed = "https://koramaup.com/Film908.html";
+        assert!(known(listed));
+        assert!(approved(listed,&[Service::Vidoza]).unwrap().is_none());
+        let track = approved(listed,&[Service::KoramaUp]).unwrap().unwrap();
+        assert_eq!(track.deferred_key.as_deref(),
+            Some("extract/org.omnira.en.koramauppublic/relay1.h.Film908"));
+        assert!(track.url.is_none() && !track.cast && !track.download);
     }
 
     #[test]

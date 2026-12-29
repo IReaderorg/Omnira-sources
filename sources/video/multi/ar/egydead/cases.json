@@ -616,6 +616,82 @@
           ]
         }
       }
+    },
+    {
+      "name": "literal-korama-and-independent-videzz",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.egydead.series.d.episodes.river-s01e01"
+      },
+      "playbackProvider": "egydead",
+      "grants": [
+        "https://tv11.egydead.live"
+      ],
+      "responses": [
+        {
+          "url": "https://tv11.egydead.live/episodes/river-s01e01/watch/",
+          "body": "<li data-link=\"https://koramaup.com/Film908.html\">Film</li><li data-link=\"https://videzz.net/embed-Film908.html\">Alternate</li>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "KoramaUp",
+                      "deferred_key": "extract/org.omnira.en.koramauppublic/relay1.h.Film908",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Videzz",
+                      "deferred_key": "extract/org.omnira.en.videzzpublic/public1.Film908",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-fallback-from-an-unsupported-service-route",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.egydead.series.d.episodes.river-s01e01"
+      },
+      "playbackProvider": "egydead",
+      "grants": [
+        "https://tv11.egydead.live"
+      ],
+      "responses": [
+        {
+          "url": "https://tv11.egydead.live/episodes/river-s01e01/watch/",
+          "body": "<li data-link=\"https://koramaup.com/secure/file.mp4\">Blocked</li>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
     }
   ]
 }
