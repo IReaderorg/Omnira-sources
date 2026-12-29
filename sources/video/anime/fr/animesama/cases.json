@@ -342,6 +342,330 @@
           "has_next_page": false
         }
       }
+    },
+    {
+      "name": "edition-bound-player-choices",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "catalogue/river"
+      },
+      "responses": [
+        {
+          "url": "https://animes-sama.fr/catalogue/river",
+          "body": "<h1 id='titreOeuvre'>River</h1><script>panneauAnime('Saison 1','saison1/vf');panneauAnime('Scans','scan/vf');</script><a href='/catalogue/other/saison1/vf'>Outside</a>"
+        },
+        {
+          "url": "https://animes-sama.fr/catalogue/river/saison1/vf",
+          "body": "<script>var __EPISODE_NUMBERS=[11,12,13]; var eps1=['','https://sendvid.com.evil.example.org/clip7','https://media.example.org/film.mp4']; var eps2=['https://sendvid.com/v/Riv12','1','https://sendvid.com/embed/Riv13']; var eps3=['','','https://ansembed.net/e/ASep13'];</script>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "catalogue/river",
+          "kind": "anime",
+          "metadata": {
+            "omnira.playback.provider.animesama": {
+              "values": {
+                "origin": "https://animes-sama.fr"
+              }
+            },
+            "omnira.playback.provider.sendvid": {
+              "values": {
+                "origin": "https://sendvid.com"
+              }
+            },
+            "omnira.playback.provider.ansembed": {
+              "values": {
+                "origin": "https://ansembed.net"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "p.catalogue.river.saison1.vf.slot.0.11",
+              "number": "11",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "key": "sendvid-2",
+                      "kind": "video",
+                      "deferred_key": "links.v1.builtin.sendvid.anime.2.v.Riv12.p.catalogue.river.saison1.vf.slot.0.11",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "key": "p.catalogue.river.saison1.vf.slot.2.13",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "animesama",
+                      "server": "Anime-Sama",
+                      "deferred_key": "links.v1.builtin.animesama.anime.p.catalogue.river.saison1.vf.slot.2.13"
+                    },
+                    {
+                      "key": "sendvid-2",
+                      "kind": "video",
+                      "deferred_key": "links.v1.builtin.sendvid.anime.2.embed.Riv13.p.catalogue.river.saison1.vf.slot.2.13",
+                      "seekable": true
+                    },
+                    {
+                      "key": "ansembed-3",
+                      "kind": "video",
+                      "deferred_key": "links.v1.builtin.ansembed.anime.3.e.ASep13.p.catalogue.river.saison1.vf.slot.2.13",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ],
+              "number": "13"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "sendvid-confirmed-embed-only",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.sendvid.anime.2.v.Riv12.p.catalogue.river.saison1.vf.slot.0.11"
+      },
+      "playbackProvider": "sendvid",
+      "grants": [
+        "https://sendvid.com"
+      ],
+      "responses": [
+        {
+          "url": "https://sendvid.com/v/Riv12",
+          "body": "<iframe src=\"/embed/Riv12\"></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://sendvid.com/embed/Riv12",
+          "body": "<video><source type=\"video/mp4\" src=\"https://cdn.example.org/film.mp4\" label=\"720p\"><track kind=\"captions\" srclang=\"fr\" label=\"Français\" src=\"https://cdn.example.org/cue.vtt\"></video>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "server": "Sendvid 2",
+                      "label": "720p · VF",
+                      "language": "fr"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "fr"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "ansembed-static-public-hls",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.ansembed.anime.3.e.ASep13.p.catalogue.river.saison1.vf.slot.2.13"
+      },
+      "playbackProvider": "ansembed",
+      "grants": [
+        "https://ansembed.net"
+      ],
+      "responses": [
+        {
+          "url": "https://ansembed.net/e/ASep13",
+          "body": "<script>const entries=[{file:\"https://cdn.example.org/1080p.m3u8\"}];</script>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "1080p · VF",
+                      "language": "fr",
+                      "adaptive": true,
+                      "server": "Ansembed 3"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "sendvid-refuses-replaced-id",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.sendvid.anime.2.v.Riv12.p.catalogue.river.saison1.vf.slot.0.11"
+      },
+      "playbackProvider": "sendvid",
+      "grants": [
+        "https://sendvid.com"
+      ],
+      "responses": [
+        {
+          "url": "https://sendvid.com/v/Riv12",
+          "body": "<iframe src=\"/embed/Other\"></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "sendvid-no-retry-after-login",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.sendvid.anime.2.v.Riv12.p.catalogue.river.saison1.vf.slot.0.11"
+      },
+      "playbackProvider": "sendvid",
+      "grants": [
+        "https://sendvid.com"
+      ],
+      "responses": [
+        {
+          "url": "https://sendvid.com/v/Riv12",
+          "body": "<iframe src=\"/embed/Riv12\"></iframe>",
+          "status": 401,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.authentication"
+    },
+    {
+      "name": "sendvid-private-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.sendvid.anime.2.v.Riv12.p.catalogue.river.saison1.vf.slot.0.11"
+      },
+      "playbackProvider": "sendvid",
+      "grants": [
+        "https://sendvid.com"
+      ],
+      "responses": [
+        {
+          "url": "https://sendvid.com/v/Riv12",
+          "body": "<video data-drm=\"protected\" src=\"https://media.example.org/file.mp4\"></video>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-implicit-sendvid-grant",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.sendvid.anime.2.v.Riv12.p.catalogue.river.saison1.vf.slot.0.11"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "public-sendvid-metadata",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.sendvid.anime.2.v.Riv12.p.catalogue.river.saison1.vf.slot.0.11"
+      },
+      "playbackProvider": "sendvid",
+      "grants": [
+        "https://sendvid.com"
+      ],
+      "responses": [
+        {
+          "url": "https://sendvid.com/v/Riv12",
+          "body": "<html><head><meta property=\"og:video:secure_url\" content=\"https://cdn.example.org/film.720p.mp4\"></head></html>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "server": "Sendvid 2",
+                      "label": "720p · VF",
+                      "language": "fr"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }
