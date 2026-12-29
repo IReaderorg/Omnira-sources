@@ -281,7 +281,38 @@
           }
         }
       ],
-      "expectError": "source.unavailable"
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "public1.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "SendNow",
+                      "key": "sendnow-River09",
+                      "deferred_key": "extract/org.omnira.en.sendnowpublic/public1.River09",
+                      "seekable": true
+                    },
+                    {
+                      "kind": "video",
+                      "server": "VikingFile",
+                      "key": "vikingfile-River09",
+                      "deferred_key": "extract/org.omnira.en.vikingfilepublic/public1.River09",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     },
     {
       "name": "no-guest-recursion",
@@ -547,6 +578,102 @@
         }
       ],
       "expectError": "source.unavailable"
+    },
+    {
+      "name": "visible-media-plus-two-ordered-public-services",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "contentType": "text/html",
+          "body": "<video><source src=\"https://screen.example.org/flow.m3u8\" type=\"application/vnd.apple.mpegurl\" res=\"1080\"><source src=\"/view.webm\" label=\"720p\" lang=\"hi\"><source src=\"https://screen.example.org/sample.mp4\"><track kind=\"captions\" srclang=\"en\" src=\"https://text.example.org/flow.vtt\"></video><a href=\"https://send.now/River09\">SendNow</a><iframe src=\"https://vikingfile.com/f/River09\"></iframe><a href=\"https://send.now/River09\">SendNow</a><iframe src=\"https://vikingfile.com/f/River09\"></iframe><a href=\"/d/River09/watch_online\">Watch online</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "public1.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "1080p",
+                      "seekable": true,
+                      "adaptive": true
+                    },
+                    {
+                      "kind": "video",
+                      "format": "webm",
+                      "language": "hi",
+                      "label": "720p",
+                      "seekable": true
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "en"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "SendNow",
+                      "key": "sendnow-River09",
+                      "deferred_key": "extract/org.omnira.en.sendnowpublic/public1.River09",
+                      "seekable": true
+                    },
+                    {
+                      "kind": "video",
+                      "server": "VikingFile",
+                      "key": "vikingfile-River09",
+                      "deferred_key": "extract/org.omnira.en.vikingfilepublic/public1.River09",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "blocked-forms-cannot-add-services",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "contentType": "text/html",
+          "body": "<video><source src=\"https://screen.example.org/flow.m3u8\" type=\"application/vnd.apple.mpegurl\" res=\"1080\"><source src=\"/view.webm\" label=\"720p\" lang=\"hi\"><source src=\"https://screen.example.org/sample.mp4\"><track kind=\"captions\" srclang=\"en\" src=\"https://text.example.org/flow.vtt\"></video><a href=\"https://send.now/River09\">SendNow</a><iframe src=\"https://vikingfile.com/f/River09\"></iframe><a href=\"https://send.now/River09\">SendNow</a><iframe src=\"https://vikingfile.com/f/River09\"></iframe><a href=\"/d/River09/watch_online\">Watch online</a><form><input type=\"password\"></form>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }
