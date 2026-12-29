@@ -1,0 +1,9 @@
+{"version":1,"source":"org.omnira.en.hentairead","cases":[
+ {"name":"foreign-part","request":{"op":"chapter_content","chapter_key":"demo/chapter/other"},
+ "responses":[{"method":"GET","url":"https://hentairead.com/hentai/demo/","contentType":"text/html","body":"<div class='manga-titles'><h1>Sample</h1></div>"}],
+ "expect":{"kind":"error","message":"source.permission"}},
+ {"name":"missing-edition","request":{"op":"chapter_content","chapter_key":"demo/chapter/sample"},
+ "responses":[{"method":"GET","url":"https://hentairead.com/hentai/demo/","contentType":"text/html","body":"<div class='collection-listing'><div><div class='manga-item'><div class='collection-badge'>1.5</div><a class='manga-item__link' href='/hentai/sample/'>Example</a></div></div></div>"},
+ {"method":"GET","url":"https://hentairead.com/hentai/sample/english/p/1/","contentType":"text/html","body":"<script id='single-chapter-js-extra'>var chapterExtraData = {\"baseUrl\":\"https://hentairead.com\"};</script>"}],
+ "expect":{"kind":"error","message":"source.unsupported"}}
+]}
