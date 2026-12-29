@@ -1,0 +1,11 @@
+id = "org.omnira.en.movipk"
+name = "MoviPK"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://www.movi.pk"]
+cover_origins = []
+description = "Choose a listed film or episode, then approve a supported file service separately."

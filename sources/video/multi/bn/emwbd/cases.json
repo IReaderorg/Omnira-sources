@@ -1,0 +1,342 @@
+{
+  "version": 1,
+  "source": "org.omnira.bn.emwbd",
+  "cases": [
+    {
+      "name": "filtered-wordpress",
+      "request": {
+        "op": "book_list",
+        "listing_id": "web-series",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.emwbd.site/wp-json/wp/v2/posts?per_page=24&page=2&categories=46&_fields=link,title.rendered,categories,meta.fifu_image_url,class_list",
+          "contentType": "application/json",
+          "body": "[{\"link\":\"https://www.emwbd.site/quiet-river-s02/\",\"title\":{\"rendered\":\"Quiet River S02\"},\"categories\":[46],\"class_list\":[\"movie-type-series\"]},{\"link\":\"https://www.emwbd.site/excluded/\",\"title\":{\"rendered\":\"Quiet River S02\"},\"categories\":[72],\"class_list\":[\"movie-type-series\"]},{\"link\":\"https://www.emwbd.site/quiet-river-s02/\",\"title\":{\"rendered\":\"Quiet River S02\"},\"categories\":[46],\"class_list\":[\"movie-type-series\"]}]",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.emwbd.site/quiet-river-s02/",
+              "title": "Quiet River S02"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "wp-search",
+      "request": {
+        "op": "search",
+        "query": "Quiet River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.emwbd.site/wp-json/wp/v2/posts?search=Quiet+River&per_page=25&_fields=link,title.rendered,categories,meta.fifu_image_url,class_list",
+          "contentType": "application/json",
+          "body": "[{\"link\":\"https://www.emwbd.site/quiet-river-s02/\",\"title\":{\"rendered\":\"Quiet River S02\"},\"categories\":[46],\"class_list\":[\"movie-type-series\"]}]",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.emwbd.site/quiet-river-s02/",
+              "title": "Quiet River S02"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "html-fallback",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.emwbd.site/wp-json/wp/v2/posts?per_page=24&page=1&_fields=link,title.rendered,categories,meta.fifu_image_url,class_list",
+          "contentType": "application/json",
+          "body": "[]",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.emwbd.site/",
+          "contentType": "text/html",
+          "body": "<div class=\"movie-card\"><a class=\"title\" href=\"https://www.emwbd.site/quiet-river-s02/\" title=\"Quiet River S02\">Title</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.emwbd.site/quiet-river-s02/",
+              "title": "Quiet River S02"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "explicit-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "quiet-river-s02/"
+      },
+      "responses": [
+        {
+          "url": "https://www.emwbd.site/quiet-river-s02/",
+          "contentType": "text/html",
+          "body": "<h2 class=\"mb-2\">Quiet River S02</h2><script>const mediaData = [{\"type\":\"episode\",\"title\":\"S02EP03\",\"qualities\":[{\"quality\":\"1080p\",\"text\":\"Bangla\",\"link\":\"https://vidoza.net/embed-River_03.html\"},{\"quality\":\"720p\",\"text\":\"Hindi\",\"link\":\"https://videzz.net/embed-River_03.html\"},{\"quality\":\"480p\",\"text\":\"E4\",\"link\":\"https://vidoza.net/embed-River_04.html\"}]},{\"type\":\"pack\",\"title\":\"full season\",\"link\":\"https://vidoza.net/embed-RiverFull.html\"}];</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "quiet-river-s02/",
+          "kind": "series",
+          "parts": [
+            {
+              "key": "d.s2e3.quiet-river-s02",
+              "number": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "select-two-qualities",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.emwbd.series.d.s2e3.quiet-river-s02"
+      },
+      "playbackProvider": "emwbd",
+      "grants": [
+        "https://www.emwbd.site"
+      ],
+      "responses": [
+        {
+          "url": "https://www.emwbd.site/quiet-river-s02/",
+          "contentType": "text/html",
+          "body": "<h2 class=\"mb-2\">Quiet River S02</h2><script>const mediaData = [{\"type\":\"episode\",\"title\":\"S02EP03\",\"qualities\":[{\"quality\":\"1080p\",\"text\":\"Bangla\",\"link\":\"https://vidoza.net/embed-River_03.html\"},{\"quality\":\"720p\",\"text\":\"Hindi\",\"link\":\"https://videzz.net/embed-River_03.html\"},{\"quality\":\"480p\",\"text\":\"E4\",\"link\":\"https://vidoza.net/embed-River_04.html\"}]},{\"type\":\"pack\",\"title\":\"full season\",\"link\":\"https://vidoza.net/embed-RiverFull.html\"}];</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.emwbd.series.d.s2e3.quiet-river-s02",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "Vidoza 1080p",
+                      "language": "bn",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.River_03"
+                    },
+                    {
+                      "kind": "video",
+                      "label": "Videzz 720p",
+                      "language": "hi",
+                      "deferred_key": "extract/org.omnira.en.videzzpublic/public1.River_03"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-episode-by-order",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.emwbd.series.d.s2e3.quiet-river-s02"
+      },
+      "playbackProvider": "emwbd",
+      "grants": [
+        "https://www.emwbd.site"
+      ],
+      "responses": [
+        {
+          "url": "https://www.emwbd.site/quiet-river-s02/",
+          "contentType": "text/html",
+          "body": "<h2 class=\"mb-2\">Quiet River S02</h2><script>const mediaData = [{\"type\":\"episode\",\"title\":\"Feature\",\"qualities\":[{\"quality\":\"1080p\",\"text\":\"Bangla\",\"link\":\"https://vidoza.net/embed-River_03.html\"},{\"quality\":\"720p\",\"text\":\"Hindi\",\"link\":\"https://videzz.net/embed-River_03.html\"},{\"quality\":\"480p\",\"text\":\"E4\",\"link\":\"https://vidoza.net/embed-River_04.html\"}]}];</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "unhandled-ecloud",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.emwbd.series.d.s2e3.quiet-river-s02"
+      },
+      "playbackProvider": "emwbd",
+      "grants": [
+        "https://www.emwbd.site"
+      ],
+      "responses": [
+        {
+          "url": "https://www.emwbd.site/quiet-river-s02/",
+          "contentType": "text/html",
+          "body": "<h2 class=\"mb-2\">Quiet River S02</h2><script>const mediaData = [{\"type\":\"episode\",\"title\":\"S02EP03\",\"qualities\":[],\"link\":\"https://ecloud.my.id/file/Example\"}];</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "refuse-unknown-protection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.emwbd.series.d.s2e3.quiet-river-s02"
+      },
+      "playbackProvider": "emwbd",
+      "grants": [
+        "https://www.emwbd.site"
+      ],
+      "responses": [
+        {
+          "url": "https://www.emwbd.site/quiet-river-s02/",
+          "contentType": "text/html",
+          "body": "<h2 class=\"mb-2\">Quiet River S02</h2><script>const mediaData = [{\"type\":\"episode\",\"title\":\"S02EP03\",\"qualities\":[{\"quality\":\"1080p\",\"text\":\"Bangla\",\"link\":\"https://vidoza.net/embed-River_03.html\"},{\"quality\":\"720p\",\"text\":\"Hindi\",\"link\":\"https://videzz.net/embed-River_03.html\"},{\"quality\":\"480p\",\"text\":\"E4\",\"link\":\"https://vidoza.net/embed-River_04.html\"}],\"protected\":true}];</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "do-not-run-expression",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.emwbd.series.d.s2e3.quiet-river-s02"
+      },
+      "playbackProvider": "emwbd",
+      "grants": [
+        "https://www.emwbd.site"
+      ],
+      "responses": [
+        {
+          "url": "https://www.emwbd.site/quiet-river-s02/",
+          "contentType": "text/html",
+          "body": "<h2>Quiet River S02</h2><script>const mediaData = getPlayer();</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "movie-controls",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.emwbd.movie.d.lake-2024"
+      },
+      "playbackProvider": "emwbd",
+      "grants": [
+        "https://www.emwbd.site"
+      ],
+      "responses": [
+        {
+          "url": "https://www.emwbd.site/lake-2024/",
+          "contentType": "text/html",
+          "body": "<h2>Lake 2024</h2><a class=\"btn\" href=\"https://vidoza.net/embed-Lake2024.html\">720p Hindi</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.emwbd.movie.d.lake-2024",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "Vidoza 720p",
+                      "language": "hi",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Lake2024"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

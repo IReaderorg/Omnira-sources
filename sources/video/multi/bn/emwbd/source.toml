@@ -1,0 +1,11 @@
+id = "org.omnira.bn.emwbd"
+name = "EmwBD"
+lang = "bn"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = true
+origins = ["https://www.emwbd.site"]
+cover_origins = []
+description = "সিনেমা ও পর্বের তালিকা দেখুন। প্লেয়ার বেছে নিতে আলাদা অনুমতি লাগবে।"

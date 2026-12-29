@@ -7,7 +7,7 @@ use omnira_regional_video::{
 use omnira_source_sdk::{capabilities::Failure, content::Track};
 use std::collections::{BTreeMap, BTreeSet};
 
-const PASSIVE: &str = concat!(
+pub const PASSIVE: &str = concat!(
     ":not([onclick]):not([hidden]):not([download]):not([data-drm]):not([data-license])",
     ":not([data-key]):not([data-cookie]):not([data-referer]):not([data-headers])",
     ":not([data-encrypted]):not([aria-disabled=true]):not([rel=sponsored])"
@@ -20,11 +20,17 @@ pub(crate) struct Offer {
 }
 
 fn local<T: Portal>(url: &str) -> Option<String> {
-    if !T::DIRECTORY || url.starts_with("//") {
+    if url.starts_with("//") {
         return None;
     }
     let path = web::path::<Feed<T>>(url)?;
-    let slug = path.strip_prefix("view/")?;
+    let (prefix, _) = T::DIRECTORY?;
+    if prefix.is_empty() {
+        let full = format!("{}/{path}", T::BASE);
+        routing::relay_link(T::BASE, &full)?;
+        return Some(full);
+    }
+    let slug = path.strip_prefix(prefix)?;
     if !routing::public_id(slug.strip_suffix('/').unwrap_or(slug)) || excluded(slug) {
         return None;
     }
@@ -32,8 +38,22 @@ fn local<T: Portal>(url: &str) -> Option<String> {
 }
 
 fn reference<T: Portal>(url: &str) -> Option<Track> {
-    let track = registry::proposed(url)?;
+    use crate::services::Service;
+    let track = registry::proposed(url).or_else(|| {
+        [Service::Vidoza, Service::Videzz, Service::FourShared, Service::SendNow, Service::VikingFile]
+            .into_iter().filter(|s| T::PLAYERS.contains(&s.label()))
+            .find_map(|s| s.proposed(url).ok())
+    })?;
     T::PLAYERS.contains(&track.label.as_str()).then_some(track)
+}
+
+pub fn buttons<T: Portal>(body: &str) -> Result<Vec<web::Row>> {
+    let links = format!("{}{PASSIVE}", T::ANCHORS);
+    let selector = match T::HEADINGS {
+        Some(headers) => format!("{headers},{links}"),
+        None => links,
+    };
+    rows(body, &selector, &[("", "href"), ("", ""), ("a[href]", "href")], 512)
 }
 
 pub(crate) fn group<T: Portal>(
@@ -47,23 +67,18 @@ pub(crate) fn group<T: Portal>(
     if kind == "movie" && !base.matches(kind) {
         return Err(Failure::Stale);
     }
-    let links = format!("{}{PASSIVE}", T::ANCHORS);
-    let selector = match T::HEADINGS {
-        Some(headers) => format!("{headers},{links}"),
-        None => links,
-    };
     let mut current = Some(base);
     let mut section = base;
     let mut hint = String::new();
     let mut groups = BTreeMap::<Slot, Vec<Offer>>::new();
     let mut owners = BTreeMap::<String, Slot>::new();
     let mut ambiguous = BTreeSet::new();
-    for row in rows(body, &selector, &[("", "href"), ("", "")], 512)? {
+    for row in T::controls(body)? {
         let label = field(&row, 1).unwrap_or("");
         let Some(url) = field(&row, 0) else {
             // A fresh heading interrupts a previous episode. A repeated
             // quality or language heading can only refine an active group.
-            if T::HEADINGS.is_none() {
+            if T::HEADINGS.is_none() || field(&row, 2).is_some() {
                 continue;
             }
             hint.clear();
@@ -96,7 +111,15 @@ pub(crate) fn group<T: Portal>(
         if !slot.matches(kind) {
             continue;
         }
-        let local = local::<T>(url);
+        let local = if T::DIRECTORY.is_some_and(|(prefix, _)| prefix.is_empty()) {
+            if field(&row, 3) != Some("directory") || kind != "movie" || path == web::path::<Feed<T>>(url).unwrap_or("") {
+                None
+            } else {
+                local::<T>(url)
+            }
+        } else {
+            local::<T>(url)
+        };
         let directory = local.is_some();
         let url = if let Some(url) = local {
             url
@@ -149,7 +172,10 @@ pub(crate) fn choices<T: Portal>(slot: Slot, offers: Vec<Offer>) -> Result<Vec<T
     }
     // Never spend a second request on a third-party link. One explicit
     // same-origin directory may supplement a selection. Do not scan mirrors.
-    if tracks.len() < 16 && let Some(dir) = offers.iter().find(|v| v.directory) {
+    let fallback_only = T::DIRECTORY.is_some_and(|(prefix, _)| prefix.is_empty());
+    if tracks.len() < 16 && (!fallback_only || tracks.is_empty())
+        && let Some(dir) = offers.iter().find(|v| v.directory)
+    {
         let body = match web::fetch::<Feed<T>>(&dir.url) {
             Ok(body) => body,
             Err(Failure::Unavailable | Failure::Network | Failure::Removed) if !tracks.is_empty() => {
@@ -157,7 +183,12 @@ pub(crate) fn choices<T: Portal>(slot: Slot, offers: Vec<Offer>) -> Result<Vec<T
             }
             Err(e) => return Err(e),
         };
-        let selector = format!("a[href^='https://']{PASSIVE}");
+        let (_, selector) = T::DIRECTORY.ok_or(Failure::Permission)?;
+        let selector = if selector.contains(',') {
+            format!(":is({selector}){PASSIVE}")
+        } else {
+            format!("{selector}{PASSIVE}")
+        };
         for row in rows(&body, &selector, &[("", "href"), ("", "")], 128)? {
             let label = field(&row, 1).unwrap_or("");
             if let Some(url) = field(&row, 0)

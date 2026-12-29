@@ -3,6 +3,7 @@
 //! installer owns file services. The catalog can only propose references.
 pub mod coordinate;
 mod controls;
+pub use controls::{PASSIVE, buttons};
 #[path = "../../../extractors/hubcloud_mov/src/reference.rs"]
 pub mod registry;
 #[path = "../../../extractors/sendnow_public/src/routes.rs"]
@@ -21,7 +22,7 @@ use omnira_source_sdk::{
 };
 use std::{collections::BTreeSet, marker::PhantomData};
 
-pub trait Portal {
+pub trait Portal: Sized {
     const ID: &'static str;
     const KEY: &'static str;
     const NAME: &'static str;
@@ -35,7 +36,21 @@ pub trait Portal {
     const TAGS: Option<&'static str> = None;
     const ANCHORS: &'static str;
     const HEADINGS: Option<&'static str> = None;
-    const DIRECTORY: bool = false;
+    const DIRECTORY: Option<(&'static str, &'static str)> = None;
+    const NSFW: bool = false;
+    const ALLOW_SUBFOLDERS: bool = false;
+    const SECTION: &'static str = "category";
+    const HOME: &'static str = "";
+    const NEXT: &'static str = "a.next.page-numbers";
+    const SEARCH_CARDS: &'static str = Self::CARDS;
+    // A site with a first-party metadata endpoint can decline an empty
+    // or missing page in favor of its own documented HTML equivalent.
+    fn listing(_section: &str, _page: u32, _query: Option<&str>) -> Result<Option<BookPage>> {
+        Ok(None)
+    }
+    fn controls(html: &str) -> Result<Vec<web::Row>> {
+        controls::buttons::<Self>(html)
+    }
     const PLAYERS: &'static [&'static str];
     const FULL_PAGE: Option<usize> = None;
 }
@@ -47,16 +62,19 @@ impl<T: Portal> Feed<T> {
         let html = web::fetch::<Self>(url)?;
         let mut result = web::empty();
         let mut seen = BTreeSet::new();
-        let entries = rows(&html, T::CARDS, T::FIELDS, 256)?;
+        let cards = if page.is_some() { T::CARDS } else { T::SEARCH_CARDS };
+        let entries = rows(&html, cards, T::FIELDS, 256)?;
         let count = entries.len();
         for row in entries {
-            let (Some(href), Some(title)) = (field(&row, 0),
-                field(&row, 1).or_else(|| field(&row, 3)).or_else(|| field(&row, 5)))
+            let (Some(href), Some(title)) = (field(&row, 0).or_else(|| field(&row, 8)),
+                field(&row, 1).or_else(|| field(&row, 3)).or_else(|| field(&row, 5))
+                    .or_else(|| field(&row, 9)).or_else(|| field(&row, 10)))
             else { continue };
             if excluded(title) {
                 continue;
             }
-            let image = field(&row, 2).or_else(|| field(&row, 4)).or_else(|| field(&row, 6));
+            let image = field(&row, 2).or_else(|| field(&row, 4))
+                .or_else(|| field(&row, 6)).or_else(|| field(&row, 7));
             if let Some(item) = web::item::<Self>(href, title, image)
                 && seen.insert(item.key.clone())
             {
@@ -65,12 +83,12 @@ impl<T: Portal> Feed<T> {
         }
         if let Some(n) = page && n < 1000 && !result.books.is_empty() {
             let selector = if T::FULL_PAGE.is_some() {
-                format!("a.next.page-numbers,nav.pagination a[href*='/page/{}/']", n + 1)
+                format!("{},nav.pagination a[href*='/page/{}/']", T::NEXT, n + 1)
             } else {
-                "a.next.page-numbers".to_owned()
+                T::NEXT.to_owned()
             };
             result.has_next_page = T::FULL_PAGE.is_some_and(|min| count >= min)
-                || !rows(&html, &selector, &[("", "href")], 1)?.is_empty();
+                || !rows(&html, &selector, &[("", "href")], 64)?.is_empty();
         }
         Ok(result)
     }
@@ -84,6 +102,7 @@ impl<T: Portal> Web for Feed<T> {
     const BASE: &'static str = T::BASE;
     const INFO: &'static str = T::INFO;
     const LISTS: &'static [(&'static str, &'static str)] = T::LISTS;
+    const NSFW: bool = T::NSFW;
     const EXTRACTOR_ROUTING: bool = true;
     const EXTRACTOR_CHOICES: bool = true;
 
@@ -91,9 +110,14 @@ impl<T: Portal> Web for Feed<T> {
         if !T::LISTS.iter().any(|&(id, _)| id == section) {
             return Err(Failure::Unsupported);
         }
+        if let Some(result) = T::listing(section, page, None)? {
+            return Ok(result);
+        }
         let mut url = format!("{}/", T::BASE);
-        if section != "latest" {
-            url.push_str(&format!("category/{section}/"));
+        if section == "latest" {
+            url.push_str(T::HOME);
+        } else {
+            url.push_str(&format!("{}/{section}/", T::SECTION));
         }
         if page > 1 {
             url.push_str(&format!("page/{page}/"));
@@ -105,11 +129,17 @@ impl<T: Portal> Web for Feed<T> {
         if page != 1 || excluded(query) {
             return Ok(web::empty());
         }
+        if let Some(result) = T::listing("", page, Some(query))? {
+            return Ok(result);
+        }
         let value = omnira_source_sdk::simple::encode_query_component(query).replace("%20", "+");
         Self::catalog(&format!("{}/?s={value}", T::BASE), None)
     }
 
     fn kind(path: &str) -> Result<&'static str> {
+        if !T::ALLOW_SUBFOLDERS && path.trim_end_matches('/').contains('/') {
+            return Err(Failure::Permission);
+        }
         kind(path)
     }
 
@@ -141,12 +171,12 @@ impl<T: Portal> Web for Feed<T> {
     }
 
     fn playable(raw: &str) -> bool {
-        target(raw).is_some()
+        target(raw).is_some_and(|(path, _)| Self::kind(path).is_ok())
     }
 
     fn selection(req: &Request, edition: Edition<'_>, raw: &str) -> Result<Page> {
         let (path, slot) = target(raw).ok_or(Failure::Permission)?;
-        if req.cursor.is_some() || kind(path)? != edition.work_kind {
+        if req.cursor.is_some() || Self::kind(path)? != edition.work_kind {
             return Err(Failure::Permission);
         }
         let body = web::fetch::<Self>(&format!("{}/{path}", T::BASE))?;

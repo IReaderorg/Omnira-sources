@@ -11,7 +11,7 @@ pub fn excluded(text: &str) -> bool {
         .iter().any(|s| lower.contains(s))
         || lower.split(|c: char| !c.is_alphanumeric()).any(|w| matches!(w,
             "adult" | "erotic" | "xxx" | "nsfw" | "explicit" | "unrated" | "uncensored"
-            | "porn" | "pornographic" | "teaser" | "preview" | "trailer" | "sample"
+            | "screenshot" | "screenshots" | "porn" | "pornographic" | "teaser" | "preview" | "trailer" | "sample"
             | "premium" | "subscribe" | "protected" | "locked" | "private" | "unlock"
             | "login" | "signup" | "password" | "drm" | "encrypted" | "captcha"))
 }
@@ -66,11 +66,11 @@ impl Slot {
                 } else {
                     parsed.season = Some(number(tail)?);
                 }
-            } else if let Some(n) = marked("episode").or_else(|| marked("ep")).or_else(|| marked("e")) {
+            } else if let Some(n) = marked("episode").or_else(|| marked("epi")).or_else(|| marked("ep")).or_else(|| marked("e")) {
                 parsed.episode = Some(number(n)?);
             } else if word == "season" || word == "s" && words.peek().and_then(|v| number(v)).is_some() {
                 parsed.season = Some(number(words.next()?)?);
-            } else if matches!(word, "episode" | "ep") || word == "e" && words.peek().and_then(|v| number(v)).is_some() {
+            } else if matches!(word, "episode" | "epi" | "ep") || word == "e" && words.peek().and_then(|v| number(v)).is_some() {
                 parsed.episode = Some(number(words.next()?)?);
             } else {
                 continue;
@@ -106,6 +106,10 @@ impl Slot {
 pub fn kind(path: &str) -> web::Result<&'static str> {
     let path = web::route(path)?;
     let slug = path.strip_suffix('/').unwrap_or(path);
+    let (root, slug) = slug.split_once('/').unwrap_or(("", slug));
+    if !matches!(root, "" | "movies" | "tvshows") {
+        return Err(Failure::Permission);
+    }
     if slug.len() > 160 || slug.contains('/') || !slug.bytes().any(|b| b.is_ascii_alphabetic())
         || matches!(slug, "page" | "category" | "view" | "contact" | "search" | "privacy-policy"
             | "about" | "register" | "dmca" | "feed" | "join" | "settings" | "wp-json")
@@ -113,7 +117,7 @@ pub fn kind(path: &str) -> web::Result<&'static str> {
         return Err(Failure::Permission);
     }
     let slot = Slot::parse(slug).ok_or(Failure::Permission)?;
-    Ok(if slot != Slot::default() || serial(slug) { "series" } else { "movie" })
+    Ok(if root == "tvshows" || slot != Slot::default() || serial(slug) { "series" } else { "movie" })
 }
 
 pub fn serial(label: &str) -> bool {
