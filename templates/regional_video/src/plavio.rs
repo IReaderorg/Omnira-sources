@@ -482,20 +482,112 @@ fn provider_filter(name: &str) -> Result<String, Failure> {
 
 use crate::media::{expiration, standalone as direct};
 
+// Plavio may separate the numeric height from its suffix and uses UHD
+// and 144p in addition to the regional template's standard labels.
+fn height(raw: &str) -> Option<u32> {
+    if raw.len() > 2048 {
+        return None;
+    }
+    let words = raw
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|w| !w.is_empty());
+    let mut previous = "";
+    let mut fallback = None;
+    for word in words {
+        if word.eq_ignore_ascii_case("uhd") || word.eq_ignore_ascii_case("4k") {
+            fallback = Some(2160);
+        } else if word.eq_ignore_ascii_case("144p") {
+            return Some(144);
+        } else if word.eq_ignore_ascii_case("p") {
+            if previous == "144" {
+                return Some(144);
+            }
+            if (3..=4).contains(&previous.len())
+                && previous.bytes().all(|b| b.is_ascii_digit())
+                && let Some(n) = media::quality(&format!("{previous}p"))
+            {
+                return Some(n);
+            }
+        } else if let Some(n) = media::quality(word) {
+            return Some(n);
+        }
+        previous = word;
+    }
+    fallback
+}
+
 // Read a provider only from explicit fields or a complete year/source/quality
 // suffix. Never guess a provider by looking for a title substring.
 fn source_name(row: &Value) -> Option<&str> {
     if let Some(source) = row["provider"].as_str().or_else(|| row["server"].as_str()) {
         return Some(source);
     }
-    let mut words = row["name"].as_str()?.split_whitespace().rev();
-    let suffix = words.next()?;
-    if media::quality(suffix).is_none() && !matches!(suffix, "HD" | "SD") {
+    let name = row["name"].as_str()?.trim();
+    if name.len() > 2048 {
         return None;
     }
-    let provider = words.next()?;
-    let year = words.next()?;
-    (year.len() == 4 && year.bytes().all(|b| b.is_ascii_digit())).then_some(provider)
+    let (prefix, suffix) = name.rsplit_once(char::is_whitespace)?;
+    let prefix = if suffix.eq_ignore_ascii_case("p") {
+        let (prefix, n) = prefix.trim_end().rsplit_once(char::is_whitespace)?;
+        if n.len() > 4 || !n.bytes().all(|b| b.is_ascii_digit()) {
+            return None;
+        }
+        height(&format!("{n}p"))?;
+        prefix
+    } else {
+        if height(suffix).is_none() && !matches!(suffix, "HD" | "SD") {
+            return None;
+        }
+        prefix
+    };
+    let mut rest = prefix.trim_end();
+    loop {
+        let (before, word) = rest.rsplit_once(char::is_whitespace).unwrap_or(("", rest));
+        if word.len() == 4 && word.bytes().all(|b| b.is_ascii_digit()) {
+            let source = prefix[rest.len()..].trim();
+            return (!source.is_empty()).then_some(source);
+        }
+        if before.is_empty() {
+            return None;
+        }
+        rest = before.trim_end();
+    }
+}
+
+// Keep the old ID for every unambiguous choice. An anonymous same-quality
+// collision has no safe primary server. Give *all* such mirrors stable IDs
+// by validated public host, never by response position, URL path or query.
+// Two rows on one host need separate explicit IDs to be distinguishable.
+#[derive(Default)]
+struct Mirrors {
+    sites: BTreeMap<String, BTreeSet<String>>,
+}
+
+impl Mirrors {
+    fn admit(&mut self, track: &Track, url: &str) -> bool {
+        let Some((site, _)) = url.strip_prefix("https://").and_then(|s| s.split_once('/')) else {
+            return false;
+        };
+        self.sites
+            .entry(track.key.clone())
+            .or_default()
+            .insert(site.to_owned())
+    }
+
+    fn separate(&self, track: &mut Track) {
+        if self.sites.get(&track.key).is_some_and(|sites| sites.len() > 1)
+            && let Some((site, _)) = track
+                .url
+                .as_deref()
+                .and_then(|u| u.strip_prefix("https://"))
+                .and_then(|s| s.split_once('/'))
+        {
+            use std::hash::{DefaultHasher, Hasher};
+            let mut id = DefaultHasher::new();
+            id.write(site.as_bytes());
+            track.key.push_str(&format!(":mirror-{:x}", id.finish()));
+        }
+    }
 }
 
 fn collect(channel: &str, body: &str, links: &mut Links) -> Result<(), Failure> {
@@ -508,8 +600,9 @@ fn collect(channel: &str, body: &str, links: &mut Links) -> Result<(), Failure> 
         return Err(Failure::Permission);
     }
     let mut urls = BTreeSet::new();
-    let mut usable = 0;
-    let mut captions = Vec::new();
+    let mut mirrors = Mirrors::default();
+    let mut videos = Vec::new();
+    let mut explicit_ids = BTreeSet::new();
     let mut denied = false;
     for row in streams {
         if !direct(row) {
@@ -533,13 +626,12 @@ fn collect(channel: &str, body: &str, links: &mut Links) -> Result<(), Failure> 
         };
         let quality = [
             &row["name"],
-            &row["behaviorHints"]["filename"],
             &row["title"],
+            &row["behaviorHints"]["filename"],
         ]
         .into_iter()
         .filter_map(Value::as_str)
-        .filter(|s| s.len() <= 2048)
-        .find_map(media::quality);
+        .find_map(height);
         let dimensions = row["width"]
             .as_u64()
             .zip(row["height"].as_u64())
@@ -559,29 +651,41 @@ fn collect(channel: &str, body: &str, links: &mut Links) -> Result<(), Failure> 
         if !urls.insert(url) {
             continue;
         }
+        if row["id"].as_str().and_then(media::label).is_some() {
+            if !explicit_ids.insert(track.key.clone()) {
+                continue;
+            }
+        } else if !mirrors.admit(&track, url) {
+            continue;
+        }
         track.expires_at = expires;
         track.seekable = row["seekable"].as_bool() == Some(true);
-        if links.add(track)? {
-            usable += 1;
-            if let Some(subs) = row["subtitles"].as_array() {
-                captions.push(subs);
-            }
-            if usable == 32 {
-                break;
-            }
+        videos.push((track, row["subtitles"].as_array()));
+        if videos.len() == 32 {
+            break;
         }
     }
-    if usable == 0 {
+    if videos.is_empty() {
         return Err(if denied {
             Failure::Permission
         } else {
             Failure::Unavailable
         });
     }
+    let mut captions = Vec::new();
+    for (mut video, subs) in videos {
+        mirrors.separate(&mut video);
+        if links.add(video)?
+            && let Some(subs) = subs
+        {
+            captions.push(subs);
+        }
+    }
     if let Some(subs) = data["subtitles"].as_array() {
         captions.push(subs);
     }
-    let mut attached = 0;
+    let mut caption_sites = Mirrors::default();
+    let mut subtitles = Vec::new();
     for row in captions.into_iter().flatten().take(256) {
         if !direct(row) {
             continue;
@@ -594,13 +698,17 @@ fn collect(channel: &str, body: &str, links: &mut Links) -> Result<(), Failure> 
         let Some(mut track) = media::caption(url, lang, row["format"].as_str()) else {
             continue;
         };
-        track.expires_at = expires;
-        if links.add(track)? {
-            attached += 1;
+        if caption_sites.admit(&track, url) {
+            track.expires_at = expires;
+            subtitles.push(track);
         }
-        if attached == 32 {
+        if subtitles.len() == 32 {
             break;
         }
+    }
+    for mut track in subtitles {
+        caption_sites.separate(&mut track);
+        links.add(track)?;
     }
     Ok(())
 }
