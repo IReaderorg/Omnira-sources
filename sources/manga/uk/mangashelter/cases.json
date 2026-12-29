@@ -1,0 +1,132 @@
+{
+  "version": 1,
+  "source": "org.omnira.uk.mangashelter",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.uk.mangashelter",
+          "lang": "uk",
+          "nsfw": true,
+          "supports_latest": false
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://mangashelter.com/library/?page=1",
+          "contentType": "text/html",
+          "body": "<div class=\"manga-grid\"><a href=\"/manga/sky\"><h3>Небо</h3></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://mangashelter.com/manga/sky",
+              "title": "Небо"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://mangashelter.com/manga/sky/episode/sky"
+      },
+      "responses": [
+        {
+          "url": "https://mangashelter.com/manga/sky",
+          "contentType": "text/html",
+          "body": "<div class=\"manga-info\"><h1 class=\"manga-title\">Небо</h1></div>"
+        },
+        {
+          "url": "https://mangashelter.com/api/manga-pages/sky/?offset=0&limit=10",
+          "contentType": "application/json",
+          "body": "{\"total_pages_count\": 11, \"items\": [{\"page_number\": 1, \"image\": \"https://mangashelter.com/1\"}, {\"page_number\": 2, \"image\": \"https://mangashelter.com/2\"}, {\"page_number\": 3, \"image\": \"https://mangashelter.com/3\"}, {\"page_number\": 4, \"image\": \"https://mangashelter.com/4\"}, {\"page_number\": 5, \"image\": \"https://mangashelter.com/5\"}, {\"page_number\": 6, \"image\": \"https://mangashelter.com/6\"}, {\"page_number\": 7, \"image\": \"https://mangashelter.com/7\"}, {\"page_number\": 8, \"image\": \"https://mangashelter.com/8\"}, {\"page_number\": 9, \"image\": \"https://mangashelter.com/9\"}, {\"page_number\": 10, \"image\": \"https://mangashelter.com/10\"}]}"
+        },
+        {
+          "url": "https://mangashelter.com/api/manga-pages/sky/?offset=10&limit=10",
+          "contentType": "application/json",
+          "body": "{\"total_pages_count\": 11, \"items\": [{\"page_number\": 11, \"image\": \"https://mangashelter.com/11\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://mangashelter.com/1"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://mangashelter.com/2"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://mangashelter.com/3"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://mangashelter.com/4"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://mangashelter.com/5"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://mangashelter.com/6"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://mangashelter.com/7"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://mangashelter.com/8"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://mangashelter.com/9"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://mangashelter.com/10"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://mangashelter.com/11"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sky",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
