@@ -1,0 +1,11 @@
+id = "org.omnira.es.lacartoons"
+name = "LACartoons"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["series"]
+nsfw = false
+origins = ["https://www.lacartoons.com"]
+cover_origins = ["https://www.lacartoons.com"]
+description = "Series animadas con capítulos por temporada. Requiere el módulo Sendvid."

@@ -1,0 +1,271 @@
+{
+  "version": 1,
+  "source": "org.omnira.es.lacartoons",
+  "cases": [
+    {
+      "name": "public-category",
+      "request": {
+        "op": "book_list",
+        "listing_id": "otros",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.lacartoons.com/?Categoria_id=8&page=1",
+          "contentType": "text/html",
+          "body": "<div class=\"categorias\"><div class=\"conjuntos-series\"><a href=\"/serie/muestra\"><p class=\"nombre-serie\">Ejemplo</p></a></div></div><a href=\"/?Categoria_id=8&amp;page=2\"></a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.lacartoons.com/serie/muestra",
+              "title": "Ejemplo"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "Ejemplo",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.lacartoons.com/?Titulo=Ejemplo",
+          "contentType": "text/html",
+          "body": "<div class=\"categorias\"><div class=\"conjuntos-series\"><a href=\"/serie/muestra\"><p class=\"nombre-serie\">Ejemplo</p></a></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.lacartoons.com/serie/muestra",
+              "title": "Ejemplo"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "season-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "serie/muestra"
+      },
+      "responses": [
+        {
+          "url": "https://www.lacartoons.com/serie/muestra",
+          "contentType": "text/html",
+          "body": "<ul class=\"listas-de-episodion\"><li><a href=\"/visit/e3?t=4\">Capítulo 3 - Mar</a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "serie/muestra",
+          "parts": [
+            {
+              "key": "s4e3",
+              "number": "3",
+              "collection_key": "s4",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "links.v1.builtin.lacartoons.s4e3.p.serie.muestra"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selected-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.lacartoons.s4e3.p.serie.muestra"
+      },
+      "playbackProvider": "lacartoons",
+      "grants": [
+        "https://www.lacartoons.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.lacartoons.com/serie/muestra",
+          "contentType": "text/html",
+          "body": "<ul class=\"listas-de-episodion\"><li><a href=\"/visit/e3?t=4\">Capítulo 3 - Mar</a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.lacartoons.com/visit/e3?t=4",
+          "contentType": "text/html",
+          "body": "<div class=\"serie-video-informacion\"><iframe src=\"https://unlisted.example.org/embed/alt\"></iframe><iframe src=\"https://sendvid.com/embed/Example_3\"></iframe></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.lacartoons.s4e3.p.serie.muestra",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "lacartoons",
+                      "deferred_key": "extract/org.omnira.es.sendvid/e.Example_3"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "changed-season",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.lacartoons.s4e3.p.serie.muestra"
+      },
+      "playbackProvider": "lacartoons",
+      "grants": [
+        "https://www.lacartoons.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.lacartoons.com/serie/muestra",
+          "contentType": "text/html",
+          "body": "<ul class=\"listas-de-episodion\"><li><a href=\"/visit/e3?t=1\">Capítulo 3 - Mar</a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "unreviewed-host",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.lacartoons.s4e3.p.serie.muestra"
+      },
+      "playbackProvider": "lacartoons",
+      "grants": [
+        "https://www.lacartoons.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.lacartoons.com/serie/muestra",
+          "contentType": "text/html",
+          "body": "<ul class=\"listas-de-episodion\"><li><a href=\"/visit/e3?t=4\">Capítulo 3 - Mar</a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.lacartoons.com/visit/e3?t=4",
+          "contentType": "text/html",
+          "body": "<div class=\"serie-video-informacion\"><iframe src=\"https://unlisted.example.org/embed/alt\"></iframe><iframe src=\"https://sendvid.com.other.example.org/embed/Example_3\"></iframe></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-embed-rewrite",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.lacartoons.s4e3.p.serie.muestra"
+      },
+      "playbackProvider": "lacartoons",
+      "grants": [
+        "https://www.lacartoons.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.lacartoons.com/serie/muestra",
+          "contentType": "text/html",
+          "body": "<ul class=\"listas-de-episodion\"><li><a href=\"/visit/e3?t=4\">Capítulo 3 - Mar</a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.lacartoons.com/visit/e3?t=4",
+          "contentType": "text/html",
+          "body": "<div class=\"serie-video-informacion\"><iframe src=\"https://unlisted.example.org/embed/alt\"></iframe><iframe src=\"https://short.ink/embed/Example_3\"></iframe></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-grant",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.lacartoons.s4e3.p.serie.muestra"
+      },
+      "playbackProvider": "lacartoons",
+      "grants": [],
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}
