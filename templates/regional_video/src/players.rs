@@ -73,6 +73,7 @@ players! {
     YOURUPLOAD, "www.yourupload.com", "yourupload", "Yourupload";
     SEEN, "seen.st", "seenst", "Seen";
     VIDS, "vids.st", "vidsst", "Vids";
+    EMTURBOVID, "emturbovid.com", "emturbovid", "Emturbovid";
     STREAMCASH, "streamcash.to", "streamcash", "Streamcash";
     MOVIEHAB, "play.moviehab.com", "moviehabcom", "Moviehab";
     MOVIEHAB_ASIA, "play.moviehab.asia", "moviehabasia", "Moviehab Asia";
@@ -219,7 +220,7 @@ impl Player {
         if self == YOURUPLOAD {
             return yourupload::listed(body);
         }
-        if self == SEEN || self == VIDS {
+        if [SEEN, VIDS, EMTURBOVID].contains(&self) {
             return single::listed(self, &key, body);
         }
         let base = if self == DESUSTREAM {

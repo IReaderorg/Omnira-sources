@@ -21,7 +21,9 @@ impl Source for VisiblePlayer {
         SourceManifest {
             id: SITE.id.into(),
             name: SITE.name.into(),
-            description: if [players::GUPLOAD, players::VIDS, players::SEEN].contains(&SITE) {
+            description: if [players::GUPLOAD, players::VIDS, players::SEEN, players::EMTURBOVID]
+                .contains(&SITE)
+            {
                 format!("Review the file on one selected public {} player.", SITE.name)
             } else {
                 format!("Read the selected public {} file list and timed text.", SITE.name)
