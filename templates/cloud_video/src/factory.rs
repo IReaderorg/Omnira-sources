@@ -4,10 +4,12 @@
 //! helpers without wrapping their source or changing their entry point.
 
 mod catalog;
+mod choices;
 mod index;
 mod routing;
 
 pub use catalog::{discover, discovery_item, discovery_schema, list, paged, search};
+pub use choices::{Choices, EXTRACTOR_CHOICES, PLAYBACK_EDITIONS, mixed_supported};
 pub use index::{Index, Server, catalog_work};
 pub use routing::{
     EXTRACTOR_ROUTING, Extractor, Selected, collect, handoff, selected,
@@ -75,8 +77,8 @@ pub trait Cloudstream: Default {
         Err(Failure::Unsupported)
     }
 
-    /// Override for a negotiated extractor handoff. Use collect for direct
-    /// branches. The two response shapes cannot share one selection.
+    /// Use collect for direct links, handoff for one installed extractor
+    /// or Choices for multiple or mixed callbacks on a negotiated host.
     fn resolve_selected(
         &self,
         request: &Request,
@@ -122,7 +124,9 @@ pub trait Cloudstream: Default {
 }
 
 /// Defaults for a built-in playback catalog. Add PAGINATION when using
-/// paged, and UTILITIES when using host HTML/JSON projections.
+/// paged, and UTILITIES when using host HTML/JSON projections. Declare
+/// EXTRACTOR_ROUTING, EXTRACTOR_CHOICES and PLAYBACK_EDITIONS explicitly
+/// only for guests using the corresponding callback shapes.
 pub fn capabilities() -> Vec<Capability> {
     vec![
         CONTENT.required(),
@@ -133,7 +137,6 @@ pub fn capabilities() -> Vec<Capability> {
         PROVIDERS.required(),
         SERVICES.required(),
         DISCOVERY.optional(),
-        EXTRACTOR_ROUTING.optional(),
     ]
 }
 
