@@ -1,0 +1,11 @@
+id = "org.omnira.en.pixeldraindev"
+name = "PixelDrain Dev"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime", "movie", "series"]
+nsfw = false
+origins = ["https://pixeldrain.dev"]
+cover_origins = []
+description = "Review one explicitly typed video at PixelDrain Dev."

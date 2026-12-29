@@ -256,9 +256,7 @@ fn hub_controls(stage: View, page: &str, body: &str, items: &mut Collection) -> 
     if !host.starts_with("hubcloud.") || !matches!(stage, View::Entry | View::Servers) {
         return Ok(());
     }
-    if matches!(host, "hubcloud.mov" | "hubcloud.cx" | "hubcloud.in" | "hubcloud.foo") {
-        hubcdn::offers(page, body, items)?;
-    }
+    hubcdn::offers(host, page, body, items)?;
     let origin = format!("https://{host}/");
     if stage == View::Entry {
         // The public #download anchor is root-relative in this layout.

@@ -2003,6 +2003,106 @@
           ]
         }
       }
+    },
+    {
+      "name": "pixel-file-and-other-service-are-separate-choices",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "contentType": "text/html",
+          "body": "<a class=\"dl-btn\" href=\"https://pixeldrain.com/u/River09\" type=\"video/mp4\">Pixel 720p</a><a class=\"dl-btn\" href=\"https://send.now/Normal09\" >File</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "public1.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "PixelDrain",
+                      "seekable": true,
+                      "deferred_key": "extract/org.omnira.en.pixeldraincom/pd1.mp4.River09",
+                      "label": "PixelDrain 720p"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "SendNow",
+                      "seekable": true,
+                      "deferred_key": "extract/org.omnira.en.sendnowpublic/public1.Normal09"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "protected-file-host-does-not-replace-direct-media",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "contentType": "text/html",
+          "body": "<video src=\"https://media.example.org/film.480p.mp4\"></video><a class=\"dl-btn\" href=\"https://pixeldrain.com/u/River09\" type=\"video/mp4\" data-private=\"true\">Pixel</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "public1.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "KMCloud",
+                      "seekable": true,
+                      "label": "480p",
+                      "format": "mp4"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

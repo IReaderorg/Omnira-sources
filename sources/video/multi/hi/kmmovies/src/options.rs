@@ -3,7 +3,7 @@
 //! the exact selected page before the reader reviews its media origin.
 use super::{Catalog, EPISODES, article, details, index, page, protected, public_path, routes};
 use omnira_regional_video::{
-    Site, episode, media, routing,
+    Site, episode, media, players::pixeldrain, routing,
     web::{self, Result},
 };
 use omnira_source_sdk::{
@@ -214,6 +214,9 @@ impl Sheet {
                 return Ok(());
             }
             track
+        } else if pixeldrain::registered(&url).is_some() {
+            let Some(asset) = pixeldrain::multi2(&url, mime) else { return Ok(()) };
+            asset
         } else if let Some(offer) = routes::public_player_for(&url, pos.edition()) {
             // KMMovies.loadLinks calls loadExtractor only after the named
             // Multi2 handlers. A literal player is a choice, never a GET

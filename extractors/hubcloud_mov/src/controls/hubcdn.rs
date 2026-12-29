@@ -24,26 +24,49 @@ fn hidden(body: &str, tag: &str, attribute: &'static str) -> Result<Vec<String>>
     Ok(entries.iter().filter_map(|r| field(r, 0).map(str::to_owned)).collect())
 }
 
-pub(super) fn offers(page: &str, body: &str, out: &mut Collection) -> Result<()> {
-    if !body.contains("https://hubcdn.club/") {
-        return Ok(());
-    }
-    let hidden = hidden(body, "a", "href")?;
-    let selector = format!(
-        "a[href^='https://hubcdn.club/']{SAFE}:not([data-private]):not([data-protected]):not([data-premium])"
-    );
-    for row in rows(body, &selector, &[("", "href"), ("", ""), ("", "title")], 128)? {
-        let Some(raw) = field(&row, 0) else { continue };
-        let Some(url) = absolute(page, raw) else { continue };
-        let Some(text) = evidence(field(&row, 1).unwrap_or_default(), field(&row, 2))
-            else { continue };
-        if hidden.iter().any(|s| s == raw) || text.is_empty()
-            || !reviewable(&text.to_ascii_lowercase())
-            || routing::relay_link("https://hubcdn.club", &url).is_none()
-        {
+pub(super) fn offers(host: &str, page: &str, body: &str, out: &mut Collection) -> Result<()> {
+    let multi2 = matches!(host, "hubcloud.mov" | "hubcloud.cx" | "hubcloud.in" | "hubcloud.foo");
+    let mut hidden_links = None;
+    for origin in ["https://hubcdn.club", "https://pixeldrain.com", "https://pixeldrain.dev"] {
+        if !body.contains(origin) || !multi2 && origin == "https://hubcdn.club" {
             continue;
         }
-        out.options.push(Entry { url, text, file: None, next: None, mime: None, language: None });
+        // Multi2 also has plain server anchors. Only the core HubCloud
+        // layout can select .dev, and only on its own explicit Pixel button.
+        let core = !multi2 || origin == "https://pixeldrain.dev";
+        let control = if core { "div.card-body h2 a.btn" } else { "a" };
+        let selector = format!(
+            "{control}[href^='{origin}/']{SAFE}:not([aria-hidden=true]):not([data-private]):not([data-protected]):not([data-premium]):not([data-locked])"
+        );
+        if hidden_links.is_none() {
+            hidden_links = Some(hidden(body, "a", "href")?);
+        }
+        for row in rows(body, &selector, &[
+            ("", "href"), ("", ""), ("", "title"), ("", "type"),
+        ], 128)? {
+            let Some(raw) = field(&row, 0) else { continue };
+            let Some(url) = absolute(page, raw) else { continue };
+            let Some(text) = evidence(field(&row, 1).unwrap_or_default(), field(&row, 2))
+                else { continue };
+            if hidden_links.as_ref().is_some_and(|list| list.iter().any(|s| s == raw))
+                || text.is_empty() || !reviewable(&text.to_ascii_lowercase())
+            {
+                continue;
+            }
+            let file = if origin == "https://hubcdn.club" {
+                if routing::relay_link(origin, &url).is_none() {
+                    continue;
+                }
+                None
+            } else if field(&row, 3).is_some() && (!core || text.to_ascii_lowercase().contains("pixel")) {
+                Some("PixelDrain")
+            } else {
+                continue;
+            };
+            out.options.push(Entry {
+                url, text, file, next: None, mime: field(&row, 3).map(str::to_owned), language: None,
+            });
+        }
     }
     Ok(())
 }

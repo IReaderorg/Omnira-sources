@@ -4,6 +4,7 @@
 pub mod cloud_worker;
 pub mod moviehab;
 pub mod lists;
+pub mod pixeldrain;
 pub mod uservideo;
 mod yourupload;
 mod gupload;

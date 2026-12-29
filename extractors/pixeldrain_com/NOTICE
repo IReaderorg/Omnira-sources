@@ -1,0 +1,18 @@
+Omnira PixelDrain public video file extractor
+Independent Rust implementation under Apache-2.0.
+
+Cloudstream contributors, GPL-3.0, e873fe0c2ea4023d0acf24634a44720ed6fe7de4
+library/src/commonMain/kotlin/com/lagradost/cloudstream3/
+  utils/ExtractorApi.kt:1076 PixelDrain
+  extractors/PixelDrainExtractor.kt getUrl
+Upstream credits @keyiflerolsun and @KekikAkademi.
+
+Also matches the publicly typed single-file path in Multi2's registration.
+hungrysturdy@03675774661d2cf994f720f6e71266ee0675d0e4
+Multi2/src/main/kotlin/com/hungrysturdy/Extractors.kt:666 PixeldrainExtractor
+No Kotlin or assets copied.
+
+Only an explicit public MP4 or WebM item, never a folder or archive.
+No copied referrer, downloader, file probe or guessed quality. Media
+review remains separate. Keep inactive pending operator permission,
+rights and actual playback evidence.

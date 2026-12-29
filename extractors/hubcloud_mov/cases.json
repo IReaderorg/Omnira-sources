@@ -1414,6 +1414,130 @@
           ]
         }
       }
+    },
+    {
+      "name": "core-pixel-domains-never-share-keys-or-approvals",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.video.River_09"
+      },
+      "grants": [
+        "https://hubcloud.mov"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcloud.mov/video/River_09",
+          "contentType": "text/html",
+          "body": "<div class=\"card-body\"><h2><a class=\"btn\" href=\"https://pixeldrain.com/u/River09\" type=\"video/mp4\">Pixel 720p</a><a class=\"btn\" href=\"https://pixeldrain.dev/u/River09\" type=\"video/webm\">Pixel 1080p</a></h2></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "csx1.video.River_09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "PixelDrain",
+                      "seekable": true,
+                      "deferred_key": "extract/org.omnira.en.pixeldraincom/pd1.mp4.River09",
+                      "label": "PixelDrain 720p"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "PixelDrain Dev",
+                      "seekable": true,
+                      "deferred_key": "extract/org.omnira.en.pixeldraindev/pd1.webm.River09",
+                      "label": "PixelDrain Dev 1080p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "missing-media-type-cannot-authorize-a-file",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.video.River_09"
+      },
+      "grants": [
+        "https://hubcloud.mov"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcloud.mov/video/River_09",
+          "contentType": "text/html",
+          "body": "<div class=\"card-body\"><h2><a class=\"btn\" href=\"https://pixeldrain.com/u/River09\" type=\"application/octet-stream\">Pixel 720p</a><a class=\"btn\" href=\"https://media.example.org/River.720p.mp4\" type=\"video/mp4\">FSL Server</a></h2></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "csx1.video.River_09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "FSL",
+                      "seekable": true,
+                      "label": "720p",
+                      "format": "mp4"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-implicit-dev-to-com-conversion-outside-core-control",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.video.River_09"
+      },
+      "grants": [
+        "https://hubcloud.mov"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcloud.mov/video/River_09",
+          "contentType": "text/html",
+          "body": "<a class=\"dl-btn\" href=\"https://pixeldrain.dev/u/River09\" type=\"video/mp4\">Pixel 720p</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
     }
   ]
 }
