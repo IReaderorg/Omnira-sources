@@ -79,6 +79,7 @@ impl Site for Cine {
     const INFO: &'static str = "Películas y series por temporada. Requiere el módulo Goodstream.";
     const HTML: bool = true;
     const EXTRACTOR_ROUTING: bool = true;
+    const EXTRACTOR_CHOICES: bool = true;
     const LISTS: &'static [(&'static str, &'static str)] = &[
         ("series", "Series"), ("estrenos", "Estrenos de 2025"), ("animacion", "Animación"),
     ];

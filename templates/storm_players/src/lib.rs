@@ -145,17 +145,36 @@ impl Player {
             return Err(Fail::Permission);
         }
         let html = get(&url)?;
-        let mut selected = None;
-        for row in web::rows(&html, self.selector, &[("", self.attribute)], 64)? {
-            let Some(id) = web::field(&row, 0).and_then(|v| player_key(self.origin, v)) else { continue };
-            if selected.replace(id.clone()).is_some_and(|prior| prior != id) { return Err(Fail::InvalidResponse); }
+        let selector = format!(
+            "{}:not([onclick]):not([data-drm]):not([data-license]):not([data-key]):not([data-encrypted]):not([data-headers]):not([data-cookie]):not([data-referer]):not([data-preview]):not([data-trailer]):not([hidden]):not(.ad)",
+            self.selector
+        );
+        let mut ids = BTreeSet::new();
+        for row in web::rows(&html, &selector, &[("", self.attribute)], 64)? {
+            if let Some(id) = web::field(&row, 0).and_then(|v| player_key(self.origin, v)) {
+                ids.insert(id);
+            }
         }
-        let id = selected.ok_or(Fail::Unavailable)?;
-        let mut track = Track::extracted(provider, "video", self.name,
-            self.id, &id).map_err(|_| Fail::InvalidResponse)?;
-        track.seekable = true;
         let edition = if slot == "m" { Edition::movie() } else { Edition::series() };
-        routing::handoff(req, edition, track)
+        let picks = self.tracks(provider, ids)?;
+        routing::selected(req, edition, S::NAME, picks)
+    }
+
+    fn tracks(&self, provider: &str, ids: BTreeSet<String>) -> Result<Vec<Track>> {
+        if ids.is_empty() { return Err(Fail::Unavailable); }
+        let multiple = ids.len() > 1;
+        ids.into_iter().take(16).enumerate().map(|(index, id)| {
+            let (key, label) = if multiple {
+                (format!("{provider}.{id}"), format!("{} {}", self.name, index + 1))
+            } else {
+                (provider.to_owned(), self.name.to_owned())
+            };
+            let mut track = Track::extracted(&key, "video", &label, self.id, &id)
+                .map_err(|_| Fail::InvalidResponse)?;
+            track.server = Some(self.name.into());
+            track.seekable = true;
+            Ok(track)
+        }).collect()
     }
 }
 
@@ -171,6 +190,22 @@ mod tests {
         for url in ["https://player.example.org.evil.test/xyz", "https://player.example.org/abc?other=1",
             "https://player.example.org/admin", "https://player.example.org/embed/a/b"]
         { assert!(player_key(origin, url).is_none()); }
+    }
+
+    #[test]
+    fn same_site_mirrors_deduplicate_without_renumbering_the_identity() {
+        let site = Player {
+            name: "Player", id: "org.omnira.es.player", origin: "https://player.example.org",
+            selector: "iframe", attribute: "src",
+        };
+        let ids = ["e.Public02", "e.Public01", "e.Public02"].map(String::from);
+        let tracks = site.tracks("show", BTreeSet::from(ids)).unwrap();
+        assert_eq!(tracks.len(), 2);
+        assert_eq!(tracks[0].key, "show.e.Public01");
+        assert_eq!(tracks[1].deferred_key.as_deref(), Some("extract/org.omnira.es.player/e.Public02"));
+        assert_ne!(tracks[0].label, tracks[1].label);
+        assert!(tracks.iter().all(|t| t.url.is_none() && !t.download && !t.cast));
+        assert_eq!(site.tracks("show", ["e.Public01".into()].into()).unwrap()[0].key, "show");
     }
 
     #[test]

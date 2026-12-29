@@ -105,6 +105,7 @@ impl Site for Cartoons {
     const INFO: &'static str = "Series animadas con capítulos por temporada. Requiere el módulo Sendvid.";
     const HTML: bool = true;
     const EXTRACTOR_ROUTING: bool = true;
+    const EXTRACTOR_CHOICES: bool = true;
     const LISTS: &'static [(&'static str, &'static str)] = &[
         ("nick", "Nickelodeon"), ("cartoon", "Cartoon Network"), ("fox", "Fox Kids"),
         ("hanna", "Hanna Barbera"), ("disney", "Disney"), ("warner", "Warner Channel"),
