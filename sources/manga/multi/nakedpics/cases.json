@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.nakedpics",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "gals/demo/",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      },
+      "responses": [
+        {
+          "url": "https://hotnakedwomen.com/popular/",
+          "body": "<div itemprop=\"associatedMedia\"><a data-tid=\"1_x\" href=\"/gals/demo/\"><img alt=\"Sample 1\"></a></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "ordered-gallery",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "gals/demo//chapter/gallery"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://hotnakedwomen.com/pics/2.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://hotnakedwomen.com/pics/1.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://hotnakedwomen.com/gals/demo/",
+          "body": "<h1 itemprop=\"name\">Sample</h1><div itemprop=\"associatedMedia\"><a data-pswp-width=\"40\" href=\"/pics/2.png\"></a><a data-pswp-width=\"60\" href=\"/pics/1.png\"></a></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "unknown-part",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "gals/demo//chapter/other"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": []
+    }
+  ]
+}

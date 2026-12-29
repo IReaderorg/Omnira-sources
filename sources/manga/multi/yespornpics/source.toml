@@ -1,0 +1,11 @@
+id = "org.omnira.multi.yespornpics"
+name = "YesPornPics"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://yespornpics.com"]
+cover_origins = ["https://yespornpics.com"]
+description = "Mature single-gallery reader with ordered links."
