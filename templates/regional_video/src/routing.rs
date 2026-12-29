@@ -92,7 +92,8 @@ mod tests {
     #[test]
     fn service_and_public_host_references_are_both_strictly_scoped() {
         assert!(reference("extract/org.omnira.en.sendnowpublic/public1.River09"));
-        let t = by_origin("film-3", "File", "https://files.example.org", "csx1.file.River09").unwrap();
+        let t = by_origin("film-3", "File", "https://files.example.org", "csx1.file.River09")
+            .expect("valid public file reference");
         assert_eq!(t.deferred_key.as_deref(), Some("extract/host/files.example.org/csx1.file.River09"));
         assert!(t.url.is_none() && !t.download && !t.cast);
         for v in [
