@@ -1,0 +1,11 @@
+id = "org.omnira.en.manganelo"
+name = "Manganato"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.saiyanmanga.com"]
+cover_origins = ["https://www.saiyanmanga.com"]
+description = "Manganato · en · manga"

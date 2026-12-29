@@ -1,0 +1,11 @@
+id = "org.omnira.en.toonilyme"
+name = "ToonTop"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://toontop.io", "https://api.toontop.io"]
+cover_origins = ["https://toontop.io"]
+description = "ToonTop · en · manga"
