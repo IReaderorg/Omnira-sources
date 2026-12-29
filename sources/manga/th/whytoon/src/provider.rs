@@ -7,36 +7,6 @@ const SORT: Select<'static> = Select { id: "sort", label: "เรียงตา
     ("ยอดนิยม", "popularity"),
     ("คะแนนสูง", "rating"),
     ("A-Z", "alphabetical"),
-    ("ทั้งหมด", ""),
-    ("Action - แอ็คชั่น", "action"),
-    ("Adult - ผู้ใหญ่", "adult"),
-    ("Adventure - ผจญภัย", "adventure"),
-    ("Comedy - ตลก", "comedy"),
-    ("Drama - ดราม่า", "drama"),
-    ("Ecchi - ลามก", "ecchi"),
-    ("Fantasy - แฟนตาซี", "fantasy"),
-    ("Isekai - อิเซไก", "isekai"),
-    ("Manga - มังงะญี่ปุ่น", "manga"),
-    ("Manhua - มังงะจีน", "manhua"),
-    ("Manhwa - มังงะเกาหลี", "manhwa"),
-    ("Recommend - มังงะแนะนำ", "recommends"),
-    ("Romance - โรแมนซ์", "romance"),
-    ("Sci-Fi - ไซไฟ", "sci-fi"),
-    ("Tensei - เกิดใหม่", "tensei"),
-    ("Yaoi - วาย / BL", "yaoi"),
-    ("ทั้งหมด", ""),
-    ("กำลังอัปเดต", "ONGOING"),
-    ("จบแล้ว", "COMPLETED"),
-    ("ทั้งหมด", ""),
-    ("ญี่ปุ่น", "jp"),
-    ("เกาหลี", "kr"),
-    ("จีน", "cn"),
-    ("ไทย", "th"),
-    ("ทั้งหมด", ""),
-    ("G", "G"),
-    ("PG", "PG"),
-    ("R", "R"),
-    ("NC-17", "NC"),
 ] };
 const GENRE: Select<'static> = Select { id: "genre", label: "หมวดหมู่", options: &[
     ("ทั้งหมด", ""),
@@ -56,34 +26,11 @@ const GENRE: Select<'static> = Select { id: "genre", label: "หมวดหม�
     ("Sci-Fi - ไซไฟ", "sci-fi"),
     ("Tensei - เกิดใหม่", "tensei"),
     ("Yaoi - วาย / BL", "yaoi"),
-    ("ทั้งหมด", ""),
-    ("กำลังอัปเดต", "ONGOING"),
-    ("จบแล้ว", "COMPLETED"),
-    ("ทั้งหมด", ""),
-    ("ญี่ปุ่น", "jp"),
-    ("เกาหลี", "kr"),
-    ("จีน", "cn"),
-    ("ไทย", "th"),
-    ("ทั้งหมด", ""),
-    ("G", "G"),
-    ("PG", "PG"),
-    ("R", "R"),
-    ("NC-17", "NC"),
 ] };
 const STATUS: Select<'static> = Select { id: "status", label: "สถานะ", options: &[
     ("ทั้งหมด", ""),
     ("กำลังอัปเดต", "ONGOING"),
     ("จบแล้ว", "COMPLETED"),
-    ("ทั้งหมด", ""),
-    ("ญี่ปุ่น", "jp"),
-    ("เกาหลี", "kr"),
-    ("จีน", "cn"),
-    ("ไทย", "th"),
-    ("ทั้งหมด", ""),
-    ("G", "G"),
-    ("PG", "PG"),
-    ("R", "R"),
-    ("NC-17", "NC"),
 ] };
 const COUNTRY: Select<'static> = Select { id: "country", label: "ประเทศ", options: &[
     ("ทั้งหมด", ""),
@@ -91,11 +38,6 @@ const COUNTRY: Select<'static> = Select { id: "country", label: "ประเท
     ("เกาหลี", "kr"),
     ("จีน", "cn"),
     ("ไทย", "th"),
-    ("ทั้งหมด", ""),
-    ("G", "G"),
-    ("PG", "PG"),
-    ("R", "R"),
-    ("NC-17", "NC"),
 ] };
 const AGE: Select<'static> = Select { id: "age", label: "เรทอายุ", options: &[
     ("ทั้งหมด", ""),
@@ -117,7 +59,7 @@ pub fn validate(path: &str) -> ResultOf<()> {
 }
 
 pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
-    let mut query = q;
+    let mut query = std::borrow::Cow::Borrowed(q);
     let mut args = "";
     let mut genre = GENRE.selected(filters)?.unwrap_or("");
     if let Some(raw) = episodes::linked(q) {
@@ -130,25 +72,27 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
             validate(&path)?;
             return Ok(one_book(details(&path)?));
         }
-        if kind != "browse" || params.contains(['%', '+']) { return Err(UNSUPPORTED.into()); }
+        if kind != "browse" { return Err(UNSUPPORTED.into()); }
         args = params;
         genre = if slug == "page" { "" } else { slug };
-        query = episodes::query(args, "q").unwrap_or("");
+        query = episodes::query(args, "q")?.unwrap_or_default();
     }
+    let linked_sort = episodes::query(args, "sort")?;
     let sort = match mode {
         "popular" => "popularity",
         "latest" => "recent",
-        _ => episodes::query(args, "sort").or(SORT.selected(filters)?)
+        _ => linked_sort.as_deref().or(SORT.selected(filters)?)
             .filter(|s| !s.is_empty()).unwrap_or(if query.is_empty() { "recent" } else { "relevance" }),
     };
     let mut fields = vec![format!("\"sort\":{}", Value::from(sort)), format!("\"page\":{n}"), "\"limit\":20".to_string()];
     for (key, value) in [
-        ("q", query), ("genre", genre),
+        ("q", query.as_ref()), ("genre", genre),
         ("completionStatus", STATUS.selected(filters)?.unwrap_or("")),
         ("countryOrigin", COUNTRY.selected(filters)?.unwrap_or("")),
         ("ageRating", AGE.selected(filters)?.unwrap_or("")),
     ] {
-        let selected = episodes::query(args, key).unwrap_or(value);
+        let linked = if matches!(key, "q" | "genre") { None } else { episodes::query(args, key)? };
+        let selected = linked.as_deref().unwrap_or(value);
         if !selected.is_empty() {
             fields.push(format!("\"{key}\":{}", Value::from(selected)));
         }
@@ -194,19 +138,21 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
-pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
+pub fn chapters(path: &str, _: u32) -> ResultOf<Index> {
     let doc = document(&format!("{SITE}/{path}"))?;
     let data = crate::next::props(&doc, |v| v["contentSlug"].is_string() && v["episodes"].is_array())?;
     if required(&data["contentSlug"])? != path.strip_prefix("content/").ok_or(DENIED)? {
         return Err(DENIED.into());
     }
-    episodes::index(path, &data["episodes"], true)
+    let publication = Publication { title: field(&doc, "h1")?, ..Publication::default() };
+    Ok(Index { page: episodes::index(path, &data["episodes"], true)?, publication })
 }
 
 pub fn images(path: &str, id: &str) -> ResultOf<Images> {
     let doc = document(&format!("{SITE}/{path}/{id}"))?;
     let data = crate::next::props(&doc, |v| v["data"]["images"].is_array() && v["slug"].is_string() && v.get("no").is_some())?;
-    if data["slug"] != path.strip_prefix("content/").ok_or(DENIED)?
+    if data.get("premium").is_some_and(|v| v != false)
+        || data["slug"] != path.strip_prefix("content/").ok_or(DENIED)?
         || data["no"].as_f64().ok_or(BAD)?.to_string() != id { return Err(DENIED.into()); }
     let mut urls = vec![];
     for src in array(&data["data"]["images"])? {
