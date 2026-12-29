@@ -37,6 +37,17 @@ fn clear(row: &Value) -> bool {
 }
 
 fn same(row: &Value, selected: Selection<'_>) -> Result<()> {
+    // A rendition's type may also describe a codec. Only work-type
+    // declarations participate in this cross-check.
+    if let Some(kind) = row.get("type").and_then(Value::as_str) {
+        let mismatch = match kind.to_ascii_lowercase().as_str() {
+            "movie" => selected.slot.is_some(),
+            "tv" | "series" => selected.slot.is_none(),
+            "trailer" | "preview" | "teaser" => true,
+            _ => false,
+        };
+        if mismatch { return Err(Failure::Stale); }
+    }
     for (key,wanted) in [
         ("tmdbId",Some(selected.tmdb)), ("tmdb_id",Some(selected.tmdb)),
         ("seasonId",selected.slot.map(|v| v.0)), ("season",selected.slot.map(|v| v.0)),
@@ -214,7 +225,23 @@ fn literal_master(body: &str) -> Result<Track> {
     video(Provider::Bingr,url,None,None,"").ok_or(Failure::Unavailable)
 }
 
-fn bingr(body: &str) -> Result<Vec<Track>> {
+fn watch_page(raw: &str, selected: Selection<'_>) -> bool {
+    let provider = Provider::Bingr;
+    let actual = raw.strip_prefix(provider.origin()).unwrap_or(raw);
+    // Both a site-relative canonical and an absolute canonical on the
+    // reviewed host must still identify this exact watch page.
+    actual.strip_suffix('/').unwrap_or(actual) == path(provider, selected)
+}
+
+fn bingr(body: &str, selected: Selection<'_>) -> Result<Vec<Track>> {
+    for row in web::rows(body, "link[rel='canonical'], meta[property='og:url']",
+        &[("", "href"), ("", "content")], 4)?
+    {
+        let declared = web::field(&row,0).or_else(|| web::field(&row,1));
+        if !declared.is_some_and(|value| watch_page(value, selected)) {
+            return Err(Failure::Stale);
+        }
+    }
     // Keep a watch page's explicit video source. Other manifests in ads,
     // recommendations or script blobs cannot select the active episode.
     let players = web::rows(body, "video",
@@ -242,7 +269,7 @@ fn bingr(body: &str) -> Result<Vec<Track>> {
 pub(super) fn resolve(provider: Provider, choice: Selection<'_>, links: &mut Links) -> Result<()> {
     let body = fetch(provider.origin(),&path(provider,choice))?;
     let tracks = match provider {
-        Provider::Bingr => bingr(&body)?,
+        Provider::Bingr => bingr(&body,choice)?,
         Provider::Vidrift => vidrift(&body,choice)?,
         Provider::Atlantic => atlantic(&body,choice)?,
     };
@@ -272,6 +299,21 @@ mod tests {
         assert!(matches!(atlantic(r#"{"tracks":[{"url":"https://media.example.org/a.mp4","quality":"480p"}]}"#,selected()),Err(Failure::Unavailable)));
         assert!(!unsigned("https://media.example.org/movie.m3u8?session=synthetic"));
         assert!(!unsigned("https://media.example.org/preview/clip.mp4"));
+    }
+
+    #[test]
+    fn public_link_metadata_still_belongs_to_the_selected_work() {
+        let tv = selected();
+        assert!(watch_page("/watch/tv/17/2/3",tv));
+        assert!(watch_page("https://bingr.st/watch/tv/17/2/3/",tv));
+        for other in ["/watch/movie/17", "/watch/tv/17/2/4", "/watch/tv/17/2/3?slot=1",
+            "https://others.example.org/watch/tv/17/2/3", "https://bingr.st.invalid/watch/tv/17/2/3"]
+        {
+            assert!(!watch_page(other,tv));
+        }
+        assert!(matches!(same(&serde_json::json!({"type":"movie","tmdbId":17}),tv),
+            Err(Failure::Stale)));
+        assert!(same(&serde_json::json!({"type":"hls"}),tv).is_ok());
     }
 
     #[test]
