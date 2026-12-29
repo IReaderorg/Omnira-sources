@@ -2,7 +2,7 @@
 //! ProjectFreeTV/PrimeSrc call loadExtractor on a returned URL in CSX.
 //! Here a selected server may propose independently reviewed public
 //! players. No returned URL is ever fetched by CineStream.
-use super::{primesrc, projectfreetv};
+use super::{primesrc, projectfreetv, regional};
 use omnira_regional_video::{media, routing};
 use serde_json::Value;
 use std::hash::{DefaultHasher, Hasher};
@@ -37,6 +37,9 @@ fn proposal(url: &str) -> Option<Track> {
         ).ok()?;
         track.server = Some(mediafire::LABEL.into());
         track.seekable = true;
+        return Some(track);
+    }
+    if let Some(track) = registered::km_file(url) {
         return Some(track);
     }
     let site = registered::km_route(url).or_else(|| {
@@ -108,6 +111,13 @@ impl Choices {
             track.language = Some(lang.to_ascii_lowercase());
             track.label.push_str(&format!(" {}", lang.to_ascii_uppercase()));
         }
+        if let Some(edition) = rows.iter().find_map(|r| r["edition"].as_str())
+            .filter(|e| matches!(*e, "Dual audio" | "Multi audio" | "Dubbed"))
+        {
+            track.edition = Some(edition.to_owned());
+            track.label.push(' ');
+            track.label.push_str(edition);
+        }
         self.tracks.push(track);
     }
 
@@ -156,6 +166,9 @@ pub(crate) fn selected(
     let picks = match provider {
         projectfreetv::KEY => projectfreetv::routed(kind, id, &mut links),
         primesrc::KEY => primesrc::routed(kind, id, &mut links),
+        key if regional::SITES.iter().any(|s| s.key == key) => {
+            regional::routed(key, kind, id, &mut links)
+        }
         _ => return Err(Failure::Unsupported),
     }?;
     let mut tracks = if picks.direct {
