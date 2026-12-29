@@ -1,0 +1,11 @@
+id = "org.omnira.en.hubdrivepics"
+name = "HubDrive PICS"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime", "movie", "series"]
+nsfw = false
+origins = ["https://hubdrive.pics"]
+cover_origins = []
+description = "Resolve a selected public HubDrive PICS item under a separate site grant."

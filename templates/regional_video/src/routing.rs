@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-//! The published SDK 0.1.1 has direct-only link collectors. A single
-//! reviewed resolver handoff uses a separate content page, never Links.
+//! SDK 0.1.1 link collectors accept only direct files. The public content
+//! page wire also supports reviewed standalone services when negotiated.
 use crate::web::Result;
 use omnira_source_sdk::{
     capabilities::{Failure, Feature},
@@ -49,10 +49,17 @@ fn reference(value: &str) -> bool {
 pub fn file_link(origin: &str, url: &str) -> Option<String> {
     let path = url.strip_prefix(origin)?.strip_prefix('/')?;
     let (prefix, id) = path.split_once('/')?;
-    if !matches!(prefix, "file" | "drive" | "d" | "video") || !(3..=96).contains(&id.len())
-        || !id.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
-        || !id.bytes().any(|b| b.is_ascii_alphanumeric())
-        || id.to_ascii_lowercase().split(['-', '_']).any(|part| matches!(
+    if !matches!(prefix, "file" | "drive" | "d" | "video") || !public_id(id) {
+        return None;
+    }
+    Some(format!("csx1.{prefix}.{id}"))
+}
+
+fn public_id(id: &str) -> bool {
+    (3..=96).contains(&id.len())
+        && id.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
+        && id.bytes().any(|b| b.is_ascii_alphanumeric())
+        && !id.to_ascii_lowercase().split(['-', '_']).any(|part| matches!(
             part,
             "private" | "premium" | "locked" | "paid" | "login" | "logout" | "registration"
                 | "register" | "access" | "secret" | "session" | "account" | "auth" | "oauth"
@@ -60,10 +67,36 @@ pub fn file_link(origin: &str, url: &str) -> Option<String> {
                 | "xxx" | "adult" | "explicit" | "nsfw" | "trailer" | "preview" | "teaser"
                 | "sample" | "drm" | "encrypted" | "license"
         ))
-    {
+}
+
+/// Only encode a real anchor from a selected item. Some public link pages
+/// have a single slug instead of a file prefix. Keep its exact path shape,
+/// including the trailing slash, without passing a URL to another service.
+pub fn relay_link(origin: &str, url: &str) -> Option<String> {
+    if !valid_host(origin.strip_prefix("https://")?) {
         return None;
     }
-    Some(format!("csx1.{prefix}.{id}"))
+    if let Some(asset) = file_link(origin, url) {
+        return Some(asset);
+    }
+    let path = url.strip_prefix(origin)?.strip_prefix('/')?;
+    let (shape, slug) = if let Some(slug) = path.strip_suffix('/') {
+        ("d", slug)
+    } else if let Some(slug) = path.strip_suffix(".html") {
+        ("h", slug)
+    } else {
+        ("p", path)
+    };
+    if !public_id(slug) || slug.to_ascii_lowercase().split(['-', '_']).any(|s| matches!(
+        s, "register" | "sign" | "signup" | "signin" | "settings" | "invite" | "profile"
+            | "subscribe" | "payment" | "dashboard" | "api" | "admin" | "hidden" | "captcha"
+            | "redirect" | "callback" | "verify" | "wordpress" | "wp" | "support"
+            | "privacy" | "contact" | "about" | "search" | "home" | "category" | "post"
+            | "archive" | "download" | "confirm" | "access" | "reset" | "trial" | "unlock"
+    )) {
+        return None;
+    }
+    Some(format!("relay1.{shape}.{slug}"))
 }
 
 /// Call only for a listed, exact origin and an item validated by that site's
@@ -228,6 +261,24 @@ mod tests {
         }
         assert!(!reference(&format!("extract/org.omnira.one/{}", "x".repeat(240))));
         assert!(by_origin("handoff", "File", "https://files.example.org", "asset").is_err());
+    }
+
+    #[test]
+    fn one_published_anchor_retains_its_exact_public_shape() {
+        let origin = "https://files.example.org";
+        for (path, key) in [
+            ("River09", "relay1.p.River09"),
+            ("River09/", "relay1.d.River09"),
+            ("River09.html", "relay1.h.River09"),
+            ("file/River09", "csx1.file.River09"),
+        ] {
+            assert_eq!(relay_link(origin, &format!("{origin}/{path}")).as_deref(), Some(key));
+        }
+        for path in ["", "River09?x=1", "../River09", "River09/login", "login", "wp-admin",
+            "private-item", "oauth", "River09.js", "River%2f09", "River09//", "api/name"]
+        {
+            assert!(relay_link(origin, &format!("{origin}/{path}")).is_none());
+        }
     }
 
     fn server(n: usize) -> Track {

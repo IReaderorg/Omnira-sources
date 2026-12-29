@@ -11,6 +11,16 @@ pub enum Family {
     File,
     Drive,
     Redirect,
+    HubDrive,
+    HbLinks,
+    HowBlogs,
+    GoFlix,
+}
+
+impl Family {
+    pub fn relay(self) -> bool {
+        matches!(self, Self::HubDrive | Self::HbLinks | Self::HowBlogs | Self::GoFlix)
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -57,6 +67,13 @@ const HOSTS: &[(&str, &str)] = &[
     ("https://driveleech.pro", "DriveLeech"),
 ];
 
+const RELAYS: &[(&str, &str)] = &[
+    ("https://hubdrive.pics", "HubDrive"),
+    ("https://hblinks.lol", "HBLinks"),
+    ("https://howblogs.xyz", "HowBlogs"),
+    ("https://goflix.sbs", "GoFlix"),
+];
+
 pub fn identity(url: &str) -> String {
     let mut hasher = DefaultHasher::new();
     hasher.write(url.as_bytes());
@@ -65,6 +82,23 @@ pub fn identity(url: &str) -> String {
 
 impl Site {
     pub fn page(self, key: &str) -> Result<String> {
+        if let Some(asset) = key.strip_prefix("relay1.") {
+            if !self.family.relay() {
+                return Err(Failure::Permission);
+            }
+            let (shape, slug) = asset.split_once('.').ok_or(Failure::Permission)?;
+            let tail = match shape {
+                "p" => "",
+                "d" => "/",
+                "h" => ".html",
+                _ => return Err(Failure::Permission),
+            };
+            let page = format!("{}/{slug}{tail}", self.origin);
+            if routing::relay_link(self.origin, &page).as_deref() != Some(key) {
+                return Err(Failure::Permission);
+            }
+            return Ok(page);
+        }
         let (prefix, id) = key.strip_prefix("csx1.").and_then(|v| v.split_once('.'))
             .ok_or(Failure::Permission)?;
         let page = format!("{}/{prefix}/{id}", self.origin);
@@ -80,7 +114,9 @@ impl Site {
 pub fn proposed(url: &str) -> Option<Track> {
     let (origin, label, asset) = HOSTS.iter().find_map(|&(origin, label)| {
         Some((origin, label, routing::file_link(origin, url)?))
-    })?;
+    }).or_else(|| RELAYS.iter().find_map(|&(origin, label)| {
+        Some((origin, label, routing::relay_link(origin, url)?))
+    }))?;
     let key = format!("file-{}", identity(url));
     routing::by_origin(&key, label, origin, &asset).ok()
 }
@@ -99,6 +135,27 @@ mod tests {
                 let track = proposed(&url).expect("exact installed service reference");
                 assert_eq!(track.deferred_key, Some(format!("extract/host/{}/{key}", &origin[8..])));
                 assert!(track.url.is_none() && track.seekable && !track.download && !track.cast);
+            }
+        }
+    }
+
+    #[test]
+    fn relay_key_has_no_authority_to_choose_a_page_on_another_file_service() {
+        for &(origin, name) in RELAYS {
+            let site = Site { family: Family::HbLinks, origin, name, source: "example" };
+            for (shape, tail) in [("d", "/"), ("p", ""), ("h", ".html")] {
+                let key = format!("relay1.{shape}.River09");
+                let url = site.page(&key).expect("public item");
+                assert_eq!(url, format!("{origin}/River09{tail}"));
+                let offer = proposed(&url).expect("relay");
+                assert_eq!(offer.deferred_key, Some(format!("extract/host/{}/{key}", &origin[8..])));
+                let file = Site { family: Family::File, origin: HOSTS[2].0, ..site };
+                assert!(file.page(&key).is_err());
+            }
+            for key in ["relay1.j.River09", "relay1.p.secret", "relay1.d.login",
+                "relay1.p.River09/next", "relay1.h.River09.js", "relay1.d.%2f"]
+            {
+                assert!(site.page(key).is_err());
             }
         }
     }

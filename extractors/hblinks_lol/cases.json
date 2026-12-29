@@ -1,0 +1,243 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.hblinkslol",
+  "cases": [
+    {
+      "name": "public-service-needs-its-own-grant",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "relay1.d.River_09"
+      },
+      "grants": [
+        "https://hblinks.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://hblinks.lol/River_09/",
+          "contentType": "text/html",
+          "body": "<div id=\"primary\"><p><a class=\"btn btn-primary btn-user btn-success1 m-1\" href=\"https://hubcloud.mov/drive/River09\" >Mirror</a></p></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "relay1.d.River_09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "HubCloud",
+                      "server": "HubCloud",
+                      "seekable": true,
+                      "deferred_key": "extract/host/hubcloud.mov/csx1.drive.River09"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "ordered-distinct-services-without-automatic-lookup",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "relay1.d.River_09"
+      },
+      "grants": [
+        "https://hblinks.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://hblinks.lol/River_09/",
+          "contentType": "text/html",
+          "body": "<div id=\"primary\"><p><a class=\"btn btn-primary btn-user btn-success1 m-1\" href=\"https://hubcloud.mov/drive/River09\" >Mirror</a><a class=\"btn btn-primary btn-user btn-success1 m-1\" href=\"https://hblinks.lol/River_09/\" >Mirror</a><a class=\"btn btn-primary btn-user btn-success1 m-1\" href=\"https://unknown.example.org/drive/River09\" >Mirror</a><a class=\"btn btn-primary btn-user btn-success1 m-1\" href=\"https://gdflix.io/file/River10\" >Mirror</a><a class=\"btn btn-primary btn-user btn-success1 m-1\" href=\"https://hubcloud.mov/drive/River09\" >Mirror</a></p></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "relay1.d.River_09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "HubCloud",
+                      "server": "HubCloud",
+                      "seekable": true,
+                      "deferred_key": "extract/host/hubcloud.mov/csx1.drive.River09"
+                    },
+                    {
+                      "kind": "video",
+                      "label": "GDFlix",
+                      "server": "GDFlix",
+                      "seekable": true,
+                      "deferred_key": "extract/host/gdflix.io/csx1.file.River10"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "unapproved-controls-cannot-become-servers",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "relay1.d.River_09"
+      },
+      "grants": [
+        "https://hblinks.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://hblinks.lol/River_09/",
+          "contentType": "text/html",
+          "body": "<div id=\"primary\"><p><a class=\"btn btn-primary btn-user btn-success1 m-1\" href=\"https://hubcloud.mov/drive/River09\" onclick=\"locked()\">Mirror</a><a class=\"btn btn-primary btn-user btn-success1 m-1\" href=\"https://gdflix.io/file/River10\" hidden>Mirror</a><a class=\"btn btn-primary btn-user btn-success1 m-1\" href=\"https://hubcloud.mov/drive/River09\" >Trailer</a><a class=\"btn btn-primary btn-user btn-success1 m-1\" href=\"https://gdflix.io/file/River10?private=1\" >Mirror</a><a class=\"btn btn-primary btn-user btn-success1 m-1\" href=\"https://hubcloud.mov.invalid/drive/River09\" >Mirror</a></p></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "navigation-and-direct-looking-links-are-not-player-controls",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "relay1.d.River_09"
+      },
+      "grants": [
+        "https://hblinks.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://hblinks.lol/River_09/",
+          "contentType": "text/html",
+          "body": "<div id=\"primary\"><p><a class=\"btn btn-primary btn-user btn-success1 m-1\" href=\"https://media.example.org/River09.mp4\" >Mirror</a><a class=\"btn btn-primary btn-user btn-success1 m-1\" href=\"https://gdflix.io/login\" >Mirror</a><a class=\"btn btn-primary btn-user btn-success1 m-1\" href=\"https://hblinks.lol/River_09/\" >Mirror</a></p></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "verification-response-prevents-handoff",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "relay1.d.River_09"
+      },
+      "grants": [
+        "https://hblinks.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://hblinks.lol/River_09/",
+          "contentType": "text/html",
+          "body": "<div id=\"primary\"><p><a class=\"btn btn-primary btn-user btn-success1 m-1\" href=\"https://hubcloud.mov/drive/River09\" >Mirror</a></p></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "headers": {
+            "cf-mitigated": "challenge"
+          }
+        }
+      ],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "no-location-instead-of-link-page",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "relay1.d.River_09"
+      },
+      "grants": [
+        "https://hblinks.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://hblinks.lol/River_09/",
+          "contentType": "text/html",
+          "body": "",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 302,
+          "headers": {
+            "location": "https://hubcloud.mov/drive/River09"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "reject-account-route-before-fetch",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "relay1.p.login"
+      },
+      "grants": [
+        "https://hblinks.lol"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unavailable-file-is-not-a-mirror",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "relay1.d.River_09"
+      },
+      "grants": [
+        "https://hblinks.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://hblinks.lol/River_09/",
+          "contentType": "text/html",
+          "body": "gone",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 410
+        }
+      ],
+      "expectError": "source.removed"
+    }
+  ]
+}

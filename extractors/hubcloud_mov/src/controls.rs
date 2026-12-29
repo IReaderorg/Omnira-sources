@@ -103,12 +103,19 @@ fn action(family: Family, stage: View, text: &str) -> Option<Action> {
                 None
             }
         }
+        Family::HubDrive | Family::HbLinks | Family::HowBlogs | Family::GoFlix => {
+            Some(Action::Service)
+        }
         Family::Redirect => None,
     }
 }
 
 fn selector(family: Family, stage: View) -> Result<&'static str> {
     match (family, stage) {
+        (Family::HubDrive, View::Entry) => Ok("a.btn.btn-primary.btn-user.btn-success1.m-1[href]"),
+        (Family::HbLinks, View::Entry) => Ok("div#primary p > a[href]"),
+        (Family::HowBlogs, View::Entry) => Ok("div.center_it a[href]"),
+        (Family::GoFlix, View::Entry) => Ok("a[href]"),
         (Family::Hub, View::Entry | View::Servers) => Ok("h2 a.btn[href]"),
         (Family::Hub, View::Buzz) => Ok("a.download-btn[href]"),
         (Family::File, View::Entry) => Ok("div.text-center a[href]"),
@@ -126,6 +133,14 @@ fn title(family: Family, body: &str) -> Result<String> {
         &[("", "type")], 1)?.is_empty()
     {
         return Err(Failure::Permission);
+    }
+    if family.relay() {
+        for row in rows(body, "title,h1", &[("", "")], 8)? {
+            if field(&row, 0).is_some_and(excluded) {
+                return Err(Failure::Permission);
+            }
+        }
+        return Ok(String::new());
     }
     let selector = if family == Family::Hub { "div.card-header" } else { "ul > li.list-group-item" };
     let mut found = None;
@@ -191,7 +206,9 @@ pub fn controls(family: Family, stage: View, page: &str, body: &str) -> Result<C
         }
         let Some(url) = field(&row, 0).and_then(|raw| absolute(page, raw)) else { continue };
         let lang = field(&row, 3).map(str::to_owned);
-        let item = if lang.is_some() && (url.ends_with(".srt") || url.ends_with(".vtt")) {
+        // The link-page APIs advertise extractors only. Ordinary navigation,
+        // captions and bare media URLs there are not standalone players.
+        let item = if !family.relay() && lang.is_some() && (url.ends_with(".srt") || url.ends_with(".vtt")) {
             Action::File("Caption")
         } else {
             let Some(item) = action(family, stage, text) else { continue };
@@ -207,6 +224,25 @@ pub fn controls(family: Family, stage: View, page: &str, body: &str) -> Result<C
             mime: field(&row, 2).map(str::to_owned),
             language: lang,
         });
+    }
+    if family == Family::HubDrive && stage == View::Entry {
+        // Only publicly rendered HubCloud anchors in the second layout.
+        // Match the complete destination through the fixed service registry.
+        for row in rows(body, &format!("a[href*='hubcloud']{SAFE}"),
+            &[("", "href"), ("", ""), ("", "title")], 64)?
+        {
+            let text = field(&row, 1).or_else(|| field(&row, 2)).unwrap_or_default();
+            if action(family, stage, text).is_none() || field(&row, 2).is_some_and(excluded) {
+                continue;
+            }
+            let Some(url) = field(&row, 0).and_then(|v| absolute(page, v)) else { continue };
+            if !url.starts_with("https://hubcloud.") || url.contains("/tg/") {
+                continue;
+            }
+            result.options.push(Entry {
+                url, text: text.into(), file: None, next: None, mime: None, language: None,
+            });
+        }
     }
     if family == Family::Hub && stage == View::Entry && page.contains("/video/") {
         for row in rows(body, &format!("div.vd > center > a[href]{SAFE}"),
@@ -228,6 +264,15 @@ pub fn controls(family: Family, stage: View, page: &str, body: &str) -> Result<C
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn public_link_pages_only_propose_services() {
+        for family in [Family::HubDrive, Family::HbLinks, Family::HowBlogs, Family::GoFlix] {
+            assert!(selector(family, View::Cloud).is_err());
+            assert_eq!(action(family, View::Entry, "Direct Server"), Some(Action::Service));
+            assert_eq!(action(family, View::Entry, "Premium instant download"), None);
+        }
+    }
 
     #[test]
     fn retain_direct_siblings_but_ignore_packs_instant_links_and_hidden_workflows() {
