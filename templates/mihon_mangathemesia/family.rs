@@ -275,6 +275,7 @@ fn status_name(raw:String) -> String {
         ]),
     ];
     let value=raw.to_lowercase();
+    if SLUG=="bloomscans" && value=="en emisión" {return "Ongoing".into();}
     if SLUG=="summertoon" && value=="sezon finali" {return "Hiatus".into();}
     for (label,terms) in TRANSLATIONS {
         if terms.iter().any(|term|value.contains(*term)) {return label.to_string();}
@@ -299,6 +300,28 @@ fn desu_fact(info:&Node,key:&str) -> Reply<Option<String>> {
         else if selected {return Ok(Some(node.text()));}
     }
     Ok(None)
+}
+
+fn alternative_titles(info:&Node) -> Reply<Option<String>> {
+    let alternative=match SLUG {
+        "goonscans"=>info.select_first(".webtoon-alternate-names")?.and_then(|n|n.attr("data-full-text")),
+        "manhwadesu"=>Some(labels(info,".md-chip-flat")?.join(", ")),
+        "athreascans"=>label(info,".asv-alternative")?,
+        _=> {
+            let mut value=label(info,".alternative, .alter, .seriestualt")?
+                .or(fact(info,&["alternative","alternatif","الأسماء الثانوية"])?);
+            if value.is_none() {
+                for field in info.select(".wd-full")? {
+                    if field.text().to_lowercase().starts_with("alt") {
+                        value=label(&field,"span")?;
+                        if value.is_some() {break;}
+                    }
+                }
+            }
+            value
+        }
+    };
+    Ok(alternative)
 }
 
 pub fn details(key: &str) -> Reply<BookDetails> {
@@ -349,24 +372,7 @@ pub fn details(key: &str) -> Reply<BookDetails> {
         genres.retain(|s|!s.contains("Português"));
         if description.is_none() {description=label(&doc,".lm4-summary-short")?;}
     }
-    let alternative=match SLUG {
-        "goonscans"=>info.select_first(".webtoon-alternate-names")?.and_then(|n|n.attr("data-full-text")),
-        "manhwadesu"=>Some(labels(&info,".md-chip-flat")?.join(", ")),
-        "athreascans"=>label(&info,".asv-alternative")?,
-        _=> {
-            let mut value=label(&info,".alternative, .alter, .seriestualt")?
-                .or(fact(&info,&["alternative","alternatif","الأسماء الثانوية"])?);
-            if value.is_none() {
-                for field in info.select(".wd-full")? {
-                    if field.text().to_lowercase().starts_with("alt") {
-                        value=label(&field,"span")?;
-                        if value.is_some() {break;}
-                    }
-                }
-            }
-            value
-        }
-    };
+    let alternative=alternative_titles(&info)?;
     if let Some(names)=alternative.filter(|s|s.len()<=2048) {
         let mut seen=std::collections::BTreeSet::new();
         let aliases=names.split(['|','/','•',',',';']).map(str::trim)
@@ -388,6 +394,11 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
     let (doc, reference) = series(key)?;
     let day_first = matches!(SLUG,"miauscan"|"komikdewasaart"|"komikmu"|"luvyaa"|"tsundokutraducoes"|"amangaplanet"|"noxsubs");
     let mut out = vec![];
+    let names=if let Some(info)=doc.select_first(DETAILS)? {
+        let title=label(&info,TITLE)?.map(|name|clean_title(name.trim_start_matches("Mangacanblog ").into()));
+        let alternate=alternative_titles(&info)?.filter(|s|s.len()<=2048).unwrap_or_default();
+        series_names(title,alternate.split(['|','/','•',',',';']).map(str::to_owned))
+    } else {None};
     let edition_language=if SLUG=="miauscan" {
         let marked=label(&doc,TITLE)?.is_some_and(|s|clean_title(s.clone())!=s);
         let genres=labels(&doc,".mgen a")?;
@@ -402,11 +413,13 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
         let Some(a) = row.select_first(if SLUG=="athreascans" {".eph-num a[href]"} else {"a[href]"})? else { continue };
         let Some(href) = a.attr("href") else { continue };
         let Ok(url) = link(key,&href) else { continue };
+        if url.trim_end_matches('/')==key.trim_end_matches('/') {continue;}
         let mut name = label(&row, ".lch a, .chapternum, .ch-num, .chap-num, .text-sm.text-white, .lm4-chapter-name, .chapter-number")?.unwrap_or_else(||a.text());
         if SLUG=="miauscan" {
             if let Some(sub)=label(&row,".lm4-chapter-subtitle")?.filter(|s|s!=&name) {name.push_str(&format!(" - {sub}"));}
         }
         let mut item = chapter(url,name)?;
+        item.series=names.clone();
         item.language=edition_language.map(str::to_owned);
         if let Some(date) = row.select_first(".chapterdate, .ch-date, .chap-date, .lm4-chapter-date, .chapter-date")? {
             item.date_upload = upload_date(&date.attr("datetime").unwrap_or_else(||date.text()),reference.as_deref(),day_first);
@@ -435,15 +448,28 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
 }
 
 fn script_pages(body: &str) -> Reply<Vec<String>> {
+    // A theme or advert can contain a different images array. Limit the search
+    // to the actual reader invocation when it is present.
+    let body=body.split_once("ts_reader.run(").map_or(body,|(_,args)| {
+        args.split_once("</script>").map_or(args,|(source,_)|source)
+    });
+    let mut candidates=Vec::new();
     for key in ["images", "imageUrls"] {
         for (at, _) in body.match_indices(key).take(128) {
+            if body[..at].ends_with(|c:char|c.is_ascii_alphanumeric() || matches!(c,'_'|'$')) {continue;}
+            candidates.push((at,key));
+        }
+    }
+    candidates.sort_unstable();
+    for (at,key) in candidates {
             let tail = body[at+key.len()..].trim_start_matches(['"', '\'']).trim_start();
             let Some(data) = tail.strip_prefix([':', '=']) else { continue };
-            if let Some(Ok(list)) = serde_json::Deserializer::from_str(data).into_iter::<Vec<String>>().next() {
-                if list.len()>512 {return Err(LIMIT.into());}
-                if !list.is_empty() && list.iter().all(|url| !url.trim().is_empty()) {return Ok(list);}
-            }
-        }
+            if !data.trim_start().starts_with('[') {continue;}
+            let list=serde_json::Deserializer::from_str(data).into_iter::<Vec<String>>().next()
+                .ok_or(INVALID)?.map_err(|_|INVALID)?;
+            if list.len()>512 {return Err(LIMIT.into());}
+            if list.is_empty() || list.iter().any(|url|url.trim().is_empty()) {return Err(INVALID.into());}
+            return Ok(list);
     }
     Err(INVALID.into())
 }
@@ -513,11 +539,17 @@ mod tests {
         let list = script_pages(r#"ts_reader.run({"sources":[{"images":["/10.png","/2.png"]}]});"#).expect("plain list");
         assert_eq!(list, ["/10.png", "/2.png"]);
         assert!(script_pages("images: [dynamic()]").is_err());
+        let source=r#"images: ["/ad.jpg"]; ts_reader.run({"imageUrls":["/b","/a"]});"#;
+        assert_eq!(script_pages(source).unwrap(),["/b","/a"]);
+        assert!(script_pages(r#"preloadimages: ["/unrelated.jpg"]"#).is_err());
     }
 }
 
 fn from_link(url:&str) -> Reply<BookDetails> {
-    let entry=if path(url)?.starts_with(&format!("{}/",DIRECTORY.trim_matches('/'))) {
+    let directory=format!("{}/",DIRECTORY.trim_matches('/'));
+    let direct_series=path(url)?.trim_end_matches('/').strip_prefix(&directory)
+        .is_some_and(|slug|!slug.is_empty() && !slug.contains('/'));
+    let entry=if direct_series {
         url.to_owned()
     } else {
         let doc=document(url)?;
