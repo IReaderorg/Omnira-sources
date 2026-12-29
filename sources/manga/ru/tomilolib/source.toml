@@ -1,0 +1,11 @@
+id = "org.omnira.ru.tomilolib"
+name = "Tomilo-lib"
+lang = "ru"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://tomilo-lib.ru", "https://tomilolib.s3.regru.cloud"]
+cover_origins = ["https://tomilo-lib.ru", "https://tomilolib.s3.regru.cloud"]
+description = "Tomilo-lib · ru manga"
