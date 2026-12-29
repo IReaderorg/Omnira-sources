@@ -42,13 +42,22 @@ impl Manhuarm {
         let mut form = Form::default();
         form.add("s", q);
         form.add("post_type", "wp-manga");
-        if let Some(sort) = self.sort().selected(f)? { form.add("sort", sort); }
+        let sort=self.sort();
+        form.add("sort",sort.selected(f)?.unwrap_or(sort.options[0].1));
         let choices = if self.mtl { MTL_GENRES } else { GENRES };
+        // Keep existing comma-separated searches alongside the fixed-choice fields.
+        let mut picked=std::collections::BTreeMap::new();
         for (id, param) in [("genre", "genre[]"), ("exclude", "exclude_genre[]")] {
-            for name in field(f, id).split(',').map(str::trim).filter(|v| !v.is_empty()) {
-                let (_, code) = choices.iter().find(|(label, code)| label.eq_ignore_ascii_case(name) || *code == name).ok_or(INVALID)?;
-                form.add(param, code);
+            for slot in 0..=3 {
+                let key=if slot==0 {id.to_owned()} else {format!("{id}_{slot}")};
+                for name in field(f,&key).split(',').map(str::trim).filter(|s|!matches!(*s,""|"-")) {
+                    let &(_,code)=choices.iter().find(|(label,code)|label.eq_ignore_ascii_case(name) || *code==name).ok_or(INVALID)?;
+                    if picked.insert(code,param).is_some_and(|previous|previous!=param) {return Err(INVALID.into());}
+                }
             }
+        }
+        for &(_,code) in choices {
+            if let Some(param)=picked.get(code) {form.add(param,code);}
         }
         for (name, options) in [("status", self.states()), ("type", TYPES)] {
             for &(_, value) in options {
@@ -64,8 +73,15 @@ impl Reader for Manhuarm {
     fn direct_directory(&self) -> Option<&'static str> { Some("manga") }
 
     fn filters(&self, _: &Site) -> Vec<FilterDef> {
-        let mut f = vec![self.sort().definition(), input("genre", "Include genres, comma separated"),
-            input("exclude", "Exclude genres, comma separated")];
+        let mut f=vec![self.sort().definition()];
+        let genres=if self.mtl {MTL_GENRES} else {GENRES};
+        let options:Vec<_>=std::iter::once("-".to_owned()).chain(genres.iter().map(|v|v.0.to_owned())).collect();
+        for (id,label) in [("genre","Include"),("exclude","Exclude")] {
+            for slot in 1..=3 {
+                f.push(FilterDef::Select {id:format!("{id}_{slot}"),label:format!("{label} genre {slot}"),options:options.clone()});
+            }
+            f.push(input(id,&format!("{label} additional genres, comma separated")));
+        }
         for (name, options) in [("status", self.states()), ("type", TYPES)] {
             for &(label, value) in options {
                 f.push(FilterDef::Toggle { id: format!("{name}_{value}"), label: label.into(), default: false });
@@ -264,3 +280,23 @@ const MTL_GENRES: &[(&str, &str)] = &[
     ("Yaoi", "yaoi"),
     ("Yuri", "yuri"),
 ];
+
+#[cfg(test)]
+mod search_cases {
+    use super::*;
+    #[test]
+    fn genre_controls_and_legacy_values_form_one_tristate() {
+        let reader=Manhuarm::default();
+        let mut fields=[
+            FilterValue {id:"genre".into(),value:"action".into()},
+            FilterValue {id:"genre_1".into(),value:"Action".into()},
+            FilterValue {id:"exclude_1".into(),value:"Comedy".into()},
+        ];
+        let url=reader.search("https://fixture.example","",2,&fields).unwrap();
+        assert_eq!(url.matches("=action").count(),1);
+        assert!(url.contains("exclude_genre%5B%5D=comedy"));
+        assert!(url.contains("pg=2"));
+        fields[2].value="Action".into();
+        assert!(reader.search("https://fixture.example","",2,&fields).is_err());
+    }
+}

@@ -32,6 +32,7 @@ pub fn portuguese(c: &Madara, s: &Site, listing: &str, page: u32, q: &str, f: &[
     let url = form.url(&format!("{}/{}/", s.base, c.directory));
     let doc = s.get(&url)?;
     let mut books = vec![];
+    if page==1 {taxonomy::learn(c,s,&doc,&url);}
     for card in doc.select("li.mch-catalogue-card")? {
         if values(&card, ".mch-catalogue-card__meta span")?.iter().any(|v| v.contains("Novel")) { continue; }
         let link = card.select_first(c.link)?.ok_or(INVALID)?;

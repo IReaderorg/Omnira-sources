@@ -48,8 +48,12 @@ pub fn filters(c: &Madara, s: &Site) -> Vec<FilterDef> {
             input("type", "Тип"), input("status", "Статус"), input("translator", "Команда перекладу"),
             input("mcf_year_from", "Рік від"), input("mcf_year_to", "Рік до")];
     }
-    if c.route == "noindexscan" { return other::portuguese_filters(); }
-    if c.route == "goodtoon" { return vec![input("genre", "Genre slug or @name")]; }
+    if matches!(c.route,"noindexscan"|"goodtoon") {
+        let mut fields=if c.route=="noindexscan" {other::portuguese_filters()}
+            else {vec![input("genre","Genre slug or @name")]};
+        taxonomy::choices(&mut fields);
+        return fields;
+    }
     if c.route == "frierenonline" { return vec![]; }
     let label = match c.route {
         "allporncomic" => "Genre name or ID",
@@ -60,7 +64,8 @@ pub fn filters(c: &Madara, s: &Site) -> Vec<FilterDef> {
     let mut fields = vec![order(c.route).definition(), input("genre", label)];
     if c.route == "nhentaiyaoi" { fields.push(input("language", "Language name or slug (overrides genre in text searches)")); }
     if !c.html || matches!(c.route, "hentaitecanet" | "kensscan" | "bakamh" | "zazamanga" | "lgbtics") {
-        fields.extend([input("author", "Author"), input("artist", "Artist"), input("release", "Year")]);
+        let author=if c.route=="lgbtics" {"Characters"} else {"Author"};
+        fields.extend([input("author", author), input("artist", "Artist"), input("release", "Year")]);
         for &(label, id) in states(c.route).iter().chain([("Match every genre", "all_genres")].iter()) {
             fields.push(FilterDef::Toggle { id: id.into(), label: label.into(), default: false });
         }
@@ -81,6 +86,7 @@ pub fn filters(c: &Madara, s: &Site) -> Vec<FilterDef> {
     if !taxonomy::supported(s) {
         fields.retain(|f| !matches!(f, FilterDef::Text { id, .. } | FilterDef::Toggle { id, .. } if id == "genre" || id == "all_genres"));
     }
+    if c.route!="allporncomic" {taxonomy::choices(&mut fields);}
     fields
 }
 
@@ -267,6 +273,7 @@ pub fn browse(c: &Madara, s: &Site, listing: &str, page: u32, q: &str, f: &[Filt
                 return Ok(BookPage { books: vec![], has_next_page: false }),
             result => result?,
         };
+        if page==1 {taxonomy::learn(c,s,&doc,&url);}
         let mut books = cards(s, &doc, &url, c.rows, c.link, "img")?;
         if books.is_empty() && !q.is_empty() {
             books = cards(s, &doc, &url, c.search_rows, c.link, "img")?;
@@ -325,6 +332,7 @@ fn custom(c: &Madara, s: &Site, listing: &str, page: u32, q: &str, f: &[FilterVa
         let url = params.url(&url);
         let doc = s.get(&url)?;
         let mut books = Vec::new();
+        if page==1 {taxonomy::learn(c,s,&doc,&url);}
         for card in doc.select("a.card[href*='/manga/']")? {
             let Some(title) = text(&card, "div.subject")? else { continue; };
             let key = absolute(&url, &card.attr("href").ok_or(INVALID)?)?;
@@ -399,6 +407,7 @@ fn custom(c: &Madara, s: &Site, listing: &str, page: u32, q: &str, f: &[FilterVa
         Err(e) if route == "nhentaiyaoi" && e == "source.removed" => return Ok(BookPage { books: vec![], has_next_page: false }),
         result => result?,
     };
+    if page==1 {taxonomy::learn(c,s,&doc,&url);}
     let rows = if route == "topmanhuafan" { c.search_rows } else { c.rows };
     let books = cards(s, &doc, &url, rows, c.link, "img")?;
     if route == "topmanhuafan" && page > 1 && let Some(head) = books.first() {
