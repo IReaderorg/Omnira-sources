@@ -150,6 +150,24 @@ pub fn discovery_schema(listings: &[Listing]) -> Schema {
     Schema { sections, ..Schema::default() }
 }
 
+/// Project one item without resolving an episode or fetching details.
+pub fn discovery_item<S: Cloudstream>(site: &S, book: BookItem) -> Result<Item, Failure> {
+    let key = book_key(&site.manifest(), &book.key)?;
+    let work = site.work(key)?;
+    if work.key != key || !work.parts.is_empty() {
+        return Err(Failure::InvalidResponse);
+    }
+    Ok(Item {
+        key: work.key,
+        kind: work.kind,
+        title: book.title,
+        author: book.author,
+        cover_url: book.cover_url,
+        book_url: book.key,
+        ..Item::default()
+    })
+}
+
 /// Default discovery uses numbered home and title-search callbacks. Override
 /// for facets, provider cursors, external IDs, direct links and relations.
 pub fn discover<S: Cloudstream>(site: &S, query: &Query) -> Result<Page, Failure> {
@@ -183,22 +201,16 @@ pub fn discover<S: Cloudstream>(site: &S, query: &Query) -> Result<Page, Failure
     let mut items = Vec::with_capacity(result.books.len());
     let mut keys = BTreeSet::new();
     for book in result.books {
-        let key = book_key(&manifest, &book.key)?;
-        let work = site.work(key)?;
-        if work.key != key || !keys.insert(work.key.clone())
-            || !matches!(work.kind.as_str(), "movie" | "series" | "anime")
+        let item = site.discovery_item(book)?;
+        relative_key(&item.key)?;
+        book_key(&manifest, &item.book_url)?;
+        if !keys.insert(item.key.clone()) || item.title.trim().is_empty()
+            || item.title.len() > 512
+            || !matches!(item.kind.as_str(), "movie" | "series" | "anime")
         {
             return Err(Failure::InvalidResponse);
         }
-        items.push(Item {
-            key: work.key,
-            kind: work.kind,
-            title: book.title,
-            author: book.author,
-            cover_url: book.cover_url,
-            book_url: book.key,
-            ..Item::default()
-        });
+        items.push(item);
     }
     Ok(Page {
         items,
