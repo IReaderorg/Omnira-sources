@@ -31,6 +31,108 @@
         {"url":"https://www.dima-toon.com/cartoon/example/","body":"<title>Just a moment...</title><div class=episodes-grid><div class=episode-box><a href='/cartoon-episode/first/'>Episode 1</a></div></div>"}
       ],
       "expectError": "source.verification"
+    },
+    {
+      "name": "public-direct-and-two-explicit-servers",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.dimatoon.series.d.cartoon-episode.first"
+      },
+      "playbackProvider": "dimatoon",
+      "grants": [
+        "https://www.dima-toon.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.dima-toon.com/cartoon-episode/first/",
+          "body": "<video class=\"easy-video-player\"><source src=\"https://media.example.org/river.m3u8\" label=\"720p\"><source src=\"https://vidoza.net/embed-River001.html\" label=\"1080p\"><source src=\"https://sendvid.com/embed/River888\"><track src=\"/cc/id.vtt\" srclang=\"id\" kind=\"captions\"></video>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "720p",
+                      "server": "Dima Toon",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "id"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Vidoza",
+                      "key": "vidoza-River001",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.River001",
+                      "cast": false,
+                      "download": false,
+                      "label": "Vidoza 1080p"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Sendvid",
+                      "key": "sendvid-e-River888",
+                      "deferred_key": "extract/org.omnira.es.sendvid/e.River888",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-ordered-playback-before-grant",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.dimatoon.series.d.cartoon-episode.first"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-protected-parent-or-encrypted-frame",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.dimatoon.series.d.cartoon-episode.first"
+      },
+      "playbackProvider": "dimatoon",
+      "grants": [
+        "https://www.dima-toon.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.dima-toon.com/cartoon-episode/first/",
+          "body": "<video data-locked=\"yes\" class=\"easy-video-player\"><source src=\"https://media.example.org/river.m3u8\" label=\"720p\"><source src=\"https://vidoza.net/embed-River001.html\" label=\"1080p\"><source src=\"https://sendvid.com/embed/River888\"><track src=\"/cc/id.vtt\" srclang=\"id\" kind=\"captions\"></video><iframe id=\"main-video-frame\" data-crypt=\"not-public\" src=\"https://vidoza.net/embed-River001.html\"></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
     }
   ]
 }

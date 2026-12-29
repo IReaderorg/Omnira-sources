@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 use crate::{arabic, content::Item};
 use omnira_regional_video::web::{self, Result, field};
-use omnira_source_sdk::{capabilities::Failure, templates::playback::Links};
+use omnira_source_sdk::capabilities::Failure;
 
-pub fn selected(page: &str, body: &str, item: &Item, links: &mut Links) -> Result<()> {
+pub fn selected(body: &str, item: &Item) -> Result<Vec<web::Row>> {
     for row in web::rows(body, "h1,title", &[("", "")], 4)? {
         if let Some(title) = field(&row, 0) {
             if arabic::blocked(title) {
@@ -21,13 +21,16 @@ pub fn selected(page: &str, body: &str, item: &Item, links: &mut Links) -> Resul
     }
 
     let safe = format!(
-        "{}:not([disabled]):not([aria-disabled='true']):not([data-auth]):not([data-premium])",
+        "{}:not([disabled]):not([aria-disabled='true']):not([data-auth]):not([data-premium])\
+         :not([data-locked]):not([data-secure-url]):not([data-token]):not([data-protected])\
+         :not([data-signed]):not([data-expiry]):not([data-expires]):not([data-expires-at]):not([expires])",
         arabic::PUBLIC,
     );
     let fields = &[
         ("", "src"), ("", "data-url"), ("", "data-file"), ("", "label"),
         ("", "data-quality"), ("", "size"), ("", "type"), ("", "srclang"),
-        ("", "kind"), ("", ""),
+        ("", "kind"), ("", ""), ("", "data-link"), ("", "data-src"),
+        ("", "data-video"), ("", "data-embed"), ("", "data-player"),
     ];
     // A source belongs to the one unambiguous, visible player. Never
     // detach it from a protected parent by projecting source[src] alone.
@@ -40,16 +43,16 @@ pub fn selected(page: &str, body: &str, item: &Item, links: &mut Links) -> Resul
         {
             return Err(Failure::Unavailable);
         }
-        let html5 = format!("video[src],video source[src]{safe},video track[src][srclang]{safe}");
-        rows = web::rows(body, &html5, fields, 64)?;
+        rows = web::rows(body, &format!("video[src],video source[src]{safe}"), fields, 64)?;
+        rows.extend(web::rows(body, &format!("video track[src][srclang]{safe}"), fields, 64)?);
     }
     for marker in ["data-server", "data-quality"] {
-        let selector = format!("[{marker}][data-url]{safe},[{marker}][data-file]{safe}");
+        let selector = format!("[{marker}]:not(video):not(source):not(track):not(iframe){safe}");
         rows.extend(web::rows(body, &selector, fields, 64)?);
     }
     let mut files = Vec::new();
     for row in rows {
-        let mut candidates = (0..3).filter_map(|i| field(&row, i));
+        let mut candidates = (0..3).chain(10..15).filter_map(|i| field(&row, i));
         let Some(value) = candidates.next() else { continue };
         if candidates.any(|other| other != value) || !value.starts_with("https://")
             && !value.starts_with('/')
@@ -82,8 +85,6 @@ pub fn selected(page: &str, body: &str, item: &Item, links: &mut Links) -> Resul
             language.map(str::to_owned),
         ]);
     }
-    if !arabic::collect(page, &files, links)? {
-        return Err(Failure::Unavailable);
-    }
-    Ok(())
+    if files.is_empty() { return Err(Failure::Unavailable); }
+    Ok(files)
 }

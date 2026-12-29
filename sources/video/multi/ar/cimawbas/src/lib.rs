@@ -4,6 +4,9 @@
 #[path = "../../fivetv/src/arabic.rs"]
 pub mod arabic;
 
+#[path = "../../egydead/src/sites.rs"]
+pub mod sites;
+use omnira_source_sdk::{content::{Page, Request}, templates::media::Edition};
 use arabic::{compatible, coordinate, episode, season};
 use omnira_regional_video::{
     Guest,
@@ -12,7 +15,6 @@ use omnira_regional_video::{
 use omnira_source_sdk::{
     capabilities::Failure,
     protocol::{BookDetails, BookPage},
-    templates::playback::Links,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -133,6 +135,8 @@ fn selection(target: &str) -> Option<(&str, &str)> {
 }
 
 impl Web for Registration {
+    const EXTRACTOR_ROUTING: bool = true;
+    const EXTRACTOR_CHOICES: bool = true;
     const ID: &'static str = "org.omnira.ar.cimawbas";
     const KEY: &'static str = "cimawbas";
     const NAME: &'static str = "سيما وبس";
@@ -207,8 +211,11 @@ impl Web for Registration {
         selection(target).is_some()
     }
 
-    fn load(target: &str, links: &mut Links) -> Result<()> {
+    fn selection(req: &Request, edition: Edition<'_>, target: &str) -> Result<Page> {
         let (tag, id) = selection(target).ok_or(Failure::Permission)?;
+        if req.extraction()?.1.is_some() || edition.work_kind != if tag == "film" { "movie" } else { "series" } {
+            return Err(Failure::Permission);
+        }
         let path = format!("watch.php?vid={id}");
         let body = web::fetch::<Self>(&format!("{}/{path}", Self::BASE))?;
         let info = Self::details(&path, &body)?;
@@ -234,19 +241,21 @@ impl Web for Registration {
                 return Err(Failure::Stale);
             }
         }
+        // Keep the original anonymous watch + downloads operation inside
+        // two requests. The play.php button above is only a binding check.
+        let mut files = sites::controls(&body, "[data-embed]", "data-embed")?;
+        files.retain(|row| field(row, 0).is_some_and(|raw| raw.starts_with("https://")));
         let url = format!("{}/downloads.php?vid={id}", Self::BASE);
-        let body = web::fetch::<Self>(&url)?;
-        let selector = format!(
-            "ul.downloadlist a[href]{0},div#pm-download a[href]{0},a.download-btn[href]{0}",
-            arabic::PUBLIC,
-        );
-        let files = web::rows(&body, &selector, &[
-            ("", "href"), ("strong", ""), ("", ""), ("", "type"), ("", "hreflang"),
-        ], 64)?;
-        if !arabic::collect(&url, &files, links)? {
-            return Err(Failure::Unavailable);
+        match web::fetch::<Self>(&url) {
+            Ok(body) => {
+                for selector in ["ul.downloadlist a[href]", "div#pm-download a[href]", "a.download-btn[href]"] {
+                    files.extend(sites::controls(&body, selector, "href")?);
+                }
+            }
+            Err(Failure::Unavailable) if !files.is_empty() => {}
+            Err(error) => return Err(error),
         }
-        Ok(())
+        sites::registered(req, edition, &url, files)
     }
 }
 

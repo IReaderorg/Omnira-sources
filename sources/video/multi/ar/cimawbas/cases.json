@@ -329,6 +329,142 @@
           ]
         }
       }
+    },
+    {
+      "name": "watch-mirrors-plus-bound-files",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cimawbas.series.p.s2e3.Test03"
+      },
+      "grants": [
+        "https://vid.mycima.cc"
+      ],
+      "playbackProvider": "cimawbas",
+      "responses": [
+        {
+          "url": "https://vid.mycima.cc/watch.php?vid=Test03",
+          "contentType": "text/html",
+          "body": "<h1 itemprop=\"name\">مسلسل Quiet River الموسم الثاني الحلقة ٣</h1><a class=\"xtgo\" href=\"/play.php?vid=Test03\">مشاهدة</a><button data-embed=\"https://sendvid.com/embed/River888\" type=\"button\">HD</button><div data-embed=\"https://vidoza.net/embed-River001.html\" data-drm=\"1\">Blocked</div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://vid.mycima.cc/downloads.php?vid=Test03",
+          "contentType": "text/html",
+          "body": "<ul class=\"downloadlist\"><li><a href=\"https://media.example.org/file-3.mp4\"><strong>720p</strong></a></li><li><a href=\"https://media.example.org/file-3.vtt\" hreflang=\"ar\">العربية</a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.cimawbas.series.p.s2e3.Test03",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "ar"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Sendvid",
+                      "key": "sendvid-e-River888",
+                      "deferred_key": "extract/org.omnira.es.sendvid/e.River888",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "ignore-series-player-on-film",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cimawbas.movie.p.film.Film99"
+      },
+      "grants": [
+        "https://vid.mycima.cc"
+      ],
+      "playbackProvider": "cimawbas",
+      "responses": [
+        {
+          "url": "https://vid.mycima.cc/watch.php?vid=Film99",
+          "contentType": "text/html",
+          "body": "<h1 itemprop=\"name\">فيلم Quiet River</h1><button data-embed=\"https://sendvid.com/embed/River888\">Series</button><button data-embed=\"https://vidoza.net/embed-River001.html\">East</button>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://vid.mycima.cc/downloads.php?vid=Film99",
+          "contentType": "text/html",
+          "body": "<ul class=\"downloadlist\"><li><a href=\"https://media.example.org/file-3.mp4\"><strong>720p</strong></a></li><li><a href=\"https://media.example.org/file-3.vtt\" hreflang=\"ar\">العربية</a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.cimawbas.movie.p.film.Film99",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "ar"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Vidoza",
+                      "key": "vidoza-River001",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.River001",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

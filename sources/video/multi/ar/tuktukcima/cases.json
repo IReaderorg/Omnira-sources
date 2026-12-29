@@ -31,6 +31,169 @@
         {"url":"https://tuktukcinemas.com/series/example/","body":"<title>Just a moment...</title><div class=SeriesEpisodesGrid><a href='/episode/example-1/'>Episode 1</a></div>"}
       ],
       "expectError": "source.verification"
+    },
+    {
+      "name": "public-direct-and-two-explicit-servers",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.tuktukcima.series.d.episode.example-1"
+      },
+      "playbackProvider": "tuktukcima",
+      "grants": [
+        "https://tuktukcinemas.com"
+      ],
+      "responses": [
+        {
+          "url": "https://tuktukcinemas.com/episode/example-1/",
+          "body": "<video class=\"easy-video-player\"><source src=\"https://media.example.org/river.m3u8\" label=\"720p\"><track src=\"/cc/id.vtt\" srclang=\"id\" kind=\"captions\"></video><div class=\"player\"><iframe src=\"https://vidoza.net/embed-River001.html\" title=\"1080p\"></iframe><iframe data-src=\"https://sendvid.com/embed/River888\"></iframe><iframe data-crypt=\"denied\" src=\"https://videzz.net/embed-River002.html\"></iframe></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "720p",
+                      "server": "TukTukCima",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "id"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Vidoza",
+                      "key": "vidoza-River001",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.River001",
+                      "cast": false,
+                      "download": false,
+                      "label": "Vidoza 1080p"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Sendvid",
+                      "key": "sendvid-e-River888",
+                      "deferred_key": "extract/org.omnira.es.sendvid/e.River888",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-ordered-playback-before-grant",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.tuktukcima.series.d.episode.example-1"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-protected-parent-or-encrypted-frame",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.tuktukcima.series.d.episode.example-1"
+      },
+      "playbackProvider": "tuktukcima",
+      "grants": [
+        "https://tuktukcinemas.com"
+      ],
+      "responses": [
+        {
+          "url": "https://tuktukcinemas.com/episode/example-1/",
+          "body": "<video data-locked=\"yes\" class=\"easy-video-player\"><source src=\"https://media.example.org/river.m3u8\" label=\"720p\"><track src=\"/cc/id.vtt\" srclang=\"id\" kind=\"captions\"></video><iframe id=\"main-video-frame\" data-crypt=\"not-public\" src=\"https://vidoza.net/embed-River001.html\"></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "series-only-player-excluded-for-movie",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.tuktukcima.movie.d.movie.quiet-river"
+      },
+      "playbackProvider": "tuktukcima",
+      "grants": [
+        "https://tuktukcinemas.com"
+      ],
+      "responses": [
+        {
+          "url": "https://tuktukcinemas.com/movie/quiet-river/",
+          "body": "<video class=\"easy-video-player\"><source src=\"https://media.example.org/river.m3u8\" label=\"720p\"><track src=\"/cc/id.vtt\" srclang=\"id\" kind=\"captions\"></video><div class=\"player\"><iframe src=\"https://vidoza.net/embed-River001.html\" title=\"1080p\"></iframe><iframe data-src=\"https://sendvid.com/embed/River888\"></iframe><iframe data-crypt=\"denied\" src=\"https://videzz.net/embed-River002.html\"></iframe></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "720p",
+                      "server": "TukTukCima",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "id"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Vidoza",
+                      "key": "vidoza-River001",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.River001",
+                      "cast": false,
+                      "download": false,
+                      "label": "Vidoza 1080p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

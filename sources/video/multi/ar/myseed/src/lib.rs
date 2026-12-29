@@ -6,6 +6,9 @@ pub mod arabic;
 mod content;
 mod watch;
 
+#[path = "../../egydead/src/sites.rs"]
+pub mod sites;
+use omnira_source_sdk::{content::{Page, Request}, templates::media::Edition};
 use content::{Item, cards, episode_links};
 use omnira_regional_video::{
     Guest,
@@ -14,13 +17,14 @@ use omnira_regional_video::{
 use omnira_source_sdk::{
     capabilities::Failure,
     protocol::{BookDetails, BookPage},
-    templates::playback::Links,
 };
 use std::collections::BTreeSet;
 
 struct Registration;
 
 impl Web for Registration {
+    const EXTRACTOR_ROUTING: bool = true;
+    const EXTRACTOR_CHOICES: bool = true;
     const ID: &'static str = "org.omnira.ar.myseed";
     const KEY: &'static str = "myseed";
     const NAME: &'static str = "MySeed";
@@ -108,14 +112,20 @@ impl Web for Registration {
             .is_some_and(|item| !item.series || item.episode.is_some())
     }
 
-    fn load(target: &str, links: &mut Links) -> Result<()> {
+    fn selection(req: &Request, edition: Edition<'_>, target: &str) -> Result<Page> {
         let path = arabic::expand(target)?;
+        let item = Item::parse(&path)?;
+        if req.extraction()?.1.is_some()
+            || edition.work_kind != if item.series { "series" } else { "movie" }
+        {
+            return Err(Failure::Permission);
+        }
         let url = format!("{}/{}", Self::BASE, path.trim_end_matches('/'));
         let fresh = web::fetch::<Self>(&format!("{url}/"))?;
         Self::details(&path, &fresh)?;
         let page = format!("{url}/watch/");
         let body = web::fetch::<Self>(&page)?;
-        watch::selected(&page, &body, &Item::parse(&path)?, links)
+        sites::registered(req, edition, &page, watch::selected(&body, &item)?)
     }
 }
 

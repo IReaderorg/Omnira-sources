@@ -1,6 +1,19 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Independent public-page implementation for re-3arabi/dima-toon.
 //! Upstream attribution and scope are recorded in MIGRATIONS.md#regional-video-drafts.
+#[path = "../../fivetv/src/arabic.rs"]
+pub mod arabic;
+#[path = "../../../id/indomax/src/player_reference.rs"]
+pub mod reference;
+#[path = "../../../id/indomax/src/controls.rs"]
+pub mod controls;
+
+fn excluded(value: &str) -> bool {
+    arabic::blocked(value) || value.to_ascii_lowercase()
+        .split(|ch: char| !ch.is_alphanumeric()).any(|s| matches!(s, "vip" | "premium" | "locked" | "private"))
+}
+
+use omnira_source_sdk::{content::{Page, Request}, templates::media::Edition};
 use omnira_regional_video::{
     Guest,
     web::{self, Episode, Hosted, Result, Web},
@@ -12,6 +25,8 @@ use omnira_source_sdk::{
 
 struct Registration;
 impl Web for Registration {
+    const EXTRACTOR_ROUTING: bool = true;
+    const EXTRACTOR_CHOICES: bool = true;
     const ID: &'static str = "org.omnira.ar.dimatoon";
     const KEY: &'static str = "dimatoon";
     const NAME: &'static str = "Dima Toon";
@@ -129,6 +144,26 @@ impl Web for Registration {
         }
         episodes.reverse();
         Ok(episodes)
+    }
+
+    fn selection(req: &Request, edition: Edition<'_>, target: &str) -> Result<Page> {
+        if req.extraction()?.1.is_some() || !matches!(edition.work_kind, "movie" | "series")
+            || !Self::playable(target) || excluded(target)
+        {
+            return Err(Failure::Permission);
+        }
+        let page = format!("{}/{target}", Self::BASE);
+        let body = web::fetch::<Self>(&page)?;
+        let slug = target.replace(['-', '_', '/'], " ");
+        for row in web::rows(&body, "h1.xpro-post-title, title", &[("", "")], 4)? {
+            if let Some(title) = web::field(&row, 0) {
+                if excluded(title) { return Err(Failure::Permission); }
+                arabic::compatible(arabic::episode(&slug), arabic::episode(title))?;
+                arabic::compatible(arabic::season(&slug), arabic::season(title))?;
+            }
+        }
+        let tracks = controls::page_offers(&body, &page, Self::NAME, edition, Self::PLAYER, true, &[])?;
+        omnira_regional_video::routing::selected(req, edition, Self::NAME, tracks)
     }
 }
 
