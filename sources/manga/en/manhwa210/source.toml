@@ -1,0 +1,11 @@
+id = "org.omnira.en.manhwa210"
+name = "Manhwa210"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhwa"]
+nsfw = true
+origins = ["https://manhwa210.com"]
+cover_origins = ["https://manhwa210.com"]
+description = "Manhwa210 · en · manhwa"

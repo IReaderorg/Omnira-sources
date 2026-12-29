@@ -1,0 +1,11 @@
+id = "org.omnira.en.aurora"
+name = "Aurora"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://comicaurora.com"]
+cover_origins = ["https://comicaurora.com"]
+description = "Aurora · en · manga"

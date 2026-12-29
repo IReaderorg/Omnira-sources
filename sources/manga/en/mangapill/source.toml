@@ -1,0 +1,11 @@
+id = "org.omnira.en.mangapill"
+name = "MangaPill"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://mangapill.com"]
+cover_origins = ["https://mangapill.com"]
+description = "MangaPill · en · manga"
