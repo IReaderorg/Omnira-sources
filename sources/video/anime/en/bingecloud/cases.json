@@ -230,6 +230,62 @@
         "https://graphql.anilist.co"
       ],
       "expectError": "source.permission"
+    },
+    {
+      "name": "long-show-last-real-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "anime/22",
+        "cursor": "1024.22.1024"
+      },
+      "grants": [
+        "https://graphql.anilist.co"
+      ],
+      "responses": [
+        {
+          "url": "https://graphql.anilist.co/",
+          "method": "POST",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"Media\":{\"id\":22,\"type\":\"ANIME\",\"isAdult\":false,\"title\":{\"romaji\":\"Fixture Anime\",\"english\":\"Example\"},\"status\":\"FINISHED\",\"format\":\"TV\",\"episodes\":1025}}}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "anime/22",
+          "kind": "anime",
+          "metadata": {
+            "omnira.playback.provider.anizone": {
+              "version": 1,
+              "values": {
+                "origin": "https://anizone.to",
+                "title": "Fixture Anime"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "s1-e1025",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "key": "anizone",
+                      "kind": "video",
+                      "url": null,
+                      "deferred_key": "links.v1.builtin.anizone.anime.22.1025"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }
