@@ -8,6 +8,15 @@ pub fn number(word: &str) -> Option<u32> {
 
 pub type Coordinates = (Option<u32>, Option<u32>);
 
+// A nonnumeric word such as "English" is not an episode. In contrast,
+// a numeric zero or an overflow next to an explicit marker is invalid.
+fn marker(raw: &str) -> Option<Option<u32>> {
+    if raw.is_empty() || !raw.bytes().all(|b| b.is_ascii_digit()) {
+        return Some(None);
+    }
+    number(raw).map(Some)
+}
+
 /// None means that the label contradicts itself or the selected row.
 /// An unnumbered server control contributes no new evidence.
 pub fn include((mut season, mut episode): Coordinates, label: &str) -> Option<Coordinates> {
@@ -20,20 +29,20 @@ pub fn include((mut season, mut episode): Coordinates, label: &str) -> Option<Co
             _ => {}
         }
         let (s, e) = if let Some(v) = w.strip_prefix("season") {
-            (number(v), None)
+            (marker(v)?, None)
         } else if let Some(v) = w.strip_prefix('s') {
             match v.split_once('e') {
-                Some((s, e)) => (number(s), number(e)),
-                None => (number(v), None),
+                Some((s, e)) => (marker(s)?, marker(e)?),
+                None => (marker(v)?, None),
             }
         } else if let Some(v) = w.strip_prefix("episode")
             .or_else(|| w.strip_prefix("ep")).or_else(|| w.strip_prefix('e'))
         {
-            (None, number(v))
+            (None, marker(v)?)
         } else {
             match expect {
-                Some('s') => (number(&w), None),
-                Some('e') => (None, number(&w)),
+                Some('s') => (marker(&w)?, None),
+                Some('e') => (None, marker(&w)?),
                 _ => (None, None),
             }
         };
@@ -76,6 +85,10 @@ mod tests {
         assert!(!agrees(expected, &["S02E08 720p"]));
         assert!(!agrees(expected, &["Episode 7 + Episode 8"]));
         assert!(!agrees(expected, &["S1E7"]));
+        for invalid in ["S02E00", "E0", "Season 0", "Episode 1000000", "EP9999999999999"] {
+            assert!(!agrees(expected, &[invalid]));
+        }
+        assert!(agrees(expected, &["Server 2", "English 1080p", "Episode 07"]));
         assert!(!agrees((None, None), &["S02E07", "Episode 8"]));
         assert!(explicit("Episode 7 or Ep 8").is_none());
         assert_eq!(explicit("FSL 1080p"), Some((None, None)));
