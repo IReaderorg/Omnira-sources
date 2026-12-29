@@ -1,0 +1,6 @@
+Independent public page implementation. No upstream code, domain list,
+credentials, anti-bot logic or third-party server adapter included.
+Reference: hungrysturdy@03675774661d2cf994f720f6e71266ee0675d0e4
+Multi2/src/main/kotlin/com/hungrysturdy/India4MoviesProvider.kt
+Direct post controls only, following the file types in KMCloudExtractor.
+No multicloud directory, redirects, delegated servers or fallback episode 1.

@@ -1,0 +1,213 @@
+{
+  "version": 1,
+  "source": "org.omnira.hi.dramaverse",
+  "cases": [
+    {
+      "name": "public-search",
+      "request": {
+        "op": "search",
+        "query": "Quiet River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://mydverse.com/?s=Quiet+River",
+          "contentType": "text/html",
+          "body": "<article class=\"item-list\"><h2 class=\"post-title\"><a href=\"/quiet-river/\">Quiet River</a></h2></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://mydverse.com/quiet-river/",
+              "title": "Quiet River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "passive-catalog",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "quiet-river/"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "quiet-river/",
+          "kind": "series",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "selected-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "quiet-river/"
+      },
+      "responses": [
+        {
+          "url": "https://mydverse.com/quiet-river/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"entry-title\">Quiet River</h1><div class=\"EpItem\"><span class=\"EpName\">Episode 3</span><a href=\"https://cdn.example.org/e3.m3u8\">1080p</a><a href=\"/e3.webm\">720p Hindi Dubbed</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "quiet-river/",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.dramaverse": {
+              "values": {
+                "origin": "https://mydverse.com"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "d.e3.quiet-river",
+              "number": "3",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "dramaverse",
+                      "server": "DramaVerse",
+                      "deferred_key": "links.v1.builtin.dramaverse.series.d.e3.quiet-river"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selected-tracks",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.dramaverse.series.d.e3.quiet-river"
+      },
+      "grants": [
+        "https://mydverse.com"
+      ],
+      "playbackProvider": "dramaverse",
+      "responses": [
+        {
+          "url": "https://mydverse.com/quiet-river/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"entry-title\">Quiet River</h1><div class=\"EpItem\"><span class=\"EpName\">Episode 3</span><a href=\"https://cdn.example.org/e3.m3u8\">1080p</a><a href=\"/e3.webm\">720p Hindi Dubbed</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.dramaverse.series.d.e3.quiet-river",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "1080p"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "webm",
+                      "label": "720p",
+                      "language": "hi"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "refuse-unavailable-match",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "quiet-river/"
+      },
+      "responses": [
+        {
+          "url": "https://mydverse.com/quiet-river/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"entry-title\">Quiet River</h1><div class=\"EpItem\"><span class=\"EpName\">Episode 3</span><a href=\"/e4.mp4\">Other</a><a href=\"https://example.org/relay/123\">Second</a></div><div class=\"EpItem\"><a href=\"/e3.mp4\">Unnumbered</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-fabricated-first-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.dramaverse.series.d.e3.quiet-river"
+      },
+      "grants": [
+        "https://mydverse.com"
+      ],
+      "playbackProvider": "dramaverse",
+      "responses": [
+        {
+          "url": "https://mydverse.com/quiet-river/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"post-title\">Quiet River</h1><div id=\"postBody\"><a href=\"/file.mp4\">HD</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    }
+  ]
+}
