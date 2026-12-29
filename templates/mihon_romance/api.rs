@@ -8,6 +8,8 @@ mod embedded;
 mod french;
 #[path = "lectormangalat.rs"]
 mod lat;
+#[path = "spanish_api.rs"]
+mod es;
 
 pub struct Api {
     pub routes: [&'static str; 3],
@@ -27,7 +29,12 @@ pub fn filters() -> Vec<FilterDef> {
     if MODULE=="lectormangalat" {return lat::filters();}
     option_fields(CONFIG.filters)
 }
-pub fn validate(path: &str) -> ResultOf<()> { clean(path).map(|_| ()) }
+pub fn validate(path: &str) -> ResultOf<()> {
+    if MODULE == "shadowmanga" && crate::MATURE && let Some(id) = path.strip_prefix("ext/") {
+        return decimal(id).map(|_| ());
+    }
+    clean(path).map(|_| ())
+}
 
 fn endpoint(route: &str, key: &str, id: &str, n: u32, q: &str) -> String {
     let path = params(route,n,q).replace("{work}",key).replace("{chapter}",id)
@@ -156,6 +163,8 @@ fn manga_ar_category(slug: &str) -> Option<&'static str> {
 
 fn linked_catalog(input: &str, n: u32) -> ResultOf<BookPage> {
     let aliases: &[&str] = match MODULE {
+        "zonatmoto" => &["www.zonatmo.to","otakuteca.net","www.otakuteca.net"],
+        "minuscreators" => &["www.minuscreators.com"],
         "mangaar" => &["www.mangaar.com"],
         "eshadow" => &["www.shadowss.net"],
         "egotoons" => &["www.egotoons.com"],
@@ -163,6 +172,9 @@ fn linked_catalog(input: &str, n: u32) -> ResultOf<BookPage> {
     };
     let tail = public_link(input, aliases)?;
     let segments: Vec<_> = tail.split('?').next().ok_or(BAD)?.trim_end_matches('/').split('/').collect();
+    if MODULE == "minuscreators" && matches!(segments.first(), Some(&"perfil" | &"categorias")) {
+        return es::minus_link(tail, &segments, n);
+    }
     if let ("mangaar", ["category", name]) = (MODULE, segments.as_slice()) {
         let Some(value) = manga_ar_category(name) else {
             return Ok(BookPage { books: vec![], has_next_page: false });
@@ -179,6 +191,18 @@ fn linked_catalog(input: &str, n: u32) -> ResultOf<BookPage> {
     }
     if n > 1 { return Ok(BookPage { books: vec![], has_next_page: false }); }
     let book = match (MODULE, segments.as_slice()) {
+        ("colorcitoscan", ["ver", slug, ..]) | ("fokascans", [_, slug, ..])
+        | ("zonatmoto", ["manga", slug, ..]) | ("lectortmoonlineunoriginal", ["manga", slug]) => details(clean(slug)?)?,
+        ("insanosscan", [_, id, ..]) | ("minuscreators", ["obra", id, ..])
+        | ("shadowmanga", ["serie","local",id,..]) => details(decimal(id)?)?,
+        ("shadowmanga", ["adultos","manga","o",id,..]) if crate::MATURE => details(&format!("ext/{}", decimal(id)?))?,
+        ("manhwaweb", [.., slug]) => details(clean(slug)?)?,
+        ("mangashiina", ["manga", segment, ..]) => details(&es::mukai(segment)?)?,
+        ("megabanana", [segment]) => es::banana_post(segment,tail)?,
+        ("lectortmoonlineunoriginal", [id]) => {
+            let row = load(&endpoint(CONFIG.reader[0],"",clean(id)?,1,""))?;
+            details(clean(required(&row["data"]["manga"]["slug"])?)?)?
+        }
         ("alkhariqun", ["comics" | "share", slug, ..])
         | ("arabtoons" | "rocksmanga" | "iimanga", ["manga", slug, ..]) => details(clean(slug)?)?,
         ("mangaswat", ["series", id, ..]) => details(decimal(id)?)?,
@@ -261,9 +285,12 @@ fn banchan_title(row: &Value, multi: bool) -> ResultOf<String> {
 
 pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookPage> {
     if MODULE=="lectormangalat" {return lat::catalog(mode,q,n,f);}
-    if mode == "search" && q.starts_with("https://") && matches!(MODULE, "mangaar" | "banchanscan" | "punkrecords" | "brscans" | "egotoons" | "sssscanlator" | "eshadow" | "alkhariqun" | "arabtoons" | "mangaswat" | "mangatuk" | "iimanga" | "rocksmanga") {
+    if mode == "search" && q.starts_with("https://") && matches!(MODULE, "mangaar" | "banchanscan" | "punkrecords" | "brscans" | "egotoons" | "sssscanlator" | "eshadow" | "alkhariqun" | "arabtoons" | "mangaswat" | "mangatuk" | "iimanga" | "rocksmanga"
+        | "colorcitoscan" | "fokascans" | "insanosscan" | "lectortmoonlineunoriginal" | "mangashiina"
+        | "manhwaweb" | "megabanana" | "minuscreators" | "shadowmanga" | "zonatmoto") {
         return linked_catalog(q, n);
     }
+    if MODULE == "megabanana" && mode != "latest" { return es::banana_list(q,n,f); }
     let template = CONFIG.routes[match mode { "popular" => 0, "latest" => 1, _ => 2 }];
     if template.is_empty() { return Err(UNSUPPORTED.into()); }
     if n > 1 && !matches!(MODULE,"banchanscan"|"hentaizonebeta"|"toonkr"|"spicyscan"|"lycantoons"|"mangaflix"|"mangasoriginesfr"|"bdplus") && !["{page}","{zero}","{offset20}","{offset24}","{offset30}"].iter().any(|&k| template.contains(k)) {
@@ -304,6 +331,12 @@ pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookP
         for entry in f.iter().filter(|v| !v.value.trim().is_empty() && !v.id.starts_with('_')) {
             if matches!(MODULE,"mangastop"|"spicyscan") && !q.is_empty() { continue; }
             if MODULE == "toonkr" && (!q.is_empty() || entry.id == "sort") { continue; }
+            if MODULE == "zonatmoto" {
+                for raw in entry.value.split(',') {
+                    parameter(&mut url, &entry.id, es::zona_option(&entry.id,raw.trim())?);
+                }
+                continue;
+            }
             if entry.id.ends_with("[]") {
                 for v in entry.value.split(',') { parameter(&mut url,&entry.id,v.trim()); }
             } else { parameter(&mut url,&entry.id,entry.value.trim()); }
@@ -458,7 +491,7 @@ pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookP
     let mut seen = BTreeSet::new();
     let mut books = vec![];
     for row in items {
-        if MODULE == "megabanana" && row["readerReady"] != true { continue; }
+        if MODULE == "fokascans" && !matches!(row["type"].as_str(),Some("manga"|"sbs")) { continue; }
         if MODULE == "minuscreators" && !matches!(row["tipoEntrega"].as_str(),Some("comic"|"manga")) { continue; }
         if MODULE == "dynasty" && value(row,"type").is_some_and(|v| v.to_lowercase().contains("novel")) { continue; }
         let mut slug = value(row,id).ok_or(BAD)?;
@@ -516,16 +549,21 @@ fn banchan(url: &str,n: u32,mode: &str,q: &str,filters: &[FilterValue]) -> Resul
 
 fn library_item<'a>(data: &'a Value,path: &str) -> ResultOf<&'a Value> {
     let key = if MODULE=="fokascans" { "library" } else { "works" };
-    array(&data[key])?.iter().find(|v| v["id"] == path).ok_or_else(||BAD.into())
+    let row = array(&data[key])?.iter().find(|v| v["id"] == path).ok_or(BAD)?;
+    if MODULE == "fokascans" && !matches!(row["type"].as_str(), Some("manga"|"sbs")) { return Err(DENIED.into()); }
+    Ok(row)
 }
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {
     if MODULE=="lectormangalat" {return lat::details(path);}
     if MODULE=="bdplus" { return french::details(path); }
+    if MODULE == "shadowmanga" && path.starts_with("ext/") { return describe_api(path,&es::shadow(path)?); }
     let [route, object, ..] = CONFIG.details;
     let response = load(&endpoint(route,path,"",1,""))?;
     let data = if matches!(MODULE,"fokascans"|"yuriisland") { library_item(&response,path)? }
         else if MODULE == "dynasty" && response.get("data").is_none() { &response } else { pointer(&response,object)? };
+    if MODULE == "megabanana" { return es::banana_details(path, data); }
+    if MODULE == "minuscreators" && !matches!(data["tipoEntrega"].as_str(),Some("comic"|"manga")) { return Err(DENIED.into()); }
     describe_api(path, data)
 }
 
@@ -551,7 +589,7 @@ fn describe_api(path: &str, data: &Value) -> ResultOf<BookDetails> {
         authors = list(&data["Authors"],"AuthorName");
         authors.extend(list(&data["Artists"],"ArtistName"));
     }
-    let tags = if MODULE == "iimanga" {
+    let mut tags = if MODULE == "iimanga" {
         data["genreLabels"].as_object().into_iter().flat_map(|v|v.values()).filter_map(string).collect()
     } else if MODULE == "colorcitoscan" {
         data["genders"].as_array().into_iter().flatten().filter_map(|v|string(&v["gender"]["name"])).collect()
@@ -559,6 +597,22 @@ fn describe_api(path: &str, data: &Value) -> ResultOf<BookDetails> {
         data["genres"].as_array().into_iter().flatten().filter_map(|v| string(&v["genre"]["name"])).collect()
     } else { list(&data[genres],label) };
     let mut description = value(data, synopsis);
+    if MODULE == "mangashiina" {
+        if let Some(kind) = value(data, "tipo").filter(|v| !tags.contains(v)) { tags.insert(0,kind); }
+        if let (Some(text), Some(title)) = (&mut description, value(data, "titulo")) {
+            *text = text.strip_prefix(&title).unwrap_or(text).trim().to_owned();
+        }
+    }
+    if MODULE == "shadowmanga" { tags = value(data,"generos").unwrap_or_default().split(',').map(str::trim).filter(|s|!s.is_empty()).map(str::to_owned).collect(); }
+    if MODULE == "zonatmoto" { tags = es::zona_genres(data); }
+    if MODULE == "minuscreators" { tags = es::minus_genres(data); }
+    let other = match MODULE {
+        "fokascans" => list(&data["altTitles"], "").join(", "),
+        "mangashiina" => value(data, "titulo_original").unwrap_or_default(),
+        "manhwaweb" => value(data, "_name").unwrap_or_default(),
+        _ => String::new(),
+    };
+    detail_line(&mut description, "Otros títulos", &other);
     let aliases = match MODULE {
         "iimanga" => list(&data["altNames"], "").join("، "),
         "arabtoons" => value(data,"alternativeTitle").unwrap_or_default(),
@@ -575,6 +629,8 @@ fn describe_api(path: &str, data: &Value) -> ResultOf<BookDetails> {
     detail_line(&mut description, "أسماء أخرى", &aliases);
     let state = value(data, status);
     let state = match (MODULE, state.as_deref()) {
+        ("zonatmoto", _) => es::zona_status(data),
+        ("minuscreators", _) => data["serieConcluida"].as_bool().map(|done| if done {"Completed".into()} else {"Ongoing".into()}),
         ("mangaswat", Some("79")) | ("arabtoons", Some("1")) => Some("Ongoing".into()),
         ("mangaswat", Some("80")) | ("arabtoons", Some("2")) => Some("Completed".into()),
         ("mangaswat", Some("81")) | ("arabtoons", Some("4")) => Some("On hiatus".into()),
@@ -591,6 +647,8 @@ fn describe_api(path: &str, data: &Value) -> ResultOf<BookDetails> {
 
 pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     if MODULE=="lectormangalat" {return lat::index(path,n);}
+    if MODULE=="zonatmoto" { return es::zona_index(path,n); }
+    if MODULE=="shadowmanga" && path.starts_with("ext/") { return es::shadow_index(path,n); }
     if matches!(MODULE, "dynasty" | "egotoons" | "mangaswat") { return complete_index(path, n, index_page); }
     index_page(path, n)
 }
@@ -782,7 +840,9 @@ pub fn images(path: &str, id: &str) -> ResultOf<Images> {
         }
         return Err(LIMIT.into());
     }
-    let data = if MODULE == "sssscanlator" {
+    let data = if MODULE == "shadowmanga" && path.starts_with("ext/") && crate::MATURE {
+        load(&format!("{SITE}/api/series-locales/{path}/paginas"))?
+    } else if MODULE == "sssscanlator" {
         let label = id.split_once("__").map_or(id, |(number, _)| number);
         load(&endpoint(route, path, clean(label)?, 1, ""))?
     } else if MODULE == "lycantoons" {
@@ -798,6 +858,7 @@ pub fn images(path: &str, id: &str) -> ResultOf<Images> {
     if MODULE == "eshadow" && (!readable(&data["chapter"]) || value(&data["chapter"], "id").as_deref().is_some_and(|other| other != id)) {
         return Err(DENIED.into());
     }
+    if MODULE == "lectortmoonlineunoriginal" && data["data"]["manga"]["slug"].as_str() != Some(path) { return Err(BAD.into()); }
     if MODULE == "megabanana" && string(&data["currentChapter"]).as_deref() != Some(id) { return Err("source.removed".into()); }
     if MODULE == "minuscreators" {
         let current = &data["obra"]["capituloActual"];

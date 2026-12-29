@@ -24,7 +24,7 @@ const CONFIG: provider::Api = provider::Api {
     details: ["/api/obra_preview.php?id={work}&idioma=ES", "/obra", "titulo", "portada", "descripcion", "autor", "", "genero", ""],
     index: ["/api/obra_preview.php?id={work}&idioma=ES", "/obra/capitulos", "numeroCapitulo", "titulo", "numeroCapitulo", "creadoEn", ""],
     reader: ["/api/obra_detalle.php?id={work}&capitulo={chapter}&idioma=ES", "/obra/paginas", "imagen", ""],
-    filters: &[("orden", "Orden"), ("tipo", "Tipo"), ("genero", "Género")],
+    filters: &[("orden", "Orden"), ("tipo", "Tipo"), ("genero", "Género"), ("nsfw","NSFW")],
     ascending: false,
 };
 
