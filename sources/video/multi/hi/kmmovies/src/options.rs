@@ -144,31 +144,6 @@ fn identity(value: &str) -> String {
     format!("{:016x}", id.finish())
 }
 
-fn audio(label: &str) -> (Option<&'static str>, Option<&'static str>) {
-    let mut lang = None;
-    for word in label.split(|c: char| !c.is_alphanumeric()) {
-        let code = match word.to_ascii_lowercase().as_str() {
-            "dual" | "multi" => return (None, Some("बहुभाषी")),
-            "hindi" | "हिंदी" => "hi",
-            "english" => "en",
-            "tamil" => "ta",
-            "telugu" => "te",
-            "bengali" | "bangla" => "bn",
-            "punjabi" => "pa",
-            "malayalam" => "ml",
-            "kannada" => "kn",
-            "japanese" => "ja",
-            "korean" => "ko",
-            _ => continue,
-        };
-        if lang.is_some_and(|old| old != code) {
-            return (None, Some("बहुभाषी"));
-        }
-        lang = Some(code);
-    }
-    (lang, None)
-}
-
 pub struct Sheet {
     pub route: Route,
     pub tracks: BTreeMap<Position, Vec<Track>>,
@@ -194,24 +169,15 @@ impl Sheet {
             return Ok(());
         }
         let Some(url) = web::direct_url(&self.route.url(), href) else { return Ok(()) };
-        let (lang, edition) = audio(label);
+        let (lang, multi) = media::audio_hint(label);
         let q = media::quality(label).or_else(|| media::quality(&url));
         let id = identity(&url);
         let mut track = if let Some(service) = routes::km_route(&url) {
-            let mut track = service.proposed(&url)?;
-            if let Some(q) = q {
-                track.label = format!("{} {q}p", service.label());
-            }
-            track.language = lang.map(str::to_owned);
-            track
-        } else if let Some(mut track) = routes::km_file(&url) {
+            service.proposed(&url)?
+        } else if let Some(track) = routes::km_file(&url) {
             if !routing::ROUTING.supported() {
                 return Ok(());
             }
-            if let Some(q) = q {
-                track.label.push_str(&format!(" {q}p"));
-            }
-            track.language = lang.map(str::to_owned);
             track
         } else if let Some(mut caption) = hreflang.and_then(|v| media::caption(&url, v, mime)) {
             caption.key.push_str(&format!(":{id}"));
@@ -222,8 +188,10 @@ impl Sheet {
         } else {
             return Ok(());
         };
-        if track.kind == "video" {
-            track.edition = edition.map(str::to_owned);
+        if track.deferred_key.is_some() {
+            media::describe_choice(&mut track, label, "बहुभाषी");
+        } else if track.kind == "video" && multi {
+            track.edition = Some("बहुभाषी".to_owned());
         }
         let tracks = self.tracks.entry(pos).or_default();
         if tracks.iter().any(|v| v.key == track.key || v.url.is_some() && v.url == track.url) {

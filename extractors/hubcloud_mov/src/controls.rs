@@ -253,7 +253,8 @@ pub fn controls(family: Family, stage: View, page: &str, body: &str) -> Result<C
             }
             let Some(url) = field(&row, 0).and_then(|v| absolute(page, v)) else { continue };
             result.options.push(Entry {
-                url, text: String::new(), file: None, next: Some(View::Servers),
+                url, text: field(&row, 1).unwrap_or_default().into(),
+                file: None, next: Some(View::Servers),
                 mime: None, language: None,
             });
         }

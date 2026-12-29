@@ -674,6 +674,62 @@
         }
       ],
       "expectError": "source.permission"
+    },
+    {
+      "name": "same-service-distinct-languages-and-file-qualities",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "contentType": "text/html",
+          "body": "<a href=\"https://send.now/River11\">Hindi 720p</a><iframe src=\"https://send.now/River12\" title=\"English 1080p\"></iframe><a href=\"https://send.now/River13\" title=\"Premium\">Tamil 480p</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "public1.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "SendNow",
+                      "label": "SendNow 720p",
+                      "language": "hi",
+                      "deferred_key": "extract/org.omnira.en.sendnowpublic/public1.River11",
+                      "seekable": true
+                    },
+                    {
+                      "kind": "video",
+                      "server": "SendNow",
+                      "label": "SendNow 1080p",
+                      "language": "en",
+                      "deferred_key": "extract/org.omnira.en.sendnowpublic/public1.River12",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

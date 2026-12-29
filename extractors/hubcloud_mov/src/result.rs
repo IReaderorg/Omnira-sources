@@ -61,30 +61,6 @@ fn local_entry(origin: &str, url: &str, stage: View) -> bool {
         ))
 }
 
-fn audio(raw: &str) -> (Option<&'static str>, Option<&'static str>) {
-    let mut tag = None;
-    for word in raw.split(|c: char| !c.is_ascii_alphanumeric()) {
-        let next = match word.to_ascii_lowercase().as_str() {
-            "dual" | "multi" => return (None, Some("Multi Audio")),
-            "hindi" => "hi",
-            "english" => "en",
-            "tamil" => "ta",
-            "telugu" => "te",
-            "bengali" | "bangla" => "bn",
-            "malayalam" => "ml",
-            "japanese" => "ja",
-            "korean" => "ko",
-            "spanish" => "es",
-            _ => continue,
-        };
-        if tag.is_some_and(|code| code != next) {
-            return (None, Some("Multi Audio"));
-        }
-        tag = Some(next);
-    }
-    (tag, None)
-}
-
 fn rendition(origin: &str, entry: &Entry, name: &str, label: &str) -> Option<Track> {
     let url = entry.url.as_str();
     if url.contains('?') || excluded(name) || excluded(url) || excluded(&entry.text) {
@@ -104,13 +80,13 @@ fn rendition(origin: &str, entry: &Entry, name: &str, label: &str) -> Option<Tra
         return None;
     }
     let quality = file_q.or(label_q).or_else(|| media::quality(name));
-    let mut language = audio(&format!("{} {location}", entry.text));
-    if language == (None, None) {
-        language = audio(name);
+    let mut language = media::audio_hint(&format!("{} {location}", entry.text));
+    if language == (None, false) {
+        language = media::audio_hint(name);
     }
     let label = if label == "Direct" { origin } else { label };
     let mut track = media::video(url, mime, label, quality, None, language.0, &id)?;
-    track.edition = language.1.map(str::to_owned);
+    track.edition = language.1.then(|| "Multi Audio".to_owned());
     track.seekable = true;
     Some(track)
 }
@@ -138,11 +114,12 @@ impl Results {
         for entry in page.options {
             if !is_local(site.origin, &entry.url)
                 && entry.language.is_none()
-                && let Some(track) = service(&entry.url)
+                && let Some(mut track) = service(&entry.url)
             {
                 if let Some(asset) = &track.deferred_key
                     && self.offered.insert(asset.clone())
                 {
+                    media::describe_choice(&mut track, &entry.text, "Multi Audio");
                     self.targets.push(track);
                 }
                 continue;
