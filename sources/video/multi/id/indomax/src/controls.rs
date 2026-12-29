@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-//! Public media controls inside a selected CloudX player. Neither a tab
+//! Public media controls inside an explicitly selected player. Neither a tab
 //! nor an iframe is permission to fetch the next site.
 use super::{excluded, reference::{self, expiry}};
 use omnira_regional_video::{media, routing, web::{self, Result}};
@@ -13,7 +13,8 @@ const CLEAR: &str = concat!(
     ":not([data-drm]):not([data-headers]):not([data-referer]):not([data-license])",
     ":not([data-cookie]):not([data-encrypted]):not([data-key]):not([data-password])",
     ":not([data-premium]):not([data-locked]):not([data-protected]):not([data-auth])",
-    ":not([data-referrer]):not([data-token]):not([data-secure-url]):not(.trailer):not(.ad)"
+    ":not([data-referrer]):not([data-token]):not([data-secure-url]):not([data-crypt])",
+    ":not([data-signed]):not([disabled]):not([aria-disabled=true]):not(.trailer):not(.ad)"
 );
 
 pub fn add(out: &mut Vec<Track>, track: Track) {
@@ -45,11 +46,16 @@ fn direct(page: &str, raw: &str) -> Option<String> {
     (!reference::named(&url)).then_some(url)
 }
 
+fn media_url(node: &Node) -> Option<String> {
+    ["src", "data-src", "data-lazy-src"].iter().filter_map(|field| node.attr(field))
+        .find(|s| !s.trim().is_empty())
+}
+
 fn file(
     node: &Node, page: &str, name: &str, caption: bool, parent: Option<u64>,
 ) -> Option<Track> {
     if !clear(node) { return None; }
-    let url = direct(page, &node.attr("src")?)?;
+    let url = direct(page, &media_url(node)?)?;
     let mime = node.attr("type");
     let mut hash = DefaultHasher::new();
     hash.write(url.as_bytes());
@@ -93,57 +99,112 @@ fn frame(
     Some(track)
 }
 
+struct Offers<'a> {
+    page: &'a str,
+    name: &'a str,
+    edition: Edition<'a>,
+    routing: bool,
+    left: usize,
+    out: &'a mut Vec<Track>,
+}
+
+impl Offers<'_> {
+    fn source(&mut self, node: &Node, until: Option<u64>, delegate: bool) -> bool {
+        if let Some(track) = file(node, self.page, self.name, false, until) {
+            add(self.out, track);
+            return true;
+        }
+        if delegate && self.routing && clear(node)
+            && let Some(raw) = media_url(node)
+            && let Some(end) = expiry(node, until)
+        {
+            let label = node.attr("label").or_else(|| node.attr("title")).unwrap_or_default();
+            if let Some(server) = frame(&raw, &label, self.edition, end) {
+                add(self.out, server);
+                return true;
+            }
+        }
+        false
+    }
+
+    fn video(&mut self, video: &Node, parent: Option<u64>, delegate: bool) -> Result<()> {
+        let Some(end) = expiry(video, parent) else { return Ok(()) };
+        if !clear(video) { return Ok(()); }
+        // HTML's src takes precedence over nested fallback sources. Only
+        // explicit source elements may identify an alternate extractor.
+        let mut offered = false;
+        if media_url(video).is_some() {
+            offered = self.source(video, end, false);
+        } else {
+            for source in nodes(video, &format!("source{CLEAR}"), &mut self.left)? {
+                offered |= self.source(&source, end, delegate);
+            }
+        }
+        if offered {
+            for cc in nodes(video, &format!("track[srclang]{CLEAR}"), &mut self.left)? {
+                if let Some(track) = file(&cc, self.page, self.name, true, end) {
+                    add(self.out, track);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn frames(&mut self, parent: &Node, until: Option<u64>, selector: &str, attrs: &[&str]) -> Result<()> {
+        if !self.routing { return Ok(()); }
+        for node in nodes(parent, &format!("{selector}{CLEAR}"), &mut self.left)? {
+            let Some(end) = expiry(&node, until) else { continue };
+            if !clear(&node) { continue; }
+            let Some(url) = attrs.iter().filter_map(|field| node.attr(field))
+                .find(|s| !s.trim().is_empty()) else { continue };
+            let title = node.attr("title").unwrap_or_default();
+            if let Some(track) = frame(url.trim(), &title, self.edition, end) {
+                add(self.out, track);
+            }
+        }
+        Ok(())
+    }
+}
+
 pub fn collect(
     body: &str, page: &str, name: &str, edition: Edition<'_>,
     containers: &str, attributes: &[&str], out: &mut Vec<Track>,
 ) -> Result<()> {
     let root = Node::parse(body).map_err(|_| Failure::InvalidResponse)?;
-    let routing = routing::ROUTING.supported();
-    let mut left = 128;
+    let mut offers = Offers { page, name, edition, routing: routing::ROUTING.supported(), left: 128, out };
     for container in containers.split(", ") {
-        for player in nodes(&root, &format!("{container}{CLEAR}"), &mut left)? {
+        for player in nodes(&root, &format!("{container}{CLEAR}"), &mut offers.left)? {
             let Some(until) = expiry(&player, None) else { continue };
             if !clear(&player) { continue; }
-            for video in nodes(&player, &format!("video{CLEAR}"), &mut left)? {
-                let Some(end) = expiry(&video, until) else { continue };
-                if !clear(&video) { continue; }
-                // HTML's src takes precedence over nested fallback sources.
-                let mut offered = false;
-                if video.attr("src").is_some() {
-                    if let Some(track) = file(&video, page, name, false, end) {
-                        add(out, track);
-                        offered = true;
-                    }
-                } else {
-                    for source in nodes(&video, &format!("source[src]{CLEAR}"), &mut left)? {
-                        if let Some(track) = file(&source, page, name, false, end) {
-                            add(out, track);
-                            offered = true;
-                        }
-                    }
-                }
-                if offered {
-                    for cc in nodes(&video, &format!("track[srclang][src]{CLEAR}"), &mut left)? {
-                        if let Some(track) = file(&cc, page, name, true, end) {
-                            add(out, track);
-                        }
-                    }
-                }
+            for video in nodes(&player, &format!("video{CLEAR}"), &mut offers.left)? {
+                offers.video(&video, until, false)?;
             }
-            if !routing { continue; }
-            for node in nodes(&player, &format!("iframe{CLEAR}"), &mut left)? {
-                let Some(end) = expiry(&node, until) else { continue };
-                if !clear(&node) { continue; }
-                let Some(url) = attributes.iter().filter_map(|field| node.attr(field))
-                    .find(|s| !s.trim().is_empty()) else { continue };
-                let title = node.attr("title").unwrap_or_default();
-                if let Some(track) = frame(url.trim(), &title, edition, end) {
-                    add(out, track);
-                }
-            }
+            offers.frames(&player, until, "iframe", attributes)?;
         }
     }
     Ok(())
+}
+
+// A stand-alone HTML5 player may coexist with public mirror tabs.
+// Multiple videos without a common player block are ambiguous.
+pub fn page_offers(
+    body: &str, page: &str, name: &str, edition: Edition<'_>,
+    player: &str, delegate_sources: bool, frames: &[&str],
+) -> Result<Vec<Track>> {
+    let root = Node::parse(body).map_err(|_| Failure::InvalidResponse)?;
+    let mut tracks = Vec::new();
+    let mut offers = Offers {
+        page, name, edition, routing: routing::ROUTING.supported(), left: 128, out: &mut tracks,
+    };
+    let videos = nodes(&root, &format!("{player}{CLEAR}"), &mut offers.left)?;
+    if let [video] = videos.as_slice() {
+        offers.video(video, None, delegate_sources)?;
+    }
+    for frame in frames {
+        offers.frames(&root, None, frame, &["src", "data-src"])?;
+    }
+    if !tracks.iter().any(|t| t.kind == "video") { return Err(Failure::Unavailable); }
+    Ok(tracks)
 }
 
 #[cfg(test)]

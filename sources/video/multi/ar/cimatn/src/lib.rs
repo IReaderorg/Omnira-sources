@@ -8,7 +8,7 @@ mod coordinates;
 #[path = "../../../id/indomax/src/player_reference.rs"]
 pub mod reference;
 #[path = "../../../id/indomax/src/controls.rs"]
-mod controls;
+pub mod controls;
 mod seasons;
 
 use coordinates::Selected;

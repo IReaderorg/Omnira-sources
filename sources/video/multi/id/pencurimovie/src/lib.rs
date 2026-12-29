@@ -4,7 +4,7 @@
 #[path = "../../indomax/src/player_reference.rs"]
 pub mod reference;
 #[path = "../../indomax/src/controls.rs"]
-mod controls;
+pub mod controls;
 
 use omnira_regional_video::{
     Guest, routing,
