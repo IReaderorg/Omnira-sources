@@ -1,0 +1,11 @@
+id = "org.omnira.multi.palscans"
+name = "PALScans"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://palscans.org"]
+cover_origins = ["https://palscans.org"]
+description = "Localized series and public chapter pages."
