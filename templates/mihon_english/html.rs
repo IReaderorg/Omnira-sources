@@ -60,13 +60,21 @@ fn route(template:&str,n:u32,q:&str,f:&[FilterValue]) -> String {
 include!("html_routes.rs");
 
 pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue]) -> Reply<BookPage> {
+    if SLUG=="mahouirexnohentaikarte" {
+        let item=BookItem{key:format!("{BASE}/manga/mahoui-rex-no-hentai-karte/"),title:"Mahoui Rex no Hentai Karte".into(),
+            author:None,cover_url:Some(format!("{BASE}/storage/manga/cover.webp"))};
+        let books=if item.title.to_lowercase().contains(&q.to_lowercase()){vec![item]}else{vec![]};
+        return Ok(BookPage{books,has_next_page:false});
+    }
     let index=match listing {"popular"=>0,"latest"=>1,_=>2};
     let [template,selector,anchor,caption,poster,next]=LISTS[index];
-    let template=if SLUG=="bbato" && index==1 && n==1 {"/updated"}
+    let template=if SLUG=="ninkocomics" && index==2 && q.is_empty(){"/comics/"}
+        else if SLUG=="hdporncomics" && index==2 && field(f,"type")=="Manhwa"{"/manhwa/{wp}"}
+        else if SLUG=="bbato" && index==1 && n==1 {"/updated"}
         else if SLUG=="manhuaplustop" && index==2 && q.is_empty(){"/filter/{n}/"}
         else if SLUG=="heytoon" && index==2 && q.is_empty(){LISTS[1][0]}
         else if SLUG=="mangafreak" && index==1 && n==1 {"/Latest_Releases"} else {template};
-    let url=route(template,n,q,if index==2 {f} else {&[]});
+    let url=route(template,n,q,if index==2 && SLUG!="hdporncomics" && (SLUG!="ninkocomics" || q.is_empty()){f} else {&[]});
     if SLUG=="mangayi" || (SLUG=="heytoon" && !q.is_empty()){return catalog_json(&url,n,index,q);}
     if SLUG=="kuramanga" && index==2{return kura_catalog(&url,n);}
     let mut more=None;
@@ -87,7 +95,7 @@ pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue]) -> Reply<BookPage> {
             text(v,"h4").ok().flatten().is_some_and(|s|s.contains("Trending")))
     } else {None};
     let blocks=if SLUG=="mangapill" && index==0 {grid.as_ref().ok_or(INVALID)?} else {&doc};
-    let selected=if SLUG=="kuramanga" && index==0{
+    let mut selected=if SLUG=="kuramanga" && index==0{
         let mut links=vec![];
         for section in doc.select("section:has(h2)")?{
             if text(&section,"h2")?.is_some_and(|s|s.contains("Popular")){links.extend(section.select("a.sp-card")?);}
@@ -101,15 +109,19 @@ pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue]) -> Reply<BookPage> {
         }
         links
     }else{blocks.select(selector)?};
+    if SLUG=="luminaretranslations"{
+        let by=if index==0{"data-views"}else{"data-updated"};
+        selected.sort_by_cached_key(|s|std::cmp::Reverse(s.attr(by).and_then(|v|v.parse::<i64>().ok()).unwrap_or(0)));
+    }
     for row in selected {
         if SLUG=="hentaidad" && text(&row,".archive-card-type")?.as_deref()!=Some("Gallery"){continue;}
         let Some(title)=text(&row,caption)? else {continue};
         let title=if SLUG=="ohjoysextoy"{title.split(" by").next().unwrap_or_default().into()}else{title};
-        if local_search && !title.to_lowercase().contains(&query) {continue;}
+        if local_search && !title.to_lowercase().contains(&query) && !(SLUG=="luminaretranslations" && row.attr("data-search").is_some_and(|v|v.to_lowercase().contains(&query))) {continue;}
         let Ok(key)=href(&row,anchor,&url) else {continue};
         books.push(BookItem {key,title,author:None,cover_url:cover(&url,text(&row,poster)?)});
     }
-    let has_next_page=if let Some(more)=more{more}
+    let has_next_page=if SLUG=="mangafox" && index==2{false}else if let Some(more)=more{more}
     else if SLUG=="mangatown"{
         doc.select_first("div.next-page a.next:not([href^=javascript])")?.is_some()
         || doc.select(".page-nav a:not([href^=javascript])")?.iter().any(|a|a.text().to_lowercase().contains("next"))
@@ -133,11 +145,13 @@ pub fn details(key:&str) -> Reply<BookDetails> {
 }
 
 fn series(key:&str) -> Reply<Node> {
-    if SLUG=="mangabolt" {document(&format!("{key}?chapters=all"))} else {document(key)}
+    if SLUG=="mahouirexnohentaikarte" {document(&format!("{BASE}/"))}else if SLUG=="mangabolt" {document(&format!("{key}?chapters=all"))} else {document(key)}
 }
 
 pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
     let [selector,anchor,caption,when]=INDEX;
+    if SLUG=="luminaretranslations"{return volumes(key);}
+    if SLUG=="hentaitnt"{return public_cards(key);}
     if SLUG=="bbato"{return bato_index(key);}
     if SLUG=="hentaifc"{return gallery_index(key);}
     let mut doc=if SLUG=="mangarawclub"{
@@ -148,6 +162,10 @@ pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
     } else {series(key)?};
     if SLUG=="mangatown" && doc.select("div.chapter_content")?.iter().any(|s|s.text().contains("has been licensed")){return Err(DENIED.into());}
     let mut rows=vec![];
+    if (SLUG=="mangahen" && doc.select_first("div.gap-1 > ul")?.is_none()) ||
+        (SLUG=="hdporncomics" && !path(key)?.starts_with("manhwa/")){
+        return Ok(vec![chapter(key.into(),"Chapter".into())?]);
+    }
     if selector=="$one" {
         if SLUG=="hentaidad" && doc.select_first(PICTURES)?.is_none(){return Err(DENIED.into());}
         let mut item=chapter(key.into(),text(&doc,caption)?.ok_or(INVALID)?)?;
@@ -166,7 +184,10 @@ pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
         }
         if SLUG=="mangastash" && let Some(sub)=text(&row,".chapter-title")? {name.push_str(&format!(" - {sub}"));}
         if SLUG=="keroscans" {name=format!("Chapter {name}");}
-        let mut entry=chapter(href(&row,anchor,key)?,name)?;
+        let mut target=href(&row,anchor,key)?;
+        if SLUG=="ninkocomics"{target.push_str(&format!("?work={}",path(key)?));}
+        let mut entry=chapter(target,name)?;
+        if SLUG=="mangahen"{entry.number=entry.title.trim_start_matches('#').split_whitespace().next().and_then(|s|s.parse().ok());}
         if SLUG=="mangastash" {entry.number=row.attr("data-num").and_then(|s|s.parse().ok());}
         entry.date_upload=text(&row,when)?.and_then(|s|upload_date(&s,None,DAY_FIRST));
         rows.push(entry);
@@ -182,16 +203,28 @@ pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
     if index==7 {return Err(LIMIT.into());}
     doc=document(&href(&a,".",key)?)?;
     }
-    if REVERSE {rows.reverse();}
+    if SLUG=="mangahen"{rows.sort_by(|a,b|a.number.unwrap_or_default().total_cmp(&b.number.unwrap_or_default()));}
+    else if REVERSE {rows.reverse();}
     Ok(rows)
 }
 
 pub fn pages(key:&str) -> Reply<Vec<String>> {
+    if SLUG=="ninkocomics"{
+        let url=key.split_once("?work=").ok_or(DENIED)?.0;
+        let api=link(url,&text(&document(url)?,"[data-pages-url]@data-pages-url")?.ok_or(INVALID)?)?;
+        let data:Value=serde_json::from_str(&get(&api)?).map_err(|_|INVALID)?;
+        return data["pages"].as_array().ok_or(INVALID)?.iter().map(|p|absolute(url,p["url"].as_str().ok_or(INVALID)?)).collect();
+    }
+    let key=if SLUG=="hentaitnt"{key.split_once("?work=").ok_or(DENIED)?.0}else{key};
     if SLUG=="hentaifc"{return gallery_images(key);}
     if matches!(SLUG,"mangahere"|"mangafox"){return mobile_reader(key);}
     if SLUG=="mangatown"{return town_reader(key);}
     let doc=if SLUG=="manhuaplustop"{image_list(key)?}else if SLUG=="weebcentral" {document(&format!("{}/images?is_prev=False&reading_style=long_strip",key.trim_end_matches('/')))?} else if SLUG=="comichubfree" {document(&format!("{}/all",key.trim_end_matches('/')))?} else {document(key)?};
     if node(&doc,LOCKED)?.is_some() {return Err(DENIED.into());}
+    if SLUG=="hdporncomics" && !path(key)?.starts_with("manhwa/"){
+        return doc.select("figure[itemprop=associatedMedia] a[itemprop=contentUrl]")?.iter()
+            .map(|a|absolute(key,&a.attr("href").ok_or(INVALID)?)).collect();
+    }
     let mut images=doc.select(PICTURES)?;
     if SLUG=="mangarawclub"{images.retain(|v|!v.attr("src").is_some_and(|s|s.contains("credits-mgeko.png")));}
     if SLUG=="nuxscans"{
@@ -219,6 +252,11 @@ pub fn pages(key:&str) -> Reply<Vec<String>> {
             if let Some((_,url))=largest {return absolute(key,url);}
         }
         let src=attr(node,ATTRIBUTES).ok_or(INVALID)?;
+        let src=match SLUG{
+            "myhentaigallery"=>src.replace("/thumbnail/","/original/").replace(' ',"%20"),
+            "eggporncomics"=>src.replace("thumb300_",""),
+            _=>src
+        };
         absolute(key,src.trim())
     }).collect()
 }

@@ -152,3 +152,56 @@ fn town_reader(key:&str)->Reply<Vec<String>>{
     }
     Ok(pages)
 }
+
+fn public_cards(key:&str)->Reply<Vec<ChapterRow>>{
+    let doc=document(key)?;
+    let id=text(&doc,"#post_manga_id@value")?.ok_or(INVALID)?;
+    let form=format!("action=baka_ajax&type=load_chapters_paginated&parent_id={}&per_page=10000&order=newest_first",encode(&id));
+    let raw=submit(&format!("{BASE}/wp-admin/admin-ajax.php"),form,"application/x-www-form-urlencoded")?;
+    let data:Value=serde_json::from_str(&raw).map_err(|_|INVALID)?;
+    let cards=Node::parse(data["data"]["html"].as_str().ok_or(INVALID)?)?;
+    let mut rows=vec![];
+    for c in cards.select(".comic-card")?.into_iter().rev(){
+        if c.select_first(".fa-crown")?.is_some(){continue;}
+        let Some(a)=c.select_first("a")? else{continue};
+        rows.push(chapter(format!("{}?work={}",href(&a,".",key)?,path(key)?),a.attr("title").ok_or(INVALID)?)?);
+    }
+    Ok(rows)
+}
+
+fn volumes(key:&str)->Reply<Vec<ChapterRow>>{
+    let doc=document(key)?;
+    let posts=doc.select("#vols li[data-id]")?;
+    if posts.len()>1000{return Err(LIMIT.into());}
+    let ids=posts.iter().map(|p|p.attr("data-id").and_then(|s|s.parse::<u64>().ok()).ok_or(INVALID)).collect::<Result<Vec<_>,_>>()?;
+    let mut dates=std::collections::BTreeMap::new();
+    for chunk in ids.chunks(100){
+        let list=chunk.iter().map(u64::to_string).collect::<Vec<_>>().join(",");
+        let url=format!("{BASE}/wp-json/wp/v2/chapter?include={}&per_page=100&_fields=id%2Cdate_gmt",encode(&list));
+        let data:Value=serde_json::from_str(&get(&url)?).map_err(|_|INVALID)?;
+        for v in data.as_array().ok_or(INVALID)?{
+            if let (Some(id),Some(date))=(v["id"].as_u64(),v["date_gmt"].as_str()){
+                dates.insert(id,utilities::date(&format!("{date}Z")).ok());
+            }
+        }
+    }
+    let mut names=std::collections::BTreeMap::new();
+    for section in doc.select(".volume")?{
+        let Some(name)=text(&section,".vol-head .name")? else{continue};
+        for p in section.select("li[data-id]")?{
+            if let Some(id)=p.attr("data-id").and_then(|s|s.parse::<u64>().ok()){names.insert(id,name.clone());}
+        }
+    }
+    let mut rows=vec![];
+    for (post,id) in posts.iter().zip(ids){
+        let mut title=text(post,".ttl")?.ok_or(INVALID)?;
+        if let Some(name)=names.get(&id){title=format!("{name} - {title}");}
+        let mut row=chapter(format!("{}/{id}",key.trim_end_matches('/')),title)?;
+        row.date_upload=dates.get(&id).copied().flatten();
+        row.number=post.attr("data-text").and_then(|s|s.split_whitespace().next_back()?.parse().ok());
+        row.volume=names.get(&id).and_then(|s|s.split_whitespace().next_back()?.parse().ok());
+        rows.push(row);
+    }
+    rows.sort_by(|a,b|a.number.unwrap_or_default().total_cmp(&b.number.unwrap_or_default()));
+    Ok(rows)
+}
