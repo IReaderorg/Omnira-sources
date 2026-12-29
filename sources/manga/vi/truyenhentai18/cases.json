@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.truyenhentai18",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.vi.truyenhentai18",
+          "lang": "vi",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://truyenhentai18.net/xem-nhieu-nhat",
+          "contentType": "text/html",
+          "body": "<div class=\"col-6 col-md-4 col-lg-2 mb-3\"><a href=\"/rain.html\"><h2>Rain</h2></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://truyenhentai18.net/rain.html",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://truyenhentai18.net/rain.html/episode/rain/chapter-1.html"
+      },
+      "responses": [
+        {
+          "url": "https://truyenhentai18.net/rain.html",
+          "contentType": "text/html",
+          "body": "<div class=chapter-item><a class=fw-bold href=\"/rain/chapter-1.html\">First</a></div>"
+        },
+        {
+          "url": "https://truyenhentai18.net/rain/chapter-1.html",
+          "contentType": "text/html",
+          "body": "<div id=viewer class=chapter-container><img data-src=\"/b\"><img src=\"/a\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://truyenhentai18.net/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://truyenhentai18.net/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "rain.html",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.truyenhentaiz",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.vi.truyenhentaiz",
+          "lang": "vi",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://truyenhentaiz.net/xem-nhieu-nhat",
+          "contentType": "text/html",
+          "body": "<section class=container-box-manga><div class=\"card card-manga\"><div class=card-manga-body><a href=\"/rain.html\"><h2 class=card-manga-title>Rain</h2></a></div></div></section>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://truyenhentaiz.net/rain.html",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://truyenhentaiz.net/rain.html/episode/rain/chapter-1.html"
+      },
+      "responses": [
+        {
+          "url": "https://truyenhentaiz.net/rain.html",
+          "contentType": "text/html",
+          "body": "<ul><li class=list-group-item><a href=\"/rain/chapter-1.html\">First</a></li></ul>"
+        },
+        {
+          "url": "https://truyenhentaiz.net/rain/chapter-1.html",
+          "contentType": "text/html",
+          "body": "<div id=chapter-content><img data-src=\"/b\"><img src=\"/bn.png\"><img src=\"/a\"><img src=\"/b\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://truyenhentaiz.net/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://truyenhentaiz.net/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "rain.html",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

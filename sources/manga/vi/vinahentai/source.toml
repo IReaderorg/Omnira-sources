@@ -1,0 +1,11 @@
+id = "org.omnira.vi.vinahentai"
+name = "VinaHentai"
+lang = "vi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://vinahentai.love"]
+cover_origins = ["https://vinahentai.love"]
+description = "VinaHentai · vi manga"

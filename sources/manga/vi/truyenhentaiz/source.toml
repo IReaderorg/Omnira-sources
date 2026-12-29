@@ -1,0 +1,11 @@
+id = "org.omnira.vi.truyenhentaiz"
+name = "TruyenHentaiz"
+lang = "vi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://truyenhentaiz.net"]
+cover_origins = ["https://truyenhentaiz.net"]
+description = "TruyenHentaiz · vi manga"
