@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "source": "org.omnira.pt.apecomics",
+  "cases": [
+    {
+      "name": "reader-order",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://capitoons.com/example/chapter"
+      },
+      "responses": [
+        {
+          "url": "https://capitoons.com/example/chapter",
+          "contentType": "text/html",
+          "body": "<div class='reader-area'><img id='imagech' data-src='/sample.webp'></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://capitoons.com/sample.webp"
+          }
+        ]
+      }
+    }
+  ]
+}

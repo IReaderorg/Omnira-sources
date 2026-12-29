@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.athreascans",
+  "cases": [
+    {
+      "name": "free-only",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://athreascans.com/manga/sample/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://athreascans.com/manga/sample/",
+          "contentType": "text/html",
+          "body": "<div id='chapterlist'><ul><li><div class='eph-num'><a href='/paid' data-athlc-amount='20'>Paid</a></div></li><li><div class='eph-num'><a href='/public'><span class='chapternum'>Public</span></a></div></li></ul></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "has_next_page": false,
+          "chapters": [
+            {
+              "key": "https://athreascans.com/public",
+              "title": "Public"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

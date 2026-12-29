@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.deathtollscans",
+  "cases": [
+    {
+      "name": "public-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://reader.deathtollscans.net/read/example/en/0/1/"
+      },
+      "responses": [
+        {
+          "url": "https://reader.deathtollscans.net/read/example/en/0/1/",
+          "contentType": "text/html",
+          "body": "<script>var pages = [{\"url\":\"/10.png\"},{\"url\":\"/2.png\"}];</script>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://reader.deathtollscans.net/10.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://reader.deathtollscans.net/2.png"
+          }
+        ]
+      }
+    }
+  ]
+}

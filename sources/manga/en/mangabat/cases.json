@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.mangabat",
+  "cases": [
+    {
+      "name": "legacy-direct",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.mangabats.com/manga/sample/ch-1"
+      },
+      "responses": [
+        {
+          "url": "https://www.mangabats.com/manga/sample/ch-1",
+          "contentType": "text/html",
+          "body": "<div class='container-chapter-reader'><img src='/one.png'><img src='/two.png'></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.mangabats.com/one.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.mangabats.com/two.png"
+          }
+        ]
+      }
+    }
+  ]
+}

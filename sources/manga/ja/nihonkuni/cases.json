@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "source": "org.omnira.ja.nihonkuni",
+  "cases": [
+    {
+      "name": "ignore-non-page",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://nihonkuni.com/sample"
+      },
+      "responses": [
+        {
+          "url": "https://nihonkuni.com/sample",
+          "contentType": "text/html",
+          "body": "<img id='page1' src='/b.jpg'><img id='pageAd' src='/ad.jpg'><img id='page2' src='/a.jpg'>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://nihonkuni.com/b.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://nihonkuni.com/a.jpg"
+          }
+        ]
+      }
+    }
+  ]
+}
