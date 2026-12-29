@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Keep direct tracks for this item when one sibling is unusable. No
-//! caller receives a raw filename, an unreviewed navigation URL, or a
-//! mixture of clear tracks and deferred server descriptors.
+//! caller receives a raw filename or an unreviewed navigation URL.
+//! Deferred choices remain individually gated when mixed with clear files.
 use super::{
     controls::{Collection, Entry, View, excluded},
     mediafire, reference,

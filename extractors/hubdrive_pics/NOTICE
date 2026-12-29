@@ -1,0 +1,15 @@
+HubDrive PICS • independent Omnira extractor draft
+SPDX-License-Identifier: GPL-3.0-or-later
+Adapted 2026-12-29 from the CSX CineStream contributor workflow, v487.
+CSX@13903aa1c788a5cdd725b88d38bf2b9c1565a134
+CineStream/src/main/kotlin/com/megix/{CineStream,Extractors}.kt
+Hubdrive registration and public getUrl selection branch only.
+License in CSX README.md lines 19–23. https://www.gnu.org/licenses/gpl-3.0.html
+
+Public link-page reference only, no third-party program or asset import
+raghav@78d901576db210251c43aecd15e37361baf3996f
+JustPlay/src/main/kotlin/com/justplay/JustPlayExtractors.kt:784
+No wildcard grant or domain migration. A listed host is not evidence of
+permission, availability or rights to media. Keep inactive pending approval
+and the corresponding compiled-guest and authorized playback checks.
+Only the anonymous selected display. No client emulation, challenge resolution or unreviewed mirror.
