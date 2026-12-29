@@ -21,7 +21,7 @@ const MODULE: &str = "mangashiina";
 const CONFIG: provider::Api = provider::Api {
     routes: ["/wp-json/mangamukai/v1/catalog", "/wp-json/mangamukai/v1/catalog", "/wp-json/mangamukai/v1/catalog"],
     catalog: ["/mangas", "id", "titulo", "portada", ""],
-    details: ["/wp-json/mangamukai/v1/manga/{work}", "", "titulo", "portada", "descripcion", "", "", "genres", ""],
+    details: ["/wp-json/mangamukai/v1/manga/{work}", "", "titulo", "portada", "descripcion", "", "status", "genres", ""],
     index: ["/wp-json/mangamukai/v1/series/{work}/chapters", "/chapters", "id", "title", "chapter_number", "created_at", ""],
     reader: ["/wp-json/mangamukai/v1/chapters/content?id={chapter}", "/images", ".", ""],
     filters: &[("_sort", "Orden (popular, latest, newest, az)"), ("_type", "Tipo"), ("_genre", "Género")],
