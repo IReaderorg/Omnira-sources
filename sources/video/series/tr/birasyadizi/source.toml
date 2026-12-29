@@ -1,0 +1,11 @@
+id = "org.omnira.tr.birasyadizi"
+name = "BirAsyaDizi"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["series"]
+nsfw = false
+origins = ["https://www.birasyadizi.cx"]
+cover_origins = []
+description = "Türlere göre Asya dizileri ve altyazı seçenekleri."

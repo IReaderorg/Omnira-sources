@@ -1,0 +1,11 @@
+id = "org.omnira.tr.dizican"
+name = "DiziCaN"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://dizican.cc"]
+cover_origins = []
+description = "Dizi kategorileri ve sezon numaralı bölümler."

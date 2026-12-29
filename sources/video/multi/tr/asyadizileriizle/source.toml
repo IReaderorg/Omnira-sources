@@ -1,0 +1,11 @@
+id = "org.omnira.tr.asyadizileriizle"
+name = "Asyadizileriizle"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://asyadizileriizle.com"]
+cover_origins = []
+description = "Dizi arşivi ve son bölümler. Oynatıcılar ayrı seçim gerektirir."

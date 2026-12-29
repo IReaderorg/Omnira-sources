@@ -1,0 +1,12 @@
+[package]
+name = "bigbull_public"
+version = "1.0.0"
+edition = "2024"
+publish = false
+license = "GPL-3.0-or-later"
+
+[dependencies]
+omnira_source_sdk = "=0.1.1"
+omnira_regional_video = { path = "../regional_video" }
+film_controls = { path = "../film_controls" }
+serde_json = "1"

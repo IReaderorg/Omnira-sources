@@ -1,0 +1,343 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.asyadizi",
+  "cases": [
+    {
+      "name": "listing",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://asyadizi.com/",
+          "contentType": "text/html",
+          "body": "<div class=\"poster\"><a href=\"/dizi/nehir\" title=\"Nehir\"><img src=\"/img/river.jpg\"></a><a href=\"/login/account\" title=\"Nehir\"><img src=\"/img/river.jpg\"></a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://asyadizi.com/dizi/nehir"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "Nehir",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://asyadizi.com/?s=Nehir",
+          "contentType": "text/html",
+          "body": "<div class=\"poster\"><a href=\"/dizi/nehir\" title=\"Nehir\"><img src=\"/img/river.jpg\"></a><a href=\"/login/account\" title=\"Nehir\"><img src=\"/img/river.jpg\"></a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://asyadizi.com/dizi/nehir"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "typed-work",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "dizi/nehir"
+      },
+      "responses": [
+        {
+          "url": "https://asyadizi.com/dizi/nehir",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1><a href=\"/dizi/nehir/sezon-2-bolum-3\">3. Bölüm</a><a href=\"/dizi/nehirler/sezon-2-bolum-3\">3. Bölüm</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "dizi/nehir",
+          "kind": "series",
+          "parts": [
+            {
+              "key": "p.ep.dizi.nehir.sezon-2-bolum-3",
+              "number": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "licensed-controls",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.asyadizi.series.p.ep.dizi.nehir.sezon-2-bolum-3"
+      },
+      "playbackProvider": "asyadizi",
+      "grants": [
+        "https://asyadizi.com"
+      ],
+      "responses": [
+        {
+          "url": "https://asyadizi.com/dizi/nehir/sezon-2-bolum-3",
+          "contentType": "text/html",
+          "body": "<video><source src=\"/watch/public.m3u8\" type=\"application/x-mpegURL\"><track kind=\"subtitles\" src=\"/watch/tr.vtt\" srclang=\"tr\"></video><iframe src=\"https://vidoza.net/embed-Example3.html\"></iframe><iframe data-src=\"https://goodstream.one/embed/BlueRiver\"></iframe><iframe src=\"https://vidoza.net/embed-Example3.html\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.asyadizi.series.p.ep.dizi.nehir.sezon-2-bolum-3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "adaptive": true
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "tr",
+                      "format": "vtt"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Example3",
+                      "seekable": true,
+                      "label": "Vidoza"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.es.goodstream/e.BlueRiver",
+                      "seekable": true,
+                      "label": "Goodstream"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "refuse-foreign-wrapper",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.asyadizi.series.p.ep.dizi.nehir.sezon-2-bolum-3"
+      },
+      "playbackProvider": "asyadizi",
+      "grants": [
+        "https://asyadizi.com"
+      ],
+      "responses": [
+        {
+          "url": "https://asyadizi.com/dizi/nehir/sezon-2-bolum-3",
+          "contentType": "text/html",
+          "body": "<iframe src=\"https://example.invalid/not-a-service\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-credentials",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.asyadizi.series.p.ep.dizi.nehir.sezon-2-bolum-3"
+      },
+      "playbackProvider": "asyadizi",
+      "grants": [
+        "https://asyadizi.com"
+      ],
+      "responses": [
+        {
+          "url": "https://asyadizi.com/dizi/nehir/sezon-2-bolum-3",
+          "contentType": "text/html",
+          "body": "<video data-headers=\"required\"><source src=\"/file.mp4\"></video><iframe data-cookie=\"required\" src=\"https://vidoza.net/embed-Example3.html\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "different-kind",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.asyadizi.movie.p.ep.dizi.nehir.sezon-2-bolum-3"
+      },
+      "playbackProvider": "asyadizi",
+      "grants": [
+        "https://asyadizi.com"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-unknown-season",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "dizi/nehir"
+      },
+      "responses": [
+        {
+          "url": "https://asyadizi.com/dizi/nehir",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1><a href=\"/dizi/nehirler/sezon-2-bolum-3\">3. Bölüm</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "film-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "film/nehir"
+      },
+      "responses": [
+        {
+          "url": "https://asyadizi.com/film/nehir",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "kind": "movie",
+          "parts": [
+            {
+              "title": "Nehir"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "labelled-mirror",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.asyadizi.series.p.ep.dizi.nehir.sezon-2-bolum-3"
+      },
+      "playbackProvider": "asyadizi",
+      "grants": [
+        "https://asyadizi.com"
+      ],
+      "responses": [
+        {
+          "url": "https://asyadizi.com/dizi/nehir/sezon-2-bolum-3",
+          "contentType": "text/html",
+          "body": "<a href=\"/dizi/nehir/sezon-2-bolum-3/2/\">Alternatif 2</a><iframe src=\"https://vidoza.net/embed-Example3.html\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://asyadizi.com/dizi/nehir/sezon-2-bolum-3/2/",
+          "contentType": "text/html",
+          "body": "<iframe data-src=\"https://goodstream.one/embed/BlueRiver\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.asyadizi.series.p.ep.dizi.nehir.sezon-2-bolum-3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Example3",
+                      "seekable": true,
+                      "label": "Vidoza"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.es.goodstream/e.BlueRiver",
+                      "seekable": true,
+                      "label": "Goodstream"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

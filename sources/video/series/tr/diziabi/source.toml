@@ -1,0 +1,11 @@
+id = "org.omnira.tr.diziabi"
+name = "DiziAbi"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["series"]
+nsfw = false
+origins = ["https://www.diziabi.net"]
+cover_origins = []
+description = "Dizi araması, türler ve numaralı bölüm listesi."

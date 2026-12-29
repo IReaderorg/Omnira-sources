@@ -1,0 +1,11 @@
+id = "org.omnira.tr.dizifon"
+name = "Dizifon"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["series"]
+nsfw = false
+origins = ["https://www.dizifon.cc"]
+cover_origins = []
+description = "Asya dizileri ve anime dizininde ülke ve türe göre keşif."

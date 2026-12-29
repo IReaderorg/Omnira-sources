@@ -1,0 +1,11 @@
+id = "org.omnira.tr.filmizyon"
+name = "Filmizyon"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie"]
+nsfw = false
+origins = ["https://www.filmizyon.net"]
+cover_origins = []
+description = "Film türleri, arama ve izinli oynatıcı seçenekleri."

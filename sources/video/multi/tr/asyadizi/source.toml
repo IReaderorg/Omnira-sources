@@ -1,0 +1,11 @@
+id = "org.omnira.tr.asyadizi"
+name = "AsyaDizi"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://asyadizi.com"]
+cover_origins = []
+description = "Asya dizileri, film ve anime sayfaları ile bölüm sunucuları."
