@@ -1,0 +1,11 @@
+id = "org.omnira.uk.uakino"
+name = "Uakino"
+lang = "uk"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series", "anime"]
+nsfw = false
+origins = ["https://uakino.best"]
+cover_origins = []
+description = "Уточнений вибір серії та озвучення. Лише відкриті плейлисти й прямі файли."

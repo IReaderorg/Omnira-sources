@@ -1,0 +1,9 @@
+Uakino — Rust adaptation of the public catalog and direct player branch
+Upstream reference: CakesTwix/cloudstream-extensions-uk contributors
+https://codeberg.org/CakesTwix/cloudstream-extensions-uk
+42b3155388b9f1291a99648ac191bfc313fbef67
+UakinoProvider v39, UakinoProvider.kt and UakinoParsing.kt
+GPL-3.0-only. https://www.gnu.org/licenses/gpl-3.0.html
+This license concerns the code. Media and provider marks remain with their
+owners. Playback requires permission and separate review of media origins.
+No media, credentials or executable player scripts are included.
