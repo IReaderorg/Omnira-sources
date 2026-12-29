@@ -1,0 +1,11 @@
+id = "org.omnira.ru.nudemoon"
+name = "Nude-Moon"
+lang = "ru"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://nude-moon.org"]
+cover_origins = ["https://nude-moon.org"]
+description = "Nude-Moon · ru manga"

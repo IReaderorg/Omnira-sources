@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "source": "org.omnira.ru.nudemoon",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ru.nudemoon",
+          "lang": "ru",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://nude-moon.org/all_manga?views&rowstart=0",
+          "contentType": "text/html",
+          "body": "<table class=news_pic2><tr><td><a href=\"/1-online-rain.html\"><h2>Rain / First</h2></a></td></tr></table>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://nude-moon.org/1-online-rain.html",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://nude-moon.org/1-online-rain.html/episode/1-online-rain.html"
+      },
+      "responses": [
+        {
+          "url": "https://nude-moon.org/1-online-rain.html",
+          "contentType": "text/html",
+          "body": "<table><tr><td class=bg_style1><h1>Rain / First</h1></td></tr></table><img loading=lazy title=\"Second\" data-src=\"/b\"><img loading=lazy title=\"First\" data-src=\"/a\">"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://nude-moon.org/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://nude-moon.org/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "1-online-rain.html",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

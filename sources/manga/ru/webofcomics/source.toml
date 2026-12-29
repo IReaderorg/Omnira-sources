@@ -1,0 +1,11 @@
+id = "org.omnira.ru.webofcomics"
+name = "WebOfComics"
+lang = "ru"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://webofcomics.top", "https://img.webofcomics.com", "https://imgreserve.webofcomics.com", "https://img-reserve2.webofcomics.com", "https://transfer.webofcomics.com"]
+cover_origins = ["https://webofcomics.top", "https://img.webofcomics.com", "https://imgreserve.webofcomics.com", "https://img-reserve2.webofcomics.com", "https://transfer.webofcomics.com"]
+description = "WebOfComics · ru manga"
