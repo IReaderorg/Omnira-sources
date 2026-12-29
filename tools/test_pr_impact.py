@@ -172,6 +172,27 @@ class ImpactTests(unittest.TestCase):
             '[[package]]\nname="other"\nversion="1"\nsource="registry+fixture"\n', encoding="utf-8")
         self.assertTrue(self.impact("Cargo.lock")["full"])
 
+    def test_literal_rust_imports_extend_old_and_new_dependency_graphs(self):
+        before, after = pr.Project(self.old), pr.Project(self.new)
+        def readers(*args):
+            self.assertIn("-l", args)
+            self.assertIn("--no-textconv", args)
+            if args[-3] == "base":
+                return f"base:{DIRECT}/src/lib.rs\0".encode()
+            return f"proposed:{SHOW}/src/module.rs\0".encode()
+        with patch.object(pr, "git", side_effect=readers):
+            impact = pr.plan(before, after, ["extractors/frame/src/reference.rs"],
+                             revisions=("base", "proposed"))
+        self.assertFalse(impact["full"])
+        self.assertEqual(impact["crates"], ["direct", "frame", "ink", "show", "site"])
+
+    def test_import_through_an_unowned_shared_module_fails_wide(self):
+        with patch.object(pr, "git", return_value=b"base:templates/shared/reader.rs\0"):
+            impact = pr.plan(pr.Project(self.old), pr.Project(self.new),
+                             ["extractors/frame/src/reference.rs"], revisions=("base", "proposed"))
+        self.assertTrue(impact["full"])
+        self.assertIn("direct", impact["crates"])
+
     def test_previous_factory_and_extractor_dependents_include_variant_requirements(self):
         (self.new / INK / "Cargo.toml").write_text('[package]\nname="ink"\n', encoding="utf-8")
         impact = self.impact("extractors/frame/src/lib.rs")

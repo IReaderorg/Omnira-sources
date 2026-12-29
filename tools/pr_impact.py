@@ -219,7 +219,31 @@ def added_guests(old: Project, new: Project) -> set[str]:
     return selected if new.lock.keys() - old.lock.keys() == expected else set()
 
 
-def plan(old: Project, new: Project, changed: list[str]) -> dict:
+def rust_module_users(revisions, folders):
+    """Find literal cross-package #[path] and include! consumers in both Git trees.
+
+    Only names come back from Git. Nothing in the PR runs or is checked out.
+    A reference in a comment may conservatively add a package to the plan.
+    """
+    patterns = [arg for folder in sorted(folders) for arg in ("-e", folder + "/")]
+    for rev in revisions:
+        try:
+            names = git("grep", "--no-textconv", "--no-color", "-l", "-z", "-F",
+                        *patterns, rev, "--", "*.rs")
+        except subprocess.CalledProcessError as error:
+            if error.returncode != 1:
+                raise
+            continue
+        for name in names.split(b"\0"):
+            if name:
+                prefix, sep, path = name.decode().partition(":")
+                if not sep or prefix != rev:
+                    raise ValueError("Expected a revision-qualified Rust path")
+                if not path.startswith("local-trials/"):
+                    yield path
+
+
+def plan(old: Project, new: Project, changed: list[str], *, revisions=()) -> dict:
     folders = old.crates.keys() | new.crates.keys()
     touched = set()
     labels = set()
@@ -272,11 +296,34 @@ def plan(old: Project, new: Project, changed: list[str]) -> dict:
                 for dep in deps:
                     reverse.setdefault(dep, set()).add(folder)
         work = list(touched)
+        scanned = set()
         while work:
-            for user in reverse.get(work.pop(), ()):
-                if user not in touched:
-                    touched.add(user)
-                    work.append(user)
+            while work:
+                for user in reverse.get(work.pop(), ()):
+                    if user not in touched:
+                        touched.add(user)
+                        work.append(user)
+            shared = {p for p in touched - scanned if p.startswith(("extractors/", "templates/"))}
+            if not shared or not revisions:
+                break
+            # Bound the argument list and number of Git passes for long chains.
+            # Fall back to the complete workspace on any unknown shared owner.
+            scanned.update(shared)
+            if len(scanned) > 64 or sum(map(len, scanned)) > 8192:
+                full = True
+            else:
+                for path in rust_module_users(revisions, shared):
+                    owner = next((p.as_posix() for p in PurePosixPath(path).parents
+                                  if p.as_posix() in folders), None)
+                    if owner is None:
+                        full = True
+                        break
+                    if owner not in touched:
+                        touched.add(owner)
+                        work.append(owner)
+            if full:
+                touched.update(folders)
+                break
     ids = sorted({sid for project in (old, new)
                   for sid, folder in project.owners.items() if folder in touched})
     if sdk:
@@ -399,7 +446,7 @@ def classify():
             root = Path(scratch)
             read_manifests(revision, root)
             old, new = Project(repo.ROOT), Project(root)
-            impact = plan(old, new, paths)
+            impact = plan(old, new, paths, revisions=(parents[0], revision))
         summary(describe(old, new, impact))
     with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
         print(f"revision={revision}", file=output)
