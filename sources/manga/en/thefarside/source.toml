@@ -1,0 +1,11 @@
+id = "org.omnira.en.thefarside"
+name = "The Far Side"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://www.thefarside.com"]
+cover_origins = ["https://www.thefarside.com"]
+description = "Gary Larson’s daily cartoons, collections, sketchbooks and New Stuff."
