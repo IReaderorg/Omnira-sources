@@ -14,7 +14,16 @@ const IMG: &[&str] = &["data-lazy-src","data-src","data-url","src"];
 
 pub const RELATED: Option<Related> = None;
 
-pub fn direct() -> Option<LinkHandler> { Some(details) }
+pub fn direct() -> Option<LinkHandler> { Some(from_link) }
+
+fn from_link(url:&str) -> Reply<BookDetails> {
+    if SLUG!="jmanga" {return details(url);}
+    let route=path(url)?.trim_end_matches('/').strip_prefix("read/").ok_or(DENIED)?;
+    let mut parts=route.split('/');
+    let slug=parts.next().filter(|s|!s.is_empty()).ok_or(DENIED)?;
+    let suffix=if parts.next().is_some() {"-raw"} else {""};
+    details(&format!("{BASE}/read/{slug}{suffix}/"))
+}
 
 pub fn filters() -> Vec<FilterDef> {
     let mut defs = vec![];
@@ -71,18 +80,40 @@ pub fn browse(listing: &str, q: &str, n: u32, f: &[FilterValue]) -> Reply<BookPa
 }
 
 pub fn details(key: &str) -> Reply<BookDetails> {
-    let info = first(&document(key)?,"#ani_detail")?;
+    let doc=document(key)?;
+    let info = first(&doc,"#ani_detail")?;
     let mut author=None;
     let mut status=None;
     for item in info.select(".anisc-info > .item")? {
         match label(&item,".item-head")?.as_deref() {
-            Some("Authors:"|"著者:") => author=Some(labels(&item,"a")?.join(", ")),
+            Some("Authors:"|"著者:") => {
+                let names=labels(&item,"a")?.into_iter().map(|v|v.replace(',',"").trim().to_string())
+                    .filter(|v|!v.is_empty()).collect::<Vec<_>>();
+                if !names.is_empty() {author=Some(names.join(", "));}
+            }
             Some("Status:"|"地位:") => status=label(&item,".name")?,
             _=>(),
         }
     }
-    Ok(BookDetails { key:key.into(),title:first(&info,".manga-name")?.text(),author,status,
-        description:label(&info,".description")?,genres:labels(&info,".genres > a")?,
+    let status=status.and_then(|s| match s.to_lowercase().as_str() {
+        "ongoing"|"publishing"|"releasing"=>Some("Ongoing".into()),
+        "completed"|"finished"=>Some("Completed".into()),
+        "on-hold"|"on_hiatus"=>Some("On hiatus".into()),
+        "canceled"|"discontinued"=>Some("Cancelled".into()),
+        _=>None,
+    });
+    let title=first(&info,".manga-name")?.text();
+    let mut blocks=label(&info,".description")?.into_iter().collect::<Vec<_>>();
+    blocks.extend(label(&info,".manga-name-or")?.filter(|s|s!=&title));
+    if SLUG=="jmanga" {
+        if let Some(views)=label(&doc,".anisc-info .view")? {blocks.push(views);}
+        if let Some(votes)=label(&doc,"[data-name=voted]")?.and_then(|v|v.parse::<u32>().ok()).filter(|v|*v>0)
+            && let Some(score)=label(&doc,"[data-name=rating]")?.and_then(|v|v.parse::<f64>().ok()).filter(|v|(0.0..=10.0).contains(v)) {
+            blocks.push(format!("{score}/10 ({votes})"));
+        }
+    }
+    Ok(BookDetails { key:key.into(),title,author,status,
+        description:(!blocks.is_empty()).then(||blocks.join("\n\n")),genres:labels(&info,".genres > a")?,
         cover_url:cover(key,info.select_first("img")?.and_then(|n|attr(&n,IMG))) })
 }
 
@@ -91,14 +122,22 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
     document(key)?.select(selector)?.iter().rev().map(|node| {
         let a=first(node,"a")?;
         let key=link(key,&a.attr("href").ok_or(INVALID)?)?;
-        chapter(key,label(&a,".name")?.unwrap_or_else(||a.text()))
+        let mut row=chapter(key,label(&a,".name")?.unwrap_or_else(||a.text()))?;
+        if let Some(id)=node.attr("data-id").filter(|s|!s.trim().is_empty()) {
+            row.reader=Some(IndexedReader {id,pages:reader_images});
+        }
+        Ok(row)
     }).collect()
 }
 
 pub fn pages(key: &str) -> Reply<Vec<String>> {
     // Keep the durable chapter link; resolve the reader's current ID at selection.
     let id = first(&document(key)?,"div[data-reading-id]")?.attr("data-reading-id").ok_or(INVALID)?;
-    if id.is_empty() || !id.bytes().all(|b|b.is_ascii_alphanumeric() || matches!(b,b'_'|b'-')) { return Err(INVALID.into()); }
+    reader_images(key,&id)
+}
+
+fn reader_images(key:&str,id:&str) -> Reply<Vec<String>> {
+    if id.is_empty() || id.len()>128 || !id.bytes().all(|b|b.is_ascii_alphanumeric() || matches!(b,b'_'|b'-')) { return Err(INVALID.into()); }
     let api = if LANG=="ja" { format!("{BASE}/json/chapter?mode=vertical&id={id}") }
         else { format!("{BASE}/ajax/image/list/{id}?mode=vertical") };
     let mut req=HostHttpRequest::get(api);

@@ -6,6 +6,13 @@ struct DeferredGallery {
     image: fn(&str, usize) -> Reply<String>,
 }
 
+// The published reader ID can change without changing a library chapter key.
+// Use it only in the invocation that re-read that chapter from its parent.
+struct IndexedReader {
+    id: String,
+    pages: fn(&str, &str) -> Reply<Vec<String>>,
+}
+
 #[derive(Default)]
 struct ChapterRow {
     key: String,
@@ -15,6 +22,7 @@ struct ChapterRow {
     volume: Option<u32>,
     scanlator: Option<String>,
     deferred: Option<DeferredGallery>,
+    reader: Option<IndexedReader>,
     language: Option<String>,
 }
 
