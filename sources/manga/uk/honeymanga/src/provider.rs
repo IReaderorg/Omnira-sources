@@ -68,6 +68,10 @@ const GENRES: &[(&str, &str)] = &[
 pub struct Preferences;
 
 impl Profile for Preferences {
+    fn index_title(path: &str) -> ResultOf<Option<String>> {
+        Ok(Some(details(path)?.title))
+    }
+
     fn fields() -> Vec<Field> {
         vec![
             choices("pref_types_exclude", "multi", "Приховані категорії", None, TYPES),
@@ -245,11 +249,6 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
 
 pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     let id = path.strip_prefix("book/").ok_or(DENIED)?;
-    if content_type()? != "all" || !excluded("pref_types_exclude", TYPES)?.is_empty()
-        || !excluded("pref_genres_exclude", GENRES)?.is_empty()
-    {
-        details(path)?;
-    }
     let url = format!("{API}/v3/comics/{id}/chapters?sortOrder=DESC&page={n}&pageSize=1000");
     let result = xhr_json(&url)?;
     let mut chapters = vec![];

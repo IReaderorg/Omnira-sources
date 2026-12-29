@@ -36,6 +36,11 @@ const STATUS: Select<'static> = Select { id: "status", label: "Статус", op
 pub struct Preferences;
 
 impl Profile for Preferences {
+    fn index_title(path: &str) -> ResultOf<Option<String>> {
+        let title = detail(path)?;
+        Ok(Some(required(&title["name"])?.to_owned()))
+    }
+
     fn fields() -> Vec<Field> {
         vec![Field {
             key: "pref_show_adult".into(), kind: "switch".into(),
@@ -140,9 +145,8 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
-pub fn chapters(path: &str, n: u32) -> ResultOf<Index> {
-    let title = detail(path)?;
-    let id = required(&title["_id"])?;
+pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
+    let (_, id) = path.split_once('/').ok_or(DENIED)?;
     let response = xhr_json(&format!("{SITE}/api/chapters?titleId={id}&page={n}&limit=200"))?;
     let data = &response["data"];
     let mut chapters = vec![];
@@ -164,10 +168,7 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<Index> {
     upload_dates(&mut chapters, &dates);
     chapters.sort_by(|a, b| b.number.partial_cmp(&a.number).unwrap_or(std::cmp::Ordering::Equal));
     let has_next_page = u64::from(n) < data["pagination"]["pages"].as_u64().unwrap_or(1);
-    Ok(Index {
-        page: ChapterPage { chapters, has_next_page },
-        publication: Publication::titled(required(&title["name"])?),
-    })
+    Ok(ChapterPage { chapters, has_next_page })
 }
 
 pub fn images(path: &str, id: &str) -> ResultOf<Images> {
