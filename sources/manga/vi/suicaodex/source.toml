@@ -1,0 +1,11 @@
+id = "org.omnira.vi.suicaodex"
+name = "SuicaoDex"
+lang = "vi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://suicaodex.com", "https://redive.suicaodex.com"]
+cover_origins = ["https://suicaodex.com", "https://redive.suicaodex.com"]
+description = "SuicaoDex · vi manga"

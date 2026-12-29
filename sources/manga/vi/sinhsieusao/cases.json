@@ -1,0 +1,133 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.sinhsieusao",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.vi.sinhsieusao",
+          "lang": "vi",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://sinhsieusao.com/api/v1/works/top?period=monthly",
+          "contentType": "application/json",
+          "body": "{\"items\": [{\"id\": 7, \"name\": \"Rain\", \"kind\": \"manga\", \"workable_id\": 12}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://sinhsieusao.com/works/7",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://sinhsieusao.com/works/7/episode/5"
+      },
+      "responses": [
+        {
+          "url": "https://sinhsieusao.com/api/v1/works/7",
+          "contentType": "application/json",
+          "body": "{\"id\": 7, \"name\": \"Rain\", \"kind\": \"manga\", \"workable_id\": 12}"
+        },
+        {
+          "url": "https://sinhsieusao.com/api/v1/mangas/12",
+          "contentType": "application/json",
+          "body": "{\"chapters\": [{\"id\": 6, \"processing_status\": \"queued\"}, {\"id\": 5, \"number\": \"1\", \"order\": 1}]}"
+        },
+        {
+          "url": "https://sinhsieusao.com/api/v1/chapters/5",
+          "contentType": "application/json",
+          "body": "{\"pages\": [{\"image_url\": \"/a\", \"order\": 2}, {\"image_url\": \"/b\", \"order\": 1}]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://sinhsieusao.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://sinhsieusao.com/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "works/7",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "album-order",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://sinhsieusao.com/works/8/episode/album-14"
+      },
+      "responses": [
+        {
+          "url": "https://sinhsieusao.com/api/v1/works/8",
+          "contentType": "application/json",
+          "body": "{\"id\": 8, \"kind\": \"album\", \"workable_id\": 14}"
+        },
+        {
+          "url": "https://sinhsieusao.com/api/v1/albums/14?limit=1&offset=0&photos_sort=oldest",
+          "contentType": "application/json",
+          "body": "{\"id\": 14}"
+        },
+        {
+          "url": "https://sinhsieusao.com/api/v1/albums/14?limit=100&offset=0&photos_sort=oldest",
+          "contentType": "application/json",
+          "body": "{\"id\": 14, \"photos\": [{\"order\": 2, \"image_url\": \"/a\"}, {\"order\": 1, \"image_url\": \"/b\"}], \"meta\": {\"photos\": {\"total\": 2}}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://sinhsieusao.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://sinhsieusao.com/a"
+          }
+        ]
+      }
+    }
+  ]
+}
