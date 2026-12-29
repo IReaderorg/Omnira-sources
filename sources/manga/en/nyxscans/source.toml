@@ -1,0 +1,11 @@
+id = "org.omnira.en.nyxscans"
+name = "Nyx Scans"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://nyxscans.com", "https://api.nyxscans.com"]
+cover_origins = ["https://nyxscans.com", "https://api.nyxscans.com"]
+description = "Public illustrated series and free chapters from nyxscans.com."

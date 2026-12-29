@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.nyxscans",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "series/sample/12",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      },
+      "responses": [
+        {
+          "url": "https://api.nyxscans.com/api/query?perPage=18&searchTerm=&orderBy=totalViews&page=1",
+          "body": "{\"posts\": [{\"slug\": \"sample\", \"id\": 12, \"postTitle\": \"Sample\", \"chapters\": [{\"id\": 7, \"slug\": \"first\", \"number\": \"1\"}, {\"id\": 8, \"slug\": \"next\", \"number\": \"2\", \"price\": 5}]}], \"totalCount\": 1}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://api.nyxscans.com/api/posts?page=1&perPage=100",
+          "body": "{\"novelPosts\": [], \"novelTotalCount\": 0}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "order",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "series/sample/12/chapter/7"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://nyxscans.com/2.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://nyxscans.com/10.jpg"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://api.nyxscans.com/api/post?postSlug=sample",
+          "body": "{\"post\": {\"slug\": \"sample\", \"id\": 12, \"postTitle\": \"Sample\", \"chapters\": [{\"id\": 7, \"slug\": \"first\", \"number\": \"1\"}, {\"id\": 8, \"slug\": \"next\", \"number\": \"2\", \"price\": 5}]}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://nyxscans.com/series/sample/first",
+          "body": "<img data-reader-page-image src=\"/2.jpg\"><img data-reader-page-image src=\"/10.jpg\">",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "paid",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "series/sample/12/chapter/8"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://api.nyxscans.com/api/post?postSlug=sample",
+          "body": "{\"post\": {\"slug\": \"sample\", \"id\": 12, \"postTitle\": \"Sample\", \"chapters\": [{\"id\": 7, \"slug\": \"first\", \"number\": \"1\"}, {\"id\": 8, \"slug\": \"next\", \"number\": \"2\", \"price\": 5}]}}",
+          "contentType": "application/json"
+        }
+      ]
+    }
+  ]
+}

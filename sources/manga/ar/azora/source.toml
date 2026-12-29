@@ -1,0 +1,11 @@
+id = "org.omnira.ar.azora"
+name = "Azora"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://azorafly.com", "https://api.azorafly.com"]
+cover_origins = ["https://azorafly.com", "https://api.azorafly.com"]
+description = "Public illustrated series and free chapters from azorafly.com."

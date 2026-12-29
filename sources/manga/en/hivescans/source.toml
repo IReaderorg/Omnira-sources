@@ -1,0 +1,11 @@
+id = "org.omnira.en.hivescans"
+name = "Hive Scans"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://hivetoons.org", "https://api.hivetoons.org"]
+cover_origins = ["https://hivetoons.org", "https://api.hivetoons.org"]
+description = "Public illustrated series and free chapters from hivetoons.org."
