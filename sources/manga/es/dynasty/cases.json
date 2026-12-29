@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "source": "org.omnira.es.dynasty",
+  "cases": [
+    {
+      "name": "chapter-beyond-four-remote-index-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://manhuako.net/10/episode/21"
+      },
+      "responses": [
+        {
+          "url": "https://manhuako.net/api/chapters/paginated?manga_id=10&page=1&limit=100&sort=desc",
+          "contentType": "application/json",
+          "body": "{\"totalPages\":5,\"chapters\":[{\"id\":25,\"number\":5}]}"
+        },
+        {
+          "url": "https://manhuako.net/api/chapters/paginated?manga_id=10&page=2&limit=100&sort=desc",
+          "contentType": "application/json",
+          "body": "{\"totalPages\":5,\"chapters\":[{\"id\":24,\"number\":4}]}"
+        },
+        {
+          "url": "https://manhuako.net/api/chapters/paginated?manga_id=10&page=3&limit=100&sort=desc",
+          "contentType": "application/json",
+          "body": "{\"totalPages\":5,\"chapters\":[{\"id\":23,\"number\":3}]}"
+        },
+        {
+          "url": "https://manhuako.net/api/chapters/paginated?manga_id=10&page=4&limit=100&sort=desc",
+          "contentType": "application/json",
+          "body": "{\"totalPages\":5,\"chapters\":[{\"id\":22,\"number\":2}]}"
+        },
+        {
+          "url": "https://manhuako.net/api/chapters/paginated?manga_id=10&page=5&limit=100&sort=desc",
+          "contentType": "application/json",
+          "body": "{\"totalPages\":5,\"chapters\":[{\"id\":21,\"number\":1}]}"
+        },
+        {
+          "url": "https://manhuako.net/api/chapter-pages?chapter_id=21",
+          "contentType": "application/json",
+          "body": "[{\"image_url\":\"https://manhuako.net/sample/z.jpg\"},{\"image_url\":\"https://manhuako.net/sample/a.jpg\"}]"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {"kind":"image_url","url":"https://manhuako.net/sample/z.jpg"},
+          {"kind":"image_url","url":"https://manhuako.net/sample/a.jpg"}
+        ]
+      }
+    }
+  ]
+}

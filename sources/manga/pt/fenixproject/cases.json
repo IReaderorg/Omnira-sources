@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "source": "org.omnira.pt.fenixproject",
+  "cases": [
+    {
+      "name": "reader-selector-after-ten-preview-cards",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://fenixproject.website/manga/rio",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://fenixproject.website/manga/rio",
+          "contentType": "text/html",
+          "body": "<div id='chapter-card-10'><a href='/manga/rio/capitulo-10'></a></div><div id='chapter-card-9'></div><div id='chapter-card-8'></div><div id='chapter-card-7'></div><div id='chapter-card-6'></div><div id='chapter-card-5'></div><div id='chapter-card-4'></div><div id='chapter-card-3'></div><div id='chapter-card-2'></div><div id='chapter-card-1'></div>"
+        },
+        {
+          "url": "https://fenixproject.website/manga/rio/capitulo-10",
+          "contentType": "text/html",
+          "body": "<nav id='chapter-select-top'><a href='/manga/rio/capitulo-10'>Fim</a><a href='/manga/rio/capitulo-2.5'></a><a href='/manga/rio/capitulo-1'>Início</a></nav>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {"key":"https://fenixproject.website/manga/rio/episode/manga/rio/capitulo-1","title":"Início","number":1},
+            {"key":"https://fenixproject.website/manga/rio/episode/manga/rio/capitulo-2.5","title":"Capítulo 2.5","number":2.5},
+            {"key":"https://fenixproject.website/manga/rio/episode/manga/rio/capitulo-10","title":"Fim","number":10}
+          ],
+          "has_next_page": false
+        }
+      }
+    }
+  ]
+}

@@ -103,6 +103,27 @@ pub fn shown(node: &Node) -> ResultOf<bool> {
     Ok(node.select_first(".fa-lock, .chapter-locked, .locked, [aria-disabled=true]")?.is_none())
 }
 
+/// Some providers return one descending chapter index over multiple
+/// requests. Each parsed page already has oldest-first order. Visit the
+/// newest page first but prepend older pages before exposing the index.
+pub fn complete_index(path: &str, n: u32, fetch: fn(&str, u32) -> ResultOf<ChapterPage>) -> ResultOf<ChapterPage> {
+    if n != 1 { return Err("source.removed".into()); }
+    let mut batches = vec![];
+    let mut seen = BTreeSet::new();
+    for page_number in 1..=8 {
+        let mut page = fetch(path, page_number)?;
+        page.chapters.retain(|row| seen.insert(row.key.clone()));
+        if seen.len() > 4096 { return Err(LIMIT.into()); }
+        if page.chapters.is_empty() && page.has_next_page { return Err(BAD.into()); }
+        batches.push(page.chapters);
+        if !page.has_next_page {
+            let chapters = batches.into_iter().rev().flatten().collect();
+            return Ok(ChapterPage { chapters, has_next_page: false });
+        }
+    }
+    Err(LIMIT.into())
+}
+
 pub fn times(rows: &mut [ChapterItem], dates: &[String], reference: Option<&str>) -> ResultOf<()> {
     for (batch, raw) in rows.chunks_mut(100).zip(dates.chunks(100)) {
         if raw.iter().all(String::is_empty) { continue; }
@@ -180,13 +201,19 @@ fn find(v: &Value, keys: &[&str], depth: usize, budget: &mut usize) -> Option<Va
 }
 
 pub fn payload(doc: &Node, keys: &[&str]) -> ResultOf<Value> {
+    payload_visit(doc, |root, budget| Ok(find(root, keys, 0, budget)))?.ok_or_else(|| "source.unavailable".into())
+}
+
+pub fn payload_visit(doc: &Node, mut visit: impl FnMut(&Value, &mut usize) -> ResultOf<Option<Value>>) -> ResultOf<Option<Value>> {
     let mut wire = String::new();
     let mut budget = 48_000;
     for script in doc.select("script")? {
-        let text = script.text();
+        let html = script.outer_html();
+        let Some((_, inner)) = html.split_once('>') else { continue; };
+        let Some((text, _)) = inner.rsplit_once("</script>") else { continue; };
         if script.attr("id").as_deref() == Some("__NEXT_DATA__") {
             if let Ok(root) = serde_json::from_str::<Value>(&text)
-                && let Some(value) = find(&root,keys,0,&mut budget) { return Ok(value); }
+                && let Some(value) = visit(&root, &mut budget)? { return Ok(Some(value)); }
         }
         for rest in text.split("self.__next_f.push(").skip(1) {
             let Some(Ok(frame)) = serde_json::Deserializer::from_str(rest).into_iter::<Value>().next() else { continue; };
@@ -200,8 +227,8 @@ pub fn payload(doc: &Node, keys: &[&str]) -> ResultOf<Value> {
         let Some((_,data)) = row.split_once(':') else { continue; };
         if !data.starts_with(['{','[']) { continue; }
         if let Ok(root) = serde_json::from_str::<Value>(data)
-            && let Some(value) = find(&root,keys,0,&mut budget) { return Ok(value); }
+            && let Some(value) = visit(&root, &mut budget)? { return Ok(Some(value)); }
     }
-    Err("source.unavailable".into())
+    Ok(None)
 }
 

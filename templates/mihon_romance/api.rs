@@ -150,7 +150,12 @@ fn manga_ar_category(slug: &str) -> Option<&'static str> {
 }
 
 fn linked_catalog(input: &str, n: u32) -> ResultOf<BookPage> {
-    let aliases: &[&str] = if MODULE == "mangaar" { &["www.mangaar.com"] } else { &[] };
+    let aliases: &[&str] = match MODULE {
+        "mangaar" => &["www.mangaar.com"],
+        "eshadow" => &["www.shadowss.net"],
+        "egotoons" => &["www.egotoons.com"],
+        _ => &[],
+    };
     let tail = public_link(input, aliases)?;
     let segments: Vec<_> = tail.split('?').next().ok_or(BAD)?.trim_end_matches('/').split('/').collect();
     if let ("mangaar", ["category", name]) = (MODULE, segments.as_slice()) {
@@ -170,7 +175,9 @@ fn linked_catalog(input: &str, n: u32) -> ResultOf<BookPage> {
     if n > 1 { return Ok(BookPage { books: vec![], has_next_page: false }); }
     let book = match (MODULE, segments.as_slice()) {
         ("mangaar", ["manga", part, ..]) => details(decimal(part.split('-').next().ok_or(BAD)?)?)?,
-        ("punkrecords", ["manga", part, ..]) => details(clean(part)?)?,
+        ("punkrecords", ["manga", part, ..]) | ("eshadow", ["manga" | "read", part, ..])
+        | ("sssscanlator", ["obra" | "ler", part, ..]) => details(clean(part)?)?,
+        ("brscans", ["manga", id, ..]) | ("egotoons", ["obra" | "manga", id, ..]) => details(decimal(id)?)?,
         ("banchanscan", ["webtoon", slug, ..]) => {
             let data = load(&endpoint(CONFIG.routes[0], "", "", 1, ""))?;
             let row = array(&data["webtoons"])?.iter()
@@ -235,7 +242,7 @@ fn banchan_title(row: &Value, multi: bool) -> ResultOf<String> {
 }
 
 pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookPage> {
-    if mode == "search" && q.starts_with("https://") && matches!(MODULE, "mangaar" | "banchanscan" | "punkrecords") {
+    if mode == "search" && q.starts_with("https://") && matches!(MODULE, "mangaar" | "banchanscan" | "punkrecords" | "brscans" | "egotoons" | "sssscanlator" | "eshadow") {
         return linked_catalog(q, n);
     }
     let template = CONFIG.routes[match mode { "popular" => 0, "latest" => 1, _ => 2 }];
@@ -533,6 +540,11 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
 }
 
 pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
+    if matches!(MODULE, "dynasty" | "egotoons") { return complete_index(path, n, index_page); }
+    index_page(path, n)
+}
+
+fn index_page(path: &str, n: u32) -> ResultOf<ChapterPage> {
     if MODULE=="bdplus" { return french::volumes(path,n); }
     let [route, object, id_field, title_field, numeral, date, last] = CONFIG.index;
     if n > 1 && !route.contains("{page}") { return Err("source.removed".into()); }
@@ -554,6 +566,7 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     let mut entries: Vec<(Option<String>,&Value)> = if MODULE == "bigsolo" {
         rows.as_object().ok_or(BAD)?.iter().map(|(key,v)| (Some(key.clone()),v)).collect()
     } else { array(rows)?.iter().map(|v| (None,v)).collect() };
+    let mut published_ids = BTreeSet::new();
     let multi_season = MODULE == "banchanscan" && entries.iter()
         .filter_map(|(_, v)| v["season"].as_str().filter(|name| !name.trim().is_empty()))
         .collect::<BTreeSet<_>>().len() > 1;
@@ -586,6 +599,13 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
         }
         let Some(mut id) = item_key.or_else(||value(row,id_field)) else { continue; };
         if matches!(MODULE,"animy" | "geasscomics" | "sssscanlator" | "iimanga" | "ortegascans" | "leituramanga" | "rimuscans" | "poseidonscans") { id = id.strip_suffix(".0").unwrap_or(&id).to_owned(); }
+        if MODULE == "sssscanlator" {
+            let published = clean(required(&row["id"])?)?;
+            if !published_ids.insert(published.to_owned()) { continue; }
+            // Preserve the first chapter key used by the prior draft.
+            // Upstream identifies repeated numbers by a distinct episode ID.
+            if seen.contains(&id) { id.push_str("__"); id.push_str(published); }
+        }
         if MODULE == "egotoons" && row["numero_key"].is_null() { id = id.strip_suffix(".00").or_else(||id.strip_suffix(".0")).unwrap_or(&id).to_string(); }
         if MODULE == "iimanga" && let Some(team) = value(row,"team/slug") { id.push_str("__"); id.push_str(clean(&team)?); }
         clean(&id)?;
@@ -596,6 +616,27 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
         let fallback = raw.map(|v| format!("{unit} {}",v.trim_end_matches(".0"))).unwrap_or_else(|| unit.to_string());
         let title = match MODULE {
             "banchanscan" => banchan_title(row, multi_season)?,
+            "dynasty" => {
+                let subtitle = value(row, title_field).filter(|s| s != "null");
+                match (number, subtitle) {
+                    (Some(n), Some(s)) => format!("Capítulo {n} - {s}"),
+                    (Some(n), None) => format!("Capítulo {n}"),
+                    (None, Some(s)) => s,
+                    _ => "Capítulo".into(),
+                }
+            }
+            "eshadow" => {
+                let num = scalar(&row["number"])?;
+                let num = num.strip_suffix(".0").unwrap_or(&num);
+                let english = row["language"] == "en";
+                let mut label = if english { format!("Chapter {num}") } else { format!("الفصل {num}") };
+                if let Some(subtitle) = value(row, title_field).filter(|v| *v != format!("Chapter {num}")) {
+                    label.push_str(" - ");
+                    label.push_str(&subtitle);
+                }
+                if english { label.push_str(" · EN"); }
+                label
+            }
             "mangaar" => {
                 let mut name = fallback;
                 if let Some(subtitle) = value(row, title_field).filter(|s| !s.trim().is_empty() && *s != name) {
@@ -639,7 +680,10 @@ pub fn images(path: &str, id: &str) -> ResultOf<Images> {
         let data = load(&endpoint(route,path,clean(chapter)?,1,""))?;
         let mut links = vec![];
         for page in array(&data["pages"])? {
-            if let Some(link) = string(&page["images"][variant]) { links.push(image(SITE,&link)?); }
+            let images = &page["images"];
+            if let Some(link) = string(&images[variant]).or_else(|| string(&images["original"])) {
+                links.push(image(SITE, &link)?);
+            }
         }
         return direct(links);
     }
@@ -686,7 +730,10 @@ pub fn images(path: &str, id: &str) -> ResultOf<Images> {
         }
         return Err(LIMIT.into());
     }
-    let data = if MODULE == "lycantoons" {
+    let data = if MODULE == "sssscanlator" {
+        let label = id.split_once("__").map_or(id, |(number, _)| number);
+        load(&endpoint(route, path, clean(label)?, 1, ""))?
+    } else if MODULE == "lycantoons" {
         let doc = page(&format!("{SITE}/series/{path}/{id}"))?;
         let key = payload(&doc,&["/capituloId"])?;
         load(&endpoint(route,path,decimal(&scalar(&key["capituloId"])?)?,1,""))?
@@ -696,6 +743,9 @@ pub fn images(path: &str, id: &str) -> ResultOf<Images> {
         if !team.is_empty() { parameter(&mut link,"team",team); }
         load(&link)?
     } else { load(&endpoint(route,path,id,1,""))? };
+    if MODULE == "eshadow" && (!readable(&data["chapter"]) || value(&data["chapter"], "id").as_deref().is_some_and(|other| other != id)) {
+        return Err(DENIED.into());
+    }
     if MODULE == "megabanana" && string(&data["currentChapter"]).as_deref() != Some(id) { return Err("source.removed".into()); }
     if MODULE == "minuscreators" {
         let current = &data["obra"]["capituloActual"];
