@@ -145,7 +145,7 @@ fn pages(key: &str) -> Reply<Vec<String>> {
 }
 
 fn browse(listing: &str, query: &str, page: u32, filters: &[FilterValue]) -> Reply<BookPage> {
-    if !(1..=100).contains(&page) || query.len() > 256 || filters.len() > 32
+    if !(1..=100).contains(&page) || query.len() > 256 || filters.len() > 64
         || filters.iter().any(|f| f.value.len() > 256) { return Err(LIMIT.into()); }
     let mut result = family::browse(listing, query.trim(), page, filters)?;
     let mut keys = std::collections::BTreeSet::new();
@@ -240,7 +240,7 @@ impl ExtendedSource for Reader {
     fn resolve(&self, req: &Request) -> Result<Page, Failure> {
         let key = work(req)?;
         let mut edition = if KIND == "manhwa" { Edition::manhwa() } else { Edition::manga() };
-        edition.language = Some(LANG);
+        edition.language = Some(if LANG == "multi" { req.work_key.split('/').next().ok_or(Failure::Permission)? } else { LANG });
         let rows = index(&key).map_err(failure)?;
         let part_key = |c: &ChapterItem| c.key[SITE.len()+1..].to_owned();
         if let Some(wanted) = &req.part_key {
