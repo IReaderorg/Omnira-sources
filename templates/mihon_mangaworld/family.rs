@@ -58,11 +58,35 @@ pub fn browse(listing: &str, query: &str, page: u32, f: &[FilterValue]) -> Reply
 pub fn details(key: &str) -> Reply<BookDetails> {
     let doc = document(key)?;
     let info = first(&doc,".manga-info")?;
+    let mut credits=labels(&info,".manga-facts a[href*='author='], .manga-facts a[href*='artist=']")?;
+    let mut seen=std::collections::BTreeSet::new();
+    credits.retain(|s|seen.insert(s.clone()));
+    let mut description=label(&doc,".manga-plot")?;
+    for row in info.select(".manga-alt")? {
+        if let Some(heading)=label(&row,"strong")?.filter(|s|s.contains("Titoli alternativi")) {
+            let title=row.text();
+            let names=title.strip_prefix(&heading).unwrap_or("").trim_start_matches(':').trim();
+            if !names.is_empty() && names.len()<=1024 {
+                let text=description.get_or_insert_with(String::new);
+                if !text.is_empty() {text.push_str("\n\n");}
+                text.push_str(&format!("Titoli alternativi: {names}"));
+            }
+            break;
+        }
+    }
+    if let Some(year)=label(&info,"a[href*='year=']")? {
+        let text=description.get_or_insert_with(String::new);
+        if !text.is_empty() {text.push_str("\n\n");}
+        text.push_str(&format!("Anno di uscita: {year}"));
+    }
     Ok(BookDetails {key:key.into(), title:first(&info,"h1.manga-title")?.text(),
-        author:label(&info,".manga-facts a[href*='author=']")?,
-        description:label(&doc,".manga-plot")?,
+        author:(!credits.is_empty()).then(||credits.join(", ")),
+        description,
         genres:labels(&info,"a[href*='type='], .hero-chips a")?,
-        status:label(&info,".manga-facts a[href*='status=']")?,
+        status:label(&info,".manga-facts a[href*='status=']")?.and_then(|v|match v.to_lowercase().as_str() {
+            "in corso"=>Some("Ongoing".into()), "finito"=>Some("Completed".into()),
+            "in pausa"=>Some("On hiatus".into()), "cancellato"=>Some("Cancelled".into()), _=>None,
+        }),
         cover_url:cover(key,doc.select_first(".manga-cover img")?.and_then(|n|n.attr("src")))})
 }
 
@@ -71,7 +95,7 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
         let url = link(key,&first(n,"a.ch")?.attr("href").ok_or(INVALID)?)?;
         let mut row = chapter(url.split('?').next().ok_or(INVALID)?.into(),first(n,".ch-name")?.text())?;
         row.date_upload = labels(n,".ch-date")?.last().and_then(|s|upload_date(s,None,true));
-        row.number = row.title.to_lowercase().split_once("capitolo ").and_then(|(_,s)|s.split_whitespace().next()?.parse().ok());
+        row.number = row.title.to_lowercase().split_once("capitolo ").and_then(|(_,s)|leading_number(s));
         Ok(row)
     }).collect()
 }

@@ -211,7 +211,10 @@ pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
     if API_CHAPTERS {return api_chapters(key);}
     let mut rows=vec![];
     let mut url=key.to_owned();
+    let mut visited=std::collections::BTreeSet::new();
+    let mut seen=std::collections::BTreeSet::new();
     for page in 1..=8 {
+        if !visited.insert(url.clone()) {return Err(INVALID.into());}
         let (doc,reference)=if SLUG=="luottruyen" {
             let id=path(key)?.rsplit_once('-').ok_or(INVALID)?.1;
             let html=form(format!("{BASE}/Story/ListChapterByStoryID"),format!("StoryID={}",encode(id)))?;
@@ -222,7 +225,10 @@ pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
         } else {"div.list-chapter li.row:not(.heading)"};
         for row in doc.select(selector)? {
             let Some(a)=row.select_first("a[href]")? else {continue};
-            let mut c=chapter(link(&url,&a.attr("href").ok_or(INVALID)?)?,a.text())?;
+            let href=link(&url,&a.attr("href").ok_or(INVALID)?)?;
+            if !seen.insert(href.clone()) {continue;}
+            if seen.len()>1600 {return Err(LIMIT.into());}
+            let mut c=chapter(href,a.text())?;
             c.date_upload=label(&row,if regional() {".chapters + div"} else if SLUG=="xoxocomics" {"div.col-xs-3"} else {"div.col-xs-4"})?
                 .and_then(|s|upload_date(&s,reference.as_deref(),SLUG!="xoxocomics"));
             rows.push(c);
@@ -237,7 +243,10 @@ pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
 }
 
 pub fn pages(key:&str) -> Reply<Vec<String>> {
-    let url=if SLUG=="xoxocomics" {format!("{key}/all")} else {key.to_owned()};
+    let url=if SLUG=="xoxocomics" {
+        let base=key.trim_end_matches('/');
+        if base.ends_with("/all") {base.to_owned()} else {format!("{base}/all")}
+    } else {key.to_owned()};
     let html=get(&url)?;
     let doc=Node::parse(&html)?;
     let attrs:&[&str]=match SLUG {"doctruyen3q"=>&["src","data-src"],"toptruyen"|"luottruyen"=>&["src"],_=>ATTRS};

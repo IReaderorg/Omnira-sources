@@ -40,6 +40,9 @@ fn directory(listing: &str, q: &str, n: u32) -> Reply<(Vec<(BookItem,i64)>,bool)
 }
 
 pub fn browse(listing: &str, q: &str, n: u32, _: &[FilterValue]) -> Reply<BookPage> {
+    if n>1 && (listing=="search" || listing=="latest" && SLUG=="noranofansub") {
+        return Ok(BookPage {books:vec![],has_next_page:false});
+    }
     let (rows,has_next_page) = if SLUG == "noranofansub" && listing == "latest" {
         let mut entries = vec![];
         for i in 1..=8 {
@@ -69,14 +72,38 @@ fn fact(info: &Node, keys: &[&str]) -> Reply<Option<String>> {
 pub fn details(key: &str) -> Reply<BookDetails> {
     let doc = document(key)?;
     let custom = SLUG=="juinjutsuteamreader";
-    let info = first(&doc,if custom { "div.info_comic" } else { "div.info" })?;
+    let info = doc.select_first(if custom { "div.info_comic" } else { "div.info" })?;
     let image = doc.select_first(if custom { "div.thumbnail_comic img" } else { "div.thumbnail img, table.thumb img" })?
         .and_then(|n|n.attr("src")).map(|s|s.replace("/thumb_","/"));
     let title = label(&doc,if custom { "div.title_high" } else { "h1.title" })?
         .unwrap_or_else(||key.trim_end_matches('/').rsplit('/').next().unwrap_or("").replace('_'," "));
-    Ok(BookDetails {key:key.into(),title,cover_url:cover(key,image),genres:vec![],status:None,
-        author:if custom { label(&info,"div.autore")? } else { fact(&info,&["author","autore"])? },
-        description:if custom { label(&info,"div.trama")? } else { fact(&info,&["synopsis","description","trama"])? }})
+    let (author,description)=match info {
+        Some(info) if custom=>(label(&info,"div.autore")?,label(&info,"div.trama")?),
+        Some(info)=>{
+            let writer=fact(&info,&["author","autore"])?;
+            let artist=fact(&info,&["artist"])?;
+            let credit=match (writer,artist) {
+                (Some(a),Some(b)) if a!=b=>Some(format!("{a}, {b}")),
+                (a,b)=>a.or(b),
+            };
+            (credit,fact(&info,&["synopsis","description","trama"])?)
+        }
+        None=>(None,None),
+    };
+    let mut cover_url=cover(key,image);
+    if cover_url.is_none() && !custom {
+        let rows=doc.select("div.group div.element, div.list div.element")?;
+        if let Some(last)=rows.last() && let Some(href)=last.select_first("a[title]")?.and_then(|a|a.attr("href"))
+            && let Ok(chapter_url)=link(key,&href) {
+            // A missing cover cannot authorize a different host or age confirmation.
+            match pages(&chapter_url) {
+                Ok(images)=>cover_url=images.into_iter().next().filter(|s|local(s).is_ok()),
+                Err(code) if code==INVALID || code=="source.removed"=>(),
+                Err(code)=>return Err(code),
+            }
+        }
+    }
+    Ok(BookDetails {key:key.into(),title,cover_url,genres:vec![],status:None,author,description})
 }
 
 pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
@@ -106,6 +133,7 @@ pub fn pages(key: &str) -> Reply<Vec<String>> {
     let (_,json) = body.split_once("var pages = ").ok_or(INVALID)?;
     let list = serde_json::Deserializer::from_str(json).into_iter::<Vec<serde_json::Value>>()
         .next().ok_or(INVALID)?.map_err(|_|INVALID)?;
+    if list.len()>512 {return Err(LIMIT.into());}
     list.iter().map(|v|absolute(key,v["url"].as_str().ok_or(INVALID)?)).collect()
 }
 
