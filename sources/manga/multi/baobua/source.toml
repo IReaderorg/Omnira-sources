@@ -1,0 +1,11 @@
+id = "org.omnira.multi.baobua"
+name = "BaoBua"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://baobua.net"]
+cover_origins = ["https://baobua.net"]
+description = "BaoBua category listings and paged galleries."

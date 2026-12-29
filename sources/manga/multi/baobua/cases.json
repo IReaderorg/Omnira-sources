@@ -1,0 +1,6 @@
+{"version":1,"source":"org.omnira.multi.baobua","cases":[
+ {"name":"next","request":{"op":"chapter_content","chapter_key":"multi/demo/chapter/gallery"},
+ "responses":[{"method":"GET","url":"https://baobua.net/demo","contentType":"text/html","body":"<div class='contentme'><a href='/img.html'><img src='https://i0.wp.com/baobua.net/x.png?w=640'></a></div><a class='page-numbers' href='/demo/2'>Next</a>"},
+ {"method":"GET","url":"https://baobua.net/demo/2","contentType":"text/html","body":"<div class='contentme'><a href='/img.html'><img src='/y.png'></a></div>"}],
+ "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://baobua.net/x.png"},{"kind":"image_url","url":"https://baobua.net/y.png"}]}}
+]}

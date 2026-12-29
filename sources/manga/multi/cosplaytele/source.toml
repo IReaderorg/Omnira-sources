@@ -1,0 +1,11 @@
+id = "org.omnira.multi.cosplaytele"
+name = "CosplayTele"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://cosplaytele.com"]
+cover_origins = ["https://cosplaytele.com"]
+description = "CosplayTele popular, category and tag galleries."

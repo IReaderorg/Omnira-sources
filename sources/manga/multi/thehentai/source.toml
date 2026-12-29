@@ -1,0 +1,11 @@
+id = "org.omnira.multi.thehentai"
+name = "The Hentai"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://thehentai.net","https://en.thehentai.net"]
+cover_origins = ["https://thehentai.net","https://en.thehentai.net"]
+description = "Portuguese and English category galleries with linked viewer pages."
