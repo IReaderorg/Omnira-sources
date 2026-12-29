@@ -1,0 +1,5 @@
+{"version":1,"source":"org.omnira.multi.xasiatalbums","cases":[
+ {"name":"dedup","request":{"op":"chapter_content","chapter_key":"albums/sample/chapter/1"},
+ "responses":[{"method":"GET","url":"https://www.xasiat.com/albums/sample","contentType":"text/html","body":"<a class='item' href='/get_image/2'></a><a href='/get_image/2'></a><a href='/get_image/1'></a>"}],
+ "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://www.xasiat.com/get_image/2"},{"kind":"image_url","url":"https://www.xasiat.com/get_image/1"}]}}
+]}

@@ -1,0 +1,11 @@
+id = "org.omnira.en.rule34comic"
+name = "Rule34Comic"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://rule34comic.party"]
+cover_origins = ["https://rule34comic.party"]
+description = "Rule34Comic album listings, metadata and reader pages."
