@@ -32,6 +32,29 @@ const STATUS: Select<'static> = Select { id: "status", label: "Статус", op
     ("Приостановлен", "pause"),
 ] };
 
+#[derive(Default)]
+pub struct Preferences;
+
+impl Profile for Preferences {
+    fn fields() -> Vec<Field> {
+        vec![Field {
+            key: "pref_show_adult".into(), kind: "switch".into(),
+            label: "Показывать контент 18+".into(), defaults: vec!["false".into()],
+            ..Field::default()
+        }]
+    }
+}
+
+fn show_adult() -> bool {
+    settings::get("pref_show_adult").as_deref() == Some("true")
+}
+
+fn public(row: &Value) -> bool {
+    // Both flags are optional in ChapterDto. Malformed flags are not defaults.
+    row.get("isPublished").is_none_or(|v| v == true)
+        && row.get("isPaid").is_none_or(|v| v == false)
+}
+
 pub fn filters() -> Vec<FilterDef> {
     vec![SORT.definition(), DIR.definition(), ADULT.definition(), KIND.definition(), STATUS.definition(),
         FilterDef::Text { id: "genres".into(), label: "Жанры".into() },
@@ -84,10 +107,10 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     }
     let response = xhr_json(&format!("{SITE}/api/titles?{}", params.join("&")))?;
     let data = &response["data"];
-    let show = ADULT.selected(filters)? == Some("show");
+    let show = show_adult() && ADULT.selected(filters)?.is_none_or(|value| value == "show");
     let mut books = vec![];
     for row in array(&data["titles"])? {
-        if row["isAdult"] == true && !show { continue; }
+        if !show && row.get("isAdult").is_some_and(|v| v != false) { continue; }
         let src = row["coverImage"].as_str().filter(|s| !s.is_empty()).map(media).transpose()?;
         books.push(book(&key(row)?, required(&row["name"])?, src.as_deref())?);
     }
@@ -99,7 +122,9 @@ fn detail(path: &str) -> ResultOf<Value> {
     let (_, id) = path.split_once('/').ok_or(DENIED)?;
     let mut response = xhr_json(&format!("{SITE}/api/titles/{id}"))?;
     let row = response["data"].take();
-    if key(&row)? != path { return Err(DENIED.into()); }
+    if key(&row)? != path || (!show_adult() && row.get("isAdult").is_some_and(|v| v != false)) {
+        return Err(DENIED.into());
+    }
     Ok(row)
 }
 
@@ -115,28 +140,45 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
-pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
+pub fn chapters(path: &str, n: u32) -> ResultOf<Index> {
     let title = detail(path)?;
     let id = required(&title["_id"])?;
     let response = xhr_json(&format!("{SITE}/api/chapters?titleId={id}&page={n}&limit=200"))?;
     let data = &response["data"];
     let mut chapters = vec![];
+    let mut dates = vec![];
     for row in array(&data["chapters"])? {
-        if row["isPublished"] == false || row["isPaid"] == true { continue; }
+        if !public(row) { continue; }
+        if row.get("titleId").is_some_and(|v| v != id) { return Err(DENIED.into()); }
         let id = required(&row["_id"])?;
         work_path(id, "")?;
-        let number = row["chapterNumber"].as_f64().unwrap_or_default();
-        let name = row["name"].as_str().filter(|s| !s.is_empty()).map_or_else(|| format!("Глава {number}"), str::to_owned);
-        chapters.push(chapter(path, id, &name, Some(number as f32))?);
+        let number = row["chapterNumber"].as_f64().map(|n| n as f32).filter(|n| n.is_finite());
+        let name = match (row["name"].as_str().map(str::trim).filter(|s| !s.is_empty()), number) {
+            (Some(label), _) => label.to_owned(),
+            (None, Some(n)) => format!("Глава {n}"),
+            _ => return Err(BAD.into()),
+        };
+        dates.push(row["releaseDate"].as_str().unwrap_or_default().to_owned());
+        chapters.push(chapter(path, id, &name, number)?);
     }
-    chapters.sort_by(|a, b| b.number.unwrap_or_default().total_cmp(&a.number.unwrap_or_default()));
-    Ok(ChapterPage { chapters, has_next_page: u64::from(n) < data["pagination"]["pages"].as_u64().unwrap_or(1) })
+    upload_dates(&mut chapters, &dates);
+    chapters.sort_by(|a, b| b.number.partial_cmp(&a.number).unwrap_or(std::cmp::Ordering::Equal));
+    let has_next_page = u64::from(n) < data["pagination"]["pages"].as_u64().unwrap_or(1);
+    Ok(Index {
+        page: ChapterPage { chapters, has_next_page },
+        publication: Publication::titled(required(&title["name"])?),
+    })
 }
 
-pub fn images(_: &str, id: &str) -> ResultOf<Images> {
+pub fn images(path: &str, id: &str) -> ResultOf<Images> {
     let response = xhr_json(&format!("{SITE}/api/chapters/{id}"))?;
     let data = &response["data"];
-    if data["isPaid"] == true { return Err(DENIED.into()); }
+    let (_, parent) = path.split_once('/').ok_or(DENIED)?;
+    if !public(data) || data.get("_id").is_some_and(|v| v != id)
+        || data.get("titleId").is_some_and(|v| v != parent)
+    {
+        return Err(DENIED.into());
+    }
     let urls = array(&data["pages"])?.iter().map(|v| media(required(v)?)).collect::<ResultOf<Vec<_>>>()?;
     Ok(Images::Direct(urls))
 }
