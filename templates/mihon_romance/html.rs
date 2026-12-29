@@ -134,6 +134,9 @@ fn linked_title(input: &str) -> ResultOf<BookPage> {
     let path = public_link(input, if MODULE == "yureiscan" { &["www.yurei-scan.fr"] } else { &[] })?;
     let parts: Vec<_> = path.split('?').next().ok_or(DENIED)?.trim_end_matches('/').split('/').collect();
     let key = match (MODULE, parts.as_slice()) {
+        ("duskoryvile", _) => format!("series-page/?series_id={}", query_arg(path, "series_id").ok_or(BAD)?),
+        ("hentailek", ["manga", name]) if !path.split('?').next().ok_or(BAD)?.ends_with('/') => format!("manga/{name}"),
+        ("mangatik", [_, name, ..]) => format!("manga/{name}"),
         ("mangabab" | "mangadar", ["manga", name]) if *name != "page" => path.split('?').next().ok_or(BAD)?.to_owned(),
         ("mhscans", ["comics", name, ..]) => format!("comics/{name}"),
         ("teamx", ["series", name, ..]) => format!("series/{name}"),
@@ -237,7 +240,7 @@ fn named_fields(doc: &Node, info: &mut BookDetails) -> ResultOf<()> {
 
 pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookPage> {
     if mode == "search" && q.starts_with("https://") && matches!(MODULE,
-        "mangabab" | "mangadar" | "teamx" | "visormangaunoriginal" | "scantradunion" | "yureiscan" | "fenixproject" | "mhscans") {
+        "mangabab" | "mangadar" | "teamx" | "visormangaunoriginal" | "scantradunion" | "yureiscan" | "fenixproject" | "mhscans" | "duskoryvile" | "hentailek" | "mangatik") {
         if n > 1 { return Ok(BookPage { books: vec![], has_next_page: false }); }
         return linked_title(q);
     }

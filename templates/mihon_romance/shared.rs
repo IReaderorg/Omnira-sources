@@ -27,6 +27,25 @@ pub fn public_link<'a>(input: &'a str, aliases: &[&str]) -> ResultOf<&'a str> {
     Ok(tail)
 }
 
+/// Decode a single public link component before encoding it into a new query.
+pub fn link_text(input: &str) -> ResultOf<String> {
+    if input.len() > 500 { return Err(LIMIT.into()); }
+    let mut bytes = input.bytes();
+    let mut decoded = Vec::new();
+    while let Some(byte) = bytes.next() {
+        let value = if byte == b'%' {
+            let mut digit = || bytes.next().and_then(|b| (b as char).to_digit(16)).ok_or(BAD);
+            (digit()? * 16 + digit()?) as u8
+        } else { byte };
+        decoded.push(value);
+    }
+    let text = String::from_utf8(decoded).map_err(|_| BAD)?;
+    if text.trim().is_empty() || text.chars().any(char::is_control) || text.contains(['/', '\\', '"']) {
+        return Err(DENIED.into());
+    }
+    Ok(text)
+}
+
 pub fn query_arg<'a>(path: &'a str, name: &str) -> Option<&'a str> {
     let mut args = path.split_once('?')?.1.split('&').filter_map(|p| p.split_once('='))
         .filter(|(key, _)| *key == name);
@@ -144,7 +163,7 @@ pub fn shown(node: &Node) -> ResultOf<bool> {
 /// Some providers return one descending chapter index over multiple
 /// requests. Each parsed page already has oldest-first order. Visit the
 /// newest page first but prepend older pages before exposing the index.
-pub fn complete_index(path: &str, n: u32, fetch: fn(&str, u32) -> ResultOf<ChapterPage>) -> ResultOf<ChapterPage> {
+pub fn complete_index(path: &str, n: u32, fetch: impl Fn(&str, u32) -> ResultOf<ChapterPage>) -> ResultOf<ChapterPage> {
     if n != 1 { return Err("source.removed".into()); }
     let mut batches = vec![];
     let mut seen = BTreeSet::new();
