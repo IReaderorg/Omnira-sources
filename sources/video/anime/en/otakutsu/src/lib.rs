@@ -76,6 +76,11 @@ fn search_results(body: &str) -> Result<BookPage, Failure> {
     let books: Vec<_> = rows
         .iter()
         .filter_map(|row| {
+            if ["isAdult", "is_adult", "nsfw"].iter()
+                .any(|&flag| row.get(flag).is_some_and(|v| v != false))
+            {
+                return None;
+            }
             let id = field(&row["id"])?;
             let hit = book(
                 id,
@@ -212,9 +217,20 @@ fn index(req: &Request, id: &str) -> Result<Page, Failure> {
         &html,
         &format!("a[href*='/watch/{id}?ep=']"),
         &[("", "href"), ("p.text-sm.font-medium", "")],
-        256,
+        512,
     )
     .map_err(|_| Failure::InvalidResponse)?;
+    // The provider also has films with a watch page and no episode anchors.
+    // Require its movie rail to identify this exact record before exposing
+    // the first slot. Never turn a broken series page into a film.
+    if rows.is_empty() {
+        if req.cursor.is_some() { return Err(Failure::Stale); }
+        let films = list("movies", None, 1)?;
+        if !films.books.iter().any(|card| card.key == item.key && card.title == item.title) {
+            return Err(Failure::Unavailable);
+        }
+        return guide(req, id, &item.title, 1, std::iter::once((1, item.title.clone())));
+    }
     let mut episodes = BTreeMap::new();
     for row in &rows {
         let [Some(href), label] = row.as_slice() else {
@@ -231,6 +247,5 @@ fn index(req: &Request, id: &str) -> Result<Page, Failure> {
                 .unwrap_or_else(|| format!("Episode {n}"))
         });
     }
-    let ordered = episodes.into_iter().collect::<Vec<_>>();
-    guide(req, id, &item.title, season_number(&item.title), &ordered)
+    guide(req, id, &item.title, season_number(&item.title), episodes.into_iter())
 }

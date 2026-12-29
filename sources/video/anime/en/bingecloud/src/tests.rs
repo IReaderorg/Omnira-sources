@@ -42,3 +42,19 @@ fn catalog_paging_uses_explicit_continuation_and_rejects_drift() {
     assert_eq!(page.books[0].key, "https://anilist.co/anime/15");
     assert_eq!(catalog_page(&body, 1).err(), Some(Failure::Stale));
 }
+
+#[test]
+fn long_show_resumes_after_the_previous_episode_without_renumbering() {
+    let count = released(&json!({"status":"FINISHED", "episodes":1025})).unwrap();
+    let req = Request {
+        work_key: "anime/22".into(),
+        cursor: Some("1024.22.1024".into()),
+        ..Request::default()
+    };
+    let episodes = (0..count).map(|i| (i + 1, format!("Episode {}", i + 1)));
+    let page = guide(&req, "22", "Example", 1, episodes).unwrap();
+    assert_eq!(page.work.parts.len(), 1);
+    assert_eq!(page.work.parts[0].key, "s1-e1025");
+    assert!(page.next_cursor.is_none());
+    assert!(released(&json!({"status":"FINISHED", "episodes":1_000_000})).is_err());
+}

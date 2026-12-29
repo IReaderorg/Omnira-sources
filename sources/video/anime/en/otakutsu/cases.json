@@ -208,6 +208,100 @@
         "https://otakutsu.cc"
       ],
       "expectError": "source.permission"
+    },
+    {
+      "name": "only-current-movie-rail-can-justify-a-single-slot",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "anime/al-3"
+      },
+      "grants": [
+        "https://otakutsu.cc"
+      ],
+      "responses": [
+        {
+          "url": "https://otakutsu.cc/anime/al-3",
+          "contentType": "text/html",
+          "body": "<h1>River</h1>"
+        },
+        {
+          "url": "https://otakutsu.cc/watch/al-3?ep=1",
+          "contentType": "text/html",
+          "body": "<h1>River</h1><a href='/watch/al-4?ep=1'>Other</a>"
+        },
+        {
+          "url": "https://otakutsu.cc/",
+          "contentType": "text/html",
+          "body": "<section id=\"movies\"><a href=\"/anime/al-3\"><span class=\"hc-title\">River</span></a></section>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "anime/al-3",
+          "kind": "anime",
+          "metadata": {
+            "omnira.playback.provider.anizone": {
+              "version": 1,
+              "values": {
+                "origin": "https://anizone.to",
+                "title": "River"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "s1-e1",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "key": "anizone",
+                      "kind": "video",
+                      "url": null,
+                      "deferred_key": "links.v1.builtin.anizone.anime.al-3.1"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "different-film-with-same-title-is-unavailable",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "anime/al-3"
+      },
+      "grants": [
+        "https://otakutsu.cc"
+      ],
+      "responses": [
+        {
+          "url": "https://otakutsu.cc/anime/al-3",
+          "contentType": "text/html",
+          "body": "<h1>River</h1>"
+        },
+        {
+          "url": "https://otakutsu.cc/watch/al-3?ep=1",
+          "contentType": "text/html",
+          "body": "<h1>River</h1><a href='/watch/al-4?ep=1'>Other</a>"
+        },
+        {
+          "url": "https://otakutsu.cc/",
+          "contentType": "text/html",
+          "body": "<section id=\"movies\"><a href=\"/anime/al-4\"><span class=\"hc-title\">River</span></a></section>"
+        }
+      ],
+      "expectError": "source.unavailable"
     }
   ]
 }

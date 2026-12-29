@@ -58,38 +58,44 @@ pub fn guide(
     id: &str,
     name: &str,
     season_no: u32,
-    episodes: &[(u32, String)],
+    mut episodes: impl ExactSizeIterator<Item = (u32, String)>,
 ) -> Result<Page, Failure> {
-    if !provider_title(name) || episodes.is_empty() {
+    let total = episodes.len();
+    if !provider_title(name) || total == 0 {
         return Err(Failure::Unavailable);
     }
-    if episodes.len() > 512 || episodes.windows(2).any(|p| p[0].0 >= p[1].0) {
+    if total > 999_999 {
         return Err(Failure::InvalidResponse);
     }
-    let start = match req.cursor.as_deref() {
-        None => 0,
+    let (start, mut previous) = match req.cursor.as_deref() {
+        None => (0, 0),
         Some(cursor) => {
             let (offset, prev) = cursor.split_once('.').ok_or(Failure::Stale)?;
             let n = offset.parse::<usize>().map_err(|_| Failure::Stale)?;
-            if n == 0
-                || n >= episodes.len()
-                || n % 128 != 0
-                || prev != format!("{id}.{}", episodes[n - 1].0)
-            {
+            if n == 0 || n >= total || n % 128 != 0 || n.to_string() != offset {
                 return Err(Failure::Stale);
             }
-            n
+            // Check the preceding real episode, including gaps in the Otakutsu list.
+            let (number, _) = episodes.nth(n - 1).ok_or(Failure::Stale)?;
+            if prev != format!("{id}.{number}") {
+                return Err(Failure::Stale);
+            }
+            (n, number)
         }
     };
-    let end = (start + 128).min(episodes.len());
+    let end = (start + 128).min(total);
     let edition = Edition::anime();
     let group = season(
         &format!("season-{season_no}"),
         &format!("Season {season_no}"),
         Some(season_no),
     );
-    let mut parts = Vec::new();
-    for (episode, label) in &episodes[start..end] {
+    let mut parts = Vec::with_capacity(end - start);
+    for (episode, label) in episodes.take(end - start) {
+        if episode <= previous || episode > 999_999 {
+            return Err(Failure::InvalidResponse);
+        }
+        previous = episode;
         let mut server = Track::playback_server(
             "anizone",
             "video",
@@ -100,7 +106,7 @@ pub fn guide(
         parts.push(edition.part_in(
             &group,
             &format!("s{season_no}-e{episode}"),
-            label,
+            &label,
             Some(&episode.to_string()),
             vec![edition.segment("main", vec![server])],
         ));
@@ -119,7 +125,7 @@ pub fn guide(
     );
     Ok(Page {
         work,
-        next_cursor: (end < episodes.len()).then(|| format!("{end}.{id}.{}", episodes[end - 1].0)),
+        next_cursor: (end < total).then(|| format!("{end}.{id}.{previous}")),
     })
 }
 
@@ -203,7 +209,7 @@ mod tests {
             ..Request::default()
         };
         let mut episodes: Vec<_> = (1..=129).map(|n| (n, format!("Episode {n}"))).collect();
-        let page = guide(&req, "12", "Example", 2, &episodes).unwrap();
+        let page = guide(&req, "12", "Example", 2, episodes.iter().cloned()).unwrap();
         assert_eq!(page.work.parts.len(), 128);
         let t = &page.work.parts[0].segments[0].tracks[0];
         assert_eq!(
@@ -212,12 +218,12 @@ mod tests {
         );
         assert!(!t.download && !t.cast);
         req.cursor = page.next_cursor;
-        let last = guide(&req, "12", "Example", 2, &episodes).unwrap();
+        let last = guide(&req, "12", "Example", 2, episodes.iter().cloned()).unwrap();
         assert_eq!(last.work.parts[0].key, "s2-e129");
         assert!(last.next_cursor.is_none());
         episodes.remove(0);
         assert_eq!(
-            guide(&req, "12", "Example", 2, &episodes).err(),
+            guide(&req, "12", "Example", 2, episodes.iter().cloned()).err(),
             Some(Failure::Stale)
         );
     }
