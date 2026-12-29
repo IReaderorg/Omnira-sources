@@ -1,0 +1,11 @@
+id = "org.omnira.en.mistscans"
+name = "Mist Scans"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://mistscans.to"]
+cover_origins = ["https://mistscans.to"]
+description = "Public illustrated series and unlocked chapters on mistscans.to."

@@ -1,0 +1,11 @@
+id = "org.omnira.en.artlapsa"
+name = "Art Lapsa"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://artlapsa.com"]
+cover_origins = ["https://artlapsa.com"]
+description = "Public illustrated series and unlocked chapters on artlapsa.com."

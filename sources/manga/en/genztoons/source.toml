@@ -1,0 +1,11 @@
+id = "org.omnira.en.genztoons"
+name = "Genz Toons"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://genztoons.net"]
+cover_origins = ["https://genztoons.net"]
+description = "Public illustrated series and unlocked chapters on genztoons.net."
