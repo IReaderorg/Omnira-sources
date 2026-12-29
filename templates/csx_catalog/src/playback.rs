@@ -18,6 +18,7 @@ use std::collections::BTreeMap;
 use video_listings::{Entries, ListingDetails, Offers};
 
 const KEY: &str = "article";
+const PAGES: &str = "article-pages";
 const MAX_LINKS: usize = 512;
 const MAX_PER_PART: usize = 16;
 
@@ -32,8 +33,26 @@ pub const fn binding<S: Site>() -> Resolver {
     }
 }
 
+/// Only exposed when a single part actually spans several public index
+/// pages. The guest adds the negotiated steps prefix before publication.
+pub const fn pages_binding<S: Site>() -> Resolver {
+    Resolver {
+        key: PAGES,
+        supports: |item| {
+            article(item.work_key) && item.episode != (item.part_key == "film")
+                && "links.v1.builtin.article-pages.steps.s.".len()
+                    + item.part_key.len() + 1 + item.work_key.len() <= 246
+        },
+        ..binding::<S>()
+    }
+}
+
 #[derive(Default)]
 struct Targets {
+    pages: std::collections::BTreeSet<String>,
+    reviewed: std::collections::BTreeSet<String>,
+    ambiguous: std::collections::BTreeSet<String>,
+    overflow: bool,
     media: Vec<Track>,
     extractors: Vec<Track>,
 }
@@ -43,15 +62,48 @@ impl Targets {
         self.media.iter().any(|t| t.kind == "video")
     }
 
-    fn append(&mut self, track: Track) {
+    fn append(&mut self, track: Track, reviewed: bool, page: Option<&str>) {
+        let base = |t: &Track| t.key.rsplit('.').next().unwrap_or_default().to_owned();
+        let key = base(&track);
+        if self.ambiguous.contains(&key) {
+            return;
+        }
         let (list, limit) = if track.deferred_key.is_some() {
             (&mut self.extractors, MAX_PER_PART)
         } else {
             (&mut self.media, 64)
         };
-        if list.len() < limit && !list.iter().any(|t| t.key == track.key) {
-            list.push(track);
+        if track.kind == "video"
+            && let Some(i) = list.iter().position(|old| old.kind == "video" && base(old) == key)
+        {
+            let previous = &list[i];
+            if previous.edition == track.edition || track.edition.is_none() {
+                return;
+            }
+            // A repeated unlabelled anchor cannot create a second cut.
+            // Two incompatible explicit claims disqualify this file only.
+            let conflict = previous.edition.is_some();
+            self.reviewed.remove(&previous.key);
+            list.remove(i);
+            if conflict {
+                self.ambiguous.insert(key);
+                return;
+            }
         }
+        if list.iter().any(|t| t.key == track.key) {
+            return;
+        }
+        if list.len() >= limit {
+            self.overflow = true;
+            return;
+        }
+        if let Some(page) = page {
+            self.pages.insert(page.to_owned());
+        }
+        if reviewed {
+            self.reviewed.insert(track.key.clone());
+        }
+        list.push(track);
     }
 }
 
@@ -61,13 +113,21 @@ pub(super) fn index<S: Site>(
     path: &str,
     routing: bool,
 ) -> Result<(ListingDetails, Option<Offers>)> {
-    let (listing, targets) = read::<S>(path, None, routing)?;
+    let (listing, targets) = read::<S>(path, None, routing, false)?;
     let mut offers = Offers::new();
     let mixed = routing && omnira_cloud_video::factory::mixed_supported();
+    let steps = omnira_cloud_video::factory::PLAYBACK_STEPS.supported();
     for (key, links) in targets {
         let row = offers.entry(key).or_default();
-        if links.has_video() || (mixed && links.extractors.len() > 1) {
-            row.providers.insert(KEY);
+        let choices = if mixed { links.reviewed.len() } else { 0 };
+        if !links.overflow && links.media.len() + choices <= 64
+            && (links.has_video() || choices > 1)
+        {
+            if links.pages.len() <= 1 {
+                row.providers.insert(KEY);
+            } else if steps {
+                row.providers.insert(PAGES);
+            }
         }
         row.extractors = links.extractors;
     }
@@ -75,7 +135,7 @@ pub(super) fn index<S: Site>(
 }
 
 fn selected<S: Site>(item: Selection<'_>, links: &mut Links) -> Result<()> {
-    let (_, mut targets) = read::<S>(item.work_key, Some(item.part_key), false)?;
+    let (_, mut targets) = read::<S>(item.work_key, Some(item.part_key), false, false)?;
     let chosen = targets.remove(item.part_key).ok_or(Fail::Stale)?;
     if !chosen.has_video() {
         return Err(Fail::Unavailable);
@@ -86,7 +146,7 @@ fn selected<S: Site>(item: Selection<'_>, links: &mut Links) -> Result<()> {
     Ok(())
 }
 
-fn read<S: Site>(path: &str, selected: Option<&str>, routing: bool) -> Result<(ListingDetails, Articles)> {
+fn read<S: Site>(path: &str, selected: Option<&str>, routing: bool, steps: bool) -> Result<(ListingDetails, Articles)> {
     if !article(path) {
         return Err(Fail::Permission);
     }
@@ -95,7 +155,7 @@ fn read<S: Site>(path: &str, selected: Option<&str>, routing: bool) -> Result<(L
     let doc = Node::parse(&get(&url)?).map_err(|_| Fail::InvalidResponse)?;
     // Metadata enrichment is never part of an approved playback request.
     let mut listing = details::parse::<S>(&url, &doc, selected.is_none())?;
-    let targets = scan::scan::<S>(&doc, path, &mut listing.entries, selected, routing)?;
+    let targets = scan::scan::<S>(&doc, path, &mut listing.entries, selected, routing, steps)?;
     Ok((listing, targets))
 }
 

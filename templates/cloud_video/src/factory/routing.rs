@@ -107,9 +107,11 @@ pub fn selected_for(
 /// Preserve an existing video_listings m/s handle without rewriting the
 /// work key. The caller still validates its registered resolver and exact
 /// part and article path before opening the approved origin.
-pub fn selected_listing(request: &Request) -> Result<Selected<'_>, Failure> {
+pub fn selected_listing(request: &Request, requires_steps: bool) -> Result<Selected<'_>, Failure> {
     let choice = parse_handle(request, settings::get("playback.provider").as_deref())?;
-    if choice.stepped || !choice.compact || choice.cursor.is_some() {
+    if choice.stepped != requires_steps || !choice.compact || choice.cursor.is_some()
+        || (requires_steps && !PLAYBACK_STEPS.supported())
+    {
         return Err(Failure::Permission);
     }
     Ok(choice)

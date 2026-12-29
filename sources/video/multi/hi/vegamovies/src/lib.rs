@@ -12,7 +12,10 @@ impl Site for Provider {
         "फ़िल्में और सीरीज़ देखें। प्लेबैक उपलब्ध वीडियो लिंक और इंस्टॉल किए गए एक्सट्रैक्टर पर निर्भर है।";
     const ORIGINS: &'static [&'static str] =
         &["https://vegamovies.mq", "https://v3-cinemeta.strem.io"];
-    const RESOLVERS: &'static [csx_catalog::Resolver] = &[csx_catalog::binding::<Self>()];
+    const RESOLVERS: &'static [csx_catalog::Resolver] = &[
+        csx_catalog::binding::<Self>(),
+        csx_catalog::pages_binding::<Self>(),
+    ];
     const SECTIONS: &'static [(&'static str, &'static str, &'static str)] = &[
         ("home", "Home", "/page/"),
         ("netflix", "Netflix", "/category/web-series/netflix/page/"),

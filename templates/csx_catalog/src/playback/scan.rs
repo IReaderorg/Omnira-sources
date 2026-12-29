@@ -12,8 +12,10 @@ use std::collections::BTreeSet;
 use video_listings::Entries;
 
 struct Link {
+    page: Option<String>,
     url: String,
     label: String,
+    scope: String,
     language: Option<String>,
 }
 
@@ -86,15 +88,13 @@ fn collect<S: Site>(doc: &Node, parent: Option<&str>) -> Result<Vec<Link>> {
             let Some(href) = link.attr("href") else { continue };
             let Some(url) = target(S::ORIGINS[0], &href) else { continue };
             let button = link.text();
-            let label = format!(
-                "{} {inherited} {heading_text} {button}",
-                parent.unwrap_or_default(),
-            );
+            let scope = format!("{} {inherited} {heading_text}", parent.unwrap_or_default());
+            let label = format!("{scope} {button}");
             if label.len() > 1024 || !allowed(&label) || Marker::parse(&label).ambiguous {
                 continue;
             }
             let language = link.attr("srclang").or_else(|| link.attr("hreflang"));
-            result.push(Link { url, label, language });
+            result.push(Link { page: None, url, label, scope, language });
         }
         // MoviesDrive's numbered span is followed by multiple host links.
         if !(inner && S::PROFILE == Profile::Drive && anchor) {
@@ -106,7 +106,13 @@ fn collect<S: Site>(doc: &Node, parent: Option<&str>) -> Result<Vec<Link>> {
 
 fn intermediate<'a>(root: &str, path: &str, url: &'a str) -> Option<&'a str> {
     let inner = same_site(root, url)?;
-    if !article(inner) || inner.trim_end_matches('/') == path.trim_end_matches('/') {
+    if !article(inner) || inner.trim_end_matches('/') == path.trim_end_matches('/')
+        || inner.split('/').any(|segment| matches!(
+            segment.to_ascii_lowercase().as_str(),
+            "member" | "account" | "user" | "auth" | "password" | "session"
+                | "register" | "logout" | "token" | "verify" | "captcha" | "unlock"
+        ))
+    {
         return None;
     }
     let (section, rest) = inner.split_once('/')?;
@@ -142,7 +148,19 @@ fn cut(label: &str) -> Result<Option<&'static str>> {
     match (dual, sub, dub) {
         (true, false, false) => Ok(Some("dual")),
         (false, true, false) => Ok(Some("sub")),
-        (false, false, true) => Ok(Some("dub")),
+        (false, false, true) => {
+            let mut found = None;
+            for (language, group) in [
+                ("hindi", "dub-hi"), ("english", "dub-en"), ("tamil", "dub-ta"),
+                ("telugu", "dub-te"), ("malayalam", "dub-ml"), ("kannada", "dub-kn"),
+                ("bengali", "dub-bn"), ("japanese", "dub-ja"), ("korean", "dub-ko"),
+            ] {
+                if words.contains(&language) && found.replace(group).is_some() {
+                    return Err(Fail::InvalidResponse);
+                }
+            }
+            Ok(found.or(Some("dub")))
+        }
         (false, false, false) => Ok(None),
         _ => Err(Fail::InvalidResponse),
     }
@@ -152,10 +170,10 @@ fn attach<S: Site>(
     row: Link,
     entries: &Entries,
     routing: bool,
+    refreshed: bool,
     targets: &mut Articles,
 ) -> Result<()> {
     let Some(part) = part_key(entries, &row.label)? else { return Ok(()) };
-    let Ok(cut) = cut(&row.label) else { return Ok(()) };
     let mut track = if let Some(track) = rendition(
         &row.url, &row.label, row.language.as_deref(), S::NAME,
     ) {
@@ -172,6 +190,18 @@ fn attach<S: Site>(
     } else {
         return Ok(());
     };
+    // A caption's language describes the file, not the audio cut. Prefer
+    // its explicit shared heading over language text on the anchor.
+    let hint = if track.kind == "subtitle" && !row.scope.trim().is_empty() {
+        &row.scope
+    } else {
+        &row.label
+    };
+    let Ok(cut) = cut(hint) else { return Ok(()) };
+    let reviewed = track.deferred_key.is_some() && routes::reviewed(&row.url, &track);
+    if refreshed && track.deferred_key.is_some() && !reviewed {
+        return Ok(());
+    }
     if let Some(cut) = cut {
         track.edition = Some(cut.into());
         track.key = format!("{cut}.{}", track.key);
@@ -179,7 +209,7 @@ fn attach<S: Site>(
             track.label = format!("{} ({cut})", track.label);
         }
     }
-    targets.entry(part).or_default().append(track);
+    targets.entry(part).or_default().append(track, reviewed, row.page.as_deref());
     Ok(())
 }
 
@@ -189,6 +219,7 @@ pub(super) fn scan<S: Site>(
     entries: &mut Entries,
     selected: Option<&str>,
     routing: bool,
+    steps: bool,
 ) -> Result<Articles> {
     let root = S::ORIGINS[0];
     let mut files = Vec::new();
@@ -206,7 +237,7 @@ pub(super) fn scan<S: Site>(
     // Ordinary selection has only one GET left. Ambiguous page identities
     // never collapse to the first listed quality. Indexing can inspect
     // separate season pages, but only within a small bounded request set.
-    let max = if selected.is_some() { 1 } else { 3 };
+    let max = if selected.is_some() && !steps { 1 } else { 3 };
     if distinct.len() <= max {
         for url in distinct {
             let mut candidates = landings.iter().filter(|row| &row.url == url);
@@ -221,7 +252,11 @@ pub(super) fn scan<S: Site>(
                 Err(_) => break,
             };
             let inner = Node::parse(&html).map_err(|_| Fail::InvalidResponse)?;
-            files.extend(collect::<S>(&inner, Some(&scope.label))?);
+            let mut additional = collect::<S>(&inner, Some(&scope.label))?;
+            for link in &mut additional {
+                link.page = Some(url.clone());
+            }
+            files.extend(additional);
             if files.len() > MAX_LINKS {
                 return Err(Fail::InvalidResponse);
             }
@@ -250,7 +285,49 @@ pub(super) fn scan<S: Site>(
     }
     let mut targets = Articles::new();
     for row in files {
-        attach::<S>(row, entries, routing, &mut targets)?;
+        attach::<S>(row, entries, routing, selected.is_some(), &mut targets)?;
     }
     Ok(targets)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn alternate_audio_and_subtitles_have_distinct_scopes() {
+        assert_eq!(cut("S01E02 Dual Audio Hindi English"), Ok(Some("dual")));
+        assert_eq!(cut("S01E02 Hindi Dub"), Ok(Some("dub-hi")));
+        assert_eq!(cut("S01E02 English Dubbed"), Ok(Some("dub-en")));
+        assert_eq!(cut("S01E02 English subtitles"), Ok(None));
+        assert!(cut("S01E02 Sub + Dub").is_err());
+        assert!(cut("Hindi / Tamil Dubbed").is_err());
+    }
+
+    #[test]
+    fn reject_conflicting_episode_markers_on_refresh() {
+        assert!(relevant("Season 1", "S01E02"));
+        assert!(relevant("Episode 2", "S01E02"));
+        assert!(!relevant("S00E02.mp4", "S01E02"));
+        assert!(!relevant("Season 1 Episode 2-7", "S01E02"));
+        assert!(!relevant("Special 2", "film"));
+    }
+
+    #[test]
+    fn intermediate_pages_stay_on_the_scoped_public_article_origin() {
+        let root = "https://catalog.example";
+        for url in [
+            "https://catalog.example.test/files/a/",
+            "https://catalog.example/files/a/?next=1",
+            "https://catalog.example/episodes/auth/a/",
+            "https://catalog.example/redirect/a/",
+            "https://catalog.example/episodes/demo",
+        ] {
+            assert!(intermediate(root, "episodes/demo/", url).is_none());
+        }
+        assert_eq!(
+            intermediate(root, "demo/", "https://catalog.example/quality/public/"),
+            Some("quality/public/")
+        );
+    }
 }

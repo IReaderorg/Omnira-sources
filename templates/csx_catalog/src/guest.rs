@@ -3,7 +3,7 @@
 //! part handles. Only an approved article refresh may combine link types.
 use super::{Articles, Site, playback};
 use europe_video::{Fail, Result};
-use omnira_cloud_video::factory::{self, EXTRACTOR_CHOICES, PLAYBACK_EDITIONS};
+use omnira_cloud_video::factory::{self, EXTRACTOR_CHOICES, PLAYBACK_EDITIONS, PLAYBACK_STEPS};
 use omnira_source_sdk::{
     ExtendedSource, Source,
     capabilities::{Capability, Feature, PLAYBACK_LINKS, PREFERENCES},
@@ -75,7 +75,7 @@ impl<S: Site> ExtendedSource for Guest<S> {
     fn capabilities(&self) -> Vec<Capability> {
         let mut caps = self.0.capabilities();
         if !S::RESOLVERS.is_empty() {
-            caps.extend([EXTRACTOR_CHOICES.optional(), PLAYBACK_EDITIONS.optional()]);
+            caps.extend([EXTRACTOR_CHOICES.optional(), PLAYBACK_EDITIONS.optional(), PLAYBACK_STEPS.optional()]);
         }
         caps
     }
@@ -90,9 +90,28 @@ impl<S: Site> ExtendedSource for Guest<S> {
 
     fn resolve(&self, request: &Request) -> Result<Page> {
         let Some(handle) = request.playback_links()? else {
-            return self.0.resolve(request);
+            let mut page = self.0.resolve(request)?;
+            for track in page.work.parts.iter_mut()
+                .flat_map(|part| &mut part.segments)
+                .flat_map(|segment| &mut segment.tracks)
+            {
+                if let Some(tail) = track.deferred_key.as_deref()
+                    .and_then(|key| key.strip_prefix("links.v1.builtin.article-pages."))
+                {
+                    if !PLAYBACK_STEPS.supported() {
+                        return Err(Fail::Unsupported);
+                    }
+                    let key = format!("links.v1.builtin.article-pages.steps.{tail}");
+                    if key.len() > 246 {
+                        return Err(Fail::InvalidResponse);
+                    }
+                    track.deferred_key = Some(key);
+                }
+            }
+            return Ok(page);
         };
-        if !handle.starts_with("builtin.article.") || S::RESOLVERS.is_empty() {
+        let steps = handle.starts_with("builtin.article-pages.");
+        if (!steps && !handle.starts_with("builtin.article.")) || S::RESOLVERS.is_empty() {
             return self.0.resolve(request);
         }
         if ![
@@ -103,7 +122,7 @@ impl<S: Site> ExtendedSource for Guest<S> {
         ].into_iter().all(Feature::supported) {
             return Err(Fail::Unavailable);
         }
-        let choice = factory::selected_listing(request)?;
+        let choice = factory::selected_listing(request, steps)?;
         playback::refresh::<S>(request, &choice)
     }
 }

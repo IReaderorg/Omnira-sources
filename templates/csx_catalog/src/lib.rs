@@ -7,12 +7,17 @@ mod guest;
 mod playback;
 
 pub use guest::Guest;
-pub use playback::binding;
+pub use playback::{binding, pages_binding};
 
 // Share the public ID codec with the independent extractor, without
 // linking its entry point, network implementation or permissions.
 #[path = "../../../extractors/mediafire_public/src/reference.rs"]
 pub mod mediafire;
+
+// Reuse the exact public file-page registry used by the independently
+// installed CSX extractors. It contains no network or account operations.
+#[path = "../../../extractors/hubcloud_mov/src/reference.rs"]
+pub mod file_pages;
 
 use europe_video::{Fail, Result, decode, get, text};
 use omnira_source_sdk::{

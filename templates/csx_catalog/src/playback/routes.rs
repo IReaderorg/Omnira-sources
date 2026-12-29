@@ -63,3 +63,17 @@ fn file(profile: Profile, host: &str, path: &str) -> Option<(&'static str, Strin
     }
     Some((label, format!("csx1.{prefix}.{id}")))
 }
+
+/// Wildcard upstream families alone do not qualify for a refreshed
+/// choice. Require the independent codec to round-trip the exact origin,
+/// route and file identifier. MediaFire already uses its own exact codec.
+pub(super) fn reviewed(url: &str, track: &Track) -> bool {
+    if url.starts_with("https://www.mediafire.com/") {
+        return mediafire::asset(url).is_some_and(|asset| {
+            track.deferred_key.as_deref() == Some(format!("extract/host/www.mediafire.com/{asset}").as_str())
+        });
+    }
+    crate::file_pages::proposed(url).is_some_and(|offer| {
+        offer.deferred_key.is_some() && offer.deferred_key == track.deferred_key
+    })
+}
