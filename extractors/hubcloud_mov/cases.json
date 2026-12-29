@@ -1,0 +1,497 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.hubcloudmov",
+  "cases": [
+    {
+      "name": "direct-qualities-and-caption-skip-protected-sibling",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.video.River_09"
+      },
+      "grants": [
+        "https://hubcloud.mov"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcloud.mov/video/River_09",
+          "contentType": "text/html",
+          "body": "<div class=\"card-header\">Quiet.River.Hindi.720p.mp4</div><h2><a class=\"btn\" href=\"https://one.example.org/river.720p.mp4\" >FSL Server</a><a class=\"btn\" href=\"https://two.example.org/river.1080p.m3u8\" >FSL Server</a><a class=\"btn\" href=\"https://caption.example.org/river.vtt\" hreflang=\"en\">English</a><a class=\"btn\" href=\"https://three.example.org/river.480p.mp4\" data-key=\"protected\">FSL Server</a></h2>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "csx1.video.River_09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "format": "mp4",
+                      "seekable": true,
+                      "language": "hi"
+                    },
+                    {
+                      "kind": "video",
+                      "label": "1080p",
+                      "format": "hls",
+                      "seekable": true,
+                      "language": "hi",
+                      "adaptive": true
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "en",
+                      "format": "vtt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "unknown-service-not-media",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.video.River_09"
+      },
+      "grants": [
+        "https://hubcloud.mov"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcloud.mov/video/River_09",
+          "contentType": "text/html",
+          "body": "<div class=\"card-header\">Quiet.River.Hindi.720p.mp4</div><h2><a class=\"btn\" href=\"https://outer.example.org/play.html\" >FSL Server</a><a class=\"btn\" href=\"https://three.example.org/river.480p.mp4\" data-key=\"protected\">FSL Server</a></h2>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "same-quality-mirrors-remain-distinct",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.video.River_09"
+      },
+      "grants": [
+        "https://hubcloud.mov"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcloud.mov/video/River_09",
+          "contentType": "text/html",
+          "body": "<div class=\"card-header\">Quiet.River.Hindi.720p.mp4</div><h2><a class=\"btn\" href=\"https://one.example.org/river.720p.mp4\" >FSL Server</a><a class=\"btn\" href=\"https://two.example.org/river.720p.mp4\" >FSL Server</a><a class=\"btn\" href=\"https://one.example.org/river.720p.mp4\" >FSL Server</a></h2>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "csx1.video.River_09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "format": "mp4",
+                      "seekable": true,
+                      "language": "hi"
+                    },
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "format": "mp4",
+                      "seekable": true,
+                      "language": "hi"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "challenge-hides-all-direct-controls",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.video.River_09"
+      },
+      "grants": [
+        "https://hubcloud.mov"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcloud.mov/video/River_09",
+          "contentType": "text/html",
+          "body": "<div class=\"card-header\">Quiet.River.Hindi.720p.mp4</div><h2><a class=\"btn\" href=\"https://one.example.org/river.720p.mp4\" >FSL Server</a></h2>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "headers": {
+            "cf-mitigated": "challenge"
+          }
+        }
+      ],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "no-password-or-paid-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.video.River_09"
+      },
+      "grants": [
+        "https://hubcloud.mov"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcloud.mov/video/River_09",
+          "contentType": "text/html",
+          "body": "<form><input type=\"password\"></form><div class=\"card-header\">Quiet.River.Hindi.720p.mp4</div><h2><a class=\"btn\" href=\"https://one.example.org/river.720p.mp4\" >FSL Server</a></h2>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-credentialed-or-script-only-files",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.video.River_09"
+      },
+      "grants": [
+        "https://hubcloud.mov"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcloud.mov/video/River_09",
+          "contentType": "text/html",
+          "body": "<div class=\"card-header\">Quiet.River.Hindi.720p.mp4</div><h2><a class=\"btn\" href=\"https://one.example.org/movie.mp4?access=1\" >FSL Server</a><a class=\"btn\" href=\"https://one.example.org/movie.mp4\" >Instant Download</a></h2>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "caption-only-page-has-no-playable-result",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.video.River_09"
+      },
+      "grants": [
+        "https://hubcloud.mov"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcloud.mov/video/River_09",
+          "contentType": "text/html",
+          "body": "<div class=\"card-header\">Quiet.River.Hindi.720p.mp4</div><h2><a class=\"btn\" href=\"https://caption.example.org/river.vtt\" hreflang=\"en\">English</a></h2>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-transparent-redirect",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.video.River_09"
+      },
+      "grants": [
+        "https://hubcloud.mov"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcloud.mov/video/River_09",
+          "contentType": "text/html",
+          "body": "",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 302,
+          "headers": {
+            "location": "https://gdflix.io/file/Other_09"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "selected-literal-local-continuation",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.video.River_09"
+      },
+      "grants": [
+        "https://hubcloud.mov"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcloud.mov/video/River_09",
+          "contentType": "text/html",
+          "body": "<div class=\"vd\"><center><a class=\"btn\" href=\"/server/River_09\" >Servers</a></center></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://hubcloud.mov/server/River_09",
+          "contentType": "text/html",
+          "body": "<div class=\"card-header\">Quiet.River.Hindi.720p.mp4</div><h2><a class=\"btn\" href=\"https://one.example.org/river.720p.mp4\" >FSL Server</a></h2>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "csx1.video.River_09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "format": "mp4",
+                      "seekable": true,
+                      "language": "hi"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "same-origin-list-not-needed-when-direct-track-exists",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.video.River_09"
+      },
+      "grants": [
+        "https://hubcloud.mov"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcloud.mov/video/River_09",
+          "contentType": "text/html",
+          "body": "<div class=\"card-header\">Quiet.River.Hindi.720p.mp4</div><h2><a class=\"btn\" href=\"https://one.example.org/river.720p.mp4\" >FSL Server</a></h2><div class=\"vd\"><center><a class=\"btn\" href=\"/server/River_09\" >Servers</a></center></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "csx1.video.River_09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "format": "mp4",
+                      "seekable": true,
+                      "language": "hi"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "unlisted-external-edge-is-not-fetched",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.video.River_09"
+      },
+      "grants": [
+        "https://hubcloud.mov"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcloud.mov/video/River_09",
+          "contentType": "text/html",
+          "body": "<div class=\"vd\"><center><a class=\"btn\" href=\"https://other.example.org/server/River_09\" >Servers</a></center></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "one-distinct-known-server-uses-handoff",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.video.River_09"
+      },
+      "grants": [
+        "https://hubcloud.mov"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcloud.mov/video/River_09",
+          "contentType": "text/html",
+          "body": "<div class=\"vd\"><center><a class=\"btn\" href=\"https://gdflix.io/file/Other_09\" >Servers</a></center></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "csx1.video.River_09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "GDFlix",
+                      "deferred_key": "extract/host/gdflix.io/csx1.file.Other_09",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "two-external-servers-require-choice",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.video.River_09"
+      },
+      "grants": [
+        "https://hubcloud.mov"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcloud.mov/video/River_09",
+          "contentType": "text/html",
+          "body": "<div class=\"vd\"><center><a class=\"btn\" href=\"https://gdflix.io/file/Other_09\" >Servers</a></center></div><div class=\"vd\"><center><a class=\"btn\" href=\"https://gdlink.dev/file/Other_09\" >Servers</a></center></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "malformed-or-private-key-never-requests",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.file.account"
+      },
+      "grants": [
+        "https://hubcloud.mov"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "expired-file-has-no-silent-mirror",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.video.River_09"
+      },
+      "grants": [
+        "https://hubcloud.mov"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcloud.mov/video/River_09",
+          "contentType": "text/html",
+          "body": "gone",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 410
+        }
+      ],
+      "expectError": "source.removed"
+    }
+  ]
+}

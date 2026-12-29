@@ -1,0 +1,11 @@
+id = "org.omnira.en.gdlinkdev"
+name = "GDLink DEV"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime", "movie", "series"]
+nsfw = false
+origins = ["https://gdlink.dev"]
+cover_origins = []
+description = "Resolve a selected public GDLink DEV item under a separate site grant."
