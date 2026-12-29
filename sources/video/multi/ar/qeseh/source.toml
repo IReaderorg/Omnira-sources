@@ -1,0 +1,11 @@
+id = "org.omnira.ar.qeseh"
+name = "عشق 2"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://qeseh.net"]
+cover_origins = []
+description = "تصفّح الأفلام التركية والمسلسلات واختر الفيديو المباشر من صفحة العرض."

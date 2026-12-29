@@ -1,0 +1,11 @@
+id = "org.omnira.ar.fivetv"
+name = "5TV"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series", "anime"]
+nsfw = false
+origins = ["https://5tv.rest"]
+cover_origins = []
+description = "تصفّح الأفلام والمسلسلات واختر ملف الفيديو المتاح للحلقة أو الفيلم."
