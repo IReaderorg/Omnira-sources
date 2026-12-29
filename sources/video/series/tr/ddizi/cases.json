@@ -1,0 +1,209 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.ddizi",
+  "cases": [
+    {
+      "name": "current",
+      "request": {
+        "op": "book_list",
+        "listing_id": "current",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.ddizi.tel/",
+          "contentType": "text/html",
+          "body": "<ul class=\"list_\"><li><a href=\"/diziler/nehir\">Nehir</a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.ddizi.tel/diziler/nehir",
+              "title": "Nehir"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "archives",
+      "request": {
+        "op": "search",
+        "query": "Nehir",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.ddizi.tel/",
+          "contentType": "text/html",
+          "body": "<ul class=\"list_\"><li><a href=\"/diziler/nehir\">Nehir</a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.ddizi.tel/eski.diziler",
+          "contentType": "text/html",
+          "body": "<div class=\"dizi-boxpost\"><a href=\"/diziler/nehir\">Nehir</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.ddizi.tel/diziler/nehir",
+              "title": "Nehir"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "parts",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "diziler/nehir"
+      },
+      "responses": [
+        {
+          "url": "https://www.ddizi.tel/diziler/nehir",
+          "contentType": "text/html",
+          "body": "<div class=\"dizi-boxpost-cat\"><a href=\"/izle/nehir-3-bolum\">3. Bölüm</a></div><div class=\"dizi-boxpost-cat\"><a href=\"/izle/nehirler-3-bolum\">3. Bölüm</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "p.izle.nehir-3-bolum",
+              "number": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "same-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.ddizi.series.p.izle.nehir-3-bolum"
+      },
+      "playbackProvider": "ddizi",
+      "grants": [
+        "https://www.ddizi.tel"
+      ],
+      "responses": [
+        {
+          "url": "https://www.ddizi.tel/izle/nehir-3-bolum",
+          "contentType": "text/html",
+          "body": "<div class=\"video-g\"><iframe src=\"/player/oynat/river\"></iframe><iframe src=\"https://vidoza.net/embed-Example3.html\"></iframe></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.ddizi.tel/player/oynat/river",
+          "contentType": "text/html",
+          "body": "<script>jwplayer(\"direct\").setup({sources:[{file:\"/River.S1E3.mp4\",label:\"720p\"},{file:\"/River.S1E4.mp4\",label:\"1080p\"}],tracks:[{kind:\"captions\",file:\"/River.S1E3.vtt\",label:\"English\"}]});</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.ddizi.series.p.izle.nehir-3-bolum",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "en",
+                      "format": "vtt"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Example3",
+                      "seekable": true,
+                      "label": "Vidoza"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "other-origin",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.ddizi.series.p.izle.nehir-3-bolum"
+      },
+      "playbackProvider": "ddizi",
+      "grants": [
+        "https://www.ddizi.tel"
+      ],
+      "responses": [
+        {
+          "url": "https://www.ddizi.tel/izle/nehir-3-bolum",
+          "contentType": "text/html",
+          "body": "<div class=\"video-g\"><iframe src=\"https://unknown.invalid/player/oynat/river\"></iframe></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "review-first",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.ddizi.series.p.izle.nehir-3-bolum"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}
