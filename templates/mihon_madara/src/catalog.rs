@@ -12,6 +12,28 @@ const AQUA: Select<'static> = Select {
         ("Rating", "views"), ("Latest", "latest"), ("New", "new-manga"), ("A-Z", "alphabet"),
     ],
 };
+fn order(route: &str) -> Select<'static> {
+    let options: &'static [(&'static str, &'static str)] = match route {
+        "aquamanga" => return AQUA,
+        "kensscan" => &[("Relevance", ""), ("Latest", "latest"), ("A-Z", "alphabet"), ("Trending", "trending"),
+            ("Most views", "views"), ("New", "new-manga"), ("Bookmarks", "bookmarks")],
+        "bakamh" => &[("相关性", ""), ("最近更新", "latest"), ("评分", "rating"), ("浏览最多", "views"), ("新上架", "new-manga")],
+        "lgbtics" => &[("Latest", "latest"), ("Relevance", ""), ("A-Z", "alphabet"),
+            ("Rating", "rating"), ("Trending", "trending"), ("Views", "views")],
+        _ => return ORDER,
+    };
+    Select { id: "sort", label: "Sort by", options }
+}
+
+fn states(route: &str) -> &'static [(&'static str, &'static str)] {
+    match route {
+        "zazamanga" => &[("Ongoing", "ongoing"), ("Completed", "completed"), ("Cancelled", "drop")],
+        "bakamh" => &[("连载中", "on-going"), ("完结", "end"), ("停刊", "canceled"), ("休刊", "on-hold"), ("即将推出", "upcoming")],
+        "hentaitecanet" => &[("Em Lançamento", "on-going"), ("Completa", "end"), ("Cancelada", "canceled"), ("Hiatus", "on-hold"), ("A Caminho", "upcoming")],
+        _ => STATES,
+    }
+}
+
 const ADULT: Select<'static> = Select {
     id: "adult", label: "Adult content", options: &[("All", ""), ("Exclude", "0"), ("Only", "1")],
 };
@@ -27,19 +49,23 @@ pub fn filters(c: &Madara, s: &Site) -> Vec<FilterDef> {
             input("mcf_year_from", "Рік від"), input("mcf_year_to", "Рік до")];
     }
     if c.route == "noindexscan" { return other::portuguese_filters(); }
-    if c.route == "goodtoon" { return vec![input("genre", "Genre slug")]; }
+    if c.route == "goodtoon" { return vec![input("genre", "Genre slug or @name")]; }
     if c.route == "frierenonline" { return vec![]; }
-    let order = if c.route == "aquamanga" { AQUA } else { ORDER };
-    let mut fields = vec![order.definition(), input("genre", if c.html { "Genre slug" } else { "Genre slugs, comma separated" })];
-    if c.route == "nhentaiyaoi" { fields.push(input("language", "Language slug for browsing or name for search")); }
-    if c.route == "allporncomic" { fields.push(input("genre_id", "Genre ID for text searches")); }
+    let label = match c.route {
+        "allporncomic" => "Genre name or ID",
+        "lgbtics" | "kensscan" | "hentaitecanet" | "bakamh" | "zazamanga" => "Genre slugs or @names, comma separated",
+        _ if c.html => "Genre slug or @name",
+        _ => "Genre slugs or @names, comma separated",
+    };
+    let mut fields = vec![order(c.route).definition(), input("genre", label)];
+    if c.route == "nhentaiyaoi" { fields.push(input("language", "Language name or slug (overrides genre in text searches)")); }
     if !c.html || matches!(c.route, "hentaitecanet" | "kensscan" | "bakamh" | "zazamanga" | "lgbtics") {
         fields.extend([input("author", "Author"), input("artist", "Artist"), input("release", "Year")]);
-        for &(label, id) in STATES.iter().chain([("Match every genre", "all_genres")].iter()) {
+        for &(label, id) in states(c.route).iter().chain([("Match every genre", "all_genres")].iter()) {
             fields.push(FilterDef::Toggle { id: id.into(), label: label.into(), default: false });
         }
         if s.nsfw && !matches!(c.route, "hentaitecanet" | "lgbtics" | "kensscan" | "bakamh") { fields.push(ADULT.definition()); }
-        if c.route == "lgbtics" { fields.push(input("parody", "Parody slug")); }
+        if c.route == "lgbtics" { fields.push(input("parody", "Parody slug or @name")); }
         if c.route == "bakamh" {
             fields.push(input("tags", "Tags, comma separated"));
             fields.push(FilterDef::Toggle { id: "any_tag".into(), label: "Match any tag".into(), default: false });
@@ -169,7 +195,11 @@ fn archive_url(c: &Madara, s: &Site, listing: &str, page: u32, q: &str, f: &[Fil
     let mut url = format!("{}/", s.base);
     let mut params = Form::default();
     if !home && !search {
-        if !genre.is_empty() && !aqua {
+        if !genre.is_empty() && c.route == "allporncomic" {
+            if !valid_path(genre) { return Err(INVALID.into()); }
+            url.push_str(genre);
+            url.push('/');
+        } else if !genre.is_empty() && !aqua {
             url.push_str(&format!("{}/{}/", c.genre, slug(genre)?));
         } else if c.home_archive {
             let doc = s.get(&url)?;
@@ -209,6 +239,8 @@ pub fn browse(c: &Madara, s: &Site, listing: &str, page: u32, q: &str, f: &[Filt
     if (c.route == "cartoonporn" && listing == "popular") || (c.route == "dragontranslationorg" && listing == "latest") {
         return other::alternate_archive(c, s, page);
     }
+    let resolved = taxonomy::resolve(c, s, q, f)?;
+    let f = resolved.as_slice();
     if matches!(c.route, "goodtoon" | "zazamanga")
         || (listing.is_empty() && matches!(c.route, "hentaitecanet" | "kensscan" | "mangahot" | "lgbtics" | "bakamh"))
         || (!q.is_empty() && matches!(c.route, "nhentaiyaoi" | "allporncomic" | "topmanhuafan")) {
@@ -229,7 +261,9 @@ pub fn browse(c: &Madara, s: &Site, listing: &str, page: u32, q: &str, f: &[Filt
             books.len() >= 12
         } else if matches!(c.route, "amuy" | "bunmanga") {
             let heading = text(&doc, ".c-blog__heading .h4")?.unwrap_or_default();
-            let total = heading.chars().filter(char::is_ascii_digit).collect::<String>().parse::<u32>().ok();
+            let total = heading.chars().skip_while(|c| !c.is_ascii_digit())
+                .take_while(|c| c.is_ascii_digit() || matches!(c, ',' | '.'))
+                .filter(char::is_ascii_digit).collect::<String>().parse::<u32>().ok();
             let count = doc.select("script")?.iter().find_map(|v| {
                 v.outer_html().split_once("\"posts_per_page\":")?.1.trim_start()
                     .split(|c: char| !c.is_ascii_digit()).next()?.parse::<u32>().ok()
@@ -287,9 +321,9 @@ fn custom(c: &Madara, s: &Site, listing: &str, page: u32, q: &str, f: &[FilterVa
         let has_next_page = values(&doc, "div.pagination a.page-numbers")?.iter().any(|v| v.contains("다음"));
         return Ok(BookPage { books, has_next_page });
     }
-    let sort = ORDER.selected(f)?.unwrap_or("");
+    let sort = order(route).selected(f)?.unwrap_or(if route == "lgbtics" { "latest" } else { "" });
     let parody = field(f, "parody");
-    let statuses: Vec<_> = STATES.iter().filter(|(_, id)| field(f, id) == "true").collect();
+    let statuses: Vec<_> = states(route).iter().filter(|(_, id)| field(f, id) == "true").collect();
     let archive = route == "lgbtics" && (!parody.is_empty() || (q.is_empty() && genre.is_empty()
         && statuses.is_empty() && field(f, "author").is_empty() && field(f, "artist").is_empty()));
     if route == "zazamanga" && !listing.is_empty() {
@@ -304,7 +338,7 @@ fn custom(c: &Madara, s: &Site, listing: &str, page: u32, q: &str, f: &[FilterVa
         }
     } else {
         if page > 1 && !matches!(route, "zazamanga" | "topmanhuafan") { url.push_str(&format!("page/{page}/")); }
-        params.add("s", q);
+        params.add(c.search_param, q);
         params.add("post_type", "wp-manga");
         if route != "topmanhuafan" {
             if !sort.is_empty() { params.add(if route == "zazamanga" { "orderby" } else { c.order_param }, sort); }
@@ -312,7 +346,7 @@ fn custom(c: &Madara, s: &Site, listing: &str, page: u32, q: &str, f: &[FilterVa
                 if !field(f, "language").is_empty() { params.add("author", field(f, "language")); }
                 else if !genre.is_empty() { params.add("genre[]", slug(genre)?); }
             } else if route == "allporncomic" {
-                let id = field(f, "genre_id");
+                let id = if genre.is_empty() { field(f, "genre_id") } else { genre };
                 if !id.is_empty() {
                     if !id.bytes().all(|b| b.is_ascii_digit()) { return Err(INVALID.into()); }
                     params.add("asp_active", "1");
@@ -323,18 +357,22 @@ fn custom(c: &Madara, s: &Site, listing: &str, page: u32, q: &str, f: &[FilterVa
             } else {
                 for (_, state) in statuses { params.add("status[]", state); }
                 for g in genre.split(',').map(str::trim).filter(|g| !g.is_empty()) { params.add("genre[]", slug(g)?); }
-                if field(f, "all_genres") == "true" && route != "lgbtics" { params.add("op", "1"); }
+                if field(f, "all_genres") == "true" && route != "lgbtics" && (route != "mangahot" || !genre.is_empty()) {
+                    params.add("op", "1");
+                } else if route == "bakamh" { params.add("op", ""); }
                 if matches!(route, "zazamanga" | "mangahot") {
                     if let Some(v) = ADULT.selected(f)?.filter(|v| !v.is_empty()) { params.add("adult", v); }
                 }
                 for id in ["author", "artist", "release"] {
                     let v = field(f, id);
-                    if !v.is_empty() { params.add(id, v); }
+                    if !v.is_empty() || (route == "bakamh" && id == "author") { params.add(id, v); }
                 }
                 if route == "bakamh" {
                     let tags = field(f, "tags").replace('，', ",");
                     if !tags.is_empty() {
-                        params.add("tags", &tags.split(',').map(str::trim).filter(|v| !v.is_empty()).collect::<Vec<_>>().join(","));
+                        let tags = tags.split(',').map(str::trim).filter(|v| !v.is_empty()).collect::<Vec<_>>();
+                        if tags.len() > 10 { return Err(LIMIT.into()); }
+                        params.add("tags", &tags.join(","));
                         params.add("tag_op", if field(f, "any_tag") == "true" { "or" } else { "and" });
                     }
                 }
@@ -346,6 +384,15 @@ fn custom(c: &Madara, s: &Site, listing: &str, page: u32, q: &str, f: &[FilterVa
     let doc = s.get(&url)?;
     let rows = if route == "topmanhuafan" { c.search_rows } else { c.rows };
     let books = cards(s, &doc, &url, rows, c.link, "img")?;
+    if route == "topmanhuafan" && page > 1 && let Some(head) = books.first() {
+        // ABI calls are independent. Re-read only the head of the first page to detect a loop.
+        let url = format!("{}/?{}={}&post_type=wp-manga", s.base, c.search_param, encode(q));
+        let root = s.get(&url)?;
+        if let Some(first) = root.select_first(rows)? && let Some(href) = attr(&first, c.link, "href")?
+            && s.path(&s.series_link(&url, &href)?)? == s.path(&head.key)? {
+            return Ok(BookPage { books: vec![], has_next_page: false });
+        }
+    }
     let next = if route == "mangahot" { "a.nextpostslink" } else { c.next };
     let has_next_page = (!matches!(route, "zazamanga" | "topmanhuafan") || page < 100) && doc.select_first(next)?.is_some();
     Ok(BookPage { books, has_next_page })

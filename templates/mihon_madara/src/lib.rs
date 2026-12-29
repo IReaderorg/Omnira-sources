@@ -13,6 +13,7 @@ pub use omnira_source_sdk::{
 };
 
 mod catalog;
+mod taxonomy;
 mod routes;
 mod metadata;
 mod preferences;
@@ -149,6 +150,9 @@ impl<P: Profile> Guest<P> {
     fn browse(&self, listing: &str, page: u32, q: &str, f: &[FilterValue]) -> ResultOf<BookPage> {
         if !(1..=10000).contains(&page) || q.len() > 256 || f.len() > 64 || f.iter().any(|v| v.value.len() > 256) {
             return Err(LIMIT.into());
+        }
+        if f.iter().enumerate().any(|(i, field)| f[..i].iter().any(|prior| prior.id == field.id)) {
+            return Err(INVALID.into());
         }
         P::reader().browse(&P::SITE, listing, page, q.trim(), f)
     }
