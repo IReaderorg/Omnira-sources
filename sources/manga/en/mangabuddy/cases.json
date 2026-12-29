@@ -1,0 +1,17 @@
+{
+  "version":1,
+  "source":"org.omnira.en.mangabuddy",
+  "cases":[
+    {
+      "name":"streamed-chapter-page-objects",
+      "request":{"op":"chapter_content","chapter_key":"https://mangak.io/example/part-a"},
+      "responses":[
+        {"url":"https://mangak.io/example/part-a","contentType":"text/html","body":"<script>self.__next_f.push([1,\"a:{\\\"pageProps\\\":{\\\"initialChapter\\\":{\"])</script><script>self.__next_f.push([1,\"\\\"images\\\":[],\\\"pages\\\":[{\\\"url\\\":\\\"/z.png\\\"},{\\\"url\\\":\\\"/a.png\\\"}]}}}\\n\"])</script>"}
+      ],
+      "expect":{"kind":"chapter_content","pages":[
+        {"kind":"image_url","url":"https://mangak.io/z.png"},
+        {"kind":"image_url","url":"https://mangak.io/a.png"}
+      ]}
+    }
+  ]
+}
