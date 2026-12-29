@@ -121,6 +121,33 @@ fn detail(work: &str, episode: Option<u32>, rows: &[Row]) -> Result<String, Fail
         .ok_or(Failure::Unavailable)
 }
 
+// A release label describes the individual file. A subtitle tag alone
+// cannot establish the spoken language or create a separate caption URL.
+fn audio(label: &str) -> (Option<&'static str>, Option<&str>) {
+    let mut edition = None;
+    let mut spoken = None;
+    for text in label.split('[').skip(1).filter_map(|s| s.split_once(']').map(|p| p.0.trim())) {
+        let (variant, lang) = if let Some(value) = anime_direct::edition(text) {
+            (value, None)
+        } else if let Some((language, tag)) = text.rsplit_once(' ')
+            && anime_direct::edition(tag) == Some("dub")
+            && let Some(language) = anime_direct::language(language)
+        {
+            ("dub", Some(language))
+        } else {
+            continue;
+        };
+        if edition.is_some_and(|old| old != variant)
+            || spoken.is_some() && lang.is_some() && spoken != lang
+        {
+            return (None, None);
+        }
+        edition = Some(variant);
+        spoken = spoken.or(lang);
+    }
+    (edition, spoken)
+}
+
 fn files(episode: Option<u32>, rows: &[Row], links: &mut Links) -> Result<(), Failure> {
     let mut streams = Vec::new();
     for row in rows {
@@ -144,7 +171,9 @@ fn files(episode: Option<u32>, rows: &[Row], links: &mut Links) -> Result<(), Fa
         {
             continue;
         }
-        streams.push(json!({"url":url,"id":id,"server":NAME,"name":label,"title":file}));
+        let (edition, lang) = audio(label);
+        streams.push(json!({"url":url,"id":id,"server":NAME,"name":label,"title":file,
+            "edition":edition,"lang":lang}));
     }
     super::collect(&streams, &[], links)
 }
@@ -246,6 +275,15 @@ mod tests {
         assert!(detail(&show, Some(2), &[a.clone(), b]).is_err());
         a[2] = Some("3".into());
         assert!(detail(&show, Some(2), &[a]).is_err());
+    }
+
+    #[test]
+    fn retain_only_declared_audio_without_inventing_subtitle_files() {
+        assert_eq!(audio("Episode 3 [English Dub] 720p"), (Some("dub"), Some("en")));
+        assert_eq!(audio("Episode 3 [Dual Audio]"), (Some("dual"), None));
+        assert_eq!(audio("[Sub] 1080p"), (Some("sub"), None));
+        assert_eq!(audio("[English Dub] [Spanish Dub]"), (None, None));
+        assert_eq!(audio("Episode 3"), (None, None));
     }
 
     #[test]

@@ -3,7 +3,95 @@
 //! perform I/O. The player must still review the selected media origin.
 use crate::renditions;
 use omnira_source_sdk::capabilities::Failure;
+use serde_json::Value;
 use std::hash::{DefaultHasher, Hasher};
+
+pub(super) fn positive(raw: &str) -> Option<u32> {
+    if !(1..=10).contains(&raw.len())
+        || raw.starts_with('0')
+        || !raw.bytes().all(|b| b.is_ascii_digit())
+    {
+        return None;
+    }
+    raw.parse::<u32>().ok().filter(|v| *v <= i32::MAX as u32)
+}
+
+pub(super) fn number(v: &Value) -> Option<u32> {
+    v.as_str()
+        .and_then(positive)
+        .or_else(|| u32::try_from(v.as_u64()?).ok())
+}
+
+pub(super) fn code(s: &str) -> Option<&str> {
+    (
+        (1..=40).contains(&s.len())
+            && s.bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
+    ).then_some(s)
+}
+
+pub(super) fn clear(row: &Value) -> bool {
+    row.is_object()
+        && renditions::direct(row)
+        && [
+            "proxy",
+            "proxied",
+            "isProxied",
+            "isEncrypted",
+            "drmProtected",
+            "requiresAuth",
+            "isPremium",
+            "subscriptionRequired",
+            "loginRequired",
+            "isLocked",
+            "needsLogin",
+            "requiresSubscription",
+            "isPaid",
+            "isDrm",
+            "requiresProxy",
+            "error",
+        ]
+        .iter()
+        .all(|k| matches!(row[*k], Value::Null | Value::Bool(false)))
+}
+
+// CSX labels subtitle and audio editions separately. Do not infer an
+// audio language from the absence of a dub tag or a subtitle language.
+pub(super) fn edition(s: &str) -> Option<&'static str> {
+    match s.trim().to_ascii_lowercase().as_str() {
+        "dub" | "dubbed" => Some("dub"),
+        "sub" | "subbed" => Some("sub"),
+        "hsub" | "h-sub" => Some("hsub"),
+        "dual audio" | "dual-audio" => Some("dual"),
+        _ => None,
+    }
+}
+
+pub(super) fn language(s: &str) -> Option<&str> {
+    let s = s.trim();
+    match s.to_ascii_lowercase().as_str() {
+        "english" => Some("en"),
+        "japanese" => Some("ja"),
+        "arabic" => Some("ar"),
+        "spanish" => Some("es"),
+        "french" => Some("fr"),
+        "german" => Some("de"),
+        "hindi" => Some("hi"),
+        "portuguese" => Some("pt"),
+        "chinese" => Some("zh"),
+        "korean" => Some("ko"),
+        _ => {
+            let mut parts = s.split('-');
+            let primary = parts.next()?;
+            ((2..=3).contains(&primary.len())
+                && primary.bytes().all(|b| b.is_ascii_alphabetic())
+                && s.len() <= 24
+                && parts.all(|part| (2..=8).contains(&part.len())
+                    && part.bytes().all(|b| b.is_ascii_alphanumeric())))
+                .then_some(s)
+        }
+    }
+}
 
 pub(super) fn episode(id: &str) -> Result<Option<u32>, Failure> {
     let raw = id.strip_prefix("kitsu:").ok_or(Failure::InvalidResponse)?;
