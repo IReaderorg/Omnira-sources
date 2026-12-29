@@ -1,0 +1,11 @@
+id = "org.omnira.fr.rimuscans"
+name = "Rimu Scans"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://rimucomics.com"]
+cover_origins = ["https://rimucomics.com"]
+description = "Illustrated series from Rimu Scans."

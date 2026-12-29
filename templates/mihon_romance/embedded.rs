@@ -5,6 +5,42 @@ use super::*;
 pub(super) fn load(url: &str) -> ResultOf<Option<Value>> {
     let Some(path) = url.strip_prefix(SITE) else { return Ok(None); };
     let data = match MODULE {
+        "aniverse" if path.starts_with("/manga/") => payload(&page(url)?,&["/manga/slug","/chapters"])?,
+        "aniverse" if path.starts_with("/read/") => {
+            let data=payload(&page(url)?,&["/pages","/locked"])?;
+            if data["locked"]!=false { return Err(DENIED.into()); }
+            data
+        }
+        "astralmanga" if path.starts_with("/manga/") => {
+            let doc=page(url)?;
+            if path.contains("/chapter/") { payload(&doc,&["/0/link","/0/orderId"])? }
+            else { payload(&doc,&["/urlId","/title","/chapters"])? }
+        }
+        "poseidonscans" if path.starts_with("/serie/") => {
+            if path.contains("/chapter/") {
+                let data=payload(&page(url)?,&["/currentChapter","/initialData/images"])?;
+                if !readable(&data["currentChapter"]) { return Err(DENIED.into()); }
+                data
+            } else { payload(&page(url)?,&["/slug","/title","/chapters","/categories"])? }
+        }
+        "rimuscans" if path.starts_with("/manga/") || path.starts_with("/read/") => {
+            let doc=page(url)?;
+            let mut series=serde_json::json!({});
+            if path.starts_with("/manga/") {
+                for node in doc.select("script[type='application/ld+json']")? {
+                    let Ok(data)=serde_json::from_str::<Value>(&node.text()) else { continue; };
+                    if data["name"].is_string() && data["image"].is_string() { series=data; break; }
+                }
+            }
+            let list=payload(&doc,&["/0/number","/0/type"])?;
+            if path.starts_with("/read/") {
+                let chapter=path.rsplit('/').next().ok_or(BAD)?.parse::<f64>().map_err(|_|BAD)?;
+                array(&list)?.iter().find(|row| readable(row) && row["number"].as_f64()==Some(chapter)).ok_or(DENIED)?.clone()
+            } else {
+                series["chapters"]=list;
+                series
+            }
+        }
         "dropescan" if path.starts_with("/obras/") => payload(&page(url)?,&["/ObraId","/Chapters"])?,
         "leituramanga" if path.starts_with("/manga/") => {
             if path.contains("/chapter/") {

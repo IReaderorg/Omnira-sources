@@ -1,0 +1,11 @@
+id = "org.omnira.fr.astralmanga"
+name = "Astral-Manga"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://astral-manga.fr", "https://cdn.astral-manga.fr"]
+cover_origins = ["https://astral-manga.fr", "https://cdn.astral-manga.fr"]
+description = "Illustrated series from Astral-Manga."
