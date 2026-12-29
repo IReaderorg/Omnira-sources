@@ -13,7 +13,14 @@ pub fn filters()->Vec<FilterDef> {
 pub fn validate(path:&str)->ResultOf<()> {
     match MODULE {
         "taosect"=>clean(path).map(|_|()),
-        "mangaplexe"=>work_path(path,"category/"),
+        "mangaplexe"=>{
+            if local_path(&format!("/{path}"))? != path {return Err(DENIED.into());}
+            let parts = path.trim_end_matches('/').split('/').collect::<Vec<_>>();
+            match parts.as_slice() {
+                ["category","parodies-hentai",_,_] | ["category","porno-hentai",_] => Ok(()),
+                _ => Err(DENIED.into()),
+            }
+        },
         _=>if local_path(&format!("{SITE}/{path}"))?==path {Ok(())} else {Err(DENIED.into())},
     }
 }
@@ -23,6 +30,7 @@ fn archive(themes:bool,q:&str,series:&str)->ResultOf<Vec<BookItem>> {
     let mut books=vec![];
     for figure in doc.select("figure.wp-caption:has(a[href*='/category/'])")? {
         let path=local_path(&need(&figure,"a@href")?)?;
+        validate(&path)?;
         if !series.is_empty() && path.split('/').nth(2)!=Some(series) {continue;}
         let caption=need(&figure,"figcaption")?;
         if !caption.to_lowercase().contains(&q.to_lowercase()){continue;}
@@ -67,13 +75,109 @@ fn tao(mode:&str,q:&str,n:u32)->ResultOf<BookPage> {
     }
     Ok(BookPage {books,has_next_page:more})
 }
+fn related_category(input: &str) -> ResultOf<Vec<BookItem>> {
+    let local = public_link(input, &["mangaplexe.com"])?;
+    let mut parts = local.split('?').next().ok_or(BAD)?.trim_matches('/').split('/').collect::<Vec<_>>();
+    if parts.first() == Some(&"category") { parts.remove(0); }
+    if parts.len() > 2 && parts[parts.len()-2] == "page" {
+        decimal(parts.last().ok_or(BAD)?)?;
+        parts.truncate(parts.len()-2);
+    }
+    let (themes, target) = match parts.as_slice() {
+        ["heroines-hentai" | "parodies-hentai"] => return archive(false, "", ""),
+        ["porno-hentai"] => return archive(true, "", ""),
+        ["parodies-hentai", series] => return archive(false, "", series),
+        ["parodies-hentai", _, _, ..] => (false, parts[..3].join("/")),
+        ["porno-hentai", _, ..] => (true, parts[..2].join("/")),
+        _ => return Err(DENIED.into()),
+    };
+    let url = format!("{SITE}/category/{target}");
+    Ok(archive(themes, "", "")?.into_iter().filter(|row| row.key.trim_end_matches('/') == url).collect())
+}
+
+fn axn_options(mode: &str, f: &[FilterValue]) -> ResultOf<Vec<(String,String)>> {
+    if mode == "popular" {
+        return Ok(["Mangá","Manhwa","Manhua"].into_iter().map(|v| ("terms[]".into(),v.into())).collect());
+    }
+    let mut fields = Vec::new();
+    let letter = filter_text(f,"letra");
+    let tags = filter_text(f,"terms");
+    if letter.is_empty() && tags.is_empty() { return Ok(fields); }
+    let form = page(&format!("{SITE}/pesquisar"))?;
+    for (name, requested, selector) in [
+        ("letra", letter, "#grp-alfabeto .axn-chip"),
+        ("terms[]", tags, "#grp-demografia .axn-chip, #grp-classificacao .axn-chip, #grp-categorias .axn-chip, #grp-tags .axn-chip"),
+    ] {
+        if requested.is_empty() { continue; }
+        let choices = form.select(selector)?;
+        for value in requested.split(',').map(str::trim).filter(|v| !v.is_empty()) {
+            let chip = choices.iter().find(|node| node.text().trim() == value || node.attr("data-value").as_deref() == Some(value))
+                .ok_or(BAD)?;
+            if let Some(value) = chip.attr("data-value").filter(|s| !s.trim().is_empty()) {
+                fields.push((name.to_string(), value));
+            }
+            if name == "letra" { break; }
+        }
+    }
+    Ok(fields)
+}
+
+fn axn_cards(q: &str, n: u32, fields: &[(String,String)]) -> ResultOf<Vec<Node>> {
+    let mut body = String::from("?action=axn_filter_obras&posts_per_page=21");
+    parameter(&mut body,"search",q);
+    parameter(&mut body,"paged",&n.to_string());
+    for (key, value) in fields { parameter(&mut body,key,value); }
+    let response = form_document(&format!("{SITE}/wp-admin/admin-ajax.php"),body.trim_start_matches('?'))?;
+    public(response)?.select("a.axn-card")
+}
+
+fn axn_chapters(path: &str) -> ResultOf<ChapterPage> {
+    let category=need(&page(&format!("{SITE}/{path}"))?,"[data-categoria]@data-categoria")?;
+    let url=format!("{SITE}/wp-json/axn/v1/chapters/{}",clean(&category)?);
+    let mut chapters=vec![];
+    let mut seen=BTreeSet::new();
+    for n in 1..=8 {
+        let response=xhr_json(&format!("{url}?page={n}"))?;
+        let mut matched = false;
+        let count = chapters.len();
+        for row in array(&response)? {
+            let title=required(&row["title"])?;
+            let name=title.split_once('–').map(|t|t.1).unwrap_or(title).trim();
+            if !fold_latin(name).contains("capitulo") {continue;}
+            matched = true;
+            let key = local_path(required(&row["link"])?)?;
+            if !seen.insert(key.clone()) { continue; }
+            chapters.push(chapter(path,&key,name,None)?);
+            if chapters.len() > 4096 { return Err(LIMIT.into()); }
+        }
+        if !matched { return Ok(ChapterPage { chapters, has_next_page: false }); }
+        if chapters.len() == count { return Err(BAD.into()); }
+    }
+    Err(LIMIT.into())
+}
+
 pub fn catalog(mode:&str,q:&str,n:u32,f:&[FilterValue])->ResultOf<BookPage> {
+    if mode=="search" && q.starts_with("https://") {
+        if n!=1 {return Ok(BookPage {books:vec![], has_next_page:false});}
+        if MODULE=="mangaplexe" {return Ok(BookPage {books:related_category(q)?, has_next_page:false});}
+        let aliases: &[&str] = if MODULE=="animexnovel" {&["animexnovel.com"]} else {&[]};
+        let tail=public_link(q,aliases)?.split('?').next().ok_or(DENIED)?;
+        let parts=tail.trim_matches('/').split('/').collect::<Vec<_>>();
+        let path=match (MODULE,parts.as_slice()) {
+            ("taosect", ["projeto", slug, ..])=>clean(slug)?,
+            ("animexnovel", [_,_])=>tail,
+            _=>return Err(DENIED.into()),
+        };
+        validate(path)?;
+        return Ok(one_book(details(path)?));
+    }
     if MODULE=="taosect" {return tao(mode,q,n);}
     if MODULE=="mangaplexe" {
         let books=archive(filter_text(f,"themes")=="1",q,filter_text(f,"series"))?;
         return Ok(BookPage {books,has_next_page:false});
     }
     let latest=mode=="latest";
+    let mut more=false;
     let cards=if latest {
         let mut cards=vec![];
         let doc=page(SITE)?;
@@ -83,22 +187,25 @@ pub fn catalog(mode:&str,q:&str,n:u32,f:&[FilterValue])->ResultOf<BookPage> {
         }
         cards
     } else {
-        let mut body=format!("?action=axn_filter_obras&posts_per_page=21&paged={n}");
-        parameter(&mut body,"search",q);
-        let letter=filter_text(f,"letra");
-        if !letter.is_empty(){parameter(&mut body,"letra",letter);}
-        let terms=filter_text(f,"terms");
-        for term in if terms.is_empty() {"Mangá,Manhwa,Manhua"} else {terms}.split(',') {
-            parameter(&mut body,"terms[]",term.trim());
+        let fields = axn_options(mode,f)?;
+        let mut cards = axn_cards(q,n,&fields)?;
+        more = cards.len() > 1;
+        if more { cards.pop(); }
+        // WASM calls do not share mutable listing state. Recover only the
+        // prior held card, using exactly the current search parameters.
+        if n>1 {
+            let mut prior = axn_cards(q,n-1,&fields)?;
+            if prior.len()>1 && let Some(held)=prior.pop() { cards.insert(0,held); }
         }
-        public(form_document(&format!("{SITE}/wp-admin/admin-ajax.php"),body.trim_start_matches('?'))?)?.select("a.axn-card")?
+        cards
     };
     let mut books=vec![];
-    let more=!latest && cards.len()>1;
+    let mut seen=BTreeSet::new();
     for card in cards {
         let Some(link)=card.attr("href").or(select(&card,"a@href")?) else {continue;};
         let title=need(&card,"h2, h3, .search-content")?;
-        books.push(book(&local_path(&link)?,&title,select(&card,"img@src")?.as_deref())?);
+        let path=local_path(&link)?;
+        if seen.insert(path.clone()) {books.push(book(&path,&title,select(&card,"img@src")?.as_deref())?);}
     }
     Ok(BookPage {books,has_next_page:more})
 }
@@ -129,12 +236,23 @@ pub fn details(path:&str)->ResultOf<BookDetails> {
             genres:list(&details["generos"],"nome"),status:string(&details["status_scan"]["nome"]),
             description:Some(Node::parse(row["content"]["rendered"].as_str().unwrap_or(""))?.text())});
     }
-    let raw=need(&page(&key)?,"#axn-data")?;
-    let data:Value=serde_json::from_str(&raw).map_err(|_|BAD)?;
-    let mut title=string(&data["name"]).or_else(||string(&data["name"][0])).ok_or(BAD)?;
-    for suffix in ["(Mangá)","(Manhwa)","(Manhua)"] {title=title.replace(suffix,"");}
-    Ok(BookDetails {key,title:title.trim().to_owned(),author:string(&data["author"]["name"]),cover_url:None,
-        genres:list(&data["genre"],""),status:string(&data["creativeWorkStatus"]),description:string(&data["description"])})
+    let script=page(&key)?.select_first("#axn-data")?.ok_or(BAD)?.outer_html();
+    let raw=script.split_once('>').ok_or(BAD)?.1.rsplit_once("</").ok_or(BAD)?.0;
+    let data:Value=serde_json::from_str(raw).map_err(|_|BAD)?;
+    let cleanup=|raw:String|raw.replace("(Mangá)","").replace("(Manhwa)","").replace("(Manhua)","").trim().to_owned();
+    let title=cleanup(string(&data["name"]).or_else(||string(&data["name"][0])).ok_or(BAD)?);
+    let alt=cleanup(list(&data["alternateName"],"").join(", "));
+    let mut description=string(&data["description"]).unwrap_or_default();
+    if !alt.is_empty() && alt!=title {
+        if !description.is_empty() { description.push_str("\n\n"); }
+        description.push_str(&format!("Nomes Alternativos: {alt}"));
+    }
+    let creators=["author","illustrator"].into_iter().filter_map(|k|string(&data[k]["name"])).collect::<Vec<_>>().join(", ");
+    let status=match data["creativeWorkStatus"].as_str().map(str::to_lowercase).as_deref() {
+        Some("ongoing")=>Some("Ongoing".into()), Some("completed"|"published")=>Some("Completed".into()), _=>None,
+    };
+    Ok(BookDetails {key,title,author:(!creators.is_empty()).then_some(creators),cover_url:None,
+        genres:list(&data["genre"],""),status,description:(!description.is_empty()).then_some(description)})
 }
 fn posts(path:&str)->Result<Value,String> {
     let id=scalar(&category(path)?["id"])?;
@@ -143,8 +261,7 @@ fn posts(path:&str)->Result<Value,String> {
 pub fn chapters(path:&str,n:u32)->ResultOf<ChapterPage> {
     let mut chapters=vec![];
     let mut dates=vec![];
-    let mut more=false;
-    if MODULE!="animexnovel" && n>1 {return Err("source.removed".into());}
+    if n>1 {return Err("source.removed".into());}
     match MODULE {
         "taosect"=>{
             let data=xhr_json(&format!("{SITE}/{WP}/capitulos?projeto={path}&per_page=1000&order=desc&orderby=sequencia&_fields=nome_capitulo,post_id,slug,data_insercao"))?;
@@ -159,21 +276,10 @@ pub fn chapters(path:&str,n:u32)->ResultOf<ChapterPage> {
             dates.push(scalar(&last["date_gmt"])?);
             chapters.push(chapter(path,path,"Images",None)?);
         }
-        _=>{
-            let category=need(&page(&format!("{SITE}/{path}"))?,"[data-categoria]@data-categoria")?;
-            let url=format!("{SITE}/wp-json/axn/v1/chapters/{}",clean(&category)?);
-            let response=xhr_json(&format!("{url}?page={n}"))?;
-            for row in array(&response)? {
-                let title=required(&row["title"])?;
-                let name=title.split_once('–').map(|t|t.1).unwrap_or(title).trim();
-                if !name.to_lowercase().contains("capítulo") && !name.to_lowercase().contains("capitulo") {continue;}
-                chapters.push(chapter(path,&local_path(required(&row["link"])?)?,name,None)?);
-            }
-            more=!chapters.is_empty() && !array(&xhr_json(&format!("{url}?page={}",n+1))?)?.is_empty();
-        }
+        _=>return axn_chapters(path),
     }
     times(&mut chapters,&dates,None)?;
-    Ok(ChapterPage {chapters,has_next_page:more})
+    Ok(ChapterPage {chapters,has_next_page:false})
 }
 pub fn images(path:&str,id:&str)->ResultOf<Images> {
     match MODULE {
