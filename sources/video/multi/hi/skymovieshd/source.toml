@@ -1,0 +1,11 @@
+id = "org.omnira.hi.skymovieshd"
+name = "SkyMoviesHD"
+lang = "hi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://new6.skymovieshd.clinic"]
+cover_origins = []
+description = "फ़िल्में और सीरीज़ खोजें। केवल सीधे उपलब्ध वीडियो और स्पष्ट एपिसोड नंबर वाले लिंक चुनें।"
