@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.madaradex",
+  "cases": [
+    {
+      "name": "protected-session-no-request",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://madaradex.org/manga/test/arrival/"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      }
+    }
+  ]
+}

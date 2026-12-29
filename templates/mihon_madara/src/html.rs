@@ -6,10 +6,10 @@ pub fn document(body: &str) -> ResultOf<Node> {
     if doc.select_first("#challenge-form, #cf-challenge-running, #cf-chl-widget, .cf-turnstile")?.is_some() {
         return Err("source.verification".into());
     }
-    if doc.select_first(".content-blocked.login-required, .post-password-form, .tuhaf-lock, .mhcl-lock-box, .mkjp-ea-lock, section.kvp-lock")?.is_some() {
+    if doc.select_first(".content-blocked, .login-required, .reading-content .mgcr-access-card, div.mp-lock, .post-password-form, .tuhaf-lock, .mhcl-lock-box, .mkjp-ea-lock, section.kvp-lock")?.is_some() {
         return Err("source.authentication".into());
     }
-    if doc.select_first("#chapter-protector-data, .reading-content .chapter-locked, .mkjp-tool-warning, [data-reader-progressive]")?.is_some() {
+    if doc.select_first("#chapter-protector-data, canvas.protected-chapter-canvas, .reading-content .chapter-locked, .mkjp-tool-warning, [data-reader-progressive]")?.is_some() {
         return Err(DENIED.into());
     }
     Ok(doc)
@@ -61,7 +61,7 @@ pub const LAZY: &[&str] = &["data-src", "data-lazy-src", "data-lzl-src", "data-c
 pub fn image(node: &Node, base: &str, attrs: &[&str]) -> ResultOf<String> {
     for &name in attrs {
         if let Some(raw) = node.attr(name).filter(|v| !v.trim().is_empty()) {
-            let src = if name == "srcset" {
+            let src = if matches!(name, "srcset" | "data-srcset") {
                 raw.split(',').filter_map(|item| {
                     let mut chunks = item.split_whitespace();
                     let url = chunks.next()?;
@@ -77,7 +77,10 @@ pub fn image(node: &Node, base: &str, attrs: &[&str]) -> ResultOf<String> {
 
 pub fn cover(site: &Site, doc: &Node, selector: &str, base: &str) -> ResultOf<Option<String>> {
     let Some(node) = doc.select_first(selector)? else { return Ok(None); };
-    Ok(image(&node, base, LAZY).ok().filter(|u| origin(u).ok() == Some(site.origin)))
+    let attrs: &[&str] = if site.id.ends_with(".jellycomics") { &["data-bg", "data-src", "src"] }
+        else if site.id.ends_with(".zinmangaart") { &["data-backup", "data-src", "src"] }
+        else { LAZY };
+    Ok(image(&node, base, attrs).ok().filter(|u| origin(u).ok() == Some(site.origin)))
 }
 
 pub fn images(doc: &Node, base: &str, selector: &str, attrs: &[&str]) -> ResultOf<Vec<String>> {
@@ -94,9 +97,11 @@ pub fn cards(site: &Site, doc: &Node, url: &str, rows: &str, link: &str, thumb: 
         let node = row.select_first(link)?;
         let anchor = node.as_ref().unwrap_or(&row);
         let Some(href) = anchor.attr("href") else { continue; };
+        if href.starts_with('#') || href.is_empty() { continue; }
         let key = absolute(url, &href)?;
         site.path(&key)?;
         let title = match link {
+            "a[href*='/porncomic/']" | "a" | "a[href]" => anchor.attr("title").filter(|v| !v.trim().is_empty()),
             "a.comic-block-link" => text(&row, "h3.comic-block-title")?,
             "a.acard, .post-title a" => text(&row, ".ac-t")?,
             _ => None,
