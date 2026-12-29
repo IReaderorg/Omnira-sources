@@ -1,0 +1,11 @@
+id = "org.omnira.ja.raw18"
+name = "Raw18"
+lang = "ja"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://raw18.moe"]
+cover_origins = ["https://raw18.moe"]
+description = "Raw18 · ja · manga"

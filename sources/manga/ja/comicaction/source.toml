@@ -1,0 +1,11 @@
+id = "org.omnira.ja.comicaction"
+name = "Comic Action"
+lang = "ja"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://comic-action.com"]
+cover_origins = ["https://comic-action.com"]
+description = "Comic Action · ja · manga"

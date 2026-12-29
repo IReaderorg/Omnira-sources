@@ -1,0 +1,11 @@
+id = "org.omnira.en.readattackontitanshingekinokyojinmanga"
+name = "Read Attack on Titan Shingeki no Kyojin Manga"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://ww13.readsnk.com"]
+cover_origins = ["https://ww13.readsnk.com"]
+description = "Read Attack on Titan Shingeki no Kyojin Manga · en · manga"

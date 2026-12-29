@@ -1,0 +1,11 @@
+id = "org.omnira.en.eighteenporncomic"
+name = "18 Porn Comic"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhwa"]
+nsfw = true
+origins = ["https://18porncomic.com"]
+cover_origins = ["https://18porncomic.com"]
+description = "18 Porn Comic · en · manhwa"

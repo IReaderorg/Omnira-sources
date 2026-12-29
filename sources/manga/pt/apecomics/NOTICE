@@ -1,0 +1,9 @@
+Derived from Keiyoushi extensions-source contributors, Apache License 2.0.
+Revision 79b9d048914d49008d943dbc4aacd8e6dea07af5
+src/pt/apecomics/build.gradle.kts and the Kotlin source under src/pt/apecomics/src/
+lib-multisrc/mangawork/
+contentWarning = ContentWarning.SAFE
+id = 4475020039832513819L
+Modified for Omnira as an external Rust/WASM guest. Reader grants are
+separate from listing access. No rights to works or offline copies implied.
+License in templates/mihon_mangathemesia/LICENSE.

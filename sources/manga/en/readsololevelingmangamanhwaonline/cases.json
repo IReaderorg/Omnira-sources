@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.readsololevelingmangamanhwaonline",
+  "cases": [
+    {
+      "name": "saved-series-slug",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://ww5.readsololeveling.org/manga/solo-leveling-novel/"
+      },
+      "responses": [
+        {
+          "url": "https://ww5.readsololeveling.org/series/zKg8ulFDA2yxKstH3RGsWEOb/solo-leveling-light-novel",
+          "contentType": "text/html",
+          "body": "<section class='series-overview'><h1>Example</h1><p class='series-description'>Sample</p></section>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "title": "Example",
+          "key": "https://ww5.readsololeveling.org/manga/solo-leveling-novel/",
+          "description": "Sample",
+          "genres": []
+        }
+      }
+    }
+  ]
+}

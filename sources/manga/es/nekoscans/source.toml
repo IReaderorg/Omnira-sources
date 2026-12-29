@@ -1,0 +1,11 @@
+id = "org.omnira.es.nekoscans"
+name = "NekoScans"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://nekoproject.org"]
+cover_origins = ["https://nekoproject.org"]
+description = "NekoScans · es · manga"

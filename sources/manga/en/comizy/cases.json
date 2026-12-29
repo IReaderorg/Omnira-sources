@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.comizy",
+  "cases": [
+    {
+      "name": "next-pages-fallback",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://comizy.io/sample/part"
+      },
+      "responses": [
+        {
+          "url": "https://comizy.io/sample/part",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"initialChapter\":{\"images\":[],\"pages\":[{\"url\":\"/b.jpg\"},{\"url\":\"/a.jpg\"}]}}}}</script>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://comizy.io/b.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://comizy.io/a.jpg"
+          }
+        ]
+      }
+    }
+  ]
+}

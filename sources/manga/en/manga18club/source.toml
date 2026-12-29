@@ -1,0 +1,11 @@
+id = "org.omnira.en.manga18club"
+name = "Manga18.Club"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhwa"]
+nsfw = true
+origins = ["https://manga18.club"]
+cover_origins = ["https://manga18.club"]
+description = "Manga18.Club · en · manhwa"

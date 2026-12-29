@@ -1,0 +1,11 @@
+id = "org.omnira.es.bokugentranslation"
+name = "BokugenTranslation"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://bokugents.com"]
+cover_origins = ["https://bokugents.com"]
+description = "BokugenTranslation · es · manga"

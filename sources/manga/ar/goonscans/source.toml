@@ -1,0 +1,11 @@
+id = "org.omnira.ar.goonscans"
+name = "Goon Scans"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://goonscans.org"]
+cover_origins = ["https://goonscans.org"]
+description = "Goon Scans · ar · manga"

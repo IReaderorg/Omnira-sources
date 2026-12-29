@@ -1,0 +1,11 @@
+id = "org.omnira.ja.magcomi"
+name = "MAGCOMI"
+lang = "ja"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://magcomi.com"]
+cover_origins = ["https://magcomi.com"]
+description = "MAGCOMI · ja · manga"

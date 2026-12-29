@@ -1,0 +1,11 @@
+id = "org.omnira.th.slowmanga"
+name = "Slow Manga"
+lang = "th"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.slowmanga.net"]
+cover_origins = ["https://www.slowmanga.net"]
+description = "Slow Manga · th · manga"

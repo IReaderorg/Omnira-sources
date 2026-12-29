@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.manganow",
+  "cases": [
+    {
+      "name": "deferred-reading-id",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://manganow.to/chapter/sample"
+      },
+      "responses": [
+        {
+          "url": "https://manganow.to/chapter/sample",
+          "contentType": "text/html",
+          "body": "<div data-reading-id='88'></div>"
+        },
+        {
+          "url": "https://manganow.to/ajax/image/list/88?mode=vertical",
+          "contentType": "application/json",
+          "body": "{\"html\":\"<div class=\\\"container-reader-chapter\\\"><div class=\\\"iv-card\\\" data-url=\\\"/one.jpg\\\"></div><div class=\\\"iv-card\\\" data-url=\\\"/manganow.jpg\\\"></div><div class=\\\"iv-card\\\"><img data-src=\\\"/two.jpg\\\"></div></div>\"}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://manganow.to/one.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://manganow.to/two.jpg"
+          }
+        ]
+      }
+    }
+  ]
+}

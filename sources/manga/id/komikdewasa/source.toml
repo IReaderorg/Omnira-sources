@@ -1,0 +1,11 @@
+id = "org.omnira.id.komikdewasa"
+name = "Komik Dewasa"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://komikdewasa.mom"]
+cover_origins = ["https://komikdewasa.mom"]
+description = "Komik Dewasa · id · manga"

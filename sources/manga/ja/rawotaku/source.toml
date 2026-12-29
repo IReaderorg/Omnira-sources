@@ -1,0 +1,11 @@
+id = "org.omnira.ja.rawotaku"
+name = "Raw Otaku"
+lang = "ja"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://rawotaku.com"]
+cover_origins = ["https://rawotaku.com"]
+description = "Raw Otaku · ja · manga"

@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.summertoon",
+  "cases": [
+    {
+      "name": "deny-paywall",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://summertoons.xyz/sample"
+      },
+      "responses": [
+        {
+          "url": "https://summertoons.xyz/sample",
+          "contentType": "text/html",
+          "body": "<div id='readerarea'><div class='wmcp-paywall-wrapper'></div><img src='/teaser.jpg'></div>"
+        }
+      ],
+      "expectError": "source.subscription"
+    }
+  ]
+}

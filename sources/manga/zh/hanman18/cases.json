@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "source": "org.omnira.zh.hanman18",
+  "cases": [
+    {
+      "name": "relative-list",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://hanman18.com/sample"
+      },
+      "responses": [
+        {
+          "url": "https://hanman18.com/sample",
+          "contentType": "text/html",
+          "body": "<script>var slides_p_path = [\"L2EuanBn\",\"L2IuanBn\",];</script>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://hanman18.com/a.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://hanman18.com/b.jpg"
+          }
+        ]
+      }
+    }
+  ]
+}

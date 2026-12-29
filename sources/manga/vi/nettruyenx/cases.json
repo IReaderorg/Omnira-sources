@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.nettruyenx",
+  "cases": [
+    {
+      "name": "lazy-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://nettruyenx.net/truyen-tranh/sample/one"
+      },
+      "responses": [
+        {
+          "url": "https://nettruyenx.net/truyen-tranh/sample/one",
+          "contentType": "text/html",
+          "body": "<div class='page-chapter'><img src='/blank' data-original='/one.png'><img src='/blank' data-src='/two.png'></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://nettruyenx.net/one.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://nettruyenx.net/two.png"
+          }
+        ]
+      }
+    }
+  ]
+}

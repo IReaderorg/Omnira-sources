@@ -1,0 +1,11 @@
+id = "org.omnira.th.manganeko"
+name = "Manga-Neko"
+lang = "th"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://manga-neko.com"]
+cover_origins = ["https://manga-neko.com"]
+description = "Manga-Neko · th · manga"

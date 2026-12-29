@@ -1,0 +1,11 @@
+id = "org.omnira.vi.nhattruyen"
+name = "NhatTruyen"
+lang = "vi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://nhattruyenqq.com"]
+cover_origins = ["https://nhattruyenqq.com"]
+description = "NhatTruyen · vi · manga"

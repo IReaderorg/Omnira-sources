@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.mangabat",
+  "cases": [
+    {
+      "name": "legacy-direct",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.mangabats.com/manga/sample/ch-1"
+      },
+      "responses": [
+        {
+          "url": "https://www.mangabats.com/manga/sample/ch-1",
+          "contentType": "text/html",
+          "body": "<div class='container-chapter-reader'><img src='/one.png'><img src='/two.png'></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.mangabats.com/one.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.mangabats.com/two.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "genre-wire-name",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "genre",
+            "value": "Action"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://www.mangabats.com/genre/action?filter=4&page=1",
+          "contentType": "text/html",
+          "body": "<div class='list-comic-item-wrap'><h3><a href='/manga/example'>Example</a></h3></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.mangabats.com/manga/example",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    }
+  ]
+}

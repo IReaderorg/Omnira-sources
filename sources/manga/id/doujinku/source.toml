@@ -1,0 +1,11 @@
+id = "org.omnira.id.doujinku"
+name = "Doujinku"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://doujinku.org"]
+cover_origins = ["https://doujinku.org"]
+description = "Doujinku · id · manga"

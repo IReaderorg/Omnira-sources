@@ -1,0 +1,11 @@
+id = "org.omnira.tr.shijiescans"
+name = "Shijie Scans"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://shijiescans.com"]
+cover_origins = ["https://shijiescans.com"]
+description = "Shijie Scans · tr · manga"

@@ -1,0 +1,11 @@
+id = "org.omnira.en.readtokyoghoulretokyoghoulmangaonline"
+name = "Read Tokyo Ghoul Re & Tokyo Ghoul Manga Online"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://ww12.tokyoghoulre.com"]
+cover_origins = ["https://ww12.tokyoghoulre.com"]
+description = "Read Tokyo Ghoul Re & Tokyo Ghoul Manga Online · en · manga"

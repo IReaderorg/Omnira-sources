@@ -1,0 +1,11 @@
+id = "org.omnira.en.readsololevelingmangamanhwaonline"
+name = "Read Solo Leveling Manga Manhwa Online"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhwa"]
+nsfw = false
+origins = ["https://ww5.readsololeveling.org"]
+cover_origins = ["https://ww5.readsololeveling.org"]
+description = "Read Solo Leveling Manga Manhwa Online · en · manhwa"

@@ -1,0 +1,11 @@
+id = "org.omnira.th.doujin69"
+name = "Doujin69"
+lang = "th"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://doujin69.com"]
+cover_origins = ["https://doujin69.com"]
+description = "Doujin69 · th · manga"

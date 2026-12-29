@@ -1,0 +1,11 @@
+id = "org.omnira.multi.seinagies"
+name = "Seinagi"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://online.seinagi.org.es"]
+cover_origins = ["https://online.seinagi.org.es"]
+description = "Seinagi · es · manga"

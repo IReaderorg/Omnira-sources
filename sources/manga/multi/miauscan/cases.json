@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.miauscan",
+  "cases": [
+    {
+      "name": "localized-day-and-chapter",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://leer.lectovela.com/manga/example/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://leer.lectovela.com/manga/example/",
+          "contentType": "text/html",
+          "body": "<div id='chapterlist'><ul><li><a href='/sample/'><span class='lm4-chapter-name'>Chapter 4.5</span></a><time class='lm4-chapter-date'>03/04/2024</time></li></ul></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://leer.lectovela.com/sample/",
+              "title": "Chapter 4.5",
+              "number": 4.5,
+              "date_upload": 1712102400000
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    }
+  ]
+}

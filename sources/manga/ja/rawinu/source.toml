@@ -1,0 +1,11 @@
+id = "org.omnira.ja.rawinu"
+name = "RawINU"
+lang = "ja"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://rawinu.com"]
+cover_origins = ["https://rawinu.com"]
+description = "RawINU · ja · manga"

@@ -1,0 +1,11 @@
+id = "org.omnira.es.menudofansub"
+name = "Menudo-Fansub"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://www.menudo-fansub.com"]
+cover_origins = ["https://www.menudo-fansub.com"]
+description = "Menudo-Fansub · es · manga"

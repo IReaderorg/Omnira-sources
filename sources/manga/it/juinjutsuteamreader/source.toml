@@ -1,0 +1,11 @@
+id = "org.omnira.it.juinjutsuteamreader"
+name = "Juin Jutsu Team Reader"
+lang = "it"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://www.juinjutsureader.ovh"]
+cover_origins = ["https://www.juinjutsureader.ovh"]
+description = "Juin Jutsu Team Reader · it · manga"

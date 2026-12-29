@@ -1,0 +1,11 @@
+id = "org.omnira.id.kanzenin"
+name = "Kanzenin"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://kanzenin.info"]
+cover_origins = ["https://kanzenin.info"]
+description = "Kanzenin · id · manga"

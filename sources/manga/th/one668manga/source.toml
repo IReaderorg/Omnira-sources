@@ -1,0 +1,11 @@
+id = "org.omnira.th.one668manga"
+name = "1668Manga"
+lang = "th"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://1668manga.com"]
+cover_origins = ["https://1668manga.com"]
+description = "1668Manga · th · manga"

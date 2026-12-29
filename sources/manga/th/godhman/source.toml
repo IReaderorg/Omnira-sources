@@ -1,0 +1,11 @@
+id = "org.omnira.th.godhman"
+name = "GodhMan"
+lang = "th"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.godhman.net"]
+cover_origins = ["https://www.godhman.net"]
+description = "GodhMan · th · manga"

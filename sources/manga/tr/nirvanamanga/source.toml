@@ -1,0 +1,11 @@
+id = "org.omnira.tr.nirvanamanga"
+name = "Nirvana Manga"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://nirvanamanga.com"]
+cover_origins = ["https://nirvanamanga.com"]
+description = "Nirvana Manga · tr · manga"

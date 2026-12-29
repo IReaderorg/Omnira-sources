@@ -1,0 +1,11 @@
+id = "org.omnira.th.one08read"
+name = "108Read"
+lang = "th"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.108read.com"]
+cover_origins = ["https://www.108read.com"]
+description = "108Read · th · manga"

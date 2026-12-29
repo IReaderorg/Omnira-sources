@@ -1,0 +1,467 @@
+// SPDX-License-Identifier: Apache-2.0
+// Keiyoushi MangaThemesia, MangaThemesiaAlt and paid chapter helper.
+use super::*;
+include!("../mihon_mangathemesia/calendar.rs");
+include!("../mihon_mangathemesia/dated_html.rs");
+include!("../mihon_mangathemesia/catalog_filters.rs");
+use omnira_source_sdk::simple::encode_query_component as encode;
+include!("../mihon_mangathemesia/html.rs");
+include!("../mihon_mangathemesia/label.rs");
+include!("../mihon_mangathemesia/labels.rs");
+include!("../mihon_mangathemesia/attr.rs");
+include!("../mihon_mangathemesia/images.rs");
+include!("../mihon_mangathemesia/controls.rs");
+include!("../mihon_mangathemesia/input.rs");
+
+const IMG: &[&str] = &["data-lm-orig-src", "data-lazy-src", "data-src", "data-cfsrc", "src"];
+const LOCKS: &str = "a[data-bs-target], a[data-coin], [data-athlc-amount], .locked-badge, span[data-mrh-locked], .text-gold, .wmcp-paywall-wrapper";
+const STATUS: &[&str] = &["All", "ongoing", "completed", "hiatus", "dropped"];
+const TYPES: &[&str] = &["All", "Manga", "Manhwa", "Manhua", "Comic"];
+const ORDER: &[&str] = &["Default", "title", "titlereverse", "update", "latest", "popular"];
+
+pub const RELATED: Option<Related> = Some(related);
+
+pub fn direct() -> Option<LinkHandler> { Some(from_link) }
+
+pub fn filters() -> Vec<FilterDef> {
+    if SLUG=="goonscans" { return vec![]; }
+    if SLUG=="mangacan" { return catalog_fields("genres","Genre name",1); }
+    let mut defs = vec![
+        choice("status", "Status", if matches!(SLUG,"manhwadesu"|"arenascans") { &STATUS[..4] } else { STATUS }),
+        choice("type", "Type", TYPES),
+        choice("order", "Order", if SLUG == "comicasura" { &["Default","name_desc","latest","rating"] } else { ORDER }),
+    ];
+    defs.extend(catalog_fields("genres","Include genre",3));
+    if SLUG!="comicasura" { defs.extend(catalog_fields("exclude","Exclude genre",3)); }
+    if SLUG=="mihentai" {
+        defs[0]=choice("status","Status",&["All","publishing","finished","drop"]);
+        defs[1]=choice("type","Type",&["Default","Manga","Manhwa","Manhua","webtoon","One-Shot","doujin"]);
+    }
+    if SLUG == "summertoon" {
+        defs[0]=choice("status","Status",&["All","current","completed","season_final","dropped"]);
+        defs[1]=choice("type","Type",&["All","manga","manhwa","manhua"]);
+        defs[2]=choice("order","Order",&["Default","title","titlereverse","update","added","popular"]);
+    }
+    if SLUG == "miauscan" {defs.insert(0,choice("language","Language",&["es","pt-BR"]));}
+    if !matches!(SLUG, "rokaricomics" | "comicasura" | "athreascans" | "mihentai") {
+        defs.extend([input("author", "Author"), input("yearx", "Year")]);
+    }
+    if !PROJECT.is_empty() { defs.push(FilterDef::Toggle { id:"project".into(), label:"Projects".into(), default:false }); }
+    defs
+}
+
+fn categories(doc:&Node) -> Reply<Catalog> {
+    let mut options = vec![];
+    if SLUG=="mangacan" {
+        for item in doc.select(".textwidget.custom-html-widget a")?.into_iter().take(128) {
+            if let Some(href)=item.attr("href") && let Ok(url)=link(&format!("{BASE}/"),&href)
+                && let Ok(route)=path(&url) {
+                options.push((item.text().trim().into(),route.into()));
+            }
+        }
+        return Ok(options);
+    }
+    let selector=match SLUG {
+        "comicasura"=>".filter-dropdown-container label",
+        "arenascans"=>"label",
+        _=>"ul.genrez li",
+    };
+    for item in doc.select(selector)?.into_iter().take(256) {
+        let input=match SLUG {
+            "comicasura"=>"input[type=checkbox][name*=genres]",
+            "arenascans"=>"input[name='genre[]']",
+            _=>"input[type=checkbox]",
+        };
+        let Some(value)=item.select_first(input)?.and_then(|v|v.attr("value")) else { continue };
+        if value.is_empty() || (SLUG=="miauscan" && value=="307") { continue; }
+        let name=match SLUG {
+            "comicasura"=>label(&item,"span")?,
+            "arenascans"=>Some(item.text().trim().into()),
+            _=>label(&item,"label")?,
+        };
+        if let Some(name)=name {options.push((name,value));}
+    }
+    Ok(options)
+}
+
+fn selected(f:&[FilterValue]) -> Reply<Vec<String>> {
+    let mut include=vec![];
+    let mut exclude=selections(f,"exclude");
+    for name in selections(f,"genres") {
+        if let Some(skip)=name.strip_prefix('-') { exclude.push(skip.to_owned()); }
+        else { include.push(name); }
+    }
+    if include.is_empty() && exclude.is_empty() { return Ok(vec![]); }
+    let dir=if SLUG=="lectorhentai" {"/tipo/all"} else {DIRECTORY};
+    let options=categories(&document(&format!("{BASE}{dir}"))?)?;
+    remember(&options);
+    let mut ids=wire_values(&include,&options)?;
+    if !matches!(SLUG,"comicasura"|"mangacan") {
+        ids.extend(wire_values(&exclude,&options)?.into_iter().map(|v|format!("-{v}")));
+    }
+    Ok(ids)
+}
+
+fn url(listing: &str, q: &str, n: u32, f: &[FilterValue]) -> Reply<String> {
+    if SLUG=="goonscans" {
+        let tail=if n>1 {format!("page/{n}/")} else {String::new()};
+        let order=if listing=="latest" {"latest_chapter"} else {"top_rated"};
+        return Ok(format!("{BASE}/title/{tail}?orderby={order}"));
+    }
+    if !q.is_empty() {
+        match SLUG {
+            "athreascans"=>{
+                let term=q.split(|c:char|c.is_whitespace() || matches!(c,'\''|'’')).filter(|s|!s.is_empty()).take(9).collect::<Vec<_>>().join(" ");
+                return Ok(format!("{BASE}/page/{n}/?s={}",encode(&term)));
+            }
+            "bloomscans"=>return Ok(format!("{BASE}/page/{n}/?s={}",encode(q))),
+            "summertoon"=>{
+                let tail=if n>1 {format!("page/{n}/")} else {String::new()};
+                return Ok(format!("{BASE}/{tail}?s={}&post_type=wp-manga",encode(q)));
+            }
+            _=>(),
+        }
+    }
+    let special = SLUG == "comicasura";
+    let dir = if !PROJECT.is_empty() && field(f, "project") == "true" { PROJECT } else { DIRECTORY };
+    let mut args = vec![];
+    let mut base = format!("{BASE}{dir}/");
+    if SLUG=="apkomik" && dir==PROJECT && !PROJECT.is_empty() {
+        if n>1 {base.push_str(&format!("page/{n}/"));}
+        return Ok(base);
+    }
+    if SLUG == "mangacan" {
+        return Ok(if q.is_empty() { format!("{BASE}/{}", selected(f)?.first().map_or("",String::as_str)) } else {
+            format!("{BASE}/cari/{}/{n}.html", encode(&q.split_whitespace().collect::<Vec<_>>().join("-").to_lowercase()))
+        });
+    }
+    if SLUG == "rokaricomics" && !q.is_empty() && f.iter().all(|v| matches!(v.value.as_str(), "" | "-" | "All" | "Default")) {
+        return Ok(format!("{BASE}/page/{n}/?s={}", encode(q)));
+    }
+    if SLUG == "sushiscan" && listing == "search" {
+        base = format!("{BASE}/page/{n}/");
+        args.push(format!("s={}", encode(q)));
+    } else {
+        if special { base = format!("{BASE}/advanced-search/"); }
+        if !q.is_empty() { args.push(format!("{}={}", if special { "name" } else { "title" }, encode(q))); }
+        args.push(format!("page={n}"));
+    }
+    if SLUG=="miauscan" && field(f,"language")=="pt-BR" { args.push("genre%5B%5D=307".into()); }
+    for key in ["author", "yearx", "status", "type", "order"] {
+        let val = match (key, listing, special) {
+            ("order", "popular", false) => "popular",
+            ("order", "latest", false) => "update",
+            ("order", "popular", true) => "rating",
+            ("order", "latest", true) => "latest",
+            _ => field(f, key),
+        };
+        if matches!(val, "" | "-" | "All" | "Default") { continue; }
+        let param = if special && key == "order" { "sort" } else { key };
+        let val = if (special || SLUG=="athreascans") && key == "type" { val.to_lowercase() } else { val.to_string() };
+        args.push(format!("{param}={}", encode(&val)));
+    }
+    let genres=selected(f)?;
+    if special && !genres.is_empty() {
+        args.push(format!("genres={}", encode(&genres.join("_"))));
+    } else {
+        args.extend(genres.iter().map(|g| format!("genre%5B%5D={}", encode(g))));
+    }
+    Ok(format!("{base}?{}", args.join("&")))
+}
+
+fn auto_links() -> bool {
+    DYNAMIC && omnira_source_sdk::host::settings::get("pref_auto_random_url").as_deref()!=Some("false")
+}
+
+fn permanent(key: &str) -> String {
+    if !DYNAMIC { return key.to_owned(); }
+    let slug = key.trim_end_matches('/').rsplit('/').next().unwrap_or_default();
+    let id = slug.split_once('-').filter(|(p,_)| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit())).map_or(slug, |(_,s)| s);
+    format!("{BASE}{DIRECTORY}/{id}/")
+}
+
+fn series(key: &str) -> Reply<(Node, Option<String>)> {
+    if auto_links() {
+        let target=permanent(key);
+        let base = format!("{BASE}{DIRECTORY}/list-mode/");
+        for a in document(&base)?.select("div#content div.soralist ul li a.series")? {
+            let Some(href) = a.attr("href") else { continue };
+            let Ok(current) = link(&base, &href) else { continue };
+            if permanent(&current) == target { return dated_document(&current); }
+        }
+    }
+    dated_document(key)
+}
+
+fn clean_title(title:String) -> String {
+    if SLUG=="miauscan" && title.starts_with('(') {
+        if let Some((prefix,name))=title[1..].split_once(')') {
+            if matches!(prefix.trim().to_lowercase().as_str(),"português"|"portugues") {return name.trim().to_owned();}
+        }
+    }
+    title
+}
+
+fn live_search(q:&str) -> Reply<BookPage> {
+    if q.chars().count()<2 {return Ok(BookPage {books:vec![],has_next_page:false});}
+    let html=get(&format!("{BASE}/search/"))?;
+    let script=html.split("<script").find(|s|s.contains("glsa_live_search")).ok_or(INVALID)?;
+    let nonce=script.split_once("'nonce',").and_then(|(_,s)|s.trim_start().strip_prefix('\''))
+        .and_then(|s|s.split_once('\'')).map(|v|v.0).ok_or(INVALID)?;
+    if nonce.len()>128 || nonce.is_empty() || !nonce.bytes().all(|b|b.is_ascii_alphanumeric()) {return Err(INVALID.into());}
+    if q.contains(['\r','\n']) {return Err(INVALID.into());}
+    let mut form=String::new();
+    for (name,val) in [("action","glsa_live_search"),("term",q),("nonce",nonce)] {
+        form.push_str(&format!("--SearchForm\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{val}\r\n"));
+    }
+    form.push_str("--SearchForm--\r\n");
+    let mut req=HostHttpRequest::post(format!("{BASE}/wp-admin/admin-ajax.php"),form);
+    req.headers.insert("content-type".into(),"multipart/form-data; boundary=SearchForm".into());
+    let data:serde_json::Value=serde_json::from_str(&response(http::request(&req)?)?).map_err(|_|INVALID)?;
+    let doc=Node::parse(data["data"]["html"].as_str().ok_or(INVALID)?)?;
+    let mut books=vec![];
+    for a in doc.select("a.result-item")? {
+        books.push(BookItem {key:link(BASE,&a.attr("href").ok_or(INVALID)?)?,title:first(&a,".result-title")?.text(),author:None,
+            cover_url:cover(BASE,a.select_first("img")?.and_then(|n|attr(&n,IMG)))});
+    }
+    Ok(BookPage {books,has_next_page:false})
+}
+
+pub fn browse(listing: &str, q: &str, n: u32, f: &[FilterValue]) -> Reply<BookPage> {
+    if SLUG=="goonscans" && !q.is_empty() {return live_search(q);}
+    let url = url(listing,q,n,f)?;
+    let doc = document(&url)?;
+    if n==1 && let Ok(options)=categories(&doc) { remember(&options); }
+    let books=cards(&doc,&url)?;
+    let next = if SLUG=="goonscans" {".next-btn"} else if SLUG == "comicasura" { "a img[alt=Next]" } else { "div.pagination .next, div.hpage .r" };
+    Ok(BookPage { books, has_next_page: doc.select_first(next)?.is_some() && !(SLUG == "mangacan" && q.is_empty()) })
+}
+
+fn status_name(raw:String) -> String {
+    const TRANSLATIONS:&[(&str,&[&str])]=&[
+        ("Ongoing", &[
+            "مستمرة", "en curso", "ongoing", "on going", "new season", "mass released", "ativo", "en cours", "en cours de publication", "đang tiến hành", "em lançamento", "онгоінг", "publishing", "devam ediyor", "em andamento", "in corso", "güncel", "berjalan", "продолжается", "updating", "lançando", "in arrivo", "emision", "en emision", "مستمر", "curso", "en marcha", "publicandose", "publicando", "连载中", "devam etmekte", "連載中"
+        ]),
+        ("Completed", &[
+            "completed", "completo", "complété", "fini", "achevé", "terminé", "tamamlandı", "đã hoàn thành", "hoàn thành", "مكتملة", "завершено", "finished", "finalizad", "completata", "one-shot", "bitti", "tamat", "completado", "concluído", "完結", "concluido", "已完结", "bitmiş"
+        ]),
+        ("Cancelled", &[
+            "canceled", "cancelled", "cancelado", "cancellato", "cancelados", "discontinued"
+        ]),
+        ("Dropped", &[
+            "dropped", "abandonné"
+        ]),
+        ("Hiatus", &[
+            "hiatus", "on hold", "season end", "pausado", "en espera", "en pause", "en attente", "hiato"
+        ]),
+    ];
+    let value=raw.to_lowercase();
+    if SLUG=="summertoon" && value=="sezon finali" {return "Hiatus".into();}
+    for (label,terms) in TRANSLATIONS {
+        if terms.iter().any(|term|value.contains(*term)) {return label.to_string();}
+    }
+    raw
+}
+
+fn fact(doc: &Node, names: &[&str]) -> Reply<Option<String>> {
+    for row in doc.select(".infotable tr, .lrs-infotable tr, .imptdt, .fmed")? {
+        let text = row.text().to_lowercase();
+        if names.iter().any(|s| text.trim().starts_with(s)) {
+            return label(&row, "td:last-child, i, b + span");
+        }
+    }
+    Ok(None)
+}
+
+pub fn details(key: &str) -> Reply<BookDetails> {
+    let (doc, _) = series(key)?;
+    let info = first(&doc, DETAILS)?;
+    let title = first(&info, TITLE)?.text();
+    let status = match SLUG {
+        "goonscans" => label(&info,".cover-status-badge")?,
+        "miauscan" => label(&info,".lm4-poster-status")?,
+        "athreascans" => label(&info,".asv-status")?,
+        "lavascans" => label(&info, ".status-badge-lux")?,
+        "manhwadesu" => label(&info, ".md-pill-st")?,
+        _ => fact(&info, &["status","statut","durum","連載状況","estado","الحالة","حالة العمل","สถานะ","stato","statüsü"])?,
+    };
+    let author = if SLUG=="kombatch" {label(&info,".imptdt-author-sub-2 .js-button-custom")?}
+        else if SLUG=="goonscans" { label(&info, ".creators-list a[href*='/writer/']")? }
+        else if SLUG == "manhwadesu" { label(&info, ".md-sh-by strong")? }
+        else { fact(&info, &["author","auteur","autor","المؤلف","mangaka","seniman","pengarang","yazar","ผู้แต่ง","นักเขียน","ผู้เขียน"])? };
+    let mut genres=labels(&info,GENRES)?;
+    let mut description=label(&info,SUMMARY)?;
+    if SLUG=="kombatch" {
+        description=description.map(|s|s.split("Download Batch").next().unwrap_or("").trim().to_owned());
+    }
+    if SLUG=="miauscan" {
+        genres.retain(|s|!s.contains("Português"));
+        if description.is_none() {description=label(&doc,".lm4-summary-short")?;}
+    }
+    Ok(BookDetails {
+        key:key.into(), title:clean_title(title.trim_start_matches("Mangacanblog ").into()), author, status:status.map(status_name),
+        genres, description,
+        cover_url:cover(key,info.select_first(POSTER)?.and_then(|n|attr(&n,IMG))),
+    })
+}
+
+pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
+    let (doc, reference) = series(key)?;
+    let day_first = matches!(SLUG,"miauscan"|"komikdewasaart"|"komikmu"|"luvyaa"|"tsundokutraducoes"|"amangaplanet"|"noxsubs");
+    let mut out = vec![];
+    for row in doc.select(CHAPTERS)? {
+        if row.attr("data-athlc-amount").is_some() || row.attr("class").is_some_and(|c| c.split_whitespace().any(|v| matches!(v,"locked"|"chapter-is-locked")))
+            || row.select_first(LOCKS)?.is_some() || (SLUG == "violetscans" && row.select_first("svg")?.is_some()) { continue; }
+        if SLUG == "ragescans" && row.select_first(".chbox .eph-num")?.is_none() { continue; }
+        let Some(a) = row.select_first(if SLUG=="athreascans" {".eph-num a[href]"} else {"a[href]"})? else { continue };
+        let Some(href) = a.attr("href") else { continue };
+        let Ok(url) = link(key,&href) else { continue };
+        let mut name = label(&row, ".lch a, .chapternum, .ch-num, .chap-num, .text-sm.text-white, .lm4-chapter-name, .chapter-number")?.unwrap_or_else(||a.text());
+        if SLUG=="miauscan" {
+            if let Some(sub)=label(&row,".lm4-chapter-subtitle")?.filter(|s|s!=&name) {name.push_str(&format!(" - {sub}"));}
+        }
+        let mut item = chapter(url,name)?;
+        if let Some(date) = row.select_first(".chapterdate, .ch-date, .chap-date, .lm4-chapter-date, .chapter-date")? {
+            item.date_upload = upload_date(&date.attr("datetime").unwrap_or_else(||date.text()),reference.as_deref(),day_first);
+        }
+        item.number = row.attr("data-num").and_then(|s| s.parse::<f32>().ok()).filter(|v| v.is_finite());
+        out.push(item);
+    }
+    let newest_first=if SLUG=="raindropfansub" {
+        let endpoint=doc.select_first("a:has(.epcurlast)")?.and_then(|a|a.attr("href")).and_then(|s|link(key,&s).ok());
+        endpoint.as_ref()==out.first().map(|c|&c.key)
+    } else { !matches!(SLUG,"flashmanga"|"singmanga"|"noxsubs") };
+    if newest_first { out.reverse(); }
+    if let Some(last)=out.last_mut() && last.date_upload.is_none() {
+        let mut modified=doc.select_first(".listinfo time[itemprop=dateModified]")?;
+        if modified.is_none() {
+            for item in doc.select(".fmed, span")? {
+                if item.text().to_lowercase().contains("update") && let Some(time)=item.select_first("time")? {
+                    modified=Some(time);
+                    break;
+                }
+            }
+        }
+        last.date_upload=modified.and_then(|t|t.attr("datetime")).and_then(|s|upload_date(&s,None,false));
+    }
+    Ok(out)
+}
+
+fn script_pages(body: &str) -> Reply<Vec<String>> {
+    for key in ["images", "imageUrls"] {
+        for (at, _) in body.match_indices(key).take(128) {
+            let tail = body[at+key.len()..].trim_start_matches(['"', '\'']).trim_start();
+            let Some(data) = tail.strip_prefix([':', '=']) else { continue };
+            if let Some(Ok(list)) = serde_json::Deserializer::from_str(data).into_iter::<Vec<String>>().next() {
+                return Ok(list);
+            }
+        }
+    }
+    Err(INVALID.into())
+}
+
+pub fn pages(key: &str) -> Reply<Vec<String>> {
+    let body = if SLUG=="bloomscans" {
+        let mut req=HostHttpRequest::post(key,"");
+        req.headers.insert("content-type".into(),"application/x-www-form-urlencoded".into());
+        response(http::request(&req)?)?
+    } else {get(key)?};
+    let doc = Node::parse(&body)?;
+    if (SLUG=="hijala" && doc.select_first("#chapter-pages-js-before")?.is_some())
+        || (SLUG=="mangakimi" && doc.select_first("#readerarea div.displayImage + script")?.is_some()) {
+        return Err(UNSUPPORTED.into());
+    }
+    if SLUG=="areamanga" {
+        let id=first(&doc,"#comment_post_ID")?.attr("value").ok_or(INVALID)?;
+        if id.is_empty() || !id.bytes().all(|v|v.is_ascii_digit()) {return Err(INVALID.into());}
+        let mut req=HostHttpRequest::post(format!("{BASE}/wp-admin/admin-ajax.php"),format!("action=get_secure_chapter_images&chapter_id={id}"));
+        req.headers.insert("content-type".into(),"application/x-www-form-urlencoded".into());
+        let json:serde_json::Value=serde_json::from_str(&response(http::request(&req)?)?).map_err(|_|INVALID)?;
+        if json["success"]!=true || json["data"]["status"]!="unlocked" {return Err(DENIED.into());}
+        let content=json["data"]["content"].as_str().ok_or(INVALID)?;
+        return images(&Node::parse(content)?,key,"img",IMG);
+    }
+    if SLUG=="lethescans" {
+        let src=first(&doc,"script[data-src*='/litespeed/js/']")?.attr("data-src").ok_or(INVALID)?;
+        let script=get(&link(key,&src)?)?;
+        return script_pages(&script)?.iter().map(|s|absolute(key,s)).collect();
+    }
+    if doc.select_first("#readerarea .wmcp-paywall-wrapper")?.is_some() { return Err("source.subscription".into()); }
+    let mut urls = images(&doc, key, PAGES, IMG)?;
+    if urls.is_empty() {
+        let script = doc.select_first("script[src^='data:text/javascript;base64,dHNfcmVhZGVyLnJ1bih7']")?;
+        let text = if let Some(data) = script.and_then(|s| s.attr("src")) {
+            use base64::Engine;
+            let (_, encoded) = data.split_once(',').ok_or(INVALID)?;
+            let bytes = base64::engine::general_purpose::STANDARD.decode(encoded).map_err(|_| INVALID)?;
+            String::from_utf8(bytes).map_err(|_| INVALID)?
+        } else { body };
+        urls = script_pages(&text)?.iter().map(|s| absolute(key,s)).collect::<Reply<_>>()?;
+    }
+    if matches!(SLUG,"flashmanga"|"singmanga") {
+        for url in &mut urls {
+            if let Some(path) = url.strip_prefix("https://flash-manga.com/") {
+                *url = format!("https://flash-manga.net/{path}");
+            }
+        }
+    }
+    if SLUG == "strayfansub" && urls == [format!("{BASE}/wp-content/uploads/2026/04/WhatsApp-Image-2026-04-16-at-2.10.41-AM-2-266x150.jpeg")] {
+        return Err("source.unavailable".into());
+    }
+    Ok(urls)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn plain_reader_json_preserves_page_order() {
+        let list = script_pages(r#"ts_reader.run({"sources":[{"images":["/10.png","/2.png"]}]});"#).expect("plain list");
+        assert_eq!(list, ["/10.png", "/2.png"]);
+        assert!(script_pages("images: [dynamic()]").is_err());
+    }
+}
+
+fn from_link(url:&str) -> Reply<BookDetails> {
+    let entry=if path(url)?.starts_with(&format!("{}/",DIRECTORY.trim_matches('/'))) {
+        url.to_owned()
+    } else {
+        let doc=document(url)?;
+        let selector=match SLUG {
+            "lethescans"=>".ts-breadcrumb a[href*='/manga/']",
+            "manhwadesu"=>"a.md-rhead-series",
+            _=>".allc a[href]",
+        };
+        if let Some(anchor)=doc.select_first(selector)? {
+            link(url,&anchor.attr("href").ok_or(INVALID)?)?
+        } else {
+            first(&first(&doc,DETAILS)?,TITLE)?;
+            url.to_owned()
+        }
+    };
+    if auto_links() {details(&permanent(&entry))} else {details(&entry)}
+}
+
+fn related(key:&str) -> Reply<Vec<BookItem>> {
+    let (doc,_)=series(key)?;
+    cards(&doc,key)
+}
+
+fn cards(doc:&Node,url:&str) -> Reply<Vec<BookItem>> {
+    let mut books = vec![];
+    for row in doc.select(CARDS)? {
+        if matches!(SLUG,"violetscans"|"moondaisyscans"|"tsundokutraducoes") && row.select_first(".novelabel")?.is_some() { continue; }
+        if SLUG=="lethescans" && row.select_first(".type.Novel")?.is_some() {continue;}
+        let href = if SLUG == "comicasura" { row.attr("href") } else { row.select_first("a")?.and_then(|a| a.attr("href")) };
+        let Some(href) = href else { continue };
+        let Ok(key) = link(url, &href) else { continue };
+        let img = row.select_first(if SLUG == "komikstation" { "img.ts-post-image" } else { "img" })?;
+        let title = if SLUG=="goonscans" {img.as_ref().and_then(|i|i.attr("alt"))}
+            else if SLUG == "comicasura" { img.as_ref().and_then(|i| i.attr("title")) }
+            else { label(&row, ".bigor .tt, h3 a")?.or(row.select_first("a")?.and_then(|a| a.attr("title"))) };
+        if let Some(title) = title {
+            books.push(BookItem { title:clean_title(title), key: if auto_links() {permanent(&key)} else {key}, author:None, cover_url:cover(url,img.and_then(|i|attr(&i,IMG))) });
+        }
+    }
+    Ok(books)
+}

@@ -1,0 +1,11 @@
+id = "org.omnira.tr.lethescans"
+name = "Lethe Scans"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.lethescans.com"]
+cover_origins = ["https://www.lethescans.com"]
+description = "Lethe Scans · tr · manga"

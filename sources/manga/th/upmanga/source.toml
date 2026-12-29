@@ -1,0 +1,11 @@
+id = "org.omnira.th.upmanga"
+name = "Up-Manga"
+lang = "th"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.up-manga.com"]
+cover_origins = ["https://www.up-manga.com"]
+description = "Up-Manga · th · manga"

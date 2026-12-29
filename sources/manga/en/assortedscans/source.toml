@@ -1,0 +1,11 @@
+id = "org.omnira.en.assortedscans"
+name = "Assorted Scans"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://assortedscans.com"]
+cover_origins = ["https://assortedscans.com"]
+description = "Assorted Scans · en · manga"

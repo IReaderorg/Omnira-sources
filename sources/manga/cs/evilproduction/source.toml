@@ -1,0 +1,11 @@
+id = "org.omnira.cs.evilproduction"
+name = "Evil production"
+lang = "cs"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://evil-manga.eu"]
+cover_origins = ["https://evil-manga.eu"]
+description = "Evil production · cs · manga"

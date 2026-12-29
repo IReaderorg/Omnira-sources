@@ -1,0 +1,11 @@
+id = "org.omnira.th.mangastep"
+name = "Mangastep"
+lang = "th"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://mangastep.com"]
+cover_origins = ["https://mangastep.com"]
+description = "Mangastep · th · manga"

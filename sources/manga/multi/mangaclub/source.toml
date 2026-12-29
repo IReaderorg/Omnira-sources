@@ -1,0 +1,11 @@
+id = "org.omnira.multi.mangaclub"
+name = "Manga Club"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://www.mangaclub.net"]
+cover_origins = ["https://www.mangaclub.net"]
+description = "Manga Club · multi · manga"
