@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! Only the catalog's public, single-segment embed ID crosses the boundary.
 //! No redirects, cookies, referrers, scripts, HLS probes or protection handling.
-use europe_video::{Fail, Result, get};
+use europe_video::{Fail, Result as Lookup, get};
 use omnira_regional_video::media;
 use omnira_source_sdk::{
     ExtendedSource, Source,
@@ -40,7 +40,7 @@ impl Source for Csst {
     }
 }
 
-fn embed(key: &str) -> Result<String> {
+fn embed(key: &str) -> Lookup<String> {
     let (site, id) = key.split_once('.').ok_or(Fail::Permission)?;
     let (_, origin) = HOSTS.iter().find(|(code, _)| *code == site).ok_or(Fail::Permission)?;
     if !(1..=96).contains(&id.len())
@@ -53,7 +53,7 @@ fn embed(key: &str) -> Result<String> {
 
 // Read only a flat, literal field in the selected player configuration.
 // Escapes other than the optional JSON forward slash are not URL data.
-fn literal<'a>(object: &'a str, name: &str) -> Result<Option<&'a str>> {
+fn literal<'a>(object: &'a str, name: &str) -> Lookup<Option<&'a str>> {
     let mut value = None;
     for (offset, _) in object.match_indices(name) {
         let prefix = object[..offset].trim_end_matches(['\'', '"']).trim_end();
@@ -70,9 +70,21 @@ fn literal<'a>(object: &'a str, name: &str) -> Result<Option<&'a str>> {
     Ok(value)
 }
 
-fn sources(script: &str) -> Result<Option<(&str, &str)>> {
+fn sources(script: &str) -> Lookup<Option<(&str, &str)>> {
     if !script.contains("file") { return Ok(None); }
-    let Some(raw) = literal(script, "file")? else { return Ok(None) };
+    // Never splice a subtitle or a quality from a second player, another
+    // object on the same page, a comment or a dynamically-built expression.
+    let (start, end) = (script.find('{'), script.rfind('}'));
+    let (Some(start), Some(end)) = (start, end) else { return Ok(None) };
+    let suffix = script[end + 1..].trim().trim_end_matches(';').trim();
+    if start >= end || script[..start].contains(['/', '\'', '"', '}'])
+        || script[start + 1..end].contains(['{', '}'])
+        || !matches!(suffix, "" | ")")
+    {
+        return Err(Fail::InvalidResponse);
+    }
+    let object = &script[start..=end];
+    let Some(raw) = literal(object, "file")? else { return Ok(None) };
     let lower: String = script.chars().filter(|c| !c.is_whitespace() && !matches!(*c, '\'' | '"'))
         .map(|c| c.to_ascii_lowercase()).collect();
     if ["widevine", "keysystem", "license:", "licenseurl", "encrypted", "protected:", "drm:",
@@ -82,11 +94,11 @@ fn sources(script: &str) -> Result<Option<(&str, &str)>> {
     {
         return Err(Fail::Permission);
     }
-    let subs = literal(script, "subtitle")?.unwrap_or_default();
+    let subs = literal(object, "subtitle")?.unwrap_or_default();
     Ok(Some((raw, subs)))
 }
 
-fn entries(raw: &str, subtitle: bool, out: &mut BTreeMap<String, Track>) -> Result<()> {
+fn entries(raw: &str, subtitle: bool, out: &mut BTreeMap<String, Track>) -> Lookup<()> {
     if raw.len() > 64 * 1024 || raw.split(',').count() > 32 { return Err(Fail::InvalidResponse); }
     for value in raw.split(',').map(str::trim).filter(|s| !s.is_empty()) {
         let (label, target) = if let Some(spec) = value.strip_prefix('[') {
@@ -123,7 +135,7 @@ fn entries(raw: &str, subtitle: bool, out: &mut BTreeMap<String, Track>) -> Resu
     Ok(())
 }
 
-fn add(script: &str, links: &mut Links) -> Result<bool> {
+fn add(script: &str, links: &mut Links) -> Lookup<bool> {
     if script.len() > 192 * 1024 { return Err(Fail::InvalidResponse); }
     let Some((files, subs)) = sources(script)? else { return Ok(false) };
     let mut choices = BTreeMap::new();
@@ -145,7 +157,7 @@ impl ExtendedSource for Csst {
         features
     }
 
-    fn resolve(&self, request: &Request) -> Result<Page> {
+    fn resolve(&self, request: &Request) -> Lookup<Page> {
         extractor::respond(request, |key, cursor| {
             if cursor.is_some() { return Err(Fail::Stale); }
             let html = get(&embed(key)?)?;
@@ -197,6 +209,9 @@ mod tests {
     fn expressions_competing_players_and_protected_entries_fail_closed() {
         for body in [
             "{file:dynamic()}",
+            "new Playerjs({file:'https://cdn.example.org/a.mp4'});new Playerjs({subtitle:'https://cc.example.org/b.vtt'});",
+            "// {file:'https://cdn.example.org/a.mp4'}",
+            "{file:'https://cdn.example.org/a.mp4'} + other;",
             "{file:'https://cdn.example.org/a.mp4'+part}",
             "{file:'https://cdn.example.org/a.mp4',file:'https://cdn.example.org/b.mp4'}",
             "{drm:true,file:'https://cdn.example.org/a.mp4'}",
