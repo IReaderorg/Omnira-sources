@@ -1,0 +1,97 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.truyentvn",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.vi.truyentvn",
+          "lang": "vi",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://truyentvn.net/xem-nhieu-nhat",
+          "contentType": "text/html",
+          "body": "<main><div class=\"comic-card\"><a href=\"/rain.html\"><h3>Rain</h3></a></div></main>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://truyentvn.net/rain.html",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://truyentvn.net/rain.html/episode/rain/chapter-4.html"
+      },
+      "responses": [
+        {
+          "url": "https://truyentvn.net/rain.html",
+          "contentType": "text/html",
+          "body": "<input id=\"post_manga_id\" value=\"8\">"
+        },
+        {
+          "url": "https://truyentvn.net/wp-admin/admin-ajax.php",
+          "contentType": "application/json",
+          "body": "{\"success\": true, \"data\": {\"html\": \"<div class=\\\"comic-card\\\"><a href=\\\"/rain/chapter-4.html\\\" title=\\\"Rainfall\\\"></a></div>\"}}",
+          "method": "POST"
+        },
+        {
+          "url": "https://truyentvn.net/rain/chapter-4.html",
+          "contentType": "text/html",
+          "body": "<main class=webtoon-mode><img class=page-image data-src=\"/b\"><img class=page-image src=\"/a\"></main>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://truyentvn.net/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://truyentvn.net/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "rain.html",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.loppytoon",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.vi.loppytoon",
+          "lang": "vi",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://loppytoonn.com/the-loai?type=1&sort=views&page=1",
+          "contentType": "text/html",
+          "body": "<div class=comic-item><a href=\"/truyen/rain-novel\"><h3 class=comic-title>Novel</h3></a></div><div class=story-result-item><a class=story-result-title href=\"/truyen/rain\">Rain</a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://loppytoonn.com/truyen/rain",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://loppytoonn.com/truyen/rain/episode/truyen/rain/first"
+      },
+      "responses": [
+        {
+          "url": "https://loppytoonn.com/truyen/rain",
+          "contentType": "text/html",
+          "body": "<a class=chapter-item href=\"/truyen/rain/second\">Second</a><button class=load-more-btn></button>"
+        },
+        {
+          "url": "https://loppytoonn.com/load-more-chapters?slug=rain&offset=1&sortByPosition=desc",
+          "contentType": "application/json",
+          "body": "{\"html\": \"<li class=episode-item><a href=\\\"/truyen/rain/first\\\">First</a></li>\", \"has_more\": false}"
+        },
+        {
+          "url": "https://loppytoonn.com/truyen/rain/first",
+          "contentType": "text/html",
+          "body": "<img class=manga-image src=\"/b\"><img class=manga-image data-src=\"/a\">"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://loppytoonn.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://loppytoonn.com/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen/rain",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
