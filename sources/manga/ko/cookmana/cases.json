@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "source": "org.omnira.ko.cookmana",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ko.cookmana",
+          "lang": "ko",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://cookmana12.com/api/popular/list?page=1&type=0&pageSize=102",
+          "contentType": "application/json",
+          "body": "{\"data\": [{\"id\": \"fog\", \"title\": \"구름\"}], \"last_page\": 2}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://cookmana12.com/episode/fog",
+              "title": "구름"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "episode/fog",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://cookmana12.com/episode/fog/episode/c01"
+      },
+      "responses": [
+        {
+          "url": "https://cookmana12.com/episode/fog",
+          "contentType": "text/html",
+          "body": "<div class=\"dt-left-tt\"><h1>구름</h1></div>"
+        },
+        {
+          "url": "https://cookmana12.com/api/episode/list/fog?page=1&order=desc&pageSize=2000",
+          "contentType": "application/json",
+          "body": "{\"last_page\": 1, \"data\": [{\"id\": \"c01\", \"title\": \"구름 1\"}]}"
+        },
+        {
+          "url": "https://cookmana12.com/api/detail/c01",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"parentId\": \"fog\", \"folder3\": \"/cloud\", \"urls\": \"b.webp,a.webp\"}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.pl3040.com/kr/cloud/b.webp"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.pl3040.com/kr/cloud/a.webp"
+          }
+        ]
+      }
+    }
+  ]
+}
