@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.hentaireadio",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      },
+      "responses": [
+        {
+          "url": "https://hentairead.io/?act=search&f%5Bstatus%5D=all&f%5Bsortby%5D=top-manga&pageNum=1",
+          "body": "<div class=\"card\"><div class=\"jtip\"></div><div class=\"title-manga\"><a href=\"/sample/\">Sample</a></div></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "lazy",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "sample/chapter/sample/first/"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://hentairead.io/a.jpg"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://hentairead.io/sample/",
+          "body": "<ul class=\"version-chap\"><li class=\"wp-manga-chapter\"><a href=\"/sample/first/\">First</a></li></ul>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://hentairead.io/sample/first/",
+          "body": "<div class=\"page-chapter\"><img data-src=\"/a.jpg\" src=\"/pending.png\"></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "unlisted",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "sample/chapter/other"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://hentairead.io/sample/",
+          "body": "<ul class=\"version-chap\"><li class=\"wp-manga-chapter\"><a href=\"/sample/first/\">First</a></li></ul>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}

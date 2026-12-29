@@ -1,0 +1,11 @@
+id = "org.omnira.multi.leagueoflegends"
+name = "League of Legends"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://universe.leagueoflegends.com", "https://universe-meeps.leagueoflegends.com", "https://universe-comics.leagueoflegends.com"]
+cover_origins = ["https://universe.leagueoflegends.com", "https://universe-meeps.leagueoflegends.com", "https://universe-comics.leagueoflegends.com"]
+description = "League of Legends Universe comic series and one-shots in sixteen locales."
