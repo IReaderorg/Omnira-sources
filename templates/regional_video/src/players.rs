@@ -72,6 +72,7 @@ players! {
     YOURUPLOAD, "www.yourupload.com", "yourupload", "Yourupload";
     SEEN, "seen.st", "seenst", "Seen";
     VIDS, "vids.st", "vidsst", "Vids";
+    STREAMCASH, "streamcash.to", "streamcash", "Streamcash";
     WIBUFILE, "wibufile.com", "wibufile", "Wibufile";
     SECVIDEO, "secvideo1.online", "secvideo1", "Secvideo1";
     FSST, "fsst.online", "fsstonline", "FsstOnline";
@@ -200,7 +201,7 @@ impl Player {
     /// must use the same named branch as the selected embed.
     pub fn listed(self, url: &str, body: &str) -> Result<Vec<Track>> {
         let key = self.asset(url).ok_or(Failure::Permission)?;
-        if self == MODIPLAY || self == USERVIDEO {
+        if [MODIPLAY, USERVIDEO, STREAMCASH].contains(&self) {
             return Err(Failure::Unsupported);
         }
         if [KRAKENFILES, USERSCLOUD, HUBU].contains(&self) {
