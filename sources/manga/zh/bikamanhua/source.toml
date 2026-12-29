@@ -1,0 +1,11 @@
+id = "org.omnira.zh.bikamanhua"
+name = "哔咔漫画 (unoriginal)"
+lang = "zh"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhua"]
+nsfw = false
+origins = ["https://m.bikamanhua.com"]
+cover_origins = ["https://m.bikamanhua.com"]
+description = "哔咔漫画 (unoriginal) · zh manhua"
