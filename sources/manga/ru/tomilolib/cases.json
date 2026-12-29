@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "source": "org.omnira.ru.tomilolib",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ru.tomilolib",
+          "lang": "ru",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://tomilo-lib.ru/api/titles?sortBy=views&order=desc&page=1&limit=30",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"titles\": [{\"slug\": \"rain\", \"_id\": \"work\", \"name\": \"Rain\", \"isAdult\": false}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://tomilo-lib.ru/rain/work",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://tomilo-lib.ru/rain/work/episode/first"
+      },
+      "responses": [
+        {
+          "url": "https://tomilo-lib.ru/api/titles/work",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"slug\": \"rain\", \"_id\": \"work\", \"name\": \"Rain\", \"isAdult\": false}}"
+        },
+        {
+          "url": "https://tomilo-lib.ru/api/chapters?titleId=work&page=1&limit=200",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"chapters\": [{\"_id\": \"skip\", \"isPaid\": true}, {\"_id\": \"first\", \"chapterNumber\": 1}]}}"
+        },
+        {
+          "url": "https://tomilo-lib.ru/api/chapters/first",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"pages\": [\"/uploads/b\", \"/a\"]}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://tomilolib.s3.regru.cloud/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://tomilolib.s3.regru.cloud/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "rain/work",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

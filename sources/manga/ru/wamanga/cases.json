@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.ru.wamanga",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ru.wamanga",
+          "lang": "ru",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://wamanga.ru/catalog/__data.json?offset=0&limit=24&x-sveltekit-invalidated=001&sortKey=likes&sortDescending=true",
+          "contentType": "application/json",
+          "body": "{\"nodes\": [{\"type\": \"data\", \"data\": [{\"initialMangas\": 1}, [2], {\"type\": 3, \"slug\": 4, \"title\": 5}, \"manhwa\", \"rain\", \"Rain\"]}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://wamanga.ru/manhwa/rain",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://wamanga.ru/manhwa/rain/episode/1.5"
+      },
+      "responses": [
+        {
+          "url": "https://wamanga.ru/manhwa/rain/__data.json?x-sveltekit-invalidated=001",
+          "contentType": "application/json",
+          "body": "{\"nodes\": [{\"type\": \"data\", \"data\": [{\"manga\": 1}, {\"type\": 2, \"slug\": 3, \"chapters\": 4}, \"manhwa\", \"rain\", [5], {\"position\": 6}, \"1.5\"]}]}"
+        },
+        {
+          "url": "https://wamanga.ru/manhwa/rain/glava-1.5/__data.json?x-sveltekit-invalidated=001",
+          "contentType": "application/json",
+          "body": "{\"nodes\": [{\"type\": \"data\", \"data\": [{\"chapter\": 1}, {\"files\": 2}, [3, 4], {\"position\": 5, \"diskFile\": 6}, {\"position\": 7, \"diskFile\": 8}, 2, \"/a\", 1, \"/b\"]}]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://wamanga.ru/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://wamanga.ru/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manhwa/rain",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+id = "org.omnira.ru.desu"
+name = "Desu"
+lang = "ru"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://desu.uno", "https://static.desu.uno"]
+cover_origins = ["https://desu.uno", "https://static.desu.uno"]
+description = "Desu · ru manga"

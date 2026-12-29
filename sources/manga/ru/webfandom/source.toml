@@ -1,0 +1,11 @@
+id = "org.omnira.ru.webfandom"
+name = "Web Fandom"
+lang = "ru"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://webfandom.ru"]
+cover_origins = ["https://webfandom.ru"]
+description = "Web Fandom · ru manga"

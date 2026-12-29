@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "source": "org.omnira.ru.webfandom",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ru.webfandom",
+          "lang": "ru",
+          "nsfw": false,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://webfandom.ru/api/v1/catalog/publications/?limit=40&type=MANGA&sort=-views",
+          "contentType": "application/json",
+          "body": "{\"count\": 1, \"results\": [{\"name\": \"Rain\", \"slug\": \"rain\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://webfandom.ru/publications/rain",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://webfandom.ru/publications/rain/episode/first"
+      },
+      "responses": [
+        {
+          "url": "https://webfandom.ru/api/v1/catalog/publications/rain/",
+          "contentType": "application/json",
+          "body": "{\"slug\": \"rain\", \"publication_status\": \"CONTINUES\"}"
+        },
+        {
+          "url": "https://webfandom.ru/api/v1/catalog/publications/rain/chapters/?ordering=desc&limit=100000",
+          "contentType": "application/json",
+          "body": "{\"results\": [{\"slug\": \"first\", \"volume\": 1, \"chapter\": 1}]}"
+        },
+        {
+          "url": "https://webfandom.ru/api/v1/catalog/publication_chapters/first/",
+          "contentType": "application/json",
+          "body": "{\"content\": [{\"number\": 1, \"image\": \"/b\"}, {\"number\": 2, \"image\": \"/a\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://webfandom.ru/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://webfandom.ru/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "publications/rain",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

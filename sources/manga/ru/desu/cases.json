@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.ru.desu",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ru.desu",
+          "lang": "ru",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://desu.uno/manga/?order_by=popular",
+          "contentType": "text/html",
+          "body": "<ol class=memberList><li class=memberListItem><h3><a class=animeTitle href=\"manga/rain.6/\">Rain</a></h3></li></ol>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://desu.uno/6",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://desu.uno/6/episode/7"
+      },
+      "responses": [
+        {
+          "url": "https://desu.uno/api/manga//6/chapters",
+          "contentType": "application/json",
+          "body": "{\"chapters\": [{\"id\": 5, \"is_readable\": false}, {\"id\": 7, \"is_readable\": true, \"volume\": \"1\", \"number\": \"1\"}]}"
+        },
+        {
+          "url": "https://desu.uno/api/manga/6/chapters/7",
+          "contentType": "application/json",
+          "body": "{\"chapter\": {\"pages\": [{\"url\": \"/b\"}, {\"url\": \"/a\"}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://desu.uno/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://desu.uno/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "6",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
