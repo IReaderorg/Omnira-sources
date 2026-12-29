@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "source": "org.omnira.es.sinergiasincontrol",
+  "cases": [
+    {
+      "name": "number-only-posts-with-images",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://sinergiasincontrol.blogspot.com/feeds/posts/default",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://sinergiasincontrol.blogspot.com/feeds/posts/default?alt=json&start-index=1&max-results=150",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"openSearch$totalResults\":{\"$t\":\"3\"},\"entry\":[{\"title\":{\"$t\":\"Rain\"},\"link\":[{\"rel\":\"alternate\",\"href\":\"/2024/02/rain.html\"}],\"content\":{\"$t\":\"<img>\"}},{\"title\":{\"$t\":\"Notice\"},\"content\":{\"$t\":\"News only\"}},{\"title\":{\"$t\":\"Cloud\"},\"link\":[{\"rel\":\"alternate\",\"href\":\"/2024/01/cloud.html\"}],\"content\":{\"$t\":\"<img>\"}}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {"key":"https://sinergiasincontrol.blogspot.com/feeds/posts/default/episode/2024/01/cloud.html","title":"Cloud","number":1},
+            {"key":"https://sinergiasincontrol.blogspot.com/feeds/posts/default/episode/2024/02/rain.html","title":"Rain","number":2}
+          ],
+          "has_next_page": false
+        }
+      }
+    }
+  ]
+}
