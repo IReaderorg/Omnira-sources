@@ -4,17 +4,24 @@
 #[path = "../../fivetv/src/arabic.rs"]
 pub mod arabic;
 
+#[path = "../../../id/indomax/src/player_reference.rs"]
+pub mod reference;
+mod literal;
+mod seasons;
+
 use omnira_regional_video::{
-    Guest, media,
-    web::{self, Episode, Hosted, Result, Row, Web, field},
+    Guest, media, routing,
+    web::{self, Episode, Result, Web, field},
 };
 use omnira_source_sdk::{
     capabilities::Failure,
+    content::{Page, Request, Track},
+    host::html::Node,
     protocol::{BookDetails, BookPage},
-    templates::playback::Links,
+    templates::media::Edition,
 };
 use serde_json::Value;
-use std::collections::{BTreeMap, BTreeSet};
+use std::{collections::{BTreeMap, BTreeSet}, hash::{DefaultHasher, Hasher}};
 
 struct Registration;
 
@@ -93,66 +100,87 @@ fn player(path: &str, html: &str) -> Result<(String, String)> {
 
 struct Choice {
     title: String,
-    files: Vec<Row>,
+    tracks: Vec<Track>,
 }
 
-fn controls(body: &str) -> Result<BTreeMap<u32, Choice>> {
-    let mut items: BTreeMap<u32, Choice> = BTreeMap::new();
-    let mut add = |n: u32, title: &str, url: &str| -> Result<()> {
+// A frame is proposed only when the episode itself names a registered
+// service. It is never fetched by this guest or reinterpreted as a file.
+fn track(url: &str, title: &str, edition: Edition<'_>) -> Option<Track> {
+    if url.contains(['?', '#', '%', '@', '\\']) || arabic::blocked(url)
+        || !url.starts_with("https://") || url.split('/').any(|s| matches!(s, "." | ".."))
+    {
+        return None;
+    }
+    if reference::named(url) {
+        if !routing::ROUTING.supported() { return None; }
+        let mut mirror = reference::frame_for(url, edition)?;
+        media::describe_choice(&mut mirror, title, "Multi Audio");
+        return Some(mirror);
+    }
+    let mut hash = DefaultHasher::new();
+    hash.write(url.as_bytes());
+    let id = format!("{:x}", hash.finish());
+    let (language, multi) = media::audio_hint(title);
+    let height = media::quality(url).or_else(|| media::quality(title));
+    let mut file = media::video(url, None, Registration::NAME, height, None, language, &id)?;
+    if multi { file.edition = Some("Multi Audio".into()); }
+    Some(file)
+}
+
+fn controls(body: &str, edition: Edition<'_>) -> Result<BTreeMap<u32, Choice>> {
+    let mut items = BTreeMap::<u32, Choice>::new();
+    let mut add = |n: u32, title: &str, url: &str, expiry: Option<u64>| -> Result<()> {
         if !(1..=999_999).contains(&n) || title.is_empty() || title.len() > 512
-            || arabic::blocked(title) || arabic::blocked(url) || url.contains(['?', '#', '%'])
-            || web::ordinal(title, &["الحلقة", "حلقة", "episode", "ep"]).is_some_and(|v| v != n)
-            || media::video(url, None, Registration::NAME, None, None, None, "").is_none()
+            || arabic::blocked(title)
+            || arabic::episode(title).is_some_and(|v| v != n)
         {
             return Ok(());
         }
-        let choice = items.entry(n).or_insert_with(|| Choice { title: title.to_owned(), files: vec![] });
-        if choice.title != title {
-            return Err(Failure::Stale);
+        let Some(mut offer) = track(url, title, edition) else { return Ok(()) };
+        offer.expires_at = expiry;
+        let choice = items.entry(n).or_insert_with(|| Choice { title: title.to_owned(), tracks: vec![] });
+        if choice.title != title { return Err(Failure::Stale); }
+        if let Some(old) = choice.tracks.iter_mut().find(|t| t.key == offer.key) {
+            old.expires_at = old.expires_at.into_iter().chain(expiry).min();
+            return Ok(());
         }
-        if choice.files.len() >= 32 {
-            return Err(Failure::InvalidResponse);
-        }
-        let quality = media::quality(url).map(|h| format!("{h}p"));
-        choice.files.push(vec![Some(url.to_owned()), quality, None]);
+        if choice.tracks.len() >= 32 { return Err(Failure::InvalidResponse); }
+        choice.tracks.push(offer);
         Ok(())
     };
 
-    // Accept only public literal data objects. Ignore script expressions,
-    // authorization settings, encoded payloads and extra properties.
+    // No host probing or JavaScript execution. Read only complete literal
+    // lists, with no protected wrapper or extra object fields.
     for section in body.split("<script").skip(1).take(64) {
-        let Some((attributes, content)) = section.split_once('>') else { continue };
+        let Some((attrs, content)) = section.split_once('>') else { continue };
         let Some((script, _)) = content.split_once("</script>") else { continue };
-        if attributes.contains("src=") || !script.contains("baseURL") {
-            continue;
-        }
-        for raw in script.split('{').skip(1).take(512) {
-            let Some((object, _)) = raw.split_once('}') else { continue };
-            if object.len() > 4608 || !object.contains("baseURL") {
-                continue;
-            }
-            let Ok(Value::Object(fields)) = serde_json::from_str(&format!("{{{object}}}")) else {
-                continue;
-            };
-            if fields.len() != 3 {
-                continue;
-            }
-            if let (Some(n), Some(title), Some(file)) = (
-                fields.get("id").and_then(Value::as_u64).and_then(|v| u32::try_from(v).ok()),
-                fields.get("title").and_then(Value::as_str),
-                fields.get("baseURL").and_then(Value::as_str),
-            ) {
-                add(n, title, file)?;
-            }
+        if attrs.contains("src=") || !script.contains("baseURL") { continue; }
+        for line in script.split(';').filter(|s| s.contains("baseURL")) {
+            let Some(entries) = literal::episodes(line) else { continue };
+            for (n, title, file) in entries { add(n, &title, &file, None)?; }
         }
     }
-    for row in web::rows(body, &format!("[data-embed-url][data-embed-id]{}", arabic::PUBLIC),
-        &[("", "data-embed-url"), ("", "data-embed-id"), ("", "")], 512)?
-    {
-        let Some(id) = field(&row, 1).and_then(arabic::digits) else { continue };
-        let Some(url) = field(&row, 0) else { continue };
-        let fallback = format!("الحلقة {id}");
-        add(id, field(&row, 2).unwrap_or(&fallback), url)?;
+    if body.contains("data-embed-url") {
+        let root = Node::parse(body).map_err(|_| Failure::InvalidResponse)?;
+        let selector = format!(
+            "[data-embed-url][data-embed-id]{}:not([data-auth]):not([data-crypt]):not([data-token])\
+             :not([data-premium]):not([data-protected]):not([data-locked]):not([aria-hidden=true])\
+             :not([disabled]):not([aria-disabled=true])",
+            arabic::PUBLIC,
+        );
+        let rows = root.select(&selector).map_err(|_| Failure::InvalidResponse)?;
+        if rows.len() > 512 { return Err(Failure::InvalidResponse); }
+        for node in &rows {
+            let Some(id) = node.attr("data-embed-id").as_deref().and_then(arabic::digits) else { continue };
+            let Some(url) = node.attr("data-embed-url") else { continue };
+            let Some(end) = reference::expiry(node, None) else { continue };
+            let label = node.text();
+            if label.trim().is_empty() {
+                add(id, &format!("الحلقة {id}"), &url, end)?;
+            } else {
+                add(id, label.trim(), &url, end)?;
+            }
+        }
     }
     Ok(items)
 }
@@ -161,7 +189,7 @@ fn standalone(html: &str) -> bool {
     !html.contains("data-embed-url") && !html.contains("baseURL") && !html.contains("WORKER")
 }
 
-fn selection(path: &str) -> Option<(&str, Option<u32>)> {
+fn target_parts(path: &str) -> Option<(&str, Option<u32>)> {
     if post(path) && !series(path) {
         return Some((path, None));
     }
@@ -171,6 +199,8 @@ fn selection(path: &str) -> Option<(&str, Option<u32>)> {
 }
 
 impl Web for Registration {
+    const EXTRACTOR_ROUTING: bool = true;
+    const EXTRACTOR_CHOICES: bool = true;
     const ID: &'static str = "org.omnira.ar.tunflixblog";
     const KEY: &'static str = "tunflixblog";
     const NAME: &'static str = "TUNFLIX BLOG";
@@ -214,9 +244,10 @@ impl Web for Registration {
 
     fn episodes(path: &str, html: &str) -> Result<Vec<Episode>> {
         let info = Self::details(path, html)?;
+        let season = arabic::compatible(arabic::season(path), arabic::season(&info.title))?;
         let (_, body) = player(path, html)?;
-        let entries = controls(&body)?;
         if !series(path) {
+            let entries = controls(&body, Edition::movie())?;
             if entries.len() == 1 || entries.is_empty() && standalone(&body)
                 && web::rows(&body, "video[src],video source[src]", &[("", "src")], 8)?
                     .iter().any(|row| field(row, 0).is_some())
@@ -225,32 +256,39 @@ impl Web for Registration {
             }
             return Err(Failure::Unavailable);
         }
-        Ok(entries.into_iter().filter_map(|(n, entry)| {
-            web::episode::<Self>(&format!("e{n}/{path}"), &entry.title, Some(n))
-        }).collect())
+        controls(&body, Edition::series())?.into_iter().map(|(n, entry)| {
+            arabic::compatible(season, arabic::season(&entry.title))?;
+            let mut ep = web::episode::<Self>(&format!("e{n}/{path}"), &entry.title, Some(n))
+                .ok_or(Failure::InvalidResponse)?;
+            ep.season = season.map(|s| (s, format!("الموسم {s}")));
+            Ok(ep)
+        }).collect()
     }
 
     fn playable(target: &str) -> bool {
-        selection(target).is_some()
+        target_parts(target).is_some()
     }
 
-    fn load(target: &str, links: &mut Links) -> Result<()> {
-        let (path, number) = selection(target).ok_or(Failure::Permission)?;
+    fn selection(req: &Request, edition: Edition<'_>, target: &str) -> Result<Page> {
+        let (path, number) = target_parts(target).ok_or(Failure::Permission)?;
+        if Self::kind(path)? != edition.work_kind { return Err(Failure::Permission); }
         let body = web::fetch::<Self>(&format!("{}/{path}", Self::BASE))?;
-        Self::details(path, &body)?;
+        let info = Self::details(path, &body)?;
+        let season = arabic::compatible(arabic::season(path), arabic::season(&info.title))?;
         let (page, player) = player(path, &body)?;
-        let mut entries = controls(&player)?;
+        let mut entries = controls(&player, edition)?;
         let selected = match number {
             Some(n) => entries.remove(&n),
             None if entries.len() == 1 => entries.pop_first().map(|(_, value)| value),
-            None if entries.is_empty() && standalone(&player) => return web::html5(&page, &player, Self::NAME, "video", links),
+            None if entries.is_empty() && standalone(&player) => {
+                let tracks = web::html5_tracks(&page, &player, Self::NAME, "video")?;
+                return routing::selected(req, edition, Self::NAME, tracks);
+            }
             _ => None,
         }.ok_or(Failure::Unavailable)?;
-        if !arabic::collect(&page, &selected.files, links)? {
-            return Err(Failure::Unavailable);
-        }
-        Ok(())
+        arabic::compatible(season, arabic::season(&selected.title))?;
+        routing::selected(req, edition, Self::NAME, selected.tracks)
     }
 }
 
-omnira_source_sdk::export_extended_source!(Guest<Hosted<Registration>>);
+omnira_source_sdk::export_extended_source!(Guest<seasons::Catalogue>);
