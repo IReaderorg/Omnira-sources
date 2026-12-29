@@ -117,6 +117,7 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
 pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
     let v = json(&format!("{SITE}/{path}/feed?limit=500&order%5Bchapter%5D=desc"))?;
     let mut chapters = vec![];
+    let mut dates = vec![];
     for row in array(&v["data"])? {
         let id = required(&row["id"])?;
         work_path(id, "")?;
@@ -128,8 +129,10 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
             (Some(n), None) => format!("Chương {n}"),
             (None, t) => t.unwrap_or("Chương").to_string(),
         };
+        dates.push(row["publishAt"].as_str().unwrap_or_default().to_owned());
         chapters.push(chapter(path, id, &name, num.and_then(|n| n.parse().ok()))?);
     }
+    upload_dates(&mut chapters, &dates);
     Ok(ChapterPage { chapters, has_next_page: false })
 }
 

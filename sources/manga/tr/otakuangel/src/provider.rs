@@ -156,6 +156,7 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
 pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
     let data = series(path)?;
     let mut chapters = vec![];
+    let mut dates = vec![];
     for ch in data.root()?.get("lazy")?.rows("chapters")? {
         let number = ch.scalar("chapterNumber")?;
         let base = format!("{number}-{}", ch.text("chapterSlug").ok_or(BAD)?);
@@ -166,10 +167,12 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
             let id = version.text("_id").ok_or(BAD)?;
             work_path(id, "")?;
             let route = if idx == 0 { base.clone() } else { format!("{base}?version={id}") };
-            chapters.push(chapter(path, &route, &name, number.parse().ok())?);
+            dates.push(ch.text("createdAt").unwrap_or_default().to_owned());
+        chapters.push(chapter(path, &route, &name, number.parse().ok())?);
             if chapters.len() > 4096 { return Err(LIMIT.into()); }
         }
     }
+    upload_dates(&mut chapters, &dates);
     Ok(ChapterPage { chapters, has_next_page: false })
 }
 

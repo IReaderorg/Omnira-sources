@@ -90,10 +90,13 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
     let table = load(path)?;
     let series = table.series(path)?;
     let mut chapters = vec![];
+    let mut dates = vec![];
     for item in array(table.at(&series["chapters"])?)? {
         let number = table.at(&table.at(item)?["chapter"])?.as_f64().ok_or(BAD)?;
+        dates.push(table.text(table.at(item)?, "created_at").unwrap_or_default().trim_start_matches('\u{6}').to_owned());
         chapters.push(chapter(path, &number.to_string(), &format!("Chapter {number}"), Some(number as f32))?);
     }
+    upload_dates(&mut chapters, &dates);
     Ok(ChapterPage { chapters, has_next_page: false })
 }
 

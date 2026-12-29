@@ -95,6 +95,7 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
 pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
     let data = chapter_json(&format!("{}/chapters", comic(path)?), &format!("{SITE}/{path}"))?;
     let mut chapters = vec![];
+    let mut dates = vec![];
     for row in array(&data["items"])? {
         // Keep paid and member entries out of the public chapter index. A
         // schedule alone is insufficient until the server reports free access.
@@ -104,8 +105,10 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
         work_path(slug, "")?;
         let mut title = required(&row["name"])?.to_owned();
         if let Ok(sub) = required(&row["title"]) { title.push_str(&format!(" - {sub}")); }
+        dates.push(row["publishedAt"].as_str().unwrap_or_default().to_owned());
         chapters.push(chapter(path, slug, &title, row["number"].as_f64().map(|num| num as f32))?);
     }
+    upload_dates(&mut chapters, &dates);
     Ok(ChapterPage { chapters, has_next_page: false })
 }
 

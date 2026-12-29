@@ -130,6 +130,7 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
     let mut url = base.clone();
     let mut cursors = std::collections::BTreeSet::new();
     let mut chapters = vec![];
+    let mut dates = vec![];
     for _ in 0..8 {
         let v = json(&url)?;
         for row in array(&v["data"])? {
@@ -137,11 +138,13 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
             work_path(id, "")?;
             let num = row["chapter_number"].as_f64().ok_or(BAD)?;
             let name = row["chapter_title"].as_str().unwrap_or_default();
-            chapters.push(chapter(path, id, &format!("Chapter {num} {name}"), Some(num as f32))?);
+            dates.push(row["release_date"].as_str().unwrap_or_default().to_owned());
+        chapters.push(chapter(path, id, &format!("Chapter {num} {name}"), Some(num as f32))?);
             if chapters.len() > 4096 { return Err(LIMIT.into()); }
         }
         let meta = &v["meta"];
         let Some(cursor) = meta["next_cursor"].as_str().filter(|s| !s.is_empty() && meta["has_next"] == true) else {
+    upload_dates(&mut chapters, &dates);
             return Ok(ChapterPage { chapters, has_next_page: false });
         };
         if cursor.len() > 512 || !cursors.insert(cursor.to_owned()) { return Err(BAD.into()); }

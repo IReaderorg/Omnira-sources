@@ -79,6 +79,7 @@ fn index(path: &str) -> ResultOf<Value> {
 pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
     let data = index(path)?;
     let mut chapters = vec![];
+    let mut dates = vec![];
     for row in array(&data["data"])?.iter().filter(|r| r["status"] != "inactive") {
         let original = required(&row["chapter_original_slug"])?;
         let slug = required(&row["chapter_slug"])?;
@@ -89,8 +90,10 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
             Value::Number(num) => num.to_string(),
             _ => return Err(BAD.into()),
         };
+        dates.push(row["public_at"].as_str().or_else(|| row["updated_at"].as_str()).map(|s| format!("{}+07:00", s.replace(' ', "T"))).unwrap_or_default());
         chapters.push(chapter(path, &format!("{original}/{slug}"), &format!("Chương {name}"), name.parse().ok())?);
     }
+    upload_dates(&mut chapters, &dates);
     Ok(ChapterPage { chapters, has_next_page: false })
 }
 

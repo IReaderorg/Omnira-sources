@@ -83,8 +83,10 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
     let data = work(path)?;
     let id = data["workable_id"].as_u64().or_else(|| data["id"].as_u64()).ok_or(BAD)?;
     let mut chapters = vec![];
+    let mut dates = vec![];
     if data["kind"] == "album" {
-        album(id, 1, 0)?;
+        let one = album(id, 1, 0)?;
+        dates.push(one["updated_at"].as_str().or_else(|| one["created_at"].as_str()).unwrap_or_default().to_owned());
         chapters.push(chapter(path, &format!("album-{id}"), "Oneshot", Some(1.0))?);
     } else {
         let v = json(&format!("{SITE}/api/v1/mangas/{id}"))?;
@@ -94,9 +96,11 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
         for row in rows {
             let number = required(&row["number"])?;
             let name = required(&row["name"]).map(str::to_owned).unwrap_or_else(|_| format!("Chapter {number}"));
-            chapters.push(chapter(path, &row["id"].as_u64().ok_or(BAD)?.to_string(), &name, number.parse().ok())?);
+            dates.push(row["created_at"].as_str().unwrap_or_default().to_owned());
+        chapters.push(chapter(path, &row["id"].as_u64().ok_or(BAD)?.to_string(), &name, number.parse().ok())?);
         }
     }
+    upload_dates(&mut chapters, &dates);
     Ok(ChapterPage { chapters, has_next_page: false })
 }
 

@@ -86,9 +86,12 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
     items.sort_by(|a, b| b["number"].as_f64().unwrap_or_default().total_cmp(&a["number"].as_f64().unwrap_or_default())
         .then_with(|| b["publishedDate"].as_str().cmp(&a["publishedDate"].as_str())));
     let mut chapters = vec![];
+    let mut dates = vec![];
     for row in items {
+        dates.push(row["publishedDate"].as_str().map(|s| format!("{s}T00:00:00+03:00")).unwrap_or_default());
         chapters.push(chapter(path, required(&row["id"])?, required(&row["title"])?, row["number"].as_f64().map(|v| v as f32))?);
     }
+    upload_dates(&mut chapters, &dates);
     Ok(ChapterPage { chapters, has_next_page: false })
 }
 

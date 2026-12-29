@@ -138,13 +138,16 @@ fn series(path: &str) -> ResultOf<Value> {
 pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
     let v = series(path)?;
     let mut chapters = vec![];
+    let mut dates = vec![];
     for row in array(&v["chapters"])? {
         if row["pages"].as_array().is_none_or(|pages| pages.is_empty()) { continue; }
         let number = row["number"].as_f64().ok_or(BAD)?;
         let title = required(&row["title"]).map(str::to_owned).unwrap_or_else(|_| format!("Bölüm {number}"));
+        dates.push(row["created"].as_str().unwrap_or_default().replace(' ', "T"));
         chapters.push(chapter(path, required(&row["id"])?, &title, Some(number as f32))?);
     }
     if chapters.is_empty() && !array(&v["chapters"])?.is_empty() { return Err(UNSUPPORTED.into()); }
+    upload_dates(&mut chapters, &dates);
     Ok(ChapterPage { chapters, has_next_page: false })
 }
 

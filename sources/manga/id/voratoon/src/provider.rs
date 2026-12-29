@@ -122,13 +122,16 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
 
 pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
     let mut chapters = vec![];
+    let mut dates = vec![];
     for row in array(&series(path)?["chapters"])? {
         let num = row["data"]["index"].as_f64().or_else(|| row["chapterIndex"].as_f64()).ok_or(BAD)? as f32;
         if !num.is_finite() { return Err(BAD.into()); }
         let mut name = format!("Chapter {num}");
         if let Ok(title) = required(&row["data"]["title"]) { name.push_str(&format!(": {title}")); }
+        dates.push(row["createdAt"].as_str().or_else(|| row["updatedAt"].as_str()).unwrap_or_default().to_owned());
         chapters.push(chapter(path, &num.to_string(), &name, Some(num))?);
     }
+    upload_dates(&mut chapters, &dates);
     Ok(ChapterPage { chapters, has_next_page: false })
 }
 

@@ -117,6 +117,7 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
     work_path(key, "")?;
     let data = json(&format!("{SITE}/api/chapters/series/{key}?limit=2000&sortBy=chapterNumber&sortOrder=desc"))?;
     let mut chapters = vec![];
+    let mut dates = vec![];
     for row in array(&data["data"]["chapters"])?.iter().filter(|v| v["canRead"] == true) {
         let id = required(&row["id"])?;
         work_path(id, "")?;
@@ -125,8 +126,10 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
         if let Ok(extra) = required(&row["title"]) && !extra.to_lowercase().starts_with("chapter ") {
             title.push_str(&format!(" - {extra}"));
         }
+        dates.push(row["publishedAt"].as_str().unwrap_or_default().to_owned());
         chapters.push(chapter(path, id, &title, Some(number as f32))?);
     }
+    upload_dates(&mut chapters, &dates);
     Ok(ChapterPage { chapters, has_next_page: false })
 }
 

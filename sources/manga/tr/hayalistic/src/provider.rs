@@ -71,6 +71,7 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
 pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     let data = json(&format!("{SITE}/api/series/{}/chapters?page={n}&limit=50", slug(path)?))?;
     let mut chapters = vec![];
+    let mut dates = vec![];
     for row in array(&data["items"])? {
         let id = required(&row["id"])?;
         work_path(id, "")?;
@@ -78,8 +79,10 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
         if let Ok(extra) = required(&row["extendedTitle"]).or_else(|_| required(&row["title"])) && extra != name {
             name.push_str(&format!(" — {extra}"));
         }
+        dates.push(row["publishedAt"].as_str().unwrap_or_default().to_owned());
         chapters.push(chapter(path, id, &name, row["number"].as_f64().map(|n| n as f32))?);
     }
+    upload_dates(&mut chapters, &dates);
     Ok(ChapterPage { chapters, has_next_page: data["hasMore"] == true })
 }
 
