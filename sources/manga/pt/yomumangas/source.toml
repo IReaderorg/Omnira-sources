@@ -1,0 +1,11 @@
+id = "org.omnira.pt.yomumangas"
+name = "Yomu Mangás"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://yomumangas.com", "https://api.yomumangas.com", "https://b2.yomumangas.com"]
+cover_origins = ["https://yomumangas.com", "https://api.yomumangas.com", "https://b2.yomumangas.com"]
+description = "Illustrated series from Yomu Mangás."
