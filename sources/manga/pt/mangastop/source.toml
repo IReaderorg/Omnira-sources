@@ -1,0 +1,11 @@
+id = "org.omnira.pt.mangastop"
+name = "Manga Stop"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://mangastop.net"]
+cover_origins = ["https://mangastop.net"]
+description = "Illustrated series from Manga Stop."

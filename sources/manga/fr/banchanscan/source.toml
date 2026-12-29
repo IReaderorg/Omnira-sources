@@ -1,0 +1,11 @@
+id = "org.omnira.fr.banchanscan"
+name = "Banchan Scan"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://banchanscan.fr"]
+cover_origins = ["https://banchanscan.fr"]
+description = "Illustrated series from Banchan Scan."

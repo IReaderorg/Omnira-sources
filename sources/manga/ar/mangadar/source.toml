@@ -1,0 +1,11 @@
+id = "org.omnira.ar.mangadar"
+name = "MangaDar"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://mangadar.com"]
+cover_origins = ["https://mangadar.com"]
+description = "Illustrated series from MangaDar."

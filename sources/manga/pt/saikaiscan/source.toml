@@ -1,0 +1,11 @@
+id = "org.omnira.pt.saikaiscan"
+name = "Saikai Scan"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://housesaikai.net", "https://api.housesaikai.net", "https://s3-beta.housesaikai.net"]
+cover_origins = ["https://housesaikai.net", "https://api.housesaikai.net", "https://s3-beta.housesaikai.net"]
+description = "Illustrated series from Saikai Scan."

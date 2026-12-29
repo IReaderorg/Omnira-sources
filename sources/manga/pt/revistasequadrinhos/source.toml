@@ -1,0 +1,11 @@
+id = "org.omnira.pt.revistasequadrinhos"
+name = "Revistas e Quadrinhos"
+lang = "pt"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://revistasequadrinhos.com"]
+cover_origins = ["https://revistasequadrinhos.com"]
+description = "Illustrated series from Revistas e Quadrinhos."
