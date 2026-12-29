@@ -1,4 +1,4 @@
-//! Keiyoushi src/all/kiutaku and src/all/xiutaku, 79b9d048914d,
+//! Keiyoushi src/all/kiutaku , src/all/xiutaku and src/all/buondua, 79b9d048914d,
 //! Apache-2.0. Twenty-item blog listings; each article page is one chapter.
 use mihon_illustrated::*;
 use omnira_source_sdk::{host::html::Node, simple::encode_query_component as enc};
@@ -7,6 +7,7 @@ use std::marker::PhantomData;
 pub trait Config: Default {
     fn site() -> &'static Site;
     const EXPLICIT_LINKS: bool;
+    const BUON_DUA: bool = false;
 }
 #[derive(Default)]
 pub struct Family<C: Config>(PhantomData<C>);
@@ -39,8 +40,13 @@ impl<C: Config> Family<C> {
                 chapters.push((item(n),url));
             }
         } else {
-            let last = doc.select_first(".pagination-list > span:last-child > a")?
-                .and_then(|a| a.text().trim().parse::<u32>().ok()).unwrap_or(1);
+            let last = if C::BUON_DUA {
+                doc.select("nav.pagination:first-of-type a.pagination-next")?.last()
+                    .and_then(|a| a.attr("href")).and_then(|url| {
+                        url.split_once('?')?.1.split('&').find_map(|param| param.strip_prefix("page=")?.parse::<u32>().ok())
+                    }).unwrap_or(1)
+            } else { doc.select_first(".pagination-list > span:last-child > a")?
+                .and_then(|a| a.text().trim().parse::<u32>().ok()).unwrap_or(1) };
             if last > 512 { return Err(LIMIT.into()); }
             for n in 1..=last { chapters.push((item(n),format!("{}/{key}?page={n}",site.base()))); }
         }
@@ -50,13 +56,24 @@ impl<C: Config> Family<C> {
 
 impl<C: Config> Reader for Family<C> {
     fn site(&self) -> &'static Site { C::site() }
-    fn browse(&self, listing: &str, q: &str, page: u32, _: &[FilterValue]) -> ResultOf<BookPage> {
+    fn filters(&self) -> Vec<FilterDef> {
+        if C::BUON_DUA { vec![FilterDef::Text { id: "tag".into(), label: "Tag ID".into() }] } else { vec![] }
+    }
+    fn browse(&self, listing: &str, q: &str, page: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
         let site = self.site();
         if !site.nsfw { return Err(DENIED.into()); }
         let offset = page.checked_sub(1).and_then(|p| p.checked_mul(20)).ok_or(LIMIT)?;
         let route = match listing {
             "popular" => format!("hot?start={offset}"),
             "latest" => format!("?start={offset}"),
+            "search" if C::BUON_DUA && q.is_empty() => {
+                if let Some(tag) = filters.iter().find(|f| f.id == "tag" && !f.value.is_empty()) {
+                    if !tag.value.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_')) {
+                        return Err(DENIED.into());
+                    }
+                    format!("tag/{}&start={offset}",tag.value)
+                } else { format!("hot?start={offset}") }
+            }
             "search" => format!("?search={}&start={offset}",enc(q)),
             _ => return Err(UNSUPPORTED.into()),
         };
@@ -66,7 +83,7 @@ impl<C: Config> Reader for Family<C> {
         } else { (".blog > div",".item-content .item-link",".pagination-next:not([disabled])") };
         let mut books = vec![];
         for row in doc.select(rows)? {
-            let a = row.select_first(link)?.ok_or(INVALID)?;
+            let Some(a) = row.select_first(link)? else { continue };
             let href = a.attr("href").ok_or(INVALID)?;
             let key = links::path(site,&route,&href)?;
             let title = if C::EXPLICIT_LINKS {
@@ -81,13 +98,23 @@ impl<C: Config> Reader for Family<C> {
         let doc = article(self.site(),key)?;
         let tags = if C::EXPLICIT_LINKS { "div.article-tags a.tag > span" } else { ".article-tags .tags > .tag" };
         let mut description = None;
-        if !C::EXPLICIT_LINKS {
+        let mut title = doc.select_first(".article-header")?.ok_or(INVALID)?.text();
+        if C::BUON_DUA {
+            if let Some((name,page)) = title.rsplit_once(" - ( Page ") {
+                if page.strip_suffix(" )").and_then(|v| v.split_once(" / "))
+                    .is_some_and(|(n,total)| n.parse::<u32>().is_ok() && total.parse::<u32>().is_ok()) {
+                    title = name.trim().to_string();
+                }
+            }
+            let info = doc.select(".article-info > strong")?.iter().map(|n| n.text()).collect::<Vec<_>>().join(" ").replace("Buondua","");
+            if !info.trim().is_empty() { description = Some(info.trim().to_string()); }
+        } else if !C::EXPLICIT_LINKS {
             for info in doc.select(".article-info")? {
                 if info.select_first("small")?.is_none() { description = Some(info.text()); break; }
             }
         }
         Ok(BookDetails {
-            key: key.into(), title: doc.select_first(".article-header")?.ok_or(INVALID)?.text(),
+            key: key.into(), title,
             genres: doc.select(tags)?.iter().map(|n| n.text().trim_start_matches('#').to_string()).collect(),
             author: None, description, status: Some("Completed".into()), cover_url: None,
         })
