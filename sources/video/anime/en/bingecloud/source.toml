@@ -1,0 +1,11 @@
+id = "org.omnira.en.bingecloud"
+name = "BingeCloud (AniList)"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime"]
+nsfw = false
+origins = ["https://anilist.co","https://graphql.anilist.co"]
+cover_origins = ["https://s4.anilist.co"]
+description = "Browse and search anime on AniList. Select AniZone separately for eligible episodes. No accounts, downloads or automatic playback."

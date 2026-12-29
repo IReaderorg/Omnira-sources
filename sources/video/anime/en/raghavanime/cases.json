@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.raghavanime",
+  "cases": [
+    {
+      "name": "safe-search",
+      "request": {"op":"search","query":"Example","page":1,"filters":[]},
+      "responses": [
+        {"url":"https://graphql.anilist.co/","method":"POST","contentType":"application/json","body":"{\"data\":{\"Page\":{\"media\":[{\"id\":831,\"title\":{\"romaji\":\"Example\"},\"isAdult\":false,\"episodes\":2},{\"id\":832,\"title\":{\"romaji\":\"Example\"},\"isAdult\":true,\"episodes\":2}],\"pageInfo\":{\"hasNextPage\":false}}}}"}
+      ],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://graphql.anilist.co/info/831","title":"Example"}],"has_next_page":false}}
+    },
+    {
+      "name": "offline-marker",
+      "request": {"op":"content","version":1,"work_key":"info/831"},
+      "responses": [],
+      "expect": {"kind":"content","work":{"key":"info/831","kind":"anime","parts":[],"metadata":{"omnira.playback":{"values":{"catalog":"online"}}}}}
+    },
+    {
+      "name": "explicit-episodes-and-audio",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"info/831"},
+      "responses": [
+        {"url":"https://graphql.anilist.co/","method":"POST","contentType":"application/json","body":"{\"data\":{\"Media\":{\"id\":831,\"title\":{\"romaji\":\"Example\"},\"isAdult\":false,\"episodes\":2}}}"},
+        {"url":"https://www.aninami.site/api/episodes/831","contentType":"application/json","body":"{\"success\":true,\"results\":{\"providers\":{\"origin\":{\"episodes\":{\"sub\":[{\"number\":2,\"id\":\"watch/east/831/sub/second\"},{\"number\":1,\"id\":\"watch/east/831/sub/first\",\"title\":\"First\"}],\"dub\":[{\"number\":1,\"id\":\"watch/east/831/dub/first\"}]}}}}}"}
+      ],
+      "expect": {"kind":"content","work":{"metadata":{"omnira.playback.provider.aninami":{"values":{"origin":"https://www.aninami.site"}}},"parts":[{"key":"e1","title":"First","number":"1","segments":[{"key":"main","tracks":[{"key":"Sub.east","deferred_key":"links.v1.builtin.aninami.831.1.east.831.sub.first"},{"key":"Dub.east","deferred_key":"links.v1.builtin.aninami.831.1.east.831.dub.first"}]}]},{"key":"e2","number":"2"}]}}
+    },
+    {
+      "name": "wrong-series",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"info/831"},
+      "responses": [
+        {"url":"https://graphql.anilist.co/","method":"POST","contentType":"application/json","body":"{\"data\":{\"Media\":{\"id\":432,\"title\":{\"romaji\":\"Example\"},\"isAdult\":false,\"episodes\":2}}}"}
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "adult-metadata-stops-before-lookup",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"info/831"},
+      "responses": [
+        {"url":"https://graphql.anilist.co/","method":"POST","contentType":"application/json","body":"{\"data\":{\"Media\":{\"id\":831,\"title\":{\"romaji\":\"Example\"},\"isAdult\":true,\"episodes\":2}}}"}
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "episode-from-other-work",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"info/831"},
+      "responses": [
+        {"url":"https://graphql.anilist.co/","method":"POST","contentType":"application/json","body":"{\"data\":{\"Media\":{\"id\":831,\"title\":{\"romaji\":\"Example\"},\"isAdult\":false,\"episodes\":2}}}"},
+        {"url":"https://www.aninami.site/api/episodes/831","contentType":"application/json","body":"{\"success\":true,\"results\":{\"providers\":{\"origin\":{\"episodes\":{\"sub\":[{\"number\":2,\"id\":\"watch/east/832/sub/other\"},{\"number\":1,\"id\":\"watch/east/832/sub/first\",\"title\":\"First\"}],\"dub\":[{\"number\":1,\"id\":\"watch/east/832/dub/first\"}]}}}}}"}
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "same-watch-id-on-two-episodes",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"info/831"},
+      "responses": [
+        {"url":"https://graphql.anilist.co/","method":"POST","contentType":"application/json","body":"{\"data\":{\"Media\":{\"id\":831,\"title\":{\"romaji\":\"Example\"},\"isAdult\":false,\"episodes\":2}}}"},
+        {"url":"https://www.aninami.site/api/episodes/831","contentType":"application/json","body":"{\"success\":true,\"results\":{\"providers\":{\"origin\":{\"episodes\":{\"sub\":[{\"number\":2,\"id\":\"watch/east/831/sub/first\"},{\"number\":1,\"id\":\"watch/east/831/sub/first\",\"title\":\"First\"}],\"dub\":[{\"number\":1,\"id\":\"watch/east/831/dub/first\"}]}}}}}"}
+      ],
+      "expectError": "source.stale"
+    }
+  ]
+}

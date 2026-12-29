@@ -1,0 +1,9 @@
+CTG Fun — independent Rust implementation, 2026-12-28
+SPDX-License-Identifier: GPL-3.0-or-later
+
+Public index shape and section names from CtgFunProvider.kt,
+BdixCtgFun/src/main/kotlin/com/redowan, BDIX-ftp-server-CloudStream
+c250079a779337f32af31525cf8a00eca5d880ac. No upstream code included.
+No external metadata lookup, private FTP, LAN address, credential,
+proxy or download authorization. Operator and content permissions are
+required. https://www.gnu.org/licenses/gpl-3.0.html

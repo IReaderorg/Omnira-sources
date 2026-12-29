@@ -1,0 +1,11 @@
+id = "org.omnira.en.onshort"
+name = "OnShort"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["series"]
+nsfw = false
+origins = ["https://onshort.net"]
+cover_origins = []
+description = "Browse short dramas and select a published episode from the site player."

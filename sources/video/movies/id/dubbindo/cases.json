@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "source": "org.omnira.id.dubbindo",
+  "cases": [
+    {
+      "name": "anonymous-public-search",
+      "request": {"op":"search","query":"Example","page":1,"filters":[]},
+      "responses": [
+        {"url":"https://www.dubbindo.site/search?keyword=Example","body":"<div class='col-md-12'><a href='/watch/example'><h4>Example</h4></a></div>"}
+      ],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.dubbindo.site/watch/example","title":"Example"}],"has_next_page":false}}
+    },
+    {
+      "name": "passive-preview-without-http",
+      "request": {"op":"content","version":1,"work_key":"watch/example"},
+      "responses": [],
+      "expect": {"kind":"content","work":{"key":"watch/example","kind":"movie","parts":[],"metadata":{"omnira.playback":{"values":{"catalog":"online"}}}}}
+    },
+    {
+      "name": "explicit-episode-or-film",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"watch/example"},
+      "responses": [
+        {"url":"https://www.dubbindo.site/watch/example","body":"<h1>Example</h1><script type='application/json'>{\"file\":\"https://cdn.example.test/video_720p.mp4\"}</script>"}
+      ],
+      "expect": {"kind":"content","work":{"key":"watch/example","kind":"movie","metadata":{"omnira.playback.provider.dubbindo":{"values":{"origin":"https://www.dubbindo.site"}}},"parts":[{"key":"p.watch.example","segments":[{"key":"main","kind":"video","tracks":[{"kind":"video","key":"dubbindo","server":"Dubbindo","deferred_key":"links.v1.builtin.dubbindo.movie.p.watch.example"}]}]}]}}
+    },
+    {
+      "name": "challenge-with-usable-looking-rows",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"watch/example"},
+      "responses": [
+        {"url":"https://www.dubbindo.site/watch/example","body":"<title>Just a moment...</title><h1>Example</h1><script type='application/json'>{\"file\":\"https://cdn.example.test/video_720p.mp4\"}</script>"}
+      ],
+      "expectError": "source.verification"
+    }
+  ]
+}

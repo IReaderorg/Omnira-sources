@@ -1,0 +1,7 @@
+Omnira guest, GPL-3.0-or-later. Independently implemented in Rust.
+Public search, timeline, seasons, episode IDs and player page reference:
+CNCVerse-Cloud-Stream-Extension (GPL-3.0), d52d5a96df01003d511d1d4f82ba66031d0e469f,
+BilibiliProvider/src/main/kotlin/com/cncverse/BilibiliProvider.kt.
+No rights to artwork or media are granted. Authorized public web video
+elements and their own timed text only. No account, private endpoints,
+platform impersonation, player scripts, subscription or regional workarounds.

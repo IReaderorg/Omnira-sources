@@ -1,0 +1,11 @@
+id = "org.omnira.bn.dflixseries"
+name = "Dflix Series"
+lang = "bn"
+version = 1
+abi = 1
+draft = true
+supported_types = ["series"]
+nsfw = false
+origins = ["https://movies.discoveryftp.net"]
+cover_origins = []
+description = "Search and browse Dflix series by season. Only public HTTPS episodes are offered, subject to network availability and destination approval."

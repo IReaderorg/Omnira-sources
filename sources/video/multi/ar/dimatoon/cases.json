@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "source": "org.omnira.ar.dimatoon",
+  "cases": [
+    {
+      "name": "anonymous-public-search",
+      "request": {"op":"search","query":"Example","page":1,"filters":[]},
+      "responses": [
+        {"url":"https://www.dima-toon.com/?s=Example","body":"<article class=eael-grid-post><a class=eael-grid-post-link href='/cartoon/example/'>Example</a></article>"}
+      ],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.dima-toon.com/cartoon/example/","title":"Example"}],"has_next_page":false}}
+    },
+    {
+      "name": "passive-preview-without-http",
+      "request": {"op":"content","version":1,"work_key":"cartoon/example/"},
+      "responses": [],
+      "expect": {"kind":"content","work":{"key":"cartoon/example/","kind":"series","parts":[],"metadata":{"omnira.playback":{"values":{"catalog":"online"}}}}}
+    },
+    {
+      "name": "explicit-episode-or-film",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"cartoon/example/"},
+      "responses": [
+        {"url":"https://www.dima-toon.com/cartoon/example/","body":"<div class=episodes-grid><div class=episode-box><a href='/cartoon-episode/first/'>Episode 1</a></div></div>"}
+      ],
+      "expect": {"kind":"content","work":{"key":"cartoon/example/","kind":"series","metadata":{"omnira.playback.provider.dimatoon":{"values":{"origin":"https://www.dima-toon.com"}}},"parts":[{"key":"d.cartoon-episode.first","segments":[{"key":"main","kind":"video","tracks":[{"kind":"video","key":"dimatoon","server":"Dima Toon","deferred_key":"links.v1.builtin.dimatoon.series.d.cartoon-episode.first"}]}]}]}}
+    },
+    {
+      "name": "challenge-with-usable-looking-rows",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"cartoon/example/"},
+      "responses": [
+        {"url":"https://www.dima-toon.com/cartoon/example/","body":"<title>Just a moment...</title><div class=episodes-grid><div class=episode-box><a href='/cartoon-episode/first/'>Episode 1</a></div></div>"}
+      ],
+      "expectError": "source.verification"
+    }
+  ]
+}

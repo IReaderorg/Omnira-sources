@@ -1,0 +1,11 @@
+id = "org.omnira.ar.arabictoons"
+name = "ArabicToons"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://www.arabic-toons.com"]
+cover_origins = []
+description = "البحث في أفلام ومسلسلات الرسوم المتحركة والحلقات المنشورة في مشغّل الموقع."

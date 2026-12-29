@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "source": "org.omnira.ar.shahiidanime",
+  "cases": [
+    {
+      "name": "anonymous-public-search",
+      "request": {"op":"search","query":"Example","page":1,"filters":[]},
+      "responses": [
+        {"url":"https://shahiid-anime.net/?s=Example","body":"<article><a href='/seriesDubbed/example/'><h2>Example</h2></a></article>"}
+      ],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://shahiid-anime.net/seriesDubbed/example/","title":"Example"}],"has_next_page":false}}
+    },
+    {
+      "name": "passive-preview-without-http",
+      "request": {"op":"content","version":1,"work_key":"seriesDubbed/example/"},
+      "responses": [],
+      "expect": {"kind":"content","work":{"key":"seriesDubbed/example/","kind":"anime","parts":[],"metadata":{"omnira.playback":{"values":{"catalog":"online"}}}}}
+    },
+    {
+      "name": "explicit-episode-or-film",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"seriesDubbed/example/"},
+      "responses": [
+        {"url":"https://shahiid-anime.net/seriesDubbed/example/","body":"<a href='/episodes/example-ep-1/'>Sub 1</a><a href='/episodesDubbed/example-ep-1/'>Dub 1</a>"}
+      ],
+      "expect": {"kind":"content","work":{"key":"seriesDubbed/example/","kind":"anime","metadata":{"omnira.playback.provider.shahiidanime":{"values":{"origin":"https://shahiid-anime.net"}}},"parts":[{"key":"d.episodesDubbed.example-ep-1","segments":[{"key":"main","kind":"video","tracks":[{"kind":"video","key":"shahiidanime","server":"Shahiid Anime","deferred_key":"links.v1.builtin.shahiidanime.anime.d.episodesDubbed.example-ep-1"}]}]}]}}
+    },
+    {
+      "name": "challenge-with-usable-looking-rows",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"seriesDubbed/example/"},
+      "responses": [
+        {"url":"https://shahiid-anime.net/seriesDubbed/example/","body":"<title>Just a moment...</title><a href='/episodes/example-ep-1/'>Sub 1</a><a href='/episodesDubbed/example-ep-1/'>Dub 1</a>"}
+      ],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "seasons-fit-four-requests",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"seriesDubbed/example/"},
+      "responses": [
+        {"url":"https://shahiid-anime.net/seriesDubbed/example/","body":"<a href='/seasons/example-season-1/'>Season 1</a><a href='/seasonsDubbed/example-season-3/'>Season 3</a><a href='/seasonsDubbed/example-season-1/'>Season 1</a><a href='/seasonsDubbed/example-season-4/'>Season 4</a><a href='/seasonsDubbed/example-season-2/'>Season 2</a>"},
+        {"url":"https://shahiid-anime.net/seasonsDubbed/example-season-1/","body":"<div class='episodes-lists'><a href='/episodesDubbed/example-s1-episode-1/'>Episode 1</a></div>"},
+        {"url":"https://shahiid-anime.net/seasonsDubbed/example-season-2/","body":"<div class='episodes-lists'><a href='/episodesDubbed/example-s2-episode-1/'>Episode 1</a></div>"},
+        {"url":"https://shahiid-anime.net/seasonsDubbed/example-season-3/","body":"<div class='episodes-lists'><a href='/episodesDubbed/example-s3-episode-1/'>Episode 1</a></div>"}
+      ],
+      "expect": {"kind":"content","work":{"parts":[{"key":"d.episodesDubbed.example-s1-episode-1","number":"1"},{"key":"d.episodesDubbed.example-s2-episode-1","number":"1"},{"key":"d.episodesDubbed.example-s3-episode-1","number":"1"}]},"next_cursor":"seasonsDubbed/example-season-4/:"}
+    },
+    {
+      "name": "next-season-rechecks-series",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"seriesDubbed/example/","cursor":"seasonsDubbed/example-season-4/:"},
+      "responses": [
+        {"url":"https://shahiid-anime.net/seriesDubbed/example/","body":"<a href='/seasons/example-season-1/'>Season 1</a><a href='/seasonsDubbed/example-season-3/'>Season 3</a><a href='/seasonsDubbed/example-season-1/'>Season 1</a><a href='/seasonsDubbed/example-season-4/'>Season 4</a><a href='/seasonsDubbed/example-season-2/'>Season 2</a>"},
+        {"url":"https://shahiid-anime.net/seasonsDubbed/example-season-4/","body":"<div class='episodes-lists'><a href='/episodesDubbed/example-s4-episode-1/'>Episode 1</a></div>"}
+      ],
+      "expect": {"kind":"content","work":{"parts":[{"key":"d.episodesDubbed.example-s4-episode-1","number":"1"}]}}
+    },
+    {
+      "name": "changed-season-cursor-stops-before-follow",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"seriesDubbed/example/","cursor":"seasonsDubbed/changed-4/:"},
+      "responses": [
+        {"url":"https://shahiid-anime.net/seriesDubbed/example/","body":"<a href='/seasons/example-season-1/'>Season 1</a><a href='/seasonsDubbed/example-season-3/'>Season 3</a><a href='/seasonsDubbed/example-season-1/'>Season 1</a><a href='/seasonsDubbed/example-season-4/'>Season 4</a><a href='/seasonsDubbed/example-season-2/'>Season 2</a>"}
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "dubbed-series-never-follows-sub-season",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"seriesDubbed/example/"},
+      "responses": [
+        {"url":"https://shahiid-anime.net/seriesDubbed/example/","body":"<a href='/seasons/example-season-1/'>Season 1</a>"}
+      ],
+      "expectError": "source.unavailable"
+    }
+  ]
+}

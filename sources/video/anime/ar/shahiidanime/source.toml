@@ -1,0 +1,11 @@
+id = "org.omnira.ar.shahiidanime"
+name = "Shahiid Anime"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime", "movie"]
+nsfw = false
+origins = ["https://shahiid-anime.net"]
+cover_origins = []
+description = "تصفّح أفلام الأنمي والمسلسلات المدبلجة والمترجمة مع فصل الحلقات حسب النسخة."

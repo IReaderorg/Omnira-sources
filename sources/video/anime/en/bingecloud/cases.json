@@ -1,0 +1,235 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.bingecloud",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.en.bingecloud",
+          "lang": "en",
+          "base_urls": [
+            "https://anilist.co",
+            "https://graphql.anilist.co"
+          ],
+          "version": 1
+        }
+      }
+    },
+    {
+      "name": "search-issued-as-read-only-query",
+      "request": {
+        "op": "search",
+        "query": "Example",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://graphql.anilist.co/",
+          "method": "POST",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"Page\":{\"pageInfo\":{\"currentPage\":1,\"hasNextPage\":true},\"media\":[{\"id\":22,\"type\":\"ANIME\",\"isAdult\":false,\"title\":{\"romaji\":\"Fixture Anime\",\"english\":\"Example\"}}]}}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://anilist.co/anime/22",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "offline-work",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "anime/22"
+      },
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "anime/22",
+          "kind": "anime",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "version": 1,
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "published-episode-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "anime/22"
+      },
+      "grants": [
+        "https://graphql.anilist.co"
+      ],
+      "responses": [
+        {
+          "url": "https://graphql.anilist.co/",
+          "method": "POST",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"Media\":{\"id\":22,\"type\":\"ANIME\",\"isAdult\":false,\"title\":{\"romaji\":\"Fixture Anime\",\"english\":\"Example\"},\"status\":\"RELEASING\",\"format\":\"TV\",\"episodes\":12,\"nextAiringEpisode\":{\"episode\":2}}}}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "anime/22",
+          "kind": "anime",
+          "metadata": {
+            "omnira.playback.provider.anizone": {
+              "version": 1,
+              "values": {
+                "origin": "https://anizone.to",
+                "title": "Fixture Anime"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "s1-e1",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "key": "anizone",
+                      "kind": "video",
+                      "url": null,
+                      "deferred_key": "links.v1.builtin.anizone.anime.22.1"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "reject-unrelated-work",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "anime/23"
+      },
+      "grants": [
+        "https://graphql.anilist.co"
+      ],
+      "responses": [
+        {
+          "url": "https://graphql.anilist.co/",
+          "method": "POST",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"Media\":{\"id\":22,\"type\":\"ANIME\",\"isAdult\":false,\"title\":{\"romaji\":\"Fixture Anime\",\"english\":\"Example\"}}}}"
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "no-automatic-site-retry",
+      "request": {
+        "op": "search",
+        "query": "Example",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://graphql.anilist.co/",
+          "method": "POST",
+          "status": 403,
+          "body": "Denied"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "home-catalog",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://graphql.anilist.co/",
+          "method": "POST",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"Page\":{\"pageInfo\":{\"currentPage\":1,\"hasNextPage\":true},\"media\":[{\"id\":22,\"type\":\"ANIME\",\"isAdult\":false,\"title\":{\"romaji\":\"Fixture Anime\",\"english\":\"Example\"}}]}}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://anilist.co/anime/22",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "published-details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://anilist.co/anime/22"
+      },
+      "responses": [
+        {
+          "url": "https://graphql.anilist.co/",
+          "method": "POST",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"Media\":{\"id\":22,\"type\":\"ANIME\",\"isAdult\":false,\"title\":{\"romaji\":\"Fixture Anime\",\"english\":\"Example\"},\"status\":\"RELEASING\",\"format\":\"TV\",\"episodes\":12,\"nextAiringEpisode\":{\"episode\":2}}}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://anilist.co/anime/22",
+          "title": "Example"
+        }
+      }
+    },
+    {
+      "name": "catalog-grant-is-not-player-consent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anizone.anime.22.1"
+      },
+      "grants": [
+        "https://graphql.anilist.co"
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

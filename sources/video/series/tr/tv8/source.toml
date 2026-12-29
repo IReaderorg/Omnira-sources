@@ -1,0 +1,11 @@
+id = "org.omnira.tr.tv8"
+name = "TV8"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["series"]
+nsfw = false
+origins = ["https://www.tv8.com.tr"]
+cover_origins = []
+description = "TV8 programları, dizileri ve yarışmalarının numaralı tam bölümleri."

@@ -1,0 +1,252 @@
+{
+  "version": 1,
+  "source": "org.omnira.ta.einthusan",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ta.einthusan",
+          "lang": "ta",
+          "base_urls": [
+            "https://einthusan.tv"
+          ],
+          "version": 1
+        }
+      }
+    },
+    {
+      "name": "bounded-language-search",
+      "request": {
+        "op": "search",
+        "query": "Example",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://einthusan.tv/movie/results/?lang=tamil&query=Example",
+          "contentType": "text/html",
+          "body": "<div id='UIMovieSummary'><ul><li><div class='block2'><a class='title' href='/movie/watch/abc/?lang=tamil'><h3>Example</h3></a></div></li></ul></div>"
+        },
+        {
+          "url": "https://einthusan.tv/movie/results/?lang=hindi&query=Example",
+          "contentType": "text/html",
+          "body": "<p>No matches</p>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://einthusan.tv/film/tamil/s/watch/abc",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "offline-work",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "film/tamil/s/watch/abc"
+      },
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "film/tamil/s/watch/abc",
+          "kind": "movie",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "version": 1,
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "film-with-player-no-media-fetch",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "film/tamil/s/watch/abc"
+      },
+      "grants": [
+        "https://einthusan.tv"
+      ],
+      "responses": [
+        {
+          "url": "https://einthusan.tv/movie/watch/abc/?lang=tamil",
+          "contentType": "text/html",
+          "body": "<div id='UIMovieSummary'><ul><li><div class='block2'><a class='title' href='/movie/watch/abc/?lang=tamil'><h3>Example</h3></a></div></li></ul></div><div id='UIVideoPlayer' data-hls-link='https://video.example.test/public.m3u8'></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "film/tamil/s/watch/abc",
+          "kind": "movie",
+          "metadata": {
+            "omnira.playback.provider.einthusan": {
+              "version": 1,
+              "values": {
+                "origin": "https://einthusan.tv"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "film",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "key": "einthusan",
+                      "kind": "video",
+                      "url": null,
+                      "deferred_key": "links.v1.builtin.einthusan.film.tamil.s.watch.abc"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-ip-rewriting",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "film/tamil/s/watch/abc"
+      },
+      "grants": [
+        "https://einthusan.tv"
+      ],
+      "responses": [
+        {
+          "url": "https://einthusan.tv/movie/watch/abc/?lang=tamil",
+          "contentType": "text/html",
+          "body": "<div id='UIMovieSummary'><ul><li><div class='block2'><a class='title' href='/movie/watch/abc/?lang=tamil'><h3>Example</h3></a></div></li></ul></div><div id='UIVideoPlayer' data-mp4-link='https://192.0.2.5/sample.mp4'></div>"
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-unrelated-result",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "film/tamil/s/watch/abc"
+      },
+      "grants": [
+        "https://einthusan.tv"
+      ],
+      "responses": [
+        {
+          "url": "https://einthusan.tv/movie/watch/abc/?lang=tamil",
+          "contentType": "text/html",
+          "body": "<div id='UIMovieSummary'><ul><li><div class='block2'><a class='title' href='/movie/watch/changed/?lang=tamil'><h3>Example</h3></a></div></li></ul></div>"
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "no-automatic-site-retry",
+      "request": {
+        "op": "search",
+        "query": "Example",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://einthusan.tv/movie/results/?lang=tamil&query=Example",
+          "status": 403,
+          "body": "Denied"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "home-catalog",
+      "request": {
+        "op": "book_list",
+        "listing_id": "tamil",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://einthusan.tv/movie/results/?find=Recent&lang=tamil",
+          "contentType": "text/html",
+          "body": "<div id='UIMovieSummary'><ul><li><div class='block2'><a class='title' href='/movie/watch/abc/?lang=tamil'><h3>Example</h3></a></div></li></ul></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://einthusan.tv/film/tamil/s/watch/abc",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "published-details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://einthusan.tv/film/tamil/s/watch/abc"
+      },
+      "responses": [
+        {
+          "url": "https://einthusan.tv/movie/watch/abc/?lang=tamil",
+          "contentType": "text/html",
+          "body": "<div id='UIMovieSummary'><ul><li><div class='block2'><a class='title' href='/movie/watch/abc/?lang=tamil'><h3>Example</h3></a></div></li></ul></div><div id='UIVideoPlayer' data-hls-link='https://video.example.test/public.m3u8'></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://einthusan.tv/film/tamil/s/watch/abc",
+          "title": "Example"
+        }
+      }
+    },
+    {
+      "name": "catalog-grant-is-not-player-consent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.einthusan.film.tamil.s.watch.abc"
+      },
+      "grants": [
+        "https://einthusan.tv"
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

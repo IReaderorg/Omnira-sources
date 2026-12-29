@@ -1,0 +1,11 @@
+id = "org.omnira.id.sokuja"
+name = "Sokuja"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime"]
+nsfw = false
+origins = ["https://x7.sokuja.uk"]
+cover_origins = []
+description = "Jelajahi anime dan pilih episode dengan sumber video langsung yang tersedia."

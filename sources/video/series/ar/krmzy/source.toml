@@ -1,0 +1,11 @@
+id = "org.omnira.ar.krmzy"
+name = "Krmzy"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["series"]
+nsfw = false
+origins = ["https://krmzi.org"]
+cover_origins = []
+description = "تصفّح مسلسلات قرمزي واختر الحلقة لعرض الفيديو المنشور مباشرة على الموقع."

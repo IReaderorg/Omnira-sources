@@ -1,0 +1,11 @@
+id = "org.omnira.id.dubbindo"
+name = "Dubbindo"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie"]
+nsfw = false
+origins = ["https://www.dubbindo.site"]
+cover_origins = []
+description = "Cari video drama dan pilih kualitas MP4 yang tersedia di pemutar publik."

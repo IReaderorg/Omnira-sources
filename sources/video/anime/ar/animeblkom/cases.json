@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "source": "org.omnira.ar.animeblkom",
+  "cases": [
+    {
+      "name": "anonymous-public-search",
+      "request": {"op":"search","query":"Example","page":1,"filters":[]},
+      "responses": [
+        {"url":"https://blkom.com/search?query=Example&page=1","body":"<a href='/anime/example'><h3>Example</h3></a>"}
+      ],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://blkom.com/anime/example","title":"Example"}],"has_next_page":false}}
+    },
+    {
+      "name": "passive-preview-without-http",
+      "request": {"op":"content","version":1,"work_key":"anime/example"},
+      "responses": [],
+      "expect": {"kind":"content","work":{"key":"anime/example","kind":"anime","parts":[],"metadata":{"omnira.playback":{"values":{"catalog":"online"}}}}}
+    },
+    {
+      "name": "explicit-episode-or-film",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"anime/example"},
+      "responses": [
+        {"url":"https://blkom.com/anime/example","body":"<a href='/watch/example-extended/2'>Other</a><a href='/watch/example/1'>One</a>"}
+      ],
+      "expect": {"kind":"content","work":{"key":"anime/example","kind":"anime","metadata":{"omnira.playback.provider.animeblkom":{"values":{"origin":"https://blkom.com"}}},"parts":[{"key":"p.watch.example.1","segments":[{"key":"main","kind":"video","tracks":[{"kind":"video","key":"animeblkom","server":"AnimeBlkom","deferred_key":"links.v1.builtin.animeblkom.anime.p.watch.example.1"}]}]}]}}
+    },
+    {
+      "name": "challenge-with-usable-looking-rows",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"anime/example"},
+      "responses": [
+        {"url":"https://blkom.com/anime/example","body":"<title>Just a moment...</title><a href='/watch/example-extended/2'>Other</a><a href='/watch/example/1'>One</a>"}
+      ],
+      "expectError": "source.verification"
+    }
+  ]
+}

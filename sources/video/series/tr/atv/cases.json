@@ -1,0 +1,232 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.atv",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.tr.atv",
+          "lang": "tr",
+          "base_urls": [
+            "https://www.atv.com.tr"
+          ],
+          "version": 1
+        }
+      }
+    },
+    {
+      "name": "public-search",
+      "request": {
+        "op": "search",
+        "query": "Example",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.atv.com.tr/diziler",
+          "contentType": "text/html",
+          "body": "<a href='/example'><img alt='Example'></a>"
+        },
+        {
+          "url": "https://www.atv.com.tr/klasik-diziler",
+          "contentType": "text/html",
+          "body": "<a href='/example'><img alt='Example'></a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.atv.com.tr/example",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "offline-work",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "example"
+      },
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "example",
+          "kind": "series",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "version": 1,
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "episode-published-without-opening-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "example"
+      },
+      "grants": [
+        "https://www.atv.com.tr"
+      ],
+      "responses": [
+        {
+          "url": "https://www.atv.com.tr/example/bolumler",
+          "contentType": "text/html",
+          "body": "<a href='/example/1-bolum/izle'>1. Bölüm</a>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "example",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.atv": {
+              "version": 1,
+              "values": {
+                "origin": "https://www.atv.com.tr"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "s1e1-ccafd39c0db576dc",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "key": "atv",
+                      "kind": "video",
+                      "url": null,
+                      "deferred_key": "links.v1.builtin.atv.s1e1-ccafd39c0db576dc.example"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-embedded-player-or-unrelated-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "example"
+      },
+      "grants": [
+        "https://www.atv.com.tr"
+      ],
+      "responses": [
+        {
+          "url": "https://www.atv.com.tr/example/bolumler",
+          "contentType": "text/html",
+          "body": "<a href='https://wrong.example.test/example/1-bolum/izle'>1. Bölüm</a>"
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-automatic-site-retry",
+      "request": {
+        "op": "search",
+        "query": "Example",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.atv.com.tr/diziler",
+          "status": 403,
+          "body": "Denied"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "home-catalog",
+      "request": {
+        "op": "book_list",
+        "listing_id": "series",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.atv.com.tr/diziler",
+          "contentType": "text/html",
+          "body": "<a href='/example'><img alt='Example'></a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.atv.com.tr/example",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "published-details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://www.atv.com.tr/example"
+      },
+      "responses": [
+        {
+          "url": "https://www.atv.com.tr/example",
+          "contentType": "text/html",
+          "body": "<html><head><meta property='og:title' content='Example | Series' /></head></html>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://www.atv.com.tr/example",
+          "title": "Example"
+        }
+      }
+    },
+    {
+      "name": "catalog-grant-is-not-player-consent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.atv.s1e1-ccafd39c0db576dc.example"
+      },
+      "grants": [
+        "https://www.atv.com.tr"
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

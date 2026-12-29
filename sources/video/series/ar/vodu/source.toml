@@ -1,0 +1,11 @@
+id = "org.omnira.ar.vodu"
+name = "Vodu"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["series"]
+nsfw = false
+origins = ["https://movie.vodu.me"]
+cover_origins = []
+description = "مسلسلات فودو على الشبكات العراقية المدعومة. اختر الموسم والحلقة لعرض الجودات والترجمات المتاحة."

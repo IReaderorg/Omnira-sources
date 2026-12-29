@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.plaviohd_netmirror",
+  "cases": [
+    {
+      "name": "selected-movie-server",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"meta/movie/tt9000456.json"},
+      "responses": [
+        {"url":"https://meta.plavio.site/meta/movie/tt9000456.json","contentType":"application/json","body":"{\"meta\":{\"id\":\"tt9000456\",\"type\":\"movie\",\"name\":\"Example film\"}}"}
+      ],
+      "expect": {"kind":"content","work":{"kind":"movie","parts":[{"key":"film","segments":[{"tracks":[{"server":"NetMirror","deferred_key":"links.v1.builtin.plavio.movie.tt9000456"}]}]}]}}
+    }
+  ]
+}

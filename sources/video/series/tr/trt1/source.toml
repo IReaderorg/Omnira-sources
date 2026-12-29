@@ -1,0 +1,11 @@
+id = "org.omnira.tr.trt1"
+name = "TRT 1"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["series"]
+nsfw = false
+origins = ["https://www.trt1.com.tr"]
+cover_origins = []
+description = "TRT 1 güncel ve arşiv dizileri. Yalnızca TRT tarafından doğrudan sunulan bölümler."

@@ -1,0 +1,247 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.trt1",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.tr.trt1",
+          "lang": "tr",
+          "base_urls": [
+            "https://www.trt1.com.tr"
+          ],
+          "version": 1
+        }
+      }
+    },
+    {
+      "name": "search-paging",
+      "request": {
+        "op": "search",
+        "query": "Example",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.trt1.com.tr/arama/Example?contenttype=series",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"pageComponents\":{\"componentData\":[{\"data\":{\"component\":\"GridGenerator\",\"data\":[{\"type\":\"series\",\"path\":\"/diziler/example\",\"title\":\"Example\"},{\"type\":\"clip\",\"path\":\"/diziler/clip\",\"title\":\"Clip\"}],\"pagination\":{\"totalPages\":2}}}]}}}}</script>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.trt1.com.tr/diziler/example",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "offline-work",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "diziler/example"
+      },
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "diziler/example",
+          "kind": "series",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "version": 1,
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "choose-episode-before-loading-video",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "diziler/example"
+      },
+      "grants": [
+        "https://www.trt1.com.tr"
+      ],
+      "responses": [
+        {
+          "url": "https://www.trt1.com.tr/diziler/example/bolum",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"pageComponents\":{\"componentData\":[{\"data\":{\"component\":\"GridGenerator\",\"data\":[{\"type\":\"series-episode\",\"title\":\"Episode One\",\"path\":\"/diziler/example/bolum/1\"}],\"pagination\":{\"totalPages\":1}}}]}}}}</script>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "diziler/example",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.trt1": {
+              "version": 1,
+              "values": {
+                "origin": "https://www.trt1.com.tr"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "episode-1",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "key": "trt1",
+                      "kind": "video",
+                      "url": null,
+                      "deferred_key": "links.v1.builtin.trt1.example.1.1"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "wrong-series",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "diziler/example"
+      },
+      "grants": [
+        "https://www.trt1.com.tr"
+      ],
+      "responses": [
+        {
+          "url": "https://www.trt1.com.tr/diziler/example/bolum",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"pageComponents\":{\"componentData\":[{\"data\":{\"component\":\"GridGenerator\",\"data\":[{\"type\":\"series-episode\",\"title\":\"Other\",\"path\":\"/diziler/other/bolum/1\"}],\"pagination\":{\"totalPages\":1}}}]}}}}</script>"
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "long-list-fails-before-partial-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "diziler/example"
+      },
+      "grants": [
+        "https://www.trt1.com.tr"
+      ],
+      "responses": [
+        {
+          "url": "https://www.trt1.com.tr/diziler/example/bolum",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"pageComponents\":{\"componentData\":[{\"data\":{\"component\":\"GridGenerator\",\"data\":[{\"type\":\"series-episode\",\"title\":\"Episode One\",\"path\":\"/diziler/example/bolum/1\"}],\"pagination\":{\"totalPages\":17}}}]}}}}</script>"
+        }
+      ],
+      "expectError": "source.unsupported"
+    },
+    {
+      "name": "no-automatic-site-retry",
+      "request": {
+        "op": "search",
+        "query": "Example",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.trt1.com.tr/arama/Example?contenttype=series",
+          "status": 403,
+          "body": "Denied"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "home-catalog",
+      "request": {
+        "op": "book_list",
+        "listing_id": "current",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.trt1.com.tr/diziler?archive=false",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"pageComponents\":{\"componentData\":[{\"data\":{\"component\":\"GridGenerator\",\"data\":[{\"type\":\"series\",\"path\":\"/diziler/example\",\"title\":\"Example\"},{\"type\":\"clip\",\"path\":\"/diziler/clip\",\"title\":\"Clip\"}],\"pagination\":{\"totalPages\":2}}}]}}}}</script>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.trt1.com.tr/diziler/example",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "published-details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://www.trt1.com.tr/diziler/example"
+      },
+      "responses": [
+        {
+          "url": "https://www.trt1.com.tr/diziler/example",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"pageComponents\":{\"componentData\":[{\"data\":{\"component\":\"Breadcrumbs\",\"data\":[{\"title\":\"Example\"}]}}]}}}}</script>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://www.trt1.com.tr/diziler/example",
+          "title": "Example"
+        }
+      }
+    },
+    {
+      "name": "catalog-grant-is-not-player-consent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.trt1.example.1.1"
+      },
+      "grants": [
+        "https://www.trt1.com.tr"
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

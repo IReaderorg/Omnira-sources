@@ -1,0 +1,11 @@
+id = "org.omnira.tr.tv2"
+name = "teve2"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["series","movie"]
+nsfw = false
+origins = ["https://www.tv2.com.tr"]
+cover_origins = []
+description = "teve2 dizileri, bölümleri ve televizyon filmleri."

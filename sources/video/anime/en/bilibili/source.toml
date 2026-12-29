@@ -1,0 +1,11 @@
+id = "org.omnira.en.bilibili"
+name = "Bilibili TV (official seasons)"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime"]
+nsfw = false
+origins = ["https://www.bilibili.tv","https://api.bilibili.tv"]
+cover_origins = []
+description = "Search official seasons and scheduled updates. The reader supports only public video elements with combined audio and video. Premium and split tracks are unavailable."

@@ -1,0 +1,11 @@
+id = "org.omnira.ar.dimatoon"
+name = "Dima Toon"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://www.dima-toon.com"]
+cover_origins = []
+description = "ابحث عن المسلسلات الكرتونية وتصفّح أحدث الحلقات من موقع ديما تون."

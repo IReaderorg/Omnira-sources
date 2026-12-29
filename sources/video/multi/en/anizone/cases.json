@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.anizone",
+  "cases": [
+    {
+      "name": "catalog-page-two",
+      "request": {"op":"book_list","listing_id":"trending-series","page":2,"filters":[]},
+      "responses": [
+        {"url":"https://meta.plavio.site/catalog/series/trending-series/skip=20.json","contentType":"application/json","body":"{\"metas\":[{\"name\":\"Example series\",\"id\":\"tt9000187\",\"type\":\"series\"}]}"}
+      ],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://meta.plavio.site/meta/series/tt9000187.json","title":"Example series"}],"has_next_page":false}}
+    },
+    {
+      "name": "anonymous-search",
+      "request": {"op":"search","query":"Example","page":1,"filters":[]},
+      "responses": [
+        {"url":"https://meta.plavio.site/search.json?q=Example","contentType":"application/json","body":"{\"results\":[{\"name\":\"Example series\",\"id\":\"tt9000187\",\"type\":\"series\"},{\"name\":\"Example series\",\"id\":\"not-an-id\",\"type\":\"series\"}]}"}
+      ],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://meta.plavio.site/meta/series/tt9000187.json","title":"Example series"}],"has_next_page":false}}
+    },
+    {
+      "name": "passive-preview-without-http",
+      "request": {"op":"content","version":1,"work_key":"meta/series/tt9000187.json"},
+      "responses": [],
+      "expect": {"kind":"content","work":{"key":"meta/series/tt9000187.json","kind":"series","parts":[],"metadata":{"omnira.playback":{"values":{"catalog":"online"}}}}}
+    },
+    {
+      "name": "ordered-episode-server",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"meta/series/tt9000187.json"},
+      "responses": [
+        {"url":"https://meta.plavio.site/meta/series/tt9000187.json","contentType":"application/json","body":"{\"meta\":{\"name\":\"Example series\",\"id\":\"tt9000187\",\"type\":\"series\",\"videos\":[{\"id\":\"tt9000187:2:1\",\"season\":2,\"episode\":1,\"title\":\"Second season\"},{\"id\":\"tt9000187:1:2\",\"season\":1,\"episode\":2,\"title\":\"Later\"},{\"id\":\"tt9000187:1:1\",\"season\":1,\"episode\":1,\"title\":\"First\"}]}}"}
+      ],
+      "expect": {"kind":"content","work":{"key":"meta/series/tt9000187.json","kind":"series","metadata":{"omnira.playback.provider.plavio":{"values":{"origin":"https://hd.plavio.site"}}},"parts":[{"key":"s1-e1","title":"First","number":"1","segments":[{"key":"main","tracks":[{"key":"plavio","server":"AniZone","kind":"video","deferred_key":"links.v1.builtin.plavio.series.tt9000187.1.1"}]}]},{"key":"s1-e2","title":"Later","number":"2","segments":[{"key":"main","tracks":[{"key":"plavio","server":"AniZone","kind":"video","deferred_key":"links.v1.builtin.plavio.series.tt9000187.1.2"}]}]},{"key":"s2-e1","title":"Second season","number":"1","segments":[{"key":"main","tracks":[{"key":"plavio","server":"AniZone","kind":"video","deferred_key":"links.v1.builtin.plavio.series.tt9000187.2.1"}]}]}]}}
+    },
+    {
+      "name": "no-episodes-no-server",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"meta/series/tt9000187.json"},
+      "responses": [
+        {"url":"https://meta.plavio.site/meta/series/tt9000187.json","contentType":"application/json","body":"{\"meta\":{\"name\":\"Example series\",\"id\":\"tt9000187\",\"type\":\"series\",\"videos\":[]}}"}
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "mismatched-episode-rejected",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"meta/series/tt9000187.json"},
+      "responses": [
+        {"url":"https://meta.plavio.site/meta/series/tt9000187.json","contentType":"application/json","body":"{\"meta\":{\"name\":\"Example series\",\"id\":\"tt9000187\",\"type\":\"series\",\"videos\":[{\"id\":\"tt9000173:1:1\",\"season\":1,\"episode\":1,\"title\":\"Other work\"}]}}"}
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "changed-work-rejected",
+      "request": {"op":"book_details","book_key":"https://meta.plavio.site/meta/series/tt9000187.json"},
+      "responses": [
+        {"url":"https://meta.plavio.site/meta/series/tt9000187.json","contentType":"application/json","body":"{\"meta\":{\"name\":\"Example series\",\"id\":\"tt9000174\",\"type\":\"series\"}}"}
+      ],
+      "expectError": "source.stale"
+    }
+  ]
+}

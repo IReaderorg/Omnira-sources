@@ -1,0 +1,11 @@
+id = "org.omnira.tr.kanald"
+name = "Kanal D"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["series"]
+nsfw = false
+origins = ["https://www.kanald.com.tr"]
+cover_origins = []
+description = "Kanal D dizileri, programları ve arşivdeki tam bölümler."

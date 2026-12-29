@@ -1,0 +1,11 @@
+id = "org.omnira.tr.showtv"
+name = "Show TV"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["series"]
+nsfw = false
+origins = ["https://www.showtv.com.tr"]
+cover_origins = []
+description = "Show TV dizileri, programları ve arşivdeki tam bölümler."

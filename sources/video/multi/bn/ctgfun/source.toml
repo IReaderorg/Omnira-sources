@@ -1,0 +1,11 @@
+id = "org.omnira.bn.ctgfun"
+name = "CTG Fun FTP"
+lang = "bn"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie","series","anime"]
+nsfw = false
+origins = ["https://movie.ctgfun.com"]
+cover_origins = []
+description = "Browse public CTG Fun movie and series folders. Search reads one catalog section at a time. Only same-site HTTPS media is supported."

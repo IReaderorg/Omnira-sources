@@ -1,0 +1,11 @@
+id = "org.omnira.tr.dmax"
+name = "DMAX Türkiye"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["series"]
+nsfw = false
+origins = ["https://www.dmax.com.tr"]
+cover_origins = []
+description = "DMAX Türkiye programları ve yayımlanmış belgesel bölümleri."

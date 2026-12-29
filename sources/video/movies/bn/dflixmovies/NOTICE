@@ -1,0 +1,10 @@
+Dflix Movies — independent Rust implementation, 2026-12-28
+SPDX-License-Identifier: GPL-3.0-or-later
+
+Public markup and HTTP behavior reference: BdixDflix/src/main/kotlin/com/redowan/
+DflixMoviesProvider.kt in BDIX-ftp-server-CloudStream (c250079a779337f32af31525cf8a00eca5d880ac)
+and Redowan-CloudStream (c9d14515cf4cba26c1843a8b0e5cd22f3da289b6).
+No upstream extension code was included. Reuses the Omnira CineStream
+direct rendition module (see its NOTICE). No permission for content
+or a restricted network is implied. Only for authorized public access.
+https://www.gnu.org/licenses/gpl-3.0.html

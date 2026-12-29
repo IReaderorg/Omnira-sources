@@ -1,0 +1,11 @@
+id = "org.omnira.en.raghavanimekitsu"
+name = "RaghavAnime(Kitsu)"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime"]
+nsfw = false
+origins = ["https://kitsu.io", "https://www.aninami.site"]
+cover_origins = []
+description = "Browse Kitsu anime and choose sub or dub tracks when Kitsu supplies an exact AniList match."

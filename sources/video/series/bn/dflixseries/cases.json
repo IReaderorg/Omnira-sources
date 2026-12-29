@@ -1,0 +1,313 @@
+{
+  "version": 1,
+  "source": "org.omnira.bn.dflixseries",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.bn.dflixseries",
+          "lang": "bn",
+          "base_urls": [
+            "https://movies.discoveryftp.net"
+          ],
+          "version": 1
+        }
+      }
+    },
+    {
+      "name": "series-search",
+      "request": {
+        "op": "search",
+        "query": "Example",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://movies.discoveryftp.net/search",
+          "method": "POST",
+          "contentType": "text/html",
+          "body": "<div class='moviesearchiteam'><a href='/s/show/4'><div class=searchtitle>Example</div></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://movies.discoveryftp.net/s/show/4",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "offline-work",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "s/show/4"
+      },
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "s/show/4",
+          "kind": "series",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "version": 1,
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "season-and-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "s/show/4"
+      },
+      "grants": [
+        "https://movies.discoveryftp.net"
+      ],
+      "responses": [
+        {
+          "url": "https://movies.discoveryftp.net/s/show/4",
+          "contentType": "text/html",
+          "body": "<table class=table><tbody><tr><td><a href='/s/season/4'>Season one</a></td></tr></tbody></table><div class='movie-detail-content'><h3>Example</h3></div>"
+        },
+        {
+          "url": "https://movies.discoveryftp.net/s/season/4",
+          "contentType": "text/html",
+          "body": "<div class=card><h5><a href='https://media.example.test/show/s01-e01.mp4'>Episode one</a></h5></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "s/show/4",
+          "kind": "series",
+          "parts": [
+            {
+              "title": "Episode one",
+              "collection_key": "season-1",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "key": "dflixseries",
+                      "kind": "video",
+                      "url": null
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "foreign-season-must-not-be-requested",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "s/show/4"
+      },
+      "grants": [
+        "https://movies.discoveryftp.net"
+      ],
+      "responses": [
+        {
+          "url": "https://movies.discoveryftp.net/s/show/4",
+          "contentType": "text/html",
+          "body": "<table class=table><tbody><tr><td><a href='https://elsewhere.example.test/s/season/4'>Season one</a></td></tr></tbody></table><div class='movie-detail-content'><h3>Example</h3></div>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-automatic-site-retry",
+      "request": {
+        "op": "search",
+        "query": "Example",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://movies.discoveryftp.net/search",
+          "method": "POST",
+          "status": 403,
+          "body": "Denied"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "published-details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://movies.discoveryftp.net/s/show/4"
+      },
+      "responses": [
+        {
+          "url": "https://movies.discoveryftp.net/s/show/4",
+          "contentType": "text/html",
+          "body": "<table class=table><tbody><tr><td><a href='/s/season/4'>Season one</a></td></tr></tbody></table><div class='movie-detail-content'><h3>Example</h3></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://movies.discoveryftp.net/s/show/4",
+          "title": "Example"
+        }
+      }
+    },
+    {
+      "name": "catalog-grant-is-not-player-consent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.dflixseries.ced1205ebe8865d5.b624bcd6c1f360d7.s.show.4"
+      },
+      "grants": [
+        "https://movies.discoveryftp.net"
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "five-season-window",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "s/show/4"
+      },
+      "grants": [
+        "https://movies.discoveryftp.net"
+      ],
+      "responses": [
+        {
+          "url": "https://movies.discoveryftp.net/s/show/4",
+          "contentType": "text/html",
+          "body": "<table class=table><tbody><tr><td><a href='/s/season/5'>Season 5</a></td></tr><tr><td><a href='/s/season/4'>Season 4</a></td></tr><tr><td><a href='/s/season/3'>Season 3</a></td></tr><tr><td><a href='/s/season/2'>Season 2</a></td></tr><tr><td><a href='/s/season/1'>Season 1</a></td></tr></tbody></table><div class='movie-detail-content'><h3>Example</h3></div>"
+        },
+        {
+          "url": "https://movies.discoveryftp.net/s/season/1",
+          "contentType": "text/html",
+          "body": "<div class=card><h5><a href='https://media.example.test/show/s01-e01.mp4'>Premiere</a></h5></div>"
+        },
+        {
+          "url": "https://movies.discoveryftp.net/s/season/2",
+          "contentType": "text/html",
+          "body": "<div class=card><h5><a href='https://media.example.test/show/s02-e01.mp4'>Premiere</a></h5></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "s/show/4",
+          "parts": [
+            {
+              "title": "Premiere",
+              "collection_key": "season-1"
+            },
+            {
+              "title": "Premiere",
+              "collection_key": "season-2"
+            }
+          ]
+        },
+        "next_cursor": "2-f54da73df0d8312c"
+      }
+    },
+    {
+      "name": "middle-season-window",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "s/show/4",
+        "cursor": "2-f54da73df0d8312c"
+      },
+      "grants": [
+        "https://movies.discoveryftp.net"
+      ],
+      "responses": [
+        {
+          "url": "https://movies.discoveryftp.net/s/show/4",
+          "contentType": "text/html",
+          "body": "<table class=table><tbody><tr><td><a href='/s/season/5'>Season 5</a></td></tr><tr><td><a href='/s/season/4'>Season 4</a></td></tr><tr><td><a href='/s/season/3'>Season 3</a></td></tr><tr><td><a href='/s/season/2'>Season 2</a></td></tr><tr><td><a href='/s/season/1'>Season 1</a></td></tr></tbody></table><div class='movie-detail-content'><h3>Example</h3></div>"
+        },
+        {
+          "url": "https://movies.discoveryftp.net/s/season/3",
+          "contentType": "text/html",
+          "body": "<div class=card><h5><a href='https://media.example.test/show/s03-e01.mp4'>Premiere</a></h5></div>"
+        },
+        {
+          "url": "https://movies.discoveryftp.net/s/season/4",
+          "contentType": "text/html",
+          "body": "<div class=card><h5><a href='https://media.example.test/show/s04-e01.mp4'>Premiere</a></h5></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "s/show/4",
+          "parts": [
+            {
+              "title": "Premiere",
+              "collection_key": "season-3"
+            },
+            {
+              "title": "Premiere",
+              "collection_key": "season-4"
+            }
+          ]
+        },
+        "next_cursor": "4-f54da73df0d8312c"
+      }
+    },
+    {
+      "name": "stale-season-window",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "s/show/4",
+        "cursor": "2-f54da73df0d8312c"
+      },
+      "grants": [
+        "https://movies.discoveryftp.net"
+      ],
+      "responses": [
+        {
+          "url": "https://movies.discoveryftp.net/s/show/4",
+          "contentType": "text/html",
+          "body": "<table class=table><tbody><tr><td><a href='/s/season/4'>Season one</a></td></tr></tbody></table><div class='movie-detail-content'><h3>Example</h3></div>"
+        }
+      ],
+      "expectError": "source.stale"
+    }
+  ]
+}

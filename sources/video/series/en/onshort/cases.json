@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.onshort",
+  "cases": [
+    {
+      "name": "anonymous-public-search",
+      "request": {"op":"search","query":"Example","page":1,"filters":[]},
+      "responses": [
+        {"url":"https://onshort.net/wp-json/onshort-theme/v1/search?q=Example&limit=48&lang=en","contentType":"application/json","body":"{\"results\":[{\"title\":\"Example\",\"url\":\"/series/example/\"}]}"}
+      ],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://onshort.net/series/example/","title":"Example"}],"has_next_page":false}}
+    },
+    {
+      "name": "passive-preview-without-http",
+      "request": {"op":"content","version":1,"work_key":"series/example/"},
+      "responses": [],
+      "expect": {"kind":"content","work":{"key":"series/example/","kind":"series","parts":[],"metadata":{"omnira.playback":{"values":{"catalog":"online"}}}}}
+    },
+    {
+      "name": "explicit-episode-or-film",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"series/example/"},
+      "responses": [
+        {"url":"https://onshort.net/series/example/","body":"<div id='onshort-player' data-runtime='/runtime/31/'></div><button class='episode-button' data-episode='1' disabled>1</button><button class='episode-button' data-episode='4'>4</button>"}
+      ],
+      "expect": {"kind":"content","work":{"key":"series/example/","kind":"series","metadata":{"omnira.playback.provider.onshort":{"values":{"origin":"https://onshort.net"}}},"parts":[{"key":"d.4.runtime.31","segments":[{"key":"main","kind":"video","tracks":[{"kind":"video","key":"onshort","server":"OnShort","deferred_key":"links.v1.builtin.onshort.series.d.4.runtime.31"}]}]}]}}
+    },
+    {
+      "name": "challenge-with-usable-looking-rows",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"series/example/"},
+      "responses": [
+        {"url":"https://onshort.net/series/example/","body":"<title>Just a moment...</title><div id='onshort-player' data-runtime='/runtime/31/'></div><button class='episode-button' data-episode='1' disabled>1</button><button class='episode-button' data-episode='4'>4</button>"}
+      ],
+      "expectError": "source.verification"
+    }
+  ]
+}

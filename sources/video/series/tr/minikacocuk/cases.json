@@ -1,0 +1,232 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.minikacocuk",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.tr.minikacocuk",
+          "lang": "tr",
+          "base_urls": [
+            "https://www.minikacocuk.com.tr"
+          ],
+          "version": 1
+        }
+      }
+    },
+    {
+      "name": "public-search",
+      "request": {
+        "op": "search",
+        "query": "Example",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.minikacocuk.com.tr/webtv",
+          "contentType": "text/html",
+          "body": "<div class='showcase'><a href='/programlar/example' class='showcase-content' title='Example'></a></div>"
+        },
+        {
+          "url": "https://www.minikacocuk.com.tr/programlar",
+          "contentType": "text/html",
+          "body": "<div class='showcase'><a href='/programlar/example' class='showcase-content' title='Example'></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.minikacocuk.com.tr/programlar/example",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "offline-work",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "programlar/example"
+      },
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "programlar/example",
+          "kind": "series",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "version": 1,
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "episode-published-without-opening-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "programlar/example"
+      },
+      "grants": [
+        "https://www.minikacocuk.com.tr"
+      ],
+      "responses": [
+        {
+          "url": "https://www.minikacocuk.com.tr/programlar/example",
+          "contentType": "text/html",
+          "body": "<div class='showcase'><a href='/webtv/bolum/example' class='showcase-content'></a><div class='showcase-txt-title'>Example | 1. Sezon 1. Bölüm</div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "programlar/example",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.minikacocuk": {
+              "version": 1,
+              "values": {
+                "origin": "https://www.minikacocuk.com.tr"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "s1e1-87f5bcf2fc0aa252",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "key": "minikacocuk",
+                      "kind": "video",
+                      "url": null,
+                      "deferred_key": "links.v1.builtin.minikacocuk.s1e1-87f5bcf2fc0aa252.programlar.example"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-embedded-player-or-unrelated-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "programlar/example"
+      },
+      "grants": [
+        "https://www.minikacocuk.com.tr"
+      ],
+      "responses": [
+        {
+          "url": "https://www.minikacocuk.com.tr/programlar/example",
+          "contentType": "text/html",
+          "body": "<a href='https://wrong.example.test/webtv/bolum/example'>1. Bölüm</a>"
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-automatic-site-retry",
+      "request": {
+        "op": "search",
+        "query": "Example",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.minikacocuk.com.tr/webtv",
+          "status": 403,
+          "body": "Denied"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "home-catalog",
+      "request": {
+        "op": "book_list",
+        "listing_id": "programlar",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.minikacocuk.com.tr/programlar",
+          "contentType": "text/html",
+          "body": "<div class='showcase'><a href='/programlar/example' class='showcase-content' title='Example'></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.minikacocuk.com.tr/programlar/example",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "published-details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://www.minikacocuk.com.tr/programlar/example"
+      },
+      "responses": [
+        {
+          "url": "https://www.minikacocuk.com.tr/programlar/example",
+          "contentType": "text/html",
+          "body": "<html><head><meta property='og:title' content='Example | Series' /></head></html>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://www.minikacocuk.com.tr/programlar/example",
+          "title": "Example"
+        }
+      }
+    },
+    {
+      "name": "catalog-grant-is-not-player-consent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.minikacocuk.s1e1-87f5bcf2fc0aa252.programlar.example"
+      },
+      "grants": [
+        "https://www.minikacocuk.com.tr"
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

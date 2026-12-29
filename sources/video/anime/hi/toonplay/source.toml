@@ -1,0 +1,11 @@
+id = "org.omnira.hi.toonplay"
+name = "ToonPlay"
+lang = "hi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime"]
+nsfw = false
+origins = ["https://toonplay.in","https://animesalt.streamindia.co.in"]
+cover_origins = []
+description = "Browse the public ToonPlay anime catalog and choose an episode. Only direct, unprotected media from the selected server is supported."

@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "source": "org.omnira.ar.tuktukcima",
+  "cases": [
+    {
+      "name": "anonymous-public-search",
+      "request": {"op":"search","query":"Example","page":1,"filters":[]},
+      "responses": [
+        {"url":"https://tuktukcinemas.com/?s=Example","body":"<article class=post><a href='/series/example/'><h2>Example</h2></a></article>"}
+      ],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://tuktukcinemas.com/series/example/","title":"Example"}],"has_next_page":false}}
+    },
+    {
+      "name": "passive-preview-without-http",
+      "request": {"op":"content","version":1,"work_key":"series/example/"},
+      "responses": [],
+      "expect": {"kind":"content","work":{"key":"series/example/","kind":"series","parts":[],"metadata":{"omnira.playback":{"values":{"catalog":"online"}}}}}
+    },
+    {
+      "name": "explicit-episode-or-film",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"series/example/"},
+      "responses": [
+        {"url":"https://tuktukcinemas.com/series/example/","body":"<div class=SeriesEpisodesGrid><a href='/episode/example-1/'>Episode 1</a></div>"}
+      ],
+      "expect": {"kind":"content","work":{"key":"series/example/","kind":"series","metadata":{"omnira.playback.provider.tuktukcima":{"values":{"origin":"https://tuktukcinemas.com"}}},"parts":[{"key":"d.episode.example-1","segments":[{"key":"main","kind":"video","tracks":[{"kind":"video","key":"tuktukcima","server":"TukTukCima","deferred_key":"links.v1.builtin.tuktukcima.series.d.episode.example-1"}]}]}]}}
+    },
+    {
+      "name": "challenge-with-usable-looking-rows",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"series/example/"},
+      "responses": [
+        {"url":"https://tuktukcinemas.com/series/example/","body":"<title>Just a moment...</title><div class=SeriesEpisodesGrid><a href='/episode/example-1/'>Episode 1</a></div>"}
+      ],
+      "expectError": "source.verification"
+    }
+  ]
+}

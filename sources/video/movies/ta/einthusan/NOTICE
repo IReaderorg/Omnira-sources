@@ -1,0 +1,7 @@
+Omnira guest (GPL-3.0-or-later), independently implemented in Rust.
+Public routes, languages, summary cards and direct video fields from the
+CNCVerse-Cloud-Stream-Extension reference (GPL-3.0), d52d5a96df01003d511d1d4f82ba66031d0e469f,
+EinthusanProvider/src/main/kotlin/com/cncverse/EinthusanProvider.kt.
+No plugin behavior, advertisements, network address substitution or browser
+headers are imported. This software grants no rights to the movies.
+Use only authorized public playback in the applicable territory.

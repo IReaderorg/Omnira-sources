@@ -1,0 +1,561 @@
+// SPDX-License-Identifier: Apache-2.0
+//! Anonymous, same-site catalogs with an explicitly selected HTML5 video.
+//! A catalog never downloads a player, a playlist, a frame or a subtitle.
+use crate::{Site, get, media, provider, text};
+use omnira_source_sdk::{
+    capabilities::Failure,
+    content::{Page, Request, Track},
+    host::utilities,
+    protocol::{BookDetails, BookItem, BookPage},
+    templates::{
+        media::Edition,
+        playback::{Links, load_links},
+    },
+};
+use std::{collections::BTreeSet, marker::PhantomData};
+
+pub type Result<T> = std::result::Result<T, Failure>;
+pub type Row = Vec<Option<String>>;
+pub type Field = (&'static str, &'static str);
+
+pub fn rows(body: &str, pattern: &str, fields: &[Field], limit: u32) -> Result<Vec<Row>> {
+    utilities::html_rows(body, pattern, fields, limit).map_err(|_| Failure::InvalidResponse)
+}
+
+pub fn field(row: &Row, i: usize) -> Option<&str> {
+    row.get(i)?
+        .as_deref()
+        .map(str::trim)
+        .filter(|v| !v.is_empty())
+}
+
+/// Decode a single UTF-8 form value. Callers still validate the resulting field.
+pub fn form_value(raw: &str) -> Option<String> {
+    let mut bytes = raw.bytes();
+    let mut out = Vec::with_capacity(raw.len());
+    while let Some(byte) = bytes.next() {
+        out.push(match byte {
+            b'%' => {
+                let hi = char::from(bytes.next()?).to_digit(16)?;
+                let lo = char::from(bytes.next()?).to_digit(16)?;
+                (hi * 16 + lo) as u8
+            }
+            b'+' => b' ',
+            other => other,
+        });
+    }
+    String::from_utf8(out).ok()
+}
+
+pub fn query(url: &str, field: &str, value: &str) -> Result<String> {
+    utilities::query(url, field, value).map_err(|_| Failure::InvalidResponse)
+}
+
+pub fn empty() -> BookPage {
+    BookPage {
+        books: vec![],
+        has_next_page: false,
+    }
+}
+
+pub fn fetch<T: Web>(url: &str) -> Result<String> {
+    url.strip_prefix(T::BASE)
+        .and_then(|u| u.strip_prefix('/'))
+        .filter(|v| {
+            !v.starts_with('/') && !v.contains(['#', '\\']) && !v.chars().any(char::is_control)
+        })
+        .ok_or(Failure::Permission)?;
+    get(url)
+}
+
+// Keep only canonical public routes. An opaque choice has no query, URL,
+// authority, credentials, fragment, extension supplied by the resolver or
+// free-form string that could be reinterpreted as an outbound request.
+fn split(path: &str) -> Option<(&'static str, &str)> {
+    if path.len() > 190 {
+        return None;
+    }
+    let (suffix, base) = if let Some(s) = path.strip_suffix(".html") {
+        ("h", s)
+    } else if let Some(s) = path.strip_suffix(".json") {
+        ("j", s)
+    } else if let Some(s) = path.strip_suffix('/') {
+        ("d", s)
+    } else {
+        ("p", path)
+    };
+    if !base.split('/').all(|s| {
+        !s.is_empty()
+            && s.bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
+            && !matches!(
+                s.to_ascii_lowercase().as_str(),
+                "login"
+                    | "logout"
+                    | "admin"
+                    | "account"
+                    | "auth"
+                    | "register"
+                    | "session"
+                    | "oauth"
+                    | "wp-admin"
+                    | "wp-login"
+                    | "password"
+            )
+    }) {
+        return None;
+    }
+    Some((suffix, base))
+}
+
+pub fn route(raw: &str) -> Result<&str> {
+    split(raw).map(|_| raw).ok_or(Failure::InvalidResponse)
+}
+
+pub fn path<T: Web>(href: &str) -> Option<&str> {
+    let href = href.trim();
+    let local = if let Some(full) = href.strip_prefix(T::BASE) {
+        full.strip_prefix('/')?
+    } else if href.starts_with("//") {
+        href.strip_prefix(T::BASE.strip_prefix("https:")?)?
+            .strip_prefix('/')?
+    } else {
+        href.strip_prefix('/')
+            .or_else(|| href.strip_prefix("./"))
+            .unwrap_or(href)
+    };
+    T::catalog_path(local).ok()
+}
+
+fn encode(raw: &str) -> Result<String> {
+    let (suffix, base) = split(raw).ok_or(Failure::InvalidResponse)?;
+    Ok(format!("{suffix}.{}", base.replace('/', ".")))
+}
+
+fn decode(value: &str) -> Result<String> {
+    let (suffix, base) = value.split_once('.').ok_or(Failure::Permission)?;
+    if base.contains('/') {
+        return Err(Failure::Permission);
+    }
+    let suffix = match suffix {
+        "d" => "/",
+        "h" => ".html",
+        "j" => ".json",
+        "p" => "",
+        _ => return Err(Failure::Permission),
+    };
+    let path = format!("{}{suffix}", base.replace('.', "/"));
+    if encode(&path).as_deref() != Ok(value) {
+        return Err(Failure::Permission);
+    }
+    Ok(path)
+}
+
+fn cover<T: Web>(src: &str) -> Option<String> {
+    let src = text(src, 2048)?;
+    if src.contains(['#', '?', '\\']) || src.chars().any(char::is_whitespace) {
+        return None;
+    }
+    let path = src
+        .strip_prefix(T::BASE)
+        .and_then(|p| p.strip_prefix('/'))
+        .or_else(|| src.strip_prefix('/').filter(|v| !v.starts_with('/')))?;
+    (!path.is_empty() && !path.contains("..") && !path.contains(':'))
+        .then(|| format!("{}/{path}", T::BASE))
+}
+
+pub fn item<T: Web>(href: &str, title: &str, image: Option<&str>) -> Option<BookItem> {
+    let path = path::<T>(href)?;
+    T::kind(path).ok()?;
+    Some(BookItem {
+        key: format!("{}/{path}", T::BASE),
+        title: text(title, 512)?.to_string(),
+        author: None,
+        cover_url: image.and_then(cover::<T>),
+    })
+}
+
+pub fn catalog<T: Web>(
+    html: &str,
+    selector: &str,
+    fields: &[Field],
+    more: bool,
+) -> Result<BookPage> {
+    let mut keys = BTreeSet::new();
+    let mut page = empty();
+    for row in rows(html, selector, fields, 512)? {
+        let (Some(url), Some(title)) = (
+            field(&row, 0),
+            field(&row, 1)
+                .or_else(|| field(&row, 3))
+                .or_else(|| field(&row, 5)),
+        ) else {
+            continue;
+        };
+        if let Some(book) = item::<T>(url, title, field(&row, 2).or_else(|| field(&row, 4)))
+            && keys.insert(book.key.clone())
+        {
+            page.books.push(book);
+        }
+    }
+    page.has_next_page = more && !page.books.is_empty();
+    Ok(page)
+}
+
+pub fn info<T: Web>(
+    path: &str,
+    body: &str,
+    fields: &[Field],
+    genres: Option<&str>,
+) -> Result<BookDetails> {
+    let values = rows(body, "html", fields, 1)?;
+    let fields = values.first().ok_or(Failure::InvalidResponse)?;
+    let title = field(fields, 0)
+        .or_else(|| field(fields, 3))
+        .and_then(|v| text(v, 512))
+        .ok_or(Failure::InvalidResponse)?;
+    let mut tags = vec![];
+    if let Some(selector) = genres {
+        for value in rows(body, selector, &[("", "")], 128)? {
+            if let Some(tag) = field(&value, 0).and_then(|t| text(t, 96))
+                && !tags.iter().any(|s| s == tag)
+            {
+                tags.push(tag.to_string());
+            }
+        }
+    }
+    Ok(BookDetails {
+        key: format!("{}/{path}", T::BASE),
+        title: title.into(),
+        author: None,
+        description: field(fields, 1)
+            .and_then(|v| text(v, 8192))
+            .map(str::to_owned),
+        cover_url: field(fields, 2)
+            .or_else(|| field(fields, 4))
+            .and_then(cover::<T>),
+        status: None,
+        genres: tags,
+    })
+}
+
+pub struct Episode {
+    pub target: String,
+    pub title: String,
+    pub number: Option<u32>,
+    pub season: Option<(u32, String)>,
+}
+
+pub fn episode<T: Web>(url: &str, title: &str, number: Option<u32>) -> Option<Episode> {
+    let target = path::<T>(url)?;
+    if !T::playable(target) {
+        return None;
+    }
+    let title = text(title, 512)
+        .map(str::to_owned)
+        .or_else(|| number.map(|n| n.to_string()))?;
+    Some(Episode {
+        target: target.into(),
+        title,
+        number: number.filter(|n| *n <= 999999),
+        season: None,
+    })
+}
+
+pub fn film<T: Web>(path: &str, title: &str) -> Result<Vec<Episode>> {
+    let entry = episode::<T>(path, title, None).ok_or(Failure::Unavailable)?;
+    Ok(vec![entry])
+}
+
+pub struct Hosted<T>(PhantomData<T>);
+
+pub trait Web: Sized {
+    const ID: &'static str;
+    const KEY: &'static str;
+    const NAME: &'static str;
+    const LANG: &'static str;
+    const BASE: &'static str;
+    const INFO: &'static str;
+    const LISTS: &'static [(&'static str, &'static str)];
+    const PLAYER: &'static str = "video";
+    // A reviewed metadata route may use a localized slug. The selected
+    // provider still has the stricter canonical handle and route checks.
+    fn catalog_path(raw: &str) -> Result<&str> {
+        route(raw)
+    }
+    fn list(section: &str, page: u32) -> Result<BookPage>;
+    fn search(query: &str, page: u32) -> Result<BookPage>;
+    fn details(path: &str, body: &str) -> Result<BookDetails>;
+    fn kind(path: &str) -> Result<&'static str>;
+    fn episodes(path: &str, html: &str) -> Result<Vec<Episode>>;
+    fn episode_page(req: &Request, html: &str) -> Result<Page> {
+        index::<Self>(req, Self::episodes(&req.work_key, html)?)
+    }
+    fn playable(path: &str) -> bool;
+    fn resolve(page: &str, body: &str, links: &mut Links) -> Result<()> {
+        html5(page, body, Self::NAME, Self::PLAYER, links)
+    }
+    fn load(target: &str, links: &mut Links) -> Result<()> {
+        let page = format!("{}/{target}", Self::BASE);
+        let body = fetch::<Self>(&page)?;
+        Self::resolve(&page, &body, links)
+    }
+}
+
+fn edition(kind: &str) -> Result<Edition<'static>> {
+    match kind {
+        "movie" => Ok(Edition::movie()),
+        "series" => Ok(Edition::series()),
+        "anime" => Ok(Edition::anime()),
+        _ => Err(Failure::Unsupported),
+    }
+}
+
+pub(crate) fn index<T: Web>(req: &Request, entries: Vec<Episode>) -> Result<Page> {
+    let key = &req.work_key;
+    let kind = T::kind(T::catalog_path(key)?)?;
+    let edition = edition(kind)?;
+    if entries.len() > 512 || kind == "movie" && entries.len() > 1 {
+        return Err(Failure::InvalidResponse);
+    }
+    let mut page: Page = edition.work(key, T::NAME, vec![]).into();
+    provider(&mut page.work, T::KEY, T::BASE);
+    let mut seen = BTreeSet::new();
+    let mut after = req.cursor.as_deref();
+    for episode in entries {
+        if !T::playable(&episode.target) {
+            return Err(Failure::Permission);
+        }
+        let id = encode(&episode.target)?;
+        if !seen.insert(id.clone()) {
+            continue;
+        }
+        if let Some(cursor) = after {
+            if cursor == id {
+                after = None;
+            }
+            continue;
+        }
+        if page.work.parts.len() == 128 {
+            page.next_cursor = page.work.parts.last().map(|p| p.key.clone());
+            break;
+        }
+        let mut server = Track::playback_server(
+            T::KEY,
+            "video",
+            T::NAME,
+            &format!("builtin.{}.{kind}.{id}", T::KEY),
+        )?;
+        server.seekable = true;
+        let segments = vec![edition.segment("main", vec![server])];
+        let number = episode.number.map(|n| n.to_string());
+        let part = if let Some((n, title)) = episode.season {
+            if kind == "movie" || !(1..=999_999).contains(&n) {
+                return Err(Failure::InvalidResponse);
+            }
+            let collection =
+                omnira_source_sdk::templates::media::season(&format!("s{n}"), &title, Some(n));
+            let part = edition.part_in(
+                &collection,
+                &id,
+                &episode.title,
+                number.as_deref(),
+                segments,
+            );
+            if let Some(known) = page
+                .work
+                .collections
+                .iter()
+                .find(|c| c.key == collection.key)
+            {
+                if known.title != collection.title {
+                    return Err(Failure::Stale);
+                }
+            } else {
+                page.work.collections.push(collection);
+            }
+            part
+        } else {
+            let mut part = edition.part(&id, &episode.title, segments);
+            part.number = number;
+            part
+        };
+        page.work.parts.push(part);
+    }
+    if after.is_some() || req.cursor.is_some() && page.work.parts.is_empty() {
+        return Err(Failure::Stale);
+    }
+    if page.work.parts.is_empty() {
+        return Err(Failure::Unavailable);
+    }
+    Ok(page)
+}
+
+impl<T: Web> Site for Hosted<T> {
+    const ID: &'static str = T::ID;
+    const NAME: &'static str = T::NAME;
+    const LANG: &'static str = T::LANG;
+    const BASE: &'static str = T::BASE;
+    const INFO: &'static str = T::INFO;
+    const LISTS: &'static [(&'static str, &'static str)] = T::LISTS;
+    const HTML: bool = true;
+    fn list(id: &str, n: u32) -> Result<BookPage> {
+        T::list(id, n)
+    }
+    fn search(q: &str, n: u32) -> Result<BookPage> {
+        T::search(q, n)
+    }
+    fn kind(path: &str) -> Result<&'static str> {
+        T::kind(T::catalog_path(path)?)
+    }
+    fn details(path: &str) -> Result<BookDetails> {
+        Self::kind(path)?;
+        let body = fetch::<T>(&format!("{}/{path}", T::BASE))?;
+        T::details(path, &body)
+    }
+    fn episodes(req: &Request) -> Result<Page> {
+        let path = &req.work_key;
+        Self::kind(path)?;
+        let body = fetch::<T>(&format!("{}/{path}", T::BASE))?;
+        T::episode_page(req, &body)
+    }
+    fn links(req: &Request, handle: &str, key: &str) -> Result<Page> {
+        if key != T::KEY {
+            return Err(Failure::Permission);
+        }
+        let (kind, id) = handle
+            .strip_prefix(&format!("builtin.{key}."))
+            .and_then(|raw| raw.split_once('.'))
+            .ok_or(Failure::Permission)?;
+        let target = decode(id)?;
+        if !T::playable(&target) {
+            return Err(Failure::Permission);
+        }
+        load_links(req, edition(kind)?, T::NAME, |_, _, links| {
+            T::load(&target, links)?;
+            Ok(None)
+        })
+    }
+}
+
+pub fn watch<T: Web>(html: &str, selector: &str, links: &mut Links) -> Result<()> {
+    let choices = rows(html, selector, &[("", "href")], 32)?;
+    let next = choices
+        .iter()
+        .find_map(|row| path::<T>(field(row, 0)?))
+        .ok_or(Failure::Unavailable)?;
+    let url = format!("{}/{next}", T::BASE);
+    let player = fetch::<T>(&url)?;
+    html5(&url, &player, T::NAME, T::PLAYER, links)
+}
+
+pub fn direct_url(page: &str, src: &str) -> Option<String> {
+    let src = text(src, 4096)?;
+    if src.starts_with("https://") {
+        return Some(src.into());
+    }
+    if src.contains('\\') || src.chars().any(char::is_whitespace) || src.contains(':') {
+        return None;
+    }
+    utilities::join(page, src).ok()
+}
+
+pub fn html5(page: &str, body: &str, name: &str, player: &str, links: &mut Links) -> Result<()> {
+    // Reject ambiguous players instead of attaching unrelated captions or a trailer.
+    let safe = format!(
+        "{player}:not([data-drm]):not([data-license]):not([data-encrypted]):not([hidden]):not(.trailer):not(.ad)"
+    );
+    if rows(body, &safe, &[("", "id")], 16)?.len() != 1 {
+        return Err(Failure::Unavailable);
+    }
+    let selector = format!(
+        "{safe}, {safe} source:not([data-drm]):not([data-license]):not([data-encrypted]), {safe} track[src][srclang]"
+    );
+    let sources = rows(
+        body,
+        &selector,
+        &[
+            ("", "src"),
+            ("", "type"),
+            ("", "size"),
+            ("", "label"),
+            ("", "kind"),
+            ("", "srclang"),
+            ("", "data-quality"),
+            ("", "res"),
+            ("", "data-src"),
+            ("", "data-lazy-src"),
+        ],
+        64,
+    )?;
+    for row in sources {
+        let Some(url) = field(&row, 0)
+            .or_else(|| field(&row, 8))
+            .or_else(|| field(&row, 9))
+            .and_then(|url| direct_url(page, url))
+        else {
+            continue;
+        };
+        let mime = field(&row, 1);
+        let track = match (field(&row, 4), field(&row, 5)) {
+            (Some("captions" | "subtitles") | None, Some(lang)) => media::caption(&url, lang, mime),
+            (None, None) => {
+                let quality = [2, 3, 6, 7]
+                    .into_iter()
+                    .filter_map(|k| field(&row, k))
+                    .find_map(|raw| {
+                        media::quality(raw)
+                            .or_else(|| raw.parse::<u32>().ok().filter(|h| (1..=65536).contains(h)))
+                    });
+                media::video(&url, mime, name, quality, None, None, "")
+            }
+            _ => None,
+        };
+        if let Some(track) = track {
+            links.add(track)?;
+        }
+    }
+    Ok(())
+}
+
+/// Some sites render direct file options in player controls instead of
+/// <source> tags. Return descriptors only. Frames and server codes are
+/// intentionally left to separately approved extractors.
+pub fn option_files(page: &str, rows: &[Row], name: &str, links: &mut Links) -> Result<()> {
+    if rows.len() > 64 {
+        return Err(Failure::InvalidResponse);
+    }
+    for row in rows {
+        let Some(url) = field(row, 0).and_then(|v| direct_url(page, v)) else {
+            continue;
+        };
+        let label = field(row, 1).and_then(media::label).unwrap_or(name);
+        let quality = field(row, 2)
+            .or_else(|| field(row, 1))
+            .and_then(media::quality);
+        if let Some(video) = media::video(&url, None, label, quality, None, None, "") {
+            links.add(video)?;
+        }
+    }
+    Ok(())
+}
+
+pub fn ordinal(title: &str, markers: &[&str]) -> Option<u32> {
+    let mut terms = title
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty());
+    terms.find(|word| markers.iter().any(|m| word.eq_ignore_ascii_case(m)))?;
+    let digits: String = terms
+        .next()?
+        .chars()
+        .map(|c| match c {
+            '٠'..='٩' => char::from(b'0' + (c as u32 - '٠' as u32) as u8),
+            '۰'..='۹' => char::from(b'0' + (c as u32 - '۰' as u32) as u8),
+            _ => c,
+        })
+        .collect();
+    digits.parse().ok()
+}
+
+#[cfg(test)]
+mod tests;

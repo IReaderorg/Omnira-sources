@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "source": "org.omnira.ar.animephoenix",
+  "cases": [
+    {
+      "name": "anonymous-public-search",
+      "request": {"op":"search","query":"Example","page":1,"filters":[]},
+      "responses": [
+        {"url":"https://anime-phoenix.com/search/?q=Example","body":"<div class=FJ-episode-wrap><a href='/animes/example/' class=FJ-episode-img-box></a><a href='/animes/example/' class=FJ-Phoenix-Anastasia-EpCard-Name>Example</a></div>"}
+      ],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://anime-phoenix.com/animes/example/","title":"Example"}],"has_next_page":false}}
+    },
+    {
+      "name": "passive-preview-without-http",
+      "request": {"op":"content","version":1,"work_key":"animes/example/"},
+      "responses": [],
+      "expect": {"kind":"content","work":{"key":"animes/example/","kind":"anime","parts":[],"metadata":{"omnira.playback":{"values":{"catalog":"online"}}}}}
+    },
+    {
+      "name": "explicit-episode-or-film",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"animes/example/"},
+      "responses": [
+        {"url":"https://anime-phoenix.com/animes/example/","body":"<h1>Example</h1>"},
+        {"url":"https://anime-phoenix.com/animes/example/episodes/","body":"<div id=episodesGrid><a class=FJ-episode-wrap href='/episodes/example-3/'>Episode 3</a><a class=FJ-episode-wrap href='/episodes/example-1/'>Episode 1</a><a class=FJ-episode-wrap href='https://other.example.test/episodes/example-2/'>Episode 2</a></div>"}
+      ],
+      "expect": {"kind":"content","work":{"key":"animes/example/","kind":"anime","metadata":{"omnira.playback.provider.animephoenix":{"values":{"origin":"https://anime-phoenix.com"}}},"parts":[{"key":"d.episodes.example-1","number":"1","segments":[{"key":"main","kind":"video","tracks":[{"kind":"video","key":"animephoenix","server":"Anime Phoenix","deferred_key":"links.v1.builtin.animephoenix.anime.d.episodes.example-1"}]}]},{"key":"d.episodes.example-3","number":"3","segments":[{"key":"main","kind":"video","tracks":[{"kind":"video","key":"animephoenix","server":"Anime Phoenix","deferred_key":"links.v1.builtin.animephoenix.anime.d.episodes.example-3"}]}]}]}}
+    },
+    {
+      "name": "challenge-with-usable-looking-rows",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"animes/example/"},
+      "responses": [
+        {"url":"https://anime-phoenix.com/animes/example/","body":"<title>Just a moment...</title><h1>Example</h1>"}
+      ],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "only-the-current-films-watch-button",
+      "request": {"op":"resolve","role":"playback_index","version":1,"work_key":"movies/example/"},
+      "responses": [
+        {"url":"https://anime-phoenix.com/movies/example/","body":"<h1>Example</h1><a class=FJ-Btn-Watch href='/movies/example/watch/'>Watch</a>"}
+      ],
+      "expect": {"kind":"content","work":{"kind":"movie","parts":[{"key":"d.movies.example.watch","segments":[{"tracks":[{"deferred_key":"links.v1.builtin.animephoenix.movie.d.movies.example.watch"}]}]}]}}
+    },
+    {
+      "name": "no-invented-watch-button",
+      "request": {"op":"resolve","role":"playback_index","version":1,"work_key":"movies/example/"},
+      "responses": [
+        {"url":"https://anime-phoenix.com/movies/example/","body":"<h1>Example</h1><a class=FJ-Btn-Watch href='/movies/other/watch/'>Watch</a>"}
+      ],
+      "expectError": "source.unavailable"
+    }
+  ]
+}

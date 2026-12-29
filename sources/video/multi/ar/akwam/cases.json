@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "source": "org.omnira.ar.akwam",
+  "cases": [
+    {
+      "name": "anonymous-public-search",
+      "request": {"op":"search","query":"Example","page":1,"filters":[]},
+      "responses": [
+        {"url":"https://ak.sv/search?q=Example","body":"<div class=\"col-lg-auto col-md-4 col-6\"><h3 class=entry-title><a href='/series/example'>Example</a></h3></div>"}
+      ],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://ak.sv/series/example","title":"Example"}],"has_next_page":false}}
+    },
+    {
+      "name": "passive-preview-without-http",
+      "request": {"op":"content","version":1,"work_key":"series/example"},
+      "responses": [],
+      "expect": {"kind":"content","work":{"key":"series/example","kind":"series","parts":[],"metadata":{"omnira.playback":{"values":{"catalog":"online"}}}}}
+    },
+    {
+      "name": "explicit-episode-or-film",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"series/example"},
+      "responses": [
+        {"url":"https://ak.sv/series/example","body":"<div id='series-episodes'><a href='/episode/31'><h2>Episode 1</h2></a></div>"}
+      ],
+      "expect": {"kind":"content","work":{"key":"series/example","kind":"series","metadata":{"omnira.playback.provider.akwam":{"values":{"origin":"https://ak.sv"}}},"parts":[{"key":"p.episode.31","segments":[{"key":"main","kind":"video","tracks":[{"kind":"video","key":"akwam","server":"Akwam","deferred_key":"links.v1.builtin.akwam.series.p.episode.31"}]}]}]}}
+    },
+    {
+      "name": "challenge-with-usable-looking-rows",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"series/example"},
+      "responses": [
+        {"url":"https://ak.sv/series/example","body":"<title>Just a moment...</title><div id='series-episodes'><a href='/episode/31'><h2>Episode 1</h2></a></div>"}
+      ],
+      "expectError": "source.verification"
+    }
+  ]
+}

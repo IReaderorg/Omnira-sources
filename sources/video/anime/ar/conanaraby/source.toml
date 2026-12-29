@@ -1,0 +1,11 @@
+id = "org.omnira.ar.conanaraby"
+name = "كونان بالعربي"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime"]
+nsfw = false
+origins = ["https://conanaraby.com"]
+cover_origins = []
+description = "تصفّح حلقات كونان بحسب الموسم واختر حلقة متاحة للمشاهدة من مشغّل الموقع."

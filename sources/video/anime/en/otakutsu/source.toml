@@ -1,0 +1,11 @@
+id = "org.omnira.en.otakutsu"
+name = "Otakutsu"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime"]
+nsfw = false
+origins = ["https://otakutsu.cc"]
+cover_origins = ["https://s4.anilist.co"]
+description = "Browse Otakutsu and its published episode lists. Native session playback is unavailable. AniZone is a separate optional provider for matching titles."

@@ -1,0 +1,11 @@
+id = "org.omnira.ar.akwam"
+name = "Akwam"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://ak.sv"]
+cover_origins = []
+description = "تصفّح أفلام أكوام ومسلسلاته، واختر الحلقة من صفحة الموسم لعرض مصادر الفيديو المباشرة."

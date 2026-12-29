@@ -1,0 +1,11 @@
+id = "org.omnira.ar.alooytv"
+name = "AlooyTV"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["series"]
+nsfw = false
+origins = ["https://n.alooytv14.xyz"]
+cover_origins = []
+description = "مسلسلات على نطاق علوي تي في المحدد، مع عرض الحلقات المتاحة مباشرة."

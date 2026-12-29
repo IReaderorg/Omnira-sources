@@ -1,0 +1,11 @@
+id = "org.omnira.en.raghavanime"
+name = "RaghavAnime"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime"]
+nsfw = false
+origins = ["https://graphql.anilist.co", "https://www.aninami.site"]
+cover_origins = []
+description = "Browse AniList anime and choose an available AniNami sub or dub by episode."

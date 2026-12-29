@@ -1,0 +1,228 @@
+{
+  "version": 1,
+  "source": "org.omnira.hi.toonplay",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.hi.toonplay",
+          "lang": "hi",
+          "base_urls": [
+            "https://toonplay.in",
+            "https://animesalt.streamindia.co.in"
+          ],
+          "version": 1
+        }
+      }
+    },
+    {
+      "name": "search-nested-results",
+      "request": {
+        "op": "search",
+        "query": "Example",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://animesalt.streamindia.co.in/api/search?q=Example",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"results\":[{\"id\":\"series-example\",\"title\":\"Example\"}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://toonplay.in/watch/series-example",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "offline-work",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "watch/series-example"
+      },
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "watch/series-example",
+          "kind": "anime",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "version": 1,
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "preserve-episode-in-selected-season",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "watch/series-example"
+      },
+      "grants": [
+        "https://animesalt.streamindia.co.in"
+      ],
+      "responses": [
+        {
+          "url": "https://animesalt.streamindia.co.in/api/info?id=series-example",
+          "contentType": "application/json",
+          "body": "{\"anime\":{\"id\":\"series-example\",\"seasonsList\":[{\"season\":2,\"episodes\":[{\"id\":\"episode/example-2x7\",\"number\":7,\"title\":\"Fixture\"}]}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "watch/series-example",
+          "kind": "anime",
+          "metadata": {
+            "omnira.playback.provider.toonplay": {
+              "version": 1,
+              "values": {
+                "origin": "https://animesalt.streamindia.co.in"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "entry-example-2x7",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "key": "toonplay",
+                      "kind": "video",
+                      "url": null,
+                      "deferred_key": "links.v1.builtin.toonplay.series-example.example-2x7"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-episode-guess",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "watch/series-example"
+      },
+      "grants": [
+        "https://animesalt.streamindia.co.in"
+      ],
+      "responses": [
+        {
+          "url": "https://animesalt.streamindia.co.in/api/info?id=series-example",
+          "contentType": "application/json",
+          "body": "{\"anime\":{\"id\":\"series-example\",\"seasonsList\":[{\"season\":2,\"episodes\":[{\"number\":7}]}]}}"
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-automatic-site-retry",
+      "request": {
+        "op": "search",
+        "query": "Example",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://animesalt.streamindia.co.in/api/search?q=Example",
+          "status": 403,
+          "body": "Denied"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "home-catalog",
+      "request": {
+        "op": "book_list",
+        "listing_id": "trending",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://animesalt.streamindia.co.in/api/home",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"trending\":[{\"title\":\"Example\",\"id\":\"series-example\"}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://toonplay.in/watch/series-example",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "published-details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://toonplay.in/watch/series-example"
+      },
+      "responses": [
+        {
+          "url": "https://animesalt.streamindia.co.in/api/info?id=series-example",
+          "contentType": "application/json",
+          "body": "{\"anime\":{\"id\":\"series-example\",\"seasonsList\":[{\"season\":2,\"episodes\":[{\"id\":\"episode/example-2x7\",\"number\":7,\"title\":\"Fixture\"}]}],\"title\":\"Example\"}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://toonplay.in/watch/series-example",
+          "title": "Example"
+        }
+      }
+    },
+    {
+      "name": "catalog-grant-is-not-player-consent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.toonplay.series-example.example-2x7"
+      },
+      "grants": [
+        "https://animesalt.streamindia.co.in"
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

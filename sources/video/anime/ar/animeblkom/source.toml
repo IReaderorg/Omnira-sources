@@ -1,0 +1,11 @@
+id = "org.omnira.ar.animeblkom"
+name = "AnimeBlkom"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime", "movie"]
+nsfw = false
+origins = ["https://blkom.com"]
+cover_origins = []
+description = "قوائم الأنمي والأفلام والحلقات الخاصة من أنمي بالكوم. اختر حلقة متاحة في مشغّل الموقع."

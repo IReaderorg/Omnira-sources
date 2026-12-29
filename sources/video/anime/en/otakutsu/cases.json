@@ -1,0 +1,213 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.otakutsu",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.en.otakutsu",
+          "lang": "en",
+          "base_urls": [
+            "https://otakutsu.cc"
+          ],
+          "version": 1
+        }
+      }
+    },
+    {
+      "name": "home",
+      "request": {
+        "op": "book_list",
+        "listing_id": "trending",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://otakutsu.cc/",
+          "contentType": "text/html",
+          "body": "<section id=trending><a href='/anime/al-3'><span class=hc-title>Example Season 2</span></a></section>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://otakutsu.cc/anime/al-3",
+              "title": "Example Season 2"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "Example",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://otakutsu.cc/api/feed/search?query=Example&per_page=30&page=1&sort=popularity",
+          "contentType": "application/json",
+          "body": "{\"results\":[{\"id\":\"al-3\",\"title\":{\"english\":\"Example Season 2\"}}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://otakutsu.cc/anime/al-3",
+              "title": "Example Season 2"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "offline-work",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "anime/al-3"
+      },
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "anime/al-3",
+          "kind": "anime",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "version": 1,
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "only-published-watch-rows",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "anime/al-3"
+      },
+      "grants": [
+        "https://otakutsu.cc"
+      ],
+      "responses": [
+        {
+          "url": "https://otakutsu.cc/anime/al-3",
+          "contentType": "text/html",
+          "body": "<h1>Example Season 2</h1><p class='line-clamp-3'>Fixture</p>"
+        },
+        {
+          "url": "https://otakutsu.cc/watch/al-3?ep=1",
+          "contentType": "text/html",
+          "body": "<a href='/watch/al-3?ep=3'><p class='text-sm font-medium'>Example</p></a><a href='/watch/al-9?ep=1'>Other</a>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "anime/al-3",
+          "kind": "anime",
+          "metadata": {
+            "omnira.playback.provider.anizone": {
+              "version": 1,
+              "values": {
+                "origin": "https://anizone.to",
+                "title": "Example Season 2"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "s2-e3",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "key": "anizone",
+                      "kind": "video",
+                      "url": null,
+                      "deferred_key": "links.v1.builtin.anizone.anime.al-3.3"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-automatic-site-retry",
+      "request": {
+        "op": "search",
+        "query": "Example",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://otakutsu.cc/api/feed/search?query=Example&per_page=30&page=1&sort=popularity",
+          "status": 403,
+          "body": "Denied"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "published-details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://otakutsu.cc/anime/al-3"
+      },
+      "responses": [
+        {
+          "url": "https://otakutsu.cc/anime/al-3",
+          "contentType": "text/html",
+          "body": "<h1>Example Season 2</h1><p class='line-clamp-3'>Fixture</p>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://otakutsu.cc/anime/al-3",
+          "title": "Example Season 2"
+        }
+      }
+    },
+    {
+      "name": "catalog-grant-is-not-player-consent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anizone.anime.al-3.3"
+      },
+      "grants": [
+        "https://otakutsu.cc"
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

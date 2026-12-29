@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "source": "org.omnira.ar.arabictoons",
+  "cases": [
+    {
+      "name": "anonymous-public-search",
+      "request": {"op":"search","query":"Example","page":1,"filters":[]},
+      "responses": [
+        {"url":"https://www.arabic-toons.com/search_results.php?q=Example&ajax=1","contentType":"application/json","body":"{\"results\":{\"series\":[{\"slug\":\"example\",\"id\":123456,\"title\":\"Example\"},{\"slug\":\"../escape\",\"id\":180002,\"title\":\"Wrong\"}],\"movies\":[]}}"}
+      ],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.arabic-toons.com/example-123456-anime-streaming.html","title":"Example"}],"has_next_page":false}}
+    },
+    {
+      "name": "passive-preview-without-http",
+      "request": {"op":"content","version":1,"work_key":"example-123456-anime-streaming.html"},
+      "responses": [],
+      "expect": {"kind":"content","work":{"key":"example-123456-anime-streaming.html","kind":"series","parts":[],"metadata":{"omnira.playback":{"values":{"catalog":"online"}}}}}
+    },
+    {
+      "name": "explicit-episode-or-film",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"example-123456-anime-streaming.html"},
+      "responses": [
+        {"url":"https://www.arabic-toons.com/example-123456-anime-streaming.html","body":"<a href='other-987654-984.html'>Other</a><a href='/example-123456-010.html'>Episode 1</a>"}
+      ],
+      "expect": {"kind":"content","work":{"key":"example-123456-anime-streaming.html","kind":"series","metadata":{"omnira.playback.provider.arabictoons":{"values":{"origin":"https://www.arabic-toons.com"}}},"parts":[{"key":"h.example-123456-010","segments":[{"key":"main","kind":"video","tracks":[{"kind":"video","key":"arabictoons","server":"ArabicToons","deferred_key":"links.v1.builtin.arabictoons.series.h.example-123456-010"}]}]}]}}
+    },
+    {
+      "name": "challenge-with-usable-looking-rows",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"example-123456-anime-streaming.html"},
+      "responses": [
+        {"url":"https://www.arabic-toons.com/example-123456-anime-streaming.html","body":"<title>Just a moment...</title><a href='other-987654-984.html'>Other</a><a href='/example-123456-010.html'>Episode 1</a>"}
+      ],
+      "expectError": "source.verification"
+    }
+  ]
+}

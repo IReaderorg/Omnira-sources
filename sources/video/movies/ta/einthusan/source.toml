@@ -1,0 +1,11 @@
+id = "org.omnira.ta.einthusan"
+name = "Einthusan"
+lang = "ta"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie"]
+nsfw = false
+origins = ["https://einthusan.tv"]
+cover_origins = []
+description = "Browse eight regional catalogs. Search two languages per page or choose a language. Public HTTPS playback only, where authorized."

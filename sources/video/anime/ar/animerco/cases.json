@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "source": "org.omnira.ar.animerco",
+  "cases": [
+    {
+      "name": "anonymous-public-search",
+      "request": {"op":"search","query":"Example","page":1,"filters":[]},
+      "responses": [
+        {"url":"https://jet.animerco.org/?s=Example","body":"<a href='/animes/example/'><h2>Example</h2></a>"}
+      ],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://jet.animerco.org/animes/example/","title":"Example"}],"has_next_page":false}}
+    },
+    {
+      "name": "passive-preview-without-http",
+      "request": {"op":"content","version":1,"work_key":"animes/example/"},
+      "responses": [],
+      "expect": {"kind":"content","work":{"key":"animes/example/","kind":"anime","parts":[],"metadata":{"omnira.playback":{"values":{"catalog":"online"}}}}}
+    },
+    {
+      "name": "explicit-episode-or-film",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"animes/example/"},
+      "responses": [
+        {"url":"https://jet.animerco.org/animes/example/","body":"<div class=episodes-lists><a href='/episodes/example-episode-1/'>Episode 1</a></div>"}
+      ],
+      "expect": {"kind":"content","work":{"key":"animes/example/","kind":"anime","metadata":{"omnira.playback.provider.animerco":{"values":{"origin":"https://jet.animerco.org"}}},"parts":[{"key":"d.episodes.example-episode-1","segments":[{"key":"main","kind":"video","tracks":[{"kind":"video","key":"animerco","server":"Animerco","deferred_key":"links.v1.builtin.animerco.anime.d.episodes.example-episode-1"}]}]}]}}
+    },
+    {
+      "name": "challenge-with-usable-looking-rows",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"animes/example/"},
+      "responses": [
+        {"url":"https://jet.animerco.org/animes/example/","body":"<title>Just a moment...</title><div class=episodes-lists><a href='/episodes/example-episode-1/'>Episode 1</a></div>"}
+      ],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "seasons-fit-four-requests",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"animes/example/"},
+      "responses": [
+        {"url":"https://jet.animerco.org/animes/example/","body":"<a href='/seasons/example-season-3/'>Season 3</a><a href='/seasons/example-season-1/'>Season 1</a><a href='/seasons/example-season-4/'>Season 4</a><a href='/seasons/example-season-2/'>Season 2</a>"},
+        {"url":"https://jet.animerco.org/seasons/example-season-1/","body":"<div class='episodes-lists'><a href='/episodes/example-s1-episode-1/'>Episode 1</a></div>"},
+        {"url":"https://jet.animerco.org/seasons/example-season-2/","body":"<div class='episodes-lists'><a href='/episodes/example-s2-episode-1/'>Episode 1</a></div>"},
+        {"url":"https://jet.animerco.org/seasons/example-season-3/","body":"<div class='episodes-lists'><a href='/episodes/example-s3-episode-1/'>Episode 1</a></div>"}
+      ],
+      "expect": {"kind":"content","work":{"parts":[{"key":"d.episodes.example-s1-episode-1","number":"1"},{"key":"d.episodes.example-s2-episode-1","number":"1"},{"key":"d.episodes.example-s3-episode-1","number":"1"}]},"next_cursor":"seasons/example-season-4/:"}
+    },
+    {
+      "name": "next-season-rechecks-series",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"animes/example/","cursor":"seasons/example-season-4/:"},
+      "responses": [
+        {"url":"https://jet.animerco.org/animes/example/","body":"<a href='/seasons/example-season-3/'>Season 3</a><a href='/seasons/example-season-1/'>Season 1</a><a href='/seasons/example-season-4/'>Season 4</a><a href='/seasons/example-season-2/'>Season 2</a>"},
+        {"url":"https://jet.animerco.org/seasons/example-season-4/","body":"<div class='episodes-lists'><a href='/episodes/example-s4-episode-1/'>Episode 1</a></div>"}
+      ],
+      "expect": {"kind":"content","work":{"parts":[{"key":"d.episodes.example-s4-episode-1","number":"1"}]}}
+    },
+    {
+      "name": "changed-season-cursor-stops-before-follow",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"animes/example/","cursor":"seasons/changed-4/:"},
+      "responses": [
+        {"url":"https://jet.animerco.org/animes/example/","body":"<a href='/seasons/example-season-3/'>Season 3</a><a href='/seasons/example-season-1/'>Season 1</a><a href='/seasons/example-season-4/'>Season 4</a><a href='/seasons/example-season-2/'>Season 2</a>"}
+      ],
+      "expectError": "source.stale"
+    }
+  ]
+}

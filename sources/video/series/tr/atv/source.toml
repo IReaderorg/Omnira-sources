@@ -1,0 +1,11 @@
+id = "org.omnira.tr.atv"
+name = "atv"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["series"]
+nsfw = false
+origins = ["https://www.atv.com.tr"]
+cover_origins = []
+description = "atv dizileri ve klasik dizilerin yayınlanan bölümleri."

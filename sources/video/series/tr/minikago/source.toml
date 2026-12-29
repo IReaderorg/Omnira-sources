@@ -1,0 +1,11 @@
+id = "org.omnira.tr.minikago"
+name = "MinikaGO"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["series"]
+nsfw = false
+origins = ["https://www.minikago.com.tr"]
+cover_origins = []
+description = "MinikaGO Web TV çizgi dizi bölümleri."

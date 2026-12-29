@@ -1,0 +1,12 @@
+BingeCloudProvider.kt and AniListApi.kt, anime catalog only.
+SPDX-License-Identifier: GPL-3.0-or-later
+CloudStream extension by FlummoxGamer and FLUMMOX-Repo contributors, revision
+f5c0330c78fb7330beedb4e2e17da6c51beb63b4. GNU GPL version 3 or later.
+https://www.gnu.org/licenses/gpl-3.0.html
+
+Rust adaptation for Omnira ABI 1, 2026-12-28. The optional, separately
+reviewed AniZone resolver and direct track mapping are from the Omnira
+CineStream adapter (CSX contributors, 13903aa1c788a5cdd725b88d38bf2b9c1565a134,
+and FLUMMOX-Repo BingeCloud/AniZoneApi.kt). See CineStream's NOTICE.
+No media, player code or credentials are bundled. Code licensing does
+not confer permission to use sites or access any work.

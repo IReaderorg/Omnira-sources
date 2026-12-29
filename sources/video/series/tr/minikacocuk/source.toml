@@ -1,0 +1,11 @@
+id = "org.omnira.tr.minikacocuk"
+name = "Minika Çocuk"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["series"]
+nsfw = false
+origins = ["https://www.minikacocuk.com.tr"]
+cover_origins = []
+description = "Minika Çocuk programları ve Web TV bölümleri."

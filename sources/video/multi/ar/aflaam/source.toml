@@ -1,0 +1,11 @@
+id = "org.omnira.ar.aflaam"
+name = "Aflaam"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://aflaam.com"]
+cover_origins = []
+description = "أفلام ومسلسلات من أفلام. اختر الحلقة لعرض جودات الفيديو المتاحة مباشرة."

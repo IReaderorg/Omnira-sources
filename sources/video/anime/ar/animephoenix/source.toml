@@ -1,0 +1,11 @@
+id = "org.omnira.ar.animephoenix"
+name = "Anime Phoenix"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime", "movie"]
+nsfw = false
+origins = ["https://anime-phoenix.com"]
+cover_origins = []
+description = "ابحث عن مسلسلات الأنمي وأفلامه وشاهد الحلقات المتاحة بروابط مباشرة."

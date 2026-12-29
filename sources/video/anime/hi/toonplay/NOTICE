@@ -1,0 +1,11 @@
+ToonPlay — independent Rust implementation, 2026-12-28
+SPDX-License-Identifier: GPL-3.0-or-later
+
+Public catalog and response field reference: hungrysturdy revision
+03675774661d2cf994f720f6e71266ee0675d0e4, Multi/src/main/kotlin/com/hungrysturdy/
+ToonPlayProvider.kt. No upstream code included. This implementation uses
+the explicit public title and episode identifiers only. No embedded media,
+external script, header impersonation, proxy or private session is used.
+Direct media handling reuses the Omnira CineStream rendition module (see
+its NOTICE). Access requires permission from the relevant operators and
+rights holders. https://www.gnu.org/licenses/gpl-3.0.html

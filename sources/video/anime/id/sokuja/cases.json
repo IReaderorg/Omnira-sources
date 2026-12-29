@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "source": "org.omnira.id.sokuja",
+  "cases": [
+    {
+      "name": "anonymous-public-search",
+      "request": {"op":"search","query":"Example","page":1,"filters":[]},
+      "responses": [
+        {"url":"https://x7.sokuja.uk/?s=Example&page=1","body":"<div class=grid><a class=group href='/anime/example/'><h3>Example</h3></a></div>"}
+      ],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://x7.sokuja.uk/anime/example/","title":"Example"}],"has_next_page":false}}
+    },
+    {
+      "name": "passive-preview-without-http",
+      "request": {"op":"content","version":1,"work_key":"anime/example/"},
+      "responses": [],
+      "expect": {"kind":"content","work":{"key":"anime/example/","kind":"anime","parts":[],"metadata":{"omnira.playback":{"values":{"catalog":"online"}}}}}
+    },
+    {
+      "name": "explicit-episode-or-film",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"anime/example/"},
+      "responses": [
+        {"url":"https://x7.sokuja.uk/anime/example/","body":"<script type='application/json'>{\"episodes\":[{\"slug\":\"example-1\",\"episodeNumber\":1}],\"episodesTotal\":1}</script>"}
+      ],
+      "expect": {"kind":"content","work":{"key":"anime/example/","kind":"anime","metadata":{"omnira.playback.provider.sokuja":{"values":{"origin":"https://x7.sokuja.uk"}}},"parts":[{"key":"d.example-1","segments":[{"key":"main","kind":"video","tracks":[{"kind":"video","key":"sokuja","server":"Sokuja","deferred_key":"links.v1.builtin.sokuja.anime.d.example-1"}]}]}]}}
+    },
+    {
+      "name": "challenge-with-usable-looking-rows",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"anime/example/"},
+      "responses": [
+        {"url":"https://x7.sokuja.uk/anime/example/","body":"<title>Just a moment...</title><script type='application/json'>{\"episodes\":[{\"slug\":\"example-1\",\"episodeNumber\":1}],\"episodesTotal\":1}</script>"}
+      ],
+      "expectError": "source.verification"
+    }
+  ]
+}

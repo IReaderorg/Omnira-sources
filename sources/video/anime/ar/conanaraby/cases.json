@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "source": "org.omnira.ar.conanaraby",
+  "cases": [
+    {
+      "name": "anonymous-public-search",
+      "request": {"op":"search","query":"Example","page":1,"filters":[]},
+      "responses": [
+        {"url":"https://conanaraby.com/?s=Example","body":"<article><a href='/anime/%D8%A8/'><h2>Example</h2></a></article>"}
+      ],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://conanaraby.com/anime/%D8%A8/","title":"Example"}],"has_next_page":false}}
+    },
+    {
+      "name": "passive-preview-without-http",
+      "request": {"op":"content","version":1,"work_key":"anime/%D8%A8/"},
+      "responses": [],
+      "expect": {"kind":"content","work":{"key":"anime/%D8%A8/","kind":"anime","parts":[],"metadata":{"omnira.playback":{"values":{"catalog":"online"}}}}}
+    },
+    {
+      "name": "explicit-episode-or-film",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"anime/%D8%A8/"},
+      "responses": [
+        {"url":"https://conanaraby.com/anime/%D8%A8/","body":"<a href='/watch/ep-2/'>play_circle_filled Episode 2</a><a class=next href='/anime/%D8%A8/page/2/'>Next</a>"},
+        {"url":"https://conanaraby.com/anime/%D8%A8/page/2/","body":"<a href='/watch/ep-1/'>Episode 1</a>"}
+      ],
+      "expect": {"kind":"content","work":{"key":"anime/%D8%A8/","kind":"anime","metadata":{"omnira.playback.provider.conanaraby":{"values":{"origin":"https://conanaraby.com"}}},"parts":[{"key":"d.watch.ep-1","number":"1","segments":[{"key":"main","kind":"video","tracks":[{"kind":"video","key":"conanaraby","server":"كونان بالعربي","deferred_key":"links.v1.builtin.conanaraby.anime.d.watch.ep-1"}]}]},{"key":"d.watch.ep-2","number":"2","segments":[{"key":"main","kind":"video","tracks":[{"kind":"video","key":"conanaraby","server":"كونان بالعربي","deferred_key":"links.v1.builtin.conanaraby.anime.d.watch.ep-2"}]}]}]}}
+    },
+    {
+      "name": "challenge-with-usable-looking-rows",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"anime/%D8%A8/"},
+      "responses": [
+        {"url":"https://conanaraby.com/anime/%D8%A8/","body":"<title>Just a moment...</title><a href='/watch/ep-2/'>play_circle_filled Episode 2</a><a class=next href='/anime/%D8%A8/page/2/'>Next</a>"}
+      ],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "foreign-next-page",
+      "request": {"op":"resolve","role":"playback_index","version":1,"work_key":"anime/example/"},
+      "responses": [
+        {"url":"https://conanaraby.com/anime/example/","body":"<a href='/watch/ep-1/'>Episode 1</a><a class=next href='/anime/other/page/2/'>Next</a>"}
+      ],
+      "expectError": "source.stale"
+    }
+  ]
+}

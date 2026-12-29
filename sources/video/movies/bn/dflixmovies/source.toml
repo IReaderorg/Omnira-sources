@@ -1,0 +1,11 @@
+id = "org.omnira.bn.dflixmovies"
+name = "Dflix Movies"
+lang = "bn"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie"]
+nsfw = false
+origins = ["https://movies.discoveryftp.net"]
+cover_origins = []
+description = "Browse and search Dflix movies. Only public HTTPS media is offered, subject to network availability and destination approval."

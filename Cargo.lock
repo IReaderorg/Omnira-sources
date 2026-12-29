@@ -64,6 +64,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "omnira_regional_video"
+version = "0.1.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "omnira_source_sdk"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

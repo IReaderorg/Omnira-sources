@@ -1,0 +1,201 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.minikago",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.tr.minikago",
+          "lang": "tr",
+          "base_urls": [
+            "https://www.minikago.com.tr"
+          ],
+          "version": 1
+        }
+      }
+    },
+    {
+      "name": "public-search",
+      "request": {
+        "op": "search",
+        "query": "Example",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.minikago.com.tr/arama?query=Example",
+          "contentType": "text/html",
+          "body": "<div class='search-item'><h2 class='item-content-title'>Example</h2><a href='/webtv/bolum/example/'></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.minikago.com.tr/webtv/bolum/example",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "offline-work",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "webtv/bolum/example"
+      },
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "webtv/bolum/example",
+          "kind": "series",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "version": 1,
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "episode-published-without-opening-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "webtv/bolum/example"
+      },
+      "grants": [
+        "https://www.minikago.com.tr"
+      ],
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "webtv/bolum/example",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.minikago": {
+              "version": 1,
+              "values": {
+                "origin": "https://www.minikago.com.tr"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "s1e0-11328de246121a67",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "key": "minikago",
+                      "kind": "video",
+                      "url": null,
+                      "deferred_key": "links.v1.builtin.minikago.s1e0-11328de246121a67.webtv.bolum.example"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-automatic-site-retry",
+      "request": {
+        "op": "search",
+        "query": "Example",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.minikago.com.tr/arama?query=Example",
+          "status": 403,
+          "body": "Denied"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "home-catalog",
+      "request": {
+        "op": "book_list",
+        "listing_id": "webtv",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.minikago.com.tr/webtv",
+          "contentType": "text/html",
+          "body": "<div class='showcase-item'><div class='showcase-image'><a href='/webtv/bolum/example/'></a></div><a class='showcase-text'><span>Example</span></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.minikago.com.tr/webtv/bolum/example",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "published-details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://www.minikago.com.tr/webtv/bolum/example"
+      },
+      "responses": [
+        {
+          "url": "https://www.minikago.com.tr/webtv/bolum/example/",
+          "contentType": "text/html",
+          "body": "<html><head><meta property='og:title' content='Example | Series' /></head></html>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://www.minikago.com.tr/webtv/bolum/example",
+          "title": "Example"
+        }
+      }
+    },
+    {
+      "name": "catalog-grant-is-not-player-consent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.minikago.s1e0-11328de246121a67.webtv.bolum.example"
+      },
+      "grants": [
+        "https://www.minikago.com.tr"
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

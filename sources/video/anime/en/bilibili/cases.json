@@ -1,0 +1,252 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.bilibili",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.en.bilibili",
+          "lang": "en",
+          "base_urls": [
+            "https://www.bilibili.tv",
+            "https://api.bilibili.tv"
+          ],
+          "version": 1
+        }
+      }
+    },
+    {
+      "name": "only-licensed-catalog-rows",
+      "request": {
+        "op": "search",
+        "query": "Example",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.bilibili.tv/intl/gateway/web/v2/search_v2?keyword=Example&platform=web&pn=1&ps=30",
+          "contentType": "application/json",
+          "body": "{\"code\":0,\"data\":{\"modules\":[{\"type\":\"ugc\",\"items\":[{\"aid\":\"5\",\"title\":\"Other\"}]},{\"type\":\"ogv\",\"items\":[{\"season_id\":\"10\",\"title\":\"Example\"},{\"season_id\":\"2\",\"is_premium\":true,\"title\":\"Paid\"}]}],\"has_next\":true}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.bilibili.tv/en/play/10",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "official-schedule",
+      "request": {
+        "op": "book_list",
+        "listing_id": "timeline",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.bilibili.tv/intl/gateway/web/v2/ogv/timeline?platform=web&s_locale=en_US",
+          "contentType": "application/json",
+          "body": "{\"code\":0,\"data\":{\"items\":[{\"cards\":[{\"season_id\":\"10\",\"title\":\"Example\"},{\"season_id\":\"10\",\"title\":\"Example\"}]}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.bilibili.tv/en/play/10",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "published-details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://www.bilibili.tv/en/play/10"
+      },
+      "responses": [
+        {
+          "url": "https://api.bilibili.tv/intl/gateway/web/v2/ogv/play/season_info?season_id=10&platform=web",
+          "contentType": "application/json",
+          "body": "{\"code\":0,\"data\":{\"season\":{\"season_id\":\"10\",\"title\":\"Example\"}}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://www.bilibili.tv/en/play/10",
+          "title": "Example"
+        }
+      }
+    },
+    {
+      "name": "offline-work",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "en/play/10"
+      },
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "en/play/10",
+          "kind": "anime",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "version": 1,
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "non-preview-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "en/play/10"
+      },
+      "grants": [
+        "https://www.bilibili.tv",
+        "https://api.bilibili.tv"
+      ],
+      "responses": [
+        {
+          "url": "https://api.bilibili.tv/intl/gateway/web/v2/ogv/play/episodes?season_id=10&platform=web",
+          "contentType": "application/json",
+          "body": "{\"code\":0,\"data\":{\"sections\":[{\"episodes\":[{\"episode_id\":\"99\",\"short_title_display\":\"PV\"},{\"episode_id\":12,\"title_display\":\"One\",\"short_title_display\":\"E1\"}]}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "en/play/10",
+          "kind": "anime",
+          "metadata": {
+            "omnira.playback.provider.bilibili": {
+              "version": 1,
+              "values": {
+                "origin": "https://www.bilibili.tv"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "episode-12",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "key": "bilibili",
+                      "kind": "video",
+                      "url": null,
+                      "deferred_key": "links.v1.builtin.bilibili.10.12"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-automatic-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.bilibili.10.12"
+      },
+      "grants": [
+        "https://www.bilibili.tv",
+        "https://api.bilibili.tv"
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "region",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "en/play/10"
+      },
+      "grants": [
+        "https://www.bilibili.tv",
+        "https://api.bilibili.tv"
+      ],
+      "responses": [
+        {
+          "url": "https://api.bilibili.tv/intl/gateway/web/v2/ogv/play/episodes?season_id=10&platform=web",
+          "contentType": "application/json",
+          "body": "{\"code\":10015001}"
+        }
+      ],
+      "expectError": "source.region"
+    },
+    {
+      "name": "subscription",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "en/play/10"
+      },
+      "grants": [
+        "https://www.bilibili.tv",
+        "https://api.bilibili.tv"
+      ],
+      "responses": [
+        {
+          "url": "https://api.bilibili.tv/intl/gateway/web/v2/ogv/play/episodes?season_id=10&platform=web",
+          "contentType": "application/json",
+          "body": "{\"code\":10004004}"
+        }
+      ],
+      "expectError": "source.subscription"
+    },
+    {
+      "name": "no-automatic-site-retry",
+      "request": {
+        "op": "search",
+        "query": "Example",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.bilibili.tv/intl/gateway/web/v2/search_v2?keyword=Example&platform=web&pn=1&ps=30",
+          "status": 403,
+          "body": "Denied"
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

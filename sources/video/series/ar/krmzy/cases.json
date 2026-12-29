@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "source": "org.omnira.ar.krmzy",
+  "cases": [
+    {
+      "name": "anonymous-public-search",
+      "request": {"op":"search","query":"Example","page":1,"filters":[]},
+      "responses": [
+        {"url":"https://krmzi.org/?s=Example","body":"<div class=block-post><a href='/series/example/'><div class=title>Example</div></a></div>"}
+      ],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://krmzi.org/series/example/","title":"Example"}],"has_next_page":false}}
+    },
+    {
+      "name": "passive-preview-without-http",
+      "request": {"op":"content","version":1,"work_key":"series/example/"},
+      "responses": [],
+      "expect": {"kind":"content","work":{"key":"series/example/","kind":"series","parts":[],"metadata":{"omnira.playback":{"values":{"catalog":"online"}}}}}
+    },
+    {
+      "name": "explicit-episode-or-film",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"series/example/"},
+      "responses": [
+        {"url":"https://krmzi.org/series/example/","body":"<article class=postEp><a href='/episode/31/'></a><div class=title>Episode 1</div></article>"}
+      ],
+      "expect": {"kind":"content","work":{"key":"series/example/","kind":"series","metadata":{"omnira.playback.provider.krmzy":{"values":{"origin":"https://krmzi.org"}}},"parts":[{"key":"d.episode.31","segments":[{"key":"main","kind":"video","tracks":[{"kind":"video","key":"krmzy","server":"Krmzy","deferred_key":"links.v1.builtin.krmzy.series.d.episode.31"}]}]}]}}
+    },
+    {
+      "name": "challenge-with-usable-looking-rows",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"series/example/"},
+      "responses": [
+        {"url":"https://krmzi.org/series/example/","body":"<title>Just a moment...</title><article class=postEp><a href='/episode/31/'></a><div class=title>Episode 1</div></article>"}
+      ],
+      "expectError": "source.verification"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+id = "org.omnira.ar.tuktukcima"
+name = "TukTukCima"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://tuktukcinemas.com"]
+cover_origins = []
+description = "البحث في أفلام ومسلسلات توك توك سينما واختيار الحلقة من القائمة المتاحة على الصفحة."

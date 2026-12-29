@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "source": "org.omnira.ar.aflaam",
+  "cases": [
+    {
+      "name": "anonymous-public-search",
+      "request": {"op":"search","query":"Example","page":1,"filters":[]},
+      "responses": [
+        {"url":"https://aflaam.com/search?q=Example","body":"<div class=item><a class=box href='/series/example'></a><h3 class=entry-title>Example</h3></div>"}
+      ],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://aflaam.com/series/example","title":"Example"}],"has_next_page":false}}
+    },
+    {
+      "name": "passive-preview-without-http",
+      "request": {"op":"content","version":1,"work_key":"series/example"},
+      "responses": [],
+      "expect": {"kind":"content","work":{"key":"series/example","kind":"series","parts":[],"metadata":{"omnira.playback":{"values":{"catalog":"online"}}}}}
+    },
+    {
+      "name": "explicit-episode-or-film",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"series/example"},
+      "responses": [
+        {"url":"https://aflaam.com/series/example","body":"<div id='movie-tab-1'><div class=entry-box-3><a href='/episode/31'></a><h3 class=entry-title>First</h3><span class=font-size-50>1</span></div></div>"}
+      ],
+      "expect": {"kind":"content","work":{"key":"series/example","kind":"series","metadata":{"omnira.playback.provider.aflaam":{"values":{"origin":"https://aflaam.com"}}},"parts":[{"key":"p.episode.31","segments":[{"key":"main","kind":"video","tracks":[{"kind":"video","key":"aflaam","server":"Aflaam","deferred_key":"links.v1.builtin.aflaam.series.p.episode.31"}]}]}]}}
+    },
+    {
+      "name": "challenge-with-usable-looking-rows",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"series/example"},
+      "responses": [
+        {"url":"https://aflaam.com/series/example","body":"<title>Just a moment...</title><div id='movie-tab-1'><div class=entry-box-3><a href='/episode/31'></a><h3 class=entry-title>First</h3><span class=font-size-50>1</span></div></div>"}
+      ],
+      "expectError": "source.verification"
+    }
+  ]
+}

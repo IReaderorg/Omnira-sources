@@ -1,0 +1,11 @@
+id = "org.omnira.en.plaviohd_hdmovie4"
+name = "HDMovie4"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://meta.plavio.site"]
+cover_origins = []
+description = "Search PlavioMeta for movies and series. Choose a server for direct, public playback options."

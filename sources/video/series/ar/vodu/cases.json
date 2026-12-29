@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "source": "org.omnira.ar.vodu",
+  "cases": [
+    {
+      "name": "anonymous-public-search",
+      "request": {"op":"search","query":"Example","page":1,"filters":[]},
+      "responses": [
+        {"url":"https://movie.vodu.me/search?q=Example&sort=newest&sortBy=adddate&sortType=desc&p=1","body":"<div class=grid><a href='/item/77'><p class=truncate>Example</p><span class=ui-chip>Series</span></a></div>"}
+      ],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://movie.vodu.me/item/77","title":"Example"}],"has_next_page":false}}
+    },
+    {
+      "name": "passive-preview-without-http",
+      "request": {"op":"content","version":1,"work_key":"item/77"},
+      "responses": [],
+      "expect": {"kind":"content","work":{"key":"item/77","kind":"series","parts":[],"metadata":{"omnira.playback":{"values":{"catalog":"online"}}}}}
+    },
+    {
+      "name": "explicit-episode-or-film",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"item/77"},
+      "responses": [
+        {"url":"https://movie.vodu.me/item/77","body":"<div id='seasonPanel_one'><a href='/play/episode/100'><p class=font-semibold>First</p></a></div>"}
+      ],
+      "expect": {"kind":"content","work":{"key":"item/77","kind":"series","metadata":{"omnira.playback.provider.vodu":{"values":{"origin":"https://movie.vodu.me"}}},"parts":[{"key":"p.play.episode.100","segments":[{"key":"main","kind":"video","tracks":[{"kind":"video","key":"vodu","server":"Vodu","deferred_key":"links.v1.builtin.vodu.series.p.play.episode.100"}]}]}]}}
+    },
+    {
+      "name": "challenge-with-usable-looking-rows",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"item/77"},
+      "responses": [
+        {"url":"https://movie.vodu.me/item/77","body":"<title>Just a moment...</title><div id='seasonPanel_one'><a href='/play/episode/100'><p class=font-semibold>First</p></a></div>"}
+      ],
+      "expectError": "source.verification"
+    }
+  ]
+}
