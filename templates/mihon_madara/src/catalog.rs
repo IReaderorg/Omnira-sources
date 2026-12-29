@@ -228,6 +228,17 @@ fn archive_url(c: &Madara, s: &Site, listing: &str, page: u32, q: &str, f: &[Fil
 
 pub fn browse(c: &Madara, s: &Site, listing: &str, page: u32, q: &str, f: &[FilterValue]) -> ResultOf<BookPage> {
     if !s.nsfw && !field(f, "adult").is_empty() { return Err(DENIED.into()); }
+    if s.single_series() && (s.provider() == "frierenonline" || f.iter().all(|v| v.value.is_empty() || v.value == "false")) {
+        let mut books = vec![];
+        if page == 1 {
+            let item = c.details(s, &format!("{}/", s.base))?;
+            if q.is_empty() || item.title.to_lowercase().contains(&q.to_lowercase()) {
+                books.push(BookItem { key: item.key, title: item.title, author: item.author, cover_url: item.cover_url });
+            }
+        }
+        return Ok(BookPage { books, has_next_page: false });
+    }
+    if let Some(page) = routes::linked(c, s, q, page)? { return Ok(page); }
     if c.route == "mangarama" { return other::ukrainian(s, listing, q, f); }
     if !q.is_empty() && matches!(c.route, "manhwadashraw" | "ero18x") { return Err(UNSUPPORTED.into()); }
     let normalized;

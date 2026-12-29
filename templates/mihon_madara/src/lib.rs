@@ -14,6 +14,7 @@ pub use omnira_source_sdk::{
 
 mod catalog;
 mod taxonomy;
+mod dates;
 mod routes;
 mod metadata;
 mod preferences;
@@ -79,11 +80,13 @@ pub fn path_key<'a>(origin: &str, url: &'a str) -> ResultOf<&'a str> {
 
 impl Site {
     pub fn path<'a>(&self, url: &'a str) -> ResultOf<&'a str> {
+        if self.single_series() && url == format!("{}/", self.base) { return Ok("root"); }
         path_key(self.base, url)?;
         path_key(self.origin, url)
     }
 
     pub fn url(&self, key: &str, slash: bool) -> ResultOf<String> {
+        if self.single_series() && key == "root" { return Ok(format!("{}/", self.base)); }
         if !valid_path(key) { return Err(DENIED.into()); }
         let url = format!("{}/{key}{}", self.origin, if slash { "/" } else { "" });
         self.path(&url)?;

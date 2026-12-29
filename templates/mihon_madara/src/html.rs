@@ -143,13 +143,22 @@ impl ChapterRows<'_> {
         let mut rows = Vec::new();
         let mut dates = Vec::new();
         let mut seen = BTreeSet::new();
+        let mut posted = std::collections::BTreeMap::new();
+        if site.provider() == "battleinfivesecondsaftermeeting" {
+            for item in doc.select(".chapter-item")? {
+                if let Some(href) = attr(&item, "a", "href")? && let Some(date) = text(&item, ".post-on")? {
+                    let url = absolute(book, &href)?;
+                    if let Ok(path) = site.path(&url) { posted.insert(path.to_owned(), date); }
+                }
+            }
+        }
         let hide_scheduled = preferences::hide_scheduled(site);
         for item in doc.select(self.row)? {
             if hide_scheduled && item.attr("class").is_some_and(|v| v.split_whitespace().any(|c| c == "scheduled")) {
                 continue;
             }
             if item.select_first(".fa-lock, .chapter-locked, .chapter-protected, a.locked, a.premium")?.is_some()
-                || item.attr("class").is_some_and(|c| c.split_whitespace().any(|v| matches!(v, "locked" | "chapter-locked" | "premium" | "premium-block" | "kvp-row--locked" | "vip-permission"))) {
+                || item.attr("class").is_some_and(|c| c.split_whitespace().any(|v| matches!(v, "locked" | "mp-locked" | "chapter-locked" | "premium" | "premium-block" | "kvp-row--locked" | "vip-permission"))) {
                 continue;
             }
             let link = if self.link.is_empty() { None } else { item.select_first(self.link)? };
@@ -164,10 +173,13 @@ impl ChapterRows<'_> {
             if site.path(&key)? == site.path(book)? || !seen.insert(key.clone()) { continue; }
             let title = text(&item, self.title)?.unwrap_or_else(|| anchor.text().trim().to_owned());
             if title.is_empty() { return Err(INVALID.into()); }
-            let date = if matches!(site.provider(), "merlinmanga" | "noindexscan") {
-                attr(&item, "time[datetime]", "datetime")?
-            } else { None };
-            dates.push(date.or(text(&item, self.date)?).unwrap_or_default());
+            let date = match site.provider() {
+                "merlinmanga" | "noindexscan" => attr(&item, "time[datetime]", "datetime")?,
+                "battleinfivesecondsaftermeeting" => posted.remove(site.path(&key)?),
+                "lunascans" | "goodtoon" => None,
+                _ => attr(&item, "img:not(.thumb)", "alt")?.or(attr(&item, "span a", "title")?),
+            };
+            dates.push(dates::chapter_date(site, date.or(text(&item, self.date)?).unwrap_or_default()));
             rows.push(ChapterItem { key, title, date_upload: None, number: None });
         }
         for (chunk, batch) in rows.chunks_mut(100).zip(dates.chunks(100)) {

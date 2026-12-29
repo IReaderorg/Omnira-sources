@@ -4,10 +4,20 @@ use super::*;
 impl Site {
     pub(crate) fn provider(&self) -> &str { self.id.rsplit('.').next().unwrap_or("") }
 
+    pub(crate) fn single_series(&self) -> bool {
+        matches!(self.provider(), "frierenonline" | "battleinfivesecondsaftermeeting")
+    }
+
     // Keep saved keys unchanged when an upstream reader moves. Only the
     // request is remapped, and only after checking the original origin.
     pub(crate) fn reader_url(&self, key: &str) -> ResultOf<String> {
         let path = self.path(key)?;
+        if self.provider() == "bakamh" {
+            if path.starts_with("manga/") { return Err("source.removed".into()); }
+            if path.starts_with("manhwa/") && path.split('/').count() == 2 {
+                return self.url(&path.to_lowercase(), key.ends_with('/'));
+            }
+        }
         if self.provider() == "allporncomicsco" {
             if let Some(rest) = path.strip_prefix("comic/") {
                 return self.url(&format!("manga/{rest}"), key.ends_with('/'));
@@ -121,4 +131,41 @@ pub(crate) fn yonabar(doc: &Node, urls: &mut [String]) -> ResultOf<()> {
         if let Some(new) = hosts.get(&host[8..]) { *url = format!("https://{new}{}", &url[host.len()..]); }
     }
     Ok(())
+}
+
+/// These providers explicitly accept a chapter or taxonomy link in search.
+/// Resolve only registered host and directory combinations.
+pub(crate) fn linked(c: &Madara, s: &Site, query: &str, page: u32) -> ResultOf<Option<BookPage>> {
+    let name = s.provider();
+    if !query.starts_with("https://") || !matches!(name, "fastestmanga" | "nhentaiyaoi" | "merlinmanga" | "allporncomicsco") {
+        return Ok(None);
+    }
+    let url = query.split(['?', '#']).next().ok_or(INVALID)?;
+    let (host, path) = url.strip_prefix("https://").and_then(|v| v.split_once('/')).ok_or(INVALID)?;
+    let primary = s.origin.strip_prefix("https://").ok_or(DENIED)?;
+    let alias = matches!(name, "fastestmanga" | "nhentaiyaoi")
+        && primary.trim_start_matches("www.") == host.trim_start_matches("www.");
+    if host != primary && !alias { return Err(DENIED.into()); }
+    let link = s.reader_url(&format!("{}/{path}", s.origin))?;
+    let relative = path_key(s.base, &link)?;
+    let mut segments = relative.split('/');
+    let folder = segments.next().ok_or(INVALID)?;
+    let series = segments.next().ok_or(INVALID)?;
+    let mut url = format!("{}/{folder}/{series}/", s.base);
+    if folder == c.directory {
+        let mut books = vec![];
+        if page == 1 {
+            let book = c.details(s, &url)?;
+            books.push(BookItem { key: book.key, title: book.title, author: book.author, cover_url: book.cover_url });
+        }
+        return Ok(Some(BookPage { books, has_next_page: false }));
+    }
+    if !(matches!(name, "fastestmanga" | "nhentaiyaoi") && matches!(folder, "manga-tag" | "manga-genre")
+        || name == "nhentaiyaoi" && matches!(folder, "manga-author" | "manga-artist")) {
+        return Err(DENIED.into());
+    }
+    if page > 1 { url.push_str(&format!("page/{page}/")); }
+    let doc = s.get(&url)?;
+    let books = cards(s, &doc, &url, c.rows, c.link, "img")?;
+    Ok(Some(BookPage { books, has_next_page: doc.select_first(c.next)?.is_some() }))
 }
