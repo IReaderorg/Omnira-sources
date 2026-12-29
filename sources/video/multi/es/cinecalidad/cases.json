@@ -294,6 +294,69 @@
       "expectError": "source.unavailable"
     },
     {
+      "name": "selected-episode-public-mirrors",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cinecalidad.s2e9.d.ver-serie.prueba"
+      },
+      "playbackProvider": "cinecalidad",
+      "grants": [
+        "https://www.cinecalidad.ec"
+      ],
+      "responses": [
+        {
+          "url": "https://www.cinecalidad.ec/ver-serie/prueba/",
+          "contentType": "text/html",
+          "body": "<div class=\"se-c\"><div class=\"se-a\"><ul class=\"episodios\"><li><span class=\"numerando\">S02-E09</span><span class=\"episodiotitle\"><a href=\"/test/part-9/\">Nueve</a></span></li></ul></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.cinecalidad.ec/test/part-9/",
+          "contentType": "text/html",
+          "body": "<div class=\"linklist\"><ul><li data-option=\"https://goodstream.one/embed/PlayerZ\"></li><li data-option=\"https://goodstream.one/embed/PlayerA\"></li><li data-option=\"https://goodstream.one/embed/PlayerZ\"></li><li data-headers=\"required\" data-option=\"https://goodstream.one/embed/Private\"></li></ul></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.cinecalidad.s2e9.d.ver-serie.prueba",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "cinecalidad.e.PlayerA",
+                      "label": "Goodstream 1",
+                      "deferred_key": "extract/org.omnira.es.goodstream/e.PlayerA"
+                    },
+                    {
+                      "kind": "video",
+                      "key": "cinecalidad.e.PlayerZ",
+                      "label": "Goodstream 2",
+                      "deferred_key": "extract/org.omnira.es.goodstream/e.PlayerZ"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
       "name": "permission-before-selection",
       "request": {
         "op": "resolve",

@@ -256,6 +256,69 @@
       "expectError": "source.unavailable"
     },
     {
+      "name": "selected-episode-public-mirrors",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.lacartoons.s4e3.p.serie.muestra"
+      },
+      "playbackProvider": "lacartoons",
+      "grants": [
+        "https://www.lacartoons.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.lacartoons.com/serie/muestra",
+          "contentType": "text/html",
+          "body": "<ul class=\"listas-de-episodion\"><li><a href=\"/visit/e3?t=4\">Capítulo 3 - Mar</a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.lacartoons.com/visit/e3?t=4",
+          "contentType": "text/html",
+          "body": "<div class=\"serie-video-informacion\"><iframe src=\"https://sendvid.com/embed/PlayerZ\"></iframe><iframe src=\"https://sendvid.com/embed/PlayerA\"></iframe><iframe src=\"https://sendvid.com/embed/PlayerZ\"></iframe><iframe data-headers=\"required\" src=\"https://sendvid.com/embed/Private\"></iframe></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.lacartoons.s4e3.p.serie.muestra",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "lacartoons.e.PlayerA",
+                      "label": "Sendvid 1",
+                      "deferred_key": "extract/org.omnira.es.sendvid/e.PlayerA"
+                    },
+                    {
+                      "kind": "video",
+                      "key": "lacartoons.e.PlayerZ",
+                      "label": "Sendvid 2",
+                      "deferred_key": "extract/org.omnira.es.sendvid/e.PlayerZ"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
       "name": "no-grant",
       "request": {
         "op": "resolve",
