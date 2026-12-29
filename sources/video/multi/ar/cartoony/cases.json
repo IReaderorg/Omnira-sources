@@ -247,6 +247,225 @@
         }
       ],
       "expectError": "source.stale"
+    },
+    {
+      "name": "public-alternates-same-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cartoony.series.p.series.23.8"
+      },
+      "playbackProvider": "cartoony",
+      "grants": [
+        "https://cartoony.net"
+      ],
+      "responses": [
+        {
+          "url": "https://cartoony.net/api/episodes?id=23",
+          "body": "[{\"id\":8,\"title\":\"River 2\",\"order_id\":2},{\"id\":7,\"title\":\"River 1\",\"order_id\":1}]",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://cartoony.net/api/episode?episodeId=8&showId=23",
+          "body": "{\"showId\":23,\"episode\":{\"id\":8,\"servers\":[{\"file\":\"https://media.example.org/one.m3u8\",\"resolution\":720},{\"link\":\"https://vidoza.net/embed-River445.html\"},{\"source_url\":\"https://media.example.org/no.mp4\",\"requiresLogin\":true}],\"downloads\":[\"https://media.example.org/ignore.mp4\"]}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "720p",
+                      "server": "Cartoony",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Vidoza",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.River445",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "plain-response-to-show-bound-request",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cartoony.series.p.series.23.8"
+      },
+      "playbackProvider": "cartoony",
+      "grants": [
+        "https://cartoony.net"
+      ],
+      "responses": [
+        {
+          "url": "https://cartoony.net/api/episodes?id=23",
+          "body": "[{\"id\":8,\"title\":\"River 2\",\"order_id\":2},{\"id\":7,\"title\":\"River 1\",\"order_id\":1}]",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://cartoony.net/api/episode?episodeId=8&showId=23",
+          "body": "https://media.example.org/river.mp4",
+          "contentType": "text/plain",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "server": "Cartoony",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "unrelated-nested-record",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cartoony.series.p.series.23.8"
+      },
+      "playbackProvider": "cartoony",
+      "grants": [
+        "https://cartoony.net"
+      ],
+      "responses": [
+        {
+          "url": "https://cartoony.net/api/episodes?id=23",
+          "body": "[{\"id\":8,\"title\":\"River 2\",\"order_id\":2},{\"id\":7,\"title\":\"River 1\",\"order_id\":1}]",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://cartoony.net/api/episode?episodeId=8&showId=23",
+          "body": "{\"showId\":23,\"episode\":{\"id\":9,\"file\":\"https://media.example.org/wrong.mp4\"}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "locked-alternate-only",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cartoony.series.p.series.23.8"
+      },
+      "playbackProvider": "cartoony",
+      "grants": [
+        "https://cartoony.net"
+      ],
+      "responses": [
+        {
+          "url": "https://cartoony.net/api/episodes?id=23",
+          "body": "[{\"id\":8,\"title\":\"River 2\",\"order_id\":2},{\"id\":7,\"title\":\"River 1\",\"order_id\":1}]",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://cartoony.net/api/episode?episodeId=8&showId=23",
+          "body": "{\"episode\":{\"id\":8,\"links\":[{\"url\":\"https://media.example.org/wrong.mp4\",\"premium\":true}]}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-generated-playlist",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cartoony.series.p.series.23.8"
+      },
+      "playbackProvider": "cartoony",
+      "grants": [
+        "https://cartoony.net"
+      ],
+      "responses": [
+        {
+          "url": "https://cartoony.net/api/episodes?id=23",
+          "body": "[{\"id\":8,\"title\":\"River 2\",\"order_id\":2},{\"id\":7,\"title\":\"River 1\",\"order_id\":1}]",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://cartoony.net/api/episode?episodeId=8&showId=23",
+          "body": "{\"video_id\":\"synthetic_public_record\",\"download\":\"https://media.example.org/file.mp4\"}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
     }
   ]
 }
