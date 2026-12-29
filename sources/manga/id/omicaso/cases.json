@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.id.omicaso",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.id.omicaso",
+          "lang": "id",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://omicaso.org/api/manga.php?page=1&limit=1&mode=all",
+          "contentType": "application/json",
+          "body": "{\"sections\": {\"trending\": {\"all\": [{\"slug\": \"awan\", \"title\": \"Awan\"}]}}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://omicaso.org/manga.php?slug=awan",
+              "title": "Awan"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga.php?slug=awan",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://omicaso.org/manga.php?slug=awan/episode/read.php?manga=awan&chapter=3"
+      },
+      "responses": [
+        {
+          "url": "https://omicaso.org/manga.php?slug=awan&order=desc",
+          "contentType": "text/html",
+          "body": "<a class=\"chapter-row\" href=\"/read.php?manga=awan&amp;chapter=3\"><strong>Tiga</strong></a>"
+        },
+        {
+          "url": "https://omicaso.org/read.php?manga=awan&chapter=3",
+          "contentType": "text/html",
+          "body": "<img data-reader-image src=\"/b\"><img data-reader-image src=\"/a\">"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://omicaso.org/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://omicaso.org/a"
+          }
+        ]
+      }
+    }
+  ]
+}
