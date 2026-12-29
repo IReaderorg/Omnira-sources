@@ -1,0 +1,120 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+mod servers;
+
+use europe_video::Fail;
+use omnira_regional_video::{Guest, web::{self, Episode, Hosted, Result, Web, field, rows}};
+use omnira_source_sdk::{
+    protocol::{BookDetails, BookPage}, simple::encode_query_component, templates::playback::Links,
+};
+use std::collections::BTreeMap;
+
+struct Av1;
+type AnimeAv1 = Guest<Hosted<Av1>>;
+omnira_source_sdk::export_extended_source!(AnimeAv1);
+
+fn show(path: &str) -> Option<&str> {
+    let name = web::route(path).ok()?.strip_prefix("media/")?;
+    (!name.is_empty() && !name.contains(['/', '.'])).then_some(path)
+}
+
+fn episode(path: &str) -> Option<(&str, u32)> {
+    let (work, value) = path.rsplit_once('/')?;
+    let n: u32 = value.parse().ok()?;
+    ((1..=999_999).contains(&n) && n.to_string() == value).then_some((show(work)?, n))
+}
+
+fn catalog(body: &str) -> Result<BookPage> {
+    web::catalog::<Av1>(body, "main section div.grid article", &[
+        ("a", "href"), ("header h3", ""), ("div figure img", "src")
+    ], false)
+}
+
+impl Web for Av1 {
+    const ID: &'static str = "org.omnira.es.animeav1";
+    const KEY: &'static str = "animeav1";
+    const NAME: &'static str = "AnimeAV1";
+    const LANG: &'static str = "es";
+    const BASE: &'static str = "https://animeav1.com";
+    const INFO: &'static str = "Anime subtitulado y doblado para México. Selección por episodio y servidor.";
+    const LISTS: &'static [(&'static str, &'static str)] = &[
+        ("latest", "Últimos episodios"), ("films", "Películas"), ("anime", "Animes"), ("airing", "En emisión")
+    ];
+
+    fn list(id: &str, page: u32) -> Result<BookPage> {
+        if page != 1 { return Ok(web::empty()); }
+        if id == "latest" {
+            let html = web::fetch::<Self>(&format!("{}/", Self::BASE))?;
+            let mut entries = web::empty();
+            for row in rows(&html, "main section:nth-child(1) div.grid article", &[
+                ("a", "href"), ("header div", ""), ("div figure img", "src")
+            ], 128)? {
+                let Some((work, _)) = field(&row, 0).and_then(web::path::<Self>).and_then(episode) else { continue };
+                let Some(name) = field(&row, 1) else { continue };
+                if let Some(item) = web::item::<Self>(work, name, field(&row, 2))
+                    && !entries.books.iter().any(|book| book.key == item.key)
+                {
+                    entries.books.push(item);
+                }
+            }
+            return Ok(entries);
+        }
+        let params = match id {
+            "films" => "category=pelicula&order=latest_released",
+            "anime" => "category=tv-anime",
+            "airing" => "&status=emision&order=score",
+            _ => return Err(Fail::Unsupported),
+        };
+        catalog(&web::fetch::<Self>(&format!("{}/catalogo?{params}", Self::BASE))?)
+    }
+    fn search(query: &str, page: u32) -> Result<BookPage> {
+        if page != 1 { return Ok(web::empty()); }
+        let url = format!("{}/catalogo?search={}", Self::BASE, encode_query_component(query));
+        catalog(&web::fetch::<Self>(&url)?)
+    }
+    fn kind(path: &str) -> Result<&'static str> {
+        show(path).map(|_| "anime").ok_or(Fail::Permission)
+    }
+    fn details(path: &str, html: &str) -> Result<BookDetails> {
+        web::info::<Self>(path, html, &[
+            ("main article h1", ""), ("main article div.entry p", ""), ("main article figure img", "src"),
+        ], Some("main article header a.btn-line-o"))
+    }
+    fn episodes(path: &str, html: &str) -> Result<Vec<Episode>> {
+        let mut found = BTreeMap::new();
+        for row in rows(html, "main section.from-mute article a[href]", &[("", "href"), ("", "")], 512)? {
+            let Some(target) = field(&row, 0).and_then(web::path::<Self>) else { continue };
+            let Some((work, n)) = episode(target) else { continue };
+            if work != path { continue; }
+            let title = field(&row, 1).map(str::to_owned).unwrap_or_else(|| format!("Episodio {n}"));
+            if let Some(ep) = web::episode::<Self>(target, &title, Some(n)) {
+                found.entry(n).or_insert(ep);
+            }
+        }
+        Ok(found.into_values().collect())
+    }
+    fn playable(path: &str) -> bool { episode(path).is_some() }
+    fn resolve(page: &str, html: &str, links: &mut Links) -> Result<()> {
+        let target = web::path::<Self>(page).ok_or(Fail::Permission)?;
+        for row in rows(html, "link[rel=canonical]", &[("", "href")], 2)? {
+            if field(&row, 0).and_then(web::path::<Self>) != Some(target) {
+                return Err(Fail::Stale);
+            }
+        }
+        for track in servers::list(html)? { links.add(track)?; }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn exact_media_article_and_episode_only() {
+        assert_eq!(episode("media/air/5"), Some(("media/air", 5)));
+        assert!(show("media/air/5").is_none());
+        assert!(episode("media/air/5/trailer").is_none());
+        assert!(episode("media/air/05").is_none());
+        assert!(episode("media/air/0").is_none());
+        assert!(episode("media/air/5?voice=1").is_none());
+    }
+}
