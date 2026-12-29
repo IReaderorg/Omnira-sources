@@ -6,7 +6,7 @@ use crate::{
     routes::{Service, km_file, km_route},
 };
 use omnira_regional_video::{
-    media,
+    episode, media,
     routing::{CHOICES, ROUTING, selected},
     web::{self, Result, Row, field},
 };
@@ -115,7 +115,7 @@ fn media_rows(html: &str) -> Result<Vec<Row>> {
     Ok(vec![])
 }
 
-fn load_files(url: &str, html: &str, links: &mut Vec<Track>) -> Result<bool> {
+fn visible_title(html: &str) -> Result<String> {
     let title = match SITE {
         Service::KmCloud => "h1.download-title",
         Service::VikingFile => "h2#filename",
@@ -132,6 +132,12 @@ fn load_files(url: &str, html: &str, links: &mut Vec<Track>) -> Result<bool> {
     )?.is_empty() {
         return Err(Failure::Permission);
     }
+    Ok(title.to_owned())
+}
+
+fn load_files(
+    url: &str, html: &str, title: &str, scope: episode::Coordinates, links: &mut Vec<Track>,
+) -> Result<bool> {
     let mut items = media_rows(html)?;
     let anchor = match SITE {
         Service::SendNow => Some("a[href]"),
@@ -151,6 +157,12 @@ fn load_files(url: &str, html: &str, links: &mut Vec<Track>) -> Result<bool> {
             continue;
         };
         if file == url || [2, 3].into_iter().filter_map(|n| field(&item, n)).any(unsuitable) {
+            continue;
+        }
+        if !episode::agrees(scope, &[
+            field(&item, 2).unwrap_or_default(), field(&item, 3).unwrap_or_default(),
+            episode::filename(&file),
+        ]) {
             continue;
         }
         let declared = field(&item, 1);
@@ -201,9 +213,9 @@ fn target(url: &str) -> Option<Track> {
     }
 }
 
-fn gather(page: &str, html: &str, id: &str, candidates: &mut Vec<Track>)
-    -> Result<Option<String>>
-{
+fn gather(
+    page: &str, html: &str, id: &str, scope: episode::Coordinates, candidates: &mut Vec<Track>,
+) -> Result<Option<String>> {
     let selector = format!("a[href]{PUBLIC},iframe[src]{PUBLIC}");
     let rows = web::rows(
         html, &selector, &[("", "href"), ("", "src"), ("", ""), ("", "title")], 128,
@@ -212,7 +224,9 @@ fn gather(page: &str, html: &str, id: &str, candidates: &mut Vec<Track>)
     let mut child = None;
     for row in rows {
         let label = field(&row, 2).or_else(|| field(&row, 3)).unwrap_or_default();
-        if unsuitable(label) || field(&row, 3).is_some_and(unsuitable) {
+        if unsuitable(label) || field(&row, 3).is_some_and(unsuitable)
+            || !episode::agrees(scope, &[label, field(&row, 3).unwrap_or_default()])
+        {
             continue;
         }
         let Some(raw) = field(&row, 0).or_else(|| field(&row, 1)) else { continue };
@@ -233,21 +247,29 @@ fn gather(page: &str, html: &str, id: &str, candidates: &mut Vec<Track>)
 
 fn selected_page(request: &Request, page: &str, html: &str) -> Result<Page> {
     let mut files = Vec::new();
-    let video = load_files(page, html, &mut files)?;
+    let title = visible_title(html)?;
+    let scope = episode::explicit(&title).ok_or(Failure::Stale)?;
+    let video = load_files(page, html, &title, scope, &mut files)?;
     if SITE != Service::KmCloud || video && !(ROUTING.supported() && CHOICES.supported()) {
         return selected(request, Edition::video(), SITE.label(), files);
     }
 
     let id = SITE.code(page).ok_or(Failure::Permission)?;
     let mut candidates = Vec::new();
-    let listed = gather(page, html, id, &mut candidates)?;
+    let listed = gather(page, html, id, scope, &mut candidates)?;
     if !video && let Some(child) = listed {
         // At most one additional local GET for the displayed item. A
         // working video never triggers a sibling lookup.
         match request_page(SITE.origin(), &child) {
             Ok(body) => {
-                load_files(&child, &body, &mut files)?;
-                let _ = gather(&child, &body, id, &mut candidates)?;
+                let child_title = visible_title(&body)?;
+                if let Some(current) = episode::include(scope, &child_title) {
+                    let hint = if child_title.is_empty() { &title } else { &child_title };
+                    load_files(&child, &body, hint, current, &mut files)?;
+                    let _ = gather(&child, &body, id, current, &mut candidates)?;
+                } else if candidates.is_empty() {
+                    return Err(Failure::Stale);
+                }
             }
             Err(Failure::Removed | Failure::Unavailable) if !candidates.is_empty() => {}
             Err(other) => return Err(other),

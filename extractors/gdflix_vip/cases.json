@@ -121,6 +121,91 @@
         }
       ],
       "expectError": "source.removed"
+    },
+    {
+      "name": "same-episode-mirror-caption-and-identity",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.file.River_09"
+      },
+      "grants": [
+        "https://gdflix.vip"
+      ],
+      "responses": [
+        {
+          "url": "https://gdflix.vip/file/River_09",
+          "contentType": "text/html",
+          "body": "<ul><li class=\"list-group-item\">Name : Quiet.S02E07.Hindi.720p.mp4</li></ul><div class=\"text-center\"><a href=\"https://cdn.example.org/River.S02E08.mp4\">Direct DL</a><a href=\"https://cdn.example.org/River.S02E07.mp4\">Direct DL</a><a href=\"https://cc.example.org/River.S02E08.srt\" hreflang=\"en\">English</a><a href=\"https://cc.example.org/River.S02E07.srt\" hreflang=\"en\">English</a><a href=\"https://hubcloud.mov/file/River08\">FSL v2 Episode 8</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "csx1.file.River_09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "format": "mp4",
+                      "language": "hi",
+                      "url": "https://cdn.example.org/River.S02E07.mp4"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "en",
+                      "format": "srt",
+                      "url": "https://cc.example.org/River.S02E07.srt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "stale-linked-index-cannot-switch-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.file.River_09"
+      },
+      "grants": [
+        "https://gdflix.vip"
+      ],
+      "responses": [
+        {
+          "url": "https://gdflix.vip/file/River_09",
+          "contentType": "text/html",
+          "body": "<ul><li class=\"list-group-item\">Name : Quiet.S02E07.Hindi.720p.mp4</li></ul><div class=\"text-center\"><a href=\"/server/River_09\">Fast Cloud</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://gdflix.vip/server/River_09",
+          "contentType": "text/html",
+          "body": "<ul><li class=\"list-group-item\">Name : Quiet.S02E08.Hindi.720p.mp4</li></ul><div class=\"card-body\"><a href=\"https://cdn.example.org/file.mp4\">File</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
     }
   ]
 }

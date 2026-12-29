@@ -3,6 +3,7 @@
 //! Passive previews carry only a catalog marker. Link resolution must be
 //! explicitly selected and receives the host's separate provider scope.
 pub mod arabic_anime;
+pub mod episode;
 pub mod media;
 pub mod plavio;
 pub mod raghav;

@@ -7,7 +7,7 @@ use super::{
     mediafire, reference,
     services::{self, Service},
 };
-use omnira_regional_video::{media, routing, web::{self, Result}};
+use omnira_regional_video::{episode, media, routing, web::{self, Result}};
 use omnira_source_sdk::{
     capabilities::Failure,
     content::{Page, Request, Track},
@@ -110,8 +110,15 @@ impl Results {
     }
 
     pub fn add(&mut self, site: reference::Site, page: Collection, hint: &str) -> Result<()> {
+        let Some(scope) = episode::explicit(hint).and_then(|pos| episode::include(pos, &page.name))
+        else {
+            // A linked local listing changed episode. Keep any separately
+            // identified peers, never attach the new listing to them.
+            return if self.has_alternative() { Ok(()) } else { Err(Failure::Stale) };
+        };
         let title = if page.name.is_empty() { hint } else { &page.name };
         for entry in page.options {
+            let Some(candidate) = episode::include(scope, &entry.text) else { continue };
             if !is_local(site.origin, &entry.url)
                 && entry.language.is_none()
                 && let Some(mut track) = service(&entry.url)
@@ -125,6 +132,7 @@ impl Results {
                 continue;
             }
             if let Some(label) = entry.file
+                && episode::include(candidate, episode::filename(&entry.url)).is_some()
                 && let Some(track) = rendition(site.name, &entry, title, label)
             {
                 if self.seen.insert(entry.url) {
@@ -168,6 +176,27 @@ mod tests {
         ] {
             assert!(!local_entry(root, url, stage));
         }
+    }
+
+    #[test]
+    fn a_mirror_or_sidecar_cannot_replace_the_selected_episode() {
+        let entry = |ext: &str, file, number: u32| Entry {
+            url: format!("https://cdn.example.org/quiet.S02E{number}.{ext}"),
+            file: Some(file), text: "720p".into(), next: None, mime: None,
+            language: (ext == "vtt").then(|| "en".to_owned()),
+        };
+        let mut result = Results::default();
+        result.add(crate::SITE, Collection {
+            name: "Quiet S2E3".into(),
+            options: vec![
+                entry("mp4", "FSL", 3), entry("mp4", "FSL", 4),
+                entry("vtt", "Caption", 4), entry("vtt", "Caption", 3),
+            ],
+        }, "").expect("retained selection");
+        assert_eq!(result.tracks.len(), 2);
+        assert!(result.tracks.iter().all(|t| t.url.as_deref().is_some_and(|v| v.contains("S02E3."))));
+        let next = Collection { name: "Quiet S2E4".into(), options: vec![entry("mp4", "FSL", 4)] };
+        assert!(matches!(result.add(crate::SITE, next, "Quiet S2E3"), Err(Failure::Stale)));
     }
 
     #[test]
