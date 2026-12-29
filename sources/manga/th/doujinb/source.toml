@@ -1,0 +1,11 @@
+id = "org.omnira.th.doujinb"
+name = "DoujinB"
+lang = "th"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhwa"]
+nsfw = true
+origins = ["https://doujinb.com"]
+cover_origins = ["https://doujinb.com"]
+description = "DoujinB · th manhwa"
