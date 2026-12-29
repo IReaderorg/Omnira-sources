@@ -1,20 +1,18 @@
 // SPDX-License-Identifier: Apache-2.0
 //! CloudX-V2 d59a0061. Public player tabs only. Never visit an iframe,
 //! send a form, forward a referer or let a tab change the selected episode.
-use super::{BASE, KEY, Registration, excluded};
+use super::{BASE, KEY, NAME, Registration, excluded};
 use omnira_regional_video::web::{self, Result};
-use omnira_source_sdk::{capabilities::Failure, content::Track};
+use omnira_source_sdk::{capabilities::Failure, content::Track, templates::media::Edition};
 
 #[path = "player_reference.rs"]
 pub mod reference;
 
-pub(super) use reference::{frame, named};
+#[path = "controls.rs"]
+mod controls;
 
-pub(super) fn add(out: &mut Vec<Track>, track: Track) {
-    if out.len() < 64 && out.iter().all(|v| v.key != track.key) {
-        out.push(track);
-    }
-}
+pub(super) use controls::add;
+pub(super) use reference::{frame_for, named};
 
 pub(super) fn has_downloads() -> bool {
     !matches!(KEY, "indomax" | "klikxxi" | "ngefilm" | "pusatfilm")
@@ -66,48 +64,50 @@ fn tab<'a>(target: &str, href: &'a str) -> Option<&'a str> {
     Some(query)
 }
 
-const PLAYER: &str = "div.gmr-embed-responsive iframe";
+const PLAYER: &str = "div.gmr-embed-responsive";
 
 pub(super) fn collect(body: &str, target: &str, out: &mut Vec<Track>) -> Result<Option<String>> {
-    let mut tabs = true;
     let ajax = web::rows(body, "div#muvipro_player_content_id[data-id]", &[("", "data-id")], 8)?
         .iter().any(|row| web::field(row, 0).is_some());
-    match KEY {
+    let mut containers = PLAYER.to_owned();
+    let tabs = match KEY {
         "pusatfilm" => {
-            visible(body, "div.gmr-embed-responsive iframe, div.movieplay iframe", out)?;
-            tabs = false;
+            containers.push_str(", div.movieplay");
+            false
         }
         "pusatmovie" => {
-            visible(body, if ajax { "div.tab-content-ajax iframe" } else { PLAYER }, out)?;
-            tabs = false;
+            if ajax { containers = "div.tab-content-ajax".into(); }
+            false
         }
         "wgfilm21" => {
-            visible(body, PLAYER, out)?;
-            for link in web::rows(body,"ul.muvipro-player-tabs li a[href^='#']", &[("", "href")], 16)? {
+            for link in web::rows(body, "ul.muvipro-player-tabs li a[href^='#']:not([onclick]):not([hidden])", &[("", "href"), ("", "")], 16)? {
+                if web::field(&link, 1).is_some_and(excluded) { continue; }
                 if let Some(id) = web::field(&link, 0).and_then(|v| v.strip_prefix('#'))
                     .filter(|s| s.starts_with(|c: char| c.is_ascii_alphabetic()) && s.len() <= 32
                         && s.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_')))
                 {
-                    visible(body, &format!("div#{id} iframe"), out)?;
+                    containers.push_str(&format!(", div#{id}"));
                 }
             }
-            tabs = false;
+            false
         }
-        "ngefilm" | "dutamovie" | "sarangfilm" if !ajax => {}
-        "kawanfilm" | "indomax" | "savefilm" => {
-            visible(body, PLAYER, out)?;
-            tabs = KEY != "kawanfilm" || !ajax;
-        }
-        "filmkita" | "filmlokal" | "layarwarna" | "klikxxi" if !ajax => {
-            visible(body, PLAYER, out)?;
-            tabs = KEY != "layarwarna";
-        }
-        _ => return Ok(None),
-    }
+        "ngefilm" | "dutamovie" | "sarangfilm" | "kawanfilm"
+        | "filmkita" | "filmlokal" | "klikxxi" => !ajax,
+        "indomax" | "savefilm" => true,
+        _ => false,
+    };
+    // Keep literal public controls even if another option on the page
+    // requires an unsupported AJAX operation. Never issue that operation.
+    visible(body, target, &containers, out)?;
     if !tabs { return Ok(None); }
     for row in web::rows(
         body,
-        "ul.muvipro-player-tabs a[href]:not(.active):not([onclick]):not([hidden]):not([data-headers]):not([data-drm])",
+        concat!(
+            "ul.muvipro-player-tabs li:not(.active):not([hidden]) a[href]:not(.active)",
+            ":not([onclick]):not([hidden]):not([data-headers]):not([data-drm]):not([data-cookie])",
+            ":not([data-license]):not([data-key]):not([data-encrypted]):not([data-premium])",
+            ":not([data-referer]):not([data-expires]):not([data-expiry]):not([data-expires-at])"
+        ),
         &[("", "href"), ("", "")], 32,
     )? {
         if web::field(&row, 1).is_some_and(excluded) { continue; }
@@ -119,7 +119,7 @@ pub(super) fn collect(body: &str, target: &str, out: &mut Vec<Track>) -> Result<
 }
 
 // A second public page is considered only for an explicitly selected item
-// without any usable offer. No fan-out or visits to third-party frames.
+// at the same path. No fan-out or visits to third-party frames.
 pub(super) fn alternative(url: &str, target: &str, out: &mut Vec<Track>) -> Result<()> {
     let body = web::fetch::<Registration>(url)?;
     if web::rows(&body, "h1.entry-title, div.gmr-moviedata a", &[("", "")], 96)?
@@ -137,7 +137,7 @@ pub(super) fn alternative(url: &str, target: &str, out: &mut Vec<Track>) -> Resu
             }
         }
     }
-    visible(&body, PLAYER, out)
+    visible(&body, target, PLAYER, out)
 }
 
 // KlikXXi lists the season on an ancestor, not on every link. Refuse
@@ -190,12 +190,18 @@ mod tests {
             assert_eq!(tab(target, url), None);
         }
         let mut tracks = Vec::new();
-        visible(r#"<div class="gmr-embed-responsive">
-            <iframe src="https://vidoza.net/embed-Quiet009.html" data-drm="1"></iframe>
-            <iframe src="https://elsewhere.example.org/movie.mp4"></iframe>
-            <iframe src="https://vidoza.net/embed-Quiet001.html"></iframe>
-            <iframe src="https://videzz.net/embed-Quiet002.html"></iframe>
-            <iframe src="https://vidoza.net/embed-Quiet001.html"></iframe></div>"#, PLAYER, &mut tracks).unwrap();
+        // Host HTML parsing, including data-drm and lazy attributes, is
+        // exercised by the WASM cases. Keep this native branch pure.
+        for raw in [
+            "https://elsewhere.example.org/movie.mp4",
+            "https://vidoza.net/embed-Quiet001.html",
+            "https://videzz.net/embed-Quiet002.html",
+            "https://vidoza.net/embed-Quiet001.html",
+        ] {
+            if let Some(track) = frame_for(raw, edition(target)) {
+                add(&mut tracks, track);
+            }
+        }
         assert_eq!(tracks.len(), 2);
         assert_ne!(tracks[0].key, tracks[1].key);
         assert!(tracks.iter().all(|t| t.url.is_none() && t.deferred_key.is_some() && !t.cast && !t.download));
