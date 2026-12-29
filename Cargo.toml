@@ -19,6 +19,7 @@ members = [
     "templates/mihon_chapters",
     "templates/mihon_crunchyscanst",
     "templates/mihon_ddtoon",
+    "templates/mihon_editions",
     "templates/mihon_episodes",
     "templates/mihon_ezmanhwa",
     "templates/mihon_fansubscat",
