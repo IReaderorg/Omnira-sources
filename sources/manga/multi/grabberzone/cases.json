@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.grabberzone",
+  "cases": [
+    {
+      "name": "chapter-title-in-second-link",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://grabber.zone/comics/sample/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://grabber.zone/comics/sample/",
+          "body": "<ul><li class=\"wp-manga-chapter\"><a href=\"/comics/sample/part-one/\">Icon</a><a href=\"/comics/sample/part-one/\">Arrival</a></li></ul>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://grabber.zone/comics/sample/part-one/",
+              "title": "Arrival"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    }
+  ]
+}

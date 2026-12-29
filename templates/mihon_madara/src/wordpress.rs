@@ -122,7 +122,8 @@ impl Reader for Madara {
     }
 
     fn details(&self, s: &Site, key: &str) -> ResultOf<BookDetails> {
-        let doc = s.get(key)?;
+        let endpoint = s.reader_url(key)?;
+        let doc = s.get(&endpoint)?;
         let title = text(&doc, self.title)?.ok_or(INVALID)?;
         let mut people = values(&doc, self.author)?;
         for artist in values(&doc, self.artist)? {
@@ -166,6 +167,8 @@ impl Reader for Madara {
     }
 
     fn chapters(&self, s: &Site, key: &str) -> ResultOf<Vec<ChapterItem>> {
+        let requested = s.reader_url(key)?;
+        let key = requested.as_str();
         if self.route == "dragontranslationorg" { return other::dragon_index(s, key); }
         if self.route == "cartoonporn" { return other::cartoon_index(s, key); }
         let rows = ChapterRows { row: self.chapters, link: self.chapter_link, title: self.chapter_title, date: self.chapter_date };
@@ -212,7 +215,14 @@ impl Reader for Madara {
             if page == 32 { return Err(LIMIT.into()); }
         }
         if chapters.is_empty() { return Err("source.unavailable".into()); }
-        chapters.reverse();
+        if s.provider() == "gedecomix" {
+            let names: BTreeSet<_> = chapters.iter().map(|c| c.title.clone()).collect();
+            for row in &mut chapters {
+                if names.contains(&format!("{} 2", row.title)) { row.number = Some(1.0); }
+            }
+        }
+        if s.provider() == "doujinshell" && chapters.len() == 1 { chapters[0].title = "Capítulo".into(); }
+        if !matches!(s.provider(), "acervohentai" | "manga24") { chapters.reverse(); }
         Ok(chapters)
     }
 
@@ -223,6 +233,8 @@ impl Reader for Madara {
             "ero18x" | "manhwadashraw" | "mangatilkisi" | "hentaicube" | "mangahubfr") {
             return Err(DENIED.into());
         }
+        let requested = s.reader_url(key)?;
+        let key = requested.as_str();
         let mut doc = s.get(key)?;
         if s.id.ends_with(".barmanga") && doc.select_first(".manga-reader-container + script")?.is_some() {
             return Err(DENIED.into());
@@ -257,6 +269,21 @@ impl Reader for Madara {
         if self.route == "mangadistrict" {
             return images(&doc, key, self.pages, &["data-wpfc-original-src", "data-src", "data-lazy-src", "src"]);
         }
-        images(&doc, key, self.pages, LAZY)
+        let nodes = doc.select(self.pages)?;
+        if nodes.is_empty() {
+            if s.provider() == "doujinshell" && doc.select_first(".reading-content iframe")?.is_some() {
+                return Err(UNSUPPORTED.into());
+            }
+            return Err(INVALID.into());
+        }
+        if nodes.len() > 1024 { return Err(LIMIT.into()); }
+        let attrs: &[&str] = match s.provider() {
+            "mangagg" => &["data-src", "data-lazy-src", "data-cfsrc", "data-manga-src", "src"],
+            "zazamanga" => &["data-src", "data-lazy-src", "srcset", "data-cfsrc", "src"],
+            _ => LAZY,
+        };
+        let mut urls = nodes.iter().map(|node| routes::artwork(s, node, key, attrs)).collect::<ResultOf<Vec<_>>>()?;
+        if s.provider() == "yonabar" { routes::yonabar(&doc, &mut urls)?; }
+        Ok(urls)
     }
 }

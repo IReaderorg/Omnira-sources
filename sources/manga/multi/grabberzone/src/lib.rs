@@ -20,6 +20,7 @@ impl Profile for Provider {
     fn reader() -> Self::Family {
         Madara {
             directory: "comics",
+            chapter_title: "a + a",
             ..Default::default()
         }
     }

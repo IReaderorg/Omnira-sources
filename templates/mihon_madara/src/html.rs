@@ -76,11 +76,22 @@ pub fn image(node: &Node, base: &str, attrs: &[&str]) -> ResultOf<String> {
 }
 
 pub fn cover(site: &Site, doc: &Node, selector: &str, base: &str) -> ResultOf<Option<String>> {
-    let Some(node) = doc.select_first(selector)? else { return Ok(None); };
+    cover_for(site, doc, selector, base, false)
+}
+
+pub(crate) fn cover_for(site: &Site, doc: &Node, selector: &str, base: &str, archive: bool) -> ResultOf<Option<String>> {
+    if !archive && matches!(site.provider(), "nonafansub" | "hentaitecanet")
+        && let Some(meta) = attr(doc, "meta[property='og:image']", "content")?
+        && let Ok(url) = absolute(base, &meta)
+        && origin(&url)? == site.origin {
+        return Ok(Some(url));
+    }
+    let preferred = if archive && site.provider() == "gedecomix" { doc.select_first("img:not([data-eio])")? } else { None };
+    let Some(node) = preferred.or(doc.select_first(selector)?) else { return Ok(None); };
     let attrs: &[&str] = if site.id.ends_with(".jellycomics") { &["data-bg", "data-src", "src"] }
         else if site.id.ends_with(".zinmangaart") { &["data-backup", "data-src", "src"] }
         else { LAZY };
-    Ok(image(&node, base, attrs).ok().filter(|u| origin(u).ok() == Some(site.origin)))
+    Ok(routes::artwork(site, &node, base, attrs).ok().and_then(|u| routes::thumbnail(site, u, archive)))
 }
 
 pub fn images(doc: &Node, base: &str, selector: &str, attrs: &[&str]) -> ResultOf<Vec<String>> {
@@ -98,8 +109,10 @@ pub fn cards(site: &Site, doc: &Node, url: &str, rows: &str, link: &str, thumb: 
         let anchor = node.as_ref().unwrap_or(&row);
         let Some(href) = anchor.attr("href") else { continue; };
         if href.starts_with('#') || href.is_empty() { continue; }
-        let key = absolute(url, &href)?;
-        site.path(&key)?;
+        let key = match site.series_link(url, &href) {
+            Err(_) if site.provider() == "fastestmanga" => continue,
+            result => result?,
+        };
         let title = match link {
             "a[href*='/porncomic/']" | "a" | "a[href]" => anchor.attr("title").filter(|v| !v.trim().is_empty()),
             "a.comic-block-link" => text(&row, "h3.comic-block-title")?,
@@ -107,7 +120,7 @@ pub fn cards(site: &Site, doc: &Node, url: &str, rows: &str, link: &str, thumb: 
             _ => None,
         }.unwrap_or_else(|| anchor.text().trim().to_string());
         if title.is_empty() || !seen.insert(key.clone()) { continue; }
-        books.push(BookItem { key, title, author: None, cover_url: cover(site, &row, thumb, url)? });
+        books.push(BookItem { key, title, author: None, cover_url: cover_for(site, &row, thumb, url, true)? });
     }
     Ok(books)
 }
@@ -135,11 +148,16 @@ impl ChapterRows<'_> {
             let Some(href) = anchor.attr("href") else { continue; };
             let href = href.trim();
             if href.is_empty() || href.starts_with('#') || href.starts_with("javascript:") { continue; }
-            let key = absolute(book, href)?;
+            let key = if site.provider() == "fastestmanga" {
+                site.series_link(book, href)?
+            } else { absolute(book, href)? };
             if site.path(&key)? == site.path(book)? || !seen.insert(key.clone()) { continue; }
             let title = text(&item, self.title)?.unwrap_or_else(|| anchor.text().trim().to_owned());
             if title.is_empty() { return Err(INVALID.into()); }
-            dates.push(text(&item, self.date)?.unwrap_or_default());
+            let date = if matches!(site.provider(), "merlinmanga" | "noindexscan") {
+                attr(&item, "time[datetime]", "datetime")?
+            } else { None };
+            dates.push(date.or(text(&item, self.date)?).unwrap_or_default());
             rows.push(ChapterItem { key, title, date_upload: None, number: None });
         }
         for (chunk, batch) in rows.chunks_mut(100).zip(dates.chunks(100)) {
