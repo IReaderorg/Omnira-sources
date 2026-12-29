@@ -1,0 +1,550 @@
+{
+  "version": 1,
+  "source": "org.omnira.hi.indstream",
+  "cases": [
+    {
+      "name": "global-genre-pagination",
+      "request": {
+        "op": "book_list",
+        "listing_id": "series-thriller-crime",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://v3-cinemeta.strem.io/catalog/series/top/genre=Thriller&skip=100.json",
+          "body": "{\"metas\":[{\"type\":\"series\",\"id\":\"tt0000001\",\"name\":\"River\",\"moviedb_id\":17,\"videos\":[{\"id\":\"tt0000001:2:3\",\"season\":2,\"number\":3,\"name\":\"Water\"},{\"id\":\"tt0000001:2:4\",\"season\":2,\"episode\":4,\"type\":\"trailer\"},{\"id\":\"tt0000002:2:4\",\"season\":2,\"episode\":4}]},{\"type\":\"movie\",\"id\":\"tt0000002\",\"name\":\"Sea\"},{\"type\":\"series\",\"id\":\"tt0000003\",\"name\":\"Cloud\",\"adult\":true}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "River",
+              "key": "https://v3-cinemeta.strem.io/series/tt0000001"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "selected-public-search",
+      "request": {
+        "op": "search",
+        "query": "River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://v3.sg.media-imdb.com/suggestion/x/river.json",
+          "body": "{\"d\":[{\"id\":\"tt0000001\",\"l\":\"River\",\"qid\":\"tvSeries\"},{\"id\":\"tt0000002\",\"l\":\"River\",\"qid\":\"tvEpisode\"},{\"id\":\"tt0000003\",\"l\":\"River\",\"qid\":\"videoGame\"}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://v3-cinemeta.strem.io/series/tt0000001",
+              "title": "River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "passive-preview",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "series/tt0000001"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series/tt0000001",
+          "kind": "series",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "no-unreviewed-player-contact",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/tt0000001",
+        "role": "playback_index"
+      },
+      "responses": [
+        {
+          "url": "https://v3-cinemeta.strem.io/meta/series/tt0000001.json",
+          "body": "{\"meta\":{\"type\":\"series\",\"id\":\"tt0000001\",\"name\":\"River\",\"moviedb_id\":17,\"videos\":[{\"id\":\"tt0000001:2:3\",\"season\":2,\"number\":3,\"name\":\"Water\"},{\"id\":\"tt0000001:2:4\",\"season\":2,\"episode\":4,\"type\":\"trailer\"},{\"id\":\"tt0000002:2:4\",\"season\":2,\"episode\":4}]}}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series/tt0000001",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.bingr": {
+              "version": 1,
+              "values": {
+                "origin": "https://bingr.st"
+              }
+            },
+            "omnira.playback.provider.vidrift": {
+              "version": 1,
+              "values": {
+                "origin": "https://embed.vidrift.net"
+              }
+            },
+            "omnira.playback.provider.atlantic": {
+              "version": 1,
+              "values": {
+                "origin": "https://stream.hls.lol"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "series.tt0000001.17.2.3",
+              "title": "Water",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "bingr",
+                      "server": "Bingr",
+                      "url": null,
+                      "deferred_key": "links.v1.builtin.bingr.series.tt0000001.17.2.3",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "video",
+                      "key": "vidrift",
+                      "server": "Vidrift",
+                      "url": null,
+                      "deferred_key": "links.v1.builtin.vidrift.series.tt0000001.17.2.3",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "video",
+                      "key": "atlantic",
+                      "server": "Atlantic",
+                      "url": null,
+                      "deferred_key": "links.v1.builtin.atlantic.series.tt0000001.17.2.3",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "unknown-service-id-no-guess",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/tt0000001",
+        "role": "playback_index"
+      },
+      "responses": [
+        {
+          "url": "https://v3-cinemeta.strem.io/meta/series/tt0000001.json",
+          "body": "{\"meta\":{\"type\":\"series\",\"id\":\"tt0000001\",\"name\":\"River\",\"moviedb_id\":null,\"videos\":[{\"id\":\"tt0000001:2:3\",\"season\":2,\"number\":3,\"name\":\"Water\"},{\"id\":\"tt0000001:2:4\",\"season\":2,\"episode\":4,\"type\":\"trailer\"},{\"id\":\"tt0000002:2:4\",\"season\":2,\"episode\":4}]}}",
+          "contentType": "application/json"
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "different-work",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/tt0000001",
+        "role": "playback_index"
+      },
+      "responses": [
+        {
+          "url": "https://v3-cinemeta.strem.io/meta/series/tt0000001.json",
+          "body": "{\"meta\":{\"type\":\"series\",\"id\":\"tt0000002\",\"name\":\"River\",\"moviedb_id\":17,\"videos\":[{\"id\":\"tt0000001:2:3\",\"season\":2,\"number\":3,\"name\":\"Water\"},{\"id\":\"tt0000001:2:4\",\"season\":2,\"episode\":4,\"type\":\"trailer\"},{\"id\":\"tt0000002:2:4\",\"season\":2,\"episode\":4}]}}",
+          "contentType": "application/json"
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "requires-reviewed-provider",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.bingr.series.tt0000001.17.2.3"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "bingr-exact-watch",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.bingr.series.tt0000001.17.2.3"
+      },
+      "playbackProvider": "bingr",
+      "grants": [
+        "https://bingr.st"
+      ],
+      "responses": [
+        {
+          "url": "https://bingr.st/watch/tv/17/2/3",
+          "body": "<video><source src=\"https://media.example.org/media/river.m3u8\"></video>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "HLS",
+                      "server": "Bingr",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "bingr-single-literal",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.bingr.movie.tt0000001.17"
+      },
+      "playbackProvider": "bingr",
+      "grants": [
+        "https://bingr.st"
+      ],
+      "responses": [
+        {
+          "url": "https://bingr.st/watch/movie/17",
+          "body": "<script>const file = \"https://media.example.org/media/river.m3u8\"</script>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "HLS",
+                      "server": "Bingr"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "vidrift-two-languages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.vidrift.series.tt0000001.17.2.3"
+      },
+      "playbackProvider": "vidrift",
+      "grants": [
+        "https://embed.vidrift.net"
+      ],
+      "responses": [
+        {
+          "url": "https://embed.vidrift.net/embed/tv/17/2/3",
+          "body": "<script>var embedMeta = {\"tmdbId\":17,\"season\":2,\"episode\":3,\"orionStreams\":[{\"url\":\"/media/one.mp4\",\"name\":\"Main Hindi\",\"rungs\":[{\"height\":1080}]},{\"url\":\"https://media.example.org/other.m3u8\",\"name\":\"Tamil\",\"rungs\":[{\"height\":720}]},{\"url\":\"/media/low.mp4\",\"rungs\":[{\"height\":480}]}]};</script>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Vidrift",
+                      "label": "1080p · HI",
+                      "format": "mp4",
+                      "language": "hi"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Vidrift",
+                      "label": "720p · TA",
+                      "format": "hls",
+                      "language": "ta"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "vidrift-public-fallback",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.vidrift.movie.tt0000001.17"
+      },
+      "playbackProvider": "vidrift",
+      "grants": [
+        "https://embed.vidrift.net"
+      ],
+      "responses": [
+        {
+          "url": "https://embed.vidrift.net/embed/movie/17",
+          "body": "<script>var embedMeta = {\"tmdbId\":17,\"evionUrl\":\"https://media.example.org/media/river.m3u8\"}</script>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Vidrift",
+                      "format": "hls"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "different-season-no-stream",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.vidrift.series.tt0000001.17.2.3"
+      },
+      "playbackProvider": "vidrift",
+      "grants": [
+        "https://embed.vidrift.net"
+      ],
+      "responses": [
+        {
+          "url": "https://embed.vidrift.net/embed/tv/17/2/3",
+          "body": "<script>var embedMeta = {\"tmdbId\":17,\"season\":1,\"episode\":3,\"evionUrl\":\"https://media.example.org/media/river.m3u8\"}</script>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "atlantic-public-and-captions",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.atlantic.series.tt0000001.17.2.3"
+      },
+      "playbackProvider": "atlantic",
+      "grants": [
+        "https://stream.hls.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://stream.hls.lol/mbox?tmdbId=17&type=tv&seasonId=2&episodeId=3",
+          "body": "{\"tmdbId\":17,\"seasonId\":2,\"episodeId\":3,\"tracks\":[{\"kind\":\"hls\",\"url\":\"https://media.example.org/video.m3u8\",\"quality\":\"1080p\",\"lang\":\"Hindi\",\"codec\":\"h265\"}],\"subtitles\":[{\"lang\":\"en\",\"url\":\"https://captions.example.org/en.vtt\"}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "server": "Atlantic",
+                      "language": "hi",
+                      "label": "1080p · HEVC · HI"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "en"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "drm-stays-closed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.atlantic.movie.tt0000001.17"
+      },
+      "playbackProvider": "atlantic",
+      "grants": [
+        "https://stream.hls.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://stream.hls.lol/mbox?tmdbId=17&type=movie",
+          "body": "{\"drm\":true,\"tracks\":[]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-signed-links",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.atlantic.movie.tt0000001.17"
+      },
+      "playbackProvider": "atlantic",
+      "grants": [
+        "https://stream.hls.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://stream.hls.lol/mbox?tmdbId=17&type=movie",
+          "body": "{\"tracks\":[{\"url\":\"https://media.example.org/video.m3u8?expires=1\"}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-header-retry",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.atlantic.movie.tt0000001.17"
+      },
+      "playbackProvider": "atlantic",
+      "grants": [
+        "https://stream.hls.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://stream.hls.lol/mbox?tmdbId=17&type=movie",
+          "body": "{\"error\":\"Unavailable\"}",
+          "contentType": "application/json",
+          "status": 403,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}
