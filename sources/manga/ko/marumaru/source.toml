@@ -1,0 +1,11 @@
+id = "org.omnira.ko.marumaru"
+name = "마루마루"
+lang = "ko"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhwa"]
+nsfw = true
+origins = ["https://marumaru112.com", "https://api.storagewebtoon.store"]
+cover_origins = ["https://marumaru112.com", "https://api.storagewebtoon.store"]
+description = "마루마루 · ko manhwa"

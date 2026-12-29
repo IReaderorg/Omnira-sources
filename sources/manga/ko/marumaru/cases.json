@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.ko.marumaru",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ko.marumaru",
+          "lang": "ko",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://marumaru112.com/api/works?mediaType=WEBTOON&sort=VIEW&page=0&size=30",
+          "contentType": "application/json",
+          "body": "{\"items\": [{\"id\": 2, \"title\": \"물\", \"mediaType\": \"WEBTOON\"}], \"total\": 1, \"page\": 0, \"size\": 30}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://marumaru112.com/webtoon/2",
+              "title": "물"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/2",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://marumaru112.com/webtoon/2/episode/9"
+      },
+      "responses": [
+        {
+          "url": "https://api.storagewebtoon.store/api/v1/reader/A2/works/2",
+          "contentType": "application/json",
+          "body": "{\"episodes\": [{\"id\": 3, \"number\": 1, \"ready\": false}, {\"id\": 9, \"number\": 2, \"ready\": true}]}"
+        },
+        {
+          "url": "https://api.storagewebtoon.store/api/v1/reader/A2/episodes/9",
+          "contentType": "application/json",
+          "body": "{\"item\": {\"body\": [{\"kind\": \"image\", \"url\": \"https://marumaru112.com/b\"}, {\"kind\": \"text\"}, {\"kind\": \"image\", \"url\": \"https://marumaru112.com/a\"}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://marumaru112.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://marumaru112.com/a"
+          }
+        ]
+      }
+    }
+  ]
+}
