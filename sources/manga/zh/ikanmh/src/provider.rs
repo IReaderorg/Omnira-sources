@@ -42,27 +42,9 @@ pub fn filters() -> Vec<FilterDef> {
     vec![TAG.definition(), AREA.definition(), END.definition()]
 }
 
-pub fn validate(path: &str) -> ResultOf<()> {
-    work_path(path, "book/")
-}
-
-fn from_link(q: &str) -> ResultOf<Option<BookPage>> {
-    let Some((host, route)) = q.strip_prefix("https://").and_then(|s| s.split_once('/')) else {
-        return Ok(None);
-    };
-    if !matches!(host.trim_start_matches("www."), "ikanmh.xyz" | "ikanmh.cc" | "jjmhw12.top") {
-        return Ok(None);
-    }
-    let path = if route.starts_with("chapter/") {
-        work_path(route, "chapter/")?;
-        let doc = document(&format!("{SITE}/{route}"))?;
-        href(&doc.select_first("a.view-fix-bottom-bar-item[href^='/book/']")?.ok_or(BAD)?)?
-    } else {
-        route.to_owned()
-    };
-    validate(&path)?;
-    Ok(Some(one_book(details(&path)?)))
-}
+#[path = "../../../../../templates/mihon_regional/booklist.rs"]
+mod links;
+pub use links::validate;
 
 pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
     let mut books = vec![];
@@ -70,7 +52,7 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     if query && n > 1 {
         return Ok(BookPage { books, has_next_page: false });
     }
-    if query && let Some(page) = from_link(q)? {
+    if query && let Some(page) = links::from_link(q, &["ikanmh.xyz", "ikanmh.cc", "jjmhw12.top"])? {
         return Ok(page);
     }
     let mut url = if mode == "latest" {
@@ -116,13 +98,7 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
 pub fn details(path: &str) -> ResultOf<BookDetails> {
     let key = format!("{SITE}/{path}");
     let doc = document(&key)?;
-    let mut author = None;
-    for row in doc.select("p.detail-main-info-author")? {
-        if row.text().starts_with("作者") {
-            author = field(&row, "a")?;
-            break;
-        }
-    }
+    let author = links::information(&doc, "作者")?;
     Ok(BookDetails {
         key, title: field(&doc, "p.detail-main-info-title")?.ok_or(BAD)?, author,
         cover_url: cover(attr(&doc, ".detail-main-cover img", "data-original")?.as_deref()),
