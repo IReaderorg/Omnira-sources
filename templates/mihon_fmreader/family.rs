@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Keiyoushi FMReader.kt; only public documents and standard host sessions.
 use super::*;
+include!("../mihon_mangathemesia/calendar.rs");
+include!("../mihon_mangathemesia/dated_html.rs");
 include!("genres.rs");
 include!("../mihon_mangathemesia/genre_choices.rs");
 use omnira_source_sdk::simple::encode_query_component as encode;
@@ -88,16 +90,16 @@ pub fn details(key:&str) -> Reply<BookDetails> {
 
 pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
     let api=format!("{BASE}/app/manga/controllers/cont.Listchapter.php");
-    let doc=match SLUG {
+    let (doc,reference)=match SLUG {
         "rawinu"=>{
             let slug=path(key)?.strip_prefix("manga-").and_then(|s|s.strip_suffix(".html")).ok_or(INVALID)?;
-            document(&format!("{api}?slug={}",encode(slug)))?
+            dated_document(&format!("{api}?slug={}",encode(slug)))?
         }
         "welovemangaone"=>{
             let mid=path(key)?.split('/').find(|s|!s.is_empty() && s.bytes().all(|b|b.is_ascii_digit())).ok_or(INVALID)?;
-            document(&format!("{api}?mid={mid}"))?
+            dated_document(&format!("{api}?mid={mid}"))?
         }
-        _=>document(key)?,
+        _=>dated_document(key)?,
     };
     let selector=if SLUG=="nihonkuni" {"#chapters_raw_data > a"} else {"div#list-chapters p, table.table tr, .list-chapters > a"};
     let mut rows=vec![];
@@ -107,7 +109,7 @@ pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
         let Some(href)=a.attr("href") else {continue};
         let title=if SLUG=="nihonkuni" {first(&row,".chapter-name")?.text()} else {attr(a,&["title"]).unwrap_or_else(||a.text())};
         let mut c=chapter(link(key,&href)?,title)?;
-        c.date_upload=row.attr("data-time").or(label(&row,"time, .chapter-time, .publishedDate")?).and_then(|s|utilities::date(&s).ok());
+        c.date_upload=row.attr("data-time").or(label(&row,"time, .chapter-time, .publishedDate")?).and_then(|s|upload_date(&s,reference.as_deref(),true));
         rows.push(c);
     }
     Ok(rows)

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Keiyoushi MangaWork.kt and Filters.kt, with each provider's options.
 use super::*;
+include!("../mihon_mangathemesia/calendar.rs");
 use omnira_source_sdk::simple::encode_query_component as encode;
 include!("../mihon_mangathemesia/html.rs");
 include!("../mihon_mangathemesia/label.rs");
@@ -81,7 +82,7 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
             let mut row = chapter(link(key,&a.attr("href").ok_or(INVALID)?)?,title)?;
             row.number = row.title.split(|c:char|!c.is_ascii_digit() && c!='.' && c!=',')
                 .find_map(|v|v.replace(',',".").parse().ok());
-            row.date_upload = labels(&node,"span")?.last().and_then(|v|utilities::date(v).ok());
+            row.date_upload = labels(&node,"span")?.last().and_then(|v|upload_date(v,None,true));
             rows.push(row);
         }
         let next = doc.select("button.load-chapters[data-paged]")?.into_iter().find_map(|n| {

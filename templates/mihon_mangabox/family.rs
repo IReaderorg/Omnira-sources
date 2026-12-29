@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Keiyoushi MangaBox.kt. Only the registered primary mirror is requested.
 use super::*;
+include!("../mihon_mangathemesia/calendar.rs");
 include!("genres.rs");
 include!("../mihon_mangathemesia/genre_choices.rs");
 use omnira_source_sdk::simple::encode_query_component as encode;
@@ -128,7 +129,7 @@ pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
         if id.contains(['/',':','?']) { return Err(INVALID.into()); }
         let mut row=chapter(format!("{BASE}/manga/{slug}/{id}"),name.into())?;
         row.number=c["chapter_num"].as_f64().map(|v|v as f32);
-        row.date_upload=c["updated_at"].as_str().and_then(|v|utilities::date(v).ok());
+        row.date_upload=c["updated_at"].as_str().and_then(|v|upload_date(v,None,false));
         rows.push(row);
     }
     Ok(rows)
