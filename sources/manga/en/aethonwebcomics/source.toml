@@ -1,0 +1,11 @@
+id = "org.omnira.en.aethonwebcomics"
+name = "Aethon Webcomics"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://aethonwebcomics.com"]
+cover_origins = ["https://aethonwebcomics.com"]
+description = "Aethon series and publicly accessible episodes."

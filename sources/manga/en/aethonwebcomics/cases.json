@@ -1,0 +1,20 @@
+{
+  "version":1,"source":"org.omnira.en.aethonwebcomics",
+  "cases":[
+    {
+      "name":"ordered-public-panels",
+      "request":{"op":"chapter_content","chapter_key":"demo/chapter/start"},
+      "responses":[
+        {"url":"https://aethonwebcomics.com/webcomics/demo/","contentType":"text/html","body":"<div data-webcomic-episode-page><div id='webcomic-episode-2' class='modfarm-webcomic-episode-card'><a href='/comic-episode/start/'></a><div class='modfarm-webcomic-episode-card-title'>Intro</div></div></div>"},
+        {"url":"https://aethonwebcomics.com/comic-episode/start/","contentType":"text/html","body":"<div data-webcomic-reader><img data-panel-img src='/2.png'><img data-panel-img src='/1.png'></div>"}
+      ],
+      "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://aethonwebcomics.com/2.png"},{"kind":"image_url","url":"https://aethonwebcomics.com/1.png"}]}
+    },
+    {
+      "name":"premium",
+      "request":{"op":"chapter_content","chapter_key":"demo/chapter/paid"},
+      "responses":[{"url":"https://aethonwebcomics.com/webcomics/demo/","contentType":"text/html","body":"<div data-webcomic-episode-page><div class='modfarm-webcomic-episode-card'><div class='modfarm-webcomic-episode-card-meta'>Premium</div></div></div>"}],
+      "expect":{"kind":"error","message":"source.permission"}
+    }
+  ]
+}
