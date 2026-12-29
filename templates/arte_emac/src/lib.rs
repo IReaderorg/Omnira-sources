@@ -2,7 +2,7 @@
 //! ARTE's anonymous web EMAC v4 and Player v2 interfaces. Locale controls
 //! program discovery as well as the requested player configuration.
 use europe_video::{
-    BroadcastFiles, Fail, Programme, Result, Service, decode, get, https, identifier, text,
+    BroadcastFiles, Fail, Programme, Result, Service, decode, https, identifier, text,
 };
 use omnira_source_sdk::{
     protocol::{BookDetails, BookItem, BookPage},
@@ -70,6 +70,8 @@ struct Kind {
 struct Availability {
     #[serde(rename = "hasVideoStreams")]
     available: Option<bool>,
+    start: Option<String>,
+    end: Option<String>,
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -137,12 +139,34 @@ struct Overview {
     zones: Vec<Zone>,
 }
 
-fn feed(lang: &str, body: &str, search_page: Option<u32>) -> Result<BookPage> {
-    let data: Overview = decode(body)?;
+fn apply_dates(content: &mut Content, clock: europe_video::publication::ResponseTime) -> Result<()> {
+    let mut windows = Vec::new();
+    for card in &content.data {
+        if let Some(a) = &card.availability {
+            windows.push((a.start.as_deref(), a.end.as_deref()));
+        }
+    }
+    let allowed = clock.windows(&windows)?;
+    for (availability, ok) in content.data.iter_mut()
+        .filter_map(|card| card.availability.as_mut()).zip(allowed)
+    {
+        if !ok {
+            availability.available = Some(false);
+        }
+    }
+    Ok(())
+}
+
+fn feed(
+    lang: &str, body: &str, search_page: Option<u32>,
+    clock: europe_video::publication::ResponseTime,
+) -> Result<BookPage> {
+    let mut data: Overview = decode(body)?;
     let mut more = false;
     let mut seen = BTreeSet::new();
     let mut books = Vec::new();
-    for content in data.zones.iter().filter_map(|z| z.content.as_ref()) {
+    for content in data.zones.iter_mut().filter_map(|z| z.content.as_mut()) {
+        apply_dates(content, clock)?;
         if let (Some(page), Some(paging)) = (search_page, content.pagination.as_ref()) {
             if paging.page != page && !content.data.is_empty() {
                 return Err(Fail::Stale);
@@ -217,7 +241,11 @@ fn genres(data: &Collection, lang: &str) -> Vec<String> {
 }
 
 fn collection(lang: &str, id: &str) -> Result<Collection> {
-    let data: Collection = decode(&get(&format!("{}/collections/{id}", web(lang)))?)?;
+    let (body, clock) = europe_video::get_timed(&format!("{}/collections/{id}", web(lang)))?;
+    let mut data: Collection = decode(&body)?;
+    for content in data.zones.iter_mut().filter_map(|zone| zone.content.as_mut()) {
+        apply_dates(content, clock)?;
+    }
     if data.code != id || !matches_locale(data.language.as_deref(), lang) {
         return Err(Fail::Stale);
     }
@@ -390,21 +418,38 @@ fn player_id(id: &str) -> bool {
     identifier(id) && !id.starts_with("RC") && !id.contains('.') && id.len() <= 80
 }
 
-fn load_config(lang: &str, id: &str) -> Result<Value> {
+fn player_window(
+    data: &Value, clock: europe_video::publication::ResponseTime,
+) -> Result<Option<u64>> {
+    let rights = &data["data"]["attributes"]["rights"];
+    if rights.is_null() {
+        return Ok(None);
+    }
+    if !rights.is_object() {
+        return Err(Fail::InvalidResponse);
+    }
+    let date = |field: &str| match &rights[field] {
+        Value::String(raw) => Ok(Some(raw.as_str())),
+        Value::Null => Ok(None),
+        _ => Err(Fail::InvalidResponse),
+    };
+    clock.window(date("begin")?, date("end")?)
+}
+
+fn load_config(lang: &str, id: &str) -> Result<(Value, Option<u64>)> {
     if !player_id(id) {
         return Err(Fail::Permission);
     }
-    config(
-        lang,
-        id,
-        &get(&format!("{API}/api/player/v2/config/{lang}/{id}"))?,
-    )
+    let (body, clock) = europe_video::get_timed(&format!("{API}/api/player/v2/config/{lang}/{id}"))?;
+    let data = config(lang, id, &body)?;
+    let end = player_window(&data, clock)?;
+    Ok((data, end))
 }
 
-fn add_streams(data: &Value, links: &mut Links) -> Result<()> {
+fn add_streams(data: &Value, deadline: Option<u64>, links: &mut Links) -> Result<()> {
     let attrs = &data["data"]["attributes"];
     let rows = attrs["streams"].as_array().ok_or(Fail::Unavailable)?;
-    let mut files = BroadcastFiles::default();
+    let mut files = BroadcastFiles::until(deadline);
     for stream in rows.iter().take(256) {
         if protected(stream) {
             continue;
@@ -428,7 +473,9 @@ fn add_streams(data: &Value, links: &mut Links) -> Result<()> {
             continue;
         };
         let numeric_id = stream["externalId"].as_u64().map(|n| n.to_string());
-        files.offer(track, stream["externalId"].as_str().or(numeric_id.as_deref()));
+        let role = stream["mainQuality"]["code"].as_str().and_then(|s| text(s, 48))
+            .or_else(|| stream["mainQuality"]["label"].as_str().and_then(|s| text(s, 48)));
+        files.offer_variant(track, stream["externalId"].as_str().or(numeric_id.as_deref()), role);
     }
     files.publish(links)
 }
@@ -461,16 +508,14 @@ impl<L: Language> Service for Arte<L> {
         if page != 1 || !L::SECTIONS.iter().any(|(id, _)| *id == section) {
             return Err(Fail::Unsupported);
         }
-        feed(
-            L::CODE,
-            &get(&format!("{}/pages/{section}", web(L::CODE)))?,
-            None,
-        )
+        let (body, clock) = europe_video::get_timed(&format!("{}/pages/{section}", web(L::CODE)))?;
+        feed(L::CODE, &body, None, clock)
     }
 
     fn search(query: &str, page: u32) -> Result<BookPage> {
         let url = format!("{}/pages/SEARCH/?page={page}&query={query}", web(L::CODE));
-        feed(L::CODE, &get(&url)?, Some(page))
+        let (body, clock) = europe_video::get_timed(&url)?;
+        feed(L::CODE, &body, Some(page), clock)
     }
 
     fn edition(path: &str) -> Result<Edition<'static>> {
@@ -491,7 +536,7 @@ impl<L: Language> Service for Arte<L> {
             let cover = picture(meta.og.as_ref().and_then(|og| og.image.as_ref()));
             (meta.title, meta.description, cover, genres)
         } else {
-            let data = load_config(L::CODE, id)?;
+            let (data, _) = load_config(L::CODE, id)?;
             let meta = &data["data"]["attributes"]["metadata"];
             let cover = meta["images"].as_array().into_iter().flatten().take(16)
                 .find_map(|image| picture(Some(&Image { url: Some(image["url"].as_str()?.into()) })));
@@ -517,18 +562,22 @@ impl<L: Language> Service for Arte<L> {
         let id = path_id(L::CODE, path)?;
         if id.starts_with("RC") {
             episodes(L::CODE, id, collection(L::CODE, id)?, |url| {
-                decode(&get(url)?)
+                let (body, clock) = europe_video::get_timed(url)?;
+                let mut content = decode(&body)?;
+                apply_dates(&mut content, clock)?;
+                Ok(content)
             })
         } else {
-            let data = load_config(L::CODE, id)?;
-            add_streams(&data, &mut Links::default())?;
+            let (data, end) = load_config(L::CODE, id)?;
+            add_streams(&data, end, &mut Links::default())?;
             let title = display_title(&data["data"]["attributes"]["metadata"])?;
             Ok(vec![Programme::single(id, &title)])
         }
     }
 
     fn selected(id: &str, _: bool, links: &mut Links) -> Result<()> {
-        add_streams(&load_config(L::CODE, id)?, links)
+        let (data, end) = load_config(L::CODE, id)?;
+        add_streams(&data, end, links)
     }
 }
 

@@ -43,6 +43,33 @@ impl ResponseTime {
         self.bounds(begin.map(parse).transpose()?, end.map(parse).transpose()?)
     }
 
+    /// Check a catalogue page in a single host batch. Invalid bounds hide
+    /// their own entry, and no relative calendar text supplies an instant.
+    pub fn windows(self, rows: &[(Option<&str>, Option<&str>)]) -> Result<Vec<bool>, Failure> {
+        if rows.len() > 4096 {
+            return Err(Failure::InvalidResponse);
+        }
+        let dates: Vec<_> = rows.iter().flat_map(|&(a, b)| [a, b]).flatten()
+            .map(|s| if s.len() <= 128 { s } else { "" }).collect();
+        if dates.is_empty() {
+            return Ok(vec![true; rows.len()]);
+        }
+        let times = utilities::dates(&dates, None).map_err(|_| Failure::InvalidResponse)?;
+        if times.len() != dates.len() {
+            return Err(Failure::InvalidResponse);
+        }
+        let mut times = times.into_iter();
+        let mut result = Vec::with_capacity(rows.len());
+        for &(start, end) in rows {
+            let mut next = || times.next().flatten().and_then(|n| u64::try_from(n).ok());
+            let first = start.and_then(|_| next()).map(|t| t.div_ceil(1000));
+            let last = end.and_then(|_| next()).map(|t| t / 1000);
+            let valid = start.is_some() == first.is_some() && end.is_some() == last.is_some();
+            result.push(valid && self.bounds(first, last).is_ok());
+        }
+        Ok(result)
+    }
+
     pub fn bounds(self, begin: Option<u64>, end: Option<u64>) -> Result<Option<u64>, Failure> {
         if begin.is_none() && end.is_none() {
             return Ok(None);
