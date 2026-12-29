@@ -1,0 +1,11 @@
+id = "org.omnira.en.dsstonline"
+name = "DsstOnline"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime", "movie", "series"]
+nsfw = false
+origins = ["https://dsst.online"]
+cover_origins = []
+description = "Read the selected public DsstOnline file list and timed text."

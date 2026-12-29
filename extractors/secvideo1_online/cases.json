@@ -1,0 +1,350 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.secvideo1",
+  "cases": [
+    {
+      "name": "explicit-labelled-renditions-and-sidecars",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.p.River09"
+      },
+      "grants": [
+        "https://secvideo1.online"
+      ],
+      "responses": [
+        {
+          "url": "https://secvideo1.online/embed/River09",
+          "contentType": "text/html",
+          "body": "<title>River Staffel 2 Folge 4</title><script>var item = new Playerjs({ id:\"player\", file:\"[720p]https://cdn.example.org/river.S02E04.mp4,[480p]https://alt.example.org/river.S02E04.webm,[1080p]https://other.example.org/river.S02E05.mp4\", subtitle:\"[Deutsch]https://cc.example.org/River.S02E04.vtt,[Українська]https://ua.example.org/river.S02E04.srt,[English]https://alt.example.org/River.S02E05.srt\" });</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.embed.p.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "seekable": true,
+                      "server": "Secvideo1",
+                      "label": "720p"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "webm",
+                      "label": "480p"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "de"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "srt",
+                      "language": "uk"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "independent-mirrors-skip-unsafe-member",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.p.River09"
+      },
+      "grants": [
+        "https://secvideo1.online"
+      ],
+      "responses": [
+        {
+          "url": "https://secvideo1.online/embed/River09",
+          "contentType": "text/html",
+          "body": "<script>new Playerjs({file:\"[720p]https://a.example.org/one.mp4,[720p]https://b.example.org/two.mp4,[1080p]https://other.example.org/private.mp4\"});</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.embed.p.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "seekable": true,
+                      "server": "Secvideo1",
+                      "label": "720p"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "seekable": true,
+                      "server": "Secvideo1",
+                      "label": "720p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "same-item-deduplicates-control",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.p.River09"
+      },
+      "grants": [
+        "https://secvideo1.online"
+      ],
+      "responses": [
+        {
+          "url": "https://secvideo1.online/embed/River09",
+          "contentType": "text/html",
+          "body": "<script>new Playerjs({file:\"[720p]https://a.example.org/one.mp4,[720p]https://a.example.org/one.mp4\"});</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.embed.p.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "seekable": true,
+                      "server": "Secvideo1",
+                      "label": "720p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-implicit-wire-format",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.p.River09"
+      },
+      "grants": [
+        "https://secvideo1.online"
+      ],
+      "responses": [
+        {
+          "url": "https://secvideo1.online/embed/River09",
+          "contentType": "text/html",
+          "body": "<script>new Playerjs({file:\"https://cdn.example.org/one.mp4\"});</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-unreviewed-destination",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.p.River09"
+      },
+      "grants": [
+        "https://secvideo1.online"
+      ],
+      "responses": [
+        {
+          "url": "https://secvideo1.online/embed/River09",
+          "contentType": "text/html",
+          "body": "<script>new Playerjs({file:\"[720p]https://a.example.org/one.mp4?x=1,[480p]http://other.example.org/one.mp4\"});</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "multiple-player-scripts",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.p.River09"
+      },
+      "grants": [
+        "https://secvideo1.online"
+      ],
+      "responses": [
+        {
+          "url": "https://secvideo1.online/embed/River09",
+          "contentType": "text/html",
+          "body": "<title>River Staffel 2 Folge 4</title><script>var item = new Playerjs({ id:\"player\", file:\"[720p]https://cdn.example.org/river.S02E04.mp4,[480p]https://alt.example.org/river.S02E04.webm,[1080p]https://other.example.org/river.S02E05.mp4\", subtitle:\"[Deutsch]https://cc.example.org/River.S02E04.vtt,[Українська]https://ua.example.org/river.S02E04.srt,[English]https://alt.example.org/River.S02E05.srt\" });</script><title>River Staffel 2 Folge 4</title><script>var item = new Playerjs({ id:\"player\", file:\"[720p]https://cdn.example.org/river.S02E04.mp4,[480p]https://alt.example.org/river.S02E04.webm,[1080p]https://other.example.org/river.S02E05.mp4\", subtitle:\"[Deutsch]https://cc.example.org/River.S02E04.vtt,[Українська]https://ua.example.org/river.S02E04.srt,[English]https://alt.example.org/River.S02E05.srt\" });</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "no-challenge-result",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.p.River09"
+      },
+      "grants": [
+        "https://secvideo1.online"
+      ],
+      "responses": [
+        {
+          "url": "https://secvideo1.online/embed/River09",
+          "contentType": "text/html",
+          "body": "<title>River Staffel 2 Folge 4</title><script>var item = new Playerjs({ id:\"player\", file:\"[720p]https://cdn.example.org/river.S02E04.mp4,[480p]https://alt.example.org/river.S02E04.webm,[1080p]https://other.example.org/river.S02E05.mp4\", subtitle:\"[Deutsch]https://cc.example.org/River.S02E04.vtt,[Українська]https://ua.example.org/river.S02E04.srt,[English]https://alt.example.org/River.S02E05.srt\" });</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "headers": {
+            "cf-mitigated": "challenge"
+          }
+        }
+      ],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "no-paid-result",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.p.River09"
+      },
+      "grants": [
+        "https://secvideo1.online"
+      ],
+      "responses": [
+        {
+          "url": "https://secvideo1.online/embed/River09",
+          "contentType": "text/html",
+          "body": "<input type=\"password\"><title>River Staffel 2 Folge 4</title><script>var item = new Playerjs({ id:\"player\", file:\"[720p]https://cdn.example.org/river.S02E04.mp4,[480p]https://alt.example.org/river.S02E04.webm,[1080p]https://other.example.org/river.S02E05.mp4\", subtitle:\"[Deutsch]https://cc.example.org/River.S02E04.vtt,[Українська]https://ua.example.org/river.S02E04.srt,[English]https://alt.example.org/River.S02E05.srt\" });</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-redirect-across-mirrors",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.p.River09"
+      },
+      "grants": [
+        "https://secvideo1.online"
+      ],
+      "responses": [
+        {
+          "url": "https://secvideo1.online/embed/River09",
+          "contentType": "text/html",
+          "body": "",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 302,
+          "headers": {
+            "location": "https://csst.online/embed/River09"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-arbitrary-slug",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.p.oauth"
+      },
+      "grants": [
+        "https://secvideo1.online"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-captions-or-fake-video-for-page-links",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.p.River09"
+      },
+      "grants": [
+        "https://secvideo1.online"
+      ],
+      "responses": [
+        {
+          "url": "https://secvideo1.online/embed/River09",
+          "contentType": "text/html",
+          "body": "<script>new Playerjs({file:\"[720p]https://cdn.example.org/watch.html\"});</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    }
+  ]
+}

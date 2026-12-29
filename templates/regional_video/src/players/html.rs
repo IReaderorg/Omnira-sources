@@ -104,7 +104,9 @@ pub(super) fn listed(site: Player, page: &str, body: &str) -> Result<Vec<Track>>
                 ("kind", field(&row, 7).or_else(|| caption.then_some("subtitles"))),
             ]);
             let Some(track) = model.track(&entry, caption) else { continue };
-            if ids.insert((track.kind.clone(), url, track.language.clone())) {
+            if renditions::same_item(&mut scope, &entry, &track)?
+                && ids.insert((track.kind.clone(), url, track.language.clone()))
+            {
                 if files.len() == 64 {
                     return Err(Failure::InvalidResponse);
                 }

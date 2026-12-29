@@ -45,7 +45,7 @@ fn height(value: &str) -> Option<u32> {
 }
 
 fn language(raw: &str) -> Option<&str> {
-    let fixed = match raw.trim().to_ascii_lowercase().as_str() {
+    let fixed = match raw.trim().to_lowercase().as_str() {
         "english" | "english cc" => "en",
         "deutsch" | "german" => "de",
         "indonesian" | "indonesia" | "bahasa indonesia" => "id",
@@ -57,6 +57,10 @@ fn language(raw: &str) -> Option<&str> {
         "italiano" | "italian" => "it",
         "hindi" | "हिंदी" => "hi",
         "korean" => "ko",
+        "українська" | "ukrainian" => "uk",
+        "русский" | "русская" | "russian" => "ru",
+        "polski" | "polish" => "pl",
+        "türkçe" | "turkish" => "tr",
         _ => return media::language(raw).filter(|s| {
             s.split(['-', '_']).next().is_some_and(|part| {
                 (2..=3).contains(&part.len()) && part.bytes().all(|b| b.is_ascii_alphabetic())
@@ -86,7 +90,7 @@ pub(super) struct Player<'a> {
 impl Player<'_> {
     pub(super) fn track(&self, row: &Entry<'_>, caption: bool) -> Option<Track> {
         let file = match (row.text("file"), row.text("src")) {
-            (Some(file), None) if caption || self.layout == Layout::Jw => file,
+            (Some(file), None) if caption || matches!(self.layout, Layout::Jw | Layout::Secvideo) => file,
             (Some(file), None) if self.layout == Layout::Goodstream && file.starts_with("https://") => file,
             (None, Some(src)) if !caption && self.layout == Layout::Vidoza => src,
             (None, Some(src)) if !caption && self.layout == Layout::Wibu && src.starts_with("https://") => src,
@@ -136,6 +140,23 @@ impl Player<'_> {
     }
 }
 
+/// A generic player title need not state the episode. Once an eligible
+/// video does, every other quality must agree. A mismatched sidecar is
+/// omitted without displacing the video. Never use a first-row guess to
+/// choose between conflicting explicit episodes.
+pub(super) fn same_item(
+    scope: &mut episode::Coordinates, row: &Entry<'_>, track: &Track,
+) -> Result<bool> {
+    let file = track.url.as_deref().map(episode::filename).unwrap_or_default();
+    let next = episode::include(*scope, row.text("label").unwrap_or_default())
+        .and_then(|position| episode::include(position, file));
+    if track.kind == "subtitle" {
+        return Ok(next.is_some());
+    }
+    *scope = next.ok_or(Failure::Stale)?;
+    Ok(true)
+}
+
 fn collect(
     origin: &str,
     name: &str,
@@ -149,6 +170,7 @@ fn collect(
     }
     let scope = episode::include(scope, title).ok_or(Failure::Stale)?;
     let player = Player { origin, name, layout, scope };
+    let mut selected = scope;
     let mut keys = BTreeSet::new();
     let mut files = Vec::new();
     for (rows, caption) in [(options.video, false), (options.captions, true)] {
@@ -156,7 +178,9 @@ fn collect(
             break;
         }
         for row in rows {
-            if let Some(track) = player.track(&row, caption) && keys.insert(track.key.clone()) {
+            if let Some(track) = player.track(&row, caption)
+                && same_item(&mut selected, &row, &track)? && keys.insert(track.key.clone())
+            {
                 files.push(track);
             }
         }
@@ -250,6 +274,23 @@ mod tests {
         assert_eq!(options[0].expires_at, Some(1_900_000_000));
         assert_eq!(options[2].language.as_deref(), Some("en"));
         assert!(options.iter().all(|t| !t.cast && !t.download && t.deferred_key.is_none()));
+    }
+
+    #[test]
+    fn a_generic_title_cannot_merge_two_episodes_or_attach_an_unrelated_sidecar() {
+        let select = |script| {
+            collect("https://media.example.org", "Player", Layout::Jw, (None, None),
+                literal::parse(script, Layout::Jw)?)
+        };
+        let body = r#"{sources:[{file:'/River.S1E2.mp4'}],tracks:[
+            {kind:'captions',file:'/other.S1E3.vtt',label:'English'},
+            {kind:'captions',file:'/River.S1E2.srt',label:'English'}
+        ]}"#;
+        let choices = select(body).expect("video and matching subtitle");
+        assert_eq!(choices.len(), 2);
+        assert_eq!(choices[1].format.as_deref(), Some("srt"));
+        assert!(matches!(select("{sources:[{file:'/S1E2.mp4'},{file:'/S1E3.mp4'}]}"),
+            Err(Failure::Stale)));
     }
 
     #[test]

@@ -47,6 +47,9 @@ players! {
     KRAKENFILES, "krakenfiles.com", "krakenfiles", "Krakenfiles";
     USERSCLOUD, "userscloud.com", "userscloud", "Userscloud";
     WIBUFILE, "wibufile.com", "wibufile", "Wibufile";
+    SECVIDEO, "secvideo1.online", "secvideo1", "Secvideo1";
+    FSST, "fsst.online", "fsstonline", "FsstOnline";
+    DSST, "dsst.online", "dsstonline", "DsstOnline";
 }
 
 impl Player {
@@ -144,6 +147,8 @@ impl Player {
             Layout::Goodstream
         } else if self == WIBUFILE {
             Layout::Wibu
+        } else if [SECVIDEO, FSST, DSST].contains(&self) {
+            Layout::Secvideo
         } else {
             Layout::Jw
         };

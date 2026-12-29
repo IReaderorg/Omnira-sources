@@ -11,6 +11,7 @@ pub enum Layout {
     Vidoza,
     Goodstream,
     Wibu,
+    Secvideo,
 }
 
 impl Layout {
@@ -18,7 +19,7 @@ impl Layout {
         match self {
             Self::Jw => "sources",
             Self::Vidoza => "sourcesCode",
-            Self::Goodstream => "file",
+            Self::Goodstream | Self::Secvideo => "file",
             Self::Wibu => "src",
         }
     }
@@ -74,11 +75,15 @@ impl<'a> Cursor<'a> {
     }
 
     fn quoted(&mut self) -> Result<&'a str> {
+        self.bounded_string(4096)
+    }
+
+    fn bounded_string(&mut self, limit: usize) -> Result<&'a str> {
         let Some(q @ ('"' | '\'')) = self.0.chars().next() else {
             return Err(Failure::Unavailable);
         };
         let (value, tail) = self.0[1..].split_once(q).ok_or(Failure::InvalidResponse)?;
-        if value.len() > 4096 || value.contains(['\\', '<', '>', '$', '\r', '\n', '\0']) {
+        if value.len() > limit || value.contains(['\\', '<', '>', '$', '\r', '\n', '\0']) {
             return Err(Failure::Unavailable);
         }
         self.0 = tail.trim_start();
@@ -173,7 +178,19 @@ fn configuration<'a>(text: &'a str, layout: Layout) -> Result<Cursor<'a>> {
     if text.len() > 65536 {
         return Err(Failure::InvalidResponse);
     }
-    let object = if text.starts_with('{') {
+    let object = if layout == Layout::Secvideo && text.contains("new Playerjs(") {
+        let (before, tail) = text.split_once("new Playerjs(").ok_or(Failure::Unavailable)?;
+        let before = before.trim();
+        if !before.is_empty() {
+            let assignment = before.strip_suffix('=').ok_or(Failure::Unavailable)?.trim();
+            let name = ["const ", "var ", "let "].into_iter()
+                .find_map(|kw| assignment.strip_prefix(kw)).unwrap_or(assignment);
+            if !identifier(name) {
+                return Err(Failure::Unavailable);
+            }
+        }
+        tail.strip_suffix(')').map(str::trim).ok_or(Failure::Unavailable)?
+    } else if text.starts_with('{') {
         text
     } else if let Some(script) = text.strip_prefix("jwplayer(") {
         let mut cursor = Cursor(script.trim_start());
@@ -199,6 +216,31 @@ fn configuration<'a>(text: &'a str, layout: Layout) -> Result<Cursor<'a>> {
     Ok(Cursor(object))
 }
 
+// SecvideoOnline publishes comma-separated [label]URL entries as static
+// file and subtitle values. Parse the two fields in a single configuration.
+// A label containing a URL, data URI, header or transformation is not a tag.
+fn labelled(text: &str, caption: bool) -> Result<Vec<Entry<'_>>> {
+    let mut rows = Vec::new();
+    for (i, raw) in text.split(',').enumerate() {
+        if i >= 32 {
+            return Err(Failure::InvalidResponse);
+        }
+        let Some((tag, path)) = raw.trim().strip_prefix('[').and_then(|v| v.split_once(']'))
+            else { continue };
+        let tag = tag.trim();
+        let path = path.trim();
+        if tag.is_empty() || tag.len() > 128 || tag.contains(['[', ':', '/', '@', '?'])
+            || !path.starts_with("https://") || path.contains(['[', ']'])
+        {
+            continue;
+        }
+        rows.push(Entry::listed(&[
+            ("file", Some(path)), ("label", Some(tag)), ("kind", caption.then_some("subtitles")),
+        ]));
+    }
+    Ok(rows)
+}
+
 /// These schemas share scalar and array syntax but do not share URL
 /// fields. A second primary list or an ambiguous media identity is refused.
 pub fn parse(text: &str, layout: Layout) -> Result<List<'_>> {
@@ -222,7 +264,18 @@ pub fn parse(text: &str, layout: Layout) -> Result<List<'_>> {
                 if matches!(layout, Layout::Goodstream | Layout::Wibu) => {
                     single.fields.push((key, cursor.scalar()?));
                 }
-            "tracks" => result.captions = cursor.entries()?,
+            "file" if layout == Layout::Secvideo => {
+                result.video = labelled(cursor.bounded_string(32768)?, false)?;
+            }
+            "subtitle" if layout == Layout::Secvideo => {
+                result.captions = labelled(cursor.bounded_string(32768)?, true)?;
+            }
+            "id" if layout == Layout::Secvideo => {
+                if !identifier(cursor.quoted()?) {
+                    return Err(Failure::InvalidResponse);
+                }
+            }
+            "tracks" if layout != Layout::Secvideo => result.captions = cursor.entries()?,
             "title" => result.title = Some(cursor.quoted()?),
             // Scalar display options convey neither permission nor identity.
             "poster" | "image" | "width" | "height" | "aspectratio" | "controls" | "autostart"
@@ -262,6 +315,21 @@ pub fn parse(text: &str, layout: Layout) -> Result<List<'_>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn playerjs_explicit_labels_belong_to_one_declaration() {
+        let raw = r#"var movie = new Playerjs({id:"player", file:"[720p]https://a.example.org/A.mp4,[480p]https://b.example.org/B.mp4",subtitle:"[English]https://cc.example.org/C.srt"});"#;
+        let listed = parse(raw, Layout::Secvideo).expect("one declaration");
+        assert_eq!(listed.video.len(), 2);
+        assert_eq!(listed.captions.len(), 1);
+        assert_eq!(listed.video[1].text("label"), Some("480p"));
+        assert_eq!(listed.captions[0].text("label"), Some("English"));
+        assert!(parse(raw, Layout::Jw).is_err());
+        assert!(parse("new Playerjs({file:'[480p]https://media.example.org/a.mp4'+value});",
+            Layout::Secvideo).is_err());
+        assert!(parse("new Playerjs({file:'https://media.example.org/a.mp4'});",
+            Layout::Secvideo).is_err());
+    }
 
     #[test]
     fn single_public_file_belongs_to_the_goodstream_schema_only() {
