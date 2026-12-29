@@ -424,9 +424,6 @@ pub fn pages(key: &str) -> Reply<Vec<String>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-include!("../mihon_mangathemesia/calendar.rs");
-include!("../mihon_mangathemesia/dated_html.rs");
-include!("../mihon_mangathemesia/catalog_filters.rs");
     #[test]
     fn plain_reader_json_preserves_page_order() {
         let list = script_pages(r#"ts_reader.run({"sources":[{"images":["/10.png","/2.png"]}]});"#).expect("plain list");

@@ -229,7 +229,6 @@ pub fn pages(key:&str) -> Reply<Vec<String>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-include!("../mihon_mangathemesia/dated_html.rs");
     #[test]
     fn missing_closed_and_paid_products_are_excluded() {
         assert!(!readable(&json!({})));
