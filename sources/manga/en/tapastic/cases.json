@@ -1,0 +1,11 @@
+{"version":1,"source":"org.omnira.en.tapastic","cases":[
+ {"name":"paywall","request":{"op":"chapter_content","chapter_key":"2/chapter/5"},
+ "responses":[{"method":"GET","url":"https://tapas.io/series/2/info","contentType":"text/html","headers":{"Date":"Thu, 01 Jan 1970 00:01:00 GMT"},"body":"<div></div>"},
+ {"method":"GET","url":"https://tapas.io/series/2/episodes?page=1&sort=NEWEST&since=60000&large=true&last_access=0","contentType":"application/json","body":"{\"data\":{\"episodes\":[{\"id\":5,\"free\":false,\"scheduled\":false},{\"id\":6,\"free\":true,\"scheduled\":true}],\"pagination\":{\"has_next\":false}}}"}],
+ "expect":{"kind":"error","message":"source.permission"}},
+ {"name":"free","request":{"op":"chapter_content","chapter_key":"2/chapter/3"},
+ "responses":[{"method":"GET","url":"https://tapas.io/series/2/info","contentType":"text/html","headers":{"Date":"Thu, 01 Jan 1970 00:01:00 GMT"},"body":"<div></div>"},
+ {"method":"GET","url":"https://tapas.io/series/2/episodes?page=1&sort=NEWEST&since=60000&large=true&last_access=0","contentType":"application/json","body":"{\"data\":{\"episodes\":[{\"id\":3,\"title\":\"Sample\",\"free\":true,\"scheduled\":false}],\"pagination\":{\"has_next\":false}}}"},
+ {"method":"GET","url":"https://tapas.io/episode/3","contentType":"text/html","body":"<img class='content__img' data-src='/sample.png'>"}],
+ "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://tapas.io/sample.png"}]}}
+]}

@@ -1,0 +1,11 @@
+id = "org.omnira.en.tapastic"
+name = "Tapas"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://tapas.io","https://story-api.tapas.io"]
+cover_origins = ["https://tapas.io","https://story-api.tapas.io"]
+description = "Tapas public comic catalog and free published episodes."
