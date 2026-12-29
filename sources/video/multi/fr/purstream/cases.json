@@ -12,7 +12,7 @@
       },
       "responses": [
         {
-          "url": "https://api.purstream.now/api/v1/search-bar/search/River",
+          "url": "https://api.purstream.bot/api/v1/search-bar/search/River",
           "body": "{\"type\":\"success\",\"data\":{\"items\":{\"movies\":{\"items\":[{\"id\":508,\"type\":\"tv\",\"title\":\"River\",\"published\":true},{\"type\":\"people\",\"title\":\"River\",\"id\":9},{\"id\":9,\"type\":\"movie\",\"title\":\"River\",\"adult\":true}]}}}}",
           "contentType": "application/json"
         }
@@ -22,7 +22,7 @@
         "page": {
           "books": [
             {
-              "key": "https://api.purstream.now/serie/508",
+              "key": "https://api.purstream.bot/serie/508",
               "title": "River"
             }
           ],
@@ -64,12 +64,12 @@
       },
       "responses": [
         {
-          "url": "https://api.purstream.now/api/v1/media/508/sheet",
+          "url": "https://api.purstream.bot/api/v1/media/508/sheet",
           "body": "{\"type\":\"success\",\"data\":{\"items\":{\"id\":508,\"type\":\"tv\",\"title\":\"River\",\"published\":true}}}",
           "contentType": "application/json"
         },
         {
-          "url": "https://api.purstream.now/api/v1/media/508/seasons",
+          "url": "https://api.purstream.bot/api/v1/media/508/seasons",
           "body": "{\"type\":\"success\",\"data\":{\"items\":[{\"season\":1,\"episodes\":[{\"episode\":2,\"name\":\"Clear\"},{\"episode\":1,\"name\":\"Spring\"}]}]}}",
           "contentType": "application/json"
         }
@@ -82,7 +82,7 @@
           "metadata": {
             "omnira.playback.provider.purstream": {
               "values": {
-                "origin": "https://api.purstream.now"
+                "origin": "https://api.purstream.bot"
               }
             }
           },
@@ -144,11 +144,11 @@
       },
       "playbackProvider": "purstream",
       "grants": [
-        "https://api.purstream.now"
+        "https://api.purstream.bot"
       ],
       "responses": [
         {
-          "url": "https://api.purstream.now/api/v1/stream/508/episode?season=1&episode=2",
+          "url": "https://api.purstream.bot/api/v1/stream/508/episode?season=1&episode=2",
           "body": "{\"type\":\"success\",\"data\":{\"items\":{\"season\":1,\"episode\":2,\"sources\":[{\"source_name\":\"Pulse | 720p | VF\",\"stream_url\":\"https://media.example.org/r.mp4\",\"format\":\"mp4\"},{\"source_name\":\"Pulse | 1080p | VOSTFR\",\"stream_url\":\"https://media.example.org/v.m3u8\",\"format\":\"hls\"},{\"source_name\":\"Other\",\"stream_url\":\"https://media.example.org/preview.mov\",\"drm\":true}]}}}",
           "contentType": "application/json",
           "expectRequest": {
@@ -198,11 +198,11 @@
       },
       "playbackProvider": "purstream",
       "grants": [
-        "https://api.purstream.now"
+        "https://api.purstream.bot"
       ],
       "responses": [
         {
-          "url": "https://api.purstream.now/api/v1/stream/508/episode?season=1&episode=2",
+          "url": "https://api.purstream.bot/api/v1/stream/508/episode?season=1&episode=2",
           "body": "{\"type\":\"success\",\"data\":{\"items\":{\"season\":2,\"episode\":2,\"sources\":[{\"source_name\":\"Pulse | 720p | VF\",\"stream_url\":\"https://media.example.org/r.mp4\",\"format\":\"mp4\"},{\"source_name\":\"Pulse | 1080p | VOSTFR\",\"stream_url\":\"https://media.example.org/v.m3u8\",\"format\":\"hls\"},{\"source_name\":\"Other\",\"stream_url\":\"https://media.example.org/preview.mov\",\"drm\":true}]}}}",
           "contentType": "application/json",
           "expectRequest": {
@@ -222,11 +222,11 @@
       },
       "playbackProvider": "purstream",
       "grants": [
-        "https://api.purstream.now"
+        "https://api.purstream.bot"
       ],
       "responses": [
         {
-          "url": "https://api.purstream.now/api/v1/stream/96",
+          "url": "https://api.purstream.bot/api/v1/stream/96",
           "body": "{\"type\":\"success\",\"data\":{\"items\":{\"sources\":[{\"stream_url\":\"https://media.example.org/example.mpd\",\"format\":\"dash\",\"headers\":{\"required\":true}}]}}}",
           "contentType": "application/json",
           "expectRequest": {
@@ -246,11 +246,11 @@
       },
       "playbackProvider": "purstream",
       "grants": [
-        "https://api.purstream.now"
+        "https://api.purstream.bot"
       ],
       "responses": [
         {
-          "url": "https://api.purstream.now/api/v1/stream/58",
+          "url": "https://api.purstream.bot/api/v1/stream/58",
           "body": "{\"type\":\"success\",\"data\":{\"items\":{\"movie_id\":58,\"sources\":[{\"stream_url\":\"https://media.example.org/r.mp4\",\"format\":\"mp4\"}]}}}",
           "contentType": "application/json",
           "expectRequest": {

@@ -6,6 +6,6 @@ abi = 1
 draft = true
 supported_types = ["movie","series"]
 nsfw = false
-origins = ["https://api.purstream.now"]
+origins = ["https://api.purstream.bot"]
 cover_origins = []
 description = "Films et séries de Purstream par titre, saison, langue et qualité disponibles."
