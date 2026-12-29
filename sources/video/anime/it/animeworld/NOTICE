@@ -1,0 +1,11 @@
+AnimeWorld family, adapted 2026-12-29
+doGior and DieGon, ItaliaInStreaming e0f50d150414d55522283cb274f043407eecafa6
+AnimeWorld v20, src/main/kotlin/it/dogior/hadEnough/AnimeWorldCore.kt,
+AnimeWorldDub.kt and AnimeWorldSub.kt. The same public page layout occurs
+in doGiorsHadEnough a9ffa4d1554f0d2e7b63622d3305120b1ba0ff79 (v18).
+GPL-3.0-or-later. https://www.gnu.org/licenses/gpl-3.0.html
+The three variants share code but keep distinct source identities.
+Only anonymous listings and the operator's direct, unprotected video
+response are supported. No token collection, private state or reproduction
+of the upstream cookie or third-party player logic. No right to distribute
+media or to bypass a restriction is conveyed by this source license.
