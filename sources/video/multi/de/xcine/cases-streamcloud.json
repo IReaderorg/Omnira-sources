@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "source": "org.omnira.de.streamcloud",
+  "cases": [
+    {
+      "name": "trends-local-catalog",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://streamcloud.sx/data/browse/?lang=2&type=movies&order_by=trending&genre=&page=2",
+          "contentType": "application/json",
+          "body": "{\"movies\":[{\"_id\":\"ab\",\"title\":\"Berge\"},{\"_id\":\"cd\",\"adult\":true,\"title\":\"Nein\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://streamcloud.sx/watch/ab",
+              "title": "Berge"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "bound-movie",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.streamcloud.m.film.watch.ab"
+      },
+      "playbackProvider": "streamcloud",
+      "grants": [
+        "https://streamcloud.sx"
+      ],
+      "responses": [
+        {
+          "url": "https://streamcloud.sx/data/watch/?_id=ab",
+          "contentType": "application/json",
+          "body": "{\"_id\":\"ab\",\"title\":\"Berge\",\"tv\":0,\"streams\":[{\"_id\":\"d\",\"stream\":\"https://cdn.example.org/test.mp4\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.streamcloud.m.film.watch.ab",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "adaptive": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "foreign-provider",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.streamcloud.m.film.watch.ab"
+      },
+      "playbackProvider": "movie4k",
+      "grants": [
+        "https://streamcloud.sx"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}

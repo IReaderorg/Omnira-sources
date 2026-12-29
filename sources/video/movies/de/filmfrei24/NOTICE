@@ -1,0 +1,7 @@
+FilmFrei24 — film catalog and selected feature
+Adapted 2026-12-29 from Bnyro, GermanProviders b18b9ef0730a2499cb7be9d4f1339539c643b7b2
+FilmFrei24 v2, src/main/kotlin/com/bnyro/FilmFrei.kt
+GPL-3.0-or-later. https://www.gnu.org/licenses/gpl-3.0.html
+Only the film catalog is covered. Unlike the reference, public keys use film IDs.
+A title-based lookup must confirm the same ID and an available, unprotected film.
+No third-party players, trailers, cookies, offline grant or rights to redistribute media.

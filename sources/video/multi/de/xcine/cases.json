@@ -1,0 +1,388 @@
+{
+  "version": 1,
+  "source": "org.omnira.de.xcineru",
+  "cases": [
+    {
+      "name": "trends-local-catalog",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://xcine.ru/data/browse/?lang=2&type=movies&order_by=trending&genre=&page=2",
+          "contentType": "application/json",
+          "body": "{\"movies\":[{\"_id\":\"ab\",\"title\":\"Berge\"},{\"_id\":\"cd\",\"adult\":true,\"title\":\"Nein\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://xcine.ru/watch/ab",
+              "title": "Berge"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "bound-movie",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.xcineru.m.film.watch.ab"
+      },
+      "playbackProvider": "xcineru",
+      "grants": [
+        "https://xcine.ru"
+      ],
+      "responses": [
+        {
+          "url": "https://xcine.ru/data/watch/?_id=ab",
+          "contentType": "application/json",
+          "body": "{\"_id\":\"ab\",\"title\":\"Berge\",\"tv\":0,\"streams\":[{\"_id\":\"d\",\"stream\":\"https://cdn.example.org/test.mp4\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.xcineru.m.film.watch.ab",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "adaptive": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "foreign-provider",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.xcineru.m.film.watch.ab"
+      },
+      "playbackProvider": "movie4k",
+      "grants": [
+        "https://xcine.ru"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "genre",
+      "request": {
+        "op": "book_list",
+        "listing_id": "comedy-new",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://xcine.ru/data/browse/?lang=2&type=&order_by=updates&genre=Kom%C3%B6die&page=1",
+          "contentType": "application/json",
+          "body": "{\"movies\":[]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "keyword",
+      "request": {
+        "op": "search",
+        "query": "A & B",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://xcine.ru/data/browse/?lang=2&keyword=A%20%26%20B&year=&networks=&rating=&votes=&genre=&country=&cast=&directors=&type=&order_by=&page=1&limit=20",
+          "contentType": "application/json",
+          "body": "{\"movies\":[{\"_id\":\"cd\",\"original_title\":\"Blau\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://xcine.ru/watch/cd",
+              "title": "Blau"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "offline",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "watch/cd"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "watch/cd",
+          "kind": "mixed",
+          "title": "XcineRU",
+          "parts": []
+        }
+      }
+    },
+    {
+      "name": "non-unique-groups",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "watch/cd"
+      },
+      "responses": [
+        {
+          "url": "https://xcine.ru/data/watch/?_id=cd",
+          "contentType": "application/json",
+          "body": "{\"_id\":\"cd\",\"original_title\":\"Blau\",\"tv\":1,\"streams\":[{\"_id\":\"g\",\"e\":1,\"stream\":\"https://cdn.example.org/other.mp4\"},{\"_id\":\"h\",\"e\":0,\"e_title\":\"Start\",\"stream\":\"https://cdn.example.org/h.m3u8\"},{\"_id\":\"f\",\"e\":0,\"stream\":\"https://cdn.example.org/embed/f\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "episode-1",
+              "title": "Start",
+              "number": "1"
+            },
+            {
+              "key": "episode-2",
+              "number": "2"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "unreviewed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.xcineru.s.episode-1.watch.cd"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "bound-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.xcineru.s.episode-1.watch.cd"
+      },
+      "playbackProvider": "xcineru",
+      "grants": [
+        "https://xcine.ru"
+      ],
+      "responses": [
+        {
+          "url": "https://xcine.ru/data/watch/?_id=cd",
+          "contentType": "application/json",
+          "body": "{\"_id\":\"cd\",\"original_title\":\"Blau\",\"tv\":1,\"streams\":[{\"_id\":\"g\",\"e\":1,\"stream\":\"https://cdn.example.org/other.mp4\"},{\"_id\":\"h\",\"e\":0,\"e_title\":\"Start\",\"stream\":\"https://cdn.example.org/h.m3u8\"},{\"_id\":\"f\",\"e\":0,\"stream\":\"https://cdn.example.org/embed/f\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.xcineru.s.episode-1.watch.cd",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "adaptive": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "changed-id",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.xcineru.s.episode-1.watch.cd"
+      },
+      "playbackProvider": "xcineru",
+      "grants": [
+        "https://xcine.ru"
+      ],
+      "responses": [
+        {
+          "url": "https://xcine.ru/data/watch/?_id=cd",
+          "contentType": "application/json",
+          "body": "{\"_id\":\"ab\",\"title\":\"Berge\",\"tv\":0,\"streams\":[{\"_id\":\"d\",\"stream\":\"https://cdn.example.org/test.mp4\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "changed-type",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.xcineru.m.film.watch.ab"
+      },
+      "playbackProvider": "xcineru",
+      "grants": [
+        "https://xcine.ru"
+      ],
+      "responses": [
+        {
+          "url": "https://xcine.ru/data/watch/?_id=ab",
+          "contentType": "application/json",
+          "body": "{\"_id\":\"ab\",\"title\":\"Berge\",\"tv\":1,\"streams\":[{\"_id\":\"d\",\"stream\":\"https://cdn.example.org/test.mp4\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "episode-gone",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.xcineru.s.episode-1.watch.cd"
+      },
+      "playbackProvider": "xcineru",
+      "grants": [
+        "https://xcine.ru"
+      ],
+      "responses": [
+        {
+          "url": "https://xcine.ru/data/watch/?_id=cd",
+          "contentType": "application/json",
+          "body": "{\"_id\":\"cd\",\"original_title\":\"Blau\",\"tv\":1,\"streams\":[{\"_id\":\"g\",\"e\":1,\"stream\":\"https://cdn.example.org/other.mp4\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "embed-only",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.xcineru.m.film.watch.ab"
+      },
+      "playbackProvider": "xcineru",
+      "grants": [
+        "https://xcine.ru"
+      ],
+      "responses": [
+        {
+          "url": "https://xcine.ru/data/watch/?_id=ab",
+          "contentType": "application/json",
+          "body": "{\"_id\":\"ab\",\"title\":\"Berge\",\"tv\":0,\"streams\":[{\"_id\":\"e\",\"stream\":\"https://cdn.example.org/embed/a\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "declared-lock",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.xcineru.m.film.watch.ab"
+      },
+      "playbackProvider": "xcineru",
+      "grants": [
+        "https://xcine.ru"
+      ],
+      "responses": [
+        {
+          "url": "https://xcine.ru/data/watch/?_id=ab",
+          "contentType": "application/json",
+          "body": "{\"_id\":\"ab\",\"title\":\"Berge\",\"tv\":0,\"streams\":[{\"_id\":\"d\",\"stream\":\"https://cdn.example.org/test.mp4\"}],\"locked\":true}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    }
+  ]
+}
