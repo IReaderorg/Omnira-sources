@@ -1,0 +1,11 @@
+id = "org.omnira.fr.hentaiorigines"
+name = "Hentai Origines"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhwa"]
+nsfw = true
+origins = ["https://hentai-origines.com"]
+cover_origins = ["https://hentai-origines.com"]
+description = "Hentai Origines · fr manhwa"
