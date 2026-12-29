@@ -10,6 +10,7 @@ pub enum Layout {
     Jw,
     Vidoza,
     Goodstream,
+    Wibu,
 }
 
 impl Layout {
@@ -18,6 +19,7 @@ impl Layout {
             Self::Jw => "sources",
             Self::Vidoza => "sourcesCode",
             Self::Goodstream => "file",
+            Self::Wibu => "src",
         }
     }
 }
@@ -35,6 +37,13 @@ pub struct Entry<'a> {
 }
 
 impl<'a> Entry<'a> {
+    pub(super) fn listed(data: &[(&'a str, Option<&'a str>)]) -> Self {
+        let fields = data.iter().filter_map(|&(key, value)| {
+            Some((key, Value { raw: value?, quoted: true }))
+        }).collect();
+        Self { fields, unsupported: false }
+    }
+
     pub fn text(&self, key: &str) -> Option<&'a str> {
         self.fields.iter().find_map(|&(k, v)| (k == key && v.quoted).then_some(v.raw))
     }
@@ -205,12 +214,12 @@ pub fn parse(text: &str, layout: Layout) -> Result<List<'_>> {
         }
         fields.push(key);
         match key {
-            "sources" if matches!(layout, Layout::Jw | Layout::Goodstream) => {
+            "sources" if matches!(layout, Layout::Jw | Layout::Goodstream | Layout::Wibu) => {
                 result.video = cursor.entries()?;
             }
             "sourcesCode" if layout == Layout::Vidoza => result.video = cursor.entries()?,
-            "file" | "type" | "label" | "language" | "lang" | "res" | "expiresAt" | "expires_at"
-                if layout == Layout::Goodstream => {
+            "file" | "src" | "type" | "label" | "language" | "lang" | "res" | "expiresAt" | "expires_at"
+                if matches!(layout, Layout::Goodstream | Layout::Wibu) => {
                     single.fields.push((key, cursor.scalar()?));
                 }
             "tracks" => result.captions = cursor.entries()?,
@@ -234,7 +243,9 @@ pub fn parse(text: &str, layout: Layout) -> Result<List<'_>> {
         cursor.need(',')?;
     }
     if !single.fields.is_empty() {
-        if fields.contains(&"sources") || single.text("file").is_none() {
+        if fields.contains(&"sources") || single.text(layout.field()).is_none()
+            || single.get("src").is_some() && single.get("file").is_some()
+        {
             return Err(Failure::InvalidResponse);
         }
         result.video.push(single);

@@ -1,0 +1,11 @@
+id = "org.omnira.en.krakenfiles"
+name = "Krakenfiles"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime", "movie", "series"]
+nsfw = false
+origins = ["https://krakenfiles.com"]
+cover_origins = []
+description = "Read the selected public Krakenfiles file list and timed text."
