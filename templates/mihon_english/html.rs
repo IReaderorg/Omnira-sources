@@ -11,7 +11,7 @@ include!("../mihon_mangathemesia/calendar.rs");
 include!("html_details.rs");
 
 pub const RELATED: Option<Related> = match SLUG.as_bytes(){
-    b"weebcentral"|b"manhwa210"|b"manhwa18dash"|b"toondex"=>Some(related_books),
+    b"weebcentral"|b"manhwa210"|b"manhwa18dash"|b"toondex"|b"mangacherri"|b"mangastash"=>Some(related_books),
     _=>None
 };
 pub fn direct() -> Option<LinkHandler> { Some(details) }
@@ -77,7 +77,7 @@ pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue]) -> Reply<BookPage> {
         return Ok(BookPage{books,has_next_page:false});
     }
     let index=match listing {"popular"=>0,"latest"=>1,_=>2};
-    let layout=if SLUG=="mangademon" && index==2 && q.is_empty(){0}else{index};
+    let layout=if matches!(SLUG,"mangademon"|"mangastash") && index==2 && q.is_empty(){0}else{index};
     let [template,selector,anchor,caption,poster,next]=LISTS[layout];
     let template=if SLUG=="ninkocomics" && index==2 && q.is_empty(){"/comics/"}
         else if SLUG=="hdporncomics" && index==2 && field(f,"type")=="Manhwa"{"/manhwa/{wp}"}
@@ -144,7 +144,8 @@ pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue]) -> Reply<BookPage> {
         if matches!(SLUG,"myadultcomics"|"mangademon"){key=key.replace('?',"%3F");}
         books.push(BookItem {key,title,author:None,cover_url:card_cover(&url,&row,poster,false)?});
     }
-    let has_next_page=if SLUG=="mangafox" && index==2{false}else if let Some(more)=more{more}
+    let single=index==2 && (SLUG=="mangafox" || (SLUG=="mangastash" && q.is_empty() && !field(f,"list").is_empty()));
+    let has_next_page=if single{false}else if let Some(more)=more{more}
     else if SLUG=="mangatown"{
         doc.select_first("div.next-page a.next:not([href^=javascript])")?.is_some()
         || doc.select(".page-nav a:not([href^=javascript])")?.iter().any(|a|a.text().to_lowercase().contains("next"))

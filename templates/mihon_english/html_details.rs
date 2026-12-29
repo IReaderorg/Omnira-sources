@@ -186,6 +186,18 @@ fn related_books(key:&str)->Reply<Vec<BookItem>>{
         Ok(())
     };
     match SLUG{
+        "mangacherri"=>{
+            for card in doc.select(".cherri-related-manga article.manga-card")?{
+                let Some(a)=node(&card,"h3 a")? else{continue};
+                push(&a,a.text(),text(&card,"img@src")?)?;
+            }
+        }
+        "mangastash"=>{
+            for card in doc.select(".similar-series-grid a.series-card")?{
+                let Some(title)=text(&card,"h3")? else{continue};
+                push(&card,title,text(&card,"img@src")?)?;
+            }
+        }
         "manhwa18dash"=>{
             for a in doc.select("#recommendation-slider a.manga-card")?{
                 let Some(title)=text(&a,".manga-title")? else{continue};

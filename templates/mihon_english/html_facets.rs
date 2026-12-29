@@ -49,8 +49,10 @@ fn words(id:&str,label:&str)->FilterDef{
 }
 
 include!("directory.rs");
+include!("html_forms.rs");
 
 fn search_controls()->Option<Vec<FilterDef>>{
+    if let Some(options)=form_options(){return Some(options);}
     let list=match SLUG {
         "mangafox"|"mangahere"|"mangademon"|"mangatown"=>directory_options(),
         "manhwalike"=>vec![choice("genre","Genre",LIKE_GENRES)],
@@ -127,6 +129,7 @@ fn genre_ids(raw:&str,genres:&[(String,String)])->Reply<Vec<String>>{
 }
 
 fn search_route(q:&str,n:u32,f:&[FilterValue])->Reply<Option<String>>{
+    if let Some(route)=form_route(q,n,f)?{return Ok(Some(route));}
     let url=match SLUG {
         "mangafox"|"mangahere"|"mangademon"|"mangatown"=>directory_search(q,n,f),
         "weebcentral"=>weeb_search(q,n,f),
