@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "source": "org.omnira.ko.manakor",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ko.manakor",
+          "lang": "ko",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://012.manakor.com/",
+          "contentType": "text/html",
+          "body": "<div id=\"app\" data-page='{\"version\":\"v1\"}'></div>"
+        },
+        {
+          "url": "https://012.manakor.com/?sort=views",
+          "contentType": "application/json",
+          "body": "{\"props\": {\"series\": {\"currentPage\": 1, \"lastPage\": 1, \"data\": [{\"slug\": \"wind\", \"title\": \"바람\", \"isCompleted\": false, \"genres\": []}]}}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://012.manakor.com/wind",
+              "title": "바람"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "wind",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://012.manakor.com/wind/episode/abc"
+      },
+      "responses": [
+        {
+          "url": "https://012.manakor.com/",
+          "contentType": "text/html",
+          "body": "<div id=\"app\" data-page='{\"version\":\"v1\"}'></div>"
+        },
+        {
+          "url": "https://012.manakor.com/wind",
+          "contentType": "application/json",
+          "body": "{\"props\": {\"series\": {\"slug\": \"wind\", \"title\": \"바람\", \"isCompleted\": false, \"genres\": []}, \"episodes\": [{\"code\": \"abc\", \"title\": \"첫화\"}]}}"
+        },
+        {
+          "url": "https://012.manakor.com/",
+          "contentType": "text/html",
+          "body": "<div id=\"app\" data-page='{\"version\":\"v1\"}'></div>"
+        },
+        {
+          "url": "https://012.manakor.com/wind/abc",
+          "contentType": "application/json",
+          "body": "{\"props\": {\"images\": [{\"url\": \"/b\"}, {\"url\": \"/a\"}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://012.manakor.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://012.manakor.com/a"
+          }
+        ]
+      }
+    }
+  ]
+}
