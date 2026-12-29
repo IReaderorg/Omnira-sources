@@ -2,8 +2,8 @@
 //! ARD Mediathek — anonymous on-demand pages. No live feed, sign-in,
 // age-gate workaround or synthetic client headers.
 use europe_video::{
-    Fail, Programme, Result, Service, Video, decode, format_from_url, get, get_projected, https,
-    identifier, language, text, video,
+    BroadcastFiles, Fail, Programme, Result, Service, Video, decode, get, get_projected, https,
+    identifier, language, media_format, text, video,
 };
 use omnira_source_sdk::{
     protocol::{BookDetails, BookItem, BookPage},
@@ -105,6 +105,8 @@ const GROUP_FIELDS: &[&str] = &[
     "title",
     "coreAssetType",
     "synopsis",
+    "publicationService.name",
+    "publicationService.publisherType",
     "heroImage.src",
     "image.src",
     "widgets.id",
@@ -195,6 +197,23 @@ struct Pagination {
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
+struct Publisher {
+    name: Option<String>,
+    publisher_type: Option<String>,
+}
+
+fn tags(rating: Option<&str>, publisher: Option<&Publisher>) -> Vec<String> {
+    let mut seen = BTreeSet::new();
+    [
+        rating.filter(|s| *s != "NONE"),
+        publisher.and_then(|p| p.name.as_deref()),
+        publisher.and_then(|p| p.publisher_type.as_deref()),
+    ].into_iter().flatten().filter_map(|s| text(s, 96))
+        .filter(|s| seen.insert(*s)).map(str::to_owned).collect()
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct Widget {
     id: Option<String>,
     #[serde(rename = "type")]
@@ -211,6 +230,8 @@ struct Widget {
     geoblocked: Option<bool>,
     embeddable: Option<bool>,
     media_collection: Option<Value>,
+    publication_service: Option<Publisher>,
+    maturity_content_rating: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -222,6 +243,9 @@ struct Document {
     widgets: Vec<Widget>,
     synopsis: Option<String>,
     hero_image: Option<Image>,
+    publication_service: Option<Publisher>,
+    #[serde(skip)]
+    selected_widget: Option<usize>,
     image: Option<Image>,
 }
 
@@ -280,29 +304,54 @@ fn parse(path: &str) -> Result<(&str, &str)> {
     Ok((bucket, id))
 }
 
-fn first_player(data: &Document) -> Option<&Widget> {
-    data.widgets
-        .iter()
-        .find(|w| w.kind.as_deref().is_some_and(|s| s.starts_with("player")))
+fn item_player(data: &Document, id: &str) -> Result<Option<usize>> {
+    // A page can also contain recommendations and live players. A unique
+    // on-demand ID wins regardless of position. Never retry another widget
+    // when the matching player denies access.
+    let mut selected = None;
+    let mut unnamed = None;
+    let mut players = 0;
+    for (index, widget) in data.widgets.iter().enumerate() {
+        if !widget.kind.as_deref().is_some_and(|kind| kind.starts_with("player")) {
+            continue;
+        }
+        players += 1;
+        if widget.kind.as_deref() != Some("player_ondemand") {
+            continue;
+        }
+        match widget.id.as_deref() {
+            Some(value) if value == id => {
+                if selected.replace(index).is_some() {
+                    return Err(Fail::Stale);
+                }
+            }
+            None => unnamed = Some(index),
+            _ => {}
+        }
+    }
+    if let Some(index) = selected {
+        if data.id.as_deref().is_some_and(|page| page != id)
+            && data.widgets[index].embeddable != Some(true)
+        {
+            return Err(Fail::Permission);
+        }
+        return Ok(Some(index));
+    }
+    if data.id.as_deref() != Some(id) {
+        return Err(Fail::Stale);
+    }
+    match players {
+        0 => Ok(None),
+        1 if unnamed.is_some() => Ok(unnamed),
+        _ => Err(Fail::Stale),
+    }
 }
 
 fn document(bucket: &str, id: &str, body: &str) -> Result<Document> {
-    let data: Document = decode(body)?;
-    // On item pages the gateway can assign the surrounding page its own ID.
-    // Only the actual player used below can attest to the requested item.
-    let different_page = data.id.as_deref().is_some_and(|n| n != id);
-    if bucket == "item"
-        && let Some(widget) = first_player(&data)
-        && widget.kind.as_deref() == Some("player_ondemand")
-        && let Some(player_id) = widget.id.as_deref()
-    {
-        if player_id != id {
-            return Err(Fail::Stale);
-        }
-        if different_page && widget.embeddable != Some(true) {
-            return Err(Fail::Permission);
-        }
-    } else if different_page {
+    let mut data: Document = decode(body)?;
+    if bucket == "item" {
+        data.selected_widget = item_player(&data, id)?;
+    } else if data.id.as_deref().is_some_and(|n| n != id) {
         return Err(Fail::Stale);
     }
     if data
@@ -465,7 +514,7 @@ fn seasons(
 ) -> Result<Vec<Programme>> {
     let mut rows = vec![];
     let mut budget = ASSET_REQUESTS;
-    let mut seen = BTreeSet::new();
+    let mut seen = BTreeMap::new();
     let mut groups = vec![];
     for widget in data.widgets {
         if !widget
@@ -490,6 +539,7 @@ fn seasons(
     let limits = windows(&groups)?;
     for (widget, limit) in groups.into_iter().zip(limits) {
         let season = widget.season();
+        let numbered = season.is_some() && widget.compilation_type.as_deref() == Some("itemsOfSeason");
         for (ordinal, teaser) in season_rows(widget, limit, &mut budget, &mut fetch)?
             .into_iter()
             .enumerate()
@@ -497,15 +547,20 @@ fn seasons(
             let Some((id, title)) = teaser.item() else {
                 continue;
             };
-            if teaser.core_asset_type.as_deref().is_some_and(series) || !seen.insert(id.to_owned())
-            {
+            if teaser.core_asset_type.as_deref().is_some_and(series) {
+                continue;
+            }
+            if let Some(previous) = seen.insert(id.to_owned(), season) {
+                if previous.is_some() && season.is_some() && previous != season {
+                    return Err(Fail::Stale);
+                }
                 continue;
             }
             let mut row = Programme::single(id, title);
             row.season = season;
-            // The position of a dated broadcast in a rolling feed changes
-            // every day. Keep its title and ID without inventing an episode.
-            row.number = season.map(|_| ordinal as u32 + 1);
+            // Match ARD's numbered season display. Only the teaser target
+            // ID is a lookup key. Rolling shows never receive ordinals.
+            row.number = numbered.then_some(ordinal as u32 + 1);
             rows.push(row);
         }
     }
@@ -513,7 +568,8 @@ fn seasons(
 }
 
 fn player(data: &Document) -> Result<&Widget> {
-    let widget = first_player(data).ok_or(Fail::Unavailable)?;
+    let widget = data.selected_widget
+        .and_then(|index| data.widgets.get(index)).ok_or(Fail::Unavailable)?;
     if widget.geoblocked == Some(true) {
         return Err(Fail::Region);
     }
@@ -534,6 +590,11 @@ fn protected(value: &Value) -> bool {
         "licenseUrl",
         "contentProtection",
         "isLive",
+        "isGeoBlocked",
+        "blockedByFsk",
+        "blockedByLoginOnly",
+        "requiresAuth",
+        "requestHeaders",
     ]
     .iter()
     .any(|key| !matches!(value[*key], Value::Null | Value::Bool(false)))
@@ -543,6 +604,31 @@ fn dimension(n: &Value) -> Option<u32> {
     n.as_u64()
         .filter(|n| (1..=65536).contains(n))
         .map(|v| v as u32)
+}
+
+fn audio_details(media: &Value, fallback: Option<&str>, label: &mut String) -> Option<String> {
+    let mut languages = BTreeSet::new();
+    let mut roles = BTreeSet::new();
+    for audio in media["audios"].as_array().into_iter().flatten().take(32) {
+        let Some(code) = audio["languageCode"].as_str().and_then(language) else {
+            continue;
+        };
+        languages.insert(code);
+        let role = audio["kind"].as_str().and_then(|s| text(s, 24));
+        if roles.insert((code, role)) {
+            let suffix = role.map_or_else(|| format!(" · {code}"), |r| format!(" · {code} ({r})"));
+            if label.len() + suffix.len() <= 256 {
+                label.push_str(&suffix);
+            }
+        }
+    }
+    // Multiple audio groups belong to the original master. Don't relabel
+    // them all as the language of the picture or request child playlists.
+    match languages.len() {
+        0 => fallback.map(str::to_owned),
+        1 => languages.first().map(|s| (*s).to_owned()),
+        _ => None,
+    }
 }
 
 fn streams(data: &Document, links: &mut Links) -> Result<()> {
@@ -556,8 +642,8 @@ fn streams(data: &Document, links: &mut Links) -> Result<()> {
         return Err(Fail::Permission);
     }
     let streams = row["streams"].as_array().ok_or(Fail::Unavailable)?;
-    let mut seen = BTreeSet::new();
-    let mut primary = false;
+    let mut files = BroadcastFiles::default();
+    let mut video_count = 0;
     for stream in streams.iter().take(16) {
         if protected(stream) {
             continue;
@@ -576,28 +662,12 @@ fn streams(data: &Document, links: &mut Links) -> Result<()> {
             let Some(url) = media["url"].as_str().and_then(https) else {
                 continue;
             };
-            if protected(media) || seen.len() >= 48 || !seen.insert(url) {
+            if protected(media) || video_count >= 48 {
                 continue;
             }
-            let mime = media["mimeType"]
-                .as_str()
-                .unwrap_or_default()
-                .split(';')
-                .next()
-                .unwrap_or_default()
-                .trim()
-                .to_ascii_lowercase();
-            let format = match mime.as_str() {
-                "application/x-mpegurl" | "application/vnd.apple.mpegurl" | "audio/mpegurl" => {
-                    "hls"
-                }
-                "video/mp4" => "mp4",
-                "video/webm" => "webm",
-                "" => match format_from_url(url) {
-                    Some(f @ ("hls" | "mp4" | "webm")) => f,
-                    _ => continue,
-                },
-                _ => continue,
+            let mime = media["mimeType"].as_str().unwrap_or_default();
+            let Some(format @ ("hls" | "mp4" | "webm")) = media_format(url, mime) else {
+                continue;
             };
             let dims =
                 dimension(&media["maxHResolutionPx"]).zip(dimension(&media["maxVResolutionPx"]));
@@ -618,12 +688,12 @@ fn streams(data: &Document, links: &mut Links) -> Result<()> {
                 "v-{variant}-{}-{format}-{height}-{hdr}",
                 lang.unwrap_or("und")
             );
-            let mut track = video(&key, &format!("{label} · {quality}"), url, format)?;
-            if let Some((w, h)) = dims {
-                track.width = Some(w);
-                track.height = Some(h);
-            }
-            track.language = lang.map(str::to_owned);
+            let mut name = format!("{label} · {quality}");
+            let audio = audio_details(media, lang, &mut name);
+            let mut track = video(&key, &name, url, format)?;
+            track.width = dimension(&media["maxHResolutionPx"]);
+            track.height = dimension(&media["maxVResolutionPx"]);
+            track.language = audio;
             track.codec = media["videoCodec"]
                 .as_str()
                 .and_then(|s| text(s, 64))
@@ -631,13 +701,18 @@ fn streams(data: &Document, links: &mut Links) -> Result<()> {
             if hdr {
                 track.dynamic_range = Some("hdr".into());
             }
-            primary |= links.add(track)?;
+            if files.offer(track, None) {
+                video_count += 1;
+            }
         }
     }
-    if !primary {
+    if !files.has_video() {
         return Err(Fail::Unavailable);
     }
     for item in row["subtitles"].as_array().into_iter().flatten().take(16) {
+        if protected(item) {
+            continue;
+        }
         let lang = item["languageCode"]
             .as_str()
             .and_then(language)
@@ -650,21 +725,28 @@ fn streams(data: &Document, links: &mut Links) -> Result<()> {
             let Some(url) = source["url"].as_str().and_then(https) else {
                 continue;
             };
-            let Some(format @ ("vtt" | "srt")) = format_from_url(url) else {
-                continue;
-            };
-            if seen.len() >= 64 || !seen.insert(url) {
+            if protected(source) {
                 continue;
             }
-            links.add(subtitle(
-                &format!("sub-{tag}-{lang}-{format}"),
-                lang,
-                format,
-                url.into(),
-            ))?;
+            let declared = source["kind"].as_str().unwrap_or_default();
+            let hint = match declared.to_ascii_lowercase().as_str() {
+                "webvtt" | "vtt" | "srt" | "text/vtt" | "text/srt" => declared,
+                "xml" | "ttml" | "ebutt" | "ebu-tt" => continue,
+                _ => "",
+            };
+            let Some(format @ ("vtt" | "srt")) = media_format(url, hint) else {
+                continue;
+            };
+            let mut track = subtitle(
+                &format!("sub-{tag}-{lang}-{format}"), lang, format, url.into(),
+            );
+            if tag != "sub" {
+                track.label.push_str(&format!(" · {tag}"));
+            }
+            files.offer(track, None);
         }
     }
-    Ok(())
+    files.publish(links)
 }
 
 impl Service for Ard {
@@ -693,6 +775,10 @@ impl Service for Ard {
     const ORIGINS: &'static [&'static str] = &[API];
     const PROVIDER: &'static str = "ard";
     const RESOLVER: &'static str = API;
+
+    fn supports(id: &str, _: bool) -> bool {
+        id_ok(id)
+    }
 
     fn browse(section: &str, page: u32) -> Result<BookPage> {
         if page != 1 || !Self::SECTIONS.iter().any(|(id, _)| *id == section) {
@@ -724,14 +810,18 @@ impl Service for Ard {
     fn details(path: &str) -> Result<BookDetails> {
         let (bucket, _) = parse(path)?;
         let data = load(path)?;
-        let (desc, image) = if bucket == "grouping" {
+        let (desc, image, genres) = if bucket == "grouping" {
             (
                 data.synopsis.as_ref(),
                 data.hero_image.as_ref().or(data.image.as_ref()),
+                tags(None, data.publication_service.as_ref()),
             )
         } else {
             let widget = player(&data)?;
-            (widget.synopsis.as_ref(), widget.image.as_ref())
+            (
+                widget.synopsis.as_ref(), widget.image.as_ref(),
+                tags(widget.maturity_content_rating.as_deref(), widget.publication_service.as_ref()),
+            )
         };
         Ok(BookDetails {
             key: format!("{API}/{path}"),
@@ -742,7 +832,7 @@ impl Service for Ard {
             author: None,
             cover_url: image.and_then(picture),
             status: None,
-            genres: vec![],
+            genres,
         })
     }
 
@@ -1064,6 +1154,55 @@ mod tests {
         assert_eq!(i, 2);
     }
 
+    #[test]
+    fn master_audio_roles_and_distinct_sidecars_follow_only_the_selected_player() {
+        let raw = r#"{"id":"page","title":"Report","widgets":[
+            {"id":"other","type":"player_live","mediaCollection":{"embedded":{"streams":[]}}},
+            {"id":"chosen","type":"player_ondemand","embeddable":true,
+                "maturityContentRating":"FSK 6",
+                "publicationService":{"name":"Station","publisherType":"Regional"},
+                "mediaCollection":{"embedded":{
+                    "streams":[{"kind":"main","videoLanguageCode":"de","media":[
+                        {"url":"https://cdn.test/a.m3u8","mimeType":"video/mp4"},
+                        {"url":"https://cdn.test/a.m3u8","audios":[
+                            {"languageCode":"de","kind":"standard"},
+                            {"languageCode":"fr","kind":"description"}]},
+                        {"url":"https://cdn.test/b.m3u8","audios":[{"languageCode":"en"}]}
+                    ]}],
+                    "subtitles":[
+                        {"languageCode":"de","kind":"cc","sources":[
+                            {"url":"https://cdn.test/a.vtt"},
+                            {"url":"https://cdn.test/b.vtt"},
+                            {"url":"https://cdn.test/blocked.vtt","drm":true}]},
+                        {"languageCode":"fr","requiresAuth":true,"sources":[
+                            {"url":"https://cdn.test/login.vtt"}]}
+                    ]
+                }}
+            }
+        ]}"#;
+        let data = document("item", "chosen", raw).unwrap();
+        let widget = player(&data).unwrap();
+        assert_eq!(tags(widget.maturity_content_rating.as_deref(), widget.publication_service.as_ref()),
+            ["FSK 6", "Station", "Regional"]);
+        let mut links = Links::default();
+        streams(&data, &mut links).unwrap();
+        let tracks = links.segment(Edition::movie(), "video").unwrap().tracks;
+        assert_eq!(tracks.len(), 4);
+        assert!(tracks[0].adaptive && tracks[0].label.contains("fr (description)"));
+        assert!(tracks[0].language.is_none());
+        assert_eq!(tracks[1].language.as_deref(), Some("en"));
+        assert_ne!(tracks[2].key, tracks[3].key);
+    }
+
+    #[test]
+    fn a_target_cannot_move_between_two_numbered_seasons() {
+        let data = decode(r#"{"title":"Show","widgets":[
+            {"compilationType":"itemsOfSeason","seasonNumber":2,"teasers":[{"id":"one","title":"A"}]},
+            {"compilationType":"itemsOfSeason","seasonNumber":3,"teasers":[{"id":"one","title":"B"}]}
+        ]}"#).unwrap();
+        assert!(matches!(seasons(data, |_| panic!("no continuation")), Err(Fail::Stale)));
+    }
+
     const SAMPLE: &str = r#"{"id":"filmA","title":"Report","coreAssetType":"MOVIE","widgets":[
       {"type":"editorial","title":"Other"},
       {"type":"player_ondemand","embeddable":true,"mediaCollection":{"embedded":{
@@ -1125,8 +1264,11 @@ mod tests {
             r#"{"type":"editorial""#,
             r#"{"type":"player_ondemand","id":"other","embeddable":true"#,
         );
+        let data = document("item", "filmB", &later).expect("exact player after recommendation");
+        streams(&data, &mut Links::default()).expect("selected widget media");
+        let ambiguous = later.replace("\"other\"", "\"filmB\"");
         assert!(matches!(
-            document("item", "filmB", &later),
+            document("item", "filmB", &ambiguous),
             Err(Fail::Stale)
         ));
         let missing = page.replace(r#""embeddable":true,"#, "");

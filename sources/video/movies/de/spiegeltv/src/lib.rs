@@ -2,7 +2,8 @@
 //! SPIEGEL TV. Only a freely accessible article with one public JW media
 //! reference can advertise a video. No iframe traversal or token handling.
 use europe_video::{
-    Fail, Programme, Result, Service, Video, decode, get, https, identifier, language, text, video,
+    BroadcastFiles, Fail, Programme, Result, Service, Video, decode, get, https, identifier, language,
+    media_format, text, video,
 };
 use omnira_source_sdk::{
     host::html::Node,
@@ -108,7 +109,10 @@ fn article(raw: &str, path: &str) -> Result<(BookDetails, String)> {
     }
     let mut videos = items.iter().filter(|item| item["@type"] == "VideoObject");
     let video = videos.next().ok_or(Fail::Unavailable)?;
-    if videos.next().is_some() || video["isAccessibleForFree"] == false {
+    if videos.next().is_some()
+        || !matches!(video["isAccessibleForFree"], Value::Null | Value::Bool(true))
+        || restricted(video)
+    {
         return Err(Fail::Permission);
     }
     let url = video["contentUrl"].as_str().ok_or(Fail::Unavailable)?;
@@ -122,11 +126,14 @@ fn article(raw: &str, path: &str) -> Result<(BookDetails, String)> {
         .as_str()
         .and_then(|s| text(s, 256))
         .ok_or(Fail::InvalidResponse)?;
-    let genres = meta["keywords"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(|v| text(v.as_str()?, 96))
+    let mut unique = BTreeSet::new();
+    let genres = [meta, video].into_iter()
+        .flat_map(|item| {
+            item["keywords"].as_array().into_iter().flatten().filter_map(Value::as_str)
+                .chain(item["articleSection"].as_str())
+        })
+        .filter_map(|s| text(s, 96))
+        .filter(|s| unique.insert(*s))
         .take(32)
         .map(str::to_owned)
         .collect();
@@ -187,29 +194,19 @@ fn playlist(id: &str, raw: &str, links: &mut Links) -> Result<()> {
     if restricted(&data) || restricted(item) {
         return Err(Fail::Permission);
     }
-    let mut seen = BTreeSet::new();
-    let mut keys = BTreeSet::new();
-    let mut found = false;
-    for entry in item["sources"].as_array().into_iter().flatten().take(48) {
-        if restricted(entry) {
+    let mut files = BroadcastFiles::default();
+    let mut video_count = 0;
+    for entry in item["sources"].as_array().into_iter().flatten().take(256) {
+        if restricted(entry) || entry["mediaid"].as_str().is_some_and(|v| v != id) {
             continue;
         }
         let Some(url) = entry["file"].as_str().and_then(https) else {
             continue;
         };
         let media_type = entry["type"].as_str().unwrap_or_default();
-        let fmt = match media_type.split(';').next().unwrap_or_default().trim()
-            .to_ascii_lowercase().as_str() {
-            "application/vnd.apple.mpegurl" | "application/x-mpegurl" | "hls" => "hls",
-            "video/mp4" | "mp4" => "mp4",
-            "video/webm" | "webm" => "webm",
-            _ => continue,
-        };
-        if europe_video::format_from_url(url).is_some_and(|value| value != fmt)
-            || !seen.insert(url)
-        {
+        let Some(fmt @ ("mp4" | "webm" | "hls")) = media_format(url, media_type) else {
             continue;
-        }
+        };
         let size = entry["width"]
             .as_u64()
             .zip(entry["height"].as_u64())
@@ -233,23 +230,28 @@ fn playlist(id: &str, raw: &str, links: &mut Links) -> Result<()> {
             .unwrap_or("default");
         let lang = entry["srclang"].as_str().and_then(language);
         let original = size.map_or(0, |(_, h)| h);
-        let mut key = format!("jw-{fmt}-{original}-{variant}");
-        if !keys.insert(key.clone()) {
-            key.push_str(&format!("-{height}-{}", lang.unwrap_or("und")));
-        }
+        let key = format!("jw-{fmt}-{original}-{variant}");
+        let label = if let Some(lang) = lang { format!("{label} · {lang}") } else { label };
         let mut track = video(&key, &label, url, fmt)?;
         track.language = lang.map(str::to_owned);
         if let Some((w, h)) = size {
             track.width = Some(w as u32);
             track.height = Some(h as u32);
         }
-        found |= links.add(track)?;
+        if files.offer(track, None) {
+            video_count += 1;
+            if video_count == 48 {
+                break;
+            }
+        }
     }
-    if !found {
+    if !files.has_video() {
         return Err(Fail::Unavailable);
     }
-    for item in item["tracks"].as_array().into_iter().flatten().take(16) {
-        if restricted(item) || !matches!(item["kind"].as_str(), Some("captions" | "subtitles")) {
+    for item in item["tracks"].as_array().into_iter().flatten().take(64) {
+        if restricted(item) || item["mediaid"].as_str().is_some_and(|v| v != id)
+            || !matches!(item["kind"].as_str(), Some("captions" | "subtitles"))
+        {
             continue;
         }
         let Some(url) = item["file"].as_str().and_then(https) else {
@@ -258,21 +260,18 @@ fn playlist(id: &str, raw: &str, links: &mut Links) -> Result<()> {
         let Some(kind @ ("vtt" | "srt")) = europe_video::format_from_url(url) else {
             continue;
         };
-        if !seen.insert(url) {
-            continue;
-        }
         let lang = item["srclang"].as_str().and_then(language).unwrap_or("und");
-        let mut key = format!("sub-{lang}-{kind}");
-        if !keys.insert(key.clone()) {
-            key.push_str(if item["kind"] == "subtitles" { "-subtitle" } else { "-cc" });
-        }
+        let key = format!("sub-{lang}-{kind}");
         let mut caption = subtitle(&key, lang, kind, url.into());
         if let Some(label) = item["label"].as_str().and_then(|s| text(s, 96)) {
             caption.label = label.into();
         }
-        links.add(caption)?;
+        if item["kind"] == "captions" {
+            caption.label.push_str(" · CC");
+        }
+        files.offer(caption, None);
     }
-    Ok(())
+    files.publish(links)
 }
 
 impl Service for Spiegel {
@@ -284,6 +283,9 @@ impl Service for Spiegel {
     const ORIGINS: &'static [&'static str] = &[WEB];
     const PROVIDER: &'static str = "spiegeltv";
     const RESOLVER: &'static str = PLAYER;
+    fn supports(id: &str, series: bool) -> bool {
+        !series && media_id(id)
+    }
     fn browse(_: &str, page: u32) -> Result<BookPage> {
         if page != 1 {
             return Err(Fail::Unsupported);
@@ -430,5 +432,27 @@ mod tests {
             playlist("AbCd1234", &duplicate, &mut Links::default()),
             Err(Fail::Stale)
         ));
+    }
+
+    #[test]
+    fn mime_is_optional_but_contradictory_files_and_foreign_captions_are_excluded() {
+        let raw = r#"{"playlist":[{"mediaid":"AbCd1234","sources":[
+            {"file":"https://cdn.test/a.mp4","type":"text/html"},
+            {"file":"https://cdn.test/a.mp4"},
+            {"file":"https://cdn.test/b.mp4"},
+            {"file":"https://cdn.test/c.mp4"},
+            {"file":"https://cdn.test/d.mp4","type":"hls"},
+            {"file":"https://cdn.test/e.mp4","mediaid":"Other123"}
+        ],"tracks":[
+            {"kind":"captions","file":"https://cdn.test/de.vtt","srclang":"de"},
+            {"kind":"captions","file":"https://cdn.test/alt.vtt","srclang":"de"},
+            {"kind":"captions","file":"https://cdn.test/foreign.vtt","mediaid":"Other123"}
+        ]}]}"#;
+        let mut links = Links::default();
+        playlist("AbCd1234", raw, &mut links).unwrap();
+        let rows = links.segment(Edition::movie(), "video").unwrap().tracks;
+        assert_eq!(rows.len(), 5);
+        assert_eq!(rows.iter().map(|t| &t.key).collect::<BTreeSet<_>>().len(), 5);
+        assert!(!Spiegel::supports("Other123", true));
     }
 }
