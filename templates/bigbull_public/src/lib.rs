@@ -2,6 +2,7 @@
 //! Catalog and page controls for the BigBull public Turkish registration family.
 //! The catalog has one HTTPS origin. Extractors and delivered files require
 //! separate host review. No user-agent overrides, cookie state or scripted player.
+pub mod api;
 mod player;
 mod players;
 mod serial;

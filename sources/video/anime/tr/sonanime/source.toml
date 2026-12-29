@@ -1,0 +1,11 @@
+id = "org.omnira.tr.sonanime"
+name = "SonAnime"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime"]
+nsfw = false
+origins = ["https://api.sonanime.com"]
+cover_origins = []
+description = "Anime dizileri ve filmler için sezonlar, bölümler ve görüntü kalitesi."
