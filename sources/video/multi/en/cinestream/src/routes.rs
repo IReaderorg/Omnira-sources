@@ -123,11 +123,17 @@ fn imdb_title(value: &Value) -> Option<&str> {
 
 /// An absolute Kitsu episode and a seasonal TV episode can have different
 /// numbers. Never translate between the two without explicit coordinates.
-fn anime_mapping(meta: &Value, ep: Option<&Value>) -> Option<String> {
+fn anime_mapping(meta: &Value, ep: Option<&Value>, external: Option<&str>) -> Option<String> {
+    // Preserve native lookup precedence. Only fill genuinely absent fields
+    // from the reviewed crosswalk, never a malformed native identifier.
+    let native = imdb_title(&meta["imdb_id"]);
+    let fallback = meta["imdb_id"].is_null().then_some(external).flatten();
     let Some(ep) = ep else {
-        return imdb_title(&meta["imdb_id"]).map(str::to_owned);
+        return native.or(fallback).map(str::to_owned);
     };
-    let work = imdb_title(&ep["imdb_id"]).or_else(|| imdb_title(&meta["imdb_id"]))?;
+    let work = imdb_title(&ep["imdb_id"])
+        .or(native)
+        .or_else(|| ep["imdb_id"].is_null().then_some(fallback).flatten())?;
     let season = number(&ep["imdbSeason"])?;
     let episode = number(&ep["imdbEpisode"])?;
     Some(format!("{work}:{season}:{episode}"))
@@ -289,12 +295,16 @@ fn project_index(
     let mut parts = Vec::new();
     let mut seasons = BTreeMap::new();
     let mut next_cursor = None;
+    #[cfg(feature = "csx-trials")]
+    let external = providers.trials.as_ref().and_then(|offers| offers.mapping.imdb.as_deref());
+    #[cfg(not(feature = "csx-trials"))]
+    let external = None;
     if is_film(item, meta) {
         if cursor.is_some() {
             return Err(Failure::Stale);
         }
         let mapped = (item.kind == "anime")
-            .then(|| anime_mapping(meta, None))
+            .then(|| anime_mapping(meta, None, external))
             .flatten();
         let tracks = tracks(
             providers,
@@ -349,7 +359,7 @@ fn project_index(
             }
             let id = episode_id(item, s, n);
             let mapped = (item.kind == "anime")
-                .then(|| anime_mapping(meta, Some(ep)))
+                .then(|| anime_mapping(meta, Some(ep), external))
                 .flatten();
             let tracks = tracks(providers, services, item.kind, &id, mapped, ep)?;
             if !allow_listings && tracks.is_empty() {

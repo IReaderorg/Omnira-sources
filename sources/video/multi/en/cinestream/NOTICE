@@ -37,8 +37,9 @@ the Akwam, VegaMovies, RogMovies and MoviesDrive selection paths, and the
 AniDB, Anikoto, Reanime and AnimeTosho HTTP handlers in CineStreamExtractors.kt.
 These use public responses only, with no upstream authentication or keys.
 Optional Kitsu-to-AniList cross-references use the public ID pair from
-CineStreamProvider.kt getExternalIds at the same revision. The separate
-catalog service needs an explicit origin grant and an opt-in switch.
+CineStreamProvider.kt getExternalIds at the same revision. The episode
+lookup follows invokeAnimetoshoHttp, getEpAnizipId and ApiConstants.kt.
+These optional catalog services require origin approval and user opt-in.
 The normal build excludes these trials.
 
 The code license does not establish any catalog or stream authorization.

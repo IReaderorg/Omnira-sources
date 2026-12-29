@@ -24,6 +24,8 @@ const CONTEXT: Feature = Feature::new("host.playback_context", 1);
 const STEPS: Feature = Feature::new("host.playback_steps", 1);
 #[cfg(feature = "csx-trials")]
 const SWITCHES: Feature = Feature::new("host.playback_switches", 1);
+#[cfg(feature = "csx-trials")]
+const INDEX_CONTINUATIONS: Feature = Feature::new("host.index_continuations", 1);
 const COVER_ORIGINS: Feature = Feature::new("host.cover_origins", 1);
 const JSON_PROJECTION: Feature = Feature::new("host.json_projection", 2);
 const PROVIDERS: Feature = Feature::new("source.playback_providers", 1);
@@ -49,6 +51,8 @@ impl Source for CineStream {
                 catalog::KITSU,
                 #[cfg(feature = "csx-trials")]
                 crosswalk::ORIGIN,
+                #[cfg(feature = "csx-trials")]
+                crosswalk::EPISODES,
             ]
                 .into_iter()
                 .map(String::from)
@@ -142,6 +146,8 @@ impl ExtendedSource for CineStream {
             STEPS.optional(),
             #[cfg(feature = "csx-trials")]
             SWITCHES.optional(),
+            #[cfg(feature = "csx-trials")]
+            INDEX_CONTINUATIONS.optional(),
             COVER_ORIGINS.optional(),
             JSON_PROJECTION.optional(),
             DISCOVERY.optional(),
@@ -156,6 +162,8 @@ impl ExtendedSource for CineStream {
             items: vec![
                 #[cfg(feature = "csx-trials")]
                 crosswalk::preference(),
+                #[cfg(feature = "csx-trials")]
+                crosswalk::episode_preference(),
             ],
         })
     }

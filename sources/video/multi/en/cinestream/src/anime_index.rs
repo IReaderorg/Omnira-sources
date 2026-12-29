@@ -117,8 +117,6 @@ pub(super) fn page(
     providers: bool,
     cursor: Option<&str>,
 ) -> Result<Page, Failure> {
-    #[cfg(feature = "csx-trials")]
-    let (cursor, prior) = crate::crosswalk::resume(item.id, cursor)?;
     // Both decoders have already checked the returned work identity here.
     // Apply any explicitly reviewed mapping before counting server choices.
     let render = |meta: &Value, local_cursor: Option<&str>, window: Option<(usize, usize)>| {
@@ -126,8 +124,10 @@ pub(super) fn page(
         #[cfg(feature = "csx-trials")]
         let options = {
             let mut options = options;
-            if meta["type"] != "movie" && let Some(offers) = &mut options.trials {
-                offers.anilist = crate::crosswalk::anilist(item.id, cursor.is_some(), prior);
+            if let Some(offers) = &mut options.trials {
+                offers.mapping = crate::crosswalk::Mapping::for_page(
+                    item.id, cursor.is_some(), meta["type"] == "movie",
+                );
             }
             options
         };
@@ -141,10 +141,10 @@ pub(super) fn page(
             }
         }
         #[cfg(feature = "csx-trials")]
-        if let Some(anilist) = options.trials.and_then(|offers| offers.anilist)
-            && let Some(next) = &mut result.next_cursor
+        if cursor.is_none() && result.next_cursor.is_some()
+            && let Some(offers) = options.trials
         {
-            *next = format!("ids.{}.{anilist}.{next}", item.id);
+            let _ = offers.mapping.remember(item.id);
         }
         Ok(result)
     };

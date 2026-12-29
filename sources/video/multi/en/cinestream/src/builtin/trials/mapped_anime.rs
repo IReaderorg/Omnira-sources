@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 
 pub(super) const REANIME: &str = "https://reanime.to";
 pub(super) const ANIDB: &str = "https://anidb.app";
-const TOSHO: &str = "https://animetosho.xyz";
+pub(super) const TOSHO: &str = "https://animetosho.xyz";
 
 struct Selection<'a> {
     episode: u32,

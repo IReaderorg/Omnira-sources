@@ -1215,6 +1215,184 @@
           ]
         }
       }
+    },
+    {
+      "name": "trial-episode-map-exact",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "anime/42/"
+      },
+      "playbackSwitches": [
+        "catalog.anime_episodes"
+      ],
+      "responses": [
+        {
+          "url": "https://anime-kitsu.strem.fun/meta/anime/kitsu%3A42.json",
+          "status": 200,
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"type\":\"series\",\"id\":\"kitsu:42\",\"videos\":[{\"id\":\"kitsu:42:2\",\"season\":1,\"episode\":2}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://arm.haglund.dev/api/v2/ids?source=kitsu&id=42",
+          "contentType": "application/json",
+          "body": "{\"kitsu\":42,\"myanimelist\":19}",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://api.ani.zip/mappings?mal_id=19",
+          "contentType": "application/json",
+          "body": "{\"mappings\":{\"mal_id\":19,\"kitsu_id\":42},\"episodes\":{\"2\":{\"anidbEid\":59},\"3\":{\"anidbEid\":78}}}",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "anime/42/",
+          "parts": [
+            {
+              "key": "s1-e2",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "key": "animetoshohttp",
+                      "deferred_key": "links.v1.builtin.animetoshohttp.anime.kitsu.42.2.anizipeid.59"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "trial-episode-map-wrong-work",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "anime/42/"
+      },
+      "playbackSwitches": [
+        "catalog.anime_episodes"
+      ],
+      "responses": [
+        {
+          "url": "https://anime-kitsu.strem.fun/meta/anime/kitsu%3A42.json",
+          "status": 200,
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"type\":\"series\",\"id\":\"kitsu:42\",\"videos\":[{\"id\":\"kitsu:42:2\",\"season\":1,\"episode\":2}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://arm.haglund.dev/api/v2/ids?source=kitsu&id=42",
+          "contentType": "application/json",
+          "body": "{\"kitsu\":42,\"myanimelist\":19}",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://api.ani.zip/mappings?mal_id=19",
+          "contentType": "application/json",
+          "body": "{\"mappings\":{\"mal_id\":19,\"kitsu_id\":41},\"episodes\":{\"2\":{\"anidbEid\":59},\"3\":{\"anidbEid\":78}}}",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "anime/42/",
+          "parts": [
+            {
+              "key": "s1-e2",
+              "segments": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "trial-episode-map-wrong-mal",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "anime/42/"
+      },
+      "playbackSwitches": [
+        "catalog.anime_episodes"
+      ],
+      "responses": [
+        {
+          "url": "https://anime-kitsu.strem.fun/meta/anime/kitsu%3A42.json",
+          "status": 200,
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"type\":\"series\",\"id\":\"kitsu:42\",\"videos\":[{\"id\":\"kitsu:42:2\",\"season\":1,\"episode\":2}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://arm.haglund.dev/api/v2/ids?source=kitsu&id=42",
+          "contentType": "application/json",
+          "body": "{\"kitsu\":42,\"myanimelist\":19}",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://api.ani.zip/mappings?mal_id=19",
+          "contentType": "application/json",
+          "body": "{\"mappings\":{\"mal_id\":22,\"kitsu_id\":42},\"episodes\":{\"2\":{\"anidbEid\":59},\"3\":{\"anidbEid\":78}}}",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "anime/42/",
+          "parts": [
+            {
+              "key": "s1-e2",
+              "segments": []
+            }
+          ]
+        }
+      }
     }
   ]
 }
