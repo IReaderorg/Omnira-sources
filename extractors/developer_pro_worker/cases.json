@@ -1,0 +1,576 @@
+{
+  "source": "org.omnira.en.developerproworker",
+  "version": 1,
+  "cases": [
+    {
+      "name": "available-qualities-with-selected-extractor-alternatives",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "worker1.River_09"
+      },
+      "grants": [
+        "https://test-stream.developer-pro.workers.dev"
+      ],
+      "responses": [
+        {
+          "url": "https://test-stream.developer-pro.workers.dev/get-links?id=River_09",
+          "contentType": "application/json",
+          "body": "{\"availableQualities\":[{\"url\":\"https://one.example.org/river.S02E04.mp4\",\"quality\":720},{\"link\":\"https://two.example.org/river.S02E04.m3u8\",\"label\":\"1080p Hindi\"},{\"url\":\"https://www.mediafire.com/file/Quiet009\",\"label\":\"480p\"},{\"file\":\"https://third.example.org/river.S02E04.webm\",\"name\":\"480p\"},{\"url\":\"https://vidnest.io/e/Quiet009\",\"quality\":\"720p\"},{\"url\":\"https://one.example.org/river.S02E04.mp4\",\"quality\":720},{\"url\":\"https://fourth.example.org/hold.mp4\",\"drm\":true}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "worker1.River_09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "server": "CloudWorker",
+                      "seekable": true
+                    },
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "1080p",
+                      "language": "hi",
+                      "seekable": true,
+                      "adaptive": true
+                    },
+                    {
+                      "kind": "video",
+                      "format": "webm",
+                      "label": "480p",
+                      "seekable": true
+                    },
+                    {
+                      "kind": "video",
+                      "server": "MediaFire",
+                      "label": "MediaFire 480p",
+                      "deferred_key": "extract/org.omnira.en.mediafirepublic/mf1.Quiet009"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Vidnest",
+                      "label": "Vidnest 720p",
+                      "deferred_key": "extract/org.omnira.en.vidnestio/player1.e.p.Quiet009"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "flat-list-shares-no-headers-with-other-sites",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "worker1.River_09"
+      },
+      "grants": [
+        "https://test-stream.developer-pro.workers.dev"
+      ],
+      "responses": [
+        {
+          "url": "https://test-stream.developer-pro.workers.dev/get-links?id=River_09",
+          "contentType": "application/json",
+          "body": "[{\"url\":\"https://one.example.org/river.S02E04.mp4\",\"quality\":720},{\"url\":\"https://other.example.org/clip.mp4\",\"headers\":{}},{\"url\":\"https://other.example.org/clip.mp4?x=1\"}]",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "worker1.River_09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "server": "CloudWorker",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "links-are-only-published-direct-media",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "worker1.River_09"
+      },
+      "grants": [
+        "https://test-stream.developer-pro.workers.dev"
+      ],
+      "responses": [
+        {
+          "url": "https://test-stream.developer-pro.workers.dev/get-links?id=River_09",
+          "contentType": "application/json",
+          "body": "{\"links\":[{\"file\":\"https://third.example.org/river.S02E04.webm\",\"name\":\"480p\"},{\"url\":\"https://x.example.org/embed/Other_09\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "worker1.River_09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "webm",
+                      "label": "480p",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "sources-with-matching-quality-across-two-hosts",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "worker1.River_09"
+      },
+      "grants": [
+        "https://test-stream.developer-pro.workers.dev"
+      ],
+      "responses": [
+        {
+          "url": "https://test-stream.developer-pro.workers.dev/get-links?id=River_09",
+          "contentType": "application/json",
+          "body": "{\"sources\":[{\"url\":\"https://one.example.org/river.S02E04.mp4\",\"quality\":720},{\"url\":\"https://two.example.org/river.S02E04.mp4\",\"label\":\"720p\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "worker1.River_09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "server": "CloudWorker",
+                      "seekable": true
+                    },
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "server": "CloudWorker",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "downloads-do-not-confer-download-rights",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "worker1.River_09"
+      },
+      "grants": [
+        "https://test-stream.developer-pro.workers.dev"
+      ],
+      "responses": [
+        {
+          "url": "https://test-stream.developer-pro.workers.dev/get-links?id=River_09",
+          "contentType": "application/json",
+          "body": "{\"downloads\":[{\"url\":\"https://one.example.org/river.S02E04.mp4\",\"quality\":720}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "worker1.River_09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "server": "CloudWorker",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "singular-mediafire-review-never-fetched-here",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "worker1.River_09"
+      },
+      "grants": [
+        "https://test-stream.developer-pro.workers.dev"
+      ],
+      "responses": [
+        {
+          "url": "https://test-stream.developer-pro.workers.dev/get-links?id=River_09",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"url\":\"https://www.mediafire.com/file/Quiet009\",\"label\":\"480p\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "worker1.River_09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "MediaFire",
+                      "label": "MediaFire 480p",
+                      "deferred_key": "extract/org.omnira.en.mediafirepublic/mf1.Quiet009"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "two-other-grants-must-remain-distinct",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "worker1.River_09"
+      },
+      "grants": [
+        "https://test-stream.developer-pro.workers.dev"
+      ],
+      "responses": [
+        {
+          "url": "https://test-stream.developer-pro.workers.dev/get-links?id=River_09",
+          "contentType": "application/json",
+          "body": "{\"links\":[{\"url\":\"https://www.mediafire.com/file/Quiet009\",\"label\":\"480p\"},{\"url\":\"https://vidnest.io/e/Quiet009\",\"quality\":\"720p\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "worker1.River_09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "MediaFire",
+                      "label": "MediaFire 480p",
+                      "deferred_key": "extract/org.omnira.en.mediafirepublic/mf1.Quiet009"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Vidnest",
+                      "label": "Vidnest 720p",
+                      "deferred_key": "extract/org.omnira.en.vidnestio/player1.e.p.Quiet009"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "other-episode-cannot-be-a-mirror",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "worker1.River_09"
+      },
+      "grants": [
+        "https://test-stream.developer-pro.workers.dev"
+      ],
+      "responses": [
+        {
+          "url": "https://test-stream.developer-pro.workers.dev/get-links?id=River_09",
+          "contentType": "application/json",
+          "body": "{\"sources\":[{\"url\":\"https://one.example.org/river.S02E04.mp4\",\"quality\":720},{\"url\":\"https://two.example.org/river.S02E05.mp4\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "no-competing-lists",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "worker1.River_09"
+      },
+      "grants": [
+        "https://test-stream.developer-pro.workers.dev"
+      ],
+      "responses": [
+        {
+          "url": "https://test-stream.developer-pro.workers.dev/get-links?id=River_09",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"url\":\"https://one.example.org/river.S02E04.mp4\",\"quality\":720}],\"links\":[{\"link\":\"https://two.example.org/river.S02E04.m3u8\",\"label\":\"1080p Hindi\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "premium-response-does-not-supply-teaser",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "worker1.River_09"
+      },
+      "grants": [
+        "https://test-stream.developer-pro.workers.dev"
+      ],
+      "responses": [
+        {
+          "url": "https://test-stream.developer-pro.workers.dev/get-links?id=River_09",
+          "contentType": "application/json",
+          "body": "{\"links\":[{\"url\":\"https://one.example.org/river.S02E04.mp4\",\"quality\":720}],\"premium\":true}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "blocked-dynamic-service-no-files",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "worker1.River_09"
+      },
+      "grants": [
+        "https://test-stream.developer-pro.workers.dev"
+      ],
+      "responses": [
+        {
+          "url": "https://test-stream.developer-pro.workers.dev/get-links?id=River_09",
+          "contentType": "application/json",
+          "body": "{\"links\":[{\"url\":\"https://other.workers.dev/item.mp4\"},{\"url\":\"https://test-stream.developer-pro.workers.dev/video?url=other\"},{\"url\":\"https://unknown.example.org/page.html\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "denied-explicit-grant-does-not-retry",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "worker1.River_09"
+      },
+      "grants": [
+        "https://test-stream.developer-pro.workers.dev"
+      ],
+      "responses": [
+        {
+          "url": "https://test-stream.developer-pro.workers.dev/get-links?id=River_09",
+          "contentType": "application/json",
+          "body": "{\"sources\":[{\"url\":\"https://one.example.org/river.S02E04.mp4\",\"quality\":720}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 403
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "redirect-is-not-a-service-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "worker1.River_09"
+      },
+      "grants": [
+        "https://test-stream.developer-pro.workers.dev"
+      ],
+      "responses": [
+        {
+          "url": "https://test-stream.developer-pro.workers.dev/get-links?id=River_09",
+          "contentType": "application/json",
+          "body": "",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 302,
+          "headers": {
+            "location": "https://www.mediafire.com/file/Quiet009"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "challenge-beats-useful-looking-list",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "worker1.River_09"
+      },
+      "grants": [
+        "https://test-stream.developer-pro.workers.dev"
+      ],
+      "responses": [
+        {
+          "url": "https://test-stream.developer-pro.workers.dev/get-links?id=River_09",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"url\":\"https://one.example.org/river.S02E04.mp4\",\"quality\":720}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "headers": {
+            "cf-mitigated": "challenge"
+          }
+        }
+      ],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "no-unbounded-enumeration",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "worker1.River_09"
+      },
+      "grants": [
+        "https://test-stream.developer-pro.workers.dev"
+      ],
+      "responses": [
+        {
+          "url": "https://test-stream.developer-pro.workers.dev/get-links?id=River_09",
+          "contentType": "application/json",
+          "body": "{\"sources\":[{\"url\":\"https://video.example.org/clip0.mp4\"},{\"url\":\"https://video.example.org/clip1.mp4\"},{\"url\":\"https://video.example.org/clip2.mp4\"},{\"url\":\"https://video.example.org/clip3.mp4\"},{\"url\":\"https://video.example.org/clip4.mp4\"},{\"url\":\"https://video.example.org/clip5.mp4\"},{\"url\":\"https://video.example.org/clip6.mp4\"},{\"url\":\"https://video.example.org/clip7.mp4\"},{\"url\":\"https://video.example.org/clip8.mp4\"},{\"url\":\"https://video.example.org/clip9.mp4\"},{\"url\":\"https://video.example.org/clip10.mp4\"},{\"url\":\"https://video.example.org/clip11.mp4\"},{\"url\":\"https://video.example.org/clip12.mp4\"},{\"url\":\"https://video.example.org/clip13.mp4\"},{\"url\":\"https://video.example.org/clip14.mp4\"},{\"url\":\"https://video.example.org/clip15.mp4\"},{\"url\":\"https://video.example.org/clip16.mp4\"},{\"url\":\"https://video.example.org/clip17.mp4\"},{\"url\":\"https://video.example.org/clip18.mp4\"},{\"url\":\"https://video.example.org/clip19.mp4\"},{\"url\":\"https://video.example.org/clip20.mp4\"},{\"url\":\"https://video.example.org/clip21.mp4\"},{\"url\":\"https://video.example.org/clip22.mp4\"},{\"url\":\"https://video.example.org/clip23.mp4\"},{\"url\":\"https://video.example.org/clip24.mp4\"},{\"url\":\"https://video.example.org/clip25.mp4\"},{\"url\":\"https://video.example.org/clip26.mp4\"},{\"url\":\"https://video.example.org/clip27.mp4\"},{\"url\":\"https://video.example.org/clip28.mp4\"},{\"url\":\"https://video.example.org/clip29.mp4\"},{\"url\":\"https://video.example.org/clip30.mp4\"},{\"url\":\"https://video.example.org/clip31.mp4\"},{\"url\":\"https://video.example.org/clip32.mp4\"},{\"url\":\"https://video.example.org/clip33.mp4\"},{\"url\":\"https://video.example.org/clip34.mp4\"},{\"url\":\"https://video.example.org/clip35.mp4\"},{\"url\":\"https://video.example.org/clip36.mp4\"},{\"url\":\"https://video.example.org/clip37.mp4\"},{\"url\":\"https://video.example.org/clip38.mp4\"},{\"url\":\"https://video.example.org/clip39.mp4\"},{\"url\":\"https://video.example.org/clip40.mp4\"},{\"url\":\"https://video.example.org/clip41.mp4\"},{\"url\":\"https://video.example.org/clip42.mp4\"},{\"url\":\"https://video.example.org/clip43.mp4\"},{\"url\":\"https://video.example.org/clip44.mp4\"},{\"url\":\"https://video.example.org/clip45.mp4\"},{\"url\":\"https://video.example.org/clip46.mp4\"},{\"url\":\"https://video.example.org/clip47.mp4\"},{\"url\":\"https://video.example.org/clip48.mp4\"},{\"url\":\"https://video.example.org/clip49.mp4\"},{\"url\":\"https://video.example.org/clip50.mp4\"},{\"url\":\"https://video.example.org/clip51.mp4\"},{\"url\":\"https://video.example.org/clip52.mp4\"},{\"url\":\"https://video.example.org/clip53.mp4\"},{\"url\":\"https://video.example.org/clip54.mp4\"},{\"url\":\"https://video.example.org/clip55.mp4\"},{\"url\":\"https://video.example.org/clip56.mp4\"},{\"url\":\"https://video.example.org/clip57.mp4\"},{\"url\":\"https://video.example.org/clip58.mp4\"},{\"url\":\"https://video.example.org/clip59.mp4\"},{\"url\":\"https://video.example.org/clip60.mp4\"},{\"url\":\"https://video.example.org/clip61.mp4\"},{\"url\":\"https://video.example.org/clip62.mp4\"},{\"url\":\"https://video.example.org/clip63.mp4\"},{\"url\":\"https://video.example.org/clip64.mp4\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "no-reserved-id-or-guessed-url",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "worker1.login"
+      },
+      "grants": [
+        "https://test-stream.developer-pro.workers.dev"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+Omnira CloudWorker item extractor
+Independent Rust implementation under Apache-2.0.
+
+Functional reference, mehdigm-stream 4608767a466ce6d883eebd8ffaeb44ca4fcdef6c
+AnimeDay/src/main/kotlin/com/animeday/AnimeDayPlugin.kt
+AnimeDay/src/main/kotlin/com/animeday/AnimeDayExtractors.kt
+AnimeDayCloudWorkerExtractor.getUrl and extractDeveloperProWorker.
+
+Only the exact public /get-links item-ID branch is represented. No proxy
+or URL parameter, custom client identity, credential-bearing call, hidden
+script lookup or header-dependent media. Other file services require a
+separate installation and grant. No upstream code has been copied. Keep
+this draft inactive pending explicit access, rights and playback evidence.

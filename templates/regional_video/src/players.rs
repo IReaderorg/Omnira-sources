@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Public, exact player identities. Called only for a literal link from
 //! the already selected item. No navigation or permission is performed here.
+pub mod cloud_worker;
 mod literal;
 mod renditions;
 pub use literal::Layout;
