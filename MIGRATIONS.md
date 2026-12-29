@@ -4,7 +4,11 @@ Read this before selecting or revisiting a provider. Paths are relative to the n
 
 ## Porting pause and resume point · 29 December 2026
 
-All Cloudstream, CineStream, independent extractor and Mihon provider work is paused until the user explicitly resumes it. The last integrated source coding checkpoint is `1940b783`. No new playback or reading result, activation, package release or public catalog change was made in this pass. Keep current draft and review flags. Only the independent host, app, SDK and dependency work continues.
+All Cloudstream, CineStream, independent extractor and Mihon provider work is paused until the user explicitly resumes it. The last integrated source coding checkpoint is `1940b783`. No new playback or reading result, activation, package release or public catalog change was made in this pass. The subsequent Mangack fix and catalog status update below were separately authorized. Other provider implementation work remains paused.
+
+**Catalog eligibility, 29 December.** After `1a96f1f7`, the 78 remaining catalog extractor drafts moved to `public_preview`, including 14 GDFlix packages. All 1,737 packages (1,761 identities) pass local release discovery. The two isolated experiments under `local-trials/` remain excluded. The 91 offline packaging tests passed. No release, push, live playback or change to grants was made.
+
+At the pinned Cloudstream and CineStream revisions below, the BollyFlix catalog and the CineStream built-in follow different paths. The standalone source in `sources/video/multi/hi/bollyflix/src/lib.rs` uses `templates/csx_catalog/src/playback/routes.rs` to recognize GDFlix references. `extractors/gdflix_io/src/lib.rs` selects the shared HubCloud file handler. Offline CLI replay of the optimized typed packages returned 17/19 for BollyFlix (two selected-result mismatches) and 9/14 for GDFlix IO (`source.permission` on five expected successes). Recheck the exact synthetic responses against the current selection and origin checks before claiming playback. The earlier CineStream built-in limitations still apply.
 
 ### Where to pick up
 

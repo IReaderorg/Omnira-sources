@@ -139,10 +139,10 @@ sources/
   manga/en/
     flamecomics/
     manhwaz/
-  manga/multi/             # Multilingual drafts, including MangaDex and Taddy Ink
+  manga/multi/             # Multilingual sources, including MangaDex and Taddy Ink
   manga/ja/ubunchu/
   manga/ko/keep/
-  video/multi/en/          # Archive Screen, Blender Open Movies and CineStream drafts
+  video/multi/en/          # Archive Screen, Blender Open Movies and CineStream
   video/movies/en/
     internetarchive_movies/
 extractors/                # Independent resolver packages with their own identities
@@ -171,8 +171,11 @@ Use `omnira-source.exe` on Windows. See [setup and compatible binaries](AUTHORIN
 Keep each guest in `sources/<category>/<language>/<slug>/`. Use `multi`
 as the language for a multilingual provider and `video/multi` for a catalog
 spanning video formats. Real providers belong here throughout development.
-The [draft inventory](MIGRATIONS.md#provider-drafts) distinguishes unfinished
-implementations from released packages. The 166 new sources and one independent extractor are public previews.
+The [provider inventory](MIGRATIONS.md#provider-drafts) tracks implementation
+and verification separately from packaging. All 1,658 catalog sources and 79
+independent extractors are eligible for packaging. Five sources retain stable
+status. The other packages use public preview status. The two experiments
+under `local-trials/` stay outside catalog discovery.
 Earlier offline replays do not cover CineStream v3. Live search,
 reading and playback remain unverified. [CineStream](MIGRATIONS.md#cinestream-v487-worked-trace)
 can browse without a playback service. On a compatible host, pick VaPlayer
