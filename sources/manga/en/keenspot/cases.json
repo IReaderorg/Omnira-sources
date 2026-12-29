@@ -1,0 +1,13 @@
+{
+  "version":1,"source":"org.omnira.en.keenspot",
+  "cases":[{
+    "name":"short-final-group",
+    "request":{"op":"chapter_content","chapter_key":"20/chapter/20-7"},
+    "responses":[
+      {"url":"https://twokinds.keenspot.com/archive/","contentType":"text/html","body":"<div class='chapter-links'><a href='/comic/7/'><span>7</span></a><a href='/comic/9/'><span>9</span></a></div>"},
+      {"url":"https://twokinds.keenspot.com/comic/7/","contentType":"text/html","body":"<div id='content'><article><img src='/a'></article></div>"},
+      {"url":"https://twokinds.keenspot.com/comic/9/","contentType":"text/html","body":"<div id='content'><article><img src='/b'></article></div>"}
+    ],
+    "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://twokinds.keenspot.com/a"},{"kind":"image_url","url":"https://twokinds.keenspot.com/b"}]}
+  }]
+}
