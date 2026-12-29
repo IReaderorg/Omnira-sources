@@ -1,0 +1,11 @@
+id = "org.omnira.tr.saficizgi"
+name = "Safi Çizgi"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://saficizgi.com"]
+cover_origins = ["https://saficizgi.com"]
+description = "Safi Çizgi · tr manga"

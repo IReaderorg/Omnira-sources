@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.otakuangel",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.tr.otakuangel",
+          "lang": "tr",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://otakuangel.com/populer/__data.json?sayfa=1",
+          "contentType": "text/html",
+          "body": "{\"nodes\": [{\"type\": \"data\", \"data\": [{\"mangas\": 1, \"pagination\": 7}, [2], {\"title\": 3, \"uploadId\": 4, \"categories\": 5}, \"Rain\", 7, [6], \"Manga\", {\"hasNext\": 8}, false]}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://otakuangel.com/manga/7",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://otakuangel.com/manga/7/episode/1-start?version=second"
+      },
+      "responses": [
+        {
+          "url": "https://otakuangel.com/manga/7/__data.json",
+          "contentType": "text/html",
+          "body": "{\"nodes\": [{\"type\": \"data\", \"data\": [{\"manga\": 1, \"lazy\": 2}, {\"title\": 3, \"uploadId\": 4}, {\"chapters\": 5}, \"Rain\", \"7\", [\"Promise\", 6], 9]}]}\n{\"type\": \"chunk\", \"id\": 9, \"data\": [[1], {\"chapterNumber\": 2, \"chapterSlug\": 3, \"versions\": 4}, 1, \"start\", [5, 7], {\"_id\": 6}, \"first\", {\"_id\": 8}, \"second\"]}"
+        },
+        {
+          "url": "https://otakuangel.com/manga/7/1-start/__data.json?version=second",
+          "contentType": "text/html",
+          "body": "{\"nodes\": [{\"type\": \"data\", \"data\": [{\"chapter\": 1}, {\"versions\": 2}, [3, 7], {\"_id\": 4, \"imageUrls\": 5}, \"first\", [6], \"c\", {\"_id\": 8, \"imageUrls\": 9}, \"second\", [10, 11], \"b\", \"a\"]}]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://angel.cdnotakuangel.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://angel.cdnotakuangel.com/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/7",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
