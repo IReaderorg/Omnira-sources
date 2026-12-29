@@ -1,0 +1,11 @@
+id = "org.omnira.tr.limonmanga"
+name = "Limon Manga"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://limonmanga.com", "https://cdn-l.efsanelerden.men"]
+cover_origins = ["https://limonmanga.com", "https://cdn-l.efsanelerden.men"]
+description = "Limon Manga · tr manga"
