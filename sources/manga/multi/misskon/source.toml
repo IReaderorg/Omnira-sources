@@ -1,0 +1,11 @@
+id = "org.omnira.multi.misskon"
+name = "MissKon"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://misskon.com"]
+cover_origins = ["https://misskon.com"]
+description = "Mature gallery articles and ordered page links."

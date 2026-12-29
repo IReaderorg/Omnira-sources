@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.misskon",
+  "cases": [
+    {
+      "name": "split",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "demo/chapter/2"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://misskon.com/1"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://misskon.com/demo",
+          "body": "<div class=\"page-link\"><a class=\"post-page-numbers\">2</a></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://misskon.com/demo/2",
+          "body": "<div class=\"post-inner\"><div class=\"entry\"><p><img data-src=\"/1\"></p></div></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "denied-path",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "../demo/chapter/other"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": []
+    }
+  ]
+}

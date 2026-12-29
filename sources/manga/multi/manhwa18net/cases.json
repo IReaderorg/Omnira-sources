@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.manhwa18net",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "demo",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      },
+      "responses": [
+        {
+          "url": "https://manhwa18.net/manga-list?sort=top&page=1",
+          "body": "<div id=\"app\" data-page=\"{&quot;props&quot;: {&quot;popularManga&quot;: {&quot;data&quot;: [{&quot;slug&quot;: &quot;demo&quot;, &quot;name&quot;: &quot;Sample&quot;}]}}}\"></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "lazy",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "demo/chapter/start"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://manhwa18.net/1"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://manhwa18.net/2"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://manhwa18.net/manga/demo",
+          "body": "<div id=\"app\" data-page=\"{&quot;props&quot;: {&quot;manga&quot;: {&quot;slug&quot;: &quot;demo&quot;, &quot;name&quot;: &quot;Sample&quot;}, &quot;chapters&quot;: [{&quot;slug&quot;: &quot;start&quot;, &quot;name&quot;: &quot;Start&quot;}]}}\"></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://manhwa18.net/manga/demo/start",
+          "body": "<div id=\"app\" data-page=\"{&quot;props&quot;: {&quot;chapterContent&quot;: &quot;&lt;img src=\\&quot;/1\\&quot;&gt;&lt;img data-lazy-src=\\&quot;2\\&quot;&gt;&quot;}}\"></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "unknown",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "demo/chapter/not-listed"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://manhwa18.net/manga/demo",
+          "body": "<div id=\"app\" data-page=\"{&quot;props&quot;: {&quot;manga&quot;: {&quot;slug&quot;: &quot;demo&quot;, &quot;name&quot;: &quot;Sample&quot;}, &quot;chapters&quot;: [{&quot;slug&quot;: &quot;start&quot;, &quot;name&quot;: &quot;Start&quot;}]}}\"></div>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}

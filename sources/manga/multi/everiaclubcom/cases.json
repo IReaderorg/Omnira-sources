@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.everiaclubcom",
+  "cases": [
+    {
+      "name": "original",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "demo/chapter/gallery"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.everiaclub.com/1"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://www.everiaclub.com/demo",
+          "body": "<div class=\"mainleft\"><img data-original=\"/1\" src=\"/2\"></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "denied-path",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "../demo/chapter/other"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": []
+    }
+  ]
+}
