@@ -1,0 +1,11 @@
+id = "org.omnira.en.ezmanga"
+name = "EZmanga"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://ezmanga.org", "https://vapi.ezmanga.org"]
+cover_origins = ["https://ezmanga.org", "https://vapi.ezmanga.org"]
+description = "Illustrated series and free chapters from ezmanga.org."

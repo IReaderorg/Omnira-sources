@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.ezmanga",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "series/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": true
+        }
+      },
+      "responses": [
+        {
+          "url": "https://vapi.ezmanga.org/api/v1/series?page=1&perPage=20&sort=popular",
+          "body": "{\"data\": [{\"slug\": \"sample\", \"title\": \"Sample\"}], \"current\": 1, \"totalPages\": 2}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "public",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "series/sample/chapter/first"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://ezmanga.org/b.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://ezmanga.org/a.jpg"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://vapi.ezmanga.org/api/v1/series/sample/chapters?page=1&perPage=100&sort=desc",
+          "body": "{\"data\": [{\"slug\": \"first\", \"number\": 1}, {\"slug\": \"second\", \"number\": 2, \"requiresPurchase\": true}]}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://vapi.ezmanga.org/api/v1/series/sample/chapters/first",
+          "body": "{\"totalImages\": 2, \"images\": [{\"url\": \"https://ezmanga.org/b.jpg\"}, {\"url\": \"https://ezmanga.org/a.jpg\"}]}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "paid",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "series/sample/chapter/first"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.subscription"
+      },
+      "responses": [
+        {
+          "url": "https://vapi.ezmanga.org/api/v1/series/sample/chapters?page=1&perPage=100&sort=desc",
+          "body": "{\"data\": [{\"slug\": \"first\", \"number\": 1}, {\"slug\": \"second\", \"number\": 2, \"requiresPurchase\": true}]}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://vapi.ezmanga.org/api/v1/series/sample/chapters/first",
+          "body": "{\"requiresPurchase\": true, \"images\": []}",
+          "contentType": "application/json"
+        }
+      ]
+    }
+  ]
+}

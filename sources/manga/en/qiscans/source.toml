@@ -1,0 +1,11 @@
+id = "org.omnira.en.qiscans"
+name = "QiScans"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://qimanga.com", "https://api.qimanga.com"]
+cover_origins = ["https://qimanga.com", "https://api.qimanga.com"]
+description = "Illustrated series and free chapters from qimanga.com."
