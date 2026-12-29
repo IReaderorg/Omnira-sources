@@ -3,6 +3,8 @@
 //! Independently written for the site's public page controls only.
 #[path = "../../../../multi/ar/fivetv/src/arabic.rs"]
 pub mod arabic;
+#[path = "../../../../multi/ar/egydead/src/sites.rs"]
+pub mod sites;
 
 use omnira_regional_video::{
     Guest,
@@ -11,7 +13,8 @@ use omnira_regional_video::{
 use omnira_source_sdk::{
     capabilities::Failure,
     protocol::{BookDetails, BookPage},
-    templates::playback::Links,
+    content::{Page, Request},
+    templates::media::Edition,
 };
 
 struct Registration;
@@ -20,6 +23,8 @@ impl Web for Registration {
     const KEY: &'static str = "anime4up";
     const NAME: &'static str = "Anime4Up";
     const LANG: &'static str = "ar";
+    const EXTRACTOR_ROUTING: bool = true;
+    const EXTRACTOR_CHOICES: bool = true;
     const BASE: &'static str = "https://w1.anime4up.rest";
     const INFO: &'static str = "تصفّح الأنمي واختر الحلقات والأفلام التي تعرض روابط فيديو مباشرة.";
     fn catalog_path(raw: &str) -> Result<&str> {
@@ -126,20 +131,28 @@ impl Web for Registration {
         arabic::expand(target).is_ok_and(|path| slug(&path, "episode").is_some())
     }
 
-    fn load(target: &str, links: &mut Links) -> Result<()> {
+    fn selection(req: &Request, edition: Edition<'_>, target: &str) -> Result<Page> {
+        if edition.work_kind != "anime" {return Err(Failure::Permission);}
         let url = format!("{}/{}", Self::BASE, arabic::expand(target)?);
         let html = web::fetch::<Self>(&url)?;
-        // Only the ordinary public URL branch is directly usable. Never
-        // translate an opaque watch/download identifier into a request.
-        let mut files = arabic::files(&html, "ul#episode-servers li[data-watch^='https://']", "data-watch")?;
-        files.extend(arabic::files(&html, "ul#watch-servers li[data-watch^='https://']", "data-watch")?);
-        files.extend(arabic::files(
-            &html,
-            "div.download-list table.table tbody tr td.td-link a[href]:not([data-a4sl-download])",
-            "href",
-        )?);
-        arabic::collect(&url, &files, links)?;
-        Ok(())
+        // Old pages expose literal destinations. A4SL buttons and opaque
+        // identifiers must not become requests or extractor arguments.
+        let mut files = arabic::files(&html,
+            "li[data-watch^='https://']:not([data-a4sl-download]):not([data-premium])", "data-watch")?;
+        for parent in ["div#episode-watch-content","noscript","div.player-iframe"] {
+            files.extend(arabic::files(&html, &format!("{parent} iframe[src]:not([data-premium])"), "src")?);
+        }
+        for target in [
+            "div.download-list table tbody tr td.td-link a",
+            "div#download table tbody tr td.td-link a",
+            "div.episode-download-container table tbody tr td.td-link a",
+            "div.download-links a", "a.btn-download",
+        ] {
+            files.extend(arabic::files(&html, &format!(
+                "{target}[href]:not([data-a4sl-download]):not([data-premium])"
+            ),"href")?);
+        }
+        sites::choose(req,edition,&url,files,&[sites::routes::Service::FourShared])
     }
 }
 

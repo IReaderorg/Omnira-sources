@@ -207,6 +207,282 @@
         }
       ],
       "expectError": "source.unavailable"
+    },
+    {
+      "name": "one-reviewed-file-offers-independent-lookup",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anime4up.anime.d.episode.quiet-river-episode-3"
+      },
+      "playbackProvider": "anime4up",
+      "grants": [
+        "https://w1.anime4up.rest"
+      ],
+      "responses": [
+        {
+          "url": "https://w1.anime4up.rest/episode/quiet-river-episode-3/",
+          "body": "<ul id='episode-servers'><li data-watch='https://www.mediafire.com/file/River09/example_720p.webm/file'>720p</li></ul>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.anime4up.anime.d.episode.quiet-river-episode-3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "public-file",
+                      "deferred_key": "extract/org.omnira.en.mediafirepublic/mf1f.River09.example_720p.webm",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "explicit-fourshared-package",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anime4up.anime.d.episode.quiet-river-episode-3"
+      },
+      "playbackProvider": "anime4up",
+      "grants": [
+        "https://w1.anime4up.rest"
+      ],
+      "responses": [
+        {
+          "url": "https://w1.anime4up.rest/episode/quiet-river-episode-3/",
+          "body": "<ul id='episode-servers'><li data-watch='https://www.4shared.com/web/embed/file/River09'>1080p</li></ul>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.anime4up.anime.d.episode.quiet-river-episode-3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "4shared-River09",
+                      "deferred_key": "extract/org.omnira.en.foursharedpublic/public1.River09",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "same-service-distinct-files-never-auto-selected",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anime4up.anime.d.episode.quiet-river-episode-3"
+      },
+      "playbackProvider": "anime4up",
+      "grants": [
+        "https://w1.anime4up.rest"
+      ],
+      "responses": [
+        {
+          "url": "https://w1.anime4up.rest/episode/quiet-river-episode-3/",
+          "body": "<ul id='episode-servers'><li data-watch='https://www.mediafire.com/file/River10/example_720p.webm/file'>720p</li><li data-watch='https://www.mediafire.com/file/River09/example_720p.webm/file'>720p</li><li data-watch='https://www.mediafire.com/file/River09/example_720p.webm/file'>720p</li></ul>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "MediaFire",
+                      "deferred_key": "extract/org.omnira.en.mediafirepublic/mf1f.River09.example_720p.webm",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "video",
+                      "server": "MediaFire",
+                      "deferred_key": "extract/org.omnira.en.mediafirepublic/mf1f.River10.example_720p.webm",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "server-choices-survive-with-direct-renditions",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anime4up.anime.d.episode.quiet-river-episode-3"
+      },
+      "playbackProvider": "anime4up",
+      "grants": [
+        "https://w1.anime4up.rest"
+      ],
+      "responses": [
+        {
+          "url": "https://w1.anime4up.rest/episode/quiet-river-episode-3/",
+          "body": "<ul id='episode-servers'><li data-watch='https://www.mediafire.com/file/River09/example_720p.webm/file'>720p</li><li data-watch='https://www.4shared.com/web/embed/file/River09'>1080p</li><li data-watch='https://one.example.org/anime.m3u8'>720p</li><li data-watch='opaque-public-button'>360p</li></ul><div class=\"download-list\"><table class=\"table\"><tbody><tr><td class=\"td-link\"><a href=\"https://media.example.org/file.mp4\">1080p</a></td></tr></tbody></table></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "720p",
+                      "server": "Anime4Up",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "1080p",
+                      "server": "Anime4Up",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "video",
+                      "server": "4Shared",
+                      "deferred_key": "extract/org.omnira.en.foursharedpublic/public1.River09",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "video",
+                      "server": "MediaFire",
+                      "deferred_key": "extract/org.omnira.en.mediafirepublic/mf1f.River09.example_720p.webm",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "premium-page-never-delegated",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anime4up.anime.d.episode.quiet-river-episode-3"
+      },
+      "playbackProvider": "anime4up",
+      "grants": [
+        "https://w1.anime4up.rest"
+      ],
+      "responses": [
+        {
+          "url": "https://w1.anime4up.rest/episode/quiet-river-episode-3/",
+          "body": "<ul id='episode-servers'><li data-watch='https://www.mediafire.com/file_premium/River09/example_720p.webm/file'>premium</li></ul>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "service-subdomain-and-scripted-download-denied",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anime4up.anime.d.episode.quiet-river-episode-3"
+      },
+      "playbackProvider": "anime4up",
+      "grants": [
+        "https://w1.anime4up.rest"
+      ],
+      "responses": [
+        {
+          "url": "https://w1.anime4up.rest/episode/quiet-river-episode-3/",
+          "body": "<ul id='episode-servers'><li data-watch='https://www.4shared.com.example.org/web/embed/file/River09'>720p</li></ul><a class=\"btn-download\" href=\"https://www.mediafire.com/file/River09/example_720p.webm/file\" data-a4sl-download=\"opaque\">720p</a>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "wrong-edition-cannot-fetch",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anime4up.movie.d.episode.quiet-river-episode-3"
+      },
+      "playbackProvider": "anime4up",
+      "grants": [
+        "https://w1.anime4up.rest"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
     }
   ]
 }
