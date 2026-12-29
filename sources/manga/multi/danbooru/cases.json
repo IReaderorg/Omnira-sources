@@ -1,0 +1,5 @@
+{"version":1,"source":"org.omnira.multi.danbooru","cases":[
+ {"name":"public","request":{"op":"chapter_content","chapter_key":"pools/2/chapter/pool"},
+ "responses":[{"method":"GET","url":"https://danbooru.donmai.us/posts.json?tags=ordpool%3A2&limit=200&page=1&only=id%2Cfile_url%2Cmedia_asset%5Bvariants%5D","contentType":"application/json","body":"[{\"file_url\":null},{\"file_url\":\"/original/demo.png\",\"media_asset\":{\"variants\":[{\"width\":100,\"file_ext\":\"png\",\"url\":\"/thumb.png\"},{\"width\":100,\"type\":\"original\",\"file_ext\":\"png\",\"url\":\"/original/demo.png\"}]}}]"}],
+ "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://danbooru.donmai.us/original/demo.png"}]}}
+]}

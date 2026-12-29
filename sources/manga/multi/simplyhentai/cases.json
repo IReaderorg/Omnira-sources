@@ -1,0 +1,6 @@
+{"version":1,"source":"org.omnira.multi.simplyhentai","cases":[
+ {"name":"pages","request":{"op":"chapter_content","chapter_key":"ja/demo/one/chapter/all-pages"},
+ "responses":[{"method":"GET","url":"https://api.simply-hentai.com/v3/manga/one","contentType":"application/json","body":"{\"data\":{\"slug\":\"one\",\"series\":{\"slug\":\"demo\"}}}"},
+ {"method":"GET","url":"https://api.simply-hentai.com/v3/manga/one/pages","contentType":"application/json","body":"{\"data\":{\"pages\":[{\"page_num\":2,\"sizes\":{\"full\":\"/2.png\"}},{\"page_num\":1,\"sizes\":{\"full\":\"/1.png\"}}]}}"}],
+ "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://www.simply-hentai.com/1.png"},{"kind":"image_url","url":"https://www.simply-hentai.com/2.png"}]}}
+]}

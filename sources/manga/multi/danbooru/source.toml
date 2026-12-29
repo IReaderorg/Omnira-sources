@@ -1,0 +1,11 @@
+id = "org.omnira.multi.danbooru"
+name = "Danbooru"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://danbooru.donmai.us"]
+cover_origins = ["https://danbooru.donmai.us"]
+description = "Danbooru public pools, artists and image posts."
