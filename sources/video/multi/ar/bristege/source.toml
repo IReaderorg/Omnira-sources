@@ -1,0 +1,11 @@
+id = "org.omnira.ar.bristege"
+name = "bristege"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie","series"]
+nsfw = false
+origins = ["https://hd1.brstej.com"]
+cover_origins = []
+description = "مسلسلات وأفلام مع فهرس مواسم واختيار خادم عام لكل حلقة."
