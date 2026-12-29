@@ -5,6 +5,8 @@ use std::collections::BTreeSet;
 
 #[path = "islands.rs"]
 mod islands;
+#[path = "lectorxd.rs"]
+mod lectorxd;
 #[path = "mixed.rs"]
 mod mixed;
 #[path = "fenix.rs"]
@@ -25,6 +27,7 @@ pub struct Layout {
 }
 
 pub fn filters() -> Vec<FilterDef> {
+    if MODULE=="lectorxd" {return lectorxd::filters();}
     if MODULE == "fenixproject" { return fenix::filters(); }
     if MODULE == "mhscans" { return mhscans::filters(); }
     option_fields(CONFIG.filters)
@@ -49,6 +52,7 @@ fn reference(base: &str, raw: &str) -> ResultOf<String> {
 }
 
 pub fn validate(path: &str) -> ResultOf<()> {
+    if MODULE=="lectorxd" {lectorxd::series(path)?;}
     if path.contains("/episode/") || !path.starts_with(CONFIG.prefix) || path == CONFIG.prefix ||
         reference(SITE,&format!("{SITE}/{path}"))? != path { return Err(DENIED.into()); }
     Ok(())
@@ -151,6 +155,7 @@ fn linked_title(input: &str) -> ResultOf<BookPage> {
 fn named_fields(doc: &Node, info: &mut BookDetails) -> ResultOf<()> {
     let mut credits = Vec::new();
     match MODULE {
+        "lectorxd" => return lectorxd::describe(doc,info),
         "fenixproject" => return fenix::describe(doc, info),
         "mhscans" => return mhscans::describe(doc, info),
         "mangadar" => {
@@ -231,6 +236,7 @@ pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookP
         if n > 1 { return Ok(BookPage { books: vec![], has_next_page: false }); }
         return linked_title(q);
     }
+    if MODULE=="lectorxd" {return lectorxd::catalog(mode,q,n,f);}
     if matches!(MODULE,"leermangaesp"|"lectorjpg") { return mixed::catalog(mode,q,n,f); }
     let tpl = CONFIG.routes[match mode { "popular" => 0, "latest" => 1, _ => 2 }];
     if tpl.is_empty() { return Err(UNSUPPORTED.into()); }
@@ -238,7 +244,6 @@ pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookP
         return Ok(BookPage { books: vec![], has_next_page: false });
     }
     let mut url = format!("{SITE}{}",params(tpl,n,q)).replace("{offset15}",&((n-1)*15).to_string());
-    if MODULE=="lectorxd" && mode=="search" && filter_text(f,"orderBy").is_empty() {parameter(&mut url,"orderBy","recent");}
     if MODULE=="zonatmoorgunoriginal" {
         for (key,value) in [("filter_by","title"),("order_item","likes_count"),("order_dir","desc")] {
             if mode=="popular" || filter_text(f,key).is_empty() {parameter(&mut url,key,value);}
@@ -489,7 +494,6 @@ pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookP
         if MODULE == "bakai" && mode == "search" && node.select_first(".ipsStreamItem__header[data-ips-hook=itemHeader]")?.is_none() { continue; }
         if MODULE == "mundohentai" && node.text().contains("Tufos") { continue; }
         let Some(href) = select(&node, link)? else { continue; };
-        if MODULE=="lectorxd" && href.starts_with("/novela/") { continue; }
         if MODULE == "arabshentai" && node.select_first(".tvshows")?.is_some() { continue; }
         if MODULE == "eternalmangas" && field(&node,".em-series-type-badge")?.as_deref() == Some("Novela") { continue; }
         if MODULE == "mhscans" && field(&node,"div.comic-cover ~ span")?.is_some_and(|v| v.contains("Novel")) { continue; }
@@ -882,6 +886,7 @@ fn index_page(path: &str, n: u32) -> ResultOf<ChapterPage> {
 }
 
 pub fn images(_path: &str, id: &str) -> ResultOf<Images> {
+    if MODULE=="lectorxd" {return lectorxd::images(_path,id);}
     if MODULE=="locorabiazine" {
         let doc=page(&format!("{SITE}/{_path}"))?;
         let (_,links)=project_parts(&doc)?.into_iter().find(|(k,_)|k==id).ok_or(BAD)?;

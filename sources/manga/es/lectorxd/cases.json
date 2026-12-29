@@ -34,6 +34,43 @@
           "has_next_page": false
         }
       }
+    },
+    {
+      "name": "select-only-published-group-and-preserve-page-order",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://lectorxd.com/manga/air/episode/manga/air/leer/5.5?g=1"
+      },
+      "responses": [
+        {
+          "url": "https://lectorxd.com/manga/air",
+          "contentType": "text/html",
+          "body": "<astro-island component-url='/ChapterList.js' props='{\"mangaType\":[0,\"manga\"],\"mangaSlug\":[0,\"air\"],\"chapters\":[1,[[0,{\"chapter\":[0,\"5.5\"],\"groupId\":[0,2]}],[0,{\"chapter\":[0,\"5.5\"],\"groupId\":[0,1]}]]]} '></astro-island>"
+        },
+        {
+          "url": "https://lectorxd.com/manga/air/leer/5.5?g=1",
+          "contentType": "text/html",
+          "body": "<img class='page-image' data-src='/p/z.jpg'><img class='page-image' src='data:,'><img class='page-image' data-lazy-src='/p/a.jpg'><img class='page-image' src='/p/z.jpg'>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {"kind":"image_url","url":"https://lectorxd.com/p/z.jpg"},
+          {"kind":"image_url","url":"https://lectorxd.com/p/a.jpg"}
+        ]
+      }
+    },
+    {
+      "name":"reject-suffix-only-work-match",
+      "request":{"op":"chapters","book_key":"https://lectorxd.com/manga/chair","page":1},
+      "responses":[
+        {
+          "url":"https://lectorxd.com/manga/chair",
+          "body":"<astro-island component-url='/ChapterList.js' props='{\"mangaType\":[0,\"manga\"],\"mangaSlug\":[0,\"air\"],\"chapters\":[1,[]]}'></astro-island>"
+        }
+      ],
+      "expect":{"kind":"error","message":"source.permission"}
     }
   ]
 }
