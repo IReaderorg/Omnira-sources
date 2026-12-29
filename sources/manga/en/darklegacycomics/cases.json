@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.darklegacycomics",
+  "cases": [
+    {
+      "name": "special",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "specials/chapter/2"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.darklegacycomics.com/strips/2.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://www.darklegacycomics.com/specials/2",
+          "body": "<div class=\"comic\"><img src=\"/strips/2.png\"></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "regular",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "archive/chapter/8"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.darklegacycomics.com/strips/8.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://www.darklegacycomics.com/archive",
+          "body": "<div class=\"archive_link\"><span class=\"index\">8</span><span class=\"name\">Test</span></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://www.darklegacycomics.com/8",
+          "body": "<div class=\"comic\"><img src=\"/strips/8.png\"></div>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}
