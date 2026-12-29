@@ -13,14 +13,30 @@ pub const RELATED: Option<Related> = Some(related);
 
 pub fn direct() -> Option<LinkHandler> { Some(from_link) }
 
+type SelectOptions=(&'static str,&'static str,&'static [(&'static str,&'static str)]);
+const SELECTS:&[SelectOptions]=&[
+    ("sort","Sort by",&[
+        ("Best Match",""),("Most Followed","popular"),("Latest Updated","latest"),("Recently Added","newest"),
+        ("Highest Rating","rating"),("Most Viewed Today","views_today"),("Most Viewed in 7 Days","views_7days"),
+        ("Most Viewed in 30 Days","views_30days"),("Most Viewed of All Time","views"),("Most Bookmarks","bookmarks"),
+        ("Most Discussed","comments"),("Most Reviews","reviews"),("Most Chapters","chapters"),
+    ]),
+    ("content_rating","Content rating",&[("Any",""),("Safe","safe"),("Suggestive","suggestive"),("Erotica","erotica"),("Pornographic","pornographic")]),
+    ("status","Status",&[("Any",""),("Ongoing","ongoing"),("Completed","completed")]),
+    ("type","Type",&[("Any",""),("Manga","manga"),("Manhwa","manhwa"),("Manhua","manhua")]),
+    ("format","Format",&[("Any",""),("Oneshot","oneshot"),("Adaptation","adaptation")]),
+    ("demographic","Demographics",&[("Any",""),("Boy (Shounen + Seinen)","shounen,seinen"),
+        ("Girl (Shoujo + Josei)","shoujo,josei"),("Shounen","shounen"),("Shoujo","shoujo"),("Seinen","seinen"),("Josei","josei")]),
+];
+
 pub fn filters() -> Vec<FilterDef> {
-    let mut defs = vec![choice("sort","Sort",&["Any","popular","latest","newest","rating","views_today","views_7days","views_30days","views","bookmarks","comments","reviews","chapters"]),
-        choice("content_rating","Content rating",&["Any","safe","suggestive","erotica","pornographic"]),
-        choice("status","Status",&["Any","ongoing","completed"]),
-        choice("type","Type",&["Any","manga","manhwa","manhua"]),
-        choice("format","Format",&["Any","oneshot","adaptation"]),
-        choice("demographic","Demographics",&["Any","shounen,seinen","shoujo,josei","shounen","shoujo","seinen","josei"]),
-        input("author","Author"),input("tag","Tag"),input("min_ch","Min chapters"),input("max_ch","Max chapters")];
+    let mut defs=Vec::new();
+    for &(id,label,values) in SELECTS {
+        let names:Vec<_>=values.iter().map(|v|v.0).collect();
+        defs.push(choice(id,label,&names));
+    }
+    let tag=if SLUG=="toonilyme" {"Tag (without title search)"} else {"Tag"};
+    defs.extend([input("author","Author"),input("tag",tag),input("min_ch","Min chapters"),input("max_ch","Max chapters")]);
     defs.extend(catalog_fields("genres","Include genre",3));
     defs.extend(catalog_fields("exclude","Exclude genre",3));
     defs
@@ -78,7 +94,13 @@ pub fn browse(listing: &str, q: &str, n: u32, f: &[FilterValue]) -> Reply<BookPa
         let v=field(f,name);
         if matches!(v,""|"Any") || (name=="sort" && listing!="search")
             || (name=="tag" && SLUG=="toonilyme" && !q.is_empty()) { continue; }
-        let value=if matches!(name,"tag"|"author") { slug(v) } else { v.to_owned() };
+        let value=if matches!(name,"tag"|"author") {slug(v)}
+            else if let Some((_,_,options))=SELECTS.iter().find(|item|item.0==name) {
+                let &(_,code)=options.iter().find(|&&(label,code)|v==label || v==code).ok_or(INVALID)?;
+                if code.is_empty() {continue;}
+                code.to_owned()
+            } else {v.to_owned()};
+        if value.is_empty() {return Err(INVALID.into());}
         args.push(format!("{name}={}",encode(&value)));
     }
     let include=selections(f,"genres");
@@ -170,9 +192,11 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
     if component(&item["slug"])?!=work_slug(key)? { return Err(DENIED.into()); }
     let id=component(&item["id"])?;
     // The Android implementation adds a wall-clock cache buster. Use the provider's cached response.
+    let parent=series_names(item["name"].as_str().map(str::to_owned),names(&item["altNames"]));
     let data=api(&format!("{id}/chapters"))?;
     data["chapters"].as_array().ok_or(INVALID)?.iter().rev().map(|row| {
         let mut c=chapter(format!("{BASE}/{}/{}",work_slug(key)?,component(&row["slug"])?),string(&row["name"])?.into())?;
+        c.series=parent.clone();
         c.date_upload=row["updated_at"].as_str().and_then(|v|utilities::date(v).ok());
         Ok(c)
     }).collect()
