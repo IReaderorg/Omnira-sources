@@ -107,8 +107,8 @@ fn config_matches_the_video_and_only_clear_streams_are_candidates() {
         {"protocol":"DASH","url":"https://cdn.test/manifest.mpd","slot":3},
         {"protocol":"HLS","url":"http://cdn.test/unsafe.m3u8","slot":4}
     ]}}}"#;
-    assert!(matches!(config("222-002-A", body), Err(Fail::Stale)));
-    let cfg = config("222-001-A", body).expect("config");
+    assert!(matches!(config("fr", "222-002-A", body), Err(Fail::Stale)));
+    let cfg = config("fr", "222-001-A", body).expect("config");
     let mut links = Links::default();
     add_streams(&cfg, &mut links).expect("clear rendition");
     let renditions = links
@@ -120,7 +120,7 @@ fn config_matches_the_video_and_only_clear_streams_are_candidates() {
     assert!(renditions[0].label.contains("VF"));
     assert!(!renditions[0].download && !renditions[0].cast);
     let blocked = body.replace("\"live\":false", "\"live\":true");
-    assert!(config("222-001-A", &blocked).is_err());
+    assert!(config("fr", "222-001-A", &blocked).is_err());
 }
 #[test]
 fn only_an_explicitly_selected_provider_can_request_a_rendition() {
@@ -191,4 +191,45 @@ fn a_rejected_candidate_does_not_poison_the_other_languages() {
         https("https://cdn.test/episode%20one.m3u8"),
         Some("https://cdn.test/episode%20one.m3u8")
     );
+}
+
+#[test]
+fn config_rejects_other_locales_and_pairs_master_audio_with_caption_languages() {
+    let body = r#"{"data":{"attributes":{"live":false,
+        "metadata":{"providerId":"A-001","language":"fr","title":"Série","subtitle":"Finale"},
+        "streams":[
+            {"protocol":"HLS","slot":1,"url":"https://cdn.test/a.m3u8","externalId":"one",
+             "versions":[{"code":"VO","audioLanguage":"de","subtitleLanguage":"fr","closedCaptioning":true},
+                         {"code":"VF","audioLanguage":"fr","audioDescription":true}]},
+            {"protocol":"HLS","slot":1,"url":"https://cdn.test/b.m3u8","externalId":"two",
+             "versions":[{"code":"VF","audioLanguage":"fr"},{"code":"VO","audioLanguage":"de"}]},
+            {"protocol":"HLS","slot":1,"url":"https://cdn.test/locked.m3u8",
+             "versions":[{"code":"VO","drm":true}]}
+        ]}}}"#;
+    assert!(matches!(config("de", "A-001", body), Err(Fail::Stale)));
+    let data = config("fr", "A-001", body).unwrap();
+    assert_eq!(display_title(&data["data"]["attributes"]["metadata"]).unwrap(), "Série – Finale");
+    let mut links = Links::default();
+    add_streams(&data, &mut links).unwrap();
+    let tracks = links.segment(Edition::movie(), "renditions").unwrap().tracks;
+    assert_eq!(tracks.len(), 2);
+    assert_ne!(tracks[0].key, tracks[1].key);
+    assert!(tracks[0].label.contains("de [fr] CC"));
+    assert!(tracks[0].label.contains("fr AD"));
+    assert!(tracks.iter().all(|track| track.adaptive && track.language.is_none()));
+    assert!(!Sample::supports("RC-001", true));
+}
+
+#[test]
+fn only_available_local_episode_genres_and_consistent_coordinates_are_used() {
+    let data: Collection = decode(r#"{"code":"RC-1","language":"fr","metadata":{"title":"A"},
+        "zones":[{"slug":"saison-1","content":{"data":[
+            {"title":"A (1/3)","genre":{"label":"Nature"},"url":"/fr/videos/A-1/"},
+            {"title":"Gone","availability":{"hasVideoStreams":false},
+             "genre":{"label":"Expired"},"url":"/fr/videos/B/"},
+            {"title":"Foreign","genre":{"label":"Foreign"},"url":"/it/videos/C/"},
+            {"title":"A (2/3)","genre":{"genreName":"Nature"},"url":"/fr/videos/A-1/"}
+        ]}}]}"#).unwrap();
+    assert_eq!(genres(&data, "fr"), ["Nature"]);
+    assert!(matches!(episodes("fr", "RC-1", data, |_| panic!("complete")), Err(Fail::Stale)));
 }

@@ -191,6 +191,10 @@ fn source_video(doc: &Node) -> Result<Node> {
     found.ok_or(Fail::Unavailable)
 }
 
+fn media_path(url: &str) -> &str {
+    url.trim().split(['?', '#']).next().unwrap_or_default()
+}
+
 fn public_source(row: &Node) -> Option<Track> {
     if restricted(row) {
         return None;
@@ -274,9 +278,22 @@ fn article(path: &str) -> Result<(BookDetails, BroadcastFiles)> {
     // A player-level src belongs to this exact, authorized noscript player.
     // Use it only when no usable child was published for that player.
     let sources = select(&video, "source")?;
+    if sources.len() > 128 {
+        return Err(Fail::InvalidResponse);
+    }
+    let denied: BTreeSet<_> = sources.iter()
+        .filter(|row| restricted(row))
+        .filter_map(|row| row.attr("src"))
+        .map(|url| media_path(&url).to_owned())
+        .collect();
+    let eligible = |row: &Node| {
+        let track = public_source(row)?;
+        let path = media_path(track.url.as_deref()?);
+        (!denied.contains(path)).then_some(track)
+    };
     let mut tracks = player_files(
-        sources.iter().take(128).filter_map(public_source),
-        || public_source(&video),
+        sources.iter().filter_map(&eligible),
+        || eligible(&video),
     )?;
     for row in select(&video, "track[kind=subtitles], track[kind=captions]")?
         .into_iter()
@@ -285,7 +302,7 @@ fn article(path: &str) -> Result<(BookDetails, BroadcastFiles)> {
         let Some(url) = row.attr("src").filter(|v| https(v).is_some()) else {
             continue;
         };
-        if restricted(&row) {
+        if restricted(&row) || denied.contains(media_path(&url)) {
             continue;
         }
         let Some(kind @ ("vtt" | "srt")) = format_from_url(&url) else {
@@ -310,7 +327,9 @@ fn article(path: &str) -> Result<(BookDetails, BroadcastFiles)> {
             key,
             title,
             author: None,
-            cover_url: None,
+            cover_url: video.attr("poster").filter(|url| {
+                url.starts_with("https://www.welt.de/") && !url.contains('?') && https(url).is_some()
+            }),
             description,
             status: None,
             genres: vec![],
@@ -487,5 +506,7 @@ mod tests {
         assert_eq!(tracks.len(), 2);
         assert_ne!(tracks[0].key, tracks[1].key);
         assert!(!Welt::supports("invalid", false));
+        assert_eq!(media_path("https://cdn.test/movie.mp4?variant=2"),
+            media_path("https://cdn.test/movie.mp4?variant=1"));
     }
 }

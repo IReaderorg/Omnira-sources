@@ -232,6 +232,7 @@ struct Widget {
     media_collection: Option<Value>,
     publication_service: Option<Publisher>,
     maturity_content_rating: Option<String>,
+    title: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -582,6 +583,14 @@ fn player(data: &Document) -> Result<&Widget> {
     Ok(widget)
 }
 
+fn programme_title(data: &Document) -> Result<&str> {
+    let widget = player(data)?;
+    let embedded = widget.media_collection.as_ref()
+        .and_then(|collection| collection["embedded"]["meta"]["title"].as_str());
+    [widget.title.as_deref(), embedded, Some(data.title.as_str())]
+        .into_iter().flatten().find_map(|s| text(s, 256)).ok_or(Fail::InvalidResponse)
+}
+
 fn protected(value: &Value) -> bool {
     [
         "drm",
@@ -825,7 +834,11 @@ impl Service for Ard {
         };
         Ok(BookDetails {
             key: format!("{API}/{path}"),
-            title: text(&data.title, 256).ok_or(Fail::InvalidResponse)?.into(),
+            title: if bucket == "grouping" {
+                text(&data.title, 256).ok_or(Fail::InvalidResponse)?
+            } else {
+                programme_title(&data)?
+            }.into(),
             description: desc
                 .filter(|s| s.len() <= 16_384 && !s.trim().is_empty())
                 .cloned(),
@@ -851,7 +864,7 @@ impl Service for Ard {
             return seasons(data, |url| decode(&get_projected(url, ASSET_FIELDS)?));
         }
         streams(&data, &mut Links::default())?;
-        Ok(vec![Programme::single(id, &data.title)])
+        Ok(vec![Programme::single(id, programme_title(&data)?)])
     }
 
     fn selected(id: &str, _: bool, links: &mut Links) -> Result<()> {
@@ -1158,7 +1171,7 @@ mod tests {
     fn master_audio_roles_and_distinct_sidecars_follow_only_the_selected_player() {
         let raw = r#"{"id":"page","title":"Report","widgets":[
             {"id":"other","type":"player_live","mediaCollection":{"embedded":{"streams":[]}}},
-            {"id":"chosen","type":"player_ondemand","embeddable":true,
+            {"id":"chosen","type":"player_ondemand","embeddable":true,"title":"Selected report",
                 "maturityContentRating":"FSK 6",
                 "publicationService":{"name":"Station","publisherType":"Regional"},
                 "mediaCollection":{"embedded":{
@@ -1181,6 +1194,7 @@ mod tests {
             }
         ]}"#;
         let data = document("item", "chosen", raw).unwrap();
+        assert_eq!(programme_title(&data).unwrap(), "Selected report");
         let widget = player(&data).unwrap();
         assert_eq!(tags(widget.maturity_content_rating.as_deref(), widget.publication_service.as_ref()),
             ["FSK 6", "Station", "Regional"]);
