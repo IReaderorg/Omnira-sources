@@ -35,6 +35,7 @@ pub trait Site {
     const LISTS: &'static [(&'static str, &'static str)];
     const HTML: bool = false;
     const EXTRACTOR_ROUTING: bool = false;
+    const EXTRACTOR_CHOICES: bool = false;
     fn origins() -> Vec<String> {
         vec![Self::BASE.into()]
     }
@@ -151,8 +152,11 @@ impl<S: Site> ExtendedSource for Guest<S> {
             Capability::required("source.playback_providers", 1),
             DISCOVERY.optional(),
         ];
-        if S::EXTRACTOR_ROUTING {
+        if S::EXTRACTOR_ROUTING || S::EXTRACTOR_CHOICES {
             capabilities.push(routing::ROUTING.optional());
+        }
+        if S::EXTRACTOR_CHOICES {
+            capabilities.push(routing::CHOICES.optional());
         }
         if S::HTML {
             capabilities.push(HTML_ROWS.required());

@@ -9,6 +9,7 @@ use omnira_source_sdk::{
 };
 
 pub const ROUTING: Feature = Feature::new("host.extractor_routing", 1);
+pub const CHOICES: Feature = Feature::new("host.extractor_choices", 1);
 
 fn opaque(word: &str) -> bool {
     !matches!(word, "" | "." | "..")
@@ -81,31 +82,128 @@ pub fn by_origin(key: &str, label: &str, origin: &str, asset: &str) -> Result<Tr
     Ok(track)
 }
 
-/// For a selected installed extractor or a selected built-in with the
-/// negotiated feature. Preserve the caller's selected movie/series/anime
-/// shape. Discard no direct siblings to construct a mixed handoff.
+/// Return the direct files and individual service choices read for a single
+/// selected episode. Never fetch or merge a different episode in this helper.
+/// A host supporting only the original contract keeps the direct files, or
+/// one unambiguous service when there are no such files.
+pub fn selected(
+    request: &Request,
+    edition: Edition<'_>,
+    label: &str,
+    tracks: Vec<Track>,
+) -> Result<Page> {
+    let routing = tracks.iter().any(|track| track.deferred_key.is_some()) && ROUTING.supported();
+    let choices = routing && tracks.len() > 1 && CHOICES.supported();
+    assemble(request, edition, label, tracks, routing, choices)
+}
+
 pub fn handoff(request: &Request, edition: Edition<'_>, track: Track) -> Result<Page> {
-    let (key, cursor) = request.extraction()?;
-    if cursor.is_some() || !opaque(key) || key.starts_with("links.v1.svc.")
-        || !matches!(edition.work_kind, "movie" | "series" | "anime")
-        || edition.primary != "video" || track.kind != "video"
-        || !opaque(&track.key) || track.key == "handoff" || track.url.is_some()
-        || track.cast || track.download || track.expires_at.is_some()
+    if track.deferred_key.is_none() {
+        return Err(Failure::Permission);
+    }
+    let label = track.label.clone();
+    selected(request, edition, &label, vec![track])
+}
+
+fn proposal(track: Track) -> Result<Track> {
+    if !opaque(&track.key) || track.url.is_some() || track.kind != "video"
         || crate::media::label(&track.label).is_none()
+        || track.server.as_deref().is_some_and(|s| crate::media::label(s).is_none())
+        || track.language.as_deref().is_some_and(|s| crate::media::language(s).is_none())
+        || track.edition.as_deref().is_some_and(|s| s.len() > 64 || s.contains([':', '/', '?']))
     {
         return Err(Failure::Permission);
     }
     let value = track.deferred_key.filter(|v| reference(v)).ok_or(Failure::Permission)?;
-    if !ROUTING.supported() {
-        return Err(Failure::Unavailable);
-    }
-    let label = track.label;
-    let mut next = Track::deferred(&track.key, "video", &label, value);
-    next.server = Some(label.clone());
+    let mut next = Track::deferred(&track.key, "video", &track.label, value);
+    next.server = track.server.or(Some(track.label));
     next.seekable = track.seekable;
-    let segment = edition.segment("handoff", vec![next]);
-    let part = edition.part("selection", &label, vec![segment]);
-    Ok(edition.work(key, &label, vec![part]).into())
+    next.expires_at = track.expires_at;
+    next.language = track.language;
+    next.edition = track.edition;
+    Ok(next)
+}
+
+fn assemble(
+    request: &Request,
+    edition: Edition<'_>,
+    title: &str,
+    tracks: Vec<Track>,
+    routing: bool,
+    choices: bool,
+) -> Result<Page> {
+    use omnira_source_sdk::templates::{extractor, playback::Links};
+    use std::collections::BTreeSet;
+
+    let (key, cursor) = request.extraction()?;
+    if cursor.is_some() || !opaque(key) || key.starts_with("links.v1.svc.")
+        || !matches!(edition.work_kind, "movie" | "series" | "anime")
+        || edition.primary != "video" || title.trim().is_empty() || title.len() > 256
+    {
+        return Err(Failure::Permission);
+    }
+    let mut keys = BTreeSet::new();
+    let mut services = Vec::new();
+    let mut direct = Vec::new();
+    for track in tracks {
+        if track.cast || track.download {
+            return Err(Failure::Permission);
+        }
+        if matches!(track.key.as_str(), "selection" | "handoff" | "renditions")
+            || !keys.insert(track.key.clone())
+        {
+            return Err(Failure::InvalidResponse);
+        }
+        if track.deferred_key.is_some() {
+            services.push(proposal(track)?);
+        } else {
+            if !matches!(track.kind.as_str(), "video" | "subtitle")
+                || track.key.is_empty() || track.key.len() > 256
+                || track.label.trim().is_empty() || track.label.len() > 256
+                || track.url.as_deref().is_none_or(|s| !s.starts_with("https://") || s.len() > 4096)
+                || direct.len() >= 64
+            {
+                return Err(Failure::InvalidResponse);
+            }
+            direct.push(track);
+        }
+    }
+
+    let has_video = direct.iter().any(|v| v.kind == "video");
+    if !routing || !choices {
+        if has_video {
+            services.clear();
+        } else if routing && services.len() == 1 {
+            // Legacy handoff has no slots for unrelated or orphan captions.
+            direct.clear();
+        } else {
+            return Err(Failure::Unavailable);
+        }
+    }
+    // Keep direct renditions in their original order. Additional mirrors
+    // never displace a working track or an attached caption.
+    services.truncate(16.min(64 - direct.len()));
+    if services.is_empty() {
+        return extractor::respond(request, |work, _| {
+            let mut links = Links::default();
+            for track in direct {
+                links.add(track)?;
+            }
+            let segment = links.segment(edition, "renditions")?;
+            let part = edition.part("selection", title, vec![segment]);
+            Ok(edition.work(work, title, vec![part]).into())
+        });
+    }
+    if services.len() == 1 && direct.is_empty() {
+        let label = services[0].label.clone();
+        let segment = edition.segment("handoff", services);
+        let part = edition.part("selection", &label, vec![segment]);
+        return Ok(edition.work(key, &label, vec![part]).into());
+    }
+    direct.extend(services);
+    let segment = edition.segment("renditions", direct);
+    let part = edition.part("selection", title, vec![segment]);
+    Ok(edition.work(key, title, vec![part]).into())
 }
 
 #[cfg(test)]
@@ -130,5 +228,72 @@ mod tests {
         }
         assert!(!reference(&format!("extract/org.omnira.one/{}", "x".repeat(240))));
         assert!(by_origin("handoff", "File", "https://files.example.org", "asset").is_err());
+    }
+
+    fn server(n: usize) -> Track {
+        let mut item = by_origin(&format!("server-{n}"), "Mirror", "https://files.example.org",
+            &format!("csx1.file.River{n}")).expect("explicit public reference");
+        item.expires_at = Some(1_900_000_000);
+        item
+    }
+
+    fn track() -> Track {
+        Track::file("direct", "video", "720p", "https://cdn.example.org/quiet.mp4".into())
+    }
+
+    fn request() -> Request {
+        Request { work_key: "links.v1.builtin.demo.series.s1e3".into(), ..Request::default() }
+    }
+
+    #[test]
+    fn negotiated_choices_keep_direct_video_caption_and_reviewable_mirrors() {
+        let caption = Track::file("cc", "subtitle", "en", "https://cc.example.org/quiet.vtt".into());
+        let rows = vec![server(1), track(), caption, server(2)];
+        let p = assemble(&request(), Edition::series(), "Title", rows, true, true)
+            .expect("selected alternatives");
+        assert_eq!(p.work.key, request().work_key);
+        assert!(p.next_cursor.is_none());
+        let part = &p.work.parts[0];
+        assert_eq!(part.key, "selection");
+        let tracks = &part.segments[0].tracks;
+        assert_eq!(tracks.iter().map(|t| t.key.as_str()).collect::<Vec<_>>(),
+            ["direct", "cc", "server-1", "server-2"]);
+        assert_eq!(tracks[2].expires_at, Some(1_900_000_000));
+        assert!(tracks[2].url.is_none() && !tracks[2].cast && !tracks[2].download);
+    }
+
+    #[test]
+    fn legacy_clients_keep_direct_or_single_handoff_without_choosing_among_servers() {
+        let direct = assemble(&request(), Edition::movie(), "Title",
+            vec![server(1), track(), server(2)], true, false).expect("legacy direct");
+        assert_eq!(direct.work.parts[0].segments[0].tracks.len(), 1);
+        assert_eq!(direct.work.parts[0].segments[0].tracks[0].key, "direct");
+        let single = assemble(&request(), Edition::movie(), "Title", vec![server(1)], true, false)
+            .expect("single review");
+        assert_eq!(single.work.parts[0].segments[0].key, "handoff");
+        for (routing, choices) in [(false, false), (true, false), (false, true)] {
+            assert!(matches!(assemble(&request(), Edition::movie(), "Title",
+                vec![server(1), server(2)], routing, choices), Err(Failure::Unavailable)));
+        }
+    }
+
+    #[test]
+    fn no_cross_scope_duplicate_or_rights_broadening() {
+        let mut q = request();
+        let offer = |req: &Request, rows| assemble(req, Edition::anime(), "Title", rows, true, true);
+        assert!(offer(&q, vec![server(1), server(1)]).is_err());
+        let mut illegal = server(1);
+        illegal.download = true;
+        assert!(offer(&q, vec![track(), illegal]).is_err());
+        let mut illegal = server(1);
+        illegal.url = Some("https://files.example.org/another.mp4".into());
+        assert!(offer(&q, vec![illegal]).is_err());
+        assert_eq!(offer(&q, (0..17).map(server).collect()).expect("bounded").work.parts[0]
+            .segments[0].tracks.len(), 16);
+        q.cursor = Some("more".into());
+        assert!(offer(&q, vec![server(1)]).is_err());
+        q.cursor = None;
+        q.work_key = "links.v1.svc.private".into();
+        assert!(offer(&q, vec![track(), server(1)]).is_err());
     }
 }
