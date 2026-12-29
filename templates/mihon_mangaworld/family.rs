@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Adapted from MangaWorld.kt and Filters.kt. Host-managed sessions only.
 use super::*;
+include!("../mihon_mangathemesia/calendar.rs");
 include!("genres.rs");
 include!("../mihon_mangathemesia/genre_choices.rs");
 use omnira_source_sdk::simple::encode_query_component as encode;
@@ -65,7 +66,7 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
     document(key)?.select(".volume-list .ch-row")?.iter().rev().map(|n| {
         let url = link(key,&first(n,"a.ch")?.attr("href").ok_or(INVALID)?)?;
         let mut row = chapter(url.split('?').next().ok_or(INVALID)?.into(),first(n,".ch-name")?.text())?;
-        row.date_upload = labels(n,".ch-date")?.last().and_then(|s|utilities::date(s).ok());
+        row.date_upload = labels(n,".ch-date")?.last().and_then(|s|upload_date(s,None,true));
         row.number = row.title.to_lowercase().split_once("capitolo ").and_then(|(_,s)|s.split_whitespace().next()?.parse().ok());
         Ok(row)
     }).collect()

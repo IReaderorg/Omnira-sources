@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Adapted from WPComics.kt, Dto.kt and the registered site overrides.
 use super::*;
+include!("../mihon_mangathemesia/calendar.rs");
+include!("../mihon_mangathemesia/dated_html.rs");
 include!("genres.rs");
 include!("../mihon_mangathemesia/catalog_filters.rs");
 include!("../mihon_mangathemesia/genre_choices.rs");
@@ -196,7 +198,7 @@ fn api_chapters(key:&str) -> Reply<Vec<ChapterRow>> {
         if SLUG=="nettruyenco" {url.push_str(&format!("/{}",v["chapter_id"].as_u64().ok_or(INVALID)?));}
         let mut c=chapter(url,v["chapter_name"].as_str().ok_or(INVALID)?.into())?;
         c.number=v["chapter_num"].as_f64().map(|v|v as f32);
-        c.date_upload=v["updated_at"].as_str().and_then(|s|utilities::date(s).ok());
+        c.date_upload=v["updated_at"].as_str().and_then(|s|upload_date(s,None,false));
         Ok(c)
     }).collect()
 }
@@ -206,11 +208,11 @@ pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
     let mut rows=vec![];
     let mut url=key.to_owned();
     for page in 1..=8 {
-        let html=if SLUG=="luottruyen" {
+        let (doc,reference)=if SLUG=="luottruyen" {
             let id=path(key)?.rsplit_once('-').ok_or(INVALID)?.1;
-            form(format!("{BASE}/Story/ListChapterByStoryID"),format!("StoryID={}",encode(id)))?
-        } else {get(&url)?};
-        let doc=Node::parse(&html)?;
+            let html=form(format!("{BASE}/Story/ListChapterByStoryID"),format!("StoryID={}",encode(id)))?;
+            (Node::parse(&html)?,None)
+        } else {dated_document(&url)?};
         let selector=if SLUG=="luottruyen" {"li.row:not(.heading)"} else if regional() {
             "div.list-chapter li.row:not(.heading):not([style])"
         } else {"div.list-chapter li.row:not(.heading)"};
@@ -218,7 +220,7 @@ pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
             let Some(a)=row.select_first("a[href]")? else {continue};
             let mut c=chapter(link(&url,&a.attr("href").ok_or(INVALID)?)?,a.text())?;
             c.date_upload=label(&row,if regional() {".chapters + div"} else if SLUG=="xoxocomics" {"div.col-xs-3"} else {"div.col-xs-4"})?
-                .and_then(|s|utilities::date(&s).ok());
+                .and_then(|s|upload_date(&s,reference.as_deref(),SLUG!="xoxocomics"));
             rows.push(c);
         }
         if SLUG!="xoxocomics" {break;}

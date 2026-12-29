@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Keiyoushi FoolSlide.kt. Never post age confirmation or alter session cookies.
 use super::*;
+include!("../mihon_mangathemesia/calendar.rs");
+include!("../mihon_mangathemesia/dated_html.rs");
 use omnira_source_sdk::simple::encode_query_component as encode;
 include!("../mihon_mangathemesia/html.rs");
 include!("../mihon_mangathemesia/label.rs");
@@ -77,11 +79,12 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
     let custom = SLUG=="juinjutsuteamreader";
     let selector = if custom { "div.group_comic div.element" } else { "div.group div.element, div.list div.element" };
     let mut out = vec![];
-    for row in document(key)?.select(selector)?.into_iter().rev() {
+    let (doc,reference)=dated_document(key)?;
+    for row in doc.select(selector)?.into_iter().rev() {
         let a = first(&row,"a[title]")?;
         if custom && a.text().trim().bytes().all(|b|b.is_ascii_digit()) { continue; }
         let mut c = chapter(link(key,&a.attr("href").ok_or(INVALID)?)?,a.text())?;
-        c.date_upload = label(&row,"div.meta_r")?.and_then(|s|utilities::date(s.split_once(", ").map_or(&s,|(_,v)|v)).ok());
+        c.date_upload = label(&row,"div.meta_r")?.and_then(|s|upload_date(&s,reference.as_deref(),false).or_else(|| upload_date(s.split_once(", ")?.1,reference.as_deref(),false)));
         if custom {
             let fields: Vec<_> = path(&c.key)?.trim_end_matches('/').split('/').collect();
             c.volume = fields.get(3).and_then(|s|s.parse().ok()).filter(|n|*n>0);

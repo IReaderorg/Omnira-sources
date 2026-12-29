@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Keiyoushi Manga18.kt and Filters.kt. All registrations are mature.
 use super::*;
+include!("../mihon_mangathemesia/calendar.rs");
 include!("../mihon_mangathemesia/catalog_filters.rs");
 use omnira_source_sdk::simple::encode_query_component as encode;
 include!("../mihon_mangathemesia/html.rs");
@@ -77,7 +78,7 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
     document(key)?.select("div.chapter_box .item")?.iter().rev().map(|node| {
         let a = first(node,"a")?;
         let mut c = chapter(link(key,&a.attr("href").ok_or(INVALID)?)?,a.text())?;
-        c.date_upload = label(node,"p")?.and_then(|s|utilities::date(&s).ok());
+        c.date_upload = label(node,"p")?.and_then(|s|upload_date(&s,None,true));
         Ok(c)
     }).collect()
 }

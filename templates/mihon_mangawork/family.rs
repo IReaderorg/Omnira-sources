@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Keiyoushi MangaWork.kt and Filters.kt, with each provider's options.
 use super::*;
+include!("../mihon_mangathemesia/calendar.rs");
 use omnira_source_sdk::simple::encode_query_component as encode;
 include!("../mihon_mangathemesia/html.rs");
 include!("../mihon_mangathemesia/label.rs");
@@ -8,13 +9,19 @@ include!("../mihon_mangathemesia/labels.rs");
 include!("../mihon_mangathemesia/attr.rs");
 include!("../mihon_mangathemesia/images.rs");
 include!("../mihon_mangathemesia/controls.rs");
-include!("../mihon_mangathemesia/input.rs");
+include!("../mihon_mangathemesia/genre_choices.rs");
 
 pub fn filters() -> Vec<FilterDef> {
-    OPTIONS.iter().map(|(id,label,options)| {
-        let values: Vec<_> = options.iter().map(|p|p.0).collect();
-        choice(id,label,&values)
-    }).collect()
+    let mut defs=vec![];
+    for &(id,label,options) in OPTIONS {
+        if id.ends_with("[]") {
+            genre_fields(&mut defs,options,id,label,4);
+        } else {
+            let values: Vec<_> = options.iter().map(|p|p.0).collect();
+            defs.push(choice(id,label,&values));
+        }
+    }
+    defs
 }
 
 const IMG: &[&str] = &["src","data-src","data-lazy-src"];
@@ -24,12 +31,18 @@ pub fn browse(listing: &str, q: &str, n: u32, f: &[FilterValue]) -> Reply<BookPa
     if n>1 { url.push_str(&format!("page/{n}/")); }
     url.push_str(&format!("?title={}",encode(q)));
     for (id,_,values) in OPTIONS {
+        if id.ends_with("[]") {
+            for item in selected_genres(f,values,id).split(',').filter(|s| !s.is_empty()) {
+                url.push_str(&format!("&{}={}",encode(id),encode(item)));
+            }
+            continue;
+        }
         let value = match (*id,listing) {
             ("order","popular") => "popular",
             ("order","latest") => "update",
             _ => values.iter().find(|v|v.0==field(f,id)).map(|p|p.1).unwrap_or(if *id=="order" { "title" } else { "" }),
         };
-        if !value.is_empty() || !id.ends_with("[]") { url.push_str(&format!("&{}={}",encode(id),encode(value))); }
+        url.push_str(&format!("&{}={}",encode(id),encode(value)));
     }
     let doc = document(&url)?;
     let mut books = vec![];
@@ -48,7 +61,12 @@ pub fn details(key: &str) -> Reply<BookDetails> {
     for node in doc.select("div.grid.grid-cols-2.gap-4.text-sm.text-gray-600.mb-6 > div")? {
         if label(&node,"strong")?.as_deref()==Some("Autor(es)") { author=label(&node,"p")?; break; }
     }
-    Ok(BookDetails { key:key.into(),author,status:None,title:first(&doc,"h1.text-4xl.font-bold.mb-2")?.text(),
+    let status=doc.select("*:has(+ [itemprop=genre])")?.iter().map(|v| v.text()).find(|s| {
+        matches!(s.trim().to_lowercase().as_str(), "publishing"|"ongoing"|"em andamento"|
+            "finished"|"completed"|"concluído"|"concluido"|"finalizado"|"on hold"|"on-hold"|
+            "hiatus"|"em hiato"|"cancelled"|"canceled"|"cancelado")
+    });
+    Ok(BookDetails { key:key.into(),author,status,title:first(&doc,"h1.text-4xl.font-bold.mb-2")?.text(),
         genres:labels(&doc,"[itemprop=genre]")?,
         description:label(&doc,"div.text-base.leading-relaxed.mb-6.text-muted-foreground")?,
         cover_url:cover(key,doc.select_first("img[itemprop=image], [itemprop=image] img")?.and_then(|n|attr(&n,IMG))) })
@@ -81,7 +99,7 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
             let mut row = chapter(link(key,&a.attr("href").ok_or(INVALID)?)?,title)?;
             row.number = row.title.split(|c:char|!c.is_ascii_digit() && c!='.' && c!=',')
                 .find_map(|v|v.replace(',',".").parse().ok());
-            row.date_upload = labels(&node,"span")?.last().and_then(|v|utilities::date(v).ok());
+            row.date_upload = labels(&node,"span")?.last().and_then(|v|upload_date(v,None,true));
             rows.push(row);
         }
         let next = doc.select("button.load-chapters[data-paged]")?.into_iter().find_map(|n| {

@@ -172,6 +172,12 @@ impl Source for Reader {
     }
 
     fn get_chapter_content(&self, key: &str) -> Reply<Vec<ChapterPageContent>> {
+        // Public product keys carry their parent for ABI 1. The extended
+        // resolver has already checked the selected row against the index.
+        if let Some((_,work)) = key.split_once("?work=") {
+            let book=format!("{SITE}/{work}");
+            if !index(&book)?.iter().any(|row|row.key==key) {return Err(DENIED.into());}
+        }
         let urls = pages(key)?;
         if urls.len() > 128 { return Err(LIMIT.into()); }
         urls.into_iter().map(|url| {
@@ -195,9 +201,19 @@ fn work(req: &Request) -> Result<String, Failure> {
     Ok(key)
 }
 
+include!("source_preferences.rs");
+
 impl ExtendedSource for Reader {
     fn capabilities(&self) -> Vec<Capability> {
-        vec![CONTENT.optional(), RESOLVE.optional(), ILLUSTRATED.optional()]
+        let mut features = vec![CONTENT.optional(), RESOLVE.optional(), ILLUSTRATED.optional()];
+        if preference_schema().is_some() {
+            features.push(omnira_source_sdk::capabilities::PREFERENCES.optional());
+        }
+        features
+    }
+
+    fn preferences(&self) -> Result<omnira_source_sdk::preferences::Schema, Failure> {
+        preference_schema().ok_or(Failure::Unsupported)
     }
 
     fn content(&self, req: &Request) -> Result<Page, Failure> {

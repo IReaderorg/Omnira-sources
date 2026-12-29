@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Keiyoushi MangaThemesia, MangaThemesiaAlt and paid chapter helper.
 use super::*;
+include!("../mihon_mangathemesia/calendar.rs");
+include!("../mihon_mangathemesia/dated_html.rs");
 include!("../mihon_mangathemesia/catalog_filters.rs");
 use omnira_source_sdk::simple::encode_query_component as encode;
 include!("../mihon_mangathemesia/html.rs");
@@ -163,6 +165,10 @@ fn url(listing: &str, q: &str, n: u32, f: &[FilterValue]) -> Reply<String> {
     Ok(format!("{base}?{}", args.join("&")))
 }
 
+fn auto_links() -> bool {
+    DYNAMIC && omnira_source_sdk::host::settings::get("pref_auto_random_url").as_deref()!=Some("false")
+}
+
 fn permanent(key: &str) -> String {
     if !DYNAMIC { return key.to_owned(); }
     let slug = key.trim_end_matches('/').rsplit('/').next().unwrap_or_default();
@@ -170,16 +176,17 @@ fn permanent(key: &str) -> String {
     format!("{BASE}{DIRECTORY}/{id}/")
 }
 
-fn series(key: &str) -> Reply<Node> {
-    if DYNAMIC {
+fn series(key: &str) -> Reply<(Node, Option<String>)> {
+    if auto_links() {
+        let target=permanent(key);
         let base = format!("{BASE}{DIRECTORY}/list-mode/");
         for a in document(&base)?.select("div#content div.soralist ul li a.series")? {
             let Some(href) = a.attr("href") else { continue };
             let Ok(current) = link(&base, &href) else { continue };
-            if permanent(&current) == key { return document(&current); }
+            if permanent(&current) == target { return dated_document(&current); }
         }
     }
-    document(key)
+    dated_document(key)
 }
 
 fn clean_title(title:String) -> String {
@@ -233,7 +240,7 @@ pub fn browse(listing: &str, q: &str, n: u32, f: &[FilterValue]) -> Reply<BookPa
             else if SLUG == "comicasura" { img.as_ref().and_then(|i| i.attr("title")) }
             else { label(&row, ".bigor .tt, h3 a")?.or(row.select_first("a")?.and_then(|a| a.attr("title"))) };
         if let Some(title) = title {
-            books.push(BookItem { title:clean_title(title), key: permanent(&key), author:None, cover_url:cover(&url,img.and_then(|i|attr(&i,IMG))) });
+            books.push(BookItem { title:clean_title(title), key: if auto_links() {permanent(&key)} else {key}, author:None, cover_url:cover(&url,img.and_then(|i|attr(&i,IMG))) });
         }
     }
     let next = if SLUG=="goonscans" {".next-btn"} else if SLUG == "comicasura" { "a img[alt=Next]" } else { "div.pagination .next, div.hpage .r" };
@@ -277,7 +284,7 @@ fn fact(doc: &Node, names: &[&str]) -> Reply<Option<String>> {
 }
 
 pub fn details(key: &str) -> Reply<BookDetails> {
-    let doc = series(key)?;
+    let (doc, _) = series(key)?;
     let info = first(&doc, DETAILS)?;
     let title = first(&info, TITLE)?.text();
     let status = match SLUG {
@@ -309,7 +316,8 @@ pub fn details(key: &str) -> Reply<BookDetails> {
 }
 
 pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
-    let doc = series(key)?;
+    let (doc, reference) = series(key)?;
+    let day_first = matches!(SLUG,"miauscan"|"komikdewasaart"|"komikmu"|"luvyaa"|"tsundokutraducoes"|"amangaplanet"|"noxsubs");
     let mut out = vec![];
     for row in doc.select(CHAPTERS)? {
         if row.attr("data-athlc-amount").is_some() || row.attr("class").is_some_and(|c| c.split_whitespace().any(|v| matches!(v,"locked"|"chapter-is-locked")))
@@ -324,7 +332,7 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
         }
         let mut item = chapter(url,name)?;
         if let Some(date) = row.select_first(".chapterdate, .ch-date, .chap-date, .lm4-chapter-date, .chapter-date")? {
-            item.date_upload = utilities::date(&date.attr("datetime").unwrap_or_else(||date.text())).ok();
+            item.date_upload = upload_date(&date.attr("datetime").unwrap_or_else(||date.text()),reference.as_deref(),day_first);
         }
         item.number = row.attr("data-num").and_then(|s| s.parse::<f32>().ok()).filter(|v| v.is_finite());
         out.push(item);
@@ -334,6 +342,18 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
         endpoint.as_ref()==out.first().map(|c|&c.key)
     } else { !matches!(SLUG,"flashmanga"|"singmanga"|"noxsubs") };
     if newest_first { out.reverse(); }
+    if let Some(last)=out.last_mut() && last.date_upload.is_none() {
+        let mut modified=doc.select_first(".listinfo time[itemprop=dateModified]")?;
+        if modified.is_none() {
+            for item in doc.select(".fmed, span")? {
+                if item.text().to_lowercase().contains("update") && let Some(time)=item.select_first("time")? {
+                    modified=Some(time);
+                    break;
+                }
+            }
+        }
+        last.date_upload=modified.and_then(|t|t.attr("datetime")).and_then(|s|upload_date(&s,None,false));
+    }
     Ok(out)
 }
 
@@ -404,6 +424,8 @@ pub fn pages(key: &str) -> Reply<Vec<String>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+include!("../mihon_mangathemesia/calendar.rs");
+include!("../mihon_mangathemesia/dated_html.rs");
 include!("../mihon_mangathemesia/catalog_filters.rs");
     #[test]
     fn plain_reader_json_preserves_page_order() {

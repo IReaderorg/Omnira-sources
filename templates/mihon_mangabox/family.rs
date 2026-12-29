@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Keiyoushi MangaBox.kt. Only the registered primary mirror is requested.
 use super::*;
+include!("../mihon_mangathemesia/calendar.rs");
 include!("genres.rs");
 include!("../mihon_mangathemesia/genre_choices.rs");
 use omnira_source_sdk::simple::encode_query_component as encode;
@@ -11,8 +12,19 @@ include!("../mihon_mangathemesia/attr.rs");
 include!("../mihon_mangathemesia/images.rs");
 include!("../mihon_mangathemesia/controls.rs");
 
+fn legacy() -> bool {
+    LEGACY && omnira_source_sdk::host::settings::get("pref_force_modern_layout").as_deref()!=Some("true")
+}
+
+fn manga_slug(key:&str) -> Reply<&str> {
+    let route=path(key)?.trim_end_matches('/');
+    let slug=route.strip_prefix("manga/").unwrap_or(route);
+    if slug.is_empty() || slug.contains('/') {return Err(DENIED.into());}
+    Ok(slug)
+}
+
 pub fn filters() -> Vec<FilterDef> {
-    let mut defs = vec![choice("sort","Order",if LEGACY { &["latest","newest","topview"] } else { &["latest","newest","views","az","chapters","follows","rating"] }),
+    let mut defs = vec![choice("sort","Order",if legacy() { &["latest","newest","topview"] } else { &["latest","newest","views","az","chapters","follows","rating"] }),
         choice("status","Status",&["all","completed","ongoing"])];
     genre_fields(&mut defs, GENRES, "genre", "Category", 1);
     defs
@@ -44,10 +56,10 @@ fn route(listing:&str, q:&str, n:u32, f:&[FilterValue]) -> String {
     if listing=="popular" { return format!("{BASE}/manga-list/hot-manga?page={n}"); }
     if listing=="latest" { return format!("{BASE}/manga-list/latest-manga?page={n}"); }
     if !q.is_empty() {
-        return if LEGACY {format!("{BASE}/search/story/{}?page={n}",encode(&normalize(q)))}
+        return if legacy() {format!("{BASE}/search/story/{}?page={n}",encode(&normalize(q)))}
             else {format!("{BASE}/search?q={}&page={n}",encode(q))};
     }
-    if LEGACY {
+    if legacy() {
         let id=match sort {"newest"=>1,"topview"=>7,_=>4}+match status {"completed"=>1,"ongoing"=>2,_=>0};
         return format!("{BASE}/genre/{}?filter={id}&page={n}",if genre.is_empty() {"all".into()} else {encode(genre)});
     }
@@ -63,7 +75,7 @@ fn route(listing:&str, q:&str, n:u32, f:&[FilterValue]) -> String {
 pub fn browse(listing:&str, q:&str, n:u32, f:&[FilterValue]) -> Reply<BookPage> {
     let url=route(listing,q,n,f);
     let doc=document(&url)?;
-    let (selector,next)=match (LEGACY,listing) {
+    let (selector,next)=match (legacy(),listing) {
         (true,"search")=>(".panel_story_list .story_item, div.list-truyen-item-wrap, div.list-comic-item-wrap",
             ".page_select + a[href]:not(.page_last), a.page-select + a:not(.page-last)"),
         (true,_)=>("div.truyen-list > div.list-truyen-item-wrap, div.comic-list > .list-comic-item-wrap",
@@ -72,7 +84,7 @@ pub fn browse(listing:&str, q:&str, n:u32, f:&[FilterValue]) -> Reply<BookPage> 
     };
     let mut books=vec![];
     for row in doc.select(selector)? {
-        if LEGACY && listing!="search" && row.select_first("a[data-id]")?.is_none() { continue; }
+        if legacy() && listing!="search" && row.select_first("a[data-id]")?.is_none() { continue; }
         let a=first(&row,"h3 a")?;
         let href=link(&url,&a.attr("href").ok_or(INVALID)?)?;
         let slug=path(&href)?.trim_end_matches('/').rsplit('/').next().ok_or(INVALID)?;
@@ -83,17 +95,17 @@ pub fn browse(listing:&str, q:&str, n:u32, f:&[FilterValue]) -> Reply<BookPage> 
             cover_url:cover(&url,row.select_first("img")?.and_then(|n|n.attr("src")))});
     }
     let has_next_page=doc.select(next)?.iter().any(|a|!a.text().contains("Last"))
-        || (!LEGACY && labels(&doc,"nav[aria-label=Pagination] a")?.iter().any(|s|s.contains("Next")));
+        || (!legacy() && labels(&doc,"nav[aria-label=Pagination] a")?.iter().any(|s|s.contains("Next")));
     Ok(BookPage {books,has_next_page})
 }
 
 pub fn details(key:&str) -> Reply<BookDetails> {
-    let doc=document(key)?;
-    let info=first(&doc,if LEGACY {"div.manga-info-top, div.panel-story-info"} else {"div.relative.overflow-hidden:has(h1)"})?;
+    let doc=document(&format!("{BASE}/manga/{}",manga_slug(key)?))?;
+    let info=first(&doc,if legacy() {"div.manga-info-top, div.panel-story-info"} else {"div.relative.overflow-hidden:has(h1)"})?;
     let mut author=None;
     let mut status=None;
     let mut genres=labels(&info,"a[href^='/genre/']")?;
-    for row in info.select(if LEGACY {"li, tr"} else {"aside span"})? {
+    for row in info.select(if legacy() {"li, tr"} else {"aside span"})? {
         let text=row.text();
         let name=text.to_lowercase();
         let value=text.split_once(':').map(|(_,s)|s.trim().to_owned()).filter(|s|!s.is_empty());
@@ -101,23 +113,23 @@ pub fn details(key:&str) -> Reply<BookDetails> {
         else if name.starts_with("status") { status=value; }
         else if name.starts_with("genres") { genres=labels(&row,"a")?; }
     }
-    let poster=if LEGACY {"div.manga-info-pic img, span.info-image img"} else {"div.relative.overflow-hidden:has(h1) img"};
-    let summary=if LEGACY {"div#noidungm, div#panel-story-info-description, div#contentBox"} else {"div.prose-summary"};
+    let poster=if legacy() {"div.manga-info-pic img, span.info-image img"} else {"div.relative.overflow-hidden:has(h1) img"};
+    let summary=if legacy() {"div#noidungm, div#panel-story-info-description, div#contentBox"} else {"div.prose-summary"};
     Ok(BookDetails {key:key.into(),title:first(&info,"h1, h2")?.text(),author,status,genres,
         description:label(&doc,summary)?,cover_url:cover(key,doc.select_first(poster)?.and_then(|n|n.attr("src")))})
 }
 
 pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
-    let slug=path(key)?.strip_prefix("manga/").filter(|s|!s.contains('/')).ok_or(DENIED)?;
+    let slug=manga_slug(key)?;
     let data:serde_json::Value=serde_json::from_str(&get(&format!("{BASE}/api/manga/{slug}/chapters?limit=-1"))?).map_err(|_|INVALID)?;
     if data["success"]!=true { return Err(INVALID.into()); }
     let mut rows=vec![];
     for c in data["data"]["chapters"].as_array().ok_or(INVALID)?.iter().rev() {
         let (Some(id),Some(name))=(c["chapter_slug"].as_str(),c["chapter_name"].as_str()) else {continue};
         if id.contains(['/',':','?']) { return Err(INVALID.into()); }
-        let mut row=chapter(format!("{key}/{id}"),name.into())?;
+        let mut row=chapter(format!("{BASE}/manga/{slug}/{id}"),name.into())?;
         row.number=c["chapter_num"].as_f64().map(|v|v as f32);
-        row.date_upload=c["updated_at"].as_str().and_then(|v|utilities::date(v).ok());
+        row.date_upload=c["updated_at"].as_str().and_then(|v|upload_date(v,None,false));
         rows.push(row);
     }
     Ok(rows)
