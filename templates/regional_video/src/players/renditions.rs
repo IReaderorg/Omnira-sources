@@ -44,31 +44,7 @@ fn height(value: &str) -> Option<u32> {
     }))
 }
 
-fn language(raw: &str) -> Option<&str> {
-    let fixed = match raw.trim().to_lowercase().as_str() {
-        "english" | "english cc" => "en",
-        "deutsch" | "german" => "de",
-        "indonesian" | "indonesia" | "bahasa indonesia" => "id",
-        "japanese" | "日本語" => "ja",
-        "arabic" | "العربية" => "ar",
-        "español" | "spanish" => "es",
-        "português" | "portuguese" => "pt",
-        "français" | "french" => "fr",
-        "italiano" | "italian" => "it",
-        "hindi" | "हिंदी" => "hi",
-        "korean" => "ko",
-        "українська" | "ukrainian" => "uk",
-        "русский" | "русская" | "russian" => "ru",
-        "polski" | "polish" => "pl",
-        "türkçe" | "turkish" => "tr",
-        _ => return media::language(raw).filter(|s| {
-            s.split(['-', '_']).next().is_some_and(|part| {
-                (2..=3).contains(&part.len()) && part.bytes().all(|b| b.is_ascii_alphabetic())
-            })
-        }),
-    };
-    Some(fixed)
-}
+use crate::media::player_language as language;
 
 fn expiry(row: &Entry<'_>) -> Option<Option<u64>> {
     let value = match (row.get("expiresAt"), row.get("expires_at")) {

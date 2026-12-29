@@ -60,6 +60,63 @@ fn same_quality_mirrors_and_caption_hosts_survive_without_url_identity() {
 }
 
 #[test]
+fn scoped_media_controls_fit_the_host_and_keep_actual_item_coordinates() {
+    let player = "video:not([data-headers]):not([data-cookie])";
+    let scoped = format!("{player}{PUBLIC_MEDIA} track[src][srclang]{PUBLIC_MEDIA}");
+    assert!(scoped.len() <= 512);
+    assert_eq!(MEDIA_FIELDS.len(), 12);
+    let row = |url: &str, title: &str| {
+        let mut row = vec![None; MEDIA_FIELDS.len()];
+        row[0] = Some(url.to_owned());
+        row[10] = Some(title.to_owned());
+        row
+    };
+    let mut first = row("https://cdn.example.org/River.S2E3.mp4", "English 720p");
+    first[11] = Some("ja".into());
+    let mut conflicting = row("https://cdn.example.org/first.mp4", "720p");
+    conflicting[8] = Some("https://cdn.example.org/other.mp4".into());
+    let mut lazy = row("about:blank", "1080p");
+    lazy[9] = Some("https://cdn.example.org/River.S2E3.m3u8".into());
+    let mut captions = row("https://cc.example.org/River.S2E3.vtt", "English");
+    captions[4] = Some("captions".into());
+    captions[5] = Some("english".into());
+    let mut unrelated = captions.clone();
+    unrelated[0] = Some("https://cc.example.org/River.S2E4.vtt".into());
+    let tracks = media_controls(
+        "https://site.example.org/watch", "Series", (None, None),
+        &[first, conflicting, lazy, unrelated, captions],
+    ).expect("same episode only");
+    assert_eq!(tracks.len(), 3);
+    assert_eq!(tracks[0].language.as_deref(), Some("ja"));
+    assert_eq!(tracks[0].label, "720p");
+    assert_eq!(tracks[1].label, "1080p");
+    assert!(tracks[1].adaptive);
+    assert_eq!(tracks[2].language.as_deref(), Some("en"));
+    assert!(tracks.iter().all(|t| t.url.as_deref().is_some_and(|v| v.contains("S2E3."))));
+}
+
+#[test]
+fn an_unrelated_choice_cannot_replace_a_scoped_option_or_leave_a_partial_set() {
+    let page = "https://host.example.org/show";
+    let row = |file: &str, label: &str| vec![
+        Some(format!("https://cdn.example.org/{file}.mp4")),
+        Some(label.to_owned()),
+        Some("720p".to_owned()),
+    ];
+    let choices = [
+        row("River.S2E4", "Episode 4"),
+        row("River.S2E3", "Episode 3"),
+        row("River.S2E3", "Trailer"),
+        row("River.S2E3", "Episode 4"),
+    ];
+    assert!(matches!(option_tracks(page, &choices, "Series"), Err(Failure::Unavailable)));
+    let scoped = option_tracks_scoped(page, &choices, "Series", (Some(2), Some(3)))
+        .expect("selected episode");
+    assert_eq!(scoped.len(), 1);
+    assert_eq!(scoped[0].url.as_deref(), Some("https://cdn.example.org/River.S2E3.mp4"));
+}
+
+#[test]
 fn selected_option_files_preserve_distinct_mirrors_and_audio_metadata() {
     let control = |host: &str, label: &str| vec![
         Some(format!("https://{host}.example.org/file.mp4")),

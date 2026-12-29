@@ -213,17 +213,70 @@ pub fn player<T: Web>(
     fields: &[web::Field],
     links: &mut Links,
 ) -> Result<()> {
+    let scope = crate::players::page_scope(html)?;
     let video = web::rows(html, "video", &[("", "id")], 16)?;
     if !video.is_empty() {
-        return web::html5(page, html, T::NAME, T::PLAYER, links);
+        let direct = web::html5_scoped(page, html, T::NAME, T::PLAYER, scope)?;
+        if direct.iter().any(|track| track.kind == "video") {
+            for track in direct {
+                links.add(track)?;
+            }
+            return Ok(());
+        }
     }
-    let choices = web::rows(html, selector, fields, 64)?;
-    web::option_files(page, &choices, T::NAME, links)
+
+    // A visible but empty player need not obscure separate public file
+    // controls. Never reinterpret a rejected <source> as a second player.
+    let selector = option_selector(selector, !video.is_empty())?;
+    let mut columns = fields.to_vec();
+    columns.extend([
+        ("", "data-drm"), ("", "data-encrypted"), ("", "data-license"),
+        ("", "data-key"), ("", "data-headers"), ("", "data-cookie"),
+        ("", "data-referer"), ("", "data-premium"), ("", "data-protected"),
+    ]);
+    let mut choices = web::rows(html, &selector, &columns, 64)?;
+    choices.retain(|row| row.iter().skip(fields.len()).all(Option::is_none));
+    for track in web::option_tracks_scoped(page, &choices, T::NAME, scope)? {
+        links.add(track)?;
+    }
+    Ok(())
+}
+
+fn option_selector(selector: &str, has_video: bool) -> Result<String> {
+    let guard = concat!(
+        ":not([hidden]):not([disabled]):not([onclick]):not([srcdoc])",
+        ":not(.ad):not(.trailer):not(.preview)"
+    );
+    let choices = selector.split(',').map(str::trim)
+        .filter(|s| !s.is_empty() && !(has_video && s.starts_with("source[")))
+        .map(|s| format!("{s}{guard}")).collect::<Vec<_>>().join(",");
+    if choices.is_empty() {
+        return Err(Failure::Unavailable);
+    }
+    Ok(choices)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn an_empty_player_can_only_fall_back_to_independent_visible_controls() {
+        let shahiid = "iframe[src$='.mp4'], iframe[src$='.m3u8'], source[src]";
+        let fallback = option_selector(shahiid, true).expect("listed external files");
+        assert!(!fallback.contains("source["));
+        assert_eq!(fallback.matches(":not([srcdoc])").count(), 2);
+        let without = option_selector(shahiid, false).expect("standalone source controls");
+        assert!(without.contains("source[src]:not([hidden])"));
+        assert!(option_selector("source[src]", true).is_err());
+        let animerco = concat!(
+            "#playeroptions [data-file], .player-options [data-file], ",
+            ".server-list [data-file], .servers [data-file]"
+        );
+        let options = option_selector(animerco, true).expect("independent player controls");
+        assert_eq!(options.matches(":not([onclick])").count(), 4);
+        assert!(options.len() <= 512);
+    }
+
     #[test]
     fn avoid_index_and_unrelated_slug_matches() {
         assert!(target("episodes/page/2/").is_none());
