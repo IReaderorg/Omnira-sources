@@ -56,6 +56,7 @@ const DETAIL_FIELDS: &[&str] = &[
 // resolve to a film, so retain its exact child ID and trailer discriminator.
 pub(super) const INDEX_FIELDS: &[&str] = &[
     "meta.id",
+    "meta.tmdb_id",
     "meta.imdb_id",
     "meta.type",
     "meta.name",
@@ -96,6 +97,13 @@ pub(super) const DIRECT_FIELDS: &[&str] = &[
     "meta.videos.streams",
     "meta.videos.subtitles",
 ];
+
+pub(super) fn imdb_title(id: &str) -> bool {
+    id.strip_prefix("tt").is_some_and(|digits| {
+        (1..=12).contains(&digits.len()) && digits.bytes().all(|b| b.is_ascii_digit())
+            && digits.bytes().any(|b| b != b'0')
+    })
+}
 
 fn digits(s: &str) -> bool {
     (1..=12).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_digit())

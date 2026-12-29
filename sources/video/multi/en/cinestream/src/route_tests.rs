@@ -92,6 +92,29 @@ fn direct_tracks_are_resolved_by_identity_and_never_serialize_transport_urls_in_
 }
 
 #[test]
+fn work_aliases_and_exact_episode_coordinates_stay_separate() {
+    let item = Title::parse("anime/25/").unwrap();
+    let meta = json!({"id":"kitsu:25","imdb_id":"tt701","tmdb_id":995,"videos":[
+        {"id":"kitsu:25:4","episode":4,"imdb_id":"tt111","imdbSeason":3,"imdbEpisode":6},
+        {"id":"kitsu:25:5","episode":5,"imdb_id":"tt701","imdbSeason":3,"imdbEpisode":7},
+        {"id":"kitsu:25:6","episode":6,"imdb_id":"tt0","imdbSeason":3,"imdbEpisode":8}
+    ]});
+    let page = index_page(item, &meta, &[(1, "player.test".into())], true, false, None).unwrap();
+    let ids = &page.work.external_ids;
+    assert_eq!(ids["kitsu"], "25");
+    assert_eq!(ids["imdb"], "tt701");
+    assert_eq!(ids["tmdb"], "995");
+    let handles: Vec<_> = page.work.parts.iter()
+        .map(|part| part.segments[0].tracks[0].deferred_key.as_deref())
+        .collect();
+    assert_eq!(handles, [
+        Some("links.v1.svc.1.anime.kitsu.25.4"),
+        Some("links.v1.svc.1.anime.kitsu.25.5.alt.tt701.3.7"),
+        Some("links.v1.svc.1.anime.kitsu.25.6"),
+    ]);
+}
+
+#[test]
 fn anime_requires_explicit_imdb_episode_mapping() {
     let title = Title::parse("anime/25/").unwrap();
     let meta = json!({"imdb_id":"tt701", "videos":[

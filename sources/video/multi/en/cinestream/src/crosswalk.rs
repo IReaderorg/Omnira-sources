@@ -2,7 +2,7 @@
 //! CSX 13903aa1, CineStreamProvider.getExternalIds and
 //! CineStreamExtractors.invokeAnimetoshoHttp. Only cross exact public IDs.
 //! An anime ID alone never establishes a TV season or an episode ID.
-use crate::catalog;
+use crate::catalog::{self, imdb_title as imdb_id};
 use omnira_source_sdk::{host::{pagination, settings}, preferences::Field};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
@@ -172,7 +172,15 @@ impl Mapping {
             return Self::default();
         };
         if next {
-            return Self::resume(kitsu).unwrap_or_default();
+            let mut resumed = Self::resume(kitsu).unwrap_or_default();
+            if !use_series {
+                resumed.anilist = None;
+                resumed.imdb = None;
+            }
+            if !use_episodes {
+                resumed.numbers.clear();
+            }
+            return resumed;
         }
         let url = format!("{ORIGIN}/api/v2/ids?source=kitsu&id={kitsu}");
         let Some(ids) = request(&url).and_then(|text| selected(kitsu, &text)) else {
@@ -230,13 +238,6 @@ impl Mapping {
             numbers,
         })
     }
-}
-
-fn imdb_id(id: &str) -> bool {
-    id.strip_prefix("tt").is_some_and(|digits| {
-        (1..=12).contains(&digits.len()) && digits.bytes().all(|b| b.is_ascii_digit())
-            && digits.bytes().any(|b| b != b'0')
-    })
 }
 
 #[cfg(test)]

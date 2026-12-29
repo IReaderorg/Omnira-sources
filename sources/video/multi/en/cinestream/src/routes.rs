@@ -6,6 +6,7 @@ use crate::{
     catalog::{self, Title},
     renditions,
 };
+use omnira_cloud_video::identity::{Ids, Namespace};
 use omnira_source_sdk::{
     capabilities::{Failure, PLAYBACK_LINKS},
     content::{Page, Request, Segment, Track, Work},
@@ -114,26 +115,58 @@ fn episode_id(item: Title<'_>, season: u32, number: u32) -> String {
     }
 }
 
-fn imdb_title(value: &Value) -> Option<&str> {
-    let title = value.as_str()?;
-    let digits = title.strip_prefix("tt")?;
-    ((1..=12).contains(&digits.len()) && digits.bytes().all(|c| c.is_ascii_digit()))
-        .then_some(title)
+/// Only work-level aliases from the validated catalog entry and the
+/// explicitly enabled crosswalk belong here. Never attach a video's own ID.
+fn work_ids(item: Title<'_>, meta: &Value, _providers: &builtin::Providers<'_>) -> Ids {
+    let primary = if item.kind == "anime" { Namespace::Kitsu } else { Namespace::Imdb };
+    let Ok(mut ids) = Ids::one(primary, item.id) else {
+        // Keep the existing source key usable even for a legacy noncanonical ID.
+        return Ids::default();
+    };
+    if !meta["imdb_id"].is_null() {
+        let Some(imdb) = meta["imdb_id"].as_str().filter(|s| catalog::imdb_title(s)) else {
+            return ids;
+        };
+        if ids.insert(Namespace::Imdb, imdb).is_err() {
+            return ids;
+        }
+    }
+    if let Ok(alias) = Ids::from_fields(&[(Namespace::Tmdb, &meta["tmdb_id"])])
+        && let Some(tmdb) = alias.get(Namespace::Tmdb)
+    {
+        let _ = ids.insert(Namespace::Tmdb, tmdb);
+    }
+    #[cfg(feature = "csx-trials")]
+    if item.kind == "anime"
+        && let Some(offers) = &_providers.trials
+    {
+        let mapping = &offers.mapping;
+        // If the two work records contradict one another, keep the native
+        // aliases and do not import any additional IDs from this crosswalk.
+        if let Some(imdb) = mapping.imdb.as_deref()
+            && ids.insert(Namespace::Imdb, imdb).is_err()
+        {
+            return ids;
+        }
+        if let Some(anilist) = mapping.anilist {
+            let _ = ids.insert(Namespace::AniList, &anilist.to_string());
+        }
+    }
+    ids
 }
 
-/// An absolute Kitsu episode and a seasonal TV episode can have different
-/// numbers. Never translate between the two without explicit coordinates.
-fn anime_mapping(meta: &Value, ep: Option<&Value>, external: Option<&str>) -> Option<String> {
-    // Preserve native lookup precedence. Only fill genuinely absent fields
-    // from the reviewed crosswalk, never a malformed native identifier.
-    let native = imdb_title(&meta["imdb_id"]);
-    let fallback = meta["imdb_id"].is_null().then_some(external).flatten();
+/// Kitsu numbering is absolute. Require explicit TV coordinates and
+/// never use an unrelated episode ID as a substitute for the show.
+fn anime_mapping(ids: &Ids, ep: Option<&Value>) -> Option<String> {
+    let parent = ids.get(Namespace::Imdb);
     let Some(ep) = ep else {
-        return native.or(fallback).map(str::to_owned);
+        return parent.map(str::to_owned);
     };
-    let work = imdb_title(&ep["imdb_id"])
-        .or(native)
-        .or_else(|| ep["imdb_id"].is_null().then_some(fallback).flatten())?;
+    let work = match &ep["imdb_id"] {
+        Value::Null => parent?,
+        Value::String(id) if catalog::imdb_title(id) && parent.is_none_or(|p| p == id) => id,
+        _ => return None,
+    };
     let season = number(&ep["imdbSeason"])?;
     let episode = number(&ep["imdbEpisode"])?;
     Some(format!("{work}:{season}:{episode}"))
@@ -295,16 +328,13 @@ fn project_index(
     let mut parts = Vec::new();
     let mut seasons = BTreeMap::new();
     let mut next_cursor = None;
-    #[cfg(feature = "csx-trials")]
-    let external = providers.trials.as_ref().and_then(|offers| offers.mapping.imdb.as_deref());
-    #[cfg(not(feature = "csx-trials"))]
-    let external = None;
+    let ids = work_ids(item, meta, providers);
     if is_film(item, meta) {
         if cursor.is_some() {
             return Err(Failure::Stale);
         }
         let mapped = (item.kind == "anime")
-            .then(|| anime_mapping(meta, None, external))
+            .then(|| anime_mapping(&ids, None))
             .flatten();
         let tracks = tracks(
             providers,
@@ -359,7 +389,7 @@ fn project_index(
             }
             let id = episode_id(item, s, n);
             let mapped = (item.kind == "anime")
-                .then(|| anime_mapping(meta, Some(ep), external))
+                .then(|| anime_mapping(&ids, Some(ep)))
                 .flatten();
             let tracks = tracks(providers, services, item.kind, &id, mapped, ep)?;
             if !allow_listings && tracks.is_empty() {
@@ -399,6 +429,7 @@ fn project_index(
     let key = item.path();
     let mut work = edition.work(&key, &format!("CineStream {key}"), parts);
     work.collections = seasons.into_values().collect();
+    work.external_ids = ids.external_ids();
     providers.describe(&mut work);
     Ok(Page { work, next_cursor })
 }

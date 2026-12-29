@@ -36,11 +36,7 @@ impl<'a> ImdbTarget<'a> {
         }
         let mut fields = id.split(':');
         let imdb = fields.next()?;
-        let digits = imdb.strip_prefix("tt")?;
-        if !(1..=12).contains(&digits.len())
-            || !digits.bytes().all(|b| b.is_ascii_digit())
-            || digits.bytes().all(|b| b == b'0')
-        {
+        if !catalog::imdb_title(imdb) {
             return None;
         }
         let episode = match (fields.next(), fields.next(), fields.next()) {

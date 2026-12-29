@@ -128,6 +128,14 @@ pub(super) fn page(
                 offers.mapping = crate::crosswalk::Mapping::for_page(
                     item.id, cursor.is_some(), meta["type"] == "movie",
                 );
+                if !meta["imdb_id"].is_null()
+                    && meta["imdb_id"].as_str().is_none_or(|native| {
+                        !catalog::imdb_title(native)
+                            || offers.mapping.imdb.as_deref().is_some_and(|other| native != other)
+                    })
+                {
+                    offers.mapping = Default::default();
+                }
             }
             options
         };
