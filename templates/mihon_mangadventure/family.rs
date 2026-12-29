@@ -80,7 +80,7 @@ pub fn details(key: &str) -> Reply<BookDetails> {
     })
 }
 
-pub fn chapters(key: &str) -> Reply<Vec<ChapterItem>> {
+pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
     let id = series(key)?;
     if details(key)?.status.as_deref() == Some("Licensed") { return Err(DENIED.into()); }
     let data = api(&format!("series/{id}/chapters?date_format=timestamp"))?;
@@ -90,6 +90,10 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterItem>> {
         if row["final"] == true { title.push_str(" [END]"); }
         let mut c = chapter(format!("{BASE}/api/v2/chapters/{num}/read"),title)?;
         c.number = row["number"].as_f64().map(|v|v as f32).filter(|v|v.is_finite());
+        c.volume = row["volume"].as_u64().and_then(|v| u32::try_from(v).ok()).filter(|n| *n>0);
+        let groups = row["groups"].as_array().into_iter().flatten().filter_map(|v|v.as_str())
+            .map(str::trim).filter(|g| !g.is_empty()).collect::<Vec<_>>().join(", ");
+        c.scanlator = (!groups.is_empty()).then_some(groups);
         c.date_upload = row["published"].as_str().and_then(|v|v.parse().ok());
         Ok(c)
     }).collect()

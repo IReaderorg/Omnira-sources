@@ -107,7 +107,7 @@ pub fn details(key:&str) -> Reply<BookDetails> {
         description:label(&doc,summary)?,cover_url:cover(key,doc.select_first(poster)?.and_then(|n|n.attr("src")))})
 }
 
-pub fn chapters(key:&str) -> Reply<Vec<ChapterItem>> {
+pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
     let slug=path(key)?.strip_prefix("manga/").filter(|s|!s.contains('/')).ok_or(DENIED)?;
     let data:serde_json::Value=serde_json::from_str(&get(&format!("{BASE}/api/manga/{slug}/chapters?limit=-1"))?).map_err(|_|INVALID)?;
     if data["success"]!=true { return Err(INVALID.into()); }

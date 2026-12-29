@@ -73,7 +73,7 @@ pub fn details(key: &str) -> Reply<BookDetails> {
         cover_url:cover(key,doc.select_first("div.detail_avatar > img")?.and_then(|n|n.attr("src"))) })
 }
 
-pub fn chapters(key: &str) -> Reply<Vec<ChapterItem>> {
+pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
     document(key)?.select("div.chapter_box .item")?.iter().rev().map(|node| {
         let a = first(node,"a")?;
         let mut c = chapter(link(key,&a.attr("href").ok_or(INVALID)?)?,a.text())?;

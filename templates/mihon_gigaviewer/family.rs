@@ -169,7 +169,7 @@ fn readable(v:&Value) -> bool {
         (SLUG!="zenon" || !v["status"].is_null())
 }
 
-pub fn chapters(key:&str) -> Reply<Vec<ChapterItem>> {
+pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
     let entries=if let Some((mid,_))=magazine(key) { products(mid,"magazine",1600)? } else {
         let item=series(key)?;
         let aggregate=id(string(&item["databaseId"])?)?;

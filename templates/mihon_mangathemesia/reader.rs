@@ -4,10 +4,10 @@
 use omnira_source_sdk::{
     ExtendedSource, Source,
     capabilities::{Capability, Failure, CONTENT, RESOLVE, ILLUSTRATED},
-    content::{Page, Request, Work},
+    content::{Page, Part, Request, Work},
     host::{http, utilities},
     protocol::*,
-    templates::media::{Edition, illustrated::review_origin},
+    templates::media::{Edition, illustrated::review_origin, volume},
 };
 
 type Reply<T> = Result<T, String>;
@@ -86,18 +86,21 @@ fn cover(base: &str, value: Option<String>) -> Option<String> {
     value.and_then(|v| link(base, &v).ok())
 }
 
-fn chapter(key: String, title: String) -> Reply<ChapterItem> {
+include!("chapter_row.rs");
+
+fn chapter(key: String, title: String) -> Reply<ChapterRow> {
     local(&key)?;
     if title.trim().is_empty() { return Err(INVALID.into()); }
-    Ok(ChapterItem { key, title: title.trim().into(), number: None, date_upload: None })
+    Ok(ChapterRow { key, title: title.trim().into(), ..ChapterRow::default() })
 }
 
-fn index(book: &str) -> Reply<Vec<ChapterItem>> {
+fn index(book: &str) -> Reply<Vec<ChapterRow>> {
     path(book)?;
     let mut rows = family::chapters(book)?;
     if rows.len() > 1600 { return Err(LIMIT.into()); }
     let mut keys = std::collections::BTreeSet::new();
     rows.retain(|c| keys.insert(c.key.clone()));
+    for row in &mut rows { row.fill_numbers(); }
     Ok(rows)
 }
 
@@ -164,7 +167,7 @@ impl Source for Reader {
         let end = n as usize * WINDOW;
         Ok(ChapterPage {
             has_next_page: rows.len() > end,
-            chapters: rows.into_iter().skip(end-WINDOW).take(WINDOW).collect(),
+            chapters: rows.into_iter().skip(end-WINDOW).take(WINDOW).map(ChapterItem::from).collect(),
         })
     }
 
@@ -212,31 +215,62 @@ impl ExtendedSource for Reader {
             _ => Some(LANG),
         };
         let rows = index(&key).map_err(failure)?;
-        let part_key = |c: &ChapterItem| c.key[SITE.len()+1..].split("?work=").next().unwrap_or_default().to_owned();
+        let part_key = |c: &ChapterRow| c.key[SITE.len()+1..].split("?work=").next().unwrap_or_default().to_owned();
         if let Some(wanted) = &req.part_key {
             if req.cursor.is_some() { return Err(Failure::Unsupported); }
             // Recheck public chapter membership before requesting any image plan.
             let row = rows.iter().find(|r| part_key(r) == *wanted).ok_or(Failure::Permission)?;
             let urls = pages(&row.key).map_err(failure)?;
-            let host = origin(&urls[0]).map_err(failure)?.to_owned();
-            if urls.iter().any(|url| origin(url).ok() != Some(host.as_str())) {
-                return Err(Failure::Permission);
+            let mut review = None;
+            for url in &urls {
+                let host = origin(url).map_err(failure)?;
+                if host != SITE && *review.get_or_insert(host) != host {
+                    return Err(Failure::Permission);
+                }
             }
-            let part = edition.part(wanted, &row.title, edition.numbered_images(0, urls)?);
-            let result = edition.work(&req.work_key, NAME, vec![part]).into();
-            return if host == SITE { Ok(result) } else { review_origin(req, result, &host) };
+            let review = review.map(str::to_owned);
+            let images = edition.numbered_images(0, urls)?;
+            let mut selected = edition.work(&req.work_key, NAME, vec![]);
+            let mut part = edition.part(wanted, &row.title, vec![]);
+            row.describe(&mut selected, &mut part);
+            let Some(host) = review else {
+                part.segments = images;
+                selected.parts.push(part);
+                return Ok(selected.into());
+            };
+
+            // SDK review accepts only the candidate host. Keep granted segments
+            // apart, then restore the original page order and positional keys.
+            let mut local_pages = Vec::new();
+            for (position, segment) in images.into_iter().enumerate() {
+                let url = segment.tracks.first().and_then(|t| t.url.as_deref()).ok_or(Failure::InvalidResponse)?;
+                if origin(url).map_err(failure)? == SITE {
+                    local_pages.push((position, segment));
+                } else {
+                    part.segments.push(segment);
+                }
+            }
+            selected.parts.push(part);
+            let mut result = review_origin(req, selected.into(), &host)?;
+            let part = result.work.parts.first_mut().ok_or(Failure::InvalidResponse)?;
+            for (position, segment) in local_pages {
+                if position > part.segments.len() { return Err(Failure::InvalidResponse); }
+                part.segments.insert(position, segment);
+            }
+            return Ok(result);
         }
         let n = match req.cursor.as_deref() {
             None => 0,
             Some(s) => s.parse::<usize>().ok().filter(|n| (1..8).contains(n)).ok_or(Failure::Permission)?,
         };
-        let parts = rows.iter().skip(n*WINDOW).take(WINDOW).map(|row| {
+        let mut catalog = edition.work(&req.work_key, NAME, vec![]);
+        for row in rows.iter().skip(n*WINDOW).take(WINDOW) {
             let mut part = edition.part(&part_key(row), &row.title, vec![]);
-            part.number = row.number.map(|v| v.to_string());
-            part
-        }).collect();
+            row.describe(&mut catalog, &mut part);
+            catalog.parts.push(part);
+        }
         Ok(Page {
-            work: edition.work(&req.work_key, NAME, parts),
+            work: catalog,
             next_cursor: (rows.len() > (n+1)*WINDOW).then(|| (n+1).to_string()),
         })
     }

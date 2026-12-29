@@ -308,7 +308,7 @@ pub fn details(key: &str) -> Reply<BookDetails> {
     })
 }
 
-pub fn chapters(key: &str) -> Reply<Vec<ChapterItem>> {
+pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
     let doc = series(key)?;
     let mut out = vec![];
     for row in doc.select(CHAPTERS)? {

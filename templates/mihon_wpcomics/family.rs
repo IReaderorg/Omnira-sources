@@ -178,7 +178,7 @@ fn form(url:String,body:String) -> Reply<String> {
     response(res)
 }
 
-fn api_chapters(key:&str) -> Reply<Vec<ChapterItem>> {
+fn api_chapters(key:&str) -> Reply<Vec<ChapterRow>> {
     let mut slug=path(key)?.trim_end_matches('/').rsplit('/').next().ok_or(INVALID)?;
     let mut extra=String::new();
     if SLUG=="nettruyenco" {
@@ -201,7 +201,7 @@ fn api_chapters(key:&str) -> Reply<Vec<ChapterItem>> {
     }).collect()
 }
 
-pub fn chapters(key:&str) -> Reply<Vec<ChapterItem>> {
+pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
     if API_CHAPTERS {return api_chapters(key);}
     let mut rows=vec![];
     let mut url=key.to_owned();

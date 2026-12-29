@@ -61,7 +61,7 @@ pub fn details(key: &str) -> Reply<BookDetails> {
         cover_url:cover(key,doc.select_first(".manga-cover img")?.and_then(|n|n.attr("src")))})
 }
 
-pub fn chapters(key: &str) -> Reply<Vec<ChapterItem>> {
+pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
     document(key)?.select(".volume-list .ch-row")?.iter().rev().map(|n| {
         let url = link(key,&first(n,"a.ch")?.attr("href").ok_or(INVALID)?)?;
         let mut row = chapter(url.split('?').next().ok_or(INVALID)?.into(),first(n,".ch-name")?.text())?;

@@ -73,7 +73,7 @@ pub fn details(key: &str) -> Reply<BookDetails> {
         description:if custom { label(&info,"div.trama")? } else { fact(&info,&["synopsis","description","trama"])? }})
 }
 
-pub fn chapters(key: &str) -> Reply<Vec<ChapterItem>> {
+pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
     let custom = SLUG=="juinjutsuteamreader";
     let selector = if custom { "div.group_comic div.element" } else { "div.group div.element, div.list div.element" };
     let mut out = vec![];
@@ -84,6 +84,7 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterItem>> {
         c.date_upload = label(&row,"div.meta_r")?.and_then(|s|utilities::date(s.split_once(", ").map_or(&s,|(_,v)|v)).ok());
         if custom {
             let fields: Vec<_> = path(&c.key)?.trim_end_matches('/').split('/').collect();
+            c.volume = fields.get(3).and_then(|s|s.parse().ok()).filter(|n|*n>0);
             if let Some(number) = fields.get(4) {
                 c.number = format!("{number}.{}",fields.get(5).unwrap_or(&"0")).parse().ok();
             }

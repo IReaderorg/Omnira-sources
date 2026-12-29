@@ -68,7 +68,7 @@ pub fn details(key: &str) -> Reply<BookDetails> {
         cover_url:cover(key,info.select_first("img")?.and_then(|n|attr(&n,IMG))) })
 }
 
-pub fn chapters(key: &str) -> Reply<Vec<ChapterItem>> {
+pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
     let selector = if LANG=="ja" { "#ja-chaps > li.chapter-item" } else { "#en-chapters > li.chapter-item" };
     document(key)?.select(selector)?.iter().rev().map(|node| {
         let a=first(node,"a")?;

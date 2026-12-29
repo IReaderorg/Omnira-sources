@@ -120,7 +120,7 @@ pub fn details(key: &str) -> Reply<BookDetails> {
         cover_url:cover(key,item["cover"].as_str().map(str::to_owned))})
 }
 
-pub fn chapters(key: &str) -> Reply<Vec<ChapterItem>> {
+pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
     let item=initial(&document(key)?,"initialManga")?;
     if component(&item["slug"])?!=work_slug(key)? { return Err(DENIED.into()); }
     let id=component(&item["id"])?;

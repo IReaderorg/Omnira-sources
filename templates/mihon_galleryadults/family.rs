@@ -158,7 +158,7 @@ pub fn details(key:&str) -> Reply<BookDetails> {
         cover_url:cover(key,node.select_first(COVER)?.as_ref().and_then(image))})
 }
 
-pub fn chapters(key:&str) -> Reply<Vec<ChapterItem>> {
+pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
     gallery(key)?;
     first(&public(key)?,DETAIL)?;
     Ok(vec![chapter(key.into(),"Chapter".into())?])

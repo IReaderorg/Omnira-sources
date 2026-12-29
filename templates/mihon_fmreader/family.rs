@@ -86,7 +86,7 @@ pub fn details(key:&str) -> Reply<BookDetails> {
         description:label(&doc,summary)?,cover_url:cover(key,info.select_first(poster)?.as_ref().and_then(photo))})
 }
 
-pub fn chapters(key:&str) -> Reply<Vec<ChapterItem>> {
+pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
     let api=format!("{BASE}/app/manga/controllers/cont.Listchapter.php");
     let doc=match SLUG {
         "rawinu"=>{

@@ -83,7 +83,7 @@ pub fn details(key: &str) -> Reply<BookDetails> {
         cover_url:cover(key,doc.select_first(".series-header-thumbnail img")?.and_then(|n|n.attr("src")).map(original)) })
 }
 
-fn entries(doc: &Node, key: &str, lang: &str) -> Reply<Vec<ChapterItem>> {
+fn entries(doc: &Node, key: &str, lang: &str) -> Reply<Vec<ChapterRow>> {
     doc.select("article.chapter-item a.chapter-link")?.iter().map(|a| {
         let url = link(key,&a.attr("href").ok_or(INVALID)?)?;
         if check(&url,false)? != lang { return Err(DENIED.into()); }
@@ -95,7 +95,7 @@ fn entries(doc: &Node, key: &str, lang: &str) -> Reply<Vec<ChapterItem>> {
     }).collect()
 }
 
-pub fn chapters(key: &str) -> Reply<Vec<ChapterItem>> {
+pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
     let lang = check(key,true)?;
     let doc = document(key)?;
     let mut rows = entries(&doc,key,lang)?;
