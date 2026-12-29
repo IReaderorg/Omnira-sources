@@ -1,0 +1,11 @@
+id = "org.omnira.uk.coaninet"
+name = "Coaninet"
+lang = "uk"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime"]
+nsfw = false
+origins = ["https://coani.net"]
+cover_origins = []
+description = "Аніме та дунхуа українською. Вибирайте сезон, серію й доступне озвучення."
