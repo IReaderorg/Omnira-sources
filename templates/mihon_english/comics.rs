@@ -1,0 +1,232 @@
+// SPDX-License-Identifier: Apache-2.0
+// Keiyoushi English comic archives. Strip identifiers point back into the
+// archive so a refresh can recover the image without storing an expiring URL.
+use super::*;
+use serde_json::Value;
+include!("../mihon_mangathemesia/html.rs");
+
+pub const RELATED:Option<Related>=None;
+pub fn direct()->Option<LinkHandler>{None}
+pub fn filters()->Vec<FilterDef>{vec![]}
+
+fn archive()->Reply<Value>{
+    let script=document(&format!("{BASE}/comics"))?.select("head > script")?.pop().and_then(|s|s.attr("src")).ok_or(INVALID)?;
+    let data=script.replace("static","data");
+    let dir=data.rsplit_once('/').ok_or(INVALID)?.0;
+    let json=get(&link(BASE,&format!("{dir}/comics.json"))?)?;
+    let mut v:Value=serde_json::from_str(&json).map_err(|_|INVALID)?;
+    Ok(v["pageProps"]["comicArchiveData"].take())
+}
+
+fn archive_key(raw:&str)->Reply<String>{
+    let url=link(BASE,raw)?;
+    if url.to_ascii_lowercase().contains("%3f"){return Err(INVALID.into());}
+    let key=url.replace('?',"%3F");
+    path(&key)?;
+    Ok(key)
+}
+
+fn museum(listing:&str,q:&str,n:u32)->Reply<BookPage>{
+    let search=listing=="search";
+    let doc=if search{
+        const BOUNDARY:&str="omnira-comic-terms";
+        if q.contains(BOUNDARY) || q.contains(['\r','\n']){return Err(INVALID.into());}
+        let body=format!("--{BOUNDARY}\r\nContent-Disposition: form-data; name=\"terms\"\r\n\r\n{q}\r\n--{BOUNDARY}--\r\n");
+        let mut req=HostHttpRequest::post(format!("{BASE}/index.php?ACT=dosearch"),body);
+        req.headers.insert("Content-Type".into(),format!("multipart/form-data; boundary={BOUNDARY}"));
+        Node::parse(&response(http::request(&req)?)?)?
+    }else{
+        let tab=if listing=="latest"{"latest"}else{"topdl"};
+        document(&format!("{BASE}/stats.php?ACT={tab}&start={}00&limit=100",n-1))?
+    };
+    let mut books=vec![];
+    for row in doc.select(if search{"#search-results tbody > tr"}else{"tbody > .mainrow"})?{
+        let Some(a)=row.select_first(if search{"td > a"}else{"a"})? else{continue};
+        books.push(BookItem{key:archive_key(&a.attr("href").ok_or(INVALID)?)?,title:a.text(),author:None,
+            cover_url:cover(BASE,row.select_first("img")?.and_then(|s|s.attr("src")))});
+    }
+    Ok(BookPage{books,has_next_page:!search && doc.select_first("img[alt=Next]")?.is_some()})
+}
+
+fn strips()->Reply<Vec<BookItem>>{
+    let mut books=vec![];
+    match SLUG{
+        "supermega"|"solarandsundry"=>{
+            let mega=SLUG=="supermega";
+            books.push(BookItem{key:format!("{BASE}/{}",if mega{"%3Fi=1"}else{"page"}),title:NAME.into(),
+                author:None,cover_url:mega.then(||format!("{BASE}/runningman.png"))});
+        }
+        "explosm"=>{
+            let years=archive()?;
+            for year in years.as_object().ok_or(INVALID)?.keys().rev(){
+                if year.len()!=4 || !year.bytes().all(|b|b.is_ascii_digit()){continue;}
+                books.push(BookItem{key:format!("{BASE}/comics/{year}"),title:format!("C&H {year}"),author:None,cover_url:None});
+            }
+        }
+        "clonemanga"=>{
+            let doc=document(&format!("{BASE}/viewer_landing.php"))?;
+            for row in doc.select(".comicPreviewContainer")?{
+                let key=archive_key(&first(&row,"a")?.attr("href").ok_or(INVALID)?)?;
+                let style=first(&row,".comicPreview")?.attr("style").unwrap_or_default();
+                let image=style.find("site/themes").and_then(|i|style[i..].split_once(')')).map(|(s,_)|s.trim_end_matches(['\'','"']).to_string());
+                books.push(BookItem{key,title:first(&row,"h3")?.text(),author:None,cover_url:cover(BASE,image)});
+            }
+        }
+        "snafucomic"=>{
+            let doc=document(&format!("{BASE}/all-comics"))?;
+            for a in doc.select("a[href]:has(img)")?{
+                let Some(key)=a.attr("href").and_then(|s|link(BASE,s.trim_end_matches('/')).ok()) else{continue};
+                if path(&key).is_err() || path(&key)?.contains('/'){continue;}
+                let img=first(&a,"img")?;
+                let text=a.text();
+                if !text.contains(" by "){continue;}
+                let (title,by)=text.split_once(" by ").map_or((text.as_str(),None),|(s,author)|(s,Some(author.into())));
+                let title=img.attr("alt").filter(|s|!s.is_empty()).unwrap_or_else(||title.to_owned());
+                books.push(BookItem{key,title,author:by,cover_url:cover(BASE,img.attr("src"))});
+            }
+        }
+        _=>return Err(UNSUPPORTED.into())
+    }
+    Ok(books)
+}
+
+pub fn browse(listing:&str,q:&str,n:u32,_:&[FilterValue])->Reply<BookPage>{
+    if SLUG=="digitalcomicmuseum"{return museum(listing,q,n);}
+    let term=q.to_lowercase();
+    let mut books=strips()?;
+    books.retain(|v|v.title.to_lowercase().contains(&term) || v.author.as_ref().is_some_and(|s|s.to_lowercase().contains(&term)));
+    Ok(BookPage{books,has_next_page:false})
+}
+
+pub fn details(key:&str)->Reply<BookDetails>{
+    if SLUG=="digitalcomicmuseum"{
+        let doc=document(&key.replace("%3F","?"))?;
+        let header=first(&doc,".tableborder")?;
+        let mut description=None;
+        for table in doc.select(".tableborder")?{
+            if table.select_first("#catname")?.is_some_and(|t|t.text()=="Description"){
+                description=table.select_first("table")?.map(|n|n.text());
+            }
+        }
+        return Ok(BookDetails{key:key.into(),title:first(&header,"#catname")?.text(),description,
+            cover_url:cover(BASE,header.select_first("table img")?.and_then(|img|img.attr("src"))),author:None,status:None,genres:vec![]});
+    }
+    let item=strips()?.into_iter().find(|v|v.key==key).ok_or(INVALID)?;
+    Ok(BookDetails{key:item.key,title:item.title,cover_url:item.cover_url,author:item.author,genres:vec![],description:None,status:None})
+}
+
+
+fn annual_strips<'a>(v:&'a Value,year:&str)->Reply<Vec<&'a Value>>{
+    let mut entries:Vec<_>=v[year].as_object().ok_or(INVALID)?.values().flat_map(|m|m.as_array().into_iter().flatten()).collect();
+    entries.sort_by_cached_key(|v|v["publish_at"].as_str().unwrap_or_default().to_owned());
+    Ok(entries)
+}
+
+fn day(v:&Value,field:&str)->Option<i64>{v[field].as_str().and_then(|s|utilities::date(s).ok())}
+
+pub fn chapters(key:&str)->Reply<Vec<ChapterRow>>{
+    let mut rows=vec![];
+    match SLUG{
+        "snafucomic"=>{
+            let url=format!("{key}/archive");
+            let doc=document(&url)?;
+            let prefix=format!("{key}/");
+            for a in doc.select("a[href]")?{
+                let Some(target)=a.attr("href").and_then(|s|link(&url,&s).ok()).filter(|s|s.starts_with(&prefix)&&s!=&url) else{continue};
+                let title=a.text();
+                let title=if title.is_empty(){target.rsplit('/').next().ok_or(INVALID)?.into()}else{title};
+                rows.push(chapter(target,title)?);
+            }
+            if rows.is_empty(){
+                for option in doc.select("select option[value]")?{
+                    let Some(v)=option.attr("value").filter(|v|!v.trim().is_empty()) else{continue};
+                    rows.push(chapter(link(&prefix,&v)?,option.text())?);
+                }
+            }
+            rows.reverse();
+        }
+        "digitalcomicmuseum"=>{
+            let header=first(&document(&key.replace("%3F","?"))?,".tableborder")?;
+            let url=first(&header,".tablefooter a:first-of-type")?.attr("href").ok_or(INVALID)?;
+            rows.push(chapter(archive_key(&url)?,first(&header,"#catname")?.text())?);
+        }
+        "solarandsundry"=>{
+            if path(key)?!="page"{return Err(DENIED.into());}
+            let list:Value=serde_json::from_str(&get(key)?).map_err(|_|INVALID)?;
+            for v in list.as_array().ok_or(INVALID)?{
+                let index=v["page_number"].as_u64().ok_or(INVALID)?;
+                let mut row=chapter(format!("{key}/{index}"),v["name"].as_str().ok_or(INVALID)?.into())?;
+                row.date_upload=day(v,"published_at");
+                row.number=Some(index as f32);
+                rows.push(row);
+            }
+        }
+        "explosm"=>{
+            let year=path(key)?.strip_prefix("comics/").ok_or(DENIED)?;
+            for v in annual_strips(&archive()?,year)?{
+                let slug=v["slug"].as_str().ok_or(INVALID)?;
+                let mut row=chapter(format!("{BASE}/comics/{slug}?work=comics/{year}"),slug.into())?;
+                row.number=Some((rows.len()+1) as f32);
+                row.date_upload=day(v,"publish_at");
+                row.scanlator=v["author_name"].as_str().map(str::to_owned);
+                rows.push(row);
+            }
+        }
+        "clonemanga"|"supermega"=>{
+            let (start,last)=if SLUG=="supermega"{
+                let prev=first(&document(&format!("{BASE}/"))?,"a:has([name=bigbuttonprevious])")?.attr("href").ok_or(INVALID)?;
+                let n=prev.split(['?','&']).find_map(|s|s.strip_prefix("i=")?.parse::<u32>().ok()).ok_or(INVALID)?;
+                (format!("{BASE}/%3Fi="),n.checked_add(1).ok_or(LIMIT)?)
+            }else{
+                let response_data=http::get(local(&key.replace("%3F","?"))?)?;
+                let start=archive_key(&response_data.final_url)?;
+                let doc=Node::parse(&response(response_data)?)?;
+                let script=doc.select("script")?.get(3).ok_or(INVALID)?.outer_html();
+                let count=script.split("&page=").skip(1).filter_map(|s|s.split_once("&lang=")?.0.parse::<u32>().ok()).nth(3).ok_or(INVALID)?;
+                (format!("{start}&page="),count)
+            };
+            if last>1600{return Err(LIMIT.into());}
+            for n in 1..=last{
+                let mut row=chapter(format!("{start}{n}"),format!("Chapter {n}"))?;
+                row.number=Some(n as f32);
+                rows.push(row);
+            }
+        }
+        _=>return Err(UNSUPPORTED.into())
+    }
+    Ok(rows)
+}
+
+pub fn pages(key:&str)->Reply<Vec<String>>{
+    if SLUG=="explosm"{
+        let (url,work)=key.split_once("?work=").ok_or(DENIED)?;
+        let year=work.strip_prefix("comics/").ok_or(INVALID)?;
+        let slug=path(url)?.strip_prefix("comics/").ok_or(INVALID)?;
+        let doc=archive()?;
+        let v=annual_strips(&doc,year)?.into_iter().find(|v|v["slug"]==slug).ok_or(INVALID)?;
+        let src=v["file_static"].as_str().or(v["file"].as_str()).ok_or(INVALID)?;
+        return Ok(vec![absolute("https://files.explosm.net/comics/",src)?]);
+    }
+    let url=key.replace("%3F","?");
+    if SLUG=="solarandsundry"{
+        let v:Value=serde_json::from_str(&get(&url)?).map_err(|_|INVALID)?;
+        return Ok(vec![absolute(BASE,v["image_url"].as_str().ok_or(INVALID)?)?]);
+    }
+    let doc=document(&url)?;
+    if SLUG=="digitalcomicmuseum"{
+        let links=doc.select(".reader-page-list a.reader-page-link")?;
+        if links.len()>12{return Err(LIMIT.into());}
+        return links.iter().map(|a|{
+            let page=link(&url,&a.attr("href").ok_or(INVALID)?)?;
+            let image=first(&document(&page)?,"img.reader-page-image")?.attr("src").ok_or(INVALID)?;
+            absolute(&page,&image)
+        }).collect();
+    }
+    let selector=match SLUG{
+        "clonemanga"=>".subsectionContainer img",
+        "supermega"=>"img[border='4']",
+        "snafucomic"=>"img[src*='/comics/']",
+        _=>return Err(UNSUPPORTED.into())
+    };
+    doc.select(selector)?.iter().take(if SLUG=="clonemanga"{1}else{usize::MAX}).map(|i|absolute(&url,&i.attr("src").ok_or(INVALID)?)).collect()
+}

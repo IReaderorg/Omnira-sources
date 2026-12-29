@@ -58,8 +58,10 @@ fn route(template:&str,n:u32,q:&str,f:&[FilterValue]) -> String {
 }
 
 include!("html_routes.rs");
+include!("reader_data.rs");
 
 pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue]) -> Reply<BookPage> {
+    if SLUG=="manhwa18dash"{return dash_catalog(listing,q,f);}
     if SLUG=="mahouirexnohentaikarte" {
         let item=BookItem{key:format!("{BASE}/manga/mahoui-rex-no-hentai-karte/"),title:"Mahoui Rex no Hentai Karte".into(),
             author:None,cover_url:Some(format!("{BASE}/storage/manga/cover.webp"))};
@@ -74,7 +76,16 @@ pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue]) -> Reply<BookPage> {
         else if SLUG=="manhuaplustop" && index==2 && q.is_empty(){"/filter/{n}/"}
         else if SLUG=="heytoon" && index==2 && q.is_empty(){LISTS[1][0]}
         else if SLUG=="mangafreak" && index==1 && n==1 {"/Latest_Releases"} else {template};
-    let url=route(template,n,q,if index==2 && SLUG!="hdporncomics" && (SLUG!="ninkocomics" || q.is_empty()){f} else {&[]});
+    let url=if SLUG=="hentaihere" && q.is_empty() && index!=1{
+        let mut path=String::from("/browse");
+        for &(key,_,values) in CHOICES{
+            if let Some((_,v))=values.iter().find(|(name,_)|*name==field(f,key)){
+                if key=="category"{path=format!("/category/{v}");}else{path.push_str(&format!("/{v}"));}
+            }else if key=="sort"{path.push_str("/most-viewed");}
+        }
+        if n>1{path.push_str(&format!("/page-{n}"));}
+        format!("{BASE}{path}")
+    }else{route(template,n,q,if index==2 && SLUG!="hentaihere" && SLUG!="hdporncomics" && (SLUG!="ninkocomics" || q.is_empty()){f} else {&[]})};
     if SLUG=="mangayi" || (SLUG=="heytoon" && !q.is_empty()){return catalog_json(&url,n,index,q);}
     if SLUG=="kuramanga" && index==2{return kura_catalog(&url,n);}
     let mut more=None;
@@ -118,7 +129,8 @@ pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue]) -> Reply<BookPage> {
         let Some(title)=text(&row,caption)? else {continue};
         let title=if SLUG=="ohjoysextoy"{title.split(" by").next().unwrap_or_default().into()}else{title};
         if local_search && !title.to_lowercase().contains(&query) && !(SLUG=="luminaretranslations" && row.attr("data-search").is_some_and(|v|v.to_lowercase().contains(&query))) {continue;}
-        let Ok(key)=href(&row,anchor,&url) else {continue};
+        let Ok(mut key)=href(&row,anchor,&url) else {continue};
+        if matches!(SLUG,"myadultcomics"|"mangademon"){key=key.replace('?',"%3F");}
         books.push(BookItem {key,title,author:None,cover_url:cover(&url,text(&row,poster)?)});
     }
     let has_next_page=if SLUG=="mangafox" && index==2{false}else if let Some(more)=more{more}
@@ -145,11 +157,12 @@ pub fn details(key:&str) -> Reply<BookDetails> {
 }
 
 fn series(key:&str) -> Reply<Node> {
-    if SLUG=="mahouirexnohentaikarte" {document(&format!("{BASE}/"))}else if SLUG=="mangabolt" {document(&format!("{key}?chapters=all"))} else {document(key)}
+    if matches!(SLUG,"myadultcomics"|"mangademon"){document(&key.replace("%3F","?"))}else if SLUG=="mahouirexnohentaikarte" {document(&format!("{BASE}/"))}else if SLUG=="mangabolt" {document(&format!("{key}?chapters=all"))} else {document(key)}
 }
 
 pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
     let [selector,anchor,caption,when]=INDEX;
+    if SLUG=="mymangalist"{return chapter_groups(key);}
     if SLUG=="luminaretranslations"{return volumes(key);}
     if SLUG=="hentaitnt"{return public_cards(key);}
     if SLUG=="bbato"{return bato_index(key);}
@@ -184,7 +197,12 @@ pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
         }
         if SLUG=="mangastash" && let Some(sub)=text(&row,".chapter-title")? {name.push_str(&format!(" - {sub}"));}
         if SLUG=="keroscans" {name=format!("Chapter {name}");}
-        let mut target=href(&row,anchor,key)?;
+        let mut target=match SLUG{
+            "hentaihere"=>link(key,&row.attr("data-read").ok_or(INVALID)?)?,
+            "manhwa18dash"=>format!("{}/chapter-{}",key.trim_end_matches('/'),row.attr("data-ch").ok_or(INVALID)?),
+            "mangademon"=>href(&row,anchor,key)?.replace('?',"%3F"),
+            _=>href(&row,anchor,key)?
+        };
         if SLUG=="ninkocomics"{target.push_str(&format!("?work={}",path(key)?));}
         let mut entry=chapter(target,name)?;
         if SLUG=="mangahen"{entry.number=entry.title.trim_start_matches('#').split_whitespace().next().and_then(|s|s.parse().ok());}
@@ -209,6 +227,7 @@ pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
 }
 
 pub fn pages(key:&str) -> Reply<Vec<String>> {
+    if matches!(SLUG,"manhwax"|"hentaihere"|"yiffcomics"|"mymangalist"|"myadultcomics"){return embedded_pages(key);}
     if SLUG=="ninkocomics"{
         let url=key.split_once("?work=").ok_or(DENIED)?.0;
         let api=link(url,&text(&document(url)?,"[data-pages-url]@data-pages-url")?.ok_or(INVALID)?)?;
@@ -219,13 +238,18 @@ pub fn pages(key:&str) -> Reply<Vec<String>> {
     if SLUG=="hentaifc"{return gallery_images(key);}
     if matches!(SLUG,"mangahere"|"mangafox"){return mobile_reader(key);}
     if SLUG=="mangatown"{return town_reader(key);}
-    let doc=if SLUG=="manhuaplustop"{image_list(key)?}else if SLUG=="weebcentral" {document(&format!("{}/images?is_prev=False&reading_style=long_strip",key.trim_end_matches('/')))?} else if SLUG=="comichubfree" {document(&format!("{}/all",key.trim_end_matches('/')))?} else {document(key)?};
+    let doc=if SLUG=="mangademon"{document(&key.replace("%3F","?"))?}else if SLUG=="manhuaplustop"{image_list(key)?}else if SLUG=="weebcentral" {document(&format!("{}/images?is_prev=False&reading_style=long_strip",key.trim_end_matches('/')))?} else if SLUG=="comichubfree" {document(&format!("{}/all",key.trim_end_matches('/')))?} else {document(key)?};
     if node(&doc,LOCKED)?.is_some() {return Err(DENIED.into());}
     if SLUG=="hdporncomics" && !path(key)?.starts_with("manhwa/"){
         return doc.select("figure[itemprop=associatedMedia] a[itemprop=contentUrl]")?.iter()
             .map(|a|absolute(key,&a.attr("href").ok_or(INVALID)?)).collect();
     }
     let mut images=doc.select(PICTURES)?;
+    if SLUG=="manhwa18dash"{
+        let folder=key.rsplit_once("/chapter-").ok_or(INVALID)?.1;
+        let img=images.first().and_then(|n|attr(n,ATTRIBUTES)).ok_or(INVALID)?;
+        if absolute(key,&img)?.split('/').nth(5)!=Some(folder){return Err(INVALID.into());}
+    }
     if SLUG=="mangarawclub"{images.retain(|v|!v.attr("src").is_some_and(|s|s.contains("credits-mgeko.png")));}
     if SLUG=="nuxscans"{
         images.retain(|img|{
