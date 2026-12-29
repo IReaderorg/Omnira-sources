@@ -131,6 +131,19 @@ def source_stage(meta: dict) -> str:
     return "draft" if draft else "candidate" if candidate else "released"
 
 
+def extractor_release(folder: Path, meta: dict, stage: str) -> str | None:
+    """Only a reviewed, integrated extractor may enter the stable channel."""
+    pin = meta.get("extractor_release_sha256")
+    if pin is not None and (folder.parent != ROOT / "extractors" or stage != "released"
+                            or not isinstance(pin, str) or not re.fullmatch(r"[0-9a-f]{64}", pin)):
+        raise ValueError("Use a lowercase release SHA-256 on a stable extractor only")
+    if pin is not None:
+        manifest = tomllib.loads(bounded_file(folder / "Cargo.toml", 128 * 1024).decode())
+        if "workspace" in manifest:
+            raise ValueError("Move the extractor into the shared locked workspace before release")
+    return pin
+
+
 def standalone_draft(folder: Path) -> bool:
     """A nested workspace cannot become a release package by flipping a flag."""
     cargo = tomllib.loads(bounded_file(folder / "Cargo.toml", 128 * 1024).decode())
@@ -159,7 +172,9 @@ def source_manifests(meta: dict, seen_ids: set[str] | None = None) -> list[dict]
     """An extra identity has its own metadata, never the primary row's defaults."""
     extra = meta.get("variants", [])
     if (not isinstance(extra, list) or len(extra) > 31
-            or any(not isinstance(it, dict) or "draft" in it or "release_candidate" in it or "public_preview" in it for it in extra)):
+            or any(not isinstance(it, dict) or set(it) & {
+                "draft", "release_candidate", "public_preview", "extractor_release_sha256"
+            } for it in extra)):
         raise ValueError("Expected at most 31 additional variant tables")
     manifests = [meta, *extra]
     if seen_ids is None:
@@ -952,9 +967,10 @@ def release_packages(discovered: list[Path], selected: set[Path] | None = None):
         meta.pop("draft", None)
         meta.pop("release_candidate", None)
         meta.pop("public_preview", None)
-        if src_dir.parent == ROOT / "extractors" and stage != "preview":
+        approved = extractor_release(src_dir, meta, stage)
+        if src_dir.parent == ROOT / "extractors" and stage != "preview" and not approved:
             if selected is not None and src_dir in selected:
-                raise ValueError("Extractor requires explicit public preview approval")
+                raise ValueError("Extractor requires explicit public preview approval or a reviewed stable digest")
             continue
         if stage not in ("released", "preview"):
             if selected is not None and src_dir in selected:
@@ -1120,6 +1136,9 @@ def write_package(out_dir: Path, base_url: str, repo_name: str, *, gzip_transfer
         ):
             raise ValueError("Compiled WASM contains a local build path")
         digest = hashlib.sha256(data).hexdigest()
+        approved = manifests[0].get("extractor_release_sha256")
+        if approved is not None and digest != approved:
+            raise ValueError(f"{package_id}: packaged extractor differs from its reviewed release digest")
         size = len(data)
         if gzip_transfer:
             packed = precompress(data)

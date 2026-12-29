@@ -21,7 +21,8 @@ except ImportError:
 
 from build_repo import (
     MAX_WASM_BYTES, ROOT, bounded_file, cargo_package_name, compile_source, compiler_environment,
-    author_packages, packaged_wasm, redirected, source_manifests, source_stage, standalone_draft, target_directory,
+    author_packages, extractor_release, packaged_wasm, redirected, source_manifests, source_stage,
+    standalone_draft, target_directory,
 )
 
 TOOLS = ROOT / "tools"
@@ -326,12 +327,15 @@ def run(args: list[str]) -> int:
         metadata = tomllib.loads(bounded_file(folder / "source.toml", 128 * 1024).decode("utf-8"))
         release_options = {"--index", "--repo-url"}
         stage = source_stage(metadata)
+        approval = extractor_release(folder, metadata, stage)
+        indexed = any(arg.partition("=")[0] in release_options for arg in args)
+        if indexed and folder.parent == ROOT / "extractors" and stage == "released" and not approval:
+            raise ValueError("Stable extractor indexes require a reviewed release digest.")
         if isolated and stage not in ("candidate", "preview"):
             raise ValueError("Independent drafts cannot be packaged. Use inspect, test or validate.")
-        if stage == "candidate" and any(arg.partition("=")[0] in release_options for arg in args):
+        if stage == "candidate" and indexed:
             raise ValueError("Release candidates support local package output only.")
-        if stage == "draft" and any(
-                arg.partition("=")[0] in release_options for arg in args):
+        if stage == "draft" and indexed:
             raise ValueError("Draft sources cannot appear in release indexes.")
         manifests = source_manifests(metadata)
         if not any(row["id"] == source for row in manifests):
@@ -355,6 +359,8 @@ def run(args: list[str]) -> int:
         # The native CLI validates, hashes and exclusively creates --out from
         # these exact bytes. Never append metadata to its output afterwards.
         data = packaged_wasm(bounded_file(module, MAX_WASM_BYTES), manifests)
+        if indexed and approval and hashlib.sha256(data).hexdigest() != approval:
+            raise ValueError("The packaged extractor differs from the reviewed release digest.")
         with tempfile.TemporaryDirectory(prefix="source-package-") as temp:
             final = Path(temp) / "package.wasm"
             final.write_bytes(data)

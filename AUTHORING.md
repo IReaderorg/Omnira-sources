@@ -178,6 +178,12 @@ entry point or independent lock remains a blocker. Never regenerate a lock
 to conceal a dependency mismatch. Watch and package require a root member.
 A separate extractor has its own manifest and permissions under `extractors/`.
 A source names the required ID and version without inheriting its grants.
+For a stable extractor, record the reviewed lowercase SHA-256 of the final
+optimized, typed WASM as `extractor_release_sha256` in its primary manifest
+after the CLI and authorized playback gates pass. Integrate its workspace
+and lock first. The catalog builder checks the final bytes, including shard
+inputs. A digest change needs fresh review. Private local builds can still
+be inspected without granting catalog eligibility.
 
 Before release, review the standalone build, move the guest into the root
 workspace, reconcile the workspace lock, run all compatibility checks and

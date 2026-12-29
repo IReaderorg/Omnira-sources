@@ -411,6 +411,41 @@ class SourceLayoutTests(unittest.TestCase):
             compile_guest.assert_called_once_with(selected, release=True)
             self.assertEqual([p.name for p in (self.root / "chosen/wasm").iterdir()], ["test.show.wasm"])
 
+    def test_stable_extractor_requires_review_of_the_exact_final_typed_bytes(self):
+        original = self.guest("video/multi/en/service", "test.service")
+        target = self.root / "extractors" / "service"
+        target.parent.mkdir()
+        original.rename(target)
+        descriptor = target / "source.toml"
+        manifest = descriptor.read_text(encoding="utf-8") + 'supported_types=["movie"]\n'
+        descriptor.write_text(manifest, encoding="utf-8")
+        self.assertEqual(repo.release_packages(repo.author_packages()), [])
+        raw = wasm(b"reviewed")
+        final = repo.packaged_wasm(raw, [{"id": "test.service", "supported_types": ["movie"]}])
+        pin = hashlib.sha256(final).hexdigest()
+        descriptor.write_text(manifest + f'extractor_release_sha256="{pin}"\n', encoding="utf-8")
+        payload = self.root / "module.wasm"
+        payload.write_bytes(raw)
+        out = self.root / "catalog"
+        with patch.object(repo, "compile_source", return_value=payload), patch.object(
+            repo.shutil, "which", return_value=None
+        ):
+            repo.build_repo(out, BASE, "Public file resolver")
+            saved = out / "wasm" / "test.service.wasm"
+            self.assertEqual(saved.read_bytes(), final)
+            payload.write_bytes(wasm(b"unreviewed replacement"))
+            with self.assertRaisesRegex(ValueError, "reviewed release digest"):
+                repo.build_repo(out, BASE, "Public file resolver")
+            self.assertEqual(saved.read_bytes(), final)
+        with (target / "Cargo.toml").open("a", encoding="utf-8") as cargo:
+            cargo.write("[workspace]\n")
+        with self.assertRaisesRegex(ValueError, "locked workspace"):
+            repo.release_packages(repo.author_packages())
+        descriptor.write_text(manifest.replace("draft=false", "draft=true")
+                              + f'extractor_release_sha256="{pin}"\n', encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "stable extractor only"):
+            repo.release_packages(repo.author_packages())
+
     def test_release_plan_groups_whole_primary_packages_with_all_variants(self):
         both = self.guest("video/multi/en/both", "test.one")
         with (both / "source.toml").open("a", encoding="utf-8") as meta:

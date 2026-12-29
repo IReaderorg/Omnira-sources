@@ -99,6 +99,8 @@ class Project:
                 self.independent.add(folder)
             first = metadata(directory / "source.toml")
             stage = repo.source_stage(first)
+            with checkout(root):
+                repo.extractor_release(directory, first, stage)
             first.pop("draft", None)
             first.pop("release_candidate", None)
             for row in repo.source_manifests(first, seen):
@@ -285,6 +287,8 @@ def plan(old: Project, new: Project, changed: list[str]) -> dict:
         before, after = old.rows.get(sid, {}), new.rows.get(sid, {})
         if (permissions(after) - permissions(before)
                 or before.get("ireader_ids") != after.get("ireader_ids")
+                or before.get("extractor_release_sha256") != after.get("extractor_release_sha256")
+                or before.get("public_preview", False) != after.get("public_preview", False)
                 or (sid in (old.drafts | old.candidates) and sid in new.rows and sid not in (new.drafts | new.candidates))
                 or (before and after and before.get("nsfw", False) != after.get("nsfw", False))):
             labels.add("review:permissions")
@@ -312,7 +316,8 @@ def describe(old, new, impact):
         for sign, grants in (("+", permissions(after) - permissions(before)),
                              ("−", permissions(before) - permissions(after))):
             changes.extend(f"{sign} {grant}" for grant in sorted(grants))
-        for name in ("dependencies", "requirements", "nsfw", "ireader_ids"):
+        for name in ("dependencies", "requirements", "nsfw", "ireader_ids",
+                     "public_preview", "extractor_release_sha256"):
             if before.get(name) != after.get(name):
                 changes.append(f"{name}: {before.get(name, '—')} → {after.get(name, '—')}")
         if sid in (old.drafts | old.candidates) and sid in new.rows and sid not in (new.drafts | new.candidates):
