@@ -1,0 +1,11 @@
+id = "org.omnira.en.rokaricomics"
+name = "RokariComics"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://rokaricomics.com"]
+cover_origins = ["https://rokaricomics.com"]
+description = "RokariComics · en · manga"

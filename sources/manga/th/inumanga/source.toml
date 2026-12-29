@@ -1,0 +1,11 @@
+id = "org.omnira.th.inumanga"
+name = "Inu Manga"
+lang = "th"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.inu-manga.net"]
+cover_origins = ["https://www.inu-manga.net"]
+description = "Inu Manga · th · manga"

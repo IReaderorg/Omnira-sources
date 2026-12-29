@@ -1,0 +1,98 @@
+// SPDX-License-Identifier: Apache-2.0
+// Keiyoushi FoolSlide.kt. Never post age confirmation or alter session cookies.
+use super::*;
+
+pub fn filters() -> Vec<FilterDef> { vec![] }
+
+fn directory(listing: &str, q: &str, n: u32) -> Reply<(Vec<(BookItem,i64)>,bool)> {
+    let url = match listing {
+        "search" => format!("{BASE}{MODIFIER}/search/"),
+        "latest" => format!("{BASE}{MODIFIER}/latest/{n}/"),
+        _ => format!("{BASE}{MODIFIER}/directory/{n}/"),
+    };
+    let doc = if listing == "search" {
+        let mut req = HostHttpRequest::post(&url,format!("search={}",encode(q)));
+        req.headers.insert("content-type".into(),"application/x-www-form-urlencoded".into());
+        Node::parse(&response(http::request(&req)?)?)?
+    } else { document(&url)? };
+    let selector = if SLUG == "juinjutsuteamreader" && listing != "latest" { "div.series_element" } else { "div.group" };
+    let mut rows = vec![];
+    for row in doc.select(selector)? {
+        let a = first(&row,"a[title]")?;
+        let image = row.select_first("img")?.and_then(|n|n.attr("src")).map(|v|v.replace("/thumb_","/"));
+        let date = if SLUG == "noranofansub" {
+            label(&row,"div.element div.meta_r")?.and_then(|s|utilities::date(s.split_once(", ")?.1).ok()).unwrap_or(0)
+        } else { 0 };
+        rows.push((BookItem { title:a.text(),author:None,key:link(&url,&a.attr("href").ok_or(INVALID)?)?,
+            cover_url:cover(&url,image) },date));
+    }
+    Ok((rows,listing != "search" && doc.select_first("div.next")?.is_some()))
+}
+
+pub fn browse(listing: &str, q: &str, n: u32, _: &[FilterValue]) -> Reply<BookPage> {
+    let (rows,has_next_page) = if SLUG == "noranofansub" && listing == "latest" {
+        let mut entries = vec![];
+        for i in 1..=8 {
+            let (batch,more) = directory("popular","",i)?;
+            entries.extend(batch);
+            if !more { break; }
+            if i==8 { return Err(LIMIT.into()); }
+        }
+        entries.sort_by_key(|(_,date)|std::cmp::Reverse(*date));
+        (entries,false)
+    } else { directory(listing,q,n)? };
+    Ok(BookPage { books:rows.into_iter().map(|(book,_)|book).collect(),has_next_page })
+}
+
+fn fact(info: &Node, keys: &[&str]) -> Reply<Option<String>> {
+    for b in info.select("b")? {
+        if !keys.iter().any(|s|b.text().to_lowercase().contains(s)) { continue; }
+        let html = info.outer_html();
+        if let Some((_,s)) = html.split_once(&b.outer_html()) {
+            let value = s.split('<').next().unwrap_or_default().trim().trim_start_matches(':').trim();
+            if !value.is_empty() { return Ok(Some(utilities::entities(value)?)); }
+        }
+    }
+    Ok(None)
+}
+
+pub fn details(key: &str) -> Reply<BookDetails> {
+    let doc = document(key)?;
+    let custom = SLUG=="juinjutsuteamreader";
+    let info = first(&doc,if custom { "div.info_comic" } else { "div.info" })?;
+    let image = doc.select_first(if custom { "div.thumbnail_comic img" } else { "div.thumbnail img, table.thumb img" })?
+        .and_then(|n|n.attr("src")).map(|s|s.replace("/thumb_","/"));
+    let title = label(&doc,if custom { "div.title_high" } else { "h1.title" })?
+        .unwrap_or_else(||key.trim_end_matches('/').rsplit('/').next().unwrap_or("").replace('_'," "));
+    Ok(BookDetails {key:key.into(),title,cover_url:cover(key,image),genres:vec![],status:None,
+        author:if custom { label(&info,"div.autore")? } else { fact(&info,&["author","autore"])? },
+        description:if custom { label(&info,"div.trama")? } else { fact(&info,&["synopsis","description","trama"])? }})
+}
+
+pub fn chapters(key: &str) -> Reply<Vec<ChapterItem>> {
+    let custom = SLUG=="juinjutsuteamreader";
+    let selector = if custom { "div.group_comic div.element" } else { "div.group div.element, div.list div.element" };
+    let mut out = vec![];
+    for row in document(key)?.select(selector)?.into_iter().rev() {
+        let a = first(&row,"a[title]")?;
+        if custom && a.text().trim().bytes().all(|b|b.is_ascii_digit()) { continue; }
+        let mut c = chapter(link(key,&a.attr("href").ok_or(INVALID)?)?,a.text())?;
+        c.date_upload = label(&row,"div.meta_r")?.and_then(|s|utilities::date(s.split_once(", ").map_or(&s,|(_,v)|v)).ok());
+        if custom {
+            let fields: Vec<_> = path(&c.key)?.trim_end_matches('/').split('/').collect();
+            if let Some(number) = fields.get(4) {
+                c.number = format!("{number}.{}",fields.get(5).unwrap_or(&"0")).parse().ok();
+            }
+        }
+        out.push(c);
+    }
+    Ok(out)
+}
+
+pub fn pages(key: &str) -> Reply<Vec<String>> {
+    let body = get(key)?;
+    let (_,json) = body.split_once("var pages = ").ok_or(INVALID)?;
+    let list = serde_json::Deserializer::from_str(json).into_iter::<Vec<serde_json::Value>>()
+        .next().ok_or(INVALID)?.map_err(|_|INVALID)?;
+    list.iter().map(|v|absolute(key,v["url"].as_str().ok_or(INVALID)?)).collect()
+}

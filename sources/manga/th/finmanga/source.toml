@@ -1,0 +1,11 @@
+id = "org.omnira.th.finmanga"
+name = "Fin Manga"
+lang = "th"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.fin-manga.com"]
+cover_origins = ["https://www.fin-manga.com"]
+description = "Fin Manga · th · manga"

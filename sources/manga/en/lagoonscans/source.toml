@@ -1,0 +1,11 @@
+id = "org.omnira.en.lagoonscans"
+name = "Lagoon Scans"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://lagoonscans.net"]
+cover_origins = ["https://lagoonscans.net"]
+description = "Lagoon Scans · en · manga"

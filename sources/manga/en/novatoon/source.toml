@@ -1,0 +1,11 @@
+id = "org.omnira.en.novatoon"
+name = "Novatoon"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://novatoon.com"]
+cover_origins = ["https://novatoon.com"]
+description = "Novatoon · en · manga"

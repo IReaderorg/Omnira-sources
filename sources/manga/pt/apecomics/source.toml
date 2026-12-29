@@ -1,0 +1,11 @@
+id = "org.omnira.pt.apecomics"
+name = "Capitoons"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://capitoons.com"]
+cover_origins = ["https://capitoons.com"]
+description = "Capitoons · pt-BR · manga"

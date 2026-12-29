@@ -1,0 +1,11 @@
+id = "org.omnira.pt.pizzariascan"
+name = "PizzariaScan"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://pizzariacomics.com"]
+cover_origins = ["https://pizzariacomics.com"]
+description = "PizzariaScan · pt-BR · manga"

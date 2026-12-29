@@ -1,0 +1,11 @@
+id = "org.omnira.es.bymichiscan"
+name = "Bymichi Scan"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://bymichiby.com"]
+cover_origins = ["https://bymichiby.com"]
+description = "Bymichi Scan · es · manga"

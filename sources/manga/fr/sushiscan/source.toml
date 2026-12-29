@@ -1,0 +1,11 @@
+id = "org.omnira.fr.sushiscan"
+name = "Sushi-Scan"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://sushiscan.net"]
+cover_origins = ["https://sushiscan.net"]
+description = "Sushi-Scan · fr · manga"

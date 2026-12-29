@@ -1,0 +1,11 @@
+id = "org.omnira.en.readonepiecemangaonline"
+name = "Read One Piece Manga Online"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://ww13.readonepiece.com"]
+cover_origins = ["https://ww13.readonepiece.com"]
+description = "Read One Piece Manga Online · en · manga"

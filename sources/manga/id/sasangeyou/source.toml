@@ -1,0 +1,11 @@
+id = "org.omnira.id.sasangeyou"
+name = "Sasangeyou"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://sasangeyou.net"]
+cover_origins = ["https://sasangeyou.net"]
+description = "Sasangeyou · id · manga"

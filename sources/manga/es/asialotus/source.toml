@@ -1,0 +1,11 @@
+id = "org.omnira.es.asialotus"
+name = "Asia Lotus"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://asialotuss.com"]
+cover_origins = ["https://asialotuss.com"]
+description = "Asia Lotus · es · manga"

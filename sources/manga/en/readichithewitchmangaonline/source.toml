@@ -1,0 +1,11 @@
+id = "org.omnira.en.readichithewitchmangaonline"
+name = "Read Ichi the Witch Manga Online"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://ww2.readichithewitch.com"]
+cover_origins = ["https://ww2.readichithewitch.com"]
+description = "Read Ichi the Witch Manga Online · en · manga"

@@ -1,0 +1,11 @@
+id = "org.omnira.tr.mangakusu"
+name = "Manga Kusu"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://mangakusu.com"]
+cover_origins = ["https://mangakusu.com"]
+description = "Manga Kusu · tr · manga"

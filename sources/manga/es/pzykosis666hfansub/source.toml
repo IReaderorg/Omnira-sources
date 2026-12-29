@@ -1,0 +1,11 @@
+id = "org.omnira.es.pzykosis666hfansub"
+name = "Pzykosis666HFansub"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://lector.pzykosis666hfansub.com"]
+cover_origins = ["https://lector.pzykosis666hfansub.com"]
+description = "Pzykosis666HFansub · es · manga"

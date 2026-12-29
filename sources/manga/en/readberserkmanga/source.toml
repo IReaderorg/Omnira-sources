@@ -1,0 +1,11 @@
+id = "org.omnira.en.readberserkmanga"
+name = "Read Berserk Manga"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://readberserk.com"]
+cover_origins = ["https://readberserk.com"]
+description = "Read Berserk Manga · en · manga"

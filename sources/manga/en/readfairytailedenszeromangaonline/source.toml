@@ -1,0 +1,11 @@
+id = "org.omnira.en.readfairytailedenszeromangaonline"
+name = "Read Fairy Tail & Edens Zero Manga Online"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://ww9.readfairytail.com"]
+cover_origins = ["https://ww9.readfairytail.com"]
+description = "Read Fairy Tail & Edens Zero Manga Online · en · manga"

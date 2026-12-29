@@ -1,0 +1,11 @@
+id = "org.omnira.en.erosscans"
+name = "Scythe Scans"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://scythescans.com"]
+cover_origins = ["https://scythescans.com"]
+description = "Scythe Scans · en · manga"

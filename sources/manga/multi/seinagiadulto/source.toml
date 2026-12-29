@@ -1,0 +1,11 @@
+id = "org.omnira.multi.seinagiadulto"
+name = "Seinagi Adulto"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://adulto.seinagi.org.es"]
+cover_origins = ["https://adulto.seinagi.org.es"]
+description = "Seinagi Adulto · es · manga"

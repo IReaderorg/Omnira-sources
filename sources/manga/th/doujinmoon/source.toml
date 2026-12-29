@@ -1,0 +1,11 @@
+id = "org.omnira.th.doujinmoon"
+name = "Doujin Moon"
+lang = "th"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://doujinmoon.com"]
+cover_origins = ["https://doujinmoon.com"]
+description = "Doujin Moon · th · manga"

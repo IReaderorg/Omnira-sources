@@ -1,0 +1,11 @@
+id = "org.omnira.en.readnanatsunotaizai7deadlysinsmangaonline"
+name = "Read Nanatsu no Taizai 7 Deadly Sins Manga Online"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://ww8.read7deadlysins.com"]
+cover_origins = ["https://ww8.read7deadlysins.com"]
+description = "Read Nanatsu no Taizai 7 Deadly Sins Manga Online · en · manga"

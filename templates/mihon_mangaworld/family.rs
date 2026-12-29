@@ -1,0 +1,63 @@
+// SPDX-License-Identifier: Apache-2.0
+// Adapted from MangaWorld.kt and Filters.kt. Host-managed sessions only.
+use super::*;
+
+pub fn filters() -> Vec<FilterDef> {
+    vec![input("year","Anno di uscita"),choice("sort","Ordina per",&["Rilevanza","most_read","less_read","top_rated","newest","oldest","a-z","z-a"]),
+        choice("status","Stato",&["Tutti","ongoing","completed","dropped","paused","canceled"]),
+        input("genre","Generi (slug separati da virgole)"),
+        choice("type","Tipologia",&["Tutti","doujinshi","manga","manhua","manhwa","oneshot","thai","vietnamese"])]
+}
+
+pub fn browse(listing: &str, query: &str, page: u32, f: &[FilterValue]) -> Reply<BookPage> {
+    let url = match listing {
+        "popular"=>format!("{BASE}/archive?sort=most_read&page={page}"),
+        "latest"=>format!("{BASE}/?page={page}"),
+        _=>{
+            let mut url = format!("{BASE}/archive?page={page}");
+            if !query.is_empty() { url.push_str(&format!("&keyword={}",encode(query))); }
+            for param in ["year","sort","status","genre","type"] {
+                for v in field(f,param).split(',').map(str::trim) {
+                    if !matches!(v,""|"Tutti"|"Rilevanza") { url.push_str(&format!("&{param}={}",encode(v))); }
+                }
+            }
+            url
+        }
+    };
+    let doc = document(&url)?;
+    let mut books = vec![];
+    for card in doc.select(".archive-grid .archive-card, article.card")? {
+        let a = first(&card,".card-title a")?;
+        let key = link(&url,&a.attr("href").ok_or(INVALID)?)?;
+        books.push(BookItem { key:key.trim_end_matches('/').into(),author:None,
+            title:attr(&a,&["title"]).unwrap_or_else(||a.text()),
+            cover_url:cover(&url,card.select_first(".card-cover img")?.and_then(|n|n.attr("src"))) });
+    }
+    Ok(BookPage {books,has_next_page:doc.select_first(".pager a[rel=next]")?.is_some()})
+}
+
+pub fn details(key: &str) -> Reply<BookDetails> {
+    let doc = document(key)?;
+    let info = first(&doc,".manga-info")?;
+    Ok(BookDetails {key:key.into(), title:first(&info,"h1.manga-title")?.text(),
+        author:label(&info,".manga-facts a[href*='author=']")?,
+        description:label(&doc,".manga-plot")?,
+        genres:labels(&info,"a[href*='type='], .hero-chips a")?,
+        status:label(&info,".manga-facts a[href*='status=']")?,
+        cover_url:cover(key,doc.select_first(".manga-cover img")?.and_then(|n|n.attr("src")))})
+}
+
+pub fn chapters(key: &str) -> Reply<Vec<ChapterItem>> {
+    document(key)?.select(".volume-list .ch-row")?.iter().rev().map(|n| {
+        let url = link(key,&first(n,"a.ch")?.attr("href").ok_or(INVALID)?)?;
+        let mut row = chapter(url.split('?').next().ok_or(INVALID)?.into(),first(n,".ch-name")?.text())?;
+        row.date_upload = labels(n,".ch-date")?.last().and_then(|s|utilities::date(s).ok());
+        row.number = row.title.to_lowercase().split_once("capitolo ").and_then(|(_,s)|s.split_whitespace().next()?.parse().ok());
+        Ok(row)
+    }).collect()
+}
+
+pub fn pages(key: &str) -> Reply<Vec<String>> {
+    let url = format!("{key}?style=list");
+    images(&document(&url)?,&url,"img.reader-page",&["src"])
+}

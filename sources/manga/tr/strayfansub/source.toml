@@ -1,0 +1,11 @@
+id = "org.omnira.tr.strayfansub"
+name = "Stray Fansub"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://strayfansub.buzz"]
+cover_origins = ["https://strayfansub.buzz"]
+description = "Stray Fansub · tr · manga"

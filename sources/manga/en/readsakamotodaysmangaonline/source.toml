@@ -1,0 +1,11 @@
+id = "org.omnira.en.readsakamotodaysmangaonline"
+name = "Read Sakamoto Days Manga Online"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://ww3.readsakadays.com"]
+cover_origins = ["https://ww3.readsakadays.com"]
+description = "Read Sakamoto Days Manga Online · en · manga"
