@@ -1,0 +1,444 @@
+{
+  "version": 1,
+  "source": "org.omnira.pt.animesfhd",
+  "cases": [
+    {
+      "name": "dubbed-list",
+      "request": {
+        "op": "book_list",
+        "listing_id": "dubbed",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://animesfhd.net/api/series?pagination=1&page=2&per_page=50&sort=popular&cat=dublado&format=series",
+          "contentType": "application/json",
+          "body": "{\"series\":[{\"id\":4,\"title\":\"A Onda\",\"category\":\"dublado\",\"genre\":\"Drama, Ação\"},{\"id\":4,\"title\":\"A Onda\",\"category\":\"dublado\",\"genre\":\"Drama, Ação\"},{\"id\":99,\"title\":\"A Onda\",\"category\":\"dublado\",\"genre\":\"Drama, Ação\",\"adult\":true}],\"has_more\":true}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://animesfhd.net/serie/4",
+              "title": "A Onda (Dublado)"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "search-relevance",
+      "request": {
+        "op": "search",
+        "query": "A Onda",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://animesfhd.net/api/series?pagination=1&page=1&per_page=40&q=A+Onda",
+          "contentType": "application/json",
+          "body": "{\"series\":[{\"id\":8,\"title\":\"A Onda\",\"category\":\"legendado\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://animesfhd.net/serie/8",
+              "title": "A Onda"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "declared-genres",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://animesfhd.net/serie/4"
+      },
+      "responses": [
+        {
+          "url": "https://animesfhd.net/api/series/4?page=1&per_page=200",
+          "contentType": "application/json",
+          "body": "{\"series\":{\"id\":4,\"title\":\"A Onda\",\"category\":\"dublado\",\"genre\":\"Drama, Ação\"},\"episodes\":[{\"id\":31,\"episode_number\":2.5},{\"id\":30,\"episode_number\":2}],\"seo\":{\"season\":2,\"audio\":\"dublado\"},\"versions\":[{\"series_id\":4,\"season\":2,\"part\":1,\"audio\":\"dublado\"},{\"series_id\":8,\"season\":2,\"part\":1,\"audio\":\"legendado\"},{\"series_id\":10,\"season\":1,\"part\":1,\"audio\":\"legendado\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://animesfhd.net/serie/4",
+          "genres": [
+            "Drama",
+            "Ação"
+          ]
+        }
+      }
+    },
+    {
+      "name": "offline-series",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "serie/4"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "kind": "anime",
+          "key": "serie/4",
+          "parts": []
+        }
+      }
+    },
+    {
+      "name": "selected-audio",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "serie/4"
+      },
+      "responses": [
+        {
+          "url": "https://animesfhd.net/api/series/4?page=1&per_page=200",
+          "contentType": "application/json",
+          "body": "{\"series\":{\"id\":4,\"title\":\"A Onda\",\"category\":\"dublado\",\"genre\":\"Drama, Ação\"},\"episodes\":[{\"id\":31,\"episode_number\":2.5},{\"id\":30,\"episode_number\":2}],\"seo\":{\"season\":2,\"audio\":\"dublado\"},\"versions\":[{\"series_id\":4,\"season\":2,\"part\":1,\"audio\":\"dublado\"},{\"series_id\":8,\"season\":2,\"part\":1,\"audio\":\"legendado\"},{\"series_id\":10,\"season\":1,\"part\":1,\"audio\":\"legendado\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "ep-4-30",
+              "number": "2"
+            },
+            {
+              "key": "ep-4-31",
+              "number": "2.5"
+            }
+          ]
+        },
+        "next_cursor": "8.1.31"
+      }
+    },
+    {
+      "name": "additional-same-season",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "serie/4",
+        "cursor": "8.1.31"
+      },
+      "responses": [
+        {
+          "url": "https://animesfhd.net/api/series/4?page=1&per_page=200",
+          "contentType": "application/json",
+          "body": "{\"series\":{\"id\":4,\"title\":\"A Onda\",\"category\":\"dublado\",\"genre\":\"Drama, Ação\"},\"episodes\":[{\"id\":31,\"episode_number\":2.5},{\"id\":30,\"episode_number\":2}],\"seo\":{\"season\":2,\"audio\":\"dublado\"},\"versions\":[{\"series_id\":4,\"season\":2,\"part\":1,\"audio\":\"dublado\"},{\"series_id\":8,\"season\":2,\"part\":1,\"audio\":\"legendado\"},{\"series_id\":10,\"season\":1,\"part\":1,\"audio\":\"legendado\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://animesfhd.net/api/series/8?page=1&per_page=200",
+          "contentType": "application/json",
+          "body": "{\"series\":{\"id\":8,\"title\":\"A Onda\",\"category\":\"legendado\"},\"episodes\":[{\"id\":11,\"episode_number\":2}],\"seo\":{\"season\":2,\"audio\":\"legendado\"},\"versions\":[{\"series_id\":4,\"season\":2,\"part\":1,\"audio\":\"dublado\"},{\"series_id\":8,\"season\":2,\"part\":1,\"audio\":\"legendado\"},{\"series_id\":10,\"season\":1,\"part\":1,\"audio\":\"legendado\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "ep-8-11",
+              "number": "2",
+              "title": "Episódio 2 · Legendado"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "next-batch",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "serie/4",
+        "cursor": "4.2.31"
+      },
+      "responses": [
+        {
+          "url": "https://animesfhd.net/api/series/4?page=1&per_page=200",
+          "contentType": "application/json",
+          "body": "{\"series\":{\"id\":4,\"title\":\"A Onda\",\"category\":\"dublado\",\"genre\":\"Drama, Ação\"},\"episodes\":[{\"id\":31,\"episode_number\":2.5},{\"id\":30,\"episode_number\":2}],\"seo\":{\"season\":2,\"audio\":\"dublado\"},\"versions\":[{\"series_id\":4,\"season\":2,\"part\":1,\"audio\":\"dublado\"},{\"series_id\":8,\"season\":2,\"part\":1,\"audio\":\"legendado\"},{\"series_id\":10,\"season\":1,\"part\":1,\"audio\":\"legendado\"}],\"has_more\":true}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://animesfhd.net/api/series/4?page=2&per_page=200",
+          "contentType": "application/json",
+          "body": "{\"series\":{\"id\":4,\"title\":\"A Onda\",\"category\":\"dublado\",\"genre\":\"Drama, Ação\"},\"episodes\":[{\"id\":32,\"episode_number\":3}],\"seo\":{\"season\":2,\"audio\":\"dublado\"},\"versions\":[{\"series_id\":4,\"season\":2,\"part\":1,\"audio\":\"dublado\"},{\"series_id\":8,\"season\":2,\"part\":1,\"audio\":\"legendado\"},{\"series_id\":10,\"season\":1,\"part\":1,\"audio\":\"legendado\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "ep-4-32",
+              "number": "3"
+            }
+          ]
+        },
+        "next_cursor": "8.1.32"
+      }
+    },
+    {
+      "name": "reject-repeated",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "serie/4",
+        "cursor": "4.2.31"
+      },
+      "responses": [
+        {
+          "url": "https://animesfhd.net/api/series/4?page=1&per_page=200",
+          "contentType": "application/json",
+          "body": "{\"series\":{\"id\":4,\"title\":\"A Onda\",\"category\":\"dublado\",\"genre\":\"Drama, Ação\"},\"episodes\":[{\"id\":31,\"episode_number\":2.5},{\"id\":30,\"episode_number\":2}],\"seo\":{\"season\":2,\"audio\":\"dublado\"},\"versions\":[{\"series_id\":4,\"season\":2,\"part\":1,\"audio\":\"dublado\"},{\"series_id\":8,\"season\":2,\"part\":1,\"audio\":\"legendado\"},{\"series_id\":10,\"season\":1,\"part\":1,\"audio\":\"legendado\"}],\"has_more\":true}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://animesfhd.net/api/series/4?page=2&per_page=200",
+          "contentType": "application/json",
+          "body": "{\"series\":{\"id\":4,\"title\":\"A Onda\",\"category\":\"dublado\",\"genre\":\"Drama, Ação\"},\"episodes\":[{\"id\":31,\"episode_number\":2.5},{\"id\":30,\"episode_number\":2}],\"seo\":{\"season\":2,\"audio\":\"dublado\"},\"versions\":[{\"series_id\":4,\"season\":2,\"part\":1,\"audio\":\"dublado\"},{\"series_id\":8,\"season\":2,\"part\":1,\"audio\":\"legendado\"},{\"series_id\":10,\"season\":1,\"part\":1,\"audio\":\"legendado\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "wrong-season",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "serie/4",
+        "cursor": "10.1.31"
+      },
+      "responses": [
+        {
+          "url": "https://animesfhd.net/api/series/4?page=1&per_page=200",
+          "contentType": "application/json",
+          "body": "{\"series\":{\"id\":4,\"title\":\"A Onda\",\"category\":\"dublado\",\"genre\":\"Drama, Ação\"},\"episodes\":[{\"id\":31,\"episode_number\":2.5},{\"id\":30,\"episode_number\":2}],\"seo\":{\"season\":2,\"audio\":\"dublado\"},\"versions\":[{\"series_id\":4,\"season\":2,\"part\":1,\"audio\":\"dublado\"},{\"series_id\":8,\"season\":2,\"part\":1,\"audio\":\"legendado\"},{\"series_id\":10,\"season\":1,\"part\":1,\"audio\":\"legendado\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "changed-series-id",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "serie/4"
+      },
+      "responses": [
+        {
+          "url": "https://animesfhd.net/api/series/4?page=1&per_page=200",
+          "contentType": "application/json",
+          "body": "{\"series\":{\"id\":8,\"title\":\"A Onda\",\"category\":\"legendado\"},\"episodes\":[{\"id\":11,\"episode_number\":2}],\"seo\":{\"season\":2,\"audio\":\"legendado\"},\"versions\":[{\"series_id\":4,\"season\":2,\"part\":1,\"audio\":\"dublado\"},{\"series_id\":8,\"season\":2,\"part\":1,\"audio\":\"legendado\"},{\"series_id\":10,\"season\":1,\"part\":1,\"audio\":\"legendado\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "no-provider",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.animesfhd.4.31"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "native-streams-and-subtitle",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.animesfhd.4.31"
+      },
+      "playbackProvider": "animesfhd",
+      "grants": [
+        "https://animesfhd.net"
+      ],
+      "responses": [
+        {
+          "url": "https://animesfhd.net/api/episodes/31",
+          "contentType": "application/json",
+          "body": "{\"episode\":{\"series_id\":4,\"subtitle_url\":\"/pt.vtt\"},\"sources\":[{\"native_video\":true,\"url\":\"/api/v/movie\",\"media_kind\":\"s6\",\"audio\":\"legendado\",\"label\":\"A\"},{\"native_video\":true,\"audio\":\"dublado\",\"url\":\"//media.example.org/dub.mp4\",\"label\":\"B\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.animesfhd.4.31",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "adaptive": true,
+                      "format": "hls",
+                      "edition": "Legendado"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "edition": "Dublado",
+                      "language": "pt-BR"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "pt-BR"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "wrong-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.animesfhd.4.31"
+      },
+      "playbackProvider": "animesfhd",
+      "grants": [
+        "https://animesfhd.net"
+      ],
+      "responses": [
+        {
+          "url": "https://animesfhd.net/api/episodes/31",
+          "contentType": "application/json",
+          "body": "{\"episode\":{\"id\":35,\"series_id\":4},\"sources\":[{\"native_video\":true,\"url\":\"/api/v/movie\",\"media_kind\":\"s6\",\"audio\":\"legendado\",\"label\":\"A\"},{\"native_video\":true,\"audio\":\"dublado\",\"url\":\"//media.example.org/dub.mp4\",\"label\":\"B\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "wrong-series",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.animesfhd.4.31"
+      },
+      "playbackProvider": "animesfhd",
+      "grants": [
+        "https://animesfhd.net"
+      ],
+      "responses": [
+        {
+          "url": "https://animesfhd.net/api/episodes/31",
+          "contentType": "application/json",
+          "body": "{\"episode\":{\"series_id\":8},\"sources\":[{\"native_video\":true,\"url\":\"/api/v/movie\",\"media_kind\":\"s6\",\"audio\":\"legendado\",\"label\":\"A\"},{\"native_video\":true,\"audio\":\"dublado\",\"url\":\"//media.example.org/dub.mp4\",\"label\":\"B\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "no-inline",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.animesfhd.4.31"
+      },
+      "playbackProvider": "animesfhd",
+      "grants": [
+        "https://animesfhd.net"
+      ],
+      "responses": [
+        {
+          "url": "https://animesfhd.net/api/episodes/31",
+          "contentType": "application/json",
+          "body": "{\"episode\":{\"series_id\":4,\"subtitle_url\":\"/pt.vtt\"},\"sources\":[{\"native_video\":true,\"url\":\"/api/v/movie\",\"media_kind\":\"s6\",\"audio\":\"legendado\",\"label\":\"A\",\"kind\":\"embed\"},{\"native_video\":false,\"url\":\"/api/v/movie\",\"media_kind\":\"s6\",\"audio\":\"legendado\",\"label\":\"A\"},{\"native_video\":true,\"url\":\"/api/v/movie\",\"media_kind\":\"s6\",\"audio\":\"legendado\",\"label\":\"A\",\"protected\":true}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    }
+  ]
+}

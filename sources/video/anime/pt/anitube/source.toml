@@ -1,0 +1,11 @@
+id = "org.omnira.pt.anitube"
+name = "AniTube"
+lang = "pt"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime"]
+nsfw = false
+origins = ["https://www.anitube.news"]
+cover_origins = []
+description = "Animes, séries recentes e episódios em português. Apenas fontes HLS diretas."
