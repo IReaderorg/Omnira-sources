@@ -1,0 +1,11 @@
+id = "org.omnira.pt.superecchi"
+name = "Super Ecchi"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://superecchi.com"]
+cover_origins = ["https://superecchi.com"]
+description = "Illustrated series from Super Ecchi."
