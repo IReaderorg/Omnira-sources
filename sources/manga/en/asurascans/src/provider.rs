@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: Apache-2.0
-// Adapted from Keiyoushi src/en/asurascans at 79b9d048. See NOTICE.
 use super::*;
 use serde_json::Value;
 use omnira_source_sdk::simple::encode_query_component as encode;
@@ -82,7 +80,11 @@ fn related(key:&str)->Reply<Vec<BookItem>>{
     let mut list=vec![];
     for heading in doc.select("h2")?{
         if !heading.text().to_lowercase().contains("recommended"){continue;}
-        let Some(section)=heading.next_sibling() else{continue};
+        let html=doc.outer_html();
+        let markup=heading.outer_html();
+        let Some((_,tail))=html.split_once(markup.as_str()) else{continue};
+        if !tail.trim_start().starts_with("<div"){continue;}
+        let section=first(&Node::parse(tail)?,"body > div")?;
         for a in section.select("a[href*='/comics/']")?{
             let url=link(BASE,&a.attr("href").ok_or(INVALID)?)?;
             let slug=path(&url)?.trim_end_matches('/').strip_prefix("comics/").ok_or(INVALID)?;
