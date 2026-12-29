@@ -1,0 +1,11 @@
+id = "org.omnira.fr.aniverse"
+name = "Aniverse"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://aniverse.fr"]
+cover_origins = ["https://aniverse.fr"]
+description = "Illustrated series from Aniverse."

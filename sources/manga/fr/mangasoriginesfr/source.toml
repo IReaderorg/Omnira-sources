@@ -1,0 +1,11 @@
+id = "org.omnira.fr.mangasoriginesfr"
+name = "Mangas Kaï"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://mangaskai.com"]
+cover_origins = ["https://mangaskai.com"]
+description = "Illustrated series from Mangas Kaï."
