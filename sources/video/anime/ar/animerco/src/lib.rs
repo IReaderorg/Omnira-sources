@@ -12,8 +12,14 @@ use omnira_source_sdk::{
     protocol::{BookDetails, BookPage},
 };
 
+#[path = "../../animephoenix/src/mirrors.rs"]
+pub mod mirrors;
+use omnira_source_sdk::{content::{Page, Request}, templates::media::Edition};
+
 struct Registration;
 impl Web for Registration {
+    const EXTRACTOR_ROUTING: bool = true;
+    const EXTRACTOR_CHOICES: bool = true;
     const ID: &'static str = "org.omnira.ar.animerco";
     const KEY: &'static str = "animerco";
     const NAME: &'static str = "Animerco";
@@ -98,6 +104,22 @@ impl Web for Registration {
             &[("", "data-file"), ("", "title"), ("", "data-quality")],
             links,
         )
+    }
+
+    fn selection(req: &Request, edition: Edition<'_>, target: &str) -> Result<Page> {
+        if Self::kind(target)? != edition.work_kind {
+            return Err(Failure::Permission);
+        }
+        mirrors::selected::<Self>(req, edition, target, &[
+            "#player iframe",
+            "#playeroptions iframe",
+            ".player-container iframe",
+            ".video-player iframe",
+            ".player-embed iframe",
+            "#playeroptions [data-embed-url]",
+            "#playeroptions [data-player-url]",
+            "#playeroptions [data-server-url]",
+        ])
     }
 }
 fn cards(url: &str, n: u32) -> Result<BookPage> {

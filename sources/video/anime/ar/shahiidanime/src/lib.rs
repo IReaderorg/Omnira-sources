@@ -12,8 +12,14 @@ use omnira_source_sdk::{
     protocol::{BookDetails, BookPage},
 };
 
+#[path = "../../animephoenix/src/mirrors.rs"]
+pub mod mirrors;
+use omnira_source_sdk::{content::{Page, Request}, templates::media::Edition};
+
 struct Registration;
 impl Web for Registration {
+    const EXTRACTOR_ROUTING: bool = true;
+    const EXTRACTOR_CHOICES: bool = true;
     const ID: &'static str = "org.omnira.ar.shahiidanime";
     const KEY: &'static str = "shahiidanime";
     const NAME: &'static str = "Shahiid Anime";
@@ -120,6 +126,18 @@ impl Web for Registration {
             &[("", "src"), ("", "title"), ("", "label")],
             links,
         )
+    }
+
+    fn selection(req: &Request, edition: Edition<'_>, target: &str) -> Result<Page> {
+        if Self::kind(target)? != edition.work_kind {
+            return Err(Failure::Permission);
+        }
+        mirrors::selected::<Self>(req, edition, target, &[
+            "iframe[src]",
+            "iframe[data-src]",
+            "[data-frameserver][data-url]",
+            "[data-frameserver][data-link]",
+        ])
     }
 }
 fn cards(url: &str, n: u32) -> Result<BookPage> {

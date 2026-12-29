@@ -11,8 +11,14 @@ use omnira_source_sdk::{
 };
 use std::collections::BTreeMap;
 
+#[path = "../../animephoenix/src/mirrors.rs"]
+pub mod mirrors;
+use omnira_source_sdk::{content::{Page, Request}, templates::media::Edition};
+
 struct Registration;
 impl Web for Registration {
+    const EXTRACTOR_ROUTING: bool = true;
+    const EXTRACTOR_CHOICES: bool = true;
     const ID: &'static str = "org.omnira.ar.animeblkom";
     const KEY: &'static str = "animeblkom";
     const NAME: &'static str = "AnimeBlkom";
@@ -98,6 +104,21 @@ impl Web for Registration {
             episodes[0].number = None;
         }
         Ok(episodes)
+    }
+
+    fn selection(req: &Request, edition: Edition<'_>, target: &str) -> Result<Page> {
+        if !matches!(edition.work_kind, "anime" | "movie") {
+            return Err(Failure::Permission);
+        }
+        mirrors::selected::<Self>(req, edition, target, &[
+            "iframe[src]",
+            "iframe[data-src]",
+            "iframe[data-lazy-src]",
+            "iframe[data-url]",
+            "iframe[data-embed]",
+            ".server [data-embed-url]",
+            ".player [data-server-url]",
+        ])
     }
 }
 fn cards(url: &str, n: u32) -> Result<BookPage> {

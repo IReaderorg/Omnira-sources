@@ -4,18 +4,22 @@
 //! runtime replacement from the mutable website list.
 use crate::{BASE, HOME, KEY, LISTS, NAME, PATHS, SEARCH, SERIES};
 use omnira_regional_video::{
-    media,
+    media, routing,
     web::{self, Episode, Result, Row, Web},
 };
 use omnira_source_sdk::{
     capabilities::Failure,
+    content::{Page, Request, Track},
     protocol::{BookDetails, BookPage},
-    templates::playback::Links,
+    templates::media::Edition,
 };
 use std::{
     collections::{BTreeMap, BTreeSet},
     hash::{DefaultHasher, Hasher},
 };
+
+#[path = "../../indomax/src/players.rs"]
+pub mod players;
 
 pub struct Registration;
 
@@ -38,8 +42,10 @@ fn cards(url: &str, selector: &str, next: Option<u32>) -> Result<BookPage> {
         &html,
         selector,
         &[
-            ("h2.entry-title > a", "href"), ("h2.entry-title > a", ""),
-            ("div.content-thumbnail img", "data-src"), ("div.content-thumbnail img", "src"),
+            (if KEY == "klikxxi" { "div.content-thumbnail a" } else { "h2.entry-title > a" }, "href"),
+            ("h2.entry-title > a", ""),
+            ("div.content-thumbnail img, img.wp-post-image", "data-src"),
+            ("div.content-thumbnail img, img.wp-post-image", "src"),
             ("", "class"), ("", ""), ("a[href*='/semi-']", "href"),
         ],
         256,
@@ -124,7 +130,30 @@ fn grouped(path: &str, rows: &[Row]) -> Result<Vec<Episode>> {
 
 // An unwrapped public file control is an offer, not permission to visit its
 // host. Never unwrap a player, fetch a frame, or treat it as a fallback URL.
-fn links(body: &str, output: &mut Links) -> Result<bool> {
+fn offers(body: &str, target: &str, selected: bool) -> Result<Vec<Track>> {
+    let mut output = Vec::new();
+    if players::has_downloads() {
+        downloads(body, &mut output)?;
+    }
+    if routing::ROUTING.supported() {
+        let next = players::collect(body, target, &mut output)?;
+        if !output.iter().any(|v| v.kind == "video") && let Some(url) = next {
+            if selected {
+                players::alternative(&url, target, &mut output)?;
+            } else {
+                // The catalog may advertise the selected site's tab, never
+                // prefetch it, transmit its query or grant its service.
+                return Ok(output);
+            }
+        }
+    }
+    if !output.iter().any(|v| v.kind == "video") {
+        return Err(Failure::Unavailable);
+    }
+    Ok(output)
+}
+
+fn downloads(body: &str, output: &mut Vec<Track>) -> Result<()> {
     let entries = web::rows(
         body,
         concat!(
@@ -135,7 +164,6 @@ fn links(body: &str, output: &mut Links) -> Result<bool> {
         &[("", "href"), ("", ""), ("", "type"), ("", "hreflang"), ("", "title")],
         64,
     )?;
-    let mut offered = false;
     for row in entries {
         let Some(raw) = web::field(&row, 0) else { continue };
         let label = web::field(&row, 1).or_else(|| web::field(&row, 4)).unwrap_or_default();
@@ -146,6 +174,12 @@ fn links(body: &str, output: &mut Links) -> Result<bool> {
             continue;
         }
         let url = if raw.starts_with('/') { format!("{BASE}{raw}") } else { raw.to_owned() };
+        if players::named(&url) {
+            if routing::ROUTING.supported() && let Some(track) = players::frame(&url) {
+                players::add(output, track);
+            }
+            continue;
+        }
         let mime = web::field(&row, 2);
         let mut hash = DefaultHasher::new();
         hash.write(url.as_bytes());
@@ -154,14 +188,14 @@ fn links(body: &str, output: &mut Links) -> Result<bool> {
             && let Some(mut cc) = media::caption(&url, language, mime)
         {
             cc.key.push_str(&format!(":{id}"));
-            output.add(cc)?;
+            players::add(output, cc);
         } else if let Some(track) = media::video(
             &url, mime, NAME, media::quality(label), None, None, &id,
         ) {
-            offered |= output.add(track)?;
+            players::add(output, track);
         }
     }
-    Ok(offered)
+    Ok(())
 }
 
 impl Web for Registration {
@@ -169,6 +203,8 @@ impl Web for Registration {
     const KEY: &'static str = crate::KEY;
     const NAME: &'static str = crate::NAME;
     const LANG: &'static str = "id";
+    const EXTRACTOR_ROUTING: bool = true;
+    const EXTRACTOR_CHOICES: bool = true;
     const BASE: &'static str = crate::BASE;
     const INFO: &'static str = crate::DESCRIPTION;
     const LISTS: &'static [(&'static str, &'static str)] = crate::LISTS;
@@ -224,10 +260,16 @@ impl Web for Registration {
 
     fn episodes(path: &str, html: &str) -> Result<Vec<Episode>> {
         let info = Self::details(path, html)?;
-        if Self::kind(path)? == "movie" {
-            if !links(html, &mut Links::default())? {
-                return Err(Failure::Unavailable);
+        if KEY == "klikxxi" {
+            let seasons = players::season_rows(html)?;
+            if !seasons.is_empty() {
+                if Self::kind(path)? != "series" { return Err(Failure::Stale); }
+                return grouped(path, &seasons);
             }
+            if Self::kind(path)? == "series" { return Err(Failure::Unavailable); }
+        }
+        if Self::kind(path)? == "movie" {
+            offers(html, path, false)?;
             return web::film::<Self>(path, &info.title);
         }
         let entries = web::rows(
@@ -242,7 +284,11 @@ impl Web for Registration {
             && (Self::kind(target) == Ok("movie") || SERIES && part_path(target).is_some())
     }
 
-    fn load(target: &str, output: &mut Links) -> Result<()> {
+    fn selection(req: &Request, edition: Edition<'_>, target: &str) -> Result<Page> {
+        let kind = if part_path(target).is_some() { "series" } else { Self::kind(target)? };
+        if edition.work_kind != kind {
+            return Err(Failure::Permission);
+        }
         let html = web::fetch::<Self>(&format!("{BASE}/{target}"))?;
         let details = Self::details(target, &html)?;
         if let Some((_, season, episode)) = part_path(target)
@@ -251,10 +297,10 @@ impl Web for Registration {
         {
             return Err(Failure::Stale);
         }
-        if !links(&html, output)? {
-            return Err(Failure::Unavailable);
+        if kind == "movie" && KEY == "klikxxi" && !players::season_rows(&html)?.is_empty() {
+            return Err(Failure::Stale);
         }
-        Ok(())
+        routing::selected(req, edition, NAME, offers(&html, target, true)?)
     }
 }
 
