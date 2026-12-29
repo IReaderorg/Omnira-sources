@@ -1,0 +1,5 @@
+{"version":1,"source":"org.omnira.multi.cosplaytele","cases":[
+ {"name":"gallery","request":{"op":"chapter_content","chapter_key":"multi/demo/chapter/gallery"},
+ "responses":[{"method":"GET","url":"https://cosplaytele.com/demo","contentType":"text/html","body":"<img src='/cover.png'><div class='gallery-item'><img src='/page.png'></div>"}],
+ "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://cosplaytele.com/page.png"}]}}
+]}

@@ -1,0 +1,3 @@
+Adapted from Keiyoushi extensions-source by the original contributors.
+https://github.com/keiyoushi/extensions-source/tree/79b9d048914d49008d943dbc4aacd8e6dea07af5/src/all/baobua
+Apache License 2.0, see repository LICENSE. Omnira adds ABI 1 and bounded linked document reads.
