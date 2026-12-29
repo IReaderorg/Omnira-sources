@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "source": "org.omnira.zh.mkzhan",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.zh.mkzhan",
+          "lang": "zh",
+          "nsfw": false,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://comic.mkzcdn.com/search/filter/?page_num=1&page_size=30&order=1",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"count\": 1, \"list\": [{\"comic_id\": \"3\", \"title\": \"风\"}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.mkzhan.com/3",
+              "title": "风"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "3",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.mkzhan.com/3/episode/5"
+      },
+      "responses": [
+        {
+          "url": "https://comic.mkzcdn.com/chapter/v1/?comic_id=3",
+          "contentType": "application/json",
+          "body": "{\"data\": [{\"chapter_id\": \"5\", \"price\": 0, \"title\": \"一\"}, {\"chapter_id\": \"6\", \"price\": 1, \"title\": \"二\"}]}"
+        },
+        {
+          "url": "https://comic.mkzcdn.com/chapter/content/v1/?comic_id=3&chapter_id=5&format=1&quality=1&type=1",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"page\": [{\"image\": \"https://oss.mkzcdn.com/b\"}, {\"image\": \"https://oss.mkzcdn.com/a\"}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://oss.mkzcdn.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://oss.mkzcdn.com/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "priced",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.mkzhan.com/3/episode/6"
+      },
+      "responses": [
+        {
+          "url": "https://comic.mkzcdn.com/chapter/v1/?comic_id=3",
+          "contentType": "application/json",
+          "body": "{\"data\": [{\"chapter_id\": \"5\", \"price\": 0, \"title\": \"一\"}, {\"chapter_id\": \"6\", \"price\": 1, \"title\": \"二\"}]}"
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

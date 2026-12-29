@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "source": "org.omnira.zh.kanman",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.zh.kanman",
+          "lang": "zh",
+          "nsfw": false,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.kanman.com/sort/all.html",
+          "contentType": "text/html",
+          "body": "<div class=\"J_pages\"><a>1</a></div>"
+        },
+        {
+          "url": "https://www.kanman.com/api/getsortlist/?orderby=click&search_key=&page=1&size=48",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"data\": [{\"comic_id\": 3, \"comic_name\": \"风\"}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.kanman.com/3",
+              "title": "风"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "3",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.kanman.com/3/episode/5"
+      },
+      "responses": [
+        {
+          "url": "https://www.kanman.com/3/",
+          "contentType": "text/html",
+          "body": "<ul id=\"j_chapter_list\"><li class=\"item\"><a href=\"/3/5.html\"><p class=\"name\">一</p></a></li><li class=\"item lock\"><a href=\"/3/6.html\"><p class=\"name\">二</p></a></li></ul>"
+        },
+        {
+          "url": "https://www.kanman.com/api/getchapterinfov2?comic_id=3&chapter_newid=5",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"current_chapter\": {\"chapter_img_list\": [\"/b\", \"/a\"]}}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.kanman.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.kanman.com/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "locked",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.kanman.com/3/episode/6"
+      },
+      "responses": [
+        {
+          "url": "https://www.kanman.com/3/",
+          "contentType": "text/html",
+          "body": "<ul id=\"j_chapter_list\"><li class=\"item\"><a href=\"/3/5.html\"><p class=\"name\">一</p></a></li><li class=\"item lock\"><a href=\"/3/6.html\"><p class=\"name\">二</p></a></li></ul>"
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

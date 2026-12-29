@@ -479,6 +479,14 @@ pub fn document_header(url: &str, name: &str) -> ResultOf<(Node, Option<String>)
 
 /// Read public list results from a site's form handler without session state.
 pub fn form_query(url: &str, args: &str) -> ResultOf<Value> {
+    serde_json::from_str(&form_response(url, args, true)?).map_err(|_| BAD.into())
+}
+
+pub fn form_document(url: &str, args: &str) -> ResultOf<Node> {
+    Node::parse(&form_response(url, args, false)?)
+}
+
+fn form_response(url: &str, args: &str, json: bool) -> ResultOf<String> {
     if args.len() > 4096 || !ORIGINS.contains(&origin(url)?) {
         return Err(DENIED.into());
     }
@@ -486,6 +494,29 @@ pub fn form_query(url: &str, args: &str) -> ResultOf<Value> {
     req.allow_redirects = false;
     req.use_cookies = false;
     req.headers.insert("Content-Type".into(), "application/x-www-form-urlencoded".into());
+    if json {
+        req.headers.insert("Accept".into(), "application/json".into());
+    }
+    receive(req)
+}
+
+/// Inertia's public navigation protocol only. Never copy arbitrary headers
+/// from the page. A stale asset version is left for the next navigation.
+pub fn inertia(url: &str, version: &str) -> ResultOf<Value> {
+    if origin(url)? != SITE || version.is_empty() || version.len() > 128
+        || !version.bytes().all(|c| c.is_ascii_alphanumeric() || b"._-".contains(&c))
+    {
+        return Err(DENIED.into());
+    }
+    let mut req = HostHttpRequest::get(url);
+    req.allow_redirects = false;
+    req.use_cookies = false;
+    req.headers.insert("X-Inertia".into(), "true".into());
+    req.headers.insert("X-Inertia-Version".into(), version.into());
     req.headers.insert("Accept".into(), "application/json".into());
-    serde_json::from_str(&receive(req)?).map_err(|_| BAD.into())
+    let mut data: Value = serde_json::from_str(&receive(req)?).map_err(|_| BAD)?;
+    if !data["props"].is_object() {
+        return Err(BAD.into());
+    }
+    Ok(data["props"].take())
 }

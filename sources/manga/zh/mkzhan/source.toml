@@ -1,0 +1,11 @@
+id = "org.omnira.zh.mkzhan"
+name = "漫客栈"
+lang = "zh"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhua"]
+nsfw = false
+origins = ["https://www.mkzhan.com", "https://comic.mkzcdn.com", "https://oss.mkzcdn.com"]
+cover_origins = ["https://www.mkzhan.com", "https://comic.mkzcdn.com", "https://oss.mkzcdn.com"]
+description = "漫客栈 · zh manhua"

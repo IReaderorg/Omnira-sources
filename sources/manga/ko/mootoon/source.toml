@@ -1,0 +1,11 @@
+id = "org.omnira.ko.mootoon"
+name = "MooToon"
+lang = "ko"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhwa"]
+nsfw = true
+origins = ["https://m.mootoon.co.kr", "https://im.mootoon.co.kr"]
+cover_origins = ["https://m.mootoon.co.kr", "https://im.mootoon.co.kr"]
+description = "MooToon · ko manhwa"
