@@ -126,14 +126,14 @@ impl Web for Topcima {
         let path = public::decode(handle).filter(|_|Self::playable(handle)).ok_or(Failure::Permission)?;
         let page = format!("{}/{}/watch/",Self::BASE,path.trim_end_matches('/'));
         let body = web::fetch::<Self>(&page)?;
-        if public::player::<Self>(&page,&body,links)? { return Ok(()); }
+        public::player::<Self>(&page, &body, links)?;
         // Public inline options only. A third-party frame remains a frame.
-        for row in web::rows(&body, "iframe[src], [data-link], [data-embed], [data-src], [data-url]", &[
+        for row in web::rows(&body, "iframe[src], [data-link], [data-embed], [data-src]:not(video):not(source):not(track):not(img), [data-url]", &[
             ("","src"), ("","data-link"), ("","data-embed"), ("","data-src"), ("","data-url"),
             ("","data-quality"), ("","title"), ("","data-drm"), ("","data-license"),
-            ("","data-encrypted"), ("","data-headers"), ("","class"),
+            ("","data-encrypted"), ("","data-headers"), ("","class"), ("","data-preview"), ("","hidden"),
         ],128)? {
-            if row[7..=10].iter().any(Option::is_some)
+            if row[7..=10].iter().chain(&row[12..]).any(Option::is_some)
                 || web::field(&row,11).is_some_and(|s|s.split_whitespace().any(|k| matches!(k,"ad"|"trailer"|"preview")))
             {
                 continue;

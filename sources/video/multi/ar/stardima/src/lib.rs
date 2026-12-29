@@ -190,13 +190,15 @@ impl Web for StarDima {
     }
 
     fn resolve(page:&str, html:&str, links:&mut Links) -> Result<()> {
-        if public::player::<Self>(page,html,links)? {return Ok(());}
-        let mut found = false;
-        for row in web::rows(html,"iframe[src], [data-url]",&[
+        let mut found = public::player::<Self>(page,html,links)?;
+        for row in web::rows(html,"iframe[src], [data-url]:not(video):not(source):not(track)",&[
             ("","src"),("","data-url"),("","title"),("","data-drm"),("","data-license"),
-            ("","data-headers"),("","data-encrypted"),("","hidden"),
+            ("","data-headers"),("","data-encrypted"),("","hidden"),("","data-preview"),("","class"),
         ],64)? {
-            if row[3..].iter().any(Option::is_some) {continue;}
+            if row[3..9].iter().any(Option::is_some)
+                || web::field(&row,9).is_some_and(|s|s.split_whitespace().any(|c| matches!(c,"trailer"|"ad"|"preview"))) {
+                continue;
+            }
             if let Some(url)=web::field(&row,0).or_else(||web::field(&row,1)) {
                 found |= public::add::<Self>(links,url,web::field(&row,2))?;
             }
