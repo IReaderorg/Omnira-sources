@@ -1,0 +1,282 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.diziyou",
+  "cases": [
+    {
+      "name": "listing",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.diziyou.love/dizi-arsivi/?filtrele=tarih&sirala=DESC",
+          "contentType": "text/html",
+          "body": "<div id=\"list-series\"><div id=\"categorytitle\"><a href=\"/nehir/\">Nehir</a></div><img src=\"/r.png\"></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://www.diziyou.love/nehir/"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "Nehir",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.diziyou.love/?s=Nehir",
+          "contentType": "text/html",
+          "body": "<div id=\"list-series\"><div id=\"categorytitle\"><a href=\"/nehir/\">Nehir</a></div><img src=\"/r.png\"></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://www.diziyou.love/nehir/"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "typed-work",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "nehir/"
+      },
+      "responses": [
+        {
+          "url": "https://www.diziyou.love/nehir/",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1><a href=\"/nehir-2-sezon-3-bolum/\">3. Bölüm</a><a href=\"/nehirler-2-sezon-3-bolum/\">3. Bölüm</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "nehir/",
+          "kind": "series",
+          "parts": [
+            {
+              "key": "d.ep.nehir-2-sezon-3-bolum",
+              "number": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "licensed-controls",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.diziyou.series.d.ep.nehir-2-sezon-3-bolum"
+      },
+      "playbackProvider": "diziyou",
+      "grants": [
+        "https://www.diziyou.love"
+      ],
+      "responses": [
+        {
+          "url": "https://www.diziyou.love/nehir-2-sezon-3-bolum/",
+          "contentType": "text/html",
+          "body": "<iframe id=\"diziyouPlayer\" src=\"/player/public\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.diziyou.love/player/public",
+          "contentType": "text/html",
+          "body": "<video><source src=\"/files/one.m3u8\"><track kind=\"subtitles\" srclang=\"tr\" src=\"/files/tr.vtt\"></video><iframe src=\"https://vidoza.net/embed-Example3.html\"></iframe><iframe src=\"https://goodstream.one/embed/BlueRiver\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.diziyou.series.d.ep.nehir-2-sezon-3-bolum",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "adaptive": true
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "tr",
+                      "format": "vtt"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Example3",
+                      "seekable": true,
+                      "label": "Vidoza"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.es.goodstream/e.BlueRiver",
+                      "seekable": true,
+                      "label": "Goodstream"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "refuse-foreign-wrapper",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.diziyou.series.d.ep.nehir-2-sezon-3-bolum"
+      },
+      "playbackProvider": "diziyou",
+      "grants": [
+        "https://www.diziyou.love"
+      ],
+      "responses": [
+        {
+          "url": "https://www.diziyou.love/nehir-2-sezon-3-bolum/",
+          "contentType": "text/html",
+          "body": "<iframe src=\"https://example.invalid/not-a-service\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-credentials",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.diziyou.series.d.ep.nehir-2-sezon-3-bolum"
+      },
+      "playbackProvider": "diziyou",
+      "grants": [
+        "https://www.diziyou.love"
+      ],
+      "responses": [
+        {
+          "url": "https://www.diziyou.love/nehir-2-sezon-3-bolum/",
+          "contentType": "text/html",
+          "body": "<video data-headers=\"required\"><source src=\"/file.mp4\"></video><iframe data-cookie=\"required\" src=\"https://vidoza.net/embed-Example3.html\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "different-kind",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.diziyou.movie.d.ep.nehir-2-sezon-3-bolum"
+      },
+      "playbackProvider": "diziyou",
+      "grants": [
+        "https://www.diziyou.love"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-unknown-season",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "nehir/"
+      },
+      "responses": [
+        {
+          "url": "https://www.diziyou.love/nehir/",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1><a href=\"/nehirler-2-sezon-3-bolum/\">3. Bölüm</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "unreviewed-frame",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.diziyou.series.d.ep.nehir-2-sezon-3-bolum"
+      },
+      "playbackProvider": "diziyou",
+      "grants": [
+        "https://www.diziyou.love"
+      ],
+      "responses": [
+        {
+          "url": "https://www.diziyou.love/nehir-2-sezon-3-bolum/",
+          "contentType": "text/html",
+          "body": "<iframe id=\"diziyouPlayer\" src=\"https://unknown.invalid/player/id\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    }
+  ]
+}
