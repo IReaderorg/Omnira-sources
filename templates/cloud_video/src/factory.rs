@@ -7,7 +7,7 @@ mod catalog;
 mod index;
 mod routing;
 
-pub use catalog::{discover, discovery_schema, list, paged, search};
+pub use catalog::{discover, discovery_item, discovery_schema, list, paged, search};
 pub use index::{Index, Server, catalog_work};
 pub use routing::{
     EXTRACTOR_ROUTING, Extractor, Selected, collect, handoff, selected,
@@ -24,7 +24,7 @@ use omnira_source_sdk::{
     discovery,
     preferences::Schema,
     protocol::{
-        BookDetails, BookPage, ChapterPage, ChapterPageContent, FilterDef,
+        BookDetails, BookItem, BookPage, ChapterPage, ChapterPageContent, FilterDef,
         FilterValue, Listing, SourceManifest,
     },
     templates::playback::Links,
@@ -99,6 +99,13 @@ pub trait Cloudstream: Default {
 
     fn discovery_schema(&self) -> discovery::Schema {
         discovery_schema(&self.listings())
+    }
+
+    /// Offline mapping from one checked catalog row to discovery. Override
+    /// when the saved work key differs from the public path, or to attach
+    /// episode mapping, edition or release metadata.
+    fn discovery_item(&self, book: BookItem) -> Result<discovery::Item, Failure> {
+        discovery_item(self, book)
     }
 
     fn discover(&self, query: &discovery::Query) -> Result<discovery::Page, Failure> {

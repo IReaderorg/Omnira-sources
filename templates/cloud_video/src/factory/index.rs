@@ -60,7 +60,26 @@ pub struct Index {
 
 impl Index {
     pub fn new(key: &str, title: &str, kind: Kind, ids: &Ids) -> Result<Self, Failure> {
-        let mut work = catalog_work(key, title, kind, ids)?;
+        Self::from_work(catalog_work(key, title, kind, ids)?)
+    }
+
+    /// Preserve aliases, external IDs, language and other public metadata from
+    /// the same offline work. Do not accept pre-populated playback choices.
+    pub fn from_work(mut work: Work) -> Result<Self, Failure> {
+        relative_key(&work.key)?;
+        let kind = match work.kind.as_str() {
+            "movie" => Kind::Movie,
+            "series" => Kind::Series,
+            "anime" => Kind::Anime,
+            _ => return Err(Failure::Unsupported),
+        };
+        if !work.parts.is_empty() || !work.collections.is_empty()
+            || work.title.trim().is_empty() || work.title.len() > 512
+            || work.title.contains(char::is_control)
+            || work.metadata.keys().any(|key| key.starts_with("omnira.playback."))
+        {
+            return Err(Failure::InvalidResponse);
+        }
         work.metadata.remove("omnira.playback");
         Ok(Self { kind, work, handles: BTreeSet::new(), film: false })
     }

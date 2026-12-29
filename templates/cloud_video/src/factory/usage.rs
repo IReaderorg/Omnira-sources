@@ -142,12 +142,7 @@ impl Cloudstream for Demo {
         if work.key != SERIES {
             return Err(Failure::Unavailable);
         }
-        let mut index = Index::new(
-            &work.key,
-            &work.title,
-            Kind::Series,
-            &Ids::one(Namespace::Imdb, &work.external_ids["imdb"])?,
-        )?;
+        let mut index = Index::from_work(work)?;
         let servers = [
             Server {
                 provider: "direct",
