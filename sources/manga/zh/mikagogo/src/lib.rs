@@ -1,0 +1,16 @@
+//! Rust adaptation of Keiyoushi extensions-source@79b9d048914d49008d943dbc4aacd8e6dea07af5 src/zh/mikagogo (Apache-2.0).
+const SITE: &str = "https://mikagogo.com";
+const ORIGINS: &[&str] = &["https://mikagogo.com"];
+const LANGUAGE: &str = "zh";
+const NAME: &str = "米卡插画";
+const ID: &str = "org.omnira.zh.mikagogo";
+const KIND: &str = "manga";
+const DESCRIPTION: &str = "米卡插画 · zh manga";
+const MATURE: bool = true;
+const LATEST: bool = true;
+
+#[path = "../../../../../templates/mihon_regional/reader.rs"]
+pub mod reader;
+mod provider;
+
+omnira_source_sdk::export_extended_source!(reader::Reader);

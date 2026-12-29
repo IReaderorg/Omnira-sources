@@ -1,0 +1,11 @@
+id = "org.omnira.zh.yiqiqimanhua"
+name = "177漫畫"
+lang = "zh"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.177pica.com"]
+cover_origins = ["https://www.177pica.com"]
+description = "177漫畫 · zh manga"
