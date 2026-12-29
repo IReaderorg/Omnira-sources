@@ -11,7 +11,7 @@ fn find(v: &Value, predicate: impl Fn(&Value) -> bool + Copy) -> Option<&Value> 
     }
 }
 
-pub fn props(doc: &Node, predicate: fn(&Value) -> bool) -> ResultOf<Value> {
+pub fn props(doc: &Node, predicate: impl Fn(&Value) -> bool + Copy) -> ResultOf<Value> {
     let mut rows = String::new();
     for script in doc.select("script")? {
         let raw = script.outer_html();
