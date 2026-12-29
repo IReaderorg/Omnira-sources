@@ -12,7 +12,7 @@ struct Cine;
 omnira_source_sdk::export_extended_source!(Guest<Cine>);
 
 const PLAYER: Player = Player {
-    name: "Goodstream", origin: "https://goodstream.one",
+    id: "org.omnira.es.goodstream", name: "Goodstream", origin: "https://goodstream.one",
     selector: ".linklist ul li[data-option]:not(.dooplay_player_option_trailer)",
     attribute: "data-option",
 };
@@ -78,7 +78,7 @@ impl Site for Cine {
     const BASE: &'static str = "https://www.cinecalidad.ec";
     const INFO: &'static str = "Películas y series por temporada. Requiere el módulo Goodstream.";
     const HTML: bool = true;
-    const EXTRACTOR: Option<&'static str> = Some("org.omnira.es.goodstream");
+    const EXTRACTOR_ROUTING: bool = true;
     const LISTS: &'static [(&'static str, &'static str)] = &[
         ("series", "Series"), ("estrenos", "Estrenos de 2025"), ("animacion", "Animación"),
     ];
