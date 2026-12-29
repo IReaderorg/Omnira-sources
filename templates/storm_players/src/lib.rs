@@ -2,10 +2,10 @@
 //! A selected episode costs one season lookup and one same-site page.
 //! An external embed is a separate dependency, never a call by the catalog.
 use europe_video::{Fail, Result, get, text};
-use omnira_regional_video::{Site, web};
+use omnira_regional_video::{Site, routing, web};
 use omnira_source_sdk::{
     content::{MetadataValue, Page, Request, Track},
-    templates::{extractor, media::{self, Edition}},
+    templates::media::{self, Edition},
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -119,6 +119,7 @@ fn player_key(origin: &str, raw: &str) -> Option<String> {
 }
 
 pub struct Player {
+    pub id: &'static str,
     pub name: &'static str,
     pub origin: &'static str,
     pub selector: &'static str,
@@ -132,6 +133,7 @@ impl Player {
         let (slot, id) = handle.strip_prefix(&format!("builtin.{provider}."))
             .and_then(|s| s.split_once('.')).ok_or(Fail::Permission)?;
         let work = path(id)?;
+        if !routing::ROUTING.supported() { return Err(Fail::Unavailable); }
         let url = match (S::kind(&work)?, slot) {
             ("movie", "m") => format!("{}/{work}", S::BASE),
             ("series", s) if s.starts_with('s') => coordinates(episodes(&work)?)?.into_iter()
@@ -150,9 +152,10 @@ impl Player {
         }
         let id = selected.ok_or(Fail::Unavailable)?;
         let mut track = Track::extracted(provider, "video", self.name,
-            S::EXTRACTOR.ok_or(Fail::Permission)?, &id).map_err(|_| Fail::InvalidResponse)?;
+            self.id, &id).map_err(|_| Fail::InvalidResponse)?;
         track.seekable = true;
-        extractor::delegate(req, track)
+        let edition = if slot == "m" { Edition::movie() } else { Edition::series() };
+        routing::handoff(req, edition, track)
     }
 }
 

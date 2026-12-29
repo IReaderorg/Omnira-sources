@@ -10,7 +10,7 @@ struct Cartoons;
 omnira_source_sdk::export_extended_source!(Guest<Cartoons>);
 
 const PLAYER: Player = Player {
-    name: "Sendvid", origin: "https://sendvid.com",
+    id: "org.omnira.es.sendvid", name: "Sendvid", origin: "https://sendvid.com",
     selector: ".serie-video-informacion iframe[src]:not([srcdoc])", attribute: "src",
 };
 
@@ -104,7 +104,7 @@ impl Site for Cartoons {
     const LANG: &'static str = "es";
     const INFO: &'static str = "Series animadas con capítulos por temporada. Requiere el módulo Sendvid.";
     const HTML: bool = true;
-    const EXTRACTOR: Option<&'static str> = Some("org.omnira.es.sendvid");
+    const EXTRACTOR_ROUTING: bool = true;
     const LISTS: &'static [(&'static str, &'static str)] = &[
         ("nick", "Nickelodeon"), ("cartoon", "Cartoon Network"), ("fox", "Fox Kids"),
         ("hanna", "Hanna Barbera"), ("disney", "Disney"), ("warner", "Warner Channel"),
