@@ -1,0 +1,11 @@
+id = "org.omnira.pt.streamflix"
+name = "StreamFlix"
+lang = "pt"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://streamflix.live"]
+cover_origins = ["https://image.tmdb.org"]
+description = "Filmes e séries por categoria. Apenas reprodução direta sem credenciais."
