@@ -7,10 +7,12 @@ mod catalog;
 mod choices;
 mod index;
 mod routing;
+mod switches;
 
 pub use catalog::{discover, discovery_item, discovery_schema, list, paged, search};
 pub use choices::{Choices, EXTRACTOR_CHOICES, PLAYBACK_EDITIONS, mixed_supported};
 pub use index::{Index, Server, catalog_work};
+pub use switches::{PLAYBACK_SWITCHES, ServerSwitch, add_server_switches, apply_server_switches};
 pub use routing::{
     EXTRACTOR_ROUTING, Extractor, PLAYBACK_STEPS, Selected, collect, handoff, selected, selected_for,
     selected_listing,
@@ -121,12 +123,22 @@ pub trait Cloudstream: Default {
         discover(self, query)
     }
 
+    fn server_switches(&self) -> &'static [ServerSwitch] {
+        &[]
+    }
+
     fn preferences(&self) -> Result<Schema, Failure> {
-        Ok(Schema { version: 1, items: vec![] })
+        let mut schema = Schema { version: 1, items: vec![] };
+        add_server_switches(&mut schema, self.server_switches())?;
+        Ok(schema)
     }
 
     fn capabilities(&self) -> Vec<Capability> {
-        capabilities()
+        let mut features = capabilities();
+        if !self.server_switches().is_empty() {
+            features.push(PLAYBACK_SWITCHES.optional());
+        }
+        features
     }
 }
 
@@ -176,8 +188,9 @@ pub fn resolve<S: Cloudstream>(site: &S, request: &Request) -> Result<Page, Fail
         return Err(Failure::Unsupported);
     }
     catalog::relative_key(&request.work_key)?;
-    let page = site.episodes(request)?;
+    let mut page = site.episodes(request)?;
     index::validate(request, &page)?;
+    apply_server_switches(&mut page.work, site.server_switches())?;
     Ok(page)
 }
 
