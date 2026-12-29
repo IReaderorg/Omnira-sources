@@ -76,16 +76,18 @@ impl ExtendedSource for FileService {
         let hint = first.name.clone();
         let mut result = Results::default();
         result.add(SITE, first, "")?;
-        if !result.has_media() && result.local.len() == 1 {
-            let (view, next) = result.local.pop_first().ok_or(Failure::Unavailable)?;
-            let response = page::get_text(SITE.origin, &next);
-            match response {
+        if let Some((view, next, scope)) = result.continuation() {
+            match page::get_text(SITE.origin, next) {
                 Ok(body) => {
-                    let second = controls::controls(SITE.family, view, &next, &body)?;
-                    result.add(SITE, second, &hint)?;
+                    // A successful GET can still describe an absent,
+                    // ambiguous or changed player. Retain the independent
+                    // first-page controls only for this local omission.
+                    match controls::controls(SITE.family, view, next, &body) {
+                        Ok(second) => result.add_bound(SITE, second, &hint, scope)?,
+                        Err(Failure::Unavailable | Failure::Stale) if result.has_alternative() => {}
+                        Err(other) => return Err(other),
+                    }
                 }
-                // Keep a separately listed public mirror available when a
-                // local control was removed. Access failures are terminal.
                 Err(Failure::Removed | Failure::Unavailable) if result.has_alternative() => {}
                 Err(other) => return Err(other),
             }

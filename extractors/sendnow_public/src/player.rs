@@ -84,9 +84,19 @@ fn media_rows(html: &str) -> Result<Vec<Row>> {
     ];
     let videos = web::rows(html, "video", &[("", "id")], 2)?;
     if !videos.is_empty() {
-        if videos.len() != 1
-            || web::rows(html, &format!("video{PUBLIC}"), &[("", "id")], 2)?.len() != 1
-        {
+        let visible = web::rows(html, &format!("video{PUBLIC}"), &[("", "id")], 2)?;
+        if videos.len() != 1 || visible.len() != 1 {
+            // An ambiguous pair of ordinary players cannot select a file.
+            // Keep separately listed controls for this KMCloud item. Hidden
+            // or protected players must never enable this fallback.
+            if SITE == Service::KmCloud && videos.len() == 2 && visible.len() == 2
+                && web::rows(html, concat!(
+                    "video[data-drm],video[data-encrypted],video[data-headers],video[data-license],",
+                    "video[data-key],video[data-cookie],video[data-referer],video[hidden]"
+                ), &[("", "id")], 1)?.is_empty()
+            {
+                return Ok(Vec::new());
+            }
             return Err(Failure::Unavailable);
         }
         let mut files = web::rows(
@@ -124,6 +134,12 @@ fn visible_title(html: &str) -> Result<String> {
     let labels = web::rows(html, title, &[("", "")], 1)?;
     let title = labels.first().and_then(|r| field(r, 0)).unwrap_or_default();
     if unsuitable(title) {
+        return Err(Failure::Permission);
+    }
+    if SITE == Service::KmCloud && !web::rows(
+        html, "form[action*='login'],.paywall,[data-premium=true],[data-private=true]",
+        &[("", "id")], 1,
+    )?.is_empty() {
         return Err(Failure::Permission);
     }
     if SITE == Service::KoramaUp && !web::rows(
@@ -226,18 +242,19 @@ fn target(url: &str) -> Option<Track> {
 
 fn gather(
     page: &str, html: &str, id: &str, scope: episode::Coordinates, candidates: &mut Vec<Track>,
-) -> Result<Option<String>> {
+) -> Result<Option<(String, episode::Coordinates)>> {
     let selector = format!("a[href]{PUBLIC},iframe[src]{PUBLIC}");
     let rows = web::rows(
         html, &selector, &[("", "href"), ("", "src"), ("", ""), ("", "title")], 128,
     )?;
     let direct = format!("{}/d/{id}/watch_online", SITE.origin());
+    let mut child_scope = scope;
     let mut child = None;
+    let mut ambiguous = false;
     for row in rows {
-        let label = field(&row, 2).or_else(|| field(&row, 3)).unwrap_or_default();
-        if unsuitable(label) || field(&row, 3).is_some_and(unsuitable)
-            || !episode::agrees(scope, &[label, field(&row, 3).unwrap_or_default()])
-        {
+        let title = field(&row, 3).unwrap_or_default();
+        let label = field(&row, 2).unwrap_or(title);
+        if unsuitable(label) || unsuitable(title) || !episode::agrees(scope, &[label, title]) {
             continue;
         }
         let Some(raw) = field(&row, 0).or_else(|| field(&row, 1)) else { continue };
@@ -245,6 +262,13 @@ fn gather(
         if url == direct && url != page {
             // The ID and local watch control must both be present in the
             // selected article. Never synthesize fallback links.
+            let Some(stated) = episode::include(child_scope, label)
+                .and_then(|v| episode::include(v, title))
+            else {
+                ambiguous = true;
+                continue;
+            };
+            child_scope = stated;
             child = Some(url);
         } else if let Some(mut track) = target(&url)
             && !candidates.iter().any(|v| v.deferred_key == track.deferred_key)
@@ -253,7 +277,7 @@ fn gather(
             candidates.push(track);
         }
     }
-    Ok(child)
+    Ok(child.filter(|_| !ambiguous).map(|url| (url, child_scope)))
 }
 
 fn selected_page(request: &Request, page: &str, html: &str) -> Result<Page> {
@@ -294,13 +318,13 @@ fn selected_page(request: &Request, page: &str, html: &str) -> Result<Page> {
     let id = SITE.code(page).ok_or(Failure::Permission)?;
     let mut candidates = Vec::new();
     let listed = gather(page, html, id, scope, &mut candidates)?;
-    if !video && let Some(child) = listed {
+    if !video && let Some((child, child_scope)) = listed {
         // At most one additional local GET for the displayed item. A
         // working video never triggers a sibling lookup.
         match request_page(SITE.origin(), &child) {
             Ok(body) => {
                 let child_title = visible_title(&body)?;
-                if let Some(current) = episode::include(scope, &child_title) {
+                if let Some(current) = episode::include(child_scope, &child_title) {
                     let hint = if child_title.is_empty() { &title } else { &child_title };
                     load_files(&child, &body, hint, current, &mut files)?;
                     let _ = gather(&child, &body, id, current, &mut candidates)?;

@@ -6,7 +6,7 @@
 mod multicloud;
 
 use crate::reference::Family;
-use omnira_regional_video::web::{self, Result, field, rows};
+use omnira_regional_video::{episode, web::{self, Result, field, rows}};
 use omnira_source_sdk::capabilities::Failure;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -131,6 +131,26 @@ fn selector(family: Family, stage: View) -> Result<&'static str> {
     }
 }
 
+// A button title can be the only explicit episode identifier. Preserve
+// that evidence for the selected local continuation as well as the
+// immediate file. Never treat contradictory labels as interchangeable.
+fn evidence(text: &str, title: Option<&str>) -> Option<String> {
+    let title = title.unwrap_or_default();
+    if text.len() > 256 || title.len() > 256 || excluded(text) || excluded(title) {
+        return None;
+    }
+    let primary = episode::explicit(text)?;
+    let bound = episode::include(primary, title)?;
+    if title.is_empty() || primary == bound && !text.is_empty() {
+        return Some(text.to_owned());
+    }
+    if text.is_empty() {
+        return Some(title.to_owned());
+    }
+    let joined = format!("{text} {title}");
+    (joined.len() <= 512).then_some(joined)
+}
+
 fn title(family: Family, body: &str) -> Result<String> {
     if !rows(body, "form input[type=password],form[data-premium],video[data-drm],video[data-key]",
         &[("", "type")], 1)?.is_empty()
@@ -138,12 +158,23 @@ fn title(family: Family, body: &str) -> Result<String> {
         return Err(Failure::Permission);
     }
     if family.relay() {
+        let mut title = String::new();
         for row in rows(body, "title,h1", &[("", "")], 8)? {
-            if field(&row, 0).is_some_and(excluded) {
+            let Some(text) = field(&row, 0) else { continue };
+            if excluded(text) {
                 return Err(Failure::Permission);
             }
+            if text.len() > 512 {
+                return Err(Failure::InvalidResponse);
+            }
+            let scope = episode::explicit(&title).ok_or(Failure::Stale)?;
+            let extended = episode::include(scope, text).ok_or(Failure::Stale)?;
+            if extended != scope {
+                title.push(' ');
+                title.push_str(text);
+            }
         }
-        return Ok(String::new());
+        return Ok(title);
     }
     let selector = if family == Family::Hub { "div.card-header" } else { "ul > li.list-group-item" };
     let mut found = None;
@@ -207,9 +238,7 @@ pub fn controls(family: Family, stage: View, page: &str, body: &str) -> Result<C
         ("", "href"), ("", ""), ("", "type"), ("", "hreflang"), ("", "title"),
     ], 128)? {
         let text = field(&row, 1).or_else(|| field(&row, 4)).unwrap_or_default();
-        if text.len() > 256 || excluded(text) || field(&row, 4).is_some_and(excluded) {
-            continue;
-        }
+        let Some(bound) = evidence(text, field(&row, 4)) else { continue };
         let Some(url) = field(&row, 0).and_then(|raw| absolute(page, raw)) else { continue };
         let lang = field(&row, 3).map(str::to_owned);
         // The link-page APIs advertise extractors only. Ordinary navigation,
@@ -226,7 +255,7 @@ pub fn controls(family: Family, stage: View, page: &str, body: &str) -> Result<C
             Action::Service => (None, None),
         };
         result.options.push(Entry {
-            url, text: text.into(), file, next,
+            url, text: bound, file, next,
             mime: field(&row, 2).map(str::to_owned),
             language: lang,
         });
@@ -238,7 +267,8 @@ pub fn controls(family: Family, stage: View, page: &str, body: &str) -> Result<C
             &[("", "href"), ("", ""), ("", "title")], 64)?
         {
             let text = field(&row, 1).or_else(|| field(&row, 2)).unwrap_or_default();
-            if action(family, stage, text).is_none() || field(&row, 2).is_some_and(excluded) {
+            let Some(bound) = evidence(text, field(&row, 2)) else { continue };
+            if action(family, stage, text).is_none() {
                 continue;
             }
             let Some(url) = field(&row, 0).and_then(|v| absolute(page, v)) else { continue };
@@ -246,20 +276,19 @@ pub fn controls(family: Family, stage: View, page: &str, body: &str) -> Result<C
                 continue;
             }
             result.options.push(Entry {
-                url, text: text.into(), file: None, next: None, mime: None, language: None,
+                url, text: bound, file: None, next: None, mime: None, language: None,
             });
         }
     }
     if family == Family::Hub && stage == View::Entry && page.contains("/video/") {
         for row in rows(body, &format!("div.vd > center > a[href]{SAFE}"),
-            &[("", "href"), ("", "")], 8)?
+            &[("", "href"), ("", ""), ("", "title")], 8)?
         {
-            if field(&row, 1).is_some_and(excluded) {
-                continue;
-            }
+            let Some(bound) = evidence(field(&row, 1).unwrap_or_default(), field(&row, 2))
+                else { continue };
             let Some(url) = field(&row, 0).and_then(|v| absolute(page, v)) else { continue };
             result.options.push(Entry {
-                url, text: field(&row, 1).unwrap_or_default().into(),
+                url, text: bound,
                 file: None, next: Some(View::Servers),
                 mime: None, language: None,
             });
@@ -271,6 +300,15 @@ pub fn controls(family: Family, stage: View, page: &str, body: &str) -> Result<C
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn title_can_complete_but_never_override_a_displayed_episode() {
+        assert_eq!(evidence("FSL Server", Some("Staffel 1 Folge 2")).as_deref(),
+            Some("FSL Server Staffel 1 Folge 2"));
+        assert!(evidence("S1E2", Some("Episode 3")).is_none());
+        assert!(evidence("S1E2", Some("Premium")).is_none());
+        assert!(evidence("S1E2-3", None).is_none());
+    }
 
     #[test]
     fn public_link_pages_only_propose_services() {

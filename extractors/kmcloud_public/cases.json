@@ -778,6 +778,185 @@
           ]
         }
       }
+    },
+    {
+      "name": "ambiguous-local-video-pair-keeps-independent-listed-service",
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "body": "<video src=\"/one.mp4\"></video><video src=\"/two.mp4\"></video><a href=\"https://hubcloud.mov/video/Quiet_09\">HubCloud</a>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "public1.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "HubCloud",
+                      "deferred_key": "extract/host/hubcloud.mov/csx1.video.Quiet_09",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "watch-control-episode-cannot-change-on-child-page",
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "body": "<a href=\"https://hubcloud.mov/video/Quiet_09\">HubCloud</a><a href=\"/d/River09/watch_online\">Watch online S02E04</a>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://one.kmcloud.lol/d/River09/watch_online",
+          "body": "<h1 class=\"download-title\">River S02E05</h1><video src=\"/stream.mp4\"></video>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "public1.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "HubCloud",
+                      "deferred_key": "extract/host/hubcloud.mov/csx1.video.Quiet_09",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "disjoint-watch-buttons-do-not-cause-a-request",
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "body": "<a href=\"https://hubcloud.mov/video/Quiet_09\">HubCloud</a><a href=\"/d/River09/watch_online\">Watch online S02E04</a><a href=\"/d/River09/watch_online\">Watch online S02E05</a>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "public1.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "HubCloud",
+                      "deferred_key": "extract/host/hubcloud.mov/csx1.video.Quiet_09",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "partial-mirror-does-not-ignore-login",
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "body": "<a href=\"https://hubcloud.mov/video/Quiet_09\">HubCloud</a><a href=\"/d/River09/watch_online\">Watch online</a>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://one.kmcloud.lol/d/River09/watch_online",
+          "body": "<form action=\"/login\"></form><video src=\"/stream.mp4\"></video>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }

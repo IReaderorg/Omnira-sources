@@ -103,6 +103,163 @@
       "grants": ["https://episodes.magiclinks.lol"],
       "responses": [{"url":"https://episodes.magiclinks.lol/river/s2/","contentType":"text/html","body":"<div class=\"ep-row\"><span class=\"ep-name\">Episode 3</span><a class=\"dl-btn\" href=\"https://media.example.org/stream.m3u8\" >1080p Hindi</a><a class=\"dl-btn\" href=\"https://text.example.org/story.vtt\" hreflang=\"en\">Subtitles</a></div><div class=\"ep-row\"><span class=\"ep-name\">Episode 8</span><a class=\"dl-btn\" href=\"https://media.example.org/another.mp4\" >480p</a></div><div class=\"ep-row\"><span class=\"ep-name\">Episode 3</span><a class=\"dl-btn\" href=\"https://send.now/River09\">480p</a><a class=\"dl-btn\" href=\"https://hubcloud.mov/video/Quiet_09\">720p</a></div><div class=\"ep-row\"><span class=\"ep-name\">Episode 4</span><a class=\"dl-btn\" href=\"https://send.now/Another09\">480p</a></div>","expectRequest":{"credential":"none","cookie":false}}],
       "expect": {"kind":"content","work":{"key":"links.v1.builtin.kmepisodes.series.s2e3.list.d.river.s2","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"hls","language":"hi","label":"1080p","seekable":true},{"kind":"subtitle","language":"en","format":"vtt"},{"kind":"video","server":"SendNow","label":"SendNow 480p","deferred_key":"extract/org.omnira.en.sendnowpublic/public1.River09"},{"kind":"video","server":"HubCloud","label":"HubCloud 720p","deferred_key":"extract/host/hubcloud.mov/csx1.video.Quiet_09"}]}]}]}}
+    },
+    {
+      "name": "reused-item-removed-from-both-episodes-unique-alternatives-retained",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.kmepisodes.series.s2e3.list.d.river.s2"
+      },
+      "playbackProvider": "kmepisodes",
+      "grants": [
+        "https://episodes.magiclinks.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://episodes.magiclinks.lol/river/s2/",
+          "contentType": "text/html",
+          "body": "<div class=\"ep-row\"><span class=\"ep-name\">Episode 3</span><a class=\"dl-btn\" href=\"https://media.example.org/stream.m3u8\" >1080p Hindi</a><a class=\"dl-btn\" href=\"https://text.example.org/story.vtt\" hreflang=\"en\">Subtitles</a><a href=\"https://send.now/River09\">1080p</a><a href=\"https://media.example.org/too-many.mp4\">720p</a></div><div class=\"ep-row\"><span class=\"ep-name\">Episode 8</span><a class=\"dl-btn\" href=\"https://media.example.org/another.mp4\" >480p</a><a href=\"https://send.now/River09\">1080p</a><a href=\"https://media.example.org/too-many.mp4\">720p</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.kmepisodes.series.s2e3.list.d.river.s2",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "language": "hi",
+                      "label": "1080p",
+                      "seekable": true
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "en",
+                      "format": "vtt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "one-file-advertised-for-two-episodes-cannot-play",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.kmepisodes.series.s2e3.list.d.river.s2"
+      },
+      "playbackProvider": "kmepisodes",
+      "grants": [
+        "https://episodes.magiclinks.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://episodes.magiclinks.lol/river/s2/",
+          "contentType": "text/html",
+          "body": "<div class=\"ep-row\"><span class=\"ep-name\">Episode 3</span><a href=\"https://send.now/River09\">1080p</a><a href=\"https://media.example.org/too-many.mp4\">720p</a></div><div class=\"ep-row\"><span class=\"ep-name\">Episode 4</span><a href=\"https://send.now/River09\">1080p</a><a href=\"https://media.example.org/too-many.mp4\">720p</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "same-season-surviving-directory-keeps-own-episode-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "quiet-river/"
+      },
+      "responses": [
+        {
+          "url": "https://kmmovies.casa/quiet-river/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"hero-title\">Quiet River S02</h1><div class=\"downloads-section\"><div class=\"season-block\"><span class=\"season-block-title\">Season 2</span><div class=\"type-content\" data-type=\"episodes-2\"><a class=\"dl-btn\" href=\"https://episodes.magiclinks.lol/river/s2/\" ><span class=\"dl-res\">720p</span></a><a class=\"dl-btn\" href=\"https://episodes.magiclinks.lol/other/s2/\"><span class=\"dl-res\">1080p</span></a></div><div class=\"type-content\" data-type=\"combined-2\"><a class=\"dl-btn\" href=\"https://one.kmcloud.lol/s/River09\" >Combined</a></div></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://episodes.magiclinks.lol/other/s2/",
+          "contentType": "text/html",
+          "body": "<h1>River Staffel 3</h1><div class=\"ep-row\"><span class=\"ep-name\">Episode 3</span><a class=\"dl-btn\" href=\"https://media.example.org/stream.m3u8\" >1080p Hindi</a><a class=\"dl-btn\" href=\"https://text.example.org/story.vtt\" hreflang=\"en\">Subtitles</a></div><div class=\"ep-row\"><span class=\"ep-name\">Episode 8</span><a class=\"dl-btn\" href=\"https://media.example.org/another.mp4\" >480p</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://episodes.magiclinks.lol/river/s2/",
+          "contentType": "text/html",
+          "body": "<div class=\"ep-row\"><span class=\"ep-name\">Episode 3</span><a class=\"dl-btn\" href=\"https://media.example.org/stream.m3u8\" >1080p Hindi</a><a class=\"dl-btn\" href=\"https://text.example.org/story.vtt\" hreflang=\"en\">Subtitles</a></div><div class=\"ep-row\"><span class=\"ep-name\">Episode 8</span><a class=\"dl-btn\" href=\"https://media.example.org/another.mp4\" >480p</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "quiet-river/",
+          "kind": "mixed",
+          "parts": [
+            {
+              "key": "s2e3",
+              "number": "3",
+              "collection_key": "s2",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "MagicLinks",
+                      "deferred_key": "links.v1.builtin.kmepisodes.series.s2e3.list.d.river.s2"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "key": "s2e8",
+              "number": "8",
+              "collection_key": "s2",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "MagicLinks"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }
