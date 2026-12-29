@@ -2,9 +2,9 @@
 //! Independent handling of the visible MultiCloud view and watch controls.
 //! Only literal clear media goes to the player. Each other file service
 //! remains a separate destination and needs its own review.
-use super::{Collection, Entry, SAFE, View, absolute, excluded, field, rows};
+use super::{Collection, Entry, SAFE, View, absolute, evidence, excluded, field, rows};
 use crate::reference::cloud_link;
-use omnira_regional_video::web::Result;
+use omnira_regional_video::{episode, web::Result};
 use omnira_source_sdk::capabilities::Failure;
 
 fn public_view(page: &str, body: &str, items: &mut Collection) -> Result<()> {
@@ -13,9 +13,10 @@ fn public_view(page: &str, body: &str, items: &mut Collection) -> Result<()> {
     for row in rows(body, &selector, &[
         ("", "href"), ("", ""), ("", "title"), ("", "type"),
     ], 96)? {
-        let title = field(&row, 1).or_else(|| field(&row, 2)).unwrap_or_default();
-        if title.len() > 256 || excluded(title) || field(&row, 2).is_some_and(excluded)
-            || title.to_ascii_lowercase().contains("instant")
+        let Some(title) = evidence(field(&row, 1).unwrap_or_default(), field(&row, 2))
+            else { continue };
+        if title.to_ascii_lowercase().contains("instant")
+            || field(&row, 2).is_some_and(|s| s.to_ascii_lowercase().contains("instant"))
         {
             continue;
         }
@@ -40,7 +41,7 @@ fn public_view(page: &str, body: &str, items: &mut Collection) -> Result<()> {
             _ => continue,
         };
         items.options.push(Entry {
-            url, text: title.into(), file, next,
+            url, text: title, file, next,
             mime: field(&row, 3).map(str::to_owned), language: None,
         });
     }
@@ -151,8 +152,18 @@ pub(super) fn controls(view: View, page: &str, body: &str) -> Result<Collection>
         if excluded(title) {
             return Err(Failure::Permission);
         }
-        if title.len() <= 512 {
-            items.name = title.into();
+        if title.len() > 512 {
+            return Err(Failure::InvalidResponse);
+        }
+        // Keep the original title and any more specific episode evidence
+        // from the listed file. A later title cannot replace the selection.
+        let scope = episode::explicit(&items.name).ok_or(Failure::Stale)?;
+        episode::include(scope, title).ok_or(Failure::Stale)?;
+        if !items.name.contains(title) {
+            if !items.name.is_empty() {
+                items.name.push(' ');
+            }
+            items.name.push_str(title);
         }
     }
     if page.starts_with("https://multicloudlinks.com/watch/") {

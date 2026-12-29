@@ -474,6 +474,221 @@
         }
       ],
       "expectError": "source.verification"
+    },
+    {
+      "name": "absent-local-player-keeps-two-separate-choices",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "cloud1.view.River09"
+      },
+      "grants": [
+        "https://multicloudlinks.com"
+      ],
+      "responses": [
+        {
+          "url": "https://multicloudlinks.com/view/River09",
+          "contentType": "text/html",
+          "body": "<a href=\"https://hubcloud.mov/drive/River08\">HubCloud 720p</a><a href=\"https://gdflix.io/file/River10\">GDFlix 1080p</a><a href=\"/watch/River09\" title=\"الحلقة ٢\">Watch</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://multicloudlinks.com/watch/River09",
+          "contentType": "text/html",
+          "body": "<h1>Removed</h1>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "cloud1.view.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "HubCloud",
+                      "label": "HubCloud 720p",
+                      "deferred_key": "extract/host/hubcloud.mov/csx1.drive.River08"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "GDFlix",
+                      "label": "GDFlix 1080p",
+                      "deferred_key": "extract/host/gdflix.io/csx1.file.River10"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "local-title-cannot-change-button-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "cloud1.view.River09"
+      },
+      "grants": [
+        "https://multicloudlinks.com"
+      ],
+      "responses": [
+        {
+          "url": "https://multicloudlinks.com/view/River09",
+          "contentType": "text/html",
+          "body": "<a href=\"https://hubcloud.mov/drive/River08\">HubCloud 720p</a><a href=\"https://gdflix.io/file/River10\">GDFlix 1080p</a><a href=\"/watch/River09\" title=\"الحلقة ٢\">Watch</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://multicloudlinks.com/watch/River09",
+          "contentType": "text/html",
+          "body": "<title>Episode 3</title><video src=\"/different.mp4\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "cloud1.view.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "HubCloud",
+                      "label": "HubCloud 720p",
+                      "deferred_key": "extract/host/hubcloud.mov/csx1.drive.River08"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "GDFlix",
+                      "label": "GDFlix 1080p",
+                      "deferred_key": "extract/host/gdflix.io/csx1.file.River10"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "changed-file-title-keeps-visible-alternatives",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "cloud1.view.River09"
+      },
+      "grants": [
+        "https://multicloudlinks.com"
+      ],
+      "responses": [
+        {
+          "url": "https://multicloudlinks.com/view/River09",
+          "contentType": "text/html",
+          "body": "<a href=\"https://hubcloud.mov/drive/River08\">HubCloud 720p</a><a href=\"https://gdflix.io/file/River10\">GDFlix 1080p</a><a href=\"/watch/River09\" title=\"الحلقة ٢\">Watch</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://multicloudlinks.com/watch/River09",
+          "contentType": "text/html",
+          "body": "<title>Episode 2</title><h2 class=\"file-name\">Episode 3</h2><video src=\"/different.mp4\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "cloud1.view.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "HubCloud",
+                      "label": "HubCloud 720p",
+                      "deferred_key": "extract/host/hubcloud.mov/csx1.drive.River08"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "GDFlix",
+                      "label": "GDFlix 1080p",
+                      "deferred_key": "extract/host/gdflix.io/csx1.file.River10"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "blocked-player-denies-otherwise-valid-sibling-options",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "cloud1.view.River09"
+      },
+      "grants": [
+        "https://multicloudlinks.com"
+      ],
+      "responses": [
+        {
+          "url": "https://multicloudlinks.com/view/River09",
+          "contentType": "text/html",
+          "body": "<a href=\"https://hubcloud.mov/drive/River08\">HubCloud 720p</a><a href=\"https://gdflix.io/file/River10\">GDFlix 1080p</a><a href=\"/watch/River09\" title=\"الحلقة ٢\">Watch</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://multicloudlinks.com/watch/River09",
+          "contentType": "text/html",
+          "body": "<video data-drm src=\"/other.mp4\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }

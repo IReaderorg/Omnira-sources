@@ -13,7 +13,7 @@ use omnira_source_sdk::{
     content::{Page, Request, Track},
     templates::media::Edition,
 };
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub fn service(url: &str) -> Option<Track> {
     if url.contains(['?', '#', '@', '\\', '%']) || excluded(url) {
@@ -95,7 +95,7 @@ fn rendition(origin: &str, entry: &Entry, name: &str, label: &str) -> Option<Tra
 pub struct Results {
     tracks: Vec<Track>,
     seen: BTreeSet<String>,
-    pub local: BTreeSet<(View, String)>,
+    local: BTreeMap<(View, String), Option<episode::Coordinates>>,
     targets: Vec<Track>,
     offered: BTreeSet<String>,
 }
@@ -109,8 +109,28 @@ impl Results {
         !self.targets.is_empty()
     }
 
+    // No automatic selection between local controls. A repeated link with
+    // conflicting episode evidence cannot be used as a continuation.
+    pub fn continuation(&self) -> Option<(View, &str, episode::Coordinates)> {
+        if self.has_media() || self.local.len() != 1 {
+            return None;
+        }
+        let ((view, url), selected) = self.local.first_key_value()?;
+        Some((*view, url.as_str(), (*selected)?))
+    }
+
     pub fn add(&mut self, site: reference::Site, page: Collection, hint: &str) -> Result<()> {
-        let Some(scope) = episode::explicit(hint).and_then(|pos| episode::include(pos, &page.name))
+        self.add_bound(site, page, hint, (None, None))
+    }
+
+    pub fn add_bound(
+        &mut self,
+        site: reference::Site,
+        page: Collection,
+        hint: &str,
+        selected: episode::Coordinates,
+    ) -> Result<()> {
+        let Some(scope) = episode::include(selected, hint).and_then(|pos| episode::include(pos, &page.name))
         else {
             // A linked local listing changed episode. Keep any separately
             // identified peers, never attach the new listing to them.
@@ -146,7 +166,11 @@ impl Results {
             if let Some(view) = entry.next
                 && local_entry(site.origin, &entry.url, view)
             {
-                self.local.insert((view, entry.url));
+                self.local.entry((view, entry.url))
+                    .and_modify(|seen| {
+                        *seen = seen.and_then(|bound| episode::include(bound, &entry.text));
+                    })
+                    .or_insert(Some(candidate));
             }
         }
         Ok(())
@@ -176,6 +200,28 @@ mod tests {
         ] {
             assert!(!local_entry(root, url, stage));
         }
+    }
+
+    #[test]
+    fn local_continuation_keeps_button_coordinates_including_repeated_labels() {
+        let listing = |text: &str| Entry {
+            url: format!("{}/server/River09", crate::SITE.origin),
+            text: text.into(), file: None, next: Some(View::Servers),
+            mime: None, language: None,
+        };
+        let mut result = Results::default();
+        let first = vec![listing("Season 2"), listing("Episode 3")];
+        result.add(crate::SITE, Collection { name: String::new(), options: first }, "").unwrap();
+        let (_, _, scope) = result.continuation().expect("one coherent server");
+        assert_eq!(scope, (Some(2), Some(3)));
+        let different = Collection { name: "S02E4".into(), options: Vec::new() };
+        assert!(matches!(
+            result.add_bound(crate::SITE, different, "", scope), Err(Failure::Stale)
+        ));
+        result.add(crate::SITE, Collection {
+            name: String::new(), options: vec![listing("Episode 4")],
+        }, "").unwrap();
+        assert!(result.continuation().is_none());
     }
 
     #[test]
