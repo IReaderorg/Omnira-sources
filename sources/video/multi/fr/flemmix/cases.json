@@ -1,0 +1,341 @@
+{
+  "version": 1,
+  "source": "org.omnira.fr.flemmix",
+  "cases": [
+    {
+      "name": "list-public-films",
+      "request": {
+        "op": "book_list",
+        "listing_id": "movie",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://flemmix.mobi/film-en-streaming/",
+          "body": "<a class=\"mov-t\" href=\"/film-en-streaming/94-river.html\">River</a><a href=\"/film-en-streaming/page/2/\">Next</a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://flemmix.mobi/film-en-streaming/94-river.html",
+              "title": "River"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "passive-preview",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "serie-en-streaming/84-river-saison-1.html"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "serie-en-streaming/84-river-saison-1.html",
+          "kind": "series",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "review-public-choices",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "serie-en-streaming/84-river-saison-1.html"
+      },
+      "responses": [
+        {
+          "url": "https://flemmix.mobi/serie-en-streaming/84-river-saison-1.html",
+          "body": "<h1>River</h1><div id=\"ep2vf\"><a data-v=\"https://media.example.org/f.mp4\" data-quality=\"720p\"></a></div><div id=\"ep2vs\"><a data-v=\"https://media.example.org/g.m3u8\" data-quality=\"480p\"></a></div><div class=\"ep3vf\"><a data-v=\"fx1_opaque\"></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "serie-en-streaming/84-river-saison-1.html",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.flemmix": {
+              "values": {
+                "origin": "https://flemmix.mobi"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "p.serie-en-streaming.84-river-saison-1.ep.2.vf",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "flemmix",
+                      "server": "Flemmix",
+                      "deferred_key": "links.v1.builtin.flemmix.series.p.serie-en-streaming.84-river-saison-1.ep.2.vf"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "key": "p.serie-en-streaming.84-river-saison-1.ep.2.vostfr",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "flemmix",
+                      "server": "Flemmix",
+                      "deferred_key": "links.v1.builtin.flemmix.series.p.serie-en-streaming.84-river-saison-1.ep.2.vostfr"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "requires-reviewed-provider",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.flemmix.series.p.serie-en-streaming.84-river-saison-1.ep.2.vf"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "selected-public-file",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.flemmix.series.p.serie-en-streaming.84-river-saison-1.ep.2.vf"
+      },
+      "playbackProvider": "flemmix",
+      "grants": [
+        "https://flemmix.mobi"
+      ],
+      "responses": [
+        {
+          "url": "https://flemmix.mobi/serie-en-streaming/84-river-saison-1.html",
+          "body": "<h1>River</h1><div id=\"ep2vf\"><a data-v=\"https://media.example.org/f.mp4\" data-quality=\"720p\"></a></div><div id=\"ep2vs\"><a data-v=\"https://media.example.org/g.m3u8\" data-quality=\"480p\"></a></div><div class=\"ep3vf\"><a data-v=\"fx1_opaque\"></a></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "language": "fr",
+                      "label": "720p · VF",
+                      "server": "Flemmix",
+                      "download": false,
+                      "cast": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "separate-original-language",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.flemmix.series.p.serie-en-streaming.84-river-saison-1.ep.2.vostfr"
+      },
+      "playbackProvider": "flemmix",
+      "grants": [
+        "https://flemmix.mobi"
+      ],
+      "responses": [
+        {
+          "url": "https://flemmix.mobi/serie-en-streaming/84-river-saison-1.html",
+          "body": "<h1>River</h1><div id=\"ep2vf\"><a data-v=\"https://media.example.org/f.mp4\" data-quality=\"720p\"></a></div><div id=\"ep2vs\"><a data-v=\"https://media.example.org/g.m3u8\" data-quality=\"480p\"></a></div><div class=\"ep3vf\"><a data-v=\"fx1_opaque\"></a></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "480p · VOSTFR",
+                      "server": "Flemmix"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "different-episode-does-not-fall-back",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.flemmix.series.p.serie-en-streaming.84-river-saison-1.ep.2.vf"
+      },
+      "playbackProvider": "flemmix",
+      "grants": [
+        "https://flemmix.mobi"
+      ],
+      "responses": [
+        {
+          "url": "https://flemmix.mobi/serie-en-streaming/84-river-saison-1.html",
+          "body": "<h1>River</h1><div id=\"ep1vf\"><a data-v=\"https://media.example.org/f.mp4\" data-quality=\"720p\"></a></div><div id=\"ep2vs\"><a data-v=\"https://media.example.org/g.m3u8\" data-quality=\"480p\"></a></div><div class=\"ep3vf\"><a data-v=\"fx1_opaque\"></a></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "opaque-server-stays-closed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.flemmix.series.p.serie-en-streaming.84-river-saison-1.ep.2.vf"
+      },
+      "playbackProvider": "flemmix",
+      "grants": [
+        "https://flemmix.mobi"
+      ],
+      "responses": [
+        {
+          "url": "https://flemmix.mobi/serie-en-streaming/84-river-saison-1.html",
+          "body": "<div id=\"ep2vf\"><a data-v=\"fx1_locked\"></a></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "film-direct-file",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.flemmix.movie.h.film-en-streaming.94-river"
+      },
+      "playbackProvider": "flemmix",
+      "grants": [
+        "https://flemmix.mobi"
+      ],
+      "responses": [
+        {
+          "url": "https://flemmix.mobi/film-en-streaming/94-river.html",
+          "body": "<h1>River</h1><div class=\"hostsblock\"><a data-v=\"https://media.example.org/full.mp4\" data-quality=\"720p\"></a></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "server": "Flemmix",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "rights-bound-file-stays-closed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.flemmix.movie.h.film-en-streaming.94-river"
+      },
+      "playbackProvider": "flemmix",
+      "grants": [
+        "https://flemmix.mobi"
+      ],
+      "responses": [
+        {
+          "url": "https://flemmix.mobi/film-en-streaming/94-river.html",
+          "body": "<div class=\"hostsblock\"><a data-v=\"https://media.example.org/movie.mp4\" data-license=\"required\"></a></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    }
+  ]
+}
