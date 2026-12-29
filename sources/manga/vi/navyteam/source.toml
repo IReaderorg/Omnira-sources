@@ -1,0 +1,11 @@
+id = "org.omnira.vi.navyteam"
+name = "NavyTeam"
+lang = "vi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://navyteams.com"]
+cover_origins = ["https://navyteams.com"]
+description = "NavyTeam · vi manga"

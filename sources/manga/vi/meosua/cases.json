@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.meosua",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.vi.meosua",
+          "lang": "vi",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://meosua.org/xem-nhieu-nhat/?trang=1",
+          "contentType": "text/html",
+          "body": "<article class=\"uk-panel uk-margin-small-bottom\"><h3><a href=\"/truyen/rain\">Rain</a></h3></article>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://meosua.org/truyen/rain",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://meosua.org/truyen/rain/episode/read/1"
+      },
+      "responses": [
+        {
+          "url": "https://meosua.org/truyen/rain",
+          "contentType": "text/html",
+          "body": "<div id=chapter-list-tab><div class=chapter-item><a class=uk-link-toggle href=\"/read/1\"><h4>First</h4></a></div></div>"
+        },
+        {
+          "url": "https://meosua.org/read/1",
+          "contentType": "text/html",
+          "body": "<div id=view-chapter><div class=chapter-content><img data-lazy-src=\"/b\"><img src=\"/a\"></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://meosua.org/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://meosua.org/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen/rain",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
