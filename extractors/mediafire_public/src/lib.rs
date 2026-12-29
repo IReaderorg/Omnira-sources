@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Independent resolver for visibly linked public videos. The caller grants
 //! only the file-page origin. The reader reviews the CDN before playback.
+mod page;
 mod reference;
 
 use omnira_regional_video::{
@@ -11,8 +12,7 @@ use omnira_source_sdk::{
     ExtendedSource, Source,
     capabilities::{Capability, Failure, HTML_ROWS, RESOLVE, UTILITIES},
     content::{Page, Request, Track},
-    host::http,
-    protocol::{HostHttpRequest, SourceManifest},
+    protocol::SourceManifest,
     templates::{extractor, media::Edition},
 };
 use reference::{BASE, LABEL, PublicFile, SERVICE};
@@ -35,46 +35,6 @@ impl Source for PublicMediaFire {
             supports_latest: false,
             description: "Resolve a selected public MediaFire video from its visible file button.".into(),
         }
-    }
-}
-
-fn request_page(file: &PublicFile<'_>) -> Result<String> {
-    let mut request = HostHttpRequest::get(&file.page);
-    request.allow_redirects = false;
-    request.use_cookies = false;
-    let reply = http::request(&request).map_err(|code| match code.as_str() {
-        "source.permission" => Failure::Permission,
-        "source.verification" => Failure::Verification,
-        "source.authentication" => Failure::Authentication,
-        "source.subscription" => Failure::Subscription,
-        "source.region" => Failure::Region,
-        "source.rate_limited" => Failure::RateLimited,
-        "source.removed" => Failure::Removed,
-        "source.invalid_response" => Failure::InvalidResponse,
-        "source.unavailable" => Failure::Unavailable,
-        "source.stale" => Failure::Stale,
-        _ => Failure::Network,
-    })?;
-    if reply.final_url != file.page {
-        return Err(Failure::Permission);
-    }
-    if reply.headers.iter().any(|(k, v)| {
-        k.eq_ignore_ascii_case("cf-mitigated") && v.eq_ignore_ascii_case("challenge")
-    }) || reply.body.contains("<title>Just a moment...</title>")
-        || reply.body.contains("challenges.cloudflare.com/turnstile")
-    {
-        return Err(Failure::Verification);
-    }
-    match reply.status {
-        200 if (1..=2 * 1024 * 1024).contains(&reply.body.len()) => Ok(reply.body),
-        200 => Err(Failure::InvalidResponse),
-        401 => Err(Failure::Authentication),
-        402 => Err(Failure::Subscription),
-        300..=399 | 403 => Err(Failure::Permission),
-        404 | 410 => Err(Failure::Removed),
-        429 => Err(Failure::RateLimited),
-        451 => Err(Failure::Region),
-        _ => Err(Failure::Unavailable),
     }
 }
 
@@ -115,7 +75,7 @@ fn direct(file: &PublicFile<'_>, href: &str, label: &str) -> Result<Track> {
 
 fn selected(key: &str) -> Result<Page> {
     let file = reference::selected(key)?;
-    let html = request_page(&file)?;
+    let html = page::request_page(BASE, &file.page)?;
     let locked = concat!(
         "form input[type=password],#downloadButton[data-scrambled-url],",
         "#downloadButton[data-drm],#downloadButton[data-license],",

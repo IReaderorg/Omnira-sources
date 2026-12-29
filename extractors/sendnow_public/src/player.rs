@@ -1,0 +1,230 @@
+// SPDX-License-Identifier: Apache-2.0
+//! One selected, independently approved public page. No session, hidden
+//! input, redirect, client assertion or playlist request enters this code.
+use crate::{
+    SITE, page::request_page,
+    routes::{Service, km_route},
+};
+use omnira_regional_video::{
+    media,
+    web::{self, Result, Row, field},
+};
+use omnira_source_sdk::{
+    ExtendedSource, Source,
+    capabilities::{Capability, Failure, Feature, HTML_ROWS, RESOLVE, UTILITIES},
+    content::{Page, Request},
+    protocol::SourceManifest,
+    templates::{extractor, media::Edition, playback::Links},
+};
+use std::{
+    collections::BTreeSet,
+    hash::{DefaultHasher, Hasher},
+};
+
+pub const ROUTING: Feature = Feature::new("host.extractor_routing", 1);
+const PUBLIC: &str = concat!(
+    ":not([hidden]):not([disabled]):not([aria-disabled=true]):not([onclick])",
+    ":not([data-drm]):not([data-license]):not([data-key]):not([data-encrypted])",
+    ":not([data-cookie]):not([data-headers]):not([data-referer])",
+    ":not(.ad):not(.preview):not(.trailer):not(.premium)"
+);
+
+#[derive(Default)]
+pub struct PublicService;
+
+impl Source for PublicService {
+    omnira_source_sdk::extractor_catalog!();
+
+    fn manifest(&self) -> SourceManifest {
+        SourceManifest {
+            id: SITE.source().into(),
+            name: SITE.label().into(),
+            lang: "en".into(),
+            version: 1,
+            nsfw: false,
+            base_urls: vec![SITE.origin().into()],
+            supports_latest: false,
+            description: format!("Resolve a selected public {} file and its available tracks.", SITE.label()),
+        }
+    }
+}
+
+fn unsuitable(raw: &str) -> bool {
+    raw.len() > 2048 || raw.contains("18+")
+        || raw.to_ascii_lowercase().split(|c: char| !c.is_alphanumeric()).any(|word| {
+            matches!(word, "adult" | "xxx" | "nsfw" | "unrated" | "uncensored" | "drm" | "teaser"
+                | "locked" | "subscription" | "premium" | "trailer" | "sample" | "preview")
+        })
+}
+
+fn public_url(base: &str, raw: &str) -> Option<String> {
+    if unsuitable(raw) || raw.starts_with("//") || raw.contains(['?', '#', '%', '\\'])
+        || raw.split('/').any(|s| matches!(s, "." | ".."))
+    {
+        return None;
+    }
+    web::direct_url(base, raw)
+}
+
+fn height(label: &str) -> Option<u32> {
+    media::quality(label).or_else(|| {
+        label.trim().parse::<u32>().ok().filter(|v| matches!(*v, 144 | 240 | 360 | 480 | 540 | 576
+            | 720 | 1080 | 1440 | 2160))
+    })
+}
+
+fn identity(url: &str) -> String {
+    let mut hasher = DefaultHasher::new();
+    hasher.write(url.as_bytes());
+    format!("{:x}", hasher.finish())
+}
+
+fn media_rows(html: &str) -> Result<Vec<Row>> {
+    let fields = &[
+        ("", "src"), ("", "type"), ("", "res"), ("", "label"),
+        ("", "size"), ("", "data-quality"), ("", "srclang"), ("", "kind"),
+        ("", "lang"), ("", "data-language"),
+    ];
+    let videos = web::rows(html, "video", &[("", "id")], 2)?;
+    if !videos.is_empty() {
+        if videos.len() != 1
+            || web::rows(html, &format!("video{PUBLIC}"), &[("", "id")], 2)?.len() != 1
+        {
+            return Err(Failure::Unavailable);
+        }
+        let mut files = web::rows(
+            html, &format!("video[src],video source[src]{PUBLIC}"), fields, 64,
+        )?;
+        files.extend(web::rows(html, &format!("video track[srclang][src]{PUBLIC}"), fields, 64)?);
+        return Ok(files);
+    }
+    Ok(vec![])
+}
+
+fn load_files(url: &str, html: &str, links: &mut Links) -> Result<bool> {
+    let title = match SITE {
+        Service::KmCloud => "h1.download-title",
+        Service::VikingFile => "h2#filename",
+        _ => "title",
+    };
+    let labels = web::rows(html, title, &[("", "")], 1)?;
+    let title = labels.first().and_then(|r| field(r, 0)).unwrap_or_default();
+    if unsuitable(title) {
+        return Err(Failure::Permission);
+    }
+    if !web::rows(
+        html, "input[type=password],form[data-premium],video[data-protected]",
+        &[("", "id")], 1,
+    )?.is_empty() {
+        return Err(Failure::Permission);
+    }
+    let mut items = media_rows(html)?;
+    let anchor = match SITE {
+        Service::SendNow => Some("a[href]"),
+        Service::VikingFile => Some("a#download-link[href]"),
+        _ => None,
+    };
+    if let Some(anchor) = anchor {
+        let anchors = web::rows(html, &format!("{anchor}{PUBLIC}"), &[
+            ("", "href"), ("", "type"), ("", ""), ("", "title"), ("", "size"),
+            ("", "data-quality"), ("", "hreflang"),
+        ], 64)?;
+        items.extend(anchors);
+    }
+    let mut total = 0;
+    let mut accepted = false;
+    for item in items {
+        let Some(file) = field(&item, 0).and_then(|value| public_url(url, value)) else {
+            continue;
+        };
+        if file == url || [2, 3].into_iter().filter_map(|n| field(&item, n)).any(unsuitable) {
+            continue;
+        }
+        let declared = field(&item, 1);
+        let id = identity(&file);
+        if let Some(lang) = field(&item, 6) {
+            if !matches!(field(&item, 7), None | Some("captions" | "subtitles")) {
+                continue;
+            }
+            if let Some(mut cc) = media::caption(&file, lang, declared) {
+                cc.key.push_str(&format!(":{id}"));
+                if links.add(cc)? {
+                    total += 1;
+                }
+            }
+            if item.len() == 10 {
+                continue;
+            }
+        }
+        let q = (2..=5).filter_map(|n| field(&item, n)).find_map(height)
+            .or_else(|| height(&file)).or_else(|| height(title));
+        let audio = field(&item, 8).or_else(|| field(&item, 9));
+        if let Some(mut track) = media::video(
+            &file, declared, SITE.label(), q, None, audio, &id,
+        ) {
+            track.seekable = true;
+            if links.add(track)? {
+                total += 1;
+                accepted = true;
+            }
+        }
+    }
+    if total > 64 {
+        return Err(Failure::InvalidResponse);
+    }
+    Ok(accepted)
+}
+
+fn next_service(request: &Request, page: &str, html: &str) -> Result<Page> {
+    if SITE != Service::KmCloud || !ROUTING.supported() {
+        return Err(Failure::Unavailable);
+    }
+    let selector = format!("a[href]{PUBLIC},iframe[src]{PUBLIC}");
+    let rows = web::rows(html, &selector, &[("", "href"), ("", "src"), ("", "")], 128)?;
+    let mut candidates = BTreeSet::new();
+    for row in rows {
+        if field(&row, 2).is_some_and(unsuitable) {
+            continue;
+        }
+        let Some(raw) = field(&row, 0).or_else(|| field(&row, 1)) else { continue };
+        let Some(url) = public_url(page, raw) else { continue };
+        if let Some(service @ (Service::SendNow | Service::VikingFile)) = km_route(&url) {
+            candidates.insert((service, url));
+        }
+    }
+    if candidates.len() != 1 {
+        return Err(Failure::Unavailable);
+    }
+    let (service, url) = candidates.first().ok_or(Failure::Unavailable)?;
+    extractor::delegate(request, service.proposed(url)?)
+}
+
+impl ExtendedSource for PublicService {
+    fn capabilities(&self) -> Vec<Capability> {
+        let mut features = extractor::required();
+        features.extend([RESOLVE.required(), UTILITIES.required(), HTML_ROWS.required()]);
+        if SITE == Service::KmCloud {
+            features.push(ROUTING.optional());
+        }
+        features
+    }
+
+    fn resolve(&self, request: &Request) -> Result<Page> {
+        let (key, cursor) = request.extraction()?;
+        if cursor.is_some() {
+            return Err(Failure::Unsupported);
+        }
+        let url = SITE.page(key)?;
+        let html = request_page(SITE.origin(), &url)?;
+        let mut links = Links::default();
+        if !load_files(&url, &html, &mut links)? {
+            return next_service(request, &url, &html);
+        }
+        extractor::respond(request, |key, _| {
+            let edition = Edition::video();
+            let segment = links.segment(edition, "renditions")?;
+            let part = edition.part("selection", SITE.label(), vec![segment]);
+            Ok(edition.work(key, SITE.label(), vec![part]).into())
+        })
+    }
+}
