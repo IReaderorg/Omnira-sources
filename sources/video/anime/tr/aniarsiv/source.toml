@@ -1,0 +1,11 @@
+id = "org.omnira.tr.aniarsiv"
+name = "AniArsiv"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime"]
+nsfw = false
+origins = ["https://aniarsiv.com"]
+cover_origins = []
+description = "Anime kataloğu, bölüm listeleri ve yayımlanan oynatıcı seçenekleri."
