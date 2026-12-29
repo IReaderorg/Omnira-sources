@@ -1,0 +1,312 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.asyafanatikleri",
+  "cases": [
+    {
+      "name": "listing",
+      "request": {
+        "op": "book_list",
+        "listing_id": "kr",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://asyafanatikleri.vip/kore-dizileri-izle-dq",
+          "contentType": "text/html",
+          "body": "<a href=\"/dizi/nehir\" class=\"poster-card\"><img src=\"/icons/poster.jpg\"><span class=\"poster-card-title\">Nehir</span></a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://asyafanatikleri.vip/dizi/nehir"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "Nehir",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://asyafanatikleri.vip/ara?q=Nehir",
+          "contentType": "application/json",
+          "body": "{\"items\":[{\"url\":\"https://asyafanatikleri.vip/dizi/nehir\",\"title\":\"Nehir\",\"type\":\"series\"},{\"url\":\"https://asyafanatikleri.vip/dizi/gizli\",\"title\":\"Kapalı\",\"is_private\":true},{\"url\":\"https://asyafanatikleri.vip/dizi/diger\",\"type\":\"movie\",\"title\":\"Diğer\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://asyafanatikleri.vip/dizi/nehir"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "typed-work",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "dizi/nehir"
+      },
+      "responses": [
+        {
+          "url": "https://asyafanatikleri.vip/dizi/nehir",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1><a href=\"/dizi/nehir/sezon-2/bolum-3\">3. Bölüm</a><a href=\"/dizi/nehirler/sezon-2/bolum-3\">3. Bölüm</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "dizi/nehir",
+          "kind": "series",
+          "parts": [
+            {
+              "key": "p.ep.dizi.nehir.sezon-2.bolum-3",
+              "number": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "licensed-controls",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.asyafanatikleri.series.p.ep.dizi.nehir.sezon-2.bolum-3"
+      },
+      "playbackProvider": "asyafanatikleri",
+      "grants": [
+        "https://asyafanatikleri.vip"
+      ],
+      "responses": [
+        {
+          "url": "https://asyafanatikleri.vip/dizi/nehir/sezon-2/bolum-3",
+          "contentType": "text/html",
+          "body": "<video><source src=\"/watch/public.m3u8\" type=\"application/x-mpegURL\"><track kind=\"subtitles\" src=\"/watch/tr.vtt\" srclang=\"tr\"></video><iframe src=\"https://vidoza.net/embed-Example3.html\"></iframe><iframe data-src=\"https://goodstream.one/embed/BlueRiver\"></iframe><iframe src=\"https://vidoza.net/embed-Example3.html\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.asyafanatikleri.series.p.ep.dizi.nehir.sezon-2.bolum-3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "adaptive": true
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "tr",
+                      "format": "vtt"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Example3",
+                      "seekable": true,
+                      "label": "Vidoza"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.es.goodstream/e.BlueRiver",
+                      "seekable": true,
+                      "label": "Goodstream"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "refuse-foreign-wrapper",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.asyafanatikleri.series.p.ep.dizi.nehir.sezon-2.bolum-3"
+      },
+      "playbackProvider": "asyafanatikleri",
+      "grants": [
+        "https://asyafanatikleri.vip"
+      ],
+      "responses": [
+        {
+          "url": "https://asyafanatikleri.vip/dizi/nehir/sezon-2/bolum-3",
+          "contentType": "text/html",
+          "body": "<iframe src=\"https://example.invalid/not-a-service\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-credentials",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.asyafanatikleri.series.p.ep.dizi.nehir.sezon-2.bolum-3"
+      },
+      "playbackProvider": "asyafanatikleri",
+      "grants": [
+        "https://asyafanatikleri.vip"
+      ],
+      "responses": [
+        {
+          "url": "https://asyafanatikleri.vip/dizi/nehir/sezon-2/bolum-3",
+          "contentType": "text/html",
+          "body": "<video data-headers=\"required\"><source src=\"/file.mp4\"></video><iframe data-cookie=\"required\" src=\"https://vidoza.net/embed-Example3.html\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "different-kind",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.asyafanatikleri.movie.p.ep.dizi.nehir.sezon-2.bolum-3"
+      },
+      "playbackProvider": "asyafanatikleri",
+      "grants": [
+        "https://asyafanatikleri.vip"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-unknown-season",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "dizi/nehir"
+      },
+      "responses": [
+        {
+          "url": "https://asyafanatikleri.vip/dizi/nehir",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1><a href=\"/dizi/nehirler/sezon-2/bolum-3\">3. Bölüm</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "film-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "film/nehir"
+      },
+      "responses": [
+        {
+          "url": "https://asyafanatikleri.vip/film/nehir",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "kind": "movie",
+          "parts": [
+            {
+              "title": "Nehir"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "country-pager",
+      "request": {
+        "op": "book_list",
+        "listing_id": "kr",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://asyafanatikleri.vip/kore-dizileri-izle-dq/sayfa/2",
+          "contentType": "text/html",
+          "body": "<a class=\"poster-card\" href=\"/film/nehir\"><img src=\"/i.jpg\" alt=\"Nehir\"></a><p class=\"page-info\">Sayfa 2 / 12</p>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://asyafanatikleri.vip/film/nehir",
+              "title": "Nehir"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+id = "org.omnira.tr.dizikutusu"
+name = "DiziKutusu"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["series"]
+nsfw = false
+origins = ["https://dizikutusu.com"]
+cover_origins = []
+description = "Kore dizileri, sezonlar ve yayınlanan oynatıcılar."

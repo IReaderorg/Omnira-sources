@@ -1,0 +1,11 @@
+id = "org.omnira.tr.dizilife"
+name = "DiziLife"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://dizi87.life"]
+cover_origins = []
+description = "Dizi arşivi, türler ve filmler için herkese açık seçenekler."
