@@ -1,0 +1,11 @@
+id = "org.omnira.id.hatsu"
+name = "Hatsu"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://new.hatsu.to"]
+cover_origins = ["https://new.hatsu.to"]
+description = "Hatsu · id manga"

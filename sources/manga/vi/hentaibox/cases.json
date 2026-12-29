@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.hentaibox",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.vi.hentaibox",
+          "lang": "vi",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://hentaibox.top/danh-sach?sort=views",
+          "contentType": "text/html",
+          "body": "<div class=cards><div class=card><div class=card-body><h3><a href=\"/truyen/sample\">作品</a></h3></div></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://hentaibox.top/truyen/sample",
+              "title": "作品"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen/sample",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://hentaibox.top/truyen/sample/episode/read/1"
+      },
+      "responses": [
+        {
+          "url": "https://hentaibox.top/truyen/sample",
+          "contentType": "text/html",
+          "body": "<ul class=chapters><li data-n=\"1\"><a href=\"/read/1\"><span class=ch-name>First</span></a></li></ul>"
+        },
+        {
+          "url": "https://hentaibox.top/read/1",
+          "contentType": "text/html",
+          "body": "<div class=reader><figure class=page><img src=\"/two\"><img src=\"/one\"></figure></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://hentaibox.top/two"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://hentaibox.top/one"
+          }
+        ]
+      }
+    }
+  ]
+}

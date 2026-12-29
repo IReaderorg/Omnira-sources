@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.thegioitruyen",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.vi.thegioitruyen",
+          "lang": "vi",
+          "nsfw": false,
+          "supports_latest": false
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://thegioitruyen.vn/truyen/",
+          "contentType": "text/html",
+          "body": "<div class=tgt-card><a class=tgt-card-title href=\"/truyen/sample\">作品</a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://thegioitruyen.vn/truyen/sample",
+              "title": "作品"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen/sample",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://thegioitruyen.vn/truyen/sample/episode/read/1"
+      },
+      "responses": [
+        {
+          "url": "https://thegioitruyen.vn/truyen/sample",
+          "contentType": "text/html",
+          "body": "<a class=tgt-chapter-item href=\"/read/1\"><span class=tgt-chap-name>First</span></a>"
+        },
+        {
+          "url": "https://thegioitruyen.vn/read/1",
+          "contentType": "text/html",
+          "body": "<div class=tgt-reader-pages><img class=tgt-reader-page src=\"/two\"><img class=tgt-reader-page src=\"/one\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://thegioitruyen.vn/two"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://thegioitruyen.vn/one"
+          }
+        ]
+      }
+    }
+  ]
+}

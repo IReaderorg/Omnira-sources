@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.id.bacami",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.id.bacami",
+          "lang": "id",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://v1.bacami.site/custom-search/orderby/score",
+          "contentType": "text/html",
+          "body": "<article class=genre-card><div class=genre-cover><a href=\"/komik/rain\"></a></div><div class=genre-info><a>Rain</a></div></article>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://v1.bacami.site/komik/rain",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://v1.bacami.site/komik/rain/episode/rain-1"
+      },
+      "responses": [
+        {
+          "url": "https://v1.bacami.site/komik/rain",
+          "contentType": "text/html",
+          "body": "<ol class=chapter-list><li><a class=ch-link href=\"/rain-1\">Rain – Chapter 1</a></li></ol>"
+        },
+        {
+          "url": "https://v1.bacami.site/rain-1",
+          "contentType": "text/html",
+          "body": "<script>const c = {imageUrls: [\"/b\",\"/a\"],};</script>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://v1.bacami.site/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://v1.bacami.site/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "komik/rain",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

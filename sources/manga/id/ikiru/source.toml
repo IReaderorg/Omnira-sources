@@ -1,0 +1,11 @@
+id = "org.omnira.id.ikiru"
+name = "Ikiru"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://v1.ikiru.ws"]
+cover_origins = ["https://v1.ikiru.ws"]
+description = "Ikiru · id manga"

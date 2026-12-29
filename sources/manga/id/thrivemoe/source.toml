@@ -1,0 +1,11 @@
+id = "org.omnira.id.thrivemoe"
+name = "Thrive.moe"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://thrive.moe", "https://cdn.thrive.moe"]
+cover_origins = ["https://thrive.moe", "https://cdn.thrive.moe"]
+description = "Thrive.moe · id manga"

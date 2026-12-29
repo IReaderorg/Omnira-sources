@@ -1,0 +1,11 @@
+id = "org.omnira.id.keikomik"
+name = "Keikomik"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://keikomik.net"]
+cover_origins = ["https://keikomik.net"]
+description = "Keikomik · id manga"

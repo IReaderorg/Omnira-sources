@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.id.hatsu",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.id.hatsu",
+          "lang": "id",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://new.hatsu.to/api/public/library/search?page=1&limit=24&sortBy=popular&sort=desc",
+          "contentType": "application/json",
+          "body": "{\"success\": true, \"data\": {\"mangas\": [{\"slug\": \"rain\", \"title\": \"Rain\"}], \"total\": 1}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://new.hatsu.to/manga/rain",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://new.hatsu.to/manga/rain/episode/2.5"
+      },
+      "responses": [
+        {
+          "url": "https://new.hatsu.to/api/public/manga/rain",
+          "contentType": "application/json",
+          "body": "{\"success\": true, \"data\": {\"slug\": \"rain\", \"title\": \"Rain\", \"chapters\": {\"chapters\": [{\"number\": 2.5}]}}}"
+        },
+        {
+          "url": "https://new.hatsu.to/api/public/chapter/2.5?mangaSlug=rain",
+          "contentType": "application/json",
+          "body": "{\"success\": true, \"data\": {\"medias\": [{\"filePath\": \"/a\", \"pageNumber\": 2}, {\"filePath\": \"/b\", \"pageNumber\": 1}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://new.hatsu.to/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://new.hatsu.to/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/rain",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

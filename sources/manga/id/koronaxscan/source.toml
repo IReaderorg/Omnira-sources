@@ -1,0 +1,11 @@
+id = "org.omnira.id.koronaxscan"
+name = "KoronaxScan"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://project.koronaxscan.my.id", "https://asw.koronaxscan.my.id"]
+cover_origins = ["https://project.koronaxscan.my.id", "https://asw.koronaxscan.my.id"]
+description = "KoronaxScan · id manga"

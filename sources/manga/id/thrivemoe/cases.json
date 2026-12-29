@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.id.thrivemoe",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.id.thrivemoe",
+          "lang": "id",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://thrive.moe/",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\">{\"props\": {\"pageProps\": {\"terpopuler\": [{\"title\": \"Rain\", \"id\": \"rain\"}], \"terbaru\": []}}}</script>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://thrive.moe/title/rain",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://thrive.moe/title/rain/episode/test"
+      },
+      "responses": [
+        {
+          "url": "https://thrive.moe/title/rain",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\">{\"props\": {\"pageProps\": {\"title\": \"Rain\", \"id\": \"rain\", \"chapterlist\": [{\"chapter_id\": \"test\", \"chapter_number\": \"1\"}]}}}</script>"
+        },
+        {
+          "url": "https://thrive.moe/read/test",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\">{\"props\": {\"pageProps\": {\"manga_id\": \"rain\", \"prefix\": \"rain\", \"image\": [\"b\", \"a\"]}}}</script>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://cdn.thrive.moe/data/rain/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://cdn.thrive.moe/data/rain/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "title/rain",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.fapmanga",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.vi.fapmanga",
+          "lang": "vi",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://fapmanga.com/truyen-hentai?sort=popular",
+          "contentType": "text/html",
+          "body": "<article class=manga-card><a class=manga-card-link title=\"作品\" href=\"/truyen-hentai/sample\"></a></article>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://fapmanga.com/truyen-hentai/sample",
+              "title": "作品"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen-hentai/sample",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://fapmanga.com/truyen-hentai/sample/episode/read/1"
+      },
+      "responses": [
+        {
+          "url": "https://fapmanga.com/truyen-hentai/sample",
+          "contentType": "text/html",
+          "body": "<div id=chapterList><a class=chapter-list-item href=\"/read/1\"><span class=chapter-list-title>Đọc ngay</span></a></div>"
+        },
+        {
+          "url": "https://fapmanga.com/read/1",
+          "contentType": "text/html",
+          "body": "<div id=reader><img src=\"/two\"><img src=\"/one\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://fapmanga.com/two"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://fapmanga.com/one"
+          }
+        ]
+      }
+    }
+  ]
+}
