@@ -19,6 +19,13 @@ fn roster(c: &Madara, s: &Site, field: &str) -> ResultOf<Entries> {
     let doc = s.get(&url)?;
     let mut list = Entries::new();
     match provider {
+        "noindexscan" => {
+            for parent in doc.select("*:has(> input[name='genero[]'])")? {
+                if let Some(value) = attr(&parent, "input[name='genero[]']", "value")? {
+                    list.push((parent.text(), value));
+                }
+            }
+        }
         "goodtoon" => {
             for button in doc.select("button.genre[data-genre]")? {
                 if let Some(value) = button.attr("data-genre") { list.push((button.text(), value)); }
@@ -122,7 +129,7 @@ pub(super) fn resolve(c: &Madara, s: &Site, q: &str, fields: &[FilterValue]) -> 
             continue;
         }
         let language = id == "language" && c.route == "nhentaiyaoi";
-        if !language && !(id == "genre" || (id == "parody" && c.route == "lgbtics")) { continue; }
+        if !language && !(id == "genre" || (id == "exclude" && c.route == "noindexscan") || (id == "parody" && c.route == "lgbtics")) { continue; }
         if !language && !input.split(',').any(|v| v.trim().starts_with('@')) { continue; }
         if id == "genre" && ((!q.is_empty() && c.route == "goodtoon")
             || (!q.is_empty() && c.route == "nhentaiyaoi" && !field(fields, "language").is_empty())

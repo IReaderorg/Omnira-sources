@@ -106,6 +106,7 @@ impl EditionInfo {
             }
             "cocomic" => self.titles = values(doc, "p.asura-series-alt-title")?,
             "sacguzellik" => self.titles = values(doc, ".mgcr-modern-manga__alternative")?,
+            "dragontranslationorg" => self.titles.extend(metadata::label_value(doc, "span:has(+ span)", "span", "Alternativo")?),
             "battleinfivesecondsaftermeeting" => self.titles.extend(metadata::label_value(doc, "h5", "h4", "Alternative")?),
             _ => {}
         }

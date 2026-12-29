@@ -64,6 +64,24 @@ fn normalize(provider: &str, language: &str, input: &str) -> Option<String> {
     Some(format!("{year:04}-{m:02}-{d:02}"))
 }
 
+pub(super) fn reference(response: &HostHttpResponse) -> Option<String> {
+    response.headers.iter().find(|(name, _)| name.eq_ignore_ascii_case("date"))
+        .map(|(_, value)| value.clone()).filter(|v| v.len() <= 64)
+}
+
+pub(super) fn assign(site: &Site, rows: &mut [ChapterItem], dates: &[String], reference: Option<&str>) -> ResultOf<()> {
+    for (chunk, batch) in rows.chunks_mut(100).zip(dates.chunks(100)) {
+        if batch.iter().all(String::is_empty) { continue; }
+        let times = utilities::dates(&batch.iter().map(String::as_str).collect::<Vec<_>>(), reference)?;
+        for ((chapter, date), input) in chunk.iter_mut().zip(times).zip(batch) {
+            chapter.date_upload = if matches!(site.provider(), "hongtrateam" | "quadaocute") && input.len() == 10 {
+                date.and_then(|v| v.checked_sub(7 * 60 * 60 * 1000))
+            } else { date };
+        }
+    }
+    Ok(())
+}
+
 pub(super) fn chapter_date(s: &Site, raw: String) -> String {
     normalize(s.provider(), s.language, &raw).unwrap_or(raw)
 }

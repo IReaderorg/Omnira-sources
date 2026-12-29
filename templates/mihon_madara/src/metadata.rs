@@ -128,6 +128,7 @@ pub(super) fn finish(site: &Site, doc: &Node, mut book: BookDetails, mut people:
             book.status = label_value(doc, ".mt-information dt", "dd", "Status")?;
             append(&mut book.genres, label_value(doc, ".mt-information dt", "dd", "Type")?);
         }
+        "dragontranslationorg" => book.status = label_value(doc, "span:has(+ span)", "span", "Estado")?,
         "manhuausunoriginal" => book.status = label_value(doc, ".l", ".v", "Status")?,
         "mabrute" => {
             for row in doc.select(".mo2-hd-chip")? {
@@ -202,6 +203,13 @@ pub(super) fn finish(site: &Site, doc: &Node, mut book: BookDetails, mut people:
             book.description = (!clean.trim().is_empty()).then(|| clean.trim().to_string());
         }
         _ => {}
+    }
+    if matches!(provider, "hongtrateam" | "quadaocute") && let Some(state) = &book.status {
+        let normalized = state.to_lowercase();
+        if let Some(value) = ["hoàn thành", "hoàn tất", "đang tiến hành", "đang cập nhật", "tạm ngưng", "tạm dừng"]
+            .iter().find(|v| normalized.contains(**v)).and_then(|v| normalize(v)) {
+            book.status = Some(value.into());
+        }
     }
     if let Some(state) = &book.status && let Some(v) = normalize(state) { book.status = Some(v.into()); }
     let mut seen = std::collections::BTreeSet::new();

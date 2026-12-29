@@ -246,7 +246,7 @@ pub fn browse(c: &Madara, s: &Site, listing: &str, page: u32, q: &str, f: &[Filt
         normalized = q.replace('–', "-").replace('’', "'").replace(['“', '”'], "\"");
         normalized.as_str()
     } else { q };
-    if c.route == "noindexscan" { return other::portuguese(c, s, listing, page, q, f); }
+    if c.route == "noindexscan" { return other::portuguese(c, s, listing, page, q, &taxonomy::resolve(c, s, q, f)?); }
     if (c.route == "cartoonporn" && listing == "popular") || (c.route == "dragontranslationorg" && listing == "latest") {
         return other::alternate_archive(c, s, page);
     }
@@ -404,6 +404,20 @@ fn custom(c: &Madara, s: &Site, listing: &str, page: u32, q: &str, f: &[FilterVa
             return Ok(BookPage { books: vec![], has_next_page: false });
         }
     }
+    let books = if route == "topmanhuafan" {
+        if books.len() > 32 { return Err(LIMIT.into()); }
+        let mut resolved = Vec::new();
+        for card in books {
+            match c.details(s, &card.key) {
+                Ok(book) => resolved.push(BookItem {
+                    key: book.key, title: book.title, author: book.author, cover_url: book.cover_url.or(card.cover_url),
+                }),
+                Err(e) if e == "source.removed" => continue,
+                Err(e) => return Err(e),
+            }
+        }
+        resolved
+    } else { books };
     let next = if route == "mangahot" { "a.nextpostslink" } else { c.next };
     let has_next_page = (!matches!(route, "zazamanga" | "topmanhuafan") || page < 100) && doc.select_first(next)?.is_some();
     Ok(BookPage { books, has_next_page })

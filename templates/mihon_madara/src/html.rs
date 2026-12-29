@@ -140,6 +140,10 @@ pub struct ChapterRows<'a> {
 
 impl ChapterRows<'_> {
     pub fn parse(&self, site: &Site, doc: &Node, book: &str) -> ResultOf<Vec<ChapterItem>> {
+        self.parse_at(site, doc, book, None)
+    }
+
+    pub(crate) fn parse_at(&self, site: &Site, doc: &Node, book: &str, reference: Option<&str>) -> ResultOf<Vec<ChapterItem>> {
         let mut rows = Vec::new();
         let mut dates = Vec::new();
         let mut seen = BTreeSet::new();
@@ -182,11 +186,7 @@ impl ChapterRows<'_> {
             dates.push(dates::chapter_date(site, date.or(text(&item, self.date)?).unwrap_or_default()));
             rows.push(ChapterItem { key, title, date_upload: None, number: None });
         }
-        for (chunk, batch) in rows.chunks_mut(100).zip(dates.chunks(100)) {
-            if batch.iter().all(String::is_empty) { continue; }
-            let times = utilities::dates(&batch.iter().map(String::as_str).collect::<Vec<_>>(), None)?;
-            for (chapter, date) in chunk.iter_mut().zip(times) { chapter.date_upload = date; }
-        }
+        dates::assign(site, &mut rows, &dates, reference)?;
         Ok(rows)
     }
 }
