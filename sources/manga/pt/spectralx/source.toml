@@ -1,0 +1,11 @@
+id = "org.omnira.pt.spectralx"
+name = "SpectralX"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://spectralx.site"]
+cover_origins = ["https://spectralx.site"]
+description = "Illustrated series from SpectralX."

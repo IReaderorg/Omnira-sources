@@ -2,43 +2,6 @@
 //! Only already materialized JSON values are supported, never component or server calls.
 use super::*;
 
-fn find(v: &Value, keys: &[&str], depth: usize, budget: &mut usize) -> Option<Value> {
-    if depth > 40 || *budget == 0 { return None; }
-    *budget -= 1;
-    if keys.iter().all(|key| v.pointer(key).is_some()) { return Some(v.clone()); }
-    match v {
-        Value::Array(values) => values.iter().find_map(|x| find(x,keys,depth+1,budget)),
-        Value::Object(fields) => fields.values().find_map(|x| find(x,keys,depth+1,budget)),
-        _ => None,
-    }
-}
-
-pub(super) fn payload(doc: &Node, keys: &[&str]) -> ResultOf<Value> {
-    let mut wire = String::new();
-    let mut budget = 48_000;
-    for script in doc.select("script")? {
-        let text = script.text();
-        if script.attr("id").as_deref() == Some("__NEXT_DATA__") {
-            if let Ok(root) = serde_json::from_str::<Value>(&text)
-                && let Some(value) = find(&root,keys,0,&mut budget) { return Ok(value); }
-        }
-        for rest in text.split("self.__next_f.push(").skip(1) {
-            let Some(Ok(frame)) = serde_json::Deserializer::from_str(rest).into_iter::<Value>().next() else { continue; };
-            if frame[0] != 1 { continue; }
-            let Some(fragment) = frame[1].as_str() else { continue; };
-            if wire.len() + fragment.len() > 3 * 1024 * 1024 { return Err(LIMIT.into()); }
-            wire.push_str(fragment);
-        }
-    }
-    for row in wire.lines() {
-        let Some((_,data)) = row.split_once(':') else { continue; };
-        if !data.starts_with(['{','[']) { continue; }
-        if let Ok(root) = serde_json::from_str::<Value>(data)
-            && let Some(value) = find(&root,keys,0,&mut budget) { return Ok(value); }
-    }
-    Err("source.unavailable".into())
-}
-
 pub(super) fn load(url: &str) -> ResultOf<Option<Value>> {
     let Some(path) = url.strip_prefix(SITE) else { return Ok(None); };
     let data = match MODULE {

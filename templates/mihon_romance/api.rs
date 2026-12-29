@@ -529,7 +529,7 @@ pub fn images(path: &str, id: &str) -> ResultOf<Images> {
     }
     let data = if MODULE == "lycantoons" {
         let doc = page(&format!("{SITE}/series/{path}/{id}"))?;
-        let key = embedded::payload(&doc,&["/capituloId"])?;
+        let key = payload(&doc,&["/capituloId"])?;
         load(&endpoint(route,path,decimal(&scalar(&key["capituloId"])?)?,1,""))?
     } else if MODULE == "iimanga" {
         let (number,team) = id.split_once("__").unwrap_or((id,""));

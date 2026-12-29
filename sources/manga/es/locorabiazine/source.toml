@@ -1,0 +1,11 @@
+id = "org.omnira.es.locorabiazine"
+name = "Loco Rabia Zine"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://locorabia.myportfolio.com"]
+cover_origins = ["https://locorabia.myportfolio.com"]
+description = "Illustrated series from Loco Rabia Zine."

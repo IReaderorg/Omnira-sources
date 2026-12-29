@@ -1,0 +1,11 @@
+id = "org.omnira.pt.shiraiscans"
+name = "Shirai Scans"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://shiraixis.space"]
+cover_origins = ["https://shiraixis.space"]
+description = "Illustrated series from Shirai Scans."

@@ -1,0 +1,11 @@
+id = "org.omnira.es.lhentaiunoriginal"
+name = "lHentai (unoriginal)"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://lhentai.com"]
+cover_origins = ["https://lhentai.com"]
+description = "Illustrated series from lHentai (unoriginal)."
