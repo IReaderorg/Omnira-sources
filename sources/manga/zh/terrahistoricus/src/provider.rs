@@ -31,7 +31,7 @@ pub fn catalog(mode: &str, q: &str, n: u32, _: &[FilterValue]) -> ResultOf<BookP
         } else {
             ("comic", "cid", "cover")
         };
-        let response = json(&format!("{SITE}/api/{route}?topicKey={topic}"))?;
+        let response = xhr_json(&format!("{SITE}/api/{route}?topicKey={topic}"))?;
         for row in array(&response["data"])? {
             let title = required(&row["title"])?;
             if title.contains(q) {
@@ -46,7 +46,7 @@ pub fn catalog(mode: &str, q: &str, n: u32, _: &[FilterValue]) -> ResultOf<BookP
 }
 
 fn comic(path: &str) -> ResultOf<Value> {
-    let mut result = json(&format!("{SITE}/api/{path}"))?;
+    let mut result = xhr_json(&format!("{SITE}/api/{path}"))?;
     if format!("comic/{}", required(&result["data"]["cid"])?) != path {
         return Err(DENIED.into());
     }
@@ -74,10 +74,12 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
-pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
+pub fn chapters(path: &str, n: u32) -> ResultOf<Index> {
+    let mut publication = Publication::default();
     let mut chapters = vec![];
     if n == 1 {
         let row = comic(path)?;
+        publication = Publication::titled(required(&row["title"])?);
         for ep in array(&row["episodes"])? {
             let prefix = match ep["type"].as_u64() {
                 Some(1) => ep["shortTitle"].as_str().unwrap_or_default(),
@@ -89,23 +91,29 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
             let title = format!("{prefix} {}", required(&ep["title"])?);
             let mut entry = chapter(path, cid(required(&ep["cid"])?)?, &title, None)?;
             if chapters.is_empty() {
-                entry.date_upload = row["updateTime"].as_i64().and_then(|t| t.checked_mul(1000));
+                entry.date_upload = row["updateTime"].as_i64().filter(|&t| t > 0).and_then(|t| t.checked_mul(1000));
             }
             chapters.push(entry);
         }
     }
-    Ok(ChapterPage { chapters, has_next_page: false })
+    Ok(Index { page: ChapterPage { chapters, has_next_page: false }, publication })
 }
 
 pub fn images(path: &str, id: &str) -> ResultOf<Images> {
-    let ep = json(&format!("{SITE}/api/{path}/episode/{}", cid(id)?))?;
-    if ep["data"]["cid"].as_str().is_some_and(|actual| actual != id) {
+    let ep = xhr_json(&format!("{SITE}/api/{path}/episode/{}", cid(id)?))?;
+    let parent = path.strip_prefix("comic/").ok_or(DENIED)?;
+    if ep["data"].get("cid").is_some_and(|actual| !actual.is_null() && actual != id)
+        || ep["data"].get("comicCid").is_some_and(|actual| actual != parent)
+    {
         return Err(DENIED.into());
     }
     Ok(Images::Deferred(array(&ep["data"]["pageInfos"])?.len(), asset))
 }
 
 fn asset(path: &str, id: &str, n: usize) -> ResultOf<String> {
-    let row = json(&format!("{SITE}/api/{path}/episode/{id}/page?pageNum={n}"))?;
+    let row = xhr_json(&format!("{SITE}/api/{path}/episode/{id}/page?pageNum={n}"))?;
+    if row["data"].get("pageNum").is_some_and(|v| v.as_u64() != Some(n as u64)) {
+        return Err(DENIED.into());
+    }
     Ok(required(&row["data"]["url"])?.into())
 }

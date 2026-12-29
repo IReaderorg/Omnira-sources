@@ -96,10 +96,21 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
+fn published(raw: &str) -> Option<String> {
+    let (date, time) = raw.split_once(" - ")?;
+    let mut parts = date.split('.');
+    let (day, month, year) = (parts.next()?, parts.next()?, parts.next()?);
+    if parts.next().is_some() || day.len() != 2 || month.len() != 2 || year.len() != 4 || time.len() != 5 {
+        return None;
+    }
+    Some(format!("{year}-{month}-{day}T{time}:00+07:00"))
+}
+
 pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
     let manga = work_id(path)?;
     let data = json(&format!("{API}/manga/{manga}/chapters"))?;
     let mut chapters = vec![];
+    let mut dates = vec![];
     for row in array(&data["data"])? {
         let route = local_path(required(&row["url"])?)?;
         let id = chapter_id(&route)?;
@@ -107,15 +118,20 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
             || row["id"].as_u64().is_some_and(|v| v.to_string() != id) { return Err(DENIED.into()); }
         let num = row["number"].as_f64().ok_or(BAD)?;
         let name = required(&row["title"]).map(str::to_owned).unwrap_or_else(|_| format!("Chapter {num}"));
+        dates.push(row["updated_at"].as_str().and_then(published).unwrap_or_default());
         chapters.push(chapter(path, &route, &name, Some(num as f32))?);
     }
+    upload_dates(&mut chapters, &dates);
     chapters.sort_by(|a, b| b.number.partial_cmp(&a.number).unwrap_or(std::cmp::Ordering::Equal));
     Ok(ChapterPage { chapters, has_next_page: false })
 }
 
-pub fn images(_: &str, id: &str) -> ResultOf<Images> {
+pub fn images(path: &str, id: &str) -> ResultOf<Images> {
     let key = chapter_id(id)?;
     let data = json(&format!("{API}/chapters/{key}"))?;
-    if data["data"]["id"].as_u64().is_some_and(|v| v.to_string() != key) { return Err(DENIED.into()); }
+    let parent = work_id(path)?;
+    if data["data"].get("id").is_some_and(|v| v.as_u64().is_none_or(|n| n.to_string() != key))
+        || data["data"].get("manga_id").is_some_and(|v| v.as_u64().is_none_or(|n| n.to_string() != parent))
+    { return Err(DENIED.into()); }
     Ok(Images::Direct(array(&data["data"]["images"])?.iter().map(|v| image(SITE, required(v)?)).collect::<ResultOf<_>>()?))
 }

@@ -86,6 +86,52 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "vietnam-local-midnight",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://daomeoden.net/truyen-tranh/rain-8",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://api.daomeoden.net/api/manga/8/chapters",
+          "contentType": "application/json",
+          "body": "{\"data\": [{\"url\": \"/doc-truyen-tranh/rain-8/chuong-2-4\", \"id\": 4, \"manga_id\": 8, \"number\": 2, \"updated_at\": \"01.01.2024 - 00:00\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "number": 2,
+              "date_upload": 1704042000000
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "image-response-parent-changed",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://daomeoden.net/truyen-tranh/rain-8/episode/doc-truyen-tranh/rain-8/chuong-2-4"
+      },
+      "responses": [
+        {
+          "url": "https://api.daomeoden.net/api/manga/8/chapters",
+          "contentType": "application/json",
+          "body": "{\"data\": [{\"url\": \"/doc-truyen-tranh/rain-8/chuong-2-4\", \"id\": 4, \"manga_id\": 8, \"number\": 2}]}"
+        },
+        {
+          "url": "https://api.daomeoden.net/api/chapters/4",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"id\":4,\"manga_id\":9,\"images\":[\"/b\"]}}"
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }
