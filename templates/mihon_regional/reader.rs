@@ -147,6 +147,8 @@ pub fn chapter(path: &str, id: &str, title: &str, number: Option<f32>) -> Result
 
 pub enum Images {
     Direct(Vec<String>),
+    /// Same-origin temporary URLs. Resolve again when the host selects an asset.
+    Temporary(Vec<String>),
     Deferred(usize, fn(&str, &str, usize) -> ResultOf<String>),
 }
 
@@ -357,7 +359,15 @@ impl ExtendedSource for Reader {
                 }
                 edition.numbered_images(0, urls)?
             }
-            Images::Deferred(count, resolve_asset) if (1..=1024).contains(&count) => {
+            list @ (Images::Deferred(..) | Images::Temporary(_)) => {
+                let count = match &list {
+                    Images::Temporary(urls) => urls.len(),
+                    Images::Deferred(count, _) => *count,
+                    Images::Direct(_) => return Err(Failure::InvalidResponse),
+                };
+                if !(1..=1024).contains(&count) {
+                    return Err(Failure::InvalidResponse);
+                }
                 let mut pages = vec![];
                 for n in 1..=count {
                     let key = format!("image-{n}");
@@ -366,7 +376,11 @@ impl ExtendedSource for Reader {
                         if asset != &key {
                             continue;
                         }
-                        let url = resolve_asset(path, id, n).map_err(failure)?;
+                        let url = match &list {
+                            Images::Temporary(urls) => urls[n - 1].clone(),
+                            Images::Deferred(_, resolve_asset) => resolve_asset(path, id, n).map_err(failure)?,
+                            Images::Direct(_) => return Err(Failure::InvalidResponse),
+                        };
                         if !ORIGINS.contains(&origin(&url).map_err(failure)?) {
                             return Err(Failure::Permission);
                         }
@@ -381,7 +395,6 @@ impl ExtendedSource for Reader {
                 }
                 pages
             }
-            _ => return Err(Failure::InvalidResponse),
         };
         work.parts.push(edition.part(part, &row.title, segments));
         match review {
