@@ -268,3 +268,4 @@ impl<R: Reader> ExtendedSource for Guest<R> {
 }
 
 pub mod links;
+pub mod time;
