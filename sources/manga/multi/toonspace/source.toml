@@ -1,0 +1,11 @@
+id = "org.omnira.multi.toonspace"
+name = "ToonSpace"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://toon.space","https://master.toonspace.io"]
+cover_origins = ["https://toon.space","https://master.toonspace.io"]
+description = "Localized ToonSpace editions and free episodes."
