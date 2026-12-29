@@ -1,0 +1,17 @@
+{
+  "version":1,"source":"org.omnira.en.leslievictims",
+  "cases":[
+    {
+      "name":"ordered-list",
+      "request":{"op":"chapter_content","chapter_key":"demo/chapter/1"},
+      "responses":[{"url":"https://leslie-victims.pages.dev/manga.json","contentType":"application/json","body":"[{\"id\":\"demo\",\"chapters\":[\"1\"],\"chapter_roots\":{\"1\":{\"url\":\"https://leslie-victims.pages.dev/book\",\"mode\":\"list\",\"data\":[\"2.webp\",\"1.webp\"]}}}]"}],
+      "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://leslie-victims.pages.dev/book/2.webp"},{"kind":"image_url","url":"https://leslie-victims.pages.dev/book/1.webp"}]}
+    },
+    {
+      "name":"foreign-root",
+      "request":{"op":"chapter_content","chapter_key":"demo/chapter/2"},
+      "responses":[{"url":"https://leslie-victims.pages.dev/manga.json","contentType":"application/json","body":"[{\"id\":\"demo\",\"chapters\":[\"2\"],\"chapter_roots\":{\"2\":{\"url\":\"https://other.invalid/book\",\"mode\":\"count\",\"data\":1}}}]"}],
+      "expect":{"kind":"error","message":"source.permission"}
+    }
+  ]
+}

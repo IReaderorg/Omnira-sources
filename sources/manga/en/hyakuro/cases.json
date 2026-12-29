@@ -1,0 +1,9 @@
+{
+  "version":1,"source":"org.omnira.en.hyakuro",
+  "cases":[{
+    "name":"lexical-files",
+    "request":{"op":"chapter_content","chapter_key":"demo/chapter/7"},
+    "responses":[{"url":"https://hyakuro.net/backend/api/mangas?filters%5Bslug%5D%5B%24eq%5D=demo&populate%5BChapters%5D%5Bpopulate%5D=*","contentType":"application/json","body":"{\"data\":[{\"attributes\":{\"slug\":\"demo\",\"Categories\":[\"Action\"],\"Chapters\":[{\"id\":7,\"Pages\":{\"data\":[{\"attributes\":{\"url\":\"/b\"}},{\"attributes\":{\"url\":\"/a\"}}]}}]}}]}"}],
+    "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://hyakuro.net/backend/a"},{"kind":"image_url","url":"https://hyakuro.net/backend/b"}]}
+  }]
+}
