@@ -138,6 +138,16 @@ fn programme(path:&str,body:&str)->Result<Vec<Episode>>{
     Ok(episodes)
 }
 
+fn height(label: &str) -> Option<u32> {
+    label.split(|c: char| !c.is_ascii_alphanumeric()).find_map(|word| {
+        let number = word.strip_suffix(['p', 'P'])?;
+        if !(3..=4).contains(&number.len()) || number.starts_with('0') {
+            return None;
+        }
+        number.parse().ok()
+    }).or_else(|| media::quality(label))
+}
+
 fn renditions(items:&Value, id:u32, episode:Option<(u32,u32)>, links:&mut Links)->Result<()>{
     if !access(items){return Err(Failure::Permission);}
     if ["media_id","movie_id","mediaId"].iter().any(|&k|items.get(k).is_some_and(|v|number(v)!=Some(id))) {
@@ -152,8 +162,16 @@ fn renditions(items:&Value, id:u32, episode:Option<(u32,u32)>, links:&mut Links)
     let sources=items["sources"].as_array().filter(|rows|rows.len()<=128).ok_or(Failure::InvalidResponse)?;
     let mut seen=BTreeSet::new();
     let mut count=0;
+    let mut keys = BTreeSet::new();
     for row in sources {
         if !access(row){continue;}
+        if ["media_id", "movie_id", "mediaId"].iter().any(|&key| {
+            row.get(key).is_some_and(|v| !v.is_null() && number(v) != Some(id))
+        }) || [("season", episode.map(|v| v.0)), ("episode", episode.map(|v| v.1))].into_iter()
+            .any(|(key, value)| row.get(key).is_some_and(|v| !v.is_null() && (value.is_none() || number(v) != value)))
+        {
+            return Err(Failure::Stale);
+        }
         let Some(url)=field(&row["stream_url"],4096) else {continue};
         if url.contains(['?','@','#','|','\\']) || url.matches("://").count()!=1
             || url.split('/').any(|s|matches!(s,"."|".."|"embed"|"proxy"|"trailer"|"preview"|"drm"))
@@ -169,9 +187,17 @@ fn renditions(items:&Value, id:u32, episode:Option<(u32,u32)>, links:&mut Links)
         };
         let mime=field(&row["format"],64);
         if row.get("format").is_some_and(|v| !v.is_null()) && mime.is_none(){continue;}
-        let Some(mut track)=media::video(url,mime,server,media::quality(label),None,language,audio.unwrap_or(""))
+        let Some(mut track)=media::video(url,mime,server,height(label),None,language,audio.unwrap_or(""))
             else {continue};
         if !seen.insert(url) {continue;}
+        if !keys.insert(track.key.clone()) {
+            // Same named quality on a separate CDN must not collapse into
+            // the first mirror. Keep existing first keys and no URL in labels.
+            use std::hash::{DefaultHasher, Hash, Hasher};
+            let mut digest = DefaultHasher::new();
+            url.hash(&mut digest);
+            track.key.push_str(&format!("-{:x}", digest.finish()));
+        }
         if let Some(voice)=audio {track.label.push_str(&format!(" · {voice}"));}
         if links.add(track)?{count+=1;}
     }
@@ -292,5 +318,26 @@ mod tests {
         ]});
         assert_eq!(renditions(&rows,8,Some((1,7)), &mut Links::default()),Err(Failure::Stale));
         assert_eq!(renditions(&rows,8,Some((2,7)), &mut Links::default()),Err(Failure::Unavailable));
+    }
+
+    #[test]
+    fn audio_and_nonstandard_heights_survive_mirrors_and_wrong_slots_stop_resolution() {
+        let mut item = serde_json::json!({"season":1,"episode":9,"sources":[
+            {"source_name":"River | 540p | VFQ","stream_url":"https://one.test/river.mp4"},
+            {"source_name":"River | 540p | VFQ","stream_url":"https://two.test/river.mp4"},
+            {"source_name":"River | 540p | VFQ","stream_url":"https://two.test/river.mp4"},
+            {"source_name":"River | 1080P | VOSTFR","stream_url":"https://one.test/sub.m3u8"}
+        ]});
+        let mut links = Links::default();
+        renditions(&item, 8, Some((1, 9)), &mut links).unwrap();
+        let tracks = links.segment(omnira_source_sdk::templates::media::Edition::series(), "media")
+            .unwrap().tracks;
+        assert_eq!(tracks.len(), 3);
+        assert_eq!(tracks[0].label, "540p · VFQ");
+        assert_eq!(tracks[0].language.as_deref(), Some("fr-CA"));
+        assert_ne!(tracks[0].key, tracks[1].key);
+        assert_eq!(tracks[2].language, None);
+        item["sources"][0]["episode"] = serde_json::json!(8);
+        assert_eq!(renditions(&item, 8, Some((1, 9)), &mut Links::default()), Err(Failure::Stale));
     }
 }

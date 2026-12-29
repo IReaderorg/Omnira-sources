@@ -15,14 +15,39 @@ fn marker(s:&str)->Option<(u32,&'static str)>{
     Some((n,lang))
 }
 
+// Interactive fiches need a provider-confirmed tap. A static HTTP
+// response cannot supply that confirmation, so never inspect such controls.
+fn passive(body: &str) -> Result<()> {
+    let gated = "script:not([type='application/ld+json']):not([type='application/json']), \
+        [onload], [onclick], [data-unlock], [data-consent], [data-ad-tag], [data-age-gate], \
+        [data-premium], [data-private], input[type=password]";
+    if !web::rows(body, gated, &[("", "id")], 1)?.is_empty() {
+        return Err(Failure::Permission);
+    }
+    Ok(())
+}
+
+fn media_url(value: &str) -> Option<String> {
+    if value.contains(['?', '#', '@', '\\', '|', '%'])
+        || !(value.starts_with("https://") || value.starts_with('/') && !value.starts_with("//"))
+        || value.split('/').any(|s| matches!(
+            s.to_ascii_lowercase().as_str(), "." | ".." | "proxy" | "embed" | "trailer" | "preview" | "ads"
+        ))
+    {
+        return None;
+    }
+    web::direct_url(&format!("{}/", Flemmix::BASE), value)
+}
+
 fn marker_rows(body:&str)->Result<Vec<(u32,&'static str,String,bool)>> {
+    passive(body)?;
     let mut result=vec![];
     let mut seen=BTreeSet::new();
     for row in web::rows(body,
         "[id^=ep], [class*=ep], [rel*=ep], [id^=EP], [class*=EP], [rel*=EP]",
         &[("","id"),("","class"),("","rel"),
             ("","data-v"),("","href"),("","onclick"), ("","src"),
-            ("[data-v]","data-v"), ("[onclick*=loadVideo]","onclick"),
+            ("[data-v]:not([data-v^='fx1_'])","data-v"), ("[onclick*=loadVideo]","onclick"),
             ("video[src],source[src],iframe[data-player]","src"),("a[href]","href"),("[data-src]","data-src")],1024)?
     {
         let mut labels=BTreeSet::new();
@@ -83,6 +108,13 @@ fn choices(html:&str, selected:Option<(u32,&str)>, language:&str)->Result<Vec<Tr
                 .any(|(n,l)|Some((n,l))!=selected)
             {return Err(Failure::Stale);}
         }
+        let videos = web::rows(html, &format!("{selector} video"),
+            &[("", "data-drm"), ("", "data-license"), ("", "data-headers"),
+                ("", "data-encrypted"), ("", "data-preview"), ("", "hidden")], 2)?;
+        if videos.len() > 1 || videos.iter().flatten().any(Option::is_some) {
+            continue;
+        }
+        let before = out.len();
         let pattern=format!("{selector}, {selector} [data-v], {selector} [onclick*=loadVideo], {selector} video, {selector} video source, {selector} a, {selector} iframe[data-player]");
         for row in web::rows(html,&pattern,&[
             ("","data-v"), ("","onclick"), ("","src"), ("","data-src"), ("","data-embed"), ("","href"),
@@ -94,9 +126,7 @@ fn choices(html:&str, selected:Option<(u32,&str)>, language:&str)->Result<Vec<Tr
             for value in [web::field(&row,0),web::field(&row,1).and_then(onclick),web::field(&row,2),
                 web::field(&row,3),web::field(&row,4),web::field(&row,5)].into_iter().flatten()
             {
-                if value.contains(['?','#','@','\\','|','%']) || !(value.starts_with("https://") || value.starts_with('/'))
-                    || value.split('/').any(|s|matches!(s,"."|".."|"proxy"|"embed"|"trailer"|"preview"|"ads")) {continue;}
-                let Some(url)=web::direct_url(&format!("{}/",Flemmix::BASE),value) else {continue};
+                let Some(url) = media_url(value) else { continue };
                 if !seen.insert(url.clone()){continue;}
                 let audio=(language=="vf").then_some("fr");
                 let host=url.trim_start_matches("https://").split('/').next().unwrap_or("");
@@ -104,6 +134,24 @@ fn choices(html:&str, selected:Option<(u32,&str)>, language:&str)->Result<Vec<Tr
                 if let Some(mut track)=media::video(&url,None,name,quality,None,audio,&mirror) {
                     if !language.is_empty(){track.label.push_str(&format!(" · {}",language.to_ascii_uppercase()));}
                     out.push(track);
+                }
+            }
+        }
+        if videos.len() == 1 && out.len() > before {
+            let fields = &[("", "src"), ("", "srclang"), ("", "type"), ("", "label"),
+                ("", "data-headers"), ("", "data-license"), ("", "data-drm")];
+            let captions = format!("{selector} video track[kind=captions], {selector} video track[kind=subtitles]");
+            for row in web::rows(html, &captions, fields, 16)? {
+                if row[4..].iter().any(Option::is_some) { continue; }
+                if let Some(url) = web::field(&row, 0).and_then(media_url)
+                    && let Some(code) = web::field(&row, 1)
+                    && let Some(mut caption) = media::caption(&url, code, web::field(&row, 2))
+                    && seen.insert(url)
+                {
+                    if let Some(label) = web::field(&row, 3).and_then(media::label) {
+                        caption.label = label.into();
+                    }
+                    out.push(caption);
                 }
             }
         }
