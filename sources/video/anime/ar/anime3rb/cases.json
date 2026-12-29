@@ -1,0 +1,401 @@
+{
+  "version": 1,
+  "source": "org.omnira.ar.anime3rb",
+  "cases": [
+    {
+      "name": "public-search",
+      "request": {
+        "op": "search",
+        "query": "River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://anime3rb.com/search?q=River",
+          "body": "<div class='titles-list'><div class='title-card'><a href='/titles/river'><h3>River</h3></a></div><a href='https://example.org/titles/river'>Else</a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://anime3rb.com/titles/river",
+              "title": "River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "passive-catalog-no-requests",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "titles/river"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "titles/river",
+          "kind": "anime",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "ordered-episode-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "titles/river"
+      },
+      "responses": [
+        {
+          "url": "https://anime3rb.com/titles/river",
+          "body": "<h1>River</h1><section class='video-list'><a href='/episode/river/2' data-episode-number='٢'>Two</a><a href='/episode/other/1'>Else</a><a href='/episode/river/1'><span class='video-data'><i>الحلقة ١</i><i>First</i></span></a></section>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "titles/river",
+          "kind": "anime",
+          "metadata": {
+            "omnira.playback.provider.anime3rb": {
+              "values": {
+                "origin": "https://anime3rb.com"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "p.episode.river.1",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "anime3rb",
+                      "server": "Anime3rb",
+                      "deferred_key": "links.v1.builtin.anime3rb.anime.p.episode.river.1"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "key": "p.episode.river.2",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "anime3rb",
+                      "server": "Anime3rb",
+                      "deferred_key": "links.v1.builtin.anime3rb.anime.p.episode.river.2"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "feature-without-season",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "movie/lake"
+      },
+      "responses": [
+        {
+          "url": "https://anime3rb.com/movie/lake",
+          "body": "<h1>Lake</h1><span class='type'>فيلم</span>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "movie/lake",
+          "kind": "movie",
+          "metadata": {
+            "omnira.playback.provider.anime3rb": {
+              "values": {
+                "origin": "https://anime3rb.com"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "p.movie.lake",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "anime3rb",
+                      "server": "Anime3rb",
+                      "deferred_key": "links.v1.builtin.anime3rb.movie.p.movie.lake"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "requires-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anime3rb.anime.p.episode.river.1"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "episode-primary-and-subtitles",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anime3rb.anime.p.episode.river.1"
+      },
+      "playbackProvider": "anime3rb",
+      "grants": [
+        "https://anime3rb.com"
+      ],
+      "responses": [
+        {
+          "url": "https://anime3rb.com/episode/river/1",
+          "body": "<video><source src='https://media.example.org/river.mp4' data-quality='720p'><track kind='subtitles' src='/ar.vtt' srclang='ar'></video><iframe src='https://media.example.org/download/7.mp4'></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "server": "Anime3rb",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "ar"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "public-same-site-player-only",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anime3rb.anime.p.episode.river.1"
+      },
+      "playbackProvider": "anime3rb",
+      "grants": [
+        "https://anime3rb.com"
+      ],
+      "responses": [
+        {
+          "url": "https://anime3rb.com/episode/river/1",
+          "body": "<div data-player-url='/player/river1'></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://anime3rb.com/player/river1",
+          "body": "<script>var video_sources = [{\"src\":\"https://edge.example.org/a.m3u8\",\"label\":\"1080p\",\"premium\":false},{\"src\":\"https://edge.example.org/locked.mp4\",\"vip\":true}];</script>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "1080p",
+                      "server": "Anime3rb",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-external-embed-or-attachment",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anime3rb.anime.p.episode.river.1"
+      },
+      "playbackProvider": "anime3rb",
+      "grants": [
+        "https://anime3rb.com"
+      ],
+      "responses": [
+        {
+          "url": "https://anime3rb.com/episode/river/1",
+          "body": "<iframe src='https://external.example.org/player/8'></iframe><source src='/download/8.mp4'><div data-source='https://media.example.org/download/8.mp4'></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-premium-or-protected",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anime3rb.anime.p.episode.river.1"
+      },
+      "playbackProvider": "anime3rb",
+      "grants": [
+        "https://anime3rb.com"
+      ],
+      "responses": [
+        {
+          "url": "https://anime3rb.com/episode/river/1",
+          "body": "<video data-premium='yes'><source src='/vid.mp4'></video><div data-video-url='/other.mp4' data-drm='yes'></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-multiple-player-guess",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anime3rb.anime.p.episode.river.1"
+      },
+      "playbackProvider": "anime3rb",
+      "grants": [
+        "https://anime3rb.com"
+      ],
+      "responses": [
+        {
+          "url": "https://anime3rb.com/episode/river/1",
+          "body": "<iframe src='/player/river1'></iframe><iframe src='/player/river2'></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-unrelated-selected-programme",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anime3rb.anime.p.titles.river"
+      },
+      "playbackProvider": "anime3rb",
+      "grants": [
+        "https://anime3rb.com"
+      ],
+      "responses": [
+        {
+          "url": "https://anime3rb.com/titles/river",
+          "body": "<h1>River</h1><section class='video-list'><a href='/episode/river/2' data-episode-number='٢'>Two</a><a href='/episode/other/1'>Else</a><a href='/episode/river/1'><span class='video-data'><i>الحلقة ١</i><i>First</i></span></a></section>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "refuse-server-outside-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anime3rb.anime.p.download.1"
+      },
+      "playbackProvider": "anime3rb",
+      "grants": [
+        "https://anime3rb.com"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}
