@@ -1,0 +1,11 @@
+id = "org.omnira.en.hubcloudin"
+name = "HubCloud IN"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime", "movie", "series"]
+nsfw = false
+origins = ["https://hubcloud.in"]
+cover_origins = []
+description = "Resolve a selected public HubCloud IN item under a separate site grant."

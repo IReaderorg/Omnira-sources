@@ -1,0 +1,11 @@
+id = "org.omnira.en.fastdlservercfd"
+name = "FastDLServer CFD"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime", "movie", "series"]
+nsfw = false
+origins = ["https://fastdlserver.cfd"]
+cover_origins = []
+description = "Resolve a selected public FastDLServer CFD item under a separate site grant."

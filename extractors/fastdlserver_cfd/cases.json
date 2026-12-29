@@ -1,0 +1,226 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.fastdlservercfd",
+  "cases": [
+    {
+      "name": "unfollowed-location-requires-separate-review",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.d.River_09"
+      },
+      "grants": [
+        "https://fastdlserver.cfd"
+      ],
+      "responses": [
+        {
+          "url": "https://fastdlserver.cfd/d/River_09",
+          "contentType": "text/html",
+          "body": "",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 302,
+          "headers": {
+            "location": "https://gdflix.io/file/Other_09"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "csx1.d.River_09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "GDFlix",
+                      "deferred_key": "extract/host/gdflix.io/csx1.file.Other_09",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "unrecognized-host-cannot-be-delegated",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.d.River_09"
+      },
+      "grants": [
+        "https://fastdlserver.cfd"
+      ],
+      "responses": [
+        {
+          "url": "https://fastdlserver.cfd/d/River_09",
+          "contentType": "text/html",
+          "body": "",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 302,
+          "headers": {
+            "location": "https://other.example.org/file/Other_09"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-redirect-with-credentials-or-query",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.d.River_09"
+      },
+      "grants": [
+        "https://fastdlserver.cfd"
+      ],
+      "responses": [
+        {
+          "url": "https://fastdlserver.cfd/d/River_09",
+          "contentType": "text/html",
+          "body": "",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 307,
+          "headers": {
+            "location": "https://gdflix.io/file/Other_09?private=1"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-redirect-loop",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.d.River_09"
+      },
+      "grants": [
+        "https://fastdlserver.cfd"
+      ],
+      "responses": [
+        {
+          "url": "https://fastdlserver.cfd/d/River_09",
+          "contentType": "text/html",
+          "body": "",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 301,
+          "headers": {
+            "location": "https://fastdlserver.cfd/d/River_09"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "verification-before-location",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.d.River_09"
+      },
+      "grants": [
+        "https://fastdlserver.cfd"
+      ],
+      "responses": [
+        {
+          "url": "https://fastdlserver.cfd/d/River_09",
+          "contentType": "text/html",
+          "body": "",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 302,
+          "headers": {
+            "location": "https://gdflix.io/file/Other_09",
+            "cf-mitigated": "challenge"
+          }
+        }
+      ],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "no-visible-location",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.d.River_09"
+      },
+      "grants": [
+        "https://fastdlserver.cfd"
+      ],
+      "responses": [
+        {
+          "url": "https://fastdlserver.cfd/d/River_09",
+          "contentType": "text/html",
+          "body": "",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 302
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "malformed-or-private-key-never-requests",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.file.account"
+      },
+      "grants": [
+        "https://fastdlserver.cfd"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "expired-file-has-no-silent-mirror",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.d.River_09"
+      },
+      "grants": [
+        "https://fastdlserver.cfd"
+      ],
+      "responses": [
+        {
+          "url": "https://fastdlserver.cfd/d/River_09",
+          "contentType": "text/html",
+          "body": "gone",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 410
+        }
+      ],
+      "expectError": "source.removed"
+    }
+  ]
+}

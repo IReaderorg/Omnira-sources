@@ -1,0 +1,11 @@
+id = "org.omnira.en.new4gdflixcfd"
+name = "GDFlix 4 CFD"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime", "movie", "series"]
+nsfw = false
+origins = ["https://new4.gdflix.cfd"]
+cover_origins = []
+description = "Resolve a selected public GDFlix 4 CFD item under a separate site grant."

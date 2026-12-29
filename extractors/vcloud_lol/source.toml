@@ -1,0 +1,11 @@
+id = "org.omnira.en.vcloudlol"
+name = "VCloud LOL"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime", "movie", "series"]
+nsfw = false
+origins = ["https://vcloud.lol"]
+cover_origins = []
+description = "Resolve a selected public VCloud LOL item under a separate site grant."

@@ -1,0 +1,11 @@
+id = "org.omnira.en.hubcloudcx"
+name = "HubCloud CX"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime", "movie", "series"]
+nsfw = false
+origins = ["https://hubcloud.cx"]
+cover_origins = []
+description = "Resolve a selected public HubCloud CX item under a separate site grant."

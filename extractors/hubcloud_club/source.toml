@@ -1,0 +1,11 @@
+id = "org.omnira.en.hubcloudclub"
+name = "HubCloud CLUB"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime", "movie", "series"]
+nsfw = false
+origins = ["https://hubcloud.club"]
+cover_origins = []
+description = "Resolve a selected public HubCloud CLUB item under a separate site grant."

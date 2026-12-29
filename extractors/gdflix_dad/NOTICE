@@ -1,0 +1,14 @@
+GDFlix DAD • independent Omnira extractor draft
+SPDX-License-Identifier: GPL-3.0-or-later
+Adapted 2026-12-29 from the CSX CineStream contributor workflow, v487.
+CSX@13903aa1c788a5cdd725b88d38bf2b9c1565a134
+CineStream/src/main/kotlin/com/megix/{CineStream,Extractors}.kt
+GDFlix registration and public getUrl selection branch only.
+License in CSX README.md lines 19–23. https://www.gnu.org/licenses/gpl-3.0.html
+
+Fixed origin reference only, no third-party program or asset import
+hungrysturdy@03675774661d2cf994f720f6e71266ee0675d0e4
+MovieFox/src/main/kotlin/com/hungrysturdy/MovieFoxSettingsDialog.kt:866
+No wildcard grant or domain migration. A listed host is not evidence of
+permission, availability or rights to media. Keep inactive pending approval
+and the corresponding compiled-guest and authorized playback checks.
