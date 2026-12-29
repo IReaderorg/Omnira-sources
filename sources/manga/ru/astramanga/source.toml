@@ -1,0 +1,11 @@
+id = "org.omnira.ru.astramanga"
+name = "AstraManga"
+lang = "ru"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://astramanga.org", "https://api.astramanga.org"]
+cover_origins = ["https://astramanga.org", "https://api.astramanga.org"]
+description = "AstraManga · ru manga"

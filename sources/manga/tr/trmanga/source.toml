@@ -1,0 +1,11 @@
+id = "org.omnira.tr.trmanga"
+name = "TrManga"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://trmanga.com"]
+cover_origins = ["https://trmanga.com"]
+description = "TrManga · tr manga"

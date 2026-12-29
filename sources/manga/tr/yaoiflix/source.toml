@@ -1,0 +1,11 @@
+id = "org.omnira.tr.yaoiflix"
+name = "Yaoi Flix"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://yaoiflix.nl"]
+cover_origins = ["https://yaoiflix.nl"]
+description = "Yaoi Flix · tr manga"

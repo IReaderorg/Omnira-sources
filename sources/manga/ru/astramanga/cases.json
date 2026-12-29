@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "source": "org.omnira.ru.astramanga",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ru.astramanga",
+          "lang": "ru",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.astramanga.org/api/v1/search?sort=-popularity&page=1&page_size=30",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"titles\": [{\"id\": 6, \"slug\": \"rain\", \"name\": \"Rain\"}], \"current_page\": 1, \"total_pages\": 1}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://astramanga.org/manga/rain",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://astramanga.org/manga/rain/episode/1.5/9"
+      },
+      "responses": [
+        {
+          "url": "https://api.astramanga.org/api/v1/titles/rain",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"id\": 6, \"slug\": \"rain\", \"name\": \"Rain\"}}"
+        },
+        {
+          "url": "https://api.astramanga.org/api/v1/titles/6/branches",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"branches\": [{\"id\": 7, \"name\": \"A\", \"count_chapters\": 1}]}}"
+        },
+        {
+          "url": "https://api.astramanga.org/api/v1/branches/7/chapters?page=1&page_size=5000",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"items\": [{\"id\": 9, \"number\": 1.5}]}}"
+        },
+        {
+          "url": "https://api.astramanga.org/api/v1/chapters/9/pages",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"pages\": [{\"page_number\": 53, \"image_url\": \"https://astramanga.org/b\"}, {\"page_number\": 12, \"image_url\": \"https://astramanga.org/a\"}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://astramanga.org/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://astramanga.org/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/rain",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
