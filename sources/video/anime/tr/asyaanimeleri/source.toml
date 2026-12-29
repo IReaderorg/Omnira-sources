@@ -1,0 +1,11 @@
+id = "org.omnira.tr.asyaanimeleri"
+name = "AsyaAnimeleri"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime"]
+nsfw = true
+origins = ["https://asyaanimeleri.top"]
+cover_origins = []
+description = "Anime ve filmler için türler, bölümler ve kaynak seçenekleri."

@@ -9,6 +9,7 @@ license = "GPL-3.0-or-later"
 crate-type = ["cdylib"]
 
 [dependencies]
+bigbull_public = { path = "../../../../../templates/bigbull_public" }
 base64 = "=0.22.1"
 omnira_source_sdk.workspace = true
 film_controls = { path = "../../../../../templates/film_controls" }
