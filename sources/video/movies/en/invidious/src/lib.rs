@@ -100,10 +100,10 @@ fn links_from(v: &Value, id: &str, links: &mut Links) -> Result<(), Failure> {
     if v["paid"] == true || v["premium"] == true {
         return Err(Failure::Subscription);
     }
-    if v["isLive"] == true || !renditions::direct(v) {
+    if v["isLive"] == true {
         return Err(Failure::Unsupported);
     }
-    if v["isFamilyFriendly"] == false {
+    if !public(v, id) {
         return Err(Failure::Permission);
     }
     let mut videos = Vec::new();
@@ -115,7 +115,7 @@ fn links_from(v: &Value, id: &str, links: &mut Links) -> Result<(), Failure> {
         }
     }
     for row in v["formatStreams"].as_array().into_iter().flatten().take(48) {
-        if !renditions::direct(row) || row["audioOnly"] == true || row["videoOnly"] == true {
+        if !public(row, id) || row["audioOnly"] == true || row["videoOnly"] == true {
             continue;
         }
         let Some(url) = text(&row["url"], 4096).and_then(location) else {
@@ -125,22 +125,49 @@ fn links_from(v: &Value, id: &str, links: &mut Links) -> Result<(), Failure> {
         stream["url"] = url.into();
         if let Some(q) = text(&row["qualityLabel"], 32) {
             stream["quality"] = q.into();
+            // Labels such as 1080p60 contain a frame rate, not an extra
+            // pair of digits in the vertical resolution.
+            if stream["height"].is_null()
+                && let Some((height, fps)) = q.split_once('p')
+                && !fps.is_empty() && fps.len() <= 3 && fps.bytes().all(|b| b.is_ascii_digit())
+                && let Ok(n @ 1..=16384) = height.parse::<u32>()
+            {
+                stream["height"] = n.into();
+            }
         }
         if let Some(itag) = text(&row["itag"], 8).filter(|v| v.bytes().all(|b| b.is_ascii_digit()))
         {
             stream["id"] = itag.into();
+        } else if let Some(itag) = row["itag"].as_u64().filter(|n| (1..=99_999_999).contains(n)) {
+            stream["id"] = itag.to_string().into();
         }
         videos.push(stream);
     }
     let mut subtitles = Vec::new();
     for row in v["captions"].as_array().into_iter().flatten().take(32) {
-        if !renditions::direct(row) {
+        if !public(row, id) {
             continue;
         }
         let Some(url) = text(&row["url"], 4096).and_then(location) else {
             continue;
         };
-        let mut caption = json!({"url":url,"lang":row["languageCode"],"format":"vtt"});
+        if let Some(path) = url.strip_prefix(Invidious::SERVER)
+            .and_then(|path| path.strip_prefix("/api/v1/captions/"))
+            && path.split('?').next() != Some(id)
+        {
+            continue;
+        }
+        let mut caption = json!({"url":url,"lang":row["languageCode"]});
+        for key in ["type", "mimeType", "format", "expiresAt", "expires_at"] {
+            if !row[key].is_null() {
+                caption[key] = row[key].clone();
+            }
+        }
+        if caption["format"].is_null() && caption["type"].is_null() && caption["mimeType"].is_null()
+            && url.split('?').next().and_then(|s| s.rsplit('/').next()).is_some_and(|s| !s.contains('.'))
+        {
+            caption["format"] = "vtt".into();
+        }
         if let Some(label) = row["label"].as_str().and_then(renditions::caption_label) {
             caption["label"] = label.into();
             // Published captions and automatic captions can share a language.
@@ -150,12 +177,19 @@ fn links_from(v: &Value, id: &str, links: &mut Links) -> Result<(), Failure> {
                 caption["id"] = variant.into();
             }
         }
-        if let Some(deadline) = row.get("expiresAt").or_else(|| row.get("expires_at")) {
-            caption["expiresAt"] = deadline.clone();
-        }
         subtitles.push(caption);
     }
     renditions::proposals(&videos, &subtitles, links)
+}
+
+fn public(row: &Value, id: &str) -> bool {
+    row.is_object() && renditions::direct(row)
+        && [row, &row["behaviorHints"]].into_iter().all(|scope| {
+            (scope["videoId"].is_null() || scope["videoId"] == id)
+                && (scope["isFamilyFriendly"].is_null() || scope["isFamilyFriendly"] == true)
+                && ["private", "paid", "premium", "protected", "locked", "requiresLogin", "isLive"]
+                    .iter().all(|key| scope[*key].is_null() || scope[*key] == false)
+        })
 }
 
 #[cfg(test)]
@@ -164,6 +198,26 @@ mod tests {
     use omnira_source_sdk::{ExtendedSource, content::Request, templates::media::Edition};
 
     const ID: &str = "A_test-1234";
+
+    #[test]
+    fn muxed_variants_and_subtitles_belong_to_the_selected_public_item() {
+        let response = json!({"videoId":ID,"formatStreams":[
+            {"url":"/main.mp4","qualityLabel":"1080p60","itag":22},
+            {"url":"/other.mp4","videoId":"B_test-1234"},
+            {"url":"/another.mp4","behaviorHints":{"premium":true}}
+        ],"captions":[
+            {"languageCode":"en","url":"/api/v1/captions/B_test-1234?label=Other"},
+            {"languageCode":"fr","url":"/limited.vtt","paid":true},
+            {"languageCode":"es","url":"/public.srt"}
+        ]});
+        let mut links = Links::default();
+        links_from(&response, ID, &mut links).unwrap();
+        let tracks = links.segment(Edition::movie(), "main").unwrap().tracks;
+        assert_eq!(tracks.len(), 2);
+        assert_eq!(tracks[0].label, "1080p");
+        assert_eq!(tracks[1].format.as_deref(), Some("srt"));
+    }
+
     #[test]
     fn popular_and_trending_are_single_pages_search_retains_paging() {
         let rows = Value::Array(vec![json!({"videoId":ID,"title":"Example"}); 20]);

@@ -1,0 +1,5 @@
+Independent Rust implementation of public SuperCartoons player behavior.
+Reference: Cs-Karma at db9ac15d03dc645742e0dbba872d42f7a31b8a43
+Supercartoons/src/main/kotlin/com/byayzen/SuperCartoonsPlugin.kt and SuperCartoons.kt
+Credits: Kraptor and ByAyzen. No Kotlin code or site assets included.
+Upstream reuse terms and redistribution and playback permissions require review before activation.

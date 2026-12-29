@@ -7,7 +7,9 @@ use omnira_regional_video::{
 };
 use omnira_source_sdk::{
     capabilities::Failure,
+    content::{Page, Request, Track},
     protocol::{BookDetails, BookPage},
+    templates::{media::Edition, playback::load_links},
 };
 
 struct Registration;
@@ -52,10 +54,9 @@ impl Web for Registration {
         )
     }
     fn kind(path: &str) -> Result<&'static str> {
-        if matches!(
-            path.split('/').next(),
-            Some("serie" | "page" | "search" | "category" | "tag")
-        ) {
+        if web::route(path)?.split('/').any(|part| {
+            matches!(part.to_ascii_lowercase().as_str(), "serie" | "page" | "search" | "category" | "tag")
+        }) {
             Err(Failure::InvalidResponse)
         } else {
             Ok("movie")
@@ -74,15 +75,42 @@ impl Web for Registration {
                 ("meta[property='og:image']", "content"),
                 ("h1", ""),
             ],
-            Some("ul.single-video-categories li a"),
+            Some("ul.single-video-categories li a, ul.single-video-tags li a"),
         )
     }
     fn episodes(path: &str, html: &str) -> Result<Vec<Episode>> {
-        if web::rows(html, "video[src],video source[src]", &[("", "src")], 64)?.is_empty() {
-            return Err(Failure::Unavailable);
-        }
+        // The same public player must supply a video both at discovery and
+        // on selection. A poster, subtitle or locked control is insufficient.
+        player(path, html)?;
         web::film::<Self>(path, &Self::details(path, html)?.title)
     }
+    fn selection(req: &Request, edition: Edition<'_>, target: &str) -> Result<Page> {
+        if edition.work_kind != Self::kind(target)? {
+            return Err(Failure::Permission);
+        }
+        load_links(req, edition, Self::NAME, |_, _, links| {
+            let html = web::fetch::<Self>(&format!("{}/{target}", Self::BASE))?;
+            for track in player(target, &html)? {
+                links.add(track)?;
+            }
+            Ok(None)
+        })
+    }
+}
+
+fn player(path: &str, html: &str) -> Result<Vec<Track>> {
+    Registration::kind(path)?;
+    let page = format!("{}/{path}", Registration::BASE);
+    let tracks = web::html5_tracks(
+        &page,
+        html,
+        Registration::NAME,
+        "video:not([data-locked]):not([aria-disabled=true]):not(.locked):not(.premium)",
+    )?;
+    if !tracks.iter().any(|track| track.kind == "video") {
+        return Err(Failure::Unavailable);
+    }
+    Ok(tracks)
 }
 fn catalog(url: &str, paginate: bool) -> Result<BookPage> {
     let html = web::fetch::<Registration>(url)?;
@@ -103,3 +131,16 @@ fn catalog(url: &str, paginate: bool) -> Result<BookPage> {
 }
 
 omnira_source_sdk::export_extended_source!(Guest<Hosted<Registration>>);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn navigation_is_never_a_short() {
+        for route in ["serie/series/", "en/serie/series/", "page/2/", "tag/name/", "short/?id=2"] {
+            assert!(!Registration::playable(route));
+        }
+        assert!(Registration::playable("short/episode-one/"));
+    }
+}

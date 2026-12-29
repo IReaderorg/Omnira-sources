@@ -50,7 +50,7 @@ impl VideoSite for Dailymotion {
         let player = json(&url)?;
         // Some responses omit the ID. A conflicting public ID cannot
         // identify the item the reader selected, even with playable URLs.
-        if player["id"].as_str().is_some_and(|echo| echo != id) {
+        if !player["id"].is_null() && player["id"] != id {
             return Err(Failure::Stale);
         }
         metadata(&player, links)
@@ -90,10 +90,37 @@ fn details(id: &str, row: &Value) -> Result<BookDetails, Failure> {
 }
 
 fn public(value: &Value) -> bool {
-    renditions::direct(value)
-        && ["private", "premium", "paid", "explicit", "requiresLogin", "requiresAuth", "protected"]
-            .iter()
-            .all(|key| value[*key].is_null() || value[*key].as_bool() == Some(false))
+    renditions::direct(value) && [value, &value["behaviorHints"]].into_iter().all(|scope| {
+        scope.is_null() || scope.as_object().is_some_and(|fields| {
+            fields.iter().all(|(key, flag)| {
+                flag.is_null() || flag.as_bool() == Some(false) || !matches!(
+                    key.to_ascii_lowercase().as_str(),
+                    "private" | "premium" | "paid" | "explicit" | "requireslogin"
+                        | "requiresauth" | "protected" | "locked" | "restricted"
+                )
+            })
+        })
+    })
+}
+
+// A child quality or caption cannot outlive its containing player.
+fn lifetime(row: &mut Value, scopes: &[&Value]) -> bool {
+    let mut end: Option<u64> = None;
+    for scope in scopes {
+        for key in ["expiresAt", "expires_at"] {
+            if scope[key].is_null() {
+                continue;
+            }
+            let Some(time) = scope[key].as_u64().filter(|n| (1..=253_402_300_799).contains(n)) else {
+                return false;
+            };
+            end = Some(end.map_or(time, |old| old.min(time)));
+        }
+    }
+    if let Some(time) = end {
+        row["expiresAt"] = time.into();
+    }
+    true
 }
 
 fn metadata(v: &Value, links: &mut Links) -> Result<(), Failure> {
@@ -129,7 +156,15 @@ fn metadata(v: &Value, links: &mut Links) -> Result<(), Failure> {
                 continue;
             }
             let mut row = entry.clone();
+            if !lifetime(&mut row, &[v, entry]) {
+                continue;
+            }
             if let Some(height) = h {
+                if !entry["height"].is_null()
+                    && entry["height"].as_u64().or_else(|| entry["height"].as_str()?.parse().ok()) != Some(u64::from(height))
+                {
+                    continue;
+                }
                 row["height"] = height.into()
             }
             streams.push(row);
@@ -155,8 +190,8 @@ fn metadata(v: &Value, links: &mut Links) -> Result<(), Failure> {
                 if let Some(label) = group["label"].as_str().and_then(renditions::caption_label) {
                     row["label"] = label.into();
                 }
-                if let Some(deadline) = group.get("expiresAt").or_else(|| group.get("expires_at")) {
-                    row["expiresAt"] = deadline.clone();
+                if !lifetime(&mut row, &[v, &v["subtitles"], group]) {
+                    continue;
                 }
                 if url
                     .split('?')
@@ -176,6 +211,29 @@ fn metadata(v: &Value, links: &mut Links) -> Result<(), Failure> {
 mod tests {
     use super::*;
     use omnira_source_sdk::{ExtendedSource, Source, content::Request, templates::media::Edition};
+
+    #[test]
+    fn player_and_subtitle_lifetimes_bound_each_public_variant() {
+        let data = json!({
+            "expiresAt":2000000000_u64,
+            "qualities":{
+                "auto":[{"url":"https://media.test/main.m3u8","expires_at":2100000000_u64}],
+                "720":[{"url":"https://media.test/other.mp4","height":360}],
+                "480":[{"url":"https://media.test/limited.mp4","behaviorHints":{"private":true}}]
+            },
+            "subtitles":{"expires_at":1900000000_u64,"data":{
+                "en":{"urls":["https://media.test/en.vtt"],"expiresAt":2050000000_u64},
+                "fr":{"urls":["https://media.test/fr.vtt"],"expires_at":"unknown"}
+            }}
+        });
+        let mut links = Links::default();
+        metadata(&data, &mut links).unwrap();
+        let tracks = links.segment(Edition::movie(), "main").unwrap().tracks;
+        assert_eq!(tracks.len(), 2);
+        assert_eq!(tracks[0].expires_at, Some(2_000_000_000));
+        assert_eq!(tracks[1].expires_at, Some(1_900_000_000));
+    }
+
     #[test]
     fn cloudstream_home_skips_duplicate_ids_and_ignores_unreviewed_posters() {
         let r = json!({"id":"x901","title":"One","thumbnail_360_url":"https://unapproved.test/one.jpg"});
