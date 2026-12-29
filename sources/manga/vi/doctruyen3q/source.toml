@@ -1,0 +1,11 @@
+id = "org.omnira.vi.doctruyen3q"
+name = "DocTruyen3Q"
+lang = "vi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://doctruyen3qhub.co"]
+cover_origins = ["https://doctruyen3qhub.co"]
+description = "DocTruyen3Q · vi · manga"

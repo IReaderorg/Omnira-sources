@@ -1,0 +1,11 @@
+id = "org.omnira.vi.toptruyen"
+name = "Top Truyen"
+lang = "vi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.toptruyenzone15.com"]
+cover_origins = ["https://www.toptruyenzone15.com"]
+description = "Top Truyen · vi · manga"

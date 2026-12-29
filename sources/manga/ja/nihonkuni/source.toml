@@ -1,0 +1,11 @@
+id = "org.omnira.ja.nihonkuni"
+name = "NihonKuni"
+lang = "ja"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://nihonkuni.com"]
+cover_origins = ["https://nihonkuni.com"]
+description = "NihonKuni · ja · manga"
