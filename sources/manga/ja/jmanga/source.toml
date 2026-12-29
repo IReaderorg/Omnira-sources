@@ -1,0 +1,11 @@
+id = "org.omnira.ja.jmanga"
+name = "Jmanga"
+lang = "ja"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://jmanga.review"]
+cover_origins = ["https://jmanga.review"]
+description = "Jmanga · ja · manga"

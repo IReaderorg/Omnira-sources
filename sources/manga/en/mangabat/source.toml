@@ -1,0 +1,11 @@
+id = "org.omnira.en.mangabat"
+name = "Mangabat"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.mangabats.com"]
+cover_origins = ["https://www.mangabats.com"]
+description = "Mangabat · en · manga"

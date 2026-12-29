@@ -18,6 +18,15 @@ const LIMIT: &str = "source.limit";
 const UNSUPPORTED: &str = "source.unsupported";
 const WINDOW: usize = 200;
 
+fn family_origin() -> Option<&'static str> {
+    match ID {
+        "org.omnira.en.comizy" => Some("https://api.comizy.io"),
+        "org.omnira.en.mangabuddy" => Some("https://api.mangak.io"),
+        "org.omnira.en.toonilyme" => Some("https://api.toontop.io"),
+        _ => None,
+    }
+}
+
 fn origin(url: &str) -> Reply<&str> {
     let (host, path) = url.strip_prefix("https://").and_then(|s| s.split_once('/')).ok_or(DENIED)?;
     if host.is_empty() || !host.contains('.') || host.contains(['@', '#', '?', ':'])
@@ -60,6 +69,10 @@ fn link(base: &str, value: &str) -> Reply<String> {
 }
 
 fn response(res: HostHttpResponse) -> Reply<String> {
+    response_from(res, SITE)
+}
+
+fn response_from(res: HostHttpResponse, approved: &str) -> Reply<String> {
     match res.status {
         401 => return Err("source.authentication".into()),
         402 => return Err("source.subscription".into()),
@@ -69,7 +82,7 @@ fn response(res: HostHttpResponse) -> Reply<String> {
         200..=299 => (),
         _ => return Err("source.network".into()),
     }
-    local(&res.final_url)?;
+    if origin(&res.final_url)? != approved { return Err(DENIED.into()); }
     if res.body.len() > 3 * 1024 * 1024 { return Err(LIMIT.into()); }
     Ok(res.body)
 }
@@ -160,11 +173,13 @@ omnira_source_sdk::export_extended_source!(Reader);
 
 impl Source for Reader {
     fn manifest(&self) -> SourceManifest {
-        SourceManifest {
+        let mut manifest = SourceManifest {
             id: ID.into(), name: NAME.into(), lang: LANG.into(), version: 1,
             base_urls: vec![SITE.into()], nsfw: MATURE, supports_latest: LATEST,
             description: DESCRIPTION.into(),
-        }
+        };
+        if let Some(api) = family_origin() { manifest.base_urls.push(api.into()); }
+        manifest
     }
 
     fn listings(&self) -> Vec<Listing> {

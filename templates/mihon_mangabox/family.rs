@@ -1,0 +1,120 @@
+// SPDX-License-Identifier: Apache-2.0
+// Keiyoushi MangaBox.kt. Only the registered primary mirror is requested.
+use super::*;
+
+pub fn filters() -> Vec<FilterDef> {
+    vec![choice("sort","Order",if LEGACY { &["latest","newest","topview"] } else { &["latest","newest","views","az","chapters","follows","rating"] }),
+        choice("status","Status",&["all","completed","ongoing"]),input("genre","Genre slug")]
+}
+
+fn normalize(q:&str) -> String {
+    q.to_lowercase().chars().map(|c|match c {
+        'đ'=>'d','à'|'á'|'â'|'ã'|'ä'|'å'|'ă'=>'a','è'|'é'|'ê'|'ë'=>'e',
+        'ì'|'í'|'î'|'ï'=>'i','ò'|'ó'|'ô'|'õ'|'ö'|'ơ'=>'o','ù'|'ú'|'û'|'ü'|'ư'=>'u',
+        _ if c.is_alphanumeric()=>c,_=>'_',
+    }).collect::<String>().split('_').filter(|s|!s.is_empty()).collect::<Vec<_>>().join("_")
+}
+
+fn route(listing:&str, q:&str, n:u32, f:&[FilterValue]) -> String {
+    let sort=field(f,"sort");
+    let status=field(f,"status");
+    let genre=field(f,"genre");
+    if listing=="popular" { return format!("{BASE}/manga-list/hot-manga?page={n}"); }
+    if listing=="latest" { return format!("{BASE}/manga-list/latest-manga?page={n}"); }
+    if !q.is_empty() {
+        return if LEGACY {format!("{BASE}/search/story/{}?page={n}",encode(&normalize(q)))}
+            else {format!("{BASE}/search?q={}&page={n}",encode(q))};
+    }
+    if LEGACY {
+        let id=match sort {"newest"=>1,"topview"=>7,_=>4}+match status {"completed"=>1,"ongoing"=>2,_=>0};
+        return format!("{BASE}/genre/{}?filter={id}&page={n}",if genre.is_empty() {"all".into()} else {encode(genre)});
+    }
+    let mut args=vec![];
+    if !matches!(status,""|"all") { args.push(format!("status={}",encode(status))); }
+    if !matches!(genre,""|"all") { args.push(format!("genres={}",encode(genre))); }
+    if args.is_empty() && matches!(sort,""|"latest") { return format!("{BASE}/manga-list/latest-manga?page={n}"); }
+    if !sort.is_empty() { args.push(format!("sort={}",encode(sort))); }
+    args.push(format!("page={n}"));
+    format!("{BASE}/search?{}",args.join("&"))
+}
+
+pub fn browse(listing:&str, q:&str, n:u32, f:&[FilterValue]) -> Reply<BookPage> {
+    let url=route(listing,q,n,f);
+    let doc=document(&url)?;
+    let (selector,next)=match (LEGACY,listing) {
+        (true,"search")=>(".panel_story_list .story_item, div.list-truyen-item-wrap, div.list-comic-item-wrap",
+            ".page_select + a[href]:not(.page_last), a.page-select + a:not(.page-last)"),
+        (true,_)=>("div.truyen-list > div.list-truyen-item-wrap, div.comic-list > .list-comic-item-wrap",
+            "div.group_page, div.group-page a:not([href]) + a"),
+        _=>("div.grid > div.group","nav[aria-label=Pagination] a[aria-label*=Next]"),
+    };
+    let mut books=vec![];
+    for row in doc.select(selector)? {
+        if LEGACY && listing!="search" && row.select_first("a[data-id]")?.is_none() { continue; }
+        let a=first(&row,"h3 a")?;
+        let href=link(&url,&a.attr("href").ok_or(INVALID)?)?;
+        let slug=path(&href)?.trim_end_matches('/').rsplit('/').next().ok_or(INVALID)?;
+        books.push(BookItem {key:format!("{BASE}/manga/{slug}"),title:a.text(),author:None,
+            cover_url:cover(&url,row.select_first("img")?.and_then(|n|n.attr("src")))});
+    }
+    let has_next_page=doc.select(next)?.iter().any(|a|!a.text().contains("Last"))
+        || (!LEGACY && labels(&doc,"nav[aria-label=Pagination] a")?.iter().any(|s|s.contains("Next")));
+    Ok(BookPage {books,has_next_page})
+}
+
+pub fn details(key:&str) -> Reply<BookDetails> {
+    let doc=document(key)?;
+    let info=first(&doc,if LEGACY {"div.manga-info-top, div.panel-story-info"} else {"div.relative.overflow-hidden:has(h1)"})?;
+    let mut author=None;
+    let mut status=None;
+    let mut genres=labels(&info,"a[href^='/genre/']")?;
+    for row in info.select(if LEGACY {"li, tr"} else {"aside span"})? {
+        let text=row.text();
+        let name=text.to_lowercase();
+        let value=text.split_once(':').map(|(_,s)|s.trim().to_owned()).filter(|s|!s.is_empty());
+        if name.starts_with("author") { author=value; }
+        else if name.starts_with("status") { status=value; }
+        else if name.starts_with("genres") { genres=labels(&row,"a")?; }
+    }
+    let poster=if LEGACY {"div.manga-info-pic img, span.info-image img"} else {"div.relative.overflow-hidden:has(h1) img"};
+    let summary=if LEGACY {"div#noidungm, div#panel-story-info-description, div#contentBox"} else {"div.prose-summary"};
+    Ok(BookDetails {key:key.into(),title:first(&info,"h1, h2")?.text(),author,status,genres,
+        description:label(&doc,summary)?,cover_url:cover(key,doc.select_first(poster)?.and_then(|n|n.attr("src")))})
+}
+
+pub fn chapters(key:&str) -> Reply<Vec<ChapterItem>> {
+    let slug=path(key)?.strip_prefix("manga/").filter(|s|!s.contains('/')).ok_or(DENIED)?;
+    let data:serde_json::Value=serde_json::from_str(&get(&format!("{BASE}/api/manga/{slug}/chapters?limit=-1"))?).map_err(|_|INVALID)?;
+    if data["success"]!=true { return Err(INVALID.into()); }
+    let mut rows=vec![];
+    for c in data["data"]["chapters"].as_array().ok_or(INVALID)?.iter().rev() {
+        let (Some(id),Some(name))=(c["chapter_slug"].as_str(),c["chapter_name"].as_str()) else {continue};
+        if id.contains(['/',':','?']) { return Err(INVALID.into()); }
+        let mut row=chapter(format!("{key}/{id}"),name.into())?;
+        row.number=c["chapter_num"].as_f64().map(|v|v as f32);
+        row.date_upload=c["updated_at"].as_str().and_then(|v|utilities::date(v).ok());
+        rows.push(row);
+    }
+    Ok(rows)
+}
+
+fn array(html:&str, name:&str) -> Vec<String> {
+    html.split(name).skip(1).filter_map(|s|s.trim_start().strip_prefix('=')).find_map(|s| {
+        serde_json::Deserializer::from_str(s).into_iter::<Vec<String>>().next()?.ok()
+    }).unwrap_or_default()
+}
+
+pub fn pages(key:&str) -> Reply<Vec<String>> {
+    let html=get(key)?;
+    let doc=Node::parse(&html)?;
+    if doc.select_first("div[data-page]")?.is_some() { return images(&doc,key,"div[data-page] > img",&["src"]); }
+    let paths=array(&html,"chapterImages");
+    if !paths.is_empty() {
+        if let Some(cdn)=array(&html,"cdns").into_iter().chain(array(&html,"backupImage")).next() {
+            let base=format!("{}/",cdn.trim_end_matches('/'));
+            let host=origin(&base)?;
+            return paths.iter().map(|p|absolute(&base,&format!("{host}/{}",p.trim_start_matches('/')))).collect();
+        }
+    }
+    images(&doc,key,"div.container-chapter-reader > img",&["src"])
+}
