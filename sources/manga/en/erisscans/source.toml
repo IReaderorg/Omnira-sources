@@ -1,0 +1,11 @@
+id = "org.omnira.en.erisscans"
+name = "Eris Scans"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://erisscans.com", "https://cdn.keyoapp.com"]
+cover_origins = ["https://erisscans.com", "https://cdn.keyoapp.com"]
+description = "Public illustrated series and unlocked chapters on erisscans.com."

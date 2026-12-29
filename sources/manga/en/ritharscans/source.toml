@@ -1,0 +1,11 @@
+id = "org.omnira.en.ritharscans"
+name = "RitharScans"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://ritharscans.com"]
+cover_origins = ["https://ritharscans.com"]
+description = "Public illustrated series and unlocked chapters on ritharscans.com."

@@ -1,0 +1,11 @@
+id = "org.omnira.en.swordscomic"
+name = "Swords Comic"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://swordscomic.com"]
+cover_origins = ["https://swordscomic.com"]
+description = "A webcomic about swords and the heroes who wield them."

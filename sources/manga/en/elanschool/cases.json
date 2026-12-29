@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.elanschool",
+  "cases": [
+    {
+      "name": "archive",
+      "request": {
+        "op": "book_details",
+        "book_key": "elanschool"
+      },
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "elanschool",
+          "author": "Joe Nobody"
+        }
+      },
+      "responses": []
+    },
+    {
+      "name": "strip",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "elanschool/chapter/first/"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://elan.school/a.jpg"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://elan.school/chapters/?dps_paged=1",
+          "body": "<div class=\"listing-item\"><a class=\"title\" href=\"/first/\">First</a></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://elan.school/first/",
+          "body": "<img data-orig-file=\"first\" src=\"/a.jpg\">",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "deny-unlisted",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "elanschool/chapter/unlisted"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://elan.school/chapters/?dps_paged=1",
+          "body": "<div class=\"listing-item\"><a class=\"title\" href=\"/first/\">First</a></div>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}

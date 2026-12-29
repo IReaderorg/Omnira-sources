@@ -1,0 +1,11 @@
+id = "org.omnira.en.nyanukafe"
+name = "Nyanu Kafe"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://nyanukafe.com", "https://cdn.keyoapp.com"]
+cover_origins = ["https://nyanukafe.com", "https://cdn.keyoapp.com"]
+description = "Public illustrated series and unlocked chapters on nyanukafe.com."

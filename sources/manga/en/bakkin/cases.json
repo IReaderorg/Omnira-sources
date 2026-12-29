@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.bakkin",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      },
+      "responses": [
+        {
+          "url": "https://bakkin.moe/reader/main.php",
+          "body": "{\"one\": {\"dir\": \"sample\", \"name\": \"Sample\", \"volumes\": [{\"dir\": \"v1\", \"name\": \"One\", \"chapters\": [{\"dir\": \"c2\", \"name\": \"Part\", \"pages\": [\"v1/2.jpg\", \"v1/1.jpg\"]}]}]}}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "order",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "sample/chapter/v1/c2"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://bakkin.moe/reader/v1/2.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://bakkin.moe/reader/v1/1.jpg"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://bakkin.moe/reader/main.php",
+          "body": "{\"one\": {\"dir\": \"sample\", \"name\": \"Sample\", \"volumes\": [{\"dir\": \"v1\", \"name\": \"One\", \"chapters\": [{\"dir\": \"c2\", \"name\": \"Part\", \"pages\": [\"v1/2.jpg\", \"v1/1.jpg\"]}]}]}}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "no-such-volume",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "sample/chapter/v2/c2"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://bakkin.moe/reader/main.php",
+          "body": "{\"one\": {\"dir\": \"sample\", \"name\": \"Sample\", \"volumes\": [{\"dir\": \"v1\", \"name\": \"One\", \"chapters\": [{\"dir\": \"c2\", \"name\": \"Part\", \"pages\": [\"v1/2.jpg\", \"v1/1.jpg\"]}]}]}}",
+          "contentType": "application/json"
+        }
+      ]
+    }
+  ]
+}

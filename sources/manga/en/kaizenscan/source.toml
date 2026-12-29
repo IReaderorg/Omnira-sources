@@ -1,0 +1,11 @@
+id = "org.omnira.en.kaizenscan"
+name = "Kaizen Scan"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://kaizenscan.com"]
+cover_origins = ["https://kaizenscan.com"]
+description = "Public illustrated series and unlocked chapters on kaizenscan.com."

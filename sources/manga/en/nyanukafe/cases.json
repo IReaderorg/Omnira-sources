@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.nyanukafe",
+  "cases": [
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "series/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      },
+      "responses": [
+        {
+          "url": "https://nyanukafe.com/latest/",
+          "body": "<div class=\"grid\"><div class=\"group\"><a href=\"/series/sample\" title=\"Sample\"></a></div></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "ordered",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "series/sample/chapter/episode"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://cdn.keyoapp.com/b.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://cdn.keyoapp.com/a.jpg"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://nyanukafe.com/series/sample",
+          "body": "<div id=\"chapters\"><a href=\"/episode\"><span class=\"text-sm\">First</span></a><a href=\"/locked\"><img alt=\"Coin\"><span class=\"text-sm\">Next</span></a></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://nyanukafe.com/episode",
+          "body": "<div id=\"pages\"><img data-src=\"//cdn.keyoapp.com/b.jpg\"><img src=\"https://cdn.keyoapp.com/a.jpg\"></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "deny-locked",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "series/sample/chapter/locked"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://nyanukafe.com/series/sample",
+          "body": "<div id=\"chapters\"><a href=\"/episode\"><span class=\"text-sm\">First</span></a><a href=\"/locked\"><img alt=\"Coin\"><span class=\"text-sm\">Next</span></a></div>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}
