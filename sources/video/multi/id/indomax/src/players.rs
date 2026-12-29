@@ -9,7 +9,7 @@ use omnira_source_sdk::{capabilities::Failure, content::Track, templates::media:
 pub mod reference;
 
 #[path = "controls.rs"]
-mod controls;
+pub mod controls;
 
 pub(super) use controls::add;
 pub(super) use reference::{frame_for, named};
