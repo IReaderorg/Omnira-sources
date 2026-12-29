@@ -1,0 +1,11 @@
+id = "org.omnira.en.sabrinaonline"
+name = "Sabrina Online"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://www.sabrina-online.com"]
+cover_origins = ["https://www.sabrina-online.com"]
+description = "Strip archive organized by section and year."

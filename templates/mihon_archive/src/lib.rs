@@ -5,7 +5,7 @@ use omnira_source_sdk::host::html::Node;
 use std::{collections::HashSet, marker::PhantomData};
 
 #[derive(Clone, Copy, PartialEq)]
-pub enum Archive { Oots, Existential, Qc, Swords, Gunner, Egs, Mega, Loading, Dark, Elan }
+pub enum Archive { Oots, Existential, Qc, Swords, Gunner, Egs, Mega, Loading, Dark, Elan, Blastwave }
 
 pub trait Config: Default {
     fn site() -> &'static Site;
@@ -88,6 +88,11 @@ impl<C: Config> Family<C> {
             for link in doc.select(selector)? {
                 let mut title = link.text();
                 let raw = match C::ARCHIVE {
+                    Archive::Blastwave => {
+                        let value = link.attr("value").ok_or(INVALID)?;
+                        if value.parse::<u32>().is_err() { continue; }
+                        format!("/index.php?nro={value}")
+                    }
                     Archive::Gunner => {
                         let value = link.attr("value").ok_or(INVALID)?;
                         if value.parse::<u32>().is_err() { continue; }
@@ -110,7 +115,7 @@ impl<C: Config> Family<C> {
                 if !seen.insert(path.clone()) { continue; }
                 let number = match C::ARCHIVE {
                     Archive::Existential | Archive::Mega => path.rsplit('/').next(),
-                    Archive::Gunner | Archive::Qc => path.rsplit('=').next(),
+                    Archive::Blastwave | Archive::Gunner | Archive::Qc => path.rsplit('=').next(),
                     Archive::Oots => path.rsplit_once("oots").and_then(|(_, s)| s.strip_suffix(".html")),
                     Archive::Dark => title.split_once("Dark Science #").and_then(|(_, s)| s.split_whitespace().next()),
                     _ => None,
@@ -128,6 +133,9 @@ impl<C: Config> Family<C> {
         if result.is_empty() { return Err(INVALID.into()); }
         if matches!(C::ARCHIVE, Archive::Qc | Archive::Existential | Archive::Dark | Archive::Loading | Archive::Egs) {
             result.reverse();
+        }
+        if C::ARCHIVE == Archive::Blastwave {
+            result.sort_by(|(a,_),(b,_)| a.number.unwrap_or_default().total_cmp(&b.number.unwrap_or_default()));
         }
         Ok(result)
     }
@@ -147,7 +155,7 @@ impl<C: Config> Reader for Family<C> {
         Ok(BookDetails {
             key: item.key, title: item.title, author: item.author, cover_url: item.cover_url,
             description: Some(C::site().description.into()), genres: vec![],
-            status: (C::ARCHIVE != Archive::Swords).then(|| "Ongoing".into()),
+            status: (!matches!(C::ARCHIVE, Archive::Swords | Archive::Blastwave)).then(|| "Ongoing".into()),
         })
     }
 
@@ -162,7 +170,7 @@ impl<C: Config> Reader for Family<C> {
         let mut pages = vec![];
         for img in doc.select(C::IMAGES)? {
             pages.push(relative(base, &path, &img.attr("src").ok_or(INVALID)?)?);
-            if matches!(C::ARCHIVE, Archive::Dark | Archive::Swords | Archive::Loading | Archive::Oots) { break; }
+            if matches!(C::ARCHIVE, Archive::Dark | Archive::Swords | Archive::Blastwave | Archive::Loading | Archive::Oots) { break; }
         }
         Ok(pages)
     }

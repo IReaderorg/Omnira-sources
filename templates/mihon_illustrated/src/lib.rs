@@ -101,6 +101,9 @@ pub trait Reader: Default {
     // Return the current public chapter index when resolving a part. Never fetch a
     // caller-supplied arbitrary reader URL.
     fn images(&self, work: &str, chapter: &str) -> ResultOf<Vec<String>>;
+    fn illustrated_pages(&self, work: &str, chapter: &str) -> ResultOf<Vec<(String, Option<String>)>> {
+        Ok(self.images(work, chapter)?.into_iter().map(|url| (url,None)).collect())
+    }
     fn language<'a>(&self, _key: &'a str) -> &'a str { self.site().lang }
 }
 
@@ -111,19 +114,24 @@ pub fn chapter_key(work: &str, id: &str) -> String {
 #[derive(Default)]
 pub struct Guest<R: Reader>(R);
 
+const CHAPTER_BATCH: usize = 100;
+
 impl<R: Reader> Guest<R> {
-    fn pages(&self, work: &str, key: &str) -> ResultOf<Vec<String>> {
+    fn pages(&self, work: &str, key: &str) -> ResultOf<Vec<(String, Option<String>)>> {
         if key.split_once("/chapter/").map(|p| p.0) != Some(work) || work.is_empty() {
             return Err(DENIED.into());
         }
-        let images = self.0.images(work, key)?;
+        let images = self.0.illustrated_pages(work, key)?;
         if images.is_empty() {
             return Err(INVALID.into());
         }
         if images.len() > 512 {
             return Err(LIMIT.into());
         }
-        images.iter().map(|url| self.0.site().image(url)).collect()
+        images.into_iter().map(|(url,alt)| {
+            if alt.as_ref().is_some_and(|s| s.len() > 4096) { return Err(LIMIT.into()); }
+            Ok((self.0.site().image(&url)?,alt))
+        }).collect()
     }
 }
 
@@ -160,14 +168,17 @@ impl<R: Reader> Source for Guest<R> {
     fn get_book_details(&self, key: &str) -> ResultOf<BookDetails> { self.0.details(key) }
 
     fn get_chapters(&self, key: &str, page: Option<u32>) -> ResultOf<ChapterPage> {
-        let chapters = if page.unwrap_or(1) == 1 { self.0.chapters(key)? } else { vec![] };
-        Ok(ChapterPage { chapters, has_next_page: false })
+        let start = page.unwrap_or(1).checked_sub(1).and_then(|i| (i as usize).checked_mul(CHAPTER_BATCH)).ok_or(INVALID)?;
+        let all = self.0.chapters(key)?;
+        let has_next_page = all.len().saturating_sub(start) > CHAPTER_BATCH;
+        let chapters = all.into_iter().skip(start).take(CHAPTER_BATCH).collect();
+        Ok(ChapterPage { chapters, has_next_page })
     }
 
     fn get_chapter_content(&self, key: &str) -> ResultOf<Vec<ChapterPageContent>> {
         let (work, _) = key.split_once("/chapter/").ok_or(DENIED)?;
         Ok(self.pages(work, key)?.into_iter()
-            .map(|url| ChapterPageContent::ImageUrl { url, alt: None }).collect())
+            .map(|(url,alt)| ChapterPageContent::ImageUrl { url, alt }).collect())
     }
 }
 
@@ -191,23 +202,31 @@ impl<R: Reader> ExtendedSource for Guest<R> {
     }
 
     fn resolve(&self, req: &Request) -> Result<Page, Failure> {
-        if req.cursor.is_some() || req.asset_key.is_some() {
+        if (req.cursor.is_some() && req.part_key.is_some()) || req.asset_key.is_some() {
             return Err(Failure::Unsupported);
         }
         let key = &req.work_key;
         let site = self.0.site();
         let language = Some(self.0.language(key).to_string());
         let mut parts = Vec::new();
-        for chapter in self.0.chapters(key).map_err(failure)? {
+        let start = match req.cursor.as_deref() {
+            Some(value) => value.parse::<usize>().ok().filter(|n| *n > 0 && *n % CHAPTER_BATCH == 0)
+                .ok_or(Failure::InvalidResponse)?,
+            None => 0,
+        };
+        let all = self.0.chapters(key).map_err(failure)?;
+        let take = if req.part_key.is_some() { all.len() } else { CHAPTER_BATCH };
+        let next_cursor = (all.len().saturating_sub(start) > take).then(|| (start + take).to_string());
+        for chapter in all.into_iter().skip(start).take(take) {
             if req.part_key.as_ref().is_some_and(|target| target != &chapter.key) {
                 continue;
             }
             let mut segments = Vec::new();
             if req.part_key.is_some() {
-                for (i, url) in self.pages(key, &chapter.key).map_err(failure)?.into_iter().enumerate() {
+                for (i, (url,alt)) in self.pages(key, &chapter.key).map_err(failure)?.into_iter().enumerate() {
                     let n = i + 1;
                     segments.push(Segment {
-                        key: format!("page-{n}"), kind: "image".into(),
+                        key: format!("page-{n}"), kind: "image".into(), alt,
                         tracks: vec![Track::file(&format!("image-{n}"), "image", &format!("Page {n}"), url)],
                         ..Segment::default()
                     });
@@ -222,10 +241,13 @@ impl<R: Reader> ExtendedSource for Guest<R> {
         if parts.is_empty() || (req.part_key.is_some() && parts.len() != 1) {
             return Err(Failure::Permission);
         }
-        Ok(Work {
-            key: key.clone(), title: site.name.into(), kind: site.kind.into(),
-            language, parts, ..Work::default()
-        }.into())
+        Ok(Page {
+            work: Work {
+                key: key.clone(), title: site.name.into(), kind: site.kind.into(),
+                language, parts, ..Work::default()
+            },
+            next_cursor,
+        })
     }
 }
 

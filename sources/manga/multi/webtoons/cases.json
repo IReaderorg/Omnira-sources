@@ -1,0 +1,283 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.webtoons",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "en/drama/demo/list/8",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": true
+        }
+      },
+      "responses": [
+        {
+          "url": "https://www.webtoons.com/en/ranking/trending",
+          "body": "<ul class=\"webtoon_list\"><li><a href=\"/en/drama/demo/list?title_no=8\"><span class=\"subj\">Sample</span></a></li></ul>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "public-en",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "en/drama/demo/list/8/chapter/2"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://webtoon-phinf.pstatic.net/sample.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://www.webtoons.com/en/drama/demo/list?title_no=8",
+          "body": "<h1 class=\"subj\">Sample</h1>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://m.webtoons.com/api/v1/webtoon/8/episodes?pageSize=99999",
+          "body": "{\"result\": {\"episodeList\": [{\"viewerLink\": \"https://www.webtoons.com/en/drama/demo/episode/viewer?title_no=8&episode_no=2\", \"episodeTitle\": \"Sample\", \"exposureDateMillis\": 1}]}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://www.webtoons.com/en/drama/demo/episode/viewer?title_no=8&episode_no=2",
+          "body": "<div id=\"_imageList\"><img data-url=\"https://webtoon-phinf.pstatic.net/sample.png\"></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "public-id",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "id/canvas/demo/list/8/chapter/2"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://webtoon-phinf.pstatic.net/sample.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://www.webtoons.com/id/canvas/demo/list?title_no=8",
+          "body": "<h1 class=\"subj\">Sample</h1>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://m.webtoons.com/api/v1/canvas/8/episodes?pageSize=99999&readingLanguageCode=id",
+          "body": "{\"result\": {\"episodeList\": [{\"viewerLink\": \"https://www.webtoons.com/id/canvas/demo/episode/viewer?title_no=8&episode_no=2\", \"episodeTitle\": \"Sample\", \"exposureDateMillis\": 1}]}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://www.webtoons.com/id/canvas/demo/episode/viewer?title_no=8&episode_no=2",
+          "body": "<div id=\"_imageList\"><img data-url=\"https://webtoon-phinf.pstatic.net/sample.png\"></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "public-th",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "th/canvas/demo/list/8/chapter/2"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://webtoon-phinf.pstatic.net/sample.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://www.webtoons.com/th/canvas/demo/list?title_no=8",
+          "body": "<h1 class=\"subj\">Sample</h1>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://m.webtoons.com/api/v1/canvas/8/episodes?pageSize=99999&readingLanguageCode=th",
+          "body": "{\"result\": {\"episodeList\": [{\"viewerLink\": \"https://www.webtoons.com/th/canvas/demo/episode/viewer?title_no=8&episode_no=2\", \"episodeTitle\": \"Sample\", \"exposureDateMillis\": 1}]}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://www.webtoons.com/th/canvas/demo/episode/viewer?title_no=8&episode_no=2",
+          "body": "<div id=\"_imageList\"><img data-url=\"https://webtoon-phinf.pstatic.net/sample.png\"></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "public-fr",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "fr/canvas/demo/list/8/chapter/2"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://webtoon-phinf.pstatic.net/sample.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://www.webtoons.com/fr/canvas/demo/list?title_no=8",
+          "body": "<h1 class=\"subj\">Sample</h1>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://m.webtoons.com/api/v1/canvas/8/episodes?pageSize=99999&readingLanguageCode=fr",
+          "body": "{\"result\": {\"episodeList\": [{\"viewerLink\": \"https://www.webtoons.com/fr/canvas/demo/episode/viewer?title_no=8&episode_no=2\", \"episodeTitle\": \"Sample\", \"exposureDateMillis\": 1}]}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://www.webtoons.com/fr/canvas/demo/episode/viewer?title_no=8&episode_no=2",
+          "body": "<div id=\"_imageList\"><img data-url=\"https://webtoon-phinf.pstatic.net/sample.png\"></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "public-es",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "es/canvas/demo/list/8/chapter/2"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://webtoon-phinf.pstatic.net/sample.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://www.webtoons.com/es/canvas/demo/list?title_no=8",
+          "body": "<h1 class=\"subj\">Sample</h1>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://m.webtoons.com/api/v1/canvas/8/episodes?pageSize=99999&readingLanguageCode=es",
+          "body": "{\"result\": {\"episodeList\": [{\"viewerLink\": \"https://www.webtoons.com/es/canvas/demo/episode/viewer?title_no=8&episode_no=2\", \"episodeTitle\": \"Sample\", \"exposureDateMillis\": 1}]}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://www.webtoons.com/es/canvas/demo/episode/viewer?title_no=8&episode_no=2",
+          "body": "<div id=\"_imageList\"><img data-url=\"https://webtoon-phinf.pstatic.net/sample.png\"></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "public-zh-hant",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "zh-hant/canvas/demo/list/8/chapter/2"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://webtoon-phinf.pstatic.net/sample.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://www.webtoons.com/zh-hant/canvas/demo/list?title_no=8",
+          "body": "<h1 class=\"subj\">Sample</h1>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://m.webtoons.com/api/v1/canvas/8/episodes?pageSize=99999&readingLanguageCode=zh-hant",
+          "body": "{\"result\": {\"episodeList\": [{\"viewerLink\": \"https://www.webtoons.com/zh-hant/canvas/demo/episode/viewer?title_no=8&episode_no=2\", \"episodeTitle\": \"Sample\", \"exposureDateMillis\": 1}]}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://www.webtoons.com/zh-hant/canvas/demo/episode/viewer?title_no=8&episode_no=2",
+          "body": "<div id=\"_imageList\"><img data-url=\"https://webtoon-phinf.pstatic.net/sample.png\"></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "public-de",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "de/canvas/demo/list/8/chapter/2"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://webtoon-phinf.pstatic.net/sample.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://www.webtoons.com/de/canvas/demo/list?title_no=8",
+          "body": "<h1 class=\"subj\">Sample</h1>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://m.webtoons.com/api/v1/canvas/8/episodes?pageSize=99999&readingLanguageCode=de",
+          "body": "{\"result\": {\"episodeList\": [{\"viewerLink\": \"https://www.webtoons.com/de/canvas/demo/episode/viewer?title_no=8&episode_no=2\", \"episodeTitle\": \"Sample\", \"exposureDateMillis\": 1}]}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://www.webtoons.com/de/canvas/demo/episode/viewer?title_no=8&episode_no=2",
+          "body": "<div id=\"_imageList\"><img data-url=\"https://webtoon-phinf.pstatic.net/sample.png\"></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "mature",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "de/canvas/demo/list/8/chapter/2"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://www.webtoons.com/de/canvas/demo/list?title_no=8",
+          "body": "<h1 class=\"subj\">Sample</h1><script>var episodeListParam={isMatureTitle: true};</script>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}
