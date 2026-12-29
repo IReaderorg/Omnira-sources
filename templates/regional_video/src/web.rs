@@ -277,6 +277,7 @@ pub trait Web: Sized {
     const BASE: &'static str;
     const INFO: &'static str;
     const LISTS: &'static [(&'static str, &'static str)];
+    const NSFW: bool = false;
     const PLAYER: &'static str = "video";
     const EXTRACTOR_ROUTING: bool = false;
     const EXTRACTOR_CHOICES: bool = false;
@@ -412,6 +413,7 @@ impl<T: Web> Site for Hosted<T> {
     const BASE: &'static str = T::BASE;
     const INFO: &'static str = T::INFO;
     const LISTS: &'static [(&'static str, &'static str)] = T::LISTS;
+    const NSFW: bool = T::NSFW;
     const HTML: bool = true;
     const EXTRACTOR_ROUTING: bool = T::EXTRACTOR_ROUTING;
     const EXTRACTOR_CHOICES: bool = T::EXTRACTOR_CHOICES;

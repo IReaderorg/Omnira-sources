@@ -35,6 +35,7 @@ pub trait Site {
     const BASE: &'static str;
     const INFO: &'static str;
     const LISTS: &'static [(&'static str, &'static str)];
+    const NSFW: bool = false;
     const HTML: bool = false;
     const EXTRACTOR_ROUTING: bool = false;
     const EXTRACTOR_CHOICES: bool = false;
@@ -83,7 +84,7 @@ impl<S: Site> Source for Guest<S> {
             version: 1,
             base_urls: S::origins(),
             supports_latest: S::LISTS.iter().any(|(key, _)| *key == "latest"),
-            nsfw: false,
+            nsfw: S::NSFW,
             description: S::INFO.into(),
         }
     }
