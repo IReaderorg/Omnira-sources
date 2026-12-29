@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.snafucomic",
+  "cases": [
+    {
+      "name": "two-panels",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.snafu-comics.com/demo/strip"
+      },
+      "responses": [
+        {
+          "url": "https://www.snafu-comics.com/demo/strip",
+          "contentType": "text/html",
+          "body": "<img src='/comics/a.png'><img src='/comics/b.png'>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.snafu-comics.com/comics/a.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.snafu-comics.com/comics/b.png"
+          }
+        ]
+      }
+    }
+  ]
+}

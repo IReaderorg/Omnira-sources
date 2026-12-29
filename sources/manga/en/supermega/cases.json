@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.supermega",
+  "cases": [
+    {
+      "name": "two-panels",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.supermegacomics.com/%3Fi=2"
+      },
+      "responses": [
+        {
+          "url": "https://www.supermegacomics.com/?i=2",
+          "contentType": "text/html",
+          "body": "<img border='4' src='/comics/a.png'><img border='4' src='/comics/b.png'>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.supermegacomics.com/comics/a.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.supermegacomics.com/comics/b.png"
+          }
+        ]
+      }
+    }
+  ]
+}
