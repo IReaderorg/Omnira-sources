@@ -26,7 +26,7 @@ pub fn filters() -> Vec<FilterDef> {
     vec![CATEGORY.definition()]
 }
 
-use crate::{episodes, next::flight};
+use crate::{episodes, next::Models};
 
 pub fn validate(path: &str) -> ResultOf<()> {
     work_path(path, "content/")
@@ -34,7 +34,7 @@ pub fn validate(path: &str) -> ResultOf<()> {
 
 pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
     let mut category = CATEGORY.selected(filters)?.unwrap_or("");
-    let mut query = q;
+    let mut query = std::borrow::Cow::Borrowed(q);
     if let Some(raw) = episodes::linked(q) {
         let (route, args) = raw.split_once('?').unwrap_or((raw, ""));
         if let Some(slug) = route.strip_prefix("content/") {
@@ -44,8 +44,7 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
         }
         category = route.strip_prefix("categories/").ok_or(DENIED)?.trim_end_matches('/');
         work_path(category, "")?;
-        query = episodes::query(args, "q").unwrap_or("");
-        if query.contains(['%', '+']) { return Err(UNSUPPORTED.into()); }
+        query = episodes::query(args, "q")?.unwrap_or_default();
     }
     let path = match mode {
         "popular" => "popular".to_owned(),
@@ -54,30 +53,33 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
         _ => "latest".to_owned(),
     };
     let mut url = format!("{SITE}/{path}?");
-    if !query.is_empty() { url.push_str(&format!("q={}&", encode(query))); }
+    if !query.is_empty() { url.push_str(&format!("q={}&", encode(query.as_ref()))); }
     if n > 1 { url.push_str(&format!("page={n}&")); }
     url.push_str("_rsc=");
     let data = component_data(&url)?;
     let mut books = vec![];
-    match flight(&data, |v| v["items"].is_array()) {
-        Ok(result) => {
+    let models = Models::parse(&data)?;
+    match models.select(|v| v.get("items").is_some())? {
+        Some(result) => {
             for row in array(&result["items"])? {
                 let path = format!("content/{}", required(&row["slug"])?);
                 validate(&path)?;
                 books.push(book(&path, required(&row["name"])?, row["thumbnailImage"].as_str())?);
             }
         }
-        Err(_) if !query.is_empty() && flight(&data, Value::is_object).is_ok() => {}
-        Err(error) => return Err(error),
+        None if !query.is_empty() => {}
+        None => return Err(BAD.into()),
     }
-    let more = flight(&data, |v| v["aria-label"] == "หน้าถัดไป" && v["href"].is_string()).is_ok();
+    let more = models.select(|v| v["aria-label"] == "หน้าถัดไป" && v["href"].is_string())?.is_some();
     Ok(BookPage { books, has_next_page: more })
 }
 
 fn series(path: &str) -> ResultOf<Value> {
     let slug = path.strip_prefix("content/").ok_or(DENIED)?;
     let data = component_data(&format!("{SITE}/{path}?_rsc="))?;
-    flight(&data, |v| v["slug"] == slug && v["episodes"].is_array())
+    let row = Models::parse(&data)?.select(|v| v["slug"] == slug && v.get("episodes").is_some())?.ok_or(BAD)?;
+    if row["slug"] != slug { return Err(DENIED.into()); }
+    Ok(row)
 }
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {
@@ -96,15 +98,19 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
-pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
+pub fn chapters(path: &str, _: u32) -> ResultOf<Index> {
     let row = series(path)?;
     if matches!(row["ageRating"].as_str(), Some("R" | "NC")) { return Err(DENIED.into()); }
-    episodes::index(path, &row["episodes"], false)
+    let publication = Publication {
+        title: row["name"].as_str().map(str::to_owned),
+        ..Publication::default()
+    };
+    Ok(Index { page: episodes::index(path, &row["episodes"], false)?, publication })
 }
 
 pub fn images(path: &str, id: &str) -> ResultOf<Images> {
     let text = component_data(&format!("{SITE}/{path}/episode/{id}?_rsc="))?;
-    let data = flight(&text, |v| v.get("isRestricted").is_some() && v["images"].is_array())?;
+    let data = Models::parse(&text)?.select(|v| v.get("isRestricted").is_some() && v.get("images").is_some())?.ok_or(BAD)?;
     if data["isRestricted"] != false { return Err(DENIED.into()); }
     let mut urls = vec![];
     for value in array(&data["images"])? {

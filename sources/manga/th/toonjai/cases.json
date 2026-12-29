@@ -121,6 +121,132 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "outlined-image-table",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://toonjai.com/content/sea/episode/1"
+      },
+      "responses": [
+        {
+          "url": "https://toonjai.com/content/sea?_rsc=",
+          "contentType": "text/html",
+          "body": "a:{\"slug\":\"sea\",\"name\":\"Sea\",\"ageRating\":\"G\",\"episodes\":\"$@b\"}\nb:[{\"no\":1,\"publishedAt\":\"$D2024-01-01T00:00:00Z\"}]\n"
+        },
+        {
+          "url": "https://toonjai.com/content/sea/episode/1?_rsc=",
+          "contentType": "text/html",
+          "body": "a:{\"images\":\"$b:pages\",\"isRestricted\":\"$c\"}\nb:{\"pages\":[\"$d\",\"/a\"]}\nc:false\nd:T2,/b"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://toonjai.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://toonjai.com/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "outlined-denial",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://toonjai.com/content/sea/episode/1"
+      },
+      "responses": [
+        {
+          "url": "https://toonjai.com/content/sea?_rsc=",
+          "contentType": "text/html",
+          "body": "a:{\"slug\": \"sea\", \"ageRating\": \"G\", \"episodes\": [{\"no\": 1}]}\n"
+        },
+        {
+          "url": "https://toonjai.com/content/sea/episode/1?_rsc=",
+          "contentType": "text/html",
+          "body": "a:{\"images\":\"$b\",\"isRestricted\":\"$c\"}\nb:[\"/a\"]\nc:true\n"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "cyclic-image-model",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://toonjai.com/content/sea/episode/1"
+      },
+      "responses": [
+        {
+          "url": "https://toonjai.com/content/sea?_rsc=",
+          "contentType": "text/html",
+          "body": "a:{\"slug\": \"sea\", \"ageRating\": \"G\", \"episodes\": [{\"no\": 1}]}\n"
+        },
+        {
+          "url": "https://toonjai.com/content/sea/episode/1?_rsc=",
+          "contentType": "text/html",
+          "body": "a:{\"images\":\"$L1\",\"isRestricted\":false}\n1:\"$2\"\n2:\"$1\"\n"
+        }
+      ],
+      "expectError": "source.limit"
+    },
+    {
+      "name": "outlined-date",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://toonjai.com/content/sea",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://toonjai.com/content/sea?_rsc=",
+          "contentType": "text/html",
+          "body": "a:{\"slug\":\"sea\",\"name\":\"Sea\",\"ageRating\":\"G\",\"episodes\":\"$@b\"}\nb:[{\"no\":1,\"publishedAt\":\"$D2024-01-01T00:00:00Z\"}]\n"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "number": 1,
+              "date_upload": 1704067200000
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "category-query",
+      "request": {
+        "op": "search",
+        "query": "https://toonjai.com/categories/action?q=sea+%26+sky",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://toonjai.com/categories/action?q=sea%20%26%20sky&_rsc=",
+          "contentType": "text/html",
+          "body": "a:{\"items\": [{\"slug\": \"sea\", \"name\": \"Sea\"}]}\na:{\"aria-label\": \"หน้าถัดไป\", \"href\": \"/popular?page=2\"}\n"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://toonjai.com/content/sea",
+              "title": "Sea"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
     }
   ]
 }
