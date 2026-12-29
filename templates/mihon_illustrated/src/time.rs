@@ -69,3 +69,22 @@ pub fn origin_date(response:&HostHttpResponse)->ResultOf<i64> {
     response.headers.iter().find(|v| v.0.eq_ignore_ascii_case("Date"))
         .and_then(|v| timestamp(v.1)).ok_or_else(|| INVALID.into())
 }
+
+// Relative ages use the server's Date value, never a guest clock.
+pub fn age(now:i64,s:&str)->Option<i64> {
+    let mut parts=s.split_whitespace();
+    let amount=integer(parts.next()?)?;
+    let seconds=match parts.next()?.trim_end_matches('s') {
+        "second"|"sec"=>1,"minute"|"min"=>60,"hour"=>3600,"day"=>86400,"week"=>604800,
+        "month"=>2592000,"year"=>31536000,_=>return None
+    };
+    now.checked_sub(amount.checked_mul(seconds*1000i64)?)
+}
+
+pub fn month_day_year(s:&str)->Option<i64> {
+    let mut fields=s.split_whitespace();
+    let month=fields.next()?.get(..3)?;
+    let day=fields.next()?.trim_end_matches(',');
+    let year=fields.next()?.trim_end_matches(',');
+    timestamp(&format!("Date, {day} {month} {year} 00:00:00 GMT"))
+}
