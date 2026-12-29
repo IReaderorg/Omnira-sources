@@ -39,7 +39,7 @@ fn href(root:&Node,selector:&str,base:&str) -> Reply<String> {
 
 fn route(template:&str,n:u32,q:&str,f:&[FilterValue]) -> String {
     let page=if n==1 {String::new()} else {format!("page/{n}/")};
-    let mut route=template.replace("{wp}",&page)
+    let mut route=template.replace("{fox}",&if n==1 {String::new()}else{format!("{n}.html")}).replace("{wp}",&page)
         .replace("{wpbare}",page.trim_end_matches('/'))
         .replace("{paged}",&if n==1 {String::new()} else {format!("&paged={n}")})
         .replace("{pagequery}",&if n==1 {String::new()} else {format!("?page={n}")})
@@ -68,7 +68,13 @@ pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue]) -> Reply<BookPage> {
         else if SLUG=="mangafreak" && index==1 && n==1 {"/Latest_Releases"} else {template};
     let url=route(template,n,q,if index==2 {f} else {&[]});
     if SLUG=="mangayi" || (SLUG=="heytoon" && !q.is_empty()){return catalog_json(&url,n,index,q);}
-    let doc=if SLUG=="cutiecomics" && index==2{
+    if SLUG=="kuramanga" && index==2{return kura_catalog(&url,n);}
+    let mut more=None;
+    let doc=if SLUG=="mangarawclub" && index!=2{
+        let data:Value=serde_json::from_str(&get(&url)?).map_err(|_|INVALID)?;
+        more=Some(data["page"].as_u64().ok_or(INVALID)?<data["num_pages"].as_u64().ok_or(INVALID)?);
+        Node::parse(data["results_html"].as_str().ok_or(INVALID)?)?
+    }else if SLUG=="cutiecomics" && index==2{
         if q.trim().chars().count()<4{return Err(INVALID.into());}
         let form=format!("do=search&subaction=search&full_search=0&search_start={n}&result_from={}&story={}",(n-1)*20+1,encode(q));
         Node::parse(&submit(&url,form,"application/x-www-form-urlencoded")?)?
@@ -81,7 +87,13 @@ pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue]) -> Reply<BookPage> {
             text(v,"h4").ok().flatten().is_some_and(|s|s.contains("Trending")))
     } else {None};
     let blocks=if SLUG=="mangapill" && index==0 {grid.as_ref().ok_or(INVALID)?} else {&doc};
-    let selected=if SLUG=="heytoon" && index==0{
+    let selected=if SLUG=="kuramanga" && index==0{
+        let mut links=vec![];
+        for section in doc.select("section:has(h2)")?{
+            if text(&section,"h2")?.is_some_and(|s|s.contains("Popular")){links.extend(section.select("a.sp-card")?);}
+        }
+        links
+    }else if SLUG=="heytoon" && index==0{
         let mut links=vec![];
         for section in doc.select("section[class*=slider]")?{
             let heading=text(&section,"h2")?.unwrap_or_default().to_lowercase();
@@ -97,7 +109,11 @@ pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue]) -> Reply<BookPage> {
         let Ok(key)=href(&row,anchor,&url) else {continue};
         books.push(BookItem {key,title,author:None,cover_url:cover(&url,text(&row,poster)?)});
     }
-    let has_next_page=if SLUG=="hentaifc" && index==2 {false} else if SLUG=="mangamob" && index!=1 {!books.is_empty()} else if SLUG=="manhwa210" {doc.select_first(&format!("a.page-link[href*='page={}']",n+1))?.is_some()} else if let Some((selector,word))=next.split_once('|') {
+    let has_next_page=if let Some(more)=more{more}
+    else if SLUG=="mangatown"{
+        doc.select_first("div.next-page a.next:not([href^=javascript])")?.is_some()
+        || doc.select(".page-nav a:not([href^=javascript])")?.iter().any(|a|a.text().to_lowercase().contains("next"))
+    }else if SLUG=="hentaifc" && index==2 {false} else if SLUG=="mangamob" && index!=1 {!books.is_empty()} else if SLUG=="manhwa210" {doc.select_first(&format!("a.page-link[href*='page={}']",n+1))?.is_some()} else if let Some((selector,word))=next.split_once('|') {
         doc.select(selector)?.iter().any(|n|n.text().contains(word))
     } else {node(&doc,next)?.is_some()};
     Ok(BookPage {books,has_next_page})
@@ -124,10 +140,13 @@ pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
     let [selector,anchor,caption,when]=INDEX;
     if SLUG=="bbato"{return bato_index(key);}
     if SLUG=="hentaifc"{return gallery_index(key);}
-    let mut doc=if SLUG=="weebcentral" {
+    let mut doc=if SLUG=="mangarawclub"{
+        document(&format!("{}/all-chapters/",key.trim_end_matches('/')))?
+    }else if SLUG=="weebcentral" {
         let id=path(key)?.strip_prefix("series/").and_then(|p|p.split('/').next()).ok_or(DENIED)?;
         document(&format!("{BASE}/series/{id}/full-chapter-list"))?
     } else {series(key)?};
+    if SLUG=="mangatown" && doc.select("div.chapter_content")?.iter().any(|s|s.text().contains("has been licensed")){return Err(DENIED.into());}
     let mut rows=vec![];
     if selector=="$one" {
         if SLUG=="hentaidad" && doc.select_first(PICTURES)?.is_none(){return Err(DENIED.into());}
@@ -139,6 +158,7 @@ pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
     for index in 0..8 {
     for row in doc.select(selector)? {
         let Some(mut name)=text(&row,caption)?.or_else(||if SLUG=="manhwa18" {row.attr("title")} else {None}) else {continue};
+        if SLUG=="mangarawclub"{name=format!("Chapter {}",name.trim_end_matches("-eng-li"));}
         if SLUG=="tcbscans" {
             let number=name.split_whitespace().next_back().unwrap_or_default();
             if number.parse::<f32>().is_ok() { name=format!("Chapter {number}"); }
@@ -168,9 +188,12 @@ pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
 
 pub fn pages(key:&str) -> Reply<Vec<String>> {
     if SLUG=="hentaifc"{return gallery_images(key);}
+    if matches!(SLUG,"mangahere"|"mangafox"){return mobile_reader(key);}
+    if SLUG=="mangatown"{return town_reader(key);}
     let doc=if SLUG=="manhuaplustop"{image_list(key)?}else if SLUG=="weebcentral" {document(&format!("{}/images?is_prev=False&reading_style=long_strip",key.trim_end_matches('/')))?} else if SLUG=="comichubfree" {document(&format!("{}/all",key.trim_end_matches('/')))?} else {document(key)?};
     if node(&doc,LOCKED)?.is_some() {return Err(DENIED.into());}
     let mut images=doc.select(PICTURES)?;
+    if SLUG=="mangarawclub"{images.retain(|v|!v.attr("src").is_some_and(|s|s.contains("credits-mgeko.png")));}
     if SLUG=="nuxscans"{
         images.retain(|img|{
             let url=img.attr("src").unwrap_or_default().to_lowercase();

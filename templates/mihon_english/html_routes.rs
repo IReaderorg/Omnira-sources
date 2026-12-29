@@ -102,3 +102,53 @@ fn gallery_images(key:&str)->Reply<Vec<String>>{
     }
     Ok(images)
 }
+
+fn kura_catalog(url:&str,n:u32)->Reply<BookPage>{
+    let mut req=HostHttpRequest::get(local(url)?);
+    req.headers.insert("X-Requested-With".into(),"XMLHttpRequest".into());
+    let data:Value=serde_json::from_str(&response(http::request(&req)?)?).map_err(|_|INVALID)?;
+    let mut books=vec![];
+    for item in data["data"].as_array().ok_or(INVALID)?{
+        let key=link(BASE,item["normalized_title"].as_str().ok_or(INVALID)?)?;
+        let image=item["thumb"].as_str().or(item["cover_image_url"].as_str());
+        books.push(BookItem{key,title:item["title"].as_str().ok_or(INVALID)?.into(),author:None,cover_url:cover(BASE,image.map(str::to_owned))});
+    }
+    let total=data["total"].as_u64().unwrap_or(0);
+    let more=books.len()==18 && (total==0 || 18*u64::from(n)<total);
+    Ok(BookPage{books,has_next_page:more})
+}
+
+fn mobile_reader(key:&str)->Reply<Vec<String>>{
+    let mobile=*ORIGINS.get(1).ok_or(DENIED)?;
+    let tail=path(key)?.strip_prefix("manga/").ok_or(DENIED)?;
+    let mut url=format!("{mobile}/roll_manga/{tail}");
+    if SLUG=="mangahere"{
+        url.truncate(url.rfind('/').ok_or(INVALID)?+1);
+    }
+    let res=http::get(&url)?;
+    if !res.final_url.starts_with(&format!("{mobile}/roll_manga/")){return Err(DENIED.into());}
+    let doc=Node::parse(&response_from(res,mobile)?)?;
+    let mut pages=vec![];
+    for img in doc.select(PICTURES)?{
+        let value=absolute(&url,&attr(&img,ATTRIBUTES).ok_or(INVALID)?)?;
+        if value.contains("images/war.jpg"){return Err(DENIED.into());}
+        pages.push(value);
+    }
+    Ok(pages)
+}
+
+fn town_reader(key:&str)->Reply<Vec<String>>{
+    let doc=document(key)?;
+    let mut pages=vec![];
+    for option in doc.select("select#top_chapter_list ~ div.page_select option")?{
+        if option.text().to_lowercase().contains("featured"){continue;}
+        if pages.len()>=12{return Err(LIMIT.into());}
+        let url=link(key,&option.attr("value").ok_or(INVALID)?)?;
+        let image=if url==key{first(&doc,PICTURES)?}else{first(&document(&url)?,PICTURES)?};
+        pages.push(absolute(&url,&attr(&image,ATTRIBUTES).ok_or(INVALID)?)?);
+    }
+    if pages.is_empty(){
+        for image in doc.select(PICTURES)?{pages.push(absolute(key,&attr(&image,ATTRIBUTES).ok_or(INVALID)?)?);}
+    }
+    Ok(pages)
+}
