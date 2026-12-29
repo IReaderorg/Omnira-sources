@@ -9,6 +9,11 @@ use omnira_source_sdk::{
 use serde_json::Value;
 use std::hash::{DefaultHasher, Hasher};
 
+mod callbacks;
+mod evidence;
+#[cfg(test)]
+mod cases;
+
 const MAX_ROWS: usize = 128;
 const MAX_TRACKS_PER_KIND: usize = 32;
 
@@ -16,9 +21,7 @@ const MAX_TRACKS_PER_KIND: usize = 32;
 // Skip a rejected callback without losing other renditions from this server.
 pub fn direct(row: &Value) -> bool {
     if ["type", "kind", "role"].iter().any(|key| {
-        row[*key].as_str().is_some_and(|value| {
-            value.eq_ignore_ascii_case("trailer") || value.eq_ignore_ascii_case("preview")
-        })
+        row[*key].as_str().is_some_and(evidence::preview)
     }) {
         return false;
     }
@@ -40,6 +43,27 @@ pub fn direct(row: &Value) -> bool {
                                 | "istrailer"
                                 | "ispreview"
                                 | "proxyheaders"
+                                | "proxy"
+                                | "proxied"
+                                | "isproxied"
+                                | "requiresproxy"
+                                | "requestheaders"
+                                | "referrer"
+                                | "cookie"
+                                | "authorization"
+                                | "requiresauth"
+                                | "loginrequired"
+                                | "needslogin"
+                                | "ispremium"
+                                | "ispaid"
+                                | "islocked"
+                                | "subscriptionrequired"
+                                | "requiressubscription"
+                                | "drmprotected"
+                                | "isdrm"
+                                | "isencrypted"
+                                | "keysystems"
+                                | "contentprotection"
                                 | "referer"
                                 | "useragent"
                                 | "cookies"
@@ -58,7 +82,7 @@ pub fn direct(row: &Value) -> bool {
 }
 
 fn format_hint(raw: &str, caption: bool) -> Option<&'static str> {
-    if raw.len() > 128 {
+    if raw.len() > 128 || raw.contains(char::is_control) {
         return None;
     }
     let value = raw.split(';').next()?.trim().to_ascii_lowercase();
@@ -77,7 +101,7 @@ fn format_hint(raw: &str, caption: bool) -> Option<&'static str> {
             | "audio/x-mpegurl",
         ) => Some("hls"),
         (false, "mpd" | "dash" | "application/dash+xml") => Some("dash"),
-        (true, "srt" | "application/x-subrip" | "application/srt" | "text/srt") => Some("srt"),
+        (true, "srt" | "application/x-subrip" | "application/srt" | "text/srt" | "text/x-srt") => Some("srt"),
         (true, "vtt" | "webvtt" | "text/vtt") => Some("vtt"),
         (true, "ass" | "text/x-ass") => Some("ass"),
         (true, "ssa" | "text/x-ssa") => Some("ssa"),
@@ -133,7 +157,7 @@ fn file<'a>(
     caption: bool,
 ) -> Option<(&'a str, &'static str, Option<u64>)> {
     let url = row["url"].as_str()?;
-    if !direct(row) {
+    if !direct(row) || !evidence::public_file(row, url, caption) {
         return None;
     }
     let (authority, path) = url.strip_prefix("https://")?.split_once('/')?;
@@ -160,23 +184,22 @@ fn file<'a>(
         .rsplit_once('.')
         .map(|(_, ext)| ext)
         .unwrap_or_default();
-    let declared = ["format", "mimeType", "contentType", "type"]
-        .iter()
-        .find_map(|key| format_hint(row[*key].as_str()?, caption));
+    let declared = evidence::declared(row, caption)?;
     let format = match format_hint(ext, caption) {
         Some("m4v") if declared == Some("mp4") => "m4v",
         Some(format) if declared.is_none_or(|hint| hint == format) => format,
         None if declared == Some("hls") && playlist_endpoint(url) => "hls",
         None if !name.is_empty() && !name.contains('.') => declared?,
+        None if evidence::handler(name) => match declared? {
+            format @ ("mp4" | "webm" | "vtt" | "srt") => format,
+            _ => return None,
+        },
         _ => return None,
     };
-    // Preserve an explicit Unix deadline. The host owns the clock, refuses
-    // expired media and intersects it with the selected server's deadline.
-    let expires = match row.get("expiresAt").or_else(|| row.get("expires_at")) {
-        None | Some(Value::Null) => None,
-        Some(raw) => Some(raw.as_u64().filter(|v| (1..=253_402_300_799).contains(v))?),
-    };
-    Some((url, format, expires))
+    if format == "hls" && row["isM3U8"] == false {
+        return None;
+    }
+    Some((url, format, evidence::expiry(row)?))
 }
 
 fn text(value: &Value) -> Option<&str> {
@@ -214,7 +237,7 @@ fn server_name(value: &Value) -> Option<&str> {
     })
 }
 
-fn language(row: &Value) -> Option<&str> {
+fn legacy_language(row: &Value) -> Option<&str> {
     ["lang", "language", "lang_code"].iter().find_map(|key| {
         text(&row[*key]).filter(|s| {
             s.split(['-', '_']).all(|p| {
@@ -241,10 +264,16 @@ fn key(row: &Value, kind: &str, format: &str, label: &str, discriminator: Option
     } else {
         String::new()
     };
-    let lang = language(row).unwrap_or_default();
+    let lang = legacy_language(row).unwrap_or_default();
     let edition = text(&row["edition"]).unwrap_or_default();
     let server = text(&row["server"]).unwrap_or_default();
-    format!("{kind}:{format}:{lang}:{edition}:{server}:{label}:{id}")
+    let value = format!("{kind}:{format}:{lang}:{edition}:{server}:{label}:{id}");
+    if value.len() <= 256 {
+        return value;
+    }
+    let mut digest = DefaultHasher::new();
+    digest.write(value.as_bytes());
+    format!("{kind}:{format}:{:016x}", digest.finish())
 }
 
 fn dimension(v: &Value) -> Option<u32> {
@@ -318,97 +347,14 @@ fn collect_tracks(
     origins: Origins<'_>,
     links: &mut Links,
 ) -> Result<(), Failure> {
-    // Only eligible streams can affect each other's identity. Keep references
-    // into the bounded callback list, never a second copy of the JSON or URLs.
-    let playable: Vec<_> = streams.iter().take(MAX_ROWS).filter_map(|row| {
-        let (url, format, expires) = file(row, origins, false)?;
-        let (_, path) = url.strip_prefix("https://")?.split_once('/')?;
-        Some((row, url, format, expires, &url[..url.len() - path.len() - 1]))
-    }).collect();
-    let Some(first) = playable.first() else {
-        return Err(Failure::Unavailable);
-    };
-    let mirrors = playable.iter().any(|item| item.4 != first.4);
-    let mut nested = Vec::new();
-    let mut accepted = Vec::new();
-    for (row, url, format, expires, origin) in playable {
-        let label = quality(row).unwrap_or_else(|| format.to_ascii_uppercase());
-        let id = key(row, "video", format, &label, mirrors.then_some(origin));
-        let mut track = Track::file(&id, "video", &label, url.to_owned());
-        track.format = Some(format.into());
-        track.adaptive = matches!(format, "hls" | "dash");
-        track.seekable = row["seekable"].as_bool() == Some(true);
-        track.expires_at = expires;
-        track.language = language(row).map(str::to_owned);
-        track.edition = text(&row["edition"]).map(str::to_owned);
-        track.server = server_name(&row["server"]).map(str::to_owned);
-        track.bitrate = row["bitrate"]
-            .as_u64()
-            .and_then(|n| u32::try_from(n).ok())
-            .filter(|n| *n > 0);
-        track.codec = row["codec"]
-            .as_str()
-            .filter(|s| !s.is_empty() && s.len() <= 64)
-            .filter(|s| {
-                s.bytes()
-                    .all(|c| c.is_ascii_alphanumeric() || b"._-".contains(&c))
-            })
-            .map(str::to_owned);
-        if let Some((w, h)) = dimensions(row) {
-            track.width = Some(w);
-            track.height = Some(h);
-        }
-        if links.add(track)? {
-            accepted.push(url);
-        } else if !accepted.contains(&url) {
-            // Suppressed alternate URLs cannot contribute sidecars.
-            continue;
-        }
-        if let Some(group) = row["subtitles"].as_array() {
-            nested.push(group);
-        }
-        if accepted.len() == MAX_TRACKS_PER_KIND {
-            break;
-        }
-    }
-    if accepted.is_empty() {
-        return Err(Failure::Unavailable);
-    }
-    let embedded = nested
-        .into_iter()
-        .flat_map(|group| group.iter().take(MAX_TRACKS_PER_KIND));
-    let mut count = 0;
-    for row in subtitles.iter().take(MAX_ROWS).chain(embedded) {
-        let Some((url, format, expires)) = file(row, origins, true) else {
-            continue;
-        };
-        let lang = language(row).unwrap_or("und");
-        let display = row["label"].as_str().and_then(caption_label);
-        // Stremio-style callbacks can provide separate full, forced and
-        // captioned tracks in one language without an operator track ID.
-        // Keep the original identity for explicit IDs and anonymous languages.
-        let variant = display.filter(|name| !name.eq_ignore_ascii_case(lang));
-        let id = key(row, "caption", format, "cc", variant);
-        let mut track = subtitle(&id, lang, format, url.to_owned());
-        if let Some(label) = display {
-            track.label = label.to_owned();
-        }
-        track.expires_at = expires;
-        if links.add(track)? {
-            count += 1;
-            if count == MAX_TRACKS_PER_KIND {
-                break;
-            }
-        }
-    }
-    Ok(())
+    callbacks::collect(streams, subtitles, origins, links)
 }
 
 /// Only a proposal for the native player. Never a guest HTTP grant.
 // The host validates them again and asks about the chosen media destination.
 fn safe_url(raw: &str) -> bool {
     raw.len() <= 4096
-        && !raw.contains(['#', '\\'])
+        && !raw.contains(['#', '\\', '<', '>', '"'])
         && !raw.contains(char::is_whitespace)
         && !raw.contains(char::is_control)
         && !raw.as_bytes().windows(3).any(|s| {
