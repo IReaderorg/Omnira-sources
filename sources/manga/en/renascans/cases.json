@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.renascans",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.en.renascans",
+          "lang": "en",
+          "nsfw": false,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://renascans.net/api/v1/manga?limit=24&offset=0&sort=popular",
+          "contentType": "application/json",
+          "body": "[{\"slug\": \"example\", \"title\": \"Example\"}]"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://renascans.net/manga/example",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "locked-chapter",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://renascans.net/manga/example/episode/1"
+      },
+      "responses": [
+        {
+          "url": "https://renascans.net/api/v1/manga/example",
+          "contentType": "application/json",
+          "body": "{\"slug\": \"example\", \"chapters\": [{\"is_locked\": true, \"id\": 1, \"chapter_number\": 1}]}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/example",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
