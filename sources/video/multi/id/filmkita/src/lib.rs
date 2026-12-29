@@ -1,0 +1,53 @@
+// SPDX-License-Identifier: Apache-2.0
+//! Filmkita public HTML branch. See NOTICE for CloudX attribution.
+#[path = "../../../../multi/id/kawanfilm/src/gmr.rs"]
+mod gmr;
+
+const ID: &str = "org.omnira.id.filmkita";
+const KEY: &str = "filmkita";
+const NAME: &str = "Filmkita";
+const BASE: &str = "https://2x.jalanmaxwin.site";
+const DESCRIPTION: &str = "Telusuri film dan serial di Filmkita. Hanya tautan video langsung yang dapat dipilih.";
+const SERIES: bool = true;
+const HOME: &str = "article.item-infinite";
+const SEARCH: &str = "article.item-infinite";
+
+const LISTS: &[(&str, &str)] = &[
+    ("year-2025", "2025"),
+    ("tv-series", "TV Series"),
+    ("action", "Action"),
+    ("adventure", "Adventure"),
+    ("comedy", "Comedy"),
+    ("crime", "Crime"),
+    ("drama", "Drama"),
+    ("fantasy", "Fantasy"),
+    ("horror", "Horror"),
+    ("mystery", "Mystery"),
+    ("romance", "Romance"),
+    ("china", "China"),
+    ("indonesia", "Indonesia"),
+    ("korea", "Korea"),
+    ("philippines", "Philippines"),
+    ("thailand", "Thailand"),
+];
+const PATHS: &[&str] = &[
+    "year/2025/page/%d/",
+    "category/tv-series/page/%d/",
+    "category/action/page/%d/",
+    "category/adventure/page/%d/",
+    "category/comedy/page/%d/",
+    "category/crime/page/%d/",
+    "category/drama/page/%d/",
+    "category/fantasy/page/%d/",
+    "category/horror/page/%d/",
+    "category/mystery/page/%d/",
+    "category/romance/page/%d/",
+    "country/china/page/%d/",
+    "country/indonesia/page/%d/",
+    "country/korea/page/%d/",
+    "country/philippines/page/%d/",
+    "country/thailand/page/%d/",
+];
+
+type Guest = omnira_regional_video::Guest<omnira_regional_video::web::Hosted<gmr::Registration>>;
+omnira_source_sdk::export_extended_source!(Guest);

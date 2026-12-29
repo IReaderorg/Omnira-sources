@@ -1,0 +1,289 @@
+// SPDX-License-Identifier: Apache-2.0
+//! Public GMR article controls from CloudX-V2. See NOTICE in the selected
+//! guest for attribution. Use only that guest's declared origin, never a
+//! runtime replacement from the mutable website list.
+use crate::{BASE, HOME, KEY, LISTS, NAME, PATHS, SEARCH, SERIES};
+use omnira_regional_video::{
+    media,
+    web::{self, Episode, Result, Row, Web},
+};
+use omnira_source_sdk::{
+    capabilities::Failure,
+    protocol::{BookDetails, BookPage},
+    templates::playback::Links,
+};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    hash::{DefaultHasher, Hasher},
+};
+
+pub struct Registration;
+
+fn excluded(text: &str) -> bool {
+    let lower = text.to_ascii_lowercase();
+    lower.contains("18+")
+        || lower.contains("18-plus")
+        || lower.split(|c: char| !c.is_alphanumeric()).any(|word| {
+            matches!(word, "adult" | "semi" | "erotic" | "erotica" | "erotis" | "dewasa"
+                | "nsfw" | "xxx" | "uncensored" | "unrated" | "trailer" | "preview"
+                | "teaser" | "sample" | "premium" | "locked" | "drm")
+        })
+}
+
+fn cards(url: &str, selector: &str, next: Option<u32>) -> Result<BookPage> {
+    let html = web::fetch::<Registration>(url)?;
+    let mut seen = BTreeSet::new();
+    let mut page = web::empty();
+    for row in web::rows(
+        &html,
+        selector,
+        &[
+            ("h2.entry-title > a", "href"), ("h2.entry-title > a", ""),
+            ("div.content-thumbnail img", "data-src"), ("div.content-thumbnail img", "src"),
+            ("", "class"), ("", ""), ("a[href*='/semi-']", "href"),
+        ],
+        256,
+    )? {
+        let (Some(href), Some(title)) = (web::field(&row, 0), web::field(&row, 1)) else {
+            continue;
+        };
+        if excluded(title) || [4, 5].into_iter().any(|i| web::field(&row, i).is_some_and(excluded))
+            || web::field(&row, 6).is_some()
+        {
+            continue;
+        }
+        if let Some(item) = web::item::<Registration>(
+            href, title, web::field(&row, 2).or_else(|| web::field(&row, 3)),
+        ) && seen.insert(item.key.clone())
+        {
+            page.books.push(item);
+        }
+    }
+    if let Some(n) = next {
+        page.has_next_page = !page.books.is_empty() && !web::rows(
+            &html, &format!("a[rel=next], a.next.page-numbers, a[href$='/page/{n}/']"),
+            &[("", "href")], 16,
+        )?.is_empty();
+    }
+    Ok(page)
+}
+
+fn number(raw: &str) -> Option<u32> {
+    if !(1..=6).contains(&raw.len()) || !raw.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    raw.parse().ok().filter(|&n| n > 0)
+}
+
+fn part_path(path: &str) -> Option<(&str, Option<u32>, u32)> {
+    let path = path.strip_suffix('/').unwrap_or(path);
+    let path = path.strip_prefix("episode/").unwrap_or(path);
+    if path.contains('/') || excluded(path) {
+        return None;
+    }
+    let (name, suffix) = path.rsplit_once("-episode-")?;
+    let episode = number(suffix)?;
+    let (slug, season) = match name.rsplit_once("-season-") {
+        Some((slug, n)) => (slug, Some(number(n)?)),
+        None => (name, None),
+    };
+    if slug.is_empty() || slug.contains("-episode-") {
+        return None;
+    }
+    Some((slug, season, episode))
+}
+
+fn grouped(path: &str, rows: &[Row]) -> Result<Vec<Episode>> {
+    let slug = path.strip_prefix("tv/").ok_or(Failure::Stale)?.trim_end_matches('/');
+    let mut by_episode = BTreeMap::new();
+    for row in rows {
+        let Some(href) = web::field(row, 0) else { continue };
+        let Some(target) = web::path::<Registration>(href) else { continue };
+        let Some((parent, season, number)) = part_path(target) else { continue };
+        let Some(label) = web::field(row, 1).or_else(|| web::field(row, 2)) else { continue };
+        let label = label.strip_prefix("Permalink to ").unwrap_or(label);
+        if parent != slug || excluded(label)
+            || web::ordinal(label, &["episode"]).is_some_and(|n| n != number)
+            || web::ordinal(label, &["season"]).is_some_and(|n| Some(n) != season)
+        {
+            continue;
+        }
+        let Some(mut item) = web::episode::<Registration>(href, label, Some(number)) else {
+            continue;
+        };
+        item.season = season.map(|n| (n, format!("Season {n}")));
+        let key = (season, number);
+        if let Some(old) = by_episode.insert(key, item)
+            && old.target != target
+        {
+            return Err(Failure::Stale);
+        }
+    }
+    Ok(by_episode.into_values().collect())
+}
+
+// An unwrapped public file control is an offer, not permission to visit its
+// host. Never unwrap a player, fetch a frame, or treat it as a fallback URL.
+fn links(body: &str, output: &mut Links) -> Result<bool> {
+    let entries = web::rows(
+        body,
+        concat!(
+            "ul.gmr-download-list li a[href]:not([hidden]):not([onclick]):not([data-cookie])",
+            ":not([data-referer]):not([data-headers]):not([data-license]):not([data-key])",
+            ":not([data-encrypted]):not([data-drm]):not(.trailer)"
+        ),
+        &[("", "href"), ("", ""), ("", "type"), ("", "hreflang"), ("", "title")],
+        64,
+    )?;
+    let mut offered = false;
+    for row in entries {
+        let Some(raw) = web::field(&row, 0) else { continue };
+        let label = web::field(&row, 1).or_else(|| web::field(&row, 4)).unwrap_or_default();
+        if raw.starts_with("//") || raw.contains(['?', '#', '%', '\\'])
+            || raw.split('/').any(|part| matches!(part, "." | ".."))
+            || excluded(raw) || excluded(label)
+        {
+            continue;
+        }
+        let url = if raw.starts_with('/') { format!("{BASE}{raw}") } else { raw.to_owned() };
+        let mime = web::field(&row, 2);
+        let mut hash = DefaultHasher::new();
+        hash.write(url.as_bytes());
+        let id = format!("{:x}", hash.finish());
+        if let Some(language) = web::field(&row, 3)
+            && let Some(mut cc) = media::caption(&url, language, mime)
+        {
+            cc.key.push_str(&format!(":{id}"));
+            output.add(cc)?;
+        } else if let Some(track) = media::video(
+            &url, mime, NAME, media::quality(label), None, None, &id,
+        ) {
+            offered |= output.add(track)?;
+        }
+    }
+    Ok(offered)
+}
+
+impl Web for Registration {
+    const ID: &'static str = crate::ID;
+    const KEY: &'static str = crate::KEY;
+    const NAME: &'static str = crate::NAME;
+    const LANG: &'static str = "id";
+    const BASE: &'static str = crate::BASE;
+    const INFO: &'static str = crate::DESCRIPTION;
+    const LISTS: &'static [(&'static str, &'static str)] = crate::LISTS;
+
+    fn list(section: &str, n: u32) -> Result<BookPage> {
+        let i = LISTS.iter().position(|(id, _)| *id == section).ok_or(Failure::Unsupported)?;
+        let path = PATHS.get(i).ok_or(Failure::InvalidResponse)?;
+        let url = format!("{BASE}/{}", path.replace("%d", &n.to_string()));
+        cards(&url, HOME, Some(n + 1))
+    }
+
+    fn search(query: &str, page: u32) -> Result<BookPage> {
+        if page != 1 || excluded(query) {
+            return Ok(web::empty());
+        }
+        let mut url = web::query(&format!("{BASE}/"), "s", query)?;
+        url.push_str("&post_type%5B%5D=post");
+        if KEY != "filmlokal" {
+            url.push_str("&post_type%5B%5D=tv");
+        }
+        cards(&url, SEARCH, None)
+    }
+
+    fn kind(path: &str) -> Result<&'static str> {
+        let slug = web::route(path)?.trim_end_matches('/');
+        if excluded(slug) || slug.contains('.') || slug.contains("-episode-") {
+            return Err(Failure::Permission);
+        }
+        match slug.split_once('/') {
+            Some(("tv", name)) if SERIES && !name.contains('/') => Ok("series"),
+            None if !matches!(slug, "page" | "category" | "genre" | "country" | "search" | "tv") => Ok("movie"),
+            _ => Err(Failure::InvalidResponse),
+        }
+    }
+
+    fn details(path: &str, body: &str) -> Result<BookDetails> {
+        let info = web::info::<Self>(
+            path, body,
+            &[
+                ("h1.entry-title", ""),
+                ("div[itemprop=description] p, .entry-content-single p, div.gmr-moviedata p", ""),
+                ("div.gmr-movie-data figure img", "data-src"),
+                ("h1.entry-title", ""),
+                ("div.gmr-movie-data figure img", "src"),
+            ],
+            Some("div.gmr-moviedata a"),
+        )?;
+        if excluded(&info.title) || info.genres.iter().any(|g| excluded(g)) {
+            return Err(Failure::Permission);
+        }
+        Ok(info)
+    }
+
+    fn episodes(path: &str, html: &str) -> Result<Vec<Episode>> {
+        let info = Self::details(path, html)?;
+        if Self::kind(path)? == "movie" {
+            if !links(html, &mut Links::default())? {
+                return Err(Failure::Unavailable);
+            }
+            return web::film::<Self>(path, &info.title);
+        }
+        let entries = web::rows(
+            html, "div.vid-episodes a[href], div.gmr-listseries a[href]",
+            &[("", "href"), ("", "title"), ("", "")], 512,
+        )?;
+        grouped(path, &entries)
+    }
+
+    fn playable(target: &str) -> bool {
+        web::route(target).is_ok()
+            && (Self::kind(target) == Ok("movie") || SERIES && part_path(target).is_some())
+    }
+
+    fn load(target: &str, output: &mut Links) -> Result<()> {
+        let html = web::fetch::<Self>(&format!("{BASE}/{target}"))?;
+        let details = Self::details(target, &html)?;
+        if let Some((_, season, episode)) = part_path(target)
+            && (web::ordinal(&details.title, &["episode"]).is_some_and(|n| n != episode)
+                || web::ordinal(&details.title, &["season"]).is_some_and(|n| Some(n) != season))
+        {
+            return Err(Failure::Stale);
+        }
+        if !links(&html, output)? {
+            return Err(Failure::Unavailable);
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn episodes_do_not_join_titles_by_prefix_or_input_order() {
+        if !SERIES {
+            assert!(!Registration::playable("episode/quiet-river-episode-3/"));
+            return;
+        }
+        let row = |path: &str| vec![Some(path.to_owned()), Some("Quiet River".into()), None];
+        let items = grouped("tv/quiet-river/", &[
+            row("episode/quiet-river-extended-episode-1/"),
+            row("episode/quiet-river-season-2-episode-7/"),
+            row("episode/quiet-river-season-2-episode-3/"),
+            row("//other.example.org/episode/quiet-river-season-2-episode-4/"),
+        ]).unwrap();
+        assert_eq!(items.len(), 2);
+        assert_eq!(items[0].number, Some(3));
+        assert_eq!(items[1].number, Some(7));
+    }
+
+    #[test]
+    fn malformed_and_mature_routes_fail_closed() {
+        for route in ["login", "../admin", "semi-film/", "preview/", "/outside/film/"] {
+            assert!(!Registration::playable(route));
+        }
+    }
+}
