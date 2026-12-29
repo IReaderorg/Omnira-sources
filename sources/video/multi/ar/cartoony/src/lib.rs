@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
+#[path = "../../egibest/src/choices.rs"]
+pub mod choices;
+mod offers;
+
 use omnira_cartoony_public::{Feed, Records};
 use omnira_regional_video::{
     Guest,
@@ -7,7 +11,8 @@ use omnira_regional_video::{
 use omnira_source_sdk::{
     capabilities::Failure,
     protocol::{BookDetails, BookItem, BookPage},
-    templates::playback::Links,
+    content::{Page, Request},
+    templates::media::Edition,
 };
 use serde_json::Value;
 use std::collections::BTreeSet;
@@ -120,9 +125,8 @@ fn episodes_for(key:&str, body:&str)->Result<Vec<Episode>> {
     let mut seen=BTreeSet::new();
     for row in list {
         if !visible(row) || !belongs(row,show) {continue;}
-        // The alternate CDN branch constructs a media path from video_id.
-        // This guest only follows the explicit legacy streamUrl response.
-        if text(&row["video_id"],4096).is_some_and(|v|v.len()>10){continue;}
+        // video_id is not a file or an episode key. Use only this row's
+        // public numeric id, then the selected show-bound endpoint.
         let Some(ep)=id(&row["id"]) else {continue};
         if !seen.insert(ep){return Err(Failure::Stale);}
         let number=id(&row["order_id"]).filter(|v| *v<=999_999);
@@ -158,6 +162,8 @@ impl Records for Cartoony {
 }
 
 impl Web for Cartoony {
+    const EXTRACTOR_ROUTING: bool = true;
+    const EXTRACTOR_CHOICES: bool = true;
     const ID: &'static str = "org.omnira.ar.cartoony";
     const KEY: &'static str = "cartoony";
     const NAME: &'static str = "Cartoony";
@@ -207,19 +213,15 @@ impl Web for Cartoony {
         episode_key(handle).is_some()
     }
 
-    fn load(handle:&str, links:&mut Links)->Result<()> {
-        let (kind,show,ep)=episode_key(handle).ok_or(Failure::Permission)?;
-        let membership = episodes_for(&format!("{kind}/{show}"),&episode_feed(show)?)?;
-        if !membership.iter().any(|entry|entry.target==handle) {return Err(Failure::Stale);}
-        let url=format!("{}/api/episode?episodeId={ep}&showId={show}",Self::BASE);
-        let row=plain(&web::fetch::<Self>(&url)?)?;
-        if !visible(&row) {return Err(Failure::Permission);}
-        if !belongs(&row,show) || ["episodeId","episode_id","id"].iter().any(|&k|row.get(k).is_some_and(|v|id(v)!=Some(ep))) {
-            return Err(Failure::Stale);
+    fn selection(req: &Request, edition: Edition<'_>, handle: &str) -> Result<Page> {
+        let (kind, show, ep) = episode_key(handle).ok_or(Failure::Permission)?;
+        if kind != edition.work_kind || req.extraction()?.1.is_some() {
+            return Err(Failure::Permission);
         }
-        let direct=text(&row["streamUrl"],4096).ok_or(Failure::Unavailable)?;
-        if !omnira_cartoony_public::add::<Self>(links,direct,None)? {return Err(Failure::Unavailable);}
-        Ok(())
+        let membership = episodes_for(&format!("{kind}/{show}"), &episode_feed(show)?)?;
+        if !membership.iter().any(|entry| entry.target == handle) {return Err(Failure::Stale);}
+        let url = format!("{}/api/episode?episodeId={ep}&showId={show}",Self::BASE);
+        offers::parse(&web::fetch::<Self>(&url)?,show,ep)?.selected::<Self>(req,edition)
     }
 }
 
