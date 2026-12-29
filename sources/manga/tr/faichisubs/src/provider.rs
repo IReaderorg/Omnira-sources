@@ -1,0 +1,95 @@
+use crate::{SITE, reader::*};
+
+pub fn filters() -> Vec<FilterDef> { vec![] }
+
+fn key(path: &str) -> ResultOf<&str> {
+    let (_, id) = path.rsplit_once('-').ok_or(DENIED)?;
+    decimal(id)?;
+    Ok(id)
+}
+
+pub fn validate(path: &str) -> ResultOf<()> {
+    work_path(path, "detay/")?;
+    key(path).map(|_| ())
+}
+
+fn card(row: &Value) -> ResultOf<BookItem> {
+    let id = row["apiId"].as_u64().or_else(|| row["id"].as_u64()).ok_or(BAD)?;
+    let path = format!("detay/{}-{id}", required(&row["slug"])?);
+    validate(&path)?;
+    let mut title = required(&row["title"])?;
+    if row["displayTitle"] == "TURKISH" && let Ok(local) = required(&row["titleTr"]) { title = local; }
+    book(&path, title, row["coverImage"].as_str())
+}
+
+fn manga() -> ResultOf<Vec<Value>> {
+    let data = json(&format!("{SITE}/api/series"))?;
+    Ok(array(&data)?.iter().filter(|v| v["type"] == "MANGA").cloned().collect())
+}
+
+pub fn catalog(mode: &str, q: &str, _: u32, _: &[FilterValue]) -> ResultOf<BookPage> {
+    let mut list = manga()?;
+    let mut books = vec![];
+    if mode == "popular" { list.sort_by_key(|r| std::cmp::Reverse(r["viewCount"].as_u64().unwrap_or_default())); }
+    let query = q.trim().to_lowercase();
+    let link = q.strip_prefix(&format!("{SITE}/")).or_else(|| q.strip_prefix("https://www.faichisubs.com/"))
+        .and_then(|s| s.strip_prefix("detay/").or_else(|| s.strip_prefix("oku/")))
+        .and_then(|s| s.split(['/', '?', '#']).next()).and_then(|s| s.rsplit('-').next());
+    for row in list {
+        if let Some(id) = link {
+            let item = card(&row)?;
+            if key(&item.key)? == id { books.push(item); }
+        } else if query.is_empty() || [row["title"].as_str(), row["titleTr"].as_str()].into_iter().flatten()
+            .chain(row["synonyms"].as_array().into_iter().flatten().filter_map(Value::as_str))
+            .any(|s| s.to_lowercase().contains(&query))
+        {
+            books.push(card(&row)?);
+        }
+    }
+    Ok(BookPage { books, has_next_page: false })
+}
+
+fn series(path: &str) -> ResultOf<Value> {
+    let row = manga()?.into_iter().find(|r| card(r).is_ok_and(|item| item.key == format!("{SITE}/{path}"))).ok_or(DENIED)?;
+    let Some(first) = row["episodes"].as_array().and_then(|v| v.first()) else { return Ok(row) };
+    let number = first["episodeNum"].as_f64().ok_or(BAD)?;
+    let mut data = json(&format!("{SITE}/api/manga/{}/{number}", key(path)?))?;
+    let v = data["series"].take();
+    if card(&v)?.key != format!("{SITE}/{path}") { return Err(DENIED.into()); }
+    Ok(v)
+}
+
+pub fn details(path: &str) -> ResultOf<BookDetails> {
+    let v = series(path)?;
+    let item = card(&v)?;
+    Ok(BookDetails {
+        key: item.key, title: item.title, cover_url: item.cover_url, author: None,
+        description: v["description"].as_str().map(str::to_owned), status: v["status"].as_str().map(str::to_owned),
+        genres: v["genres"].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect(),
+    })
+}
+
+pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
+    let data = series(path)?;
+    if data["episodes"].is_null() { return Ok(ChapterPage { chapters: vec![], has_next_page: false }); }
+    let mut chapters = vec![];
+    for row in array(&data["episodes"])? {
+        let number = row["episodeNum"].as_f64().ok_or(BAD)?;
+        let title = row["title"].as_str().map(str::to_owned).unwrap_or_else(|| format!("Bölüm {number}"));
+        chapters.push(chapter(path, &number.to_string(), &title, Some(number as f32))?);
+    }
+    chapters.reverse();
+    Ok(ChapterPage { chapters, has_next_page: false })
+}
+
+pub fn images(path: &str, id: &str) -> ResultOf<Images> {
+    let data = json(&format!("{SITE}/api/manga/{}/{id}", key(path)?))?;
+    if card(&data["series"])?.key != format!("{SITE}/{path}") { return Err(DENIED.into()); }
+    let items = &data["mangaPages"];
+    let mut pages = vec![];
+    for row in array(items)? {
+        pages.push((row["pageOrder"].as_i64().ok_or(BAD)?, image(SITE, required(&row["imageUrl"])?)?));
+    }
+    pages.sort_by_key(|(n, _)| *n);
+    Ok(Images::Direct(pages.into_iter().map(|(_, src)| src).collect()))
+}

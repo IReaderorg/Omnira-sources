@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.nemesisscans",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.tr.nemesisscans",
+          "lang": "tr",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://yahsirou.xyz/series/browse?sort=newest&page=1",
+          "contentType": "application/json",
+          "body": "{\"data\": [{\"_id\": 7, \"title\": {\"romaji\": \"Rain\"}}], \"pagination\": {\"page\": 1, \"pages\": 1}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://nemesisscans.com/series/7",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://nemesisscans.com/series/7/episode/1.5"
+      },
+      "responses": [
+        {
+          "url": "https://yahsirou.xyz/series/7",
+          "contentType": "application/json",
+          "body": "{\"series\": {\"_id\": 7, \"title\": {\"romaji\": \"Rain\"}}, \"episodes\": [{\"episodeNumber\": 1.5}]}"
+        },
+        {
+          "url": "https://yahsirou.xyz/series/7/episodes/1.5",
+          "contentType": "application/json",
+          "body": "{\"episode\": {\"images\": [{\"url\": \"/a\", \"order\": 20}, {\"url\": \"/b\", \"order\": 10}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://nemesisscans.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://nemesisscans.com/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/7",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

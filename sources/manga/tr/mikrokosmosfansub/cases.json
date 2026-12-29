@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.mikrokosmosfansub",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.tr.mikrokosmosfansub",
+          "lang": "tr",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://mikrokosmos.fans/api/series",
+          "contentType": "application/json",
+          "body": "{\"data\": [{\"slug\": \"rain\", \"type\": \"Manga\", \"title\": \"Rain\"}, {\"type\": \"Web Novel\"}, {\"isDraft\": true}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://mikrokosmos.fans/rain",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://mikrokosmos.fans/rain/episode/first"
+      },
+      "responses": [
+        {
+          "url": "https://mikrokosmos.fans/api/series",
+          "contentType": "application/json",
+          "body": "{\"data\": [{\"slug\": \"rain\", \"type\": \"Manga\", \"title\": \"Rain\"}, {\"type\": \"Web Novel\"}, {\"isDraft\": true}]}"
+        },
+        {
+          "url": "https://mikrokosmos.fans/api/series?seriesId=rain",
+          "contentType": "application/json",
+          "body": "{\"chapters\": [{\"id\": \"first\", \"number\": 1, \"title\": \"First\", \"images\": [\"https://imgbox.com/\", \"/b\", \"/a\"]}]}"
+        },
+        {
+          "url": "https://mikrokosmos.fans/api/series?seriesId=rain",
+          "contentType": "application/json",
+          "body": "{\"chapters\": [{\"id\": \"first\", \"number\": 1, \"title\": \"First\", \"images\": [\"https://imgbox.com/\", \"/b\", \"/a\"]}]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://mikrokosmos.fans/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://mikrokosmos.fans/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "rain",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

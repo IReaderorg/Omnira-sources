@@ -1,0 +1,11 @@
+id = "org.omnira.tr.mikrokosmosfansub"
+name = "Mikrokosmos Fansub"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://mikrokosmos.fans"]
+cover_origins = ["https://mikrokosmos.fans"]
+description = "Mikrokosmos Fansub · tr manga"
