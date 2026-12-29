@@ -1,0 +1,11 @@
+id = "org.omnira.multi.pornsticky"
+name = "PornSticky"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://pornsticky.com"]
+cover_origins = ["https://pornsticky.com"]
+description = "Mature single-gallery reader with ordered links."

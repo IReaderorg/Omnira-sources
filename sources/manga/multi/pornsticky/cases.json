@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.pornsticky",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "pics/demo-1/",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      },
+      "responses": [
+        {
+          "url": "https://pornsticky.com/search/porn/",
+          "body": "<ul id=\"container\"><li><a title=\"Sample 1\" href=\"/pics/demo-1/\"><img></a></li></ul>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "ordered-gallery",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "pics/demo-1//chapter/gallery"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://pornsticky.com/pics/2.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://pornsticky.com/pics/1.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://pornsticky.com/pics/demo-1/",
+          "body": "<div class=\"breadcrumbs\"><h1>Sample</h1></div><ul id=\"container\"><li><a class=\"ss-image\" href=\"/pics/2.png\"></a><a class=\"ss-image\" href=\"/pics/1.png\"></a></li></ul>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "unknown-part",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "pics/demo-1//chapter/other"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": []
+    }
+  ]
+}
