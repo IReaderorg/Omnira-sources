@@ -1,0 +1,13 @@
+{
+ "version":1,"source":"org.omnira.en.cyrisia",
+ "cases":[
+  {"name":"chapter","request":{"op":"chapter_content","chapter_key":"Demo/chapter/v1"},
+   "responses":[
+    {"url":"https://cyrisia.com/api/metadata?series=Demo","contentType":"application/json","body":"{\"genres\":[\"Webtoon\"]}"},
+    {"url":"https://cyrisia.com/series/Demo","contentType":"text/html","body":"<main class='skind-comic'></main><script id='ch-data'>{\"rows\":[[\"v1\",\"Demo\",\"Jan 01, 2025\"]]}</script>"},
+    {"url":"https://cyrisia.com/api/comic/pages?series=Demo&v=v1","contentType":"application/json","body":"{\"urls\":[\"/a.jpg\"]}"}],
+   "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://cyrisia.com/a.jpg"}]}},
+  {"name":"unavailable","request":{"op":"chapter_content","chapter_key":"Demo/chapter/v1"},
+   "responses":[{"url":"https://cyrisia.com/api/metadata?series=Demo","contentType":"application/json","body":"{\"genres\":null}"}],"expect":{"kind":"error","message":"source.permission"}}
+ ]
+}

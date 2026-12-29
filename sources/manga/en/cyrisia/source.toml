@@ -1,0 +1,11 @@
+id = "org.omnira.en.cyrisia"
+name = "Cyrisia"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://cyrisia.com"]
+cover_origins = ["https://cyrisia.com"]
+description = "Cyrisia public comic shelf and chapter pages."
