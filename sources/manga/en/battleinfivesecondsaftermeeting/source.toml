@@ -1,0 +1,11 @@
+id = "org.omnira.en.battleinfivesecondsaftermeeting"
+name = "Battle In 5 Seconds After Meeting"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://www.deatte5.com"]
+cover_origins = ["https://www.deatte5.com"]
+description = "Illustrated series from Battle In 5 Seconds After Meeting."

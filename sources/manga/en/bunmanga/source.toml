@@ -1,0 +1,11 @@
+id = "org.omnira.en.bunmanga"
+name = "Bun Manga"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://bunmanga.com"]
+cover_origins = ["https://bunmanga.com"]
+description = "Illustrated series from Bun Manga."

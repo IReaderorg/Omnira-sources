@@ -1,0 +1,11 @@
+id = "org.omnira.vi.truyentuoitho"
+name = "TruyenTuoiTho"
+lang = "vi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://truyentuoitho.com"]
+cover_origins = ["https://truyentuoitho.com"]
+description = "Illustrated series from TruyenTuoiTho."

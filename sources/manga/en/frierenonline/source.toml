@@ -1,0 +1,11 @@
+id = "org.omnira.en.frierenonline"
+name = "Frieren Online"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://www.frieren.online"]
+cover_origins = ["https://www.frieren.online"]
+description = "Illustrated series from Frieren Online."

@@ -21,6 +21,7 @@ impl Profile for Provider {
         Madara {
             html: true,
             mode: ChapterMode::MangaAjax,
+            route: "amuy",
             ..Default::default()
         }
     }

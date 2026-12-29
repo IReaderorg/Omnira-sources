@@ -129,12 +129,29 @@ impl Reader for Madara {
             if !people.contains(&artist) { people.push(artist); }
         }
         let mut genres = values(&doc, self.genres)?;
+        let mut status = values(&doc, self.status)?.pop();
+        if self.route == "goodtoon" {
+            status = text(&doc, self.status)?;
+            if let Some(raw) = text(&doc, "div.manga-summary-genres")? {
+                genres = raw.split(',').map(str::trim).filter(|v| !v.is_empty()).map(str::to_owned).collect();
+            }
+        }
+        if self.route == "jellycomics" {
+            for row in doc.select("li:has(strong)")? {
+                let label = text(&row, "strong")?.unwrap_or_default();
+                if label.contains("Thể loại") || label.contains("Thẻ") { genres.extend(values(&row, "a")?); }
+                let raw = row.text();
+                let value = raw.trim().trim_start_matches(&label).trim_start_matches(':').trim();
+                if label.contains("Trạng thái") { status = Some(value.into()); }
+                if label.contains("Tác giả") && !value.is_empty() { people.push(value.into()); }
+            }
+        }
         genres.extend(values(&doc, self.tags)?);
         let mut seen = BTreeSet::new();
         genres.retain(|v| seen.insert(v.to_lowercase()));
         Ok(BookDetails {
             key: key.into(), title, author: (!people.is_empty()).then(|| people.join(", ")),
-            status: values(&doc, self.status)?.pop(), genres,
+            status, genres,
             description: paragraph(&doc, self.summary)?, cover_url: cover(s, &doc, self.cover, key)?,
         })
     }
@@ -155,7 +172,17 @@ impl Reader for Madara {
             last = current;
             for mut row in batch {
                 let part = s.path(&row.key)?.rsplit('/').next().ok_or(INVALID)?;
-                row.key = format!("{}/{part}/", key.trim_end_matches('/'));
+                row.key = match self.route {
+                    "battleinfivesecondsaftermeeting" | "frierenonline" => format!("{}/manga/{part}/", s.base),
+                    _ => format!("{}/{part}/", key.trim_end_matches('/')),
+                };
+                if self.route == "battleinfivesecondsaftermeeting" {
+                    row.title = row.title.trim_start_matches("Battle in 5 Seconds After Meeting, ").into();
+                }
+                if self.route == "goodtoon" {
+                    row.number = row.title.rsplit_once('화').and_then(|(v, _)| v.rsplit(|c: char| !c.is_ascii_digit() && c != '.').next())
+                        .and_then(|v| v.parse::<f32>().ok()).filter(|v| v.is_finite());
+                }
                 if !seen.insert(row.key.clone()) { continue; }
                 let raw = match self.route {
                     "mangaforfree" => row.title.contains("Raw"),
@@ -174,11 +201,17 @@ impl Reader for Madara {
 
     fn images(&self, s: &Site, key: &str) -> ResultOf<Vec<String>> {
         let mut doc = s.get(key)?;
+        if self.route == "indimanga" && text(&doc, ".reading-content")?.is_some_and(|v| v.contains("Chapter Locked")) {
+            return Err("source.subscription".into());
+        }
         if doc.select_first("#single-pager")?.is_some() {
             doc = s.get(&format!("{key}?style=list"))?;
         }
         if doc.select_first(".reading-content div.displayImage + script")?.is_some() {
             return Err(UNSUPPORTED.into());
+        }
+        if self.route == "jellycomics" {
+            return images(&doc, key, self.pages, &["data-bg", "data-src", "data-lazy-src", "src"]);
         }
         images(&doc, key, self.pages, LAZY)
     }

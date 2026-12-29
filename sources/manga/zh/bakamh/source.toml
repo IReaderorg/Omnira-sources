@@ -1,0 +1,11 @@
+id = "org.omnira.zh.bakamh"
+name = "巴卡漫画"
+lang = "zh"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://miwumh.com"]
+cover_origins = ["https://miwumh.com"]
+description = "Illustrated series from 巴卡漫画."
