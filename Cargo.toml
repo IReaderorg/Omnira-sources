@@ -46,6 +46,8 @@ members = [
     "templates/mihon_madara",
     "templates/mihon_manhuarm",
     "templates/mihon_route",
+    "templates/mihon_strips",
+    "templates/mihon_wpmedia",
     "templates/mihon_yiimadara",
     "templates/mihon_yiimanga",
     "templates/mihon_zinmangaart",
