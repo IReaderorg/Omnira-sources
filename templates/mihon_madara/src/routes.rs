@@ -141,11 +141,16 @@ pub(crate) fn linked_search(s: &Site) -> bool {
         || s.id == "org.omnira.es.manhwaonline"
 }
 
+pub(crate) fn series_links(c:&Madara,s:&Site) -> bool {
+    linked_search(s) || (!s.single_series() && slug(c.directory).is_ok() && !c.title.is_empty()
+        && !matches!(c.route,"manhwadashraw"|"ero18x"|"mangasnosekai"|"mangarama"|"littletyrant"|
+            "madaradex"|"mangatilkisi"|"hentaicube"|"mangahubfr"))
+}
+
 pub(crate) fn linked(c: &Madara, s: &Site, query: &str, page: u32) -> ResultOf<Option<BookPage>> {
     let name = s.provider();
-    if !query.starts_with("https://") || !linked_search(s) {
-        return Ok(None);
-    }
+    if !query.starts_with("https://") { return Ok(None); }
+    if !series_links(c,s) {return Err(UNSUPPORTED.into());}
     let url = query.split(['?', '#']).next().ok_or(INVALID)?;
     let (host, path) = url.strip_prefix("https://").and_then(|v| v.split_once('/')).ok_or(INVALID)?;
     let primary = s.origin.strip_prefix("https://").ok_or(DENIED)?;
@@ -162,6 +167,14 @@ pub(crate) fn linked(c: &Madara, s: &Site, query: &str, page: u32) -> ResultOf<O
     if (name == "noindexscan" && folder == "manga") || (name != "noindexscan" && folder == c.directory) {
         let mut books = vec![];
         if page == 1 {
+            // Only import a chapter when the public parent index contains it.
+            // Do not follow numeric post redirects or guess a different series.
+            if !linked_search(s) && segments.next().is_some() {
+                if segments.next().is_some() {return Err(DENIED.into());}
+                let wanted=s.path(&link)?;
+                let rows=c.chapters(s,&url)?;
+                if !rows.iter().any(|row|s.path(&row.key).ok()==Some(wanted)) {return Err(DENIED.into());}
+            }
             let book = c.details(s, &url)?;
             books.push(BookItem { key: book.key, title: book.title, author: book.author, cover_url: book.cover_url });
         }
