@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-use crate::{Registration, arabic, sites::{self, routes::Service}};
+use crate::{Registration, arabic, sites};
 use omnira_regional_video::web::{self, Result, Row, Web};
 use omnira_source_sdk::{
     capabilities::Failure,
@@ -86,7 +86,7 @@ pub(super) fn open(req: &Request, edition: Edition<'_>, key: &str) -> Result<Pag
         let body = web::fetch::<Registration>(link)?;
         let _ = candidates(&body, &mut files)?;
     }
-    sites::choose(req, edition, &url, files, &[Service::Vidoza, Service::Videzz])
+    sites::registered(req, edition, &url, files)
 }
 
 #[cfg(test)]

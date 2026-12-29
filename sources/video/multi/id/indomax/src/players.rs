@@ -42,7 +42,10 @@ fn visible(body: &str, pattern: &str, out: &mut Vec<Track>) -> Result<()> {
         } else {
             web::field(&row, 2).or_else(|| web::field(&row, 0))
         };
-        if let Some(track) = url.filter(|raw| !excluded(raw)).and_then(frame) {
+        if let Some(mut track) = url.filter(|raw| !excluded(raw)).and_then(frame) {
+            if let Some(label) = web::field(&row, 3) {
+                omnira_regional_video::media::describe_choice(&mut track, label, "Multi Audio");
+            }
             add(out, track);
         }
     }

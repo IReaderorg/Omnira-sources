@@ -6,20 +6,30 @@ use omnira_source_sdk::content::Track;
 #[path = "../../../../../../extractors/sendnow_public/src/routes.rs"]
 pub mod services;
 
-use services::Service;
+pub use services::public_player_origin as named;
 
 pub fn frame(url: &str) -> Option<Track> {
     if url.len() > 220 || url.contains(['?', '@', '#', '%', '\\']) {
         return None;
     }
-    [Service::Vidoza, Service::Videzz].into_iter().find_map(|site| {
-        let track = site.proposed(url).ok()?;
-        let asset = track.deferred_key.as_deref()?.rsplit('/').next()?;
-        (site.page(asset).ok()? == url).then_some(track)
-    })
+    services::public_player(url)
 }
 
-pub fn named(url: &str) -> bool {
-    [Service::Vidoza, Service::Videzz].into_iter()
-        .any(|s| url.strip_prefix(s.origin()).is_some_and(|v| v.starts_with('/')))
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn keep_the_literal_server_even_when_a_path_is_unsupported() {
+        let frame_url = "https://desustream.me/odvip/Quiet07";
+        let track = frame(frame_url).expect("registered identity");
+        assert_eq!(
+            track.deferred_key.as_deref(),
+            Some("extract/org.omnira.en.desustreamme/player1.odvip.p.Quiet07"),
+        );
+        assert!(named("https://desustream.me/other/watch.mp4"));
+        assert!(frame("https://desustream.me/other/watch.mp4").is_none());
+        assert!(frame("https://desustream.me/odvip/Quiet07?next=1").is_none());
+        assert!(!named("https://desustream.me.example/odvip/Quiet07"));
+    }
 }

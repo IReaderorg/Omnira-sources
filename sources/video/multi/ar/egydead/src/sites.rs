@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-//! Public choices shared by the two Arabic guests that explicitly register
-//! these services. Never fetch an extractor URL with a catalog grant.
+//! Explicit named-site routes and generic public iframe registration are
+//! distinct. The catalog never requests or lends its grant to another site.
 #[path = "../../../../../../extractors/mediafire_public/src/reference.rs"]
 pub mod mediafire;
 #[path = "../../../../../../extractors/sendnow_public/src/routes.rs"]
@@ -21,7 +21,7 @@ use std::collections::BTreeMap;
 
 
 fn known(url: &str) -> bool {
-    [mediafire::BASE, Service::FourShared.origin(), Service::Vidoza.origin(), Service::Videzz.origin()]
+    routes::public_player_origin(url) || [mediafire::BASE, Service::FourShared.origin()]
         .into_iter().any(|base| url.strip_prefix(base).is_some_and(|tail|tail.starts_with('/')))
 }
 
@@ -46,8 +46,25 @@ fn clean(row: &Row) -> bool {
         && !(0..3).filter_map(|i|web::field(row,i)).any(arabic::blocked)
 }
 
-pub fn choose(req: &Request, edition: Edition<'_>, page: &str, mut files: Vec<Row>,
+pub fn choose(req: &Request, edition: Edition<'_>, page: &str, files: Vec<Row>,
               allowed: &[Service]) -> Result<Page> {
+    selected(req, edition, page, files, |url| approved(url, allowed))
+}
+
+// Only for providers that explicitly delegate to Cloudstream's general
+// extractor registry. Preserve the listed site *and* its exact page.
+pub fn registered(req: &Request, edition: Edition<'_>, page: &str, files: Vec<Row>) -> Result<Page> {
+    selected(req, edition, page, files, |url| {
+        if routes::public_player_origin(url) {
+            Ok(routes::public_player(url))
+        } else {
+            approved(url, &[])
+        }
+    })
+}
+
+fn selected(req: &Request, edition: Edition<'_>, page: &str, mut files: Vec<Row>,
+            resolve: impl Fn(&str) -> Result<Option<Track>>) -> Result<Page> {
     if files.len() > 128 { return Err(Failure::InvalidResponse); }
     files.retain(clean);
     let (services, files): (Vec<_>,Vec<_>) = files.into_iter().partition(|row|
@@ -58,11 +75,11 @@ pub fn choose(req: &Request, edition: Edition<'_>, page: &str, mut files: Vec<Ro
     if routing::ROUTING.supported() {
         for row in services {
             let Some(url) = web::field(&row,0) else { continue };
-            let Some(mut next) = approved(url,allowed)? else { continue };
+            let Some(mut next) = resolve(url)? else { continue };
             let key = next.deferred_key.clone().ok_or(Failure::InvalidResponse)?;
-            let quality = [1,2].into_iter().filter_map(|i| web::field(&row,i))
-                .find_map(omnira_regional_video::media::quality);
-            if let Some(n) = quality { next.label.push_str(&format!(" {n}p")); }
+            let label = [1,2].into_iter().filter_map(|i| web::field(&row,i))
+                .collect::<Vec<_>>().join(" ");
+            omnira_regional_video::media::describe_choice(&mut next, &label, "Multi Audio");
             choices.entry(key).or_insert(next);
         }
     }
@@ -103,6 +120,16 @@ pub fn choose(req: &Request, edition: Edition<'_>, page: &str, mut files: Vec<Ro
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn named_approval_does_not_grant_a_different_registered_site() {
+        let url = "https://desustream.me/odchan/River007";
+        assert!(known(url));
+        assert!(routes::public_player(url).is_some());
+        assert!(approved(url, &[Service::Vidoza]).expect("named").is_none());
+        assert!(known("https://desustream.me/no/direct.mp4"));
+        assert!(routes::public_player("https://desustream.me/no/direct.mp4").is_none());
+    }
 
     #[test]
     fn registered_player_choice_requires_the_exact_approved_host_and_shape() {

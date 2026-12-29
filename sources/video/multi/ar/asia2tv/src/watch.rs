@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-use crate::{Registration, arabic, sites::{self, routes::Service}};
+use crate::{Registration, arabic, sites};
 use omnira_regional_video::web::{self, Result, Web};
 use omnira_source_sdk::{
     capabilities::Failure,
@@ -98,7 +98,7 @@ pub(super) fn open(req: &Request, edition: Edition<'_>, key: &str) -> Result<Pag
     // emulated-header fallback in the reference player.
     let mut choices = arabic::files(&html, "ul.server-list-menu li[data-server]", "data-server")?;
     choices.retain(|row| web::field(row, 0).is_some_and(|v| v.starts_with("https://")));
-    sites::choose(req, edition, &url, choices, &[Service::Vidoza, Service::Videzz])
+    sites::registered(req, edition, &url, choices)
 }
 
 #[cfg(test)]

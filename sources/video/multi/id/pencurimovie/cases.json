@@ -339,6 +339,59 @@
       },
       "responses": [],
       "expectError": "source.permission"
+    },
+    {
+      "name": "literal-registered-paths",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.pencurimovie.series.d.e2-3.watch.river-season-2-episode-3"
+      },
+      "playbackProvider": "pencurimovie",
+      "grants": [
+        "https://ww11.pencurimovie.sbs"
+      ],
+      "responses": [
+        {
+          "url": "https://ww11.pencurimovie.sbs/watch/river-season-2-episode-3/",
+          "body": "<div class=\"movieplay\"><iframe data-src=\"https://desustream.me/odvip/Quiet07\"></iframe><iframe data-src=\"https://vidoza.net/River009\"></iframe><iframe data-src=\"https://desustream.me/no/silent.mp4\"></iframe></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Desu Odvip",
+                      "deferred_key": "extract/org.omnira.en.desustreamme/player1.odvip.p.Quiet07",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Vidoza",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/relay1.p.River009",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }
