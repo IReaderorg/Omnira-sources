@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.hentaivnreal",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.vi.hentaivnreal",
+          "lang": "vi",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://hentaivnreal.com/tim-kiem?sort=most-viewed",
+          "contentType": "text/html",
+          "body": "<ul class=item-list><li class=item><div class=box-cover><a href=\"/truyen/rain\" title=Rain></a></div></li></ul>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://hentaivnreal.com/truyen/rain",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://hentaivnreal.com/truyen/rain/episode/read/1"
+      },
+      "responses": [
+        {
+          "url": "https://hentaivnreal.com/truyen/rain",
+          "contentType": "text/html",
+          "body": "<table class=listing><tr><td><a href=\"/read/1\">First</a></td></tr></table>"
+        },
+        {
+          "url": "https://hentaivnreal.com/read/1",
+          "contentType": "text/html",
+          "body": "<div class=xem_anhtruyen><img data-src=\"/b\"><img src=\"/a\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://hentaivnreal.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://hentaivnreal.com/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen/rain",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

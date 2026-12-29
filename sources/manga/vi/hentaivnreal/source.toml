@@ -1,0 +1,11 @@
+id = "org.omnira.vi.hentaivnreal"
+name = "HentaiVNReal"
+lang = "vi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://hentaivnreal.com"]
+cover_origins = ["https://hentaivnreal.com"]
+description = "HentaiVNReal · vi manga"
