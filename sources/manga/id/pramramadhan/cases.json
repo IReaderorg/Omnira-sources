@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.id.pramramadhan",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.id.pramramadhan",
+          "lang": "id",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://01.pramramadhan.my.id/search.php?sort=popular&page=1",
+          "contentType": "text/html",
+          "body": "<a class=\"result-card\" href=\"/series/awan\"><div class=\"result-title\">Awan</div></a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://01.pramramadhan.my.id/series/awan",
+              "title": "Awan"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://01.pramramadhan.my.id/series/awan/episode/read/2"
+      },
+      "responses": [
+        {
+          "url": "https://01.pramramadhan.my.id/series/awan",
+          "contentType": "text/html",
+          "body": "<div class=\"chapter-grid\"><a class=\"chapter-card\" href=\"/read/2\"><div class=\"chapter-title\">Dua</div><div class=\"chapter-sub\">Awan</div></a></div>"
+        },
+        {
+          "url": "https://01.pramramadhan.my.id/read/2",
+          "contentType": "text/html",
+          "body": "<div class=\"reader-container\"><img class=\"page\" src=\"/b\"><img class=\"page\" src=\"/a\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://01.pramramadhan.my.id/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://01.pramramadhan.my.id/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/awan",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.id.mgkomik",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.id.mgkomik",
+          "lang": "id",
+          "nsfw": false,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://one.mgkomik.to/api/browse?order=trending&page=1",
+          "contentType": "application/json",
+          "body": "{\"page\": 1, \"pages\": 2, \"html\": \"<article class=\\\"card\\\"><a class=\\\"card-cover\\\" href=\\\"/komik/awan/\\\"></a><h2 class=\\\"card-title\\\">Awan</h2></article>\"}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://one.mgkomik.to/komik/awan/",
+              "title": "Awan"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://one.mgkomik.to/komik/awan//episode/read/2"
+      },
+      "responses": [
+        {
+          "url": "https://one.mgkomik.to/komik/awan/",
+          "contentType": "text/html",
+          "body": "<ul id=\"chList\"><li data-n=\"2\"><a href=\"/read/2\"><span class=\"ch-name\">Dua</span></a></li></ul>"
+        },
+        {
+          "url": "https://one.mgkomik.to/read/2",
+          "contentType": "text/html",
+          "body": "<figure class=\"rd-page\"><img src=\"/b\"><img src=\"/a\"></figure>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://one.mgkomik.to/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://one.mgkomik.to/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "komik/awan/",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
