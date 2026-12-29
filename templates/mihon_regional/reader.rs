@@ -1,0 +1,350 @@
+//! Shared ABI adapter for the regional Keiyoushi ports. Apache-2.0.
+//! Site modules own routes and interpretation. Only revalidated index members
+//! can become requests. Response-provided image origins never become grants.
+use crate::{DESCRIPTION, ID, KIND, LANGUAGE, LATEST, MATURE, NAME, ORIGINS, SITE, provider};
+use omnira_source_sdk::{
+    ExtendedSource, Source,
+    capabilities::{CONTENT, Capability, Failure, ILLUSTRATED, RESOLVE},
+    content::{Page, Request, Track, Work},
+    host::http,
+    templates::media::{Edition, illustrated},
+};
+pub use omnira_source_sdk::{host::html::Node, protocol::*};
+pub use serde_json::Value;
+
+pub type ResultOf<T> = Result<T, String>;
+pub const BAD: &str = "source.invalid_response";
+pub const DENIED: &str = "source.permission";
+pub const LIMIT: &str = "source.limit";
+pub const UNSUPPORTED: &str = "source.unsupported";
+
+pub fn origin(url: &str) -> ResultOf<&str> {
+    let (host, path) = url.strip_prefix("https://").and_then(|s| s.split_once('/')).ok_or(DENIED)?;
+    if host.is_empty() || !host.bytes().all(|c| c.is_ascii_alphanumeric() || b".-".contains(&c))
+        || url.len() > 4096 || url.contains(['#', '\\']) || path.is_empty()
+        || url.chars().any(|c| c.is_control() || c.is_whitespace())
+        || path.split('/').any(|p| matches!(p, "." | ".."))
+    {
+        return Err(DENIED.into());
+    }
+    Ok(&url[..8 + host.len()])
+}
+
+pub fn fetch(url: &str, json: bool) -> ResultOf<String> {
+    if !ORIGINS.contains(&origin(url)?) {
+        return Err(DENIED.into());
+    }
+    let mut req = HostHttpRequest::get(url);
+    req.allow_redirects = false;
+    req.use_cookies = false;
+    if json {
+        req.headers.insert("Accept".into(), "application/json".into());
+    }
+    let res = http::request(&req)?;
+    if res.final_url != url {
+        return Err(DENIED.into());
+    }
+    match res.status {
+        200 if res.body.len() <= 2 * 1024 * 1024 => Ok(res.body),
+        200 => Err(LIMIT.into()),
+        401 | 403 => Err(DENIED.into()),
+        429 => Err("source.rate_limited".into()),
+        _ => Err("source.unavailable".into()),
+    }
+}
+
+pub fn json(url: &str) -> ResultOf<Value> {
+    serde_json::from_str(&fetch(url, true)?).map_err(|_| BAD.into())
+}
+
+pub fn document(url: &str) -> ResultOf<Node> {
+    Node::parse(&fetch(url, false)?)
+}
+
+pub fn required(v: &Value) -> ResultOf<&str> {
+    v.as_str().map(str::trim).filter(|s| !s.is_empty()).ok_or_else(|| BAD.into())
+}
+
+pub fn array(v: &Value) -> ResultOf<&[Value]> {
+    v.as_array().filter(|a| a.len() <= 4096).map(Vec::as_slice).ok_or_else(|| BAD.into())
+}
+
+pub fn decimal(s: &str) -> ResultOf<&str> {
+    if s.len() > 16 || s.is_empty() || !s.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(DENIED.into());
+    }
+    Ok(s)
+}
+
+pub fn image(base: &str, src: &str) -> ResultOf<String> {
+    let url = if src.starts_with("https://") {
+        src.to_owned()
+    } else if src.starts_with("//") {
+        format!("https:{src}")
+    } else if src.starts_with('/') {
+        format!("{}{src}", origin(&format!("{base}/"))?)
+    } else if !src.is_empty() && !src.contains(':') {
+        format!("{}/{src}", base.trim_end_matches('/'))
+    } else {
+        return Err(BAD.into());
+    };
+    origin(&url)?;
+    Ok(url)
+}
+
+pub fn cover(src: Option<&str>) -> Option<String> {
+    let url = image(SITE, src?).ok()?;
+    ORIGINS.contains(&origin(&url).ok()?).then_some(url)
+}
+
+pub fn book(path: &str, title: &str, src: Option<&str>) -> ResultOf<BookItem> {
+    if title.trim().is_empty() || path.is_empty() || path.len() > 512 || path.contains("/episode/") {
+        return Err(BAD.into());
+    }
+    Ok(BookItem {
+        key: format!("{SITE}/{path}"),
+        title: title.trim().into(),
+        author: None,
+        cover_url: cover(src),
+    })
+}
+
+pub fn chapter(path: &str, id: &str, title: &str, number: Option<f32>) -> ResultOf<ChapterItem> {
+    if title.trim().is_empty() || id.is_empty() || id.len() > 512 || id.contains("/episode/") {
+        return Err(BAD.into());
+    }
+    Ok(ChapterItem {
+        key: format!("{SITE}/{path}/episode/{id}"),
+        title: title.trim().into(),
+        number: number.filter(|n| n.is_finite()),
+        date_upload: None,
+    })
+}
+
+pub enum Images {
+    Direct(Vec<String>),
+    Deferred(usize, fn(&str, &str, usize) -> ResultOf<String>),
+}
+
+#[derive(Default)]
+pub struct Reader;
+
+fn relative(key: &str) -> ResultOf<&str> {
+    key.strip_prefix(SITE).and_then(|s| s.strip_prefix('/')).ok_or_else(|| DENIED.into())
+}
+
+fn checked_index(path: &str, n: u32) -> ResultOf<ChapterPage> {
+    provider::validate(path)?;
+    if !(1..=100).contains(&n) {
+        return Err(LIMIT.into());
+    }
+    let page = provider::chapters(path, n)?;
+    let mut keys = std::collections::BTreeSet::new();
+    if page.chapters.len() > 4096 || page.chapters.iter().any(|row| !keys.insert(&row.key)) {
+        return Err(BAD.into());
+    }
+    Ok(page)
+}
+
+// Avoid accepting arbitrary chapter routes in either ABI. Paging is bounded
+// independently of the site's continuation flag and of host request quotas.
+fn member(path: &str, id: &str) -> ResultOf<ChapterItem> {
+    let key = format!("{SITE}/{path}/episode/{id}");
+    for n in 1..=4 {
+        let page = checked_index(path, n)?;
+        if let Some(item) = page.chapters.into_iter().find(|item| item.key == key) {
+            return Ok(item);
+        }
+        if !page.has_next_page {
+            break;
+        }
+    }
+    Err(DENIED.into())
+}
+
+fn browse(mode: &str, q: &str, page: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
+    if !(1..=10000).contains(&page) || q.len() > 512 {
+        return Err(LIMIT.into());
+    }
+    let defs = provider::filters();
+    for f in filters {
+        if !defs.iter().any(|def| match def {
+            FilterDef::Select { id, options, .. } => id == &f.id && options.contains(&f.value),
+            FilterDef::Text { id, .. } => id == &f.id && f.value.len() <= 256,
+            _ => false,
+        }) {
+            return Err(UNSUPPORTED.into());
+        }
+    }
+    provider::catalog(mode, q, page, filters)
+}
+
+impl Source for Reader {
+    fn manifest(&self) -> SourceManifest {
+        SourceManifest {
+            id: ID.into(), name: NAME.into(), lang: LANGUAGE.into(), version: 1,
+            nsfw: MATURE, base_urls: ORIGINS.iter().map(|s| s.to_string()).collect(),
+            supports_latest: LATEST, description: DESCRIPTION.into(),
+        }
+    }
+
+    fn listings(&self) -> Vec<Listing> {
+        let mut lists = vec![Listing::popular()];
+        if LATEST {
+            lists.push(Listing::latest());
+        }
+        lists
+    }
+
+    fn filters(&self) -> Vec<FilterDef> {
+        provider::filters()
+    }
+
+    fn get_book_list(&self, listing: &str, page: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
+        if listing != "popular" && !(listing == "latest" && LATEST) {
+            return Err(UNSUPPORTED.into());
+        }
+        browse(listing, "", page, filters)
+    }
+
+    fn search(&self, query: &str, page: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
+        browse("search", query.trim(), page, filters)
+    }
+
+    fn get_book_details(&self, key: &str) -> ResultOf<BookDetails> {
+        let path = relative(key)?;
+        provider::validate(path)?;
+        let result = provider::details(path)?;
+        if result.key != key || result.title.trim().is_empty() {
+            return Err(BAD.into());
+        }
+        Ok(result)
+    }
+
+    fn get_chapters(&self, key: &str, page: Option<u32>) -> ResultOf<ChapterPage> {
+        checked_index(relative(key)?, page.unwrap_or(1))
+    }
+
+    fn get_chapter_content(&self, key: &str) -> ResultOf<Vec<ChapterPageContent>> {
+        let (path, id) = relative(key)?.split_once("/episode/").ok_or(DENIED)?;
+        member(path, id)?;
+        let Images::Direct(urls) = provider::images(path, id)? else {
+            return Err(UNSUPPORTED.into());
+        };
+        if !(1..=128).contains(&urls.len()) {
+            return Err(LIMIT.into());
+        }
+        urls.into_iter().map(|url| {
+            if !ORIGINS.contains(&origin(&url)?) {
+                return Err(DENIED.into());
+            }
+            Ok(ChapterPageContent::ImageUrl { url, alt: None })
+        }).collect()
+    }
+}
+
+fn failure(s: String) -> Failure {
+    match s.as_str() {
+        DENIED => Failure::Permission,
+        BAD => Failure::InvalidResponse,
+        LIMIT | "source.unavailable" => Failure::Unavailable,
+        UNSUPPORTED => Failure::Unsupported,
+        "source.verification" => Failure::Verification,
+        "source.rate_limited" => Failure::RateLimited,
+        _ => Failure::Network,
+    }
+}
+
+impl ExtendedSource for Reader {
+    fn capabilities(&self) -> Vec<Capability> {
+        vec![CONTENT.optional(), RESOLVE.optional(), ILLUSTRATED.optional()]
+    }
+
+    fn content(&self, req: &Request) -> Result<Page, Failure> {
+        provider::validate(&req.work_key).map_err(failure)?;
+        if req.part_key.is_some() || req.asset_key.is_some() || req.cursor.is_some() {
+            return Err(Failure::Unsupported);
+        }
+        Ok(Work::illustrated_catalog(&req.work_key, KIND, NAME).into())
+    }
+
+    fn resolve(&self, req: &Request) -> Result<Page, Failure> {
+        let path = &req.work_key;
+        provider::validate(path).map_err(failure)?;
+        let mut edition = match KIND {
+            "manhwa" => Edition::manhwa(),
+            "manhua" => Edition::manhua(),
+            _ => Edition::manga(),
+        };
+        edition.language = Some(LANGUAGE);
+        let mut work = edition.work(path, NAME, vec![]);
+        let Some(part) = &req.part_key else {
+            if req.asset_key.is_some() {
+                return Err(Failure::Permission);
+            }
+            let n = req.cursor.as_deref().unwrap_or("1").parse::<u32>().map_err(|_| Failure::Permission)?;
+            let page = checked_index(path, n).map_err(failure)?;
+            if n > 4 || (n == 4 && page.has_next_page) || page.chapters.len() > 256 {
+                return Err(Failure::Unavailable);
+            }
+            for row in page.chapters {
+                let key = relative(&row.key).map_err(failure)?;
+                work.parts.push(edition.part(key, &row.title, vec![]));
+            }
+            return Ok(Page { work, next_cursor: page.has_next_page.then(|| (n + 1).to_string()) });
+        };
+        if req.cursor.is_some() {
+            return Err(Failure::Unsupported);
+        }
+        let (parent, id) = part.split_once("/episode/").ok_or(Failure::Permission)?;
+        if parent != path {
+            return Err(Failure::Permission);
+        }
+        let row = member(path, id).map_err(failure)?;
+        let mut review = None;
+        let segments = match provider::images(path, id).map_err(failure)? {
+            Images::Direct(urls) => {
+                if req.asset_key.is_some() {
+                    return Err(Failure::Permission);
+                }
+                for url in &urls {
+                    let site = origin(url).map_err(failure)?;
+                    if !ORIGINS.contains(&site) {
+                        review = Some(site.to_owned());
+                    }
+                }
+                edition.numbered_images(0, urls)?
+            }
+            Images::Deferred(count, resolve_asset) if (1..=1024).contains(&count) => {
+                let mut pages = vec![];
+                for n in 1..=count {
+                    let key = format!("image-{n}");
+                    let label = format!("Page {n}");
+                    let track = if let Some(asset) = &req.asset_key {
+                        if asset != &key {
+                            continue;
+                        }
+                        let url = resolve_asset(path, id, n).map_err(failure)?;
+                        if !ORIGINS.contains(&origin(&url).map_err(failure)?) {
+                            return Err(Failure::Permission);
+                        }
+                        Track::file(&key, "image", &label, url)
+                    } else {
+                        Track::deferred(&key, "image", &label, key.clone())
+                    };
+                    pages.push(edition.segment(&format!("page-{n}"), vec![track]));
+                }
+                if pages.is_empty() {
+                    return Err(Failure::Permission);
+                }
+                pages
+            }
+            _ => return Err(Failure::InvalidResponse),
+        };
+        work.parts.push(edition.part(part, &row.title, segments));
+        match review {
+            Some(site) => illustrated::review_origin(req, work.into(), &site),
+            None => Ok(work.into()),
+        }
+    }
+}

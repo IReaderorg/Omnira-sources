@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.zh.bh3",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.zh.bh3",
+          "lang": "zh",
+          "nsfw": false,
+          "supports_latest": false
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://comic.bh3.com/book",
+          "contentType": "text/html",
+          "body": "<a href=\"/book/7\"><div class=\"container\" id=\"7\"><div class=\"container-title\">Sample</div></div></a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://comic.bh3.com/book/7",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "book/7",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://comic.bh3.com/book/7/episode/9"
+      },
+      "responses": [
+        {
+          "url": "https://comic.bh3.com/book/7/get_chapter",
+          "contentType": "application/json",
+          "body": "[{\"bookid\": 7, \"chapterid\": 9, \"title\": \"Nine\"}]"
+        },
+        {
+          "url": "https://comic.bh3.com/book/7/9",
+          "contentType": "text/html",
+          "body": "<img class=\"lazy comic_img\" data-original=\"/b.png\"><img class=\"lazy comic_img\" data-original=\"/a.png\">"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://comic.bh3.com/b.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://comic.bh3.com/a.png"
+          }
+        ]
+      }
+    }
+  ]
+}

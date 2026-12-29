@@ -1,0 +1,11 @@
+id = "org.omnira.ko.navercomic"
+name = "Naver Comic"
+lang = "ko"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhwa"]
+nsfw = false
+origins = ["https://comic.naver.com", "https://m.comic.naver.com"]
+cover_origins = ["https://comic.naver.com", "https://m.comic.naver.com"]
+description = "Naver Comic · ko manhwa"
