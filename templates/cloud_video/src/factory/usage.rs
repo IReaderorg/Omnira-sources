@@ -11,7 +11,7 @@ use crate::{
 };
 use omnira_source_sdk::{
     ExtendedSource, Source,
-    capabilities::Failure,
+    capabilities::{Capability, Failure},
     content::{Page, Request, Track, Work},
     discovery::Query,
     protocol::{BookDetails, BookItem, BookPage, FilterValue, Listing, SourceManifest},
@@ -97,6 +97,12 @@ impl Cloudstream for Demo {
             supports_latest: false,
             description: String::new(),
         }
+    }
+
+    fn capabilities(&self) -> Vec<Capability> {
+        let mut features = factory::capabilities();
+        features.push(factory::EXTRACTOR_ROUTING.optional());
+        features
     }
 
     fn listings(&self) -> Vec<Listing> {

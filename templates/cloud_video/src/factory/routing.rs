@@ -17,8 +17,8 @@ pub(super) fn opaque(s: &str) -> bool {
 }
 
 pub(super) fn provider_key(s: &str) -> bool {
-    opaque(s) && s.len() <= 120 && !s.contains('.')
-        && s.as_bytes()[0].is_ascii_alphanumeric()
+    (1..=32).contains(&s.len())
+        && s.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'_' | b'-'))
 }
 
 pub(super) fn host_name(host: &str) -> bool {
@@ -69,7 +69,7 @@ pub fn selected(request: &Request) -> Result<Selected<'_>, Failure> {
     parse(request, settings::get("playback.provider").as_deref())
 }
 
-fn same_selection(request: &Request, selection: &Selected<'_>) -> Result<(), Failure> {
+pub(super) fn same_selection(request: &Request, selection: &Selected<'_>) -> Result<(), Failure> {
     let expected = parse(request, Some(selection.provider))?;
     if selection.handle != expected.handle || selection.kind != expected.kind
         || selection.payload != expected.payload || selection.cursor != expected.cursor
@@ -106,7 +106,7 @@ pub enum Extractor<'a> {
 }
 
 impl Extractor<'_> {
-    fn reference(self, file: &str) -> Result<String, Failure> {
+    pub(super) fn reference(self, file: &str) -> Result<String, Failure> {
         if !opaque(file) {
             return Err(Failure::InvalidResponse);
         }
