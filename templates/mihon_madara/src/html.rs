@@ -6,10 +6,10 @@ pub fn document(body: &str) -> ResultOf<Node> {
     if doc.select_first("#challenge-form, #cf-challenge-running, #cf-chl-widget, .cf-turnstile")?.is_some() {
         return Err("source.verification".into());
     }
-    if doc.select_first(".content-blocked.login-required, .post-password-form")?.is_some() {
+    if doc.select_first(".content-blocked.login-required, .post-password-form, .tuhaf-lock, .mhcl-lock-box, .mkjp-ea-lock, section.kvp-lock")?.is_some() {
         return Err("source.authentication".into());
     }
-    if doc.select_first("#chapter-protector-data, .reading-content .chapter-locked")?.is_some() {
+    if doc.select_first("#chapter-protector-data, .reading-content .chapter-locked, .mkjp-tool-warning, [data-reader-progressive]")?.is_some() {
         return Err(DENIED.into());
     }
     Ok(doc)
@@ -51,7 +51,7 @@ pub fn absolute(base: &str, href: &str) -> ResultOf<String> {
     if raw.is_empty() || raw.starts_with('#') || raw.contains('\\') { return Err(DENIED.into()); }
     let url = if raw.starts_with("https://") { raw.to_owned() }
         else if raw.starts_with("//") { format!("https:{raw}") }
-        else if raw.starts_with('/') { format!("{}{raw}", origin(base)?) }
+        else if raw.starts_with('/') { format!("{}{raw}", origin(&format!("{base}/"))?) }
         else { utilities::join(base, raw)? };
     origin(&url)?;
     Ok(url)
@@ -91,11 +91,16 @@ pub fn cards(site: &Site, doc: &Node, url: &str, rows: &str, link: &str, thumb: 
     let mut books = Vec::new();
     let mut seen = BTreeSet::new();
     for row in doc.select(rows)? {
-        let Some(anchor) = row.select_first(link)? else { continue; };
+        let node = row.select_first(link)?;
+        let anchor = node.as_ref().unwrap_or(&row);
         let Some(href) = anchor.attr("href") else { continue; };
         let key = absolute(url, &href)?;
         site.path(&key)?;
-        let title = anchor.text().trim().to_string();
+        let title = match link {
+            "a.comic-block-link" => text(&row, "h3.comic-block-title")?,
+            "a.acard, .post-title a" => text(&row, ".ac-t")?,
+            _ => None,
+        }.unwrap_or_else(|| anchor.text().trim().to_string());
         if title.is_empty() || !seen.insert(key.clone()) { continue; }
         books.push(BookItem { key, title, author: None, cover_url: cover(site, &row, thumb, url)? });
     }
@@ -116,11 +121,11 @@ impl ChapterRows<'_> {
         let mut seen = BTreeSet::new();
         for item in doc.select(self.row)? {
             if item.select_first(".fa-lock, .chapter-locked, .chapter-protected, a.locked, a.premium")?.is_some()
-                || item.attr("class").is_some_and(|c| c.split_whitespace().any(|v| matches!(v, "locked" | "chapter-locked" | "premium"))) {
+                || item.attr("class").is_some_and(|c| c.split_whitespace().any(|v| matches!(v, "locked" | "chapter-locked" | "premium" | "premium-block" | "kvp-row--locked" | "vip-permission"))) {
                 continue;
             }
             let link = if self.link.is_empty() { None } else { item.select_first(self.link)? };
-            if !self.link.is_empty() && link.is_none() { continue; }
+            if !self.link.is_empty() && link.is_none() && item.attr("href").is_none() { continue; }
             let anchor = link.as_ref().unwrap_or(&item);
             let Some(href) = anchor.attr("href") else { continue; };
             let href = href.trim();

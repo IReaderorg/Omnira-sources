@@ -1,0 +1,11 @@
+id = "org.omnira.hi.indimanga"
+name = "IndiManga"
+lang = "hi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://indimanga.in"]
+cover_origins = ["https://indimanga.in"]
+description = "Illustrated series from IndiManga."

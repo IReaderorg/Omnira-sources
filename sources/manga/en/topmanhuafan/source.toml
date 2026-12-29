@@ -1,0 +1,11 @@
+id = "org.omnira.en.topmanhuafan"
+name = "TopManhua.fan"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.topmanhua.fan"]
+cover_origins = ["https://www.topmanhua.fan"]
+description = "Illustrated series from TopManhua.fan."

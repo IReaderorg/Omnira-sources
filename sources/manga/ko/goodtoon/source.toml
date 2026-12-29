@@ -1,0 +1,11 @@
+id = "org.omnira.ko.goodtoon"
+name = "GoodToon"
+lang = "ko"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.goodtoon018.com"]
+cover_origins = ["https://www.goodtoon018.com"]
+description = "Illustrated series from GoodToon."
