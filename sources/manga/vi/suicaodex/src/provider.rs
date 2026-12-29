@@ -122,6 +122,7 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
 pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     let v = json(&format!("{API}/{path}/chapters?language=vi&page={n}&limit=100"))?;
     let mut chapters = vec![];
+    let mut dates = vec![];
     for row in array(&v["data"])? {
         if row["language"].as_str().is_some_and(|s| s != "vi") { continue; }
         let id = required(&row["id"])?;
@@ -136,8 +137,10 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
             name.push_str(title);
         }
         if name.is_empty() { name.push_str("Chapter"); }
+        dates.push(row["publishedAt"].as_str().unwrap_or_default().to_owned());
         chapters.push(chapter(path, id, &name, number.and_then(|s| s.parse().ok()))?);
     }
+    upload_dates(&mut chapters, &dates);
     Ok(ChapterPage { chapters, has_next_page: v["meta"]["page"].as_u64() < v["meta"]["totalPages"].as_u64() })
 }
 

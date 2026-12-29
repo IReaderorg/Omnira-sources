@@ -102,14 +102,24 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
+fn turkish_date(label: &str) -> Option<String> {
+    let (day, tail) = label.split_once('.')?;
+    let (month, year) = tail.split_once('.')?;
+    if day.len() != 2 || month.len() != 2 || year.len() != 4 { return None; }
+    Some(format!("{year}-{month}-{day}T00:00:00+03:00"))
+}
+
 pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
     let data = series(path, &components(path)?)?;
     let mut chapters = vec![];
+    let mut dates = vec![];
     for row in array(&data["chapters"])? {
         let id = required(&row["slug"])?;
         work_path(id, "")?;
+        dates.push(row["timeAgo"].as_str().and_then(turkish_date).unwrap_or_default());
         chapters.push(chapter(path, id, required(&row["title"])?, None)?);
     }
+    upload_dates(&mut chapters, &dates);
     Ok(ChapterPage { chapters, has_next_page: false })
 }
 

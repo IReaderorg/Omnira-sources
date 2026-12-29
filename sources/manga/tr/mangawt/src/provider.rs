@@ -109,10 +109,13 @@ fn open(row: &Value) -> bool {
 pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
     let data = series(path)?;
     let mut chapters = vec![];
+    let mut dates = vec![];
     for row in array(&data["chapters"])?.iter().filter(|v| open(v)) {
         let number = row["number"].as_f64().ok_or(BAD)?;
+        dates.push(row["publishAt"].as_str().or_else(|| row["createdAt"].as_str()).unwrap_or_default().to_owned());
         chapters.push(chapter(path, required(&row["_id"])?, required(&row["title"])?, Some(number as f32))?);
     }
+    upload_dates(&mut chapters, &dates);
     chapters.sort_by(|a, b| b.number.partial_cmp(&a.number).unwrap_or(std::cmp::Ordering::Equal));
     Ok(ChapterPage { chapters, has_next_page: false })
 }

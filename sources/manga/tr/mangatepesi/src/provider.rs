@@ -100,11 +100,14 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
 pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
     let data = series(path)?;
     let mut chapters = vec![];
+    let mut dates = vec![];
     for row in array(&data["chapters"])?.iter().rev() {
         let id = format!("{}/{}", required(&row["chapterNameUrl"])?, row["id"].as_u64().ok_or(BAD)?);
         split(&id)?;
+        dates.push(row["createdAt"].as_str().map(|s| format!("{s}+03:00")).unwrap_or_default());
         chapters.push(chapter(path, &id, required(&row["chapterName"])?, None)?);
     }
+    upload_dates(&mut chapters, &dates);
     Ok(ChapterPage { chapters, has_next_page: false })
 }
 

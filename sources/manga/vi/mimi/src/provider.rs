@@ -80,12 +80,15 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
 pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
     let data = json(&format!("{SITE}/api/{path}/chapters"))?;
     let mut chapters = vec![];
+    let mut dates = vec![];
     for row in array(&data)? {
         let id = row["id"].as_u64().ok_or(BAD)?.to_string();
         let order = row["order"].as_i64().unwrap_or_default();
         let title = required(&row["title"]).map(str::to_owned).unwrap_or_else(|_| format!("Chapter {order}"));
+        dates.push(row["created_at"].as_str().map(|s| format!("{s}+07:00")).unwrap_or_default());
         chapters.push(chapter(path, &id, &title, Some(order as f32))?);
     }
+    upload_dates(&mut chapters, &dates);
     Ok(ChapterPage { chapters, has_next_page: false })
 }
 

@@ -123,6 +123,7 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
 pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
     let data = series(path)?;
     let mut chapters = vec![];
+    let mut dates = vec![];
     let mut seen = std::collections::BTreeSet::new();
     let mut append = |rows: &Value| -> ResultOf<()> {
         for row in array(rows)? {
@@ -136,7 +137,8 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
                 Some(n) if !title.to_lowercase().starts_with("bölüm") => format!("Bölüm {n}: {title}"),
                 _ => title.to_string(),
             };
-            chapters.push(chapter(path, id, &name, num.map(|n| n as f32))?);
+            dates.push(row["uploadDate"].as_str().unwrap_or_default().to_owned());
+        chapters.push(chapter(path, id, &name, num.map(|n| n as f32))?);
             if chapters.len() > 4096 { return Err(LIMIT.into()); }
         }
         Ok(())
@@ -167,6 +169,7 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
             }
         }
     }
+    upload_dates(&mut chapters, &dates);
     Ok(ChapterPage { chapters, has_next_page: false })
 }
 
