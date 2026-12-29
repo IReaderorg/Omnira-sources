@@ -1,0 +1,11 @@
+id = "org.omnira.en.leslievictims"
+name = "Leslie&Victims"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://leslie-victims.pages.dev"]
+cover_origins = ["https://leslie-victims.pages.dev"]
+description = "Series and chapters from the published library index."
