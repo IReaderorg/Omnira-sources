@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.leagueoflegends",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "en_us/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      },
+      "responses": [
+        {
+          "url": "https://universe-meeps.leagueoflegends.com/v1/en_us/comics/index.json",
+          "body": "{\"sections\": {\"series\": {\"data\": [{\"title\": \"Sample\", \"url\": \"/comic/sample\"}]}, \"one-shots\": {\"data\": []}}}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "spread-order",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "en_us/sample/chapter/sample/first"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://universe-comics.leagueoflegends.com/a.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://universe-comics.leagueoflegends.com/b.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://universe-comics.leagueoflegends.com/c.jpg"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://universe-meeps.leagueoflegends.com/v1/en_us/comics/index.json",
+          "body": "{\"sections\": {\"series\": {\"data\": [{\"title\": \"Sample\", \"url\": \"/comic/sample\"}]}, \"one-shots\": {\"data\": []}}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://universe-meeps.leagueoflegends.com/v1/en_us/comics/sample/index.json",
+          "body": "{\"issues\": [{\"index\": 1, \"title\": \"Part\", \"url\": \"/comic/sample/first\"}]}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://universe-comics.leagueoflegends.com/comics/en_us/sample/first/index.json",
+          "body": "{\"desktop-pages\": [[{\"uri\": \"https://universe-comics.leagueoflegends.com/a.jpg\"}, {\"uri\": \"https://universe-comics.leagueoflegends.com/b.jpg\"}], [{\"uri\": \"https://universe-comics.leagueoflegends.com/c.jpg\"}]]}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "foreign-issue",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "en_us/sample/chapter/foreign/first"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://universe-meeps.leagueoflegends.com/v1/en_us/comics/index.json",
+          "body": "{\"sections\": {\"series\": {\"data\": [{\"title\": \"Sample\", \"url\": \"/comic/sample\"}]}, \"one-shots\": {\"data\": []}}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://universe-meeps.leagueoflegends.com/v1/en_us/comics/sample/index.json",
+          "body": "{\"issues\": [{\"index\": 1, \"title\": \"Part\", \"url\": \"/comic/sample/first\"}]}",
+          "contentType": "application/json"
+        }
+      ]
+    }
+  ]
+}
