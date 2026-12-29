@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.ja.mangarw",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ja.mangarw",
+          "lang": "ja",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://mangarw.com/?page=1",
+          "contentType": "text/html",
+          "body": "<a href=\"/manga/hana/1\" title=\"花\"></a><a href=\"/manga/hana/1\">花</a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://mangarw.com/manga/hana/1",
+              "title": "花"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://mangarw.com/manga/hana/1/episode/5"
+      },
+      "responses": [
+        {
+          "url": "https://mangarw.com/api/v1/chapters?id=1",
+          "contentType": "text/html",
+          "body": "<select><option value=\"5\">第3.5話</option></select>"
+        },
+        {
+          "url": "https://mangarw.com/read?id=5",
+          "contentType": "text/html",
+          "body": "<img data-src=\"/mangabuzz/2\"><img src=\"/mangabuzz/2\"><img src=\"/mangabuzz/1\">"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://mangarw.com/mangabuzz/2"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://mangarw.com/mangabuzz/1"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/hana/1",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

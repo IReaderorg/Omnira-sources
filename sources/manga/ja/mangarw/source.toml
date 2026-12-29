@@ -1,0 +1,11 @@
+id = "org.omnira.ja.mangarw"
+name = "Manga Rw"
+lang = "ja"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://mangarw.com"]
+cover_origins = ["https://mangarw.com"]
+description = "Manga Rw · ja manga"

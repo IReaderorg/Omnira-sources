@@ -1,0 +1,11 @@
+id = "org.omnira.ja.mangaraw"
+name = "MangaRaw"
+lang = "ja"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://mangaraw.co.uk", "https://api.mangarw.com"]
+cover_origins = ["https://mangaraw.co.uk", "https://api.mangarw.com"]
+description = "MangaRaw · ja manga"

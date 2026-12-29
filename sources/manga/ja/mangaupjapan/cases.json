@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "source": "org.omnira.ja.mangaupjapan",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ja.mangaupjapan",
+          "lang": "ja",
+          "nsfw": false,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.manga-up.com/rankings/1",
+          "contentType": "text/html",
+          "body": "<div class=\"grid\"><a href=\"/titles/9\"><div class=\"line-clamp-2\">九</div></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.manga-up.com/titles/9",
+              "title": "九"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.manga-up.com/titles/9/episode/12"
+      },
+      "responses": [
+        {
+          "url": "https://www.manga-up.com/titles/9",
+          "contentType": "text/html",
+          "body": "5:{\"chapters\": [{\"id\": 12, \"name\": \"Full\", \"publishingStatus\": 3}, {\"id\": 13, \"name\": \"Preview\", \"publishingStatus\": 2}], \"currentChapter\": 12}"
+        },
+        {
+          "url": "https://www.manga-up.com/titles/9/chapters/12",
+          "contentType": "text/html",
+          "body": "6:{\"pages\": [{\"content\": {\"value\": {\"imageUrl\": \"https://www.manga-up.com/p2\"}}}, {\"content\": {\"value\": null}}, {\"content\": {\"value\": {\"imageUrl\": \"https://www.manga-up.com/p1\"}}}]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.manga-up.com/p2"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.manga-up.com/p1"
+          }
+        ]
+      }
+    },
+    {
+      "name": "preview-excluded",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.manga-up.com/titles/9/episode/13"
+      },
+      "responses": [
+        {
+          "url": "https://www.manga-up.com/titles/9",
+          "contentType": "text/html",
+          "body": "5:{\"chapters\": [{\"id\": 12, \"name\": \"Full\", \"publishingStatus\": 3}, {\"id\": 13, \"name\": \"Preview\", \"publishingStatus\": 2}], \"currentChapter\": 12}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "titles/9",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

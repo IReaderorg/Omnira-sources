@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "source": "org.omnira.ja.mangaraw",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ja.mangaraw",
+          "lang": "ja",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.mangarw.com/api/v1/browse/?page=1&limit=24&sort=views_month",
+          "contentType": "application/json",
+          "body": "{\"data\": [{\"id\": 1, \"title\": \"花\"}], \"pagination\": {\"hasMore\": true}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://mangaraw.co.uk/manga/1",
+              "title": "花"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://mangaraw.co.uk/manga/1/episode/3"
+      },
+      "responses": [
+        {
+          "url": "https://api.mangarw.com/api/v1/manga/1/chapters?order=desc",
+          "contentType": "application/json",
+          "body": "{\"data\": [{\"id\": 3, \"title\": \"三\", \"index\": 3}]}"
+        },
+        {
+          "url": "https://api.mangarw.com/api/v1/chapter/3",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"storageUrl\": \"https://mangaraw.co.uk\", \"content\": [{\"type\": \"selfhosted\", \"data\": {\"from\": 2, \"to\": 3, \"url\": \"/{page}\"}}, {\"type\": \"hotlink\", \"data\": [\"https://mangaraw.co.uk/b\"]}, {\"type\": \"external\", \"data\": [\"/a\"]}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://mangaraw.co.uk/2"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://mangaraw.co.uk/3"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://mangaraw.co.uk/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://mangaraw.co.uk/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/1",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

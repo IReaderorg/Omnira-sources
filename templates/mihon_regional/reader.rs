@@ -551,3 +551,29 @@ pub fn wordpress_posts(url: &str) -> ResultOf<(Value, u32)> {
     let data = serde_json::from_str(&res.body).map_err(|_| BAD)?;
     Ok((data, pages))
 }
+
+/// Public server-component data on the configured origin only.
+pub fn component_data(url: &str) -> ResultOf<String> {
+    if origin(url)? != SITE {
+        return Err(DENIED.into());
+    }
+    let mut req = HostHttpRequest::get(url);
+    req.allow_redirects = false;
+    req.use_cookies = false;
+    req.headers.insert("RSC".into(), "1".into());
+    receive(req)
+}
+
+/// Same-site navigation to the chapter's published image list.
+pub fn chapter_json(url: &str, chapter: &str) -> ResultOf<Value> {
+    if origin(url)? != SITE || origin(chapter)? != SITE {
+        return Err(DENIED.into());
+    }
+    let mut req = HostHttpRequest::get(url);
+    req.allow_redirects = false;
+    req.use_cookies = false;
+    req.headers.insert("X-Requested-With".into(), "XMLHttpRequest".into());
+    req.headers.insert("Referer".into(), chapter.into());
+    req.headers.insert("Accept".into(), "application/json".into());
+    serde_json::from_str(&receive(req)?).map_err(|_| BAD.into())
+}

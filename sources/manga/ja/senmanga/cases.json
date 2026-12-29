@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.ja.senmanga",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ja.senmanga",
+          "lang": "ja",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://raw.senmanga.com/api/directory?order=Popular&page=1",
+          "contentType": "application/json",
+          "body": "{\"series\": [{\"slug\": \"sora\", \"title\": \"空\"}], \"currentPage\": 1, \"totalPages\": 2}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://raw.senmanga.com/manga/sora",
+              "title": "空"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sora",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://raw.senmanga.com/manga/sora/episode/3.5"
+      },
+      "responses": [
+        {
+          "url": "https://raw.senmanga.com/api/manga/sora",
+          "contentType": "application/json",
+          "body": "{\"slug\": \"sora\", \"chapterList\": [{\"title\": \"三\", \"url\": \"3.5\"}]}"
+        },
+        {
+          "url": "https://raw.senmanga.com/api/read/sora/3.5",
+          "contentType": "application/json",
+          "body": "{\"pages\": [\"https://raw.senmanga.com/z\", \"https://raw.senmanga.com/a\"]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://raw.senmanga.com/z"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://raw.senmanga.com/a"
+          }
+        ]
+      }
+    }
+  ]
+}
