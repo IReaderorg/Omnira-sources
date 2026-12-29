@@ -1,0 +1,229 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.filmizyon",
+  "cases": [
+    {
+      "name": "listing",
+      "request": {
+        "op": "book_list",
+        "listing_id": "belgesel",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.filmizyon.net/tur/belgesel-izle/",
+          "contentType": "text/html",
+          "body": "<div class=\"poster\"><a href=\"/film/nehir\" title=\"Nehir\"><img src=\"/img/river.jpg\"></a><a href=\"/login/account\" title=\"Nehir\"><img src=\"/img/river.jpg\"></a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://www.filmizyon.net/film/nehir"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "Nehir",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.filmizyon.net/?s=Nehir",
+          "contentType": "text/html",
+          "body": "<div class=\"poster\"><a href=\"/film/nehir\" title=\"Nehir\"><img src=\"/img/river.jpg\"></a><a href=\"/login/account\" title=\"Nehir\"><img src=\"/img/river.jpg\"></a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://www.filmizyon.net/film/nehir"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "typed-work",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "film/nehir"
+      },
+      "responses": [
+        {
+          "url": "https://www.filmizyon.net/film/nehir",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "film/nehir",
+          "kind": "movie",
+          "parts": [
+            {
+              "key": "p.film.film.nehir",
+              "title": "Nehir"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "licensed-controls",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.filmizyon.movie.p.film.film.nehir"
+      },
+      "playbackProvider": "filmizyon",
+      "grants": [
+        "https://www.filmizyon.net"
+      ],
+      "responses": [
+        {
+          "url": "https://www.filmizyon.net/film/nehir",
+          "contentType": "text/html",
+          "body": "<video><source src=\"/watch/public.m3u8\" type=\"application/x-mpegURL\"><track kind=\"subtitles\" src=\"/watch/tr.vtt\" srclang=\"tr\"></video><iframe src=\"https://vidoza.net/embed-Example3.html\"></iframe><iframe data-src=\"https://goodstream.one/embed/BlueRiver\"></iframe><iframe src=\"https://vidoza.net/embed-Example3.html\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.filmizyon.movie.p.film.film.nehir",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "adaptive": true
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "tr",
+                      "format": "vtt"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Example3",
+                      "seekable": true,
+                      "label": "Vidoza"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.es.goodstream/e.BlueRiver",
+                      "seekable": true,
+                      "label": "Goodstream"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "refuse-foreign-wrapper",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.filmizyon.movie.p.film.film.nehir"
+      },
+      "playbackProvider": "filmizyon",
+      "grants": [
+        "https://www.filmizyon.net"
+      ],
+      "responses": [
+        {
+          "url": "https://www.filmizyon.net/film/nehir",
+          "contentType": "text/html",
+          "body": "<iframe src=\"https://example.invalid/not-a-service\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-credentials",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.filmizyon.movie.p.film.film.nehir"
+      },
+      "playbackProvider": "filmizyon",
+      "grants": [
+        "https://www.filmizyon.net"
+      ],
+      "responses": [
+        {
+          "url": "https://www.filmizyon.net/film/nehir",
+          "contentType": "text/html",
+          "body": "<video data-headers=\"required\"><source src=\"/file.mp4\"></video><iframe data-cookie=\"required\" src=\"https://vidoza.net/embed-Example3.html\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "different-kind",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.filmizyon.series.p.film.film.nehir"
+      },
+      "playbackProvider": "filmizyon",
+      "grants": [
+        "https://www.filmizyon.net"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}

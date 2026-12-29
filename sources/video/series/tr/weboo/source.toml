@@ -1,0 +1,11 @@
+id = "org.omnira.tr.weboo"
+name = "Weboo"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["series"]
+nsfw = false
+origins = ["https://weboo.com.tr"]
+cover_origins = []
+description = "Dublajlı, altyazılı ve İngilizce dizilerde açık bölüm bağlantıları."

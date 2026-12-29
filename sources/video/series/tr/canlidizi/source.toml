@@ -1,0 +1,11 @@
+id = "org.omnira.tr.canlidizi"
+name = "CanliDizi"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["series"]
+nsfw = false
+origins = ["https://canlidizi.sbs"]
+cover_origins = []
+description = "Dizileri türlere göre bul ve bölümün sunucularını seç."

@@ -1,0 +1,11 @@
+id = "org.omnira.tr.diziboxtv"
+name = "DiziBoxTv"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://diziboxtv.com"]
+cover_origins = []
+description = "Açıkça listelenmiş filmler, sezonlar ve bölümler."

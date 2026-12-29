@@ -1,0 +1,11 @@
+id = "org.omnira.tr.dizigom"
+name = "Dizigom"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://www.dizigom.news"]
+cover_origins = []
+description = "Türlerine göre filmler, diziler ve bölüm listeleri."
