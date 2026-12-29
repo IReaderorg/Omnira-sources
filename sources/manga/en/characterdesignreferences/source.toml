@@ -1,0 +1,11 @@
+id = "org.omnira.en.characterdesignreferences"
+name = "Character Design References"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://characterdesignreferences.com"]
+cover_origins = ["https://characterdesignreferences.com"]
+description = "Character Design References collections, interviews and galleries."

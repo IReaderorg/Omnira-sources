@@ -1,0 +1,7 @@
+{"version":1,"source":"org.omnira.en.cathexis","cases":[
+ {"name":"wix-page","request":{"op":"chapter_content","chapter_key":"sextherapy/chapter/demo"},
+ "responses":[{"method":"GET","url":"https://www.cathexis.world/fan-comics","contentType":"text/html","body":"<script id='wix-viewer-model'>{\"siteFeaturesConfigs\":{\"router\":{\"pagesMap\":{\"1\":{\"title\":\"Demo\",\"pageUriSEO\":\"sextherapy\"}}}}}</script>"},
+ {"method":"GET","url":"https://www.cathexis.world/sextherapy","contentType":"text/html","body":"<div class='wixui-repeater__item'><a class='wixui-button' href='/demo'>Part 2.5</a></div>"},
+ {"method":"GET","url":"https://www.cathexis.world/demo","contentType":"text/html","body":"<section id='PAGES_CONTAINER'><div class='wixui-image'><img src='https://static.wixstatic.com/media/example.jpg/v1/fit/demo.jpg'></div></section>"}],
+ "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://static.wixstatic.com/media/example.jpg"}]}}
+]}
