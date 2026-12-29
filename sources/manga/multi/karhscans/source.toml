@@ -1,0 +1,11 @@
+id = "org.omnira.multi.karhscans"
+name = "Karh Scans"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://karh.org"]
+cover_origins = ["https://karh.org"]
+description = "Arabic and English manga catalog with localized genres and chapter lists."
