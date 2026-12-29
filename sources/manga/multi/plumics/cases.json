@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.plumics",
+  "cases": [
+    {
+      "name": "series",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "en/manga/sample_7/chapter/c-10"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://plumics.com/api/page/8"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://plumics.com/api/project/7",
+          "body": "{\"project\": {\"id\": 7, \"category\": \"manga\", \"slug\": \"sample_7\", \"name\": \"Sample\", \"lang\": \"en\", \"chapter_mode\": true}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://plumics.com/api/project/7/chapters?page=1",
+          "body": "{\"total\": 2, \"per_page\": 10, \"data\": [{\"number\": 1, \"id\": 10, \"coins\": 0}, {\"number\": 2, \"id\": 20, \"coins\": 3}]}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://plumics.com/api/chapter/10/pages",
+          "body": "{\"pages\": [{\"id\": 8}]}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "locked",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "en/manga/sample_7/chapter/c-20"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://plumics.com/api/project/7",
+          "body": "{\"project\": {\"id\": 7, \"category\": \"manga\", \"slug\": \"sample_7\", \"name\": \"Sample\", \"lang\": \"en\", \"chapter_mode\": true}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://plumics.com/api/project/7/chapters?page=1",
+          "body": "{\"total\": 2, \"per_page\": 10, \"data\": [{\"number\": 1, \"id\": 10, \"coins\": 0}, {\"number\": 2, \"id\": 20, \"coins\": 3}]}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "one-shot",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "en/manga/sample_7/chapter/p-7"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://plumics.com/api/page/9"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://plumics.com/api/project/7",
+          "body": "{\"project\": {\"id\": 7, \"category\": \"manga\", \"slug\": \"sample_7\", \"name\": \"Sample\", \"lang\": \"en\", \"chapter_mode\": false}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://plumics.com/api/project/7/pages",
+          "body": "{\"pages\": [{\"id\": 9}]}",
+          "contentType": "application/json"
+        }
+      ]
+    }
+  ]
+}
