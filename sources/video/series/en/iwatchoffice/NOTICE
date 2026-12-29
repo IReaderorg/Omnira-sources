@@ -1,5 +1,7 @@
 Independently implemented from public layout and navigation behavior. No upstream Kotlin code, assets, credentials or scripts included.
 Cs-Karma @ db9ac15d03dc645742e0dbba872d42f7a31b8a43
 Iwatchtheoffice/src/main/kotlin/com/byayzen/{IWTO,IWTOPlugin}.kt
+IWTOSearch supplies the special titles and public route names, credited to ByAyzen and Cs-Karma.
+Keep the draft inactive pending inventory reuse and media rights review.
 Service references use the Omnira public file registry (GPL-3.0-or-later).
 No title or media rights are implied. Use only for authorized content. No downloads or third-party grants included.

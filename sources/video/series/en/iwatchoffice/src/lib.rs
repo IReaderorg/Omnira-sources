@@ -12,6 +12,8 @@ use omnira_source_sdk::{
 };
 use std::collections::BTreeMap;
 
+mod bonus;
+
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
 struct Season {
     extended: bool,
@@ -47,16 +49,25 @@ fn cards(url: &str, query: Option<&str>, n: u32) -> Result<BookPage> {
             || web::path::<Registration>(&book.key).is_some_and(|p| {
                 p.replace('-', " ").to_ascii_lowercase().contains(&q)
             }));
+        bonus::include(&mut page, &q, n);
     }
     page.has_next_page = more && n < 1000;
     Ok(page)
 }
 
 fn part(path: &str, title: &str) -> Option<Episode> {
-    let (s, number) = slot(path)?;
     if excluded(title) {
         return None;
     }
+    if bonus::known(path) {
+        return Some(Episode {
+            target: path.to_owned(),
+            number: None,
+            season: None,
+            title: title.to_owned(),
+        });
+    }
+    let (s, number) = slot(path)?;
     let label = if s.extended { format!("Season {} (Extended)", s.n) } else { format!("Season {}", s.n) };
     Some(Episode {
         target: path.to_owned(),
@@ -118,7 +129,7 @@ impl Web for Registration {
 
     fn kind(path: &str) -> Result<&'static str> {
         let path = web::route(path)?.trim_end_matches('/');
-        if slot(path).is_some() || path.strip_prefix("season/").and_then(season).is_some() {
+        if Self::playable(path) || path.strip_prefix("season/").and_then(season).is_some() {
             Ok("series")
         } else {
             Err(Failure::Permission)
@@ -151,7 +162,7 @@ impl Web for Registration {
     }
 
     fn playable(path: &str) -> bool {
-        slot(path).is_some()
+        slot(path).is_some() || bonus::known(path)
     }
 
     fn selection(req: &Request, edition: Edition<'_>, path: &str) -> Result<Page> {
@@ -159,8 +170,21 @@ impl Web for Registration {
             return Err(Failure::Permission);
         }
         let body = web::fetch::<Self>(&format!("{}/{path}", Self::BASE))?;
+        let title = Self::details(path, &body)?.title;
+        part(path, &title).ok_or(Failure::Unavailable)?;
+        for row in rows(&body, "link[rel=canonical]", &[("", "href")], 4)? {
+            let local = field(&row, 0).and_then(web::path::<Self>).ok_or(Failure::Stale)?;
+            if local.trim_end_matches('/') != path.trim_end_matches('/') {
+                return Err(Failure::Stale);
+            }
+        }
         let mut choices = Frames::default();
-        choices.read(&body, "aside#aa-options div.video iframe", "series")?;
+        let open = ":not(.locked):not([data-premium]):not([data-locked]):not(.trailer)";
+        let selector = format!(
+            "aside#aa-options{open} div.video{open}{} iframe{open}",
+            film_controls::PASSIVE,
+        );
+        choices.read(&body, &selector, "series")?;
         choices.selected(req, edition, Self::NAME)
     }
 }
