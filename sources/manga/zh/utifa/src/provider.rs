@@ -94,16 +94,22 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
-pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
+pub fn chapters(path: &str, _: u32) -> ResultOf<Index> {
+    let mut dates = vec![];
     let row = get(path)?;
     let mut chapters = vec![];
     if !row["chapters"].is_null() {
         for part in array(&row["chapters"])?.iter().rev() {
             let id = part["id"].as_u64().ok_or(BAD)?.to_string();
+            dates.push(part["updateTime"].as_str().unwrap_or_default().to_owned());
             chapters.push(chapter(path, decimal(&id)?, required(&part["title"])?, None)?);
         }
     }
-    Ok(ChapterPage { chapters, has_next_page: false })
+    upload_dates(&mut chapters, &dates);
+    Ok(Index {
+        page: ChapterPage { chapters, has_next_page: false },
+        publication: Publication::titled(required(&row["title"])?),
+    })
 }
 
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {

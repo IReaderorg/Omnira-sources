@@ -54,6 +54,132 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "deferred-second-page",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/a1",
+        "part_key": "comic/a1/episode/winter",
+        "asset_key": "image-2"
+      },
+      "responses": [
+        {
+          "url": "https://comic.hypergryph.com/api/comic/a1",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"cid\": \"a1\", \"title\": \"Snow\", \"episodes\": [{\"cid\": \"winter\", \"title\": \"Frost\", \"type\": 1}]}}"
+        },
+        {
+          "url": "https://comic.hypergryph.com/api/comic/a1/episode/winter",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"cid\": \"winter\", \"pageInfos\": [{\"doublePage\": false}, {\"doublePage\": true}]}}"
+        },
+        {
+          "url": "https://comic.hypergryph.com/api/comic/a1/episode/winter/page?pageNum=2",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"pageNum\": 2, \"url\": \"https://comic.hypergryph.com/frame-two\"}}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "title": "Snow",
+          "parts": [
+            {
+              "title": "Frost",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "url": "https://comic.hypergryph.com/frame-two"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "episode-moved",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/a1",
+        "part_key": "comic/a1/episode/winter",
+        "asset_key": "image-2"
+      },
+      "responses": [
+        {
+          "url": "https://comic.hypergryph.com/api/comic/a1",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"cid\": \"a1\", \"title\": \"Snow\", \"episodes\": [{\"cid\": \"winter\", \"title\": \"Frost\", \"type\": 1}]}}"
+        },
+        {
+          "url": "https://comic.hypergryph.com/api/comic/a1/episode/winter",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"cid\": \"other\", \"pageInfos\": []}}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "mismatched-page-number",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/a1",
+        "part_key": "comic/a1/episode/winter",
+        "asset_key": "image-2"
+      },
+      "responses": [
+        {
+          "url": "https://comic.hypergryph.com/api/comic/a1",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"cid\": \"a1\", \"title\": \"Snow\", \"episodes\": [{\"cid\": \"winter\", \"title\": \"Frost\", \"type\": 1}]}}"
+        },
+        {
+          "url": "https://comic.hypergryph.com/api/comic/a1/episode/winter",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"cid\": \"winter\", \"pageInfos\": [{\"doublePage\": false}, {\"doublePage\": true}]}}"
+        },
+        {
+          "url": "https://comic.hypergryph.com/api/comic/a1/episode/winter/page?pageNum=2",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"pageNum\": 1, \"url\": \"https://comic.hypergryph.com/frame-one\"}}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unapproved-page-host",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/a1",
+        "part_key": "comic/a1/episode/winter",
+        "asset_key": "image-2"
+      },
+      "responses": [
+        {
+          "url": "https://comic.hypergryph.com/api/comic/a1",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"cid\": \"a1\", \"title\": \"Snow\", \"episodes\": [{\"cid\": \"winter\", \"title\": \"Frost\", \"type\": 1}]}}"
+        },
+        {
+          "url": "https://comic.hypergryph.com/api/comic/a1/episode/winter",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"cid\": \"winter\", \"pageInfos\": [{\"doublePage\": false}, {\"doublePage\": true}]}}"
+        },
+        {
+          "url": "https://comic.hypergryph.com/api/comic/a1/episode/winter/page?pageNum=2",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"pageNum\": 2, \"url\": \"https://images.invalid/page\"}}"
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }

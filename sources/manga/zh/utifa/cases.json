@@ -95,6 +95,53 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "reverse-dated-chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://bx.yaimer.com/manga/detail/7",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://bx.yaimer.com/api/manga/common/get?id=7",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"id\":7,\"title\":\"Cloud\",\"chapters\":[{\"id\":6,\"title\":\"Sun\"},{\"id\":8,\"title\":\"Winter\",\"updateTime\":\"2024-01-01T00:00:00Z\"}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "title": "Winter",
+              "date_upload": 1704067200000
+            },
+            {
+              "title": "Sun"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "removed-before-reload",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/detail/7",
+        "part_key": "manga/detail/7/episode/8",
+        "asset_key": "image-2"
+      },
+      "responses": [
+        {
+          "url": "https://bx.yaimer.com/api/manga/common/get?id=7",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"id\":7,\"title\":\"Cloud\",\"chapters\":[]}}"
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }
