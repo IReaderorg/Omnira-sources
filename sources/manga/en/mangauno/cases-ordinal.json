@@ -1,0 +1,16 @@
+{
+  "version":1,"source":"org.omnira.en.mangauno","cases":[
+    {
+      "name":"one-based-page-count",
+      "request":{"op":"chapter_content","chapter_key":"https://manga.uno/r/demo/8"},
+      "responses":[{"method":"GET","url":"https://manga.uno/api/chapter/8","contentType":"application/json","body":"{\"chapter\":{\"page_count\":2}}"}],
+      "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://manga.uno/api/chapter/8/page/1"},{"kind":"image_url","url":"https://manga.uno/api/chapter/8/page/2"}]}
+    },
+    {
+      "name":"over-budget-page-count",
+      "request":{"op":"chapter_content","chapter_key":"https://manga.uno/r/demo/8"},
+      "responses":[{"method":"GET","url":"https://manga.uno/api/chapter/8","contentType":"application/json","body":"{\"chapter\":{\"page_count\":513}}"}],
+      "expect":{"kind":"error","message":"source.invalid_response"}
+    }
+  ]
+}

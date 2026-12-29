@@ -77,7 +77,8 @@ pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue]) -> Reply<BookPage> {
         return Ok(BookPage{books,has_next_page:false});
     }
     let index=match listing {"popular"=>0,"latest"=>1,_=>2};
-    let [template,selector,anchor,caption,poster,next]=LISTS[index];
+    let layout=if SLUG=="mangademon" && index==2 && q.is_empty(){0}else{index};
+    let [template,selector,anchor,caption,poster,next]=LISTS[layout];
     let template=if SLUG=="ninkocomics" && index==2 && q.is_empty(){"/comics/"}
         else if SLUG=="hdporncomics" && index==2 && field(f,"type")=="Manhwa"{"/manhwa/{wp}"}
         else if SLUG=="bbato" && index==1 && n==1 {"/updated"}

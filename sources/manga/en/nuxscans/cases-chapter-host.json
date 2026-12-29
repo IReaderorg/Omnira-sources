@@ -1,0 +1,19 @@
+{
+  "version":1,"source":"org.omnira.en.nuxscans","cases":[
+    {
+      "name":"bound-blog-chapter",
+      "request":{"op":"chapter_content","chapter_key":"https://nuxscans-comics.blogspot.com/@nux/strip.html?work=entry.html"},
+      "responses":[
+        {"method":"GET","url":"https://nuxscans-comics.blogspot.com/entry.html","contentType":"text/html","body":"<div class='row-chapters'><div class='list-item'><a href='https://nuxscans.blogspot.com/strip.html'>2</a></div></div>"},
+        {"method":"GET","url":"https://nuxscans.blogspot.com/strip.html","contentType":"text/html","body":"<div class='post-body'><img src='https://nuxscans-comics.blogspot.com/b.png'><img src='/logo.png'><img class='watermark' src='/mark.png'><img src='https://nuxscans-comics.blogspot.com/a.png'></div>"}
+      ],
+      "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://nuxscans-comics.blogspot.com/b.png"},{"kind":"image_url","url":"https://nuxscans-comics.blogspot.com/a.png"}]}
+    },
+    {
+      "name":"wrong-blog-is-not-a-member",
+      "request":{"op":"chapter_content","chapter_key":"https://nuxscans-comics.blogspot.com/@nux/strip.html?work=entry.html"},
+      "responses":[{"method":"GET","url":"https://nuxscans-comics.blogspot.com/entry.html","contentType":"text/html","body":"<div class='row-chapters'><div class='list-item'><a href='https://other.invalid/strip.html'>2</a></div></div>"}],
+      "expect":{"kind":"error","message":"source.permission"}
+    }
+  ]
+}

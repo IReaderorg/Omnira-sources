@@ -1,0 +1,20 @@
+{
+  "version":1,"source":"org.omnira.en.digitalcomicmuseum","cases":[
+    {
+      "name":"public-preview-order",
+      "request":{"op":"chapter_content","chapter_key":"https://digitalcomicmuseum.com/preview%3Fissue=4"},
+      "responses":[
+        {"method":"GET","url":"https://digitalcomicmuseum.com/preview?issue=4","contentType":"text/html","body":"<div class='reader-page-list'><a class='reader-page-link' href='/panel?id=7'>Front</a><a class='reader-page-link' href='/panel?id=3'>Next</a></div>"},
+        {"method":"GET","url":"https://digitalcomicmuseum.com/panel?id=7","contentType":"text/html","body":"<img class='reader-page-image' src='/b.png'>"},
+        {"method":"GET","url":"https://digitalcomicmuseum.com/panel?id=3","contentType":"text/html","body":"<img class='reader-page-image' src='/a.png'>"}
+      ],
+      "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://digitalcomicmuseum.com/b.png"},{"kind":"image_url","url":"https://digitalcomicmuseum.com/a.png"}]}
+    },
+    {
+      "name":"unapproved-page-document",
+      "request":{"op":"chapter_content","chapter_key":"https://digitalcomicmuseum.com/preview%3Fissue=5"},
+      "responses":[{"method":"GET","url":"https://digitalcomicmuseum.com/preview?issue=5","contentType":"text/html","body":"<div class='reader-page-list'><a class='reader-page-link' href='https://other.invalid/panel'>Front</a></div>"}],
+      "expect":{"kind":"error","message":"source.permission"}
+    }
+  ]
+}

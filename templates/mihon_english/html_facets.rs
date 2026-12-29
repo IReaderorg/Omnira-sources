@@ -48,8 +48,11 @@ fn words(id:&str,label:&str)->FilterDef{
     FilterDef::Text{id:id.into(),label:label.into()}
 }
 
+include!("directory.rs");
+
 fn search_controls()->Option<Vec<FilterDef>>{
     let list=match SLUG {
+        "mangafox"|"mangahere"|"mangademon"|"mangatown"=>directory_options(),
         "manhwalike"=>vec![choice("genre","Genre",LIKE_GENRES)],
         "manhwa18dash"=>vec![choice("sort","Order",&["popular","latest","newest"]),
             choice("status","Status",&["-","ongoing","completed"]),
@@ -125,6 +128,7 @@ fn genre_ids(raw:&str,genres:&[(String,String)])->Reply<Vec<String>>{
 
 fn search_route(q:&str,n:u32,f:&[FilterValue])->Reply<Option<String>>{
     let url=match SLUG {
+        "mangafox"|"mangahere"|"mangademon"|"mangatown"=>directory_search(q,n,f),
         "weebcentral"=>weeb_search(q,n,f),
         "manhwalike" if q.is_empty()=>{
             let name=field(f,"genre");
