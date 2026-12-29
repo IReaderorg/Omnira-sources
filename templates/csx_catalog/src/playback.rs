@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Keep the article's public identity in the index. Re-read direct links on
 //! selection. A file-host reference never lends the catalog its own grant.
+mod refresh;
 mod routes;
+
+pub(super) use refresh::refresh;
 
 use super::{Profile, Resolver, Selection, Site, article, details, episodes::Numbers, same_site};
 use europe_video::{Fail, Result, format_from_url, get, https, language, video};
@@ -40,12 +43,12 @@ impl Targets {
     }
 
     fn append(&mut self, track: Track) {
-        let list = if track.deferred_key.is_some() {
-            &mut self.extractors
+        let (list, limit) = if track.deferred_key.is_some() {
+            (&mut self.extractors, MAX_PER_PART)
         } else {
-            &mut self.media
+            (&mut self.media, 64)
         };
-        if list.len() < MAX_PER_PART && !list.iter().any(|t| t.key == track.key) {
+        if list.len() < limit && !list.iter().any(|t| t.key == track.key) {
             list.push(track);
         }
     }
@@ -59,9 +62,10 @@ pub(super) fn index<S: Site>(
 ) -> Result<(ListingDetails, Option<Offers>)> {
     let (listing, targets) = read::<S>(path, true, routing)?;
     let mut offers = Offers::new();
+    let mixed = routing && omnira_cloud_video::factory::mixed_supported();
     for (key, links) in targets {
         let row = offers.entry(key).or_default();
-        if links.has_video() {
+        if links.has_video() || (mixed && links.extractors.len() > 1) {
             row.providers.insert(KEY);
         }
         row.extractors = links.extractors;

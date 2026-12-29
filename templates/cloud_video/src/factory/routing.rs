@@ -46,11 +46,12 @@ pub struct Selected<'a> {
     pub cursor: Option<&'a str>,
     handle: &'a str,
     stepped: bool,
+    compact: bool,
 }
 
 fn parse<'a>(request: &'a Request, approved: Option<&str>) -> Result<Selected<'a>, Failure> {
     let selected = parse_handle(request, approved)?;
-    if selected.stepped {
+    if selected.stepped || selected.compact {
         return Err(Failure::Unsupported);
     }
     Ok(selected)
@@ -66,9 +67,10 @@ fn parse_handle<'a>(request: &'a Request, approved: Option<&str>) -> Result<Sele
     let stepped = target.strip_prefix("steps.");
     let (kind, payload) = stepped.unwrap_or(target)
         .split_once('.').ok_or(Failure::InvalidResponse)?;
+    let compact = matches!(kind, "m" | "s");
     let kind = match kind {
-        "movie" => Kind::Movie,
-        "series" => Kind::Series,
+        "movie" | "m" => Kind::Movie,
+        "series" | "s" => Kind::Series,
         "anime" => Kind::Anime,
         _ => return Err(Failure::Unsupported),
     };
@@ -79,7 +81,7 @@ fn parse_handle<'a>(request: &'a Request, approved: Option<&str>) -> Result<Sele
     if cursor.is_some_and(|v| !opaque(v)) {
         return Err(Failure::Stale);
     }
-    Ok(Selected { provider, kind, payload, cursor, handle, stepped: stepped.is_some() })
+    Ok(Selected { provider, kind, payload, cursor, handle, compact, stepped: stepped.is_some() })
 }
 
 pub fn selected(request: &Request) -> Result<Selected<'_>, Failure> {
@@ -94,10 +96,21 @@ pub fn selected_for(
     requires_steps: impl FnOnce(&str, Kind, &str) -> bool,
 ) -> Result<Selected<'_>, Failure> {
     let choice = parse_handle(request, settings::get("playback.provider").as_deref())?;
-    if choice.stepped != requires_steps(choice.provider, choice.kind, choice.payload)
+    if choice.compact || choice.stepped != requires_steps(choice.provider, choice.kind, choice.payload)
         || (choice.stepped && !PLAYBACK_STEPS.supported())
     {
         return Err(Failure::Unsupported);
+    }
+    Ok(choice)
+}
+
+/// Preserve an existing video_listings m/s handle without rewriting the
+/// work key. The caller still validates its registered resolver and exact
+/// part and article path before opening the approved origin.
+pub fn selected_listing(request: &Request) -> Result<Selected<'_>, Failure> {
+    let choice = parse_handle(request, settings::get("playback.provider").as_deref())?;
+    if choice.stepped || !choice.compact || choice.cursor.is_some() {
+        return Err(Failure::Permission);
     }
     Ok(choice)
 }
