@@ -50,6 +50,9 @@ struct Teaser {
     core_asset_type: Option<String>,
     title: Option<String>,
     short_title: Option<String>,
+    available_to: Option<String>,
+    #[serde(skip)]
+    unavailable: bool,
     images: Option<BTreeMap<String, Image>>,
 }
 
@@ -119,6 +122,7 @@ const GROUP_FIELDS: &[&str] = &[
     "widgets.teasers.coreAssetType",
     "widgets.teasers.title",
     "widgets.teasers.shortTitle",
+    "widgets.teasers.availableTo",
 ];
 const ASSET_FIELDS: &[&str] = &[
     "id",
@@ -131,6 +135,7 @@ const ASSET_FIELDS: &[&str] = &[
     "teasers.coreAssetType",
     "teasers.title",
     "teasers.shortTitle",
+    "teasers.availableTo",
 ];
 
 #[derive(Default)]
@@ -371,11 +376,15 @@ fn document(bucket: &str, id: &str, body: &str) -> Result<Document> {
 fn load(path: &str) -> Result<Document> {
     let (bucket, id) = parse(path)?;
     if bucket == "grouping" {
-        let body = get_projected(
+        let (body, clock) = europe_video::get_timed_projected(
             &format!("{API}/{path}?seasoned=true&embedded=true"),
             GROUP_FIELDS,
         )?;
-        return document(bucket, id, &body);
+        let mut data = document(bucket, id, &body)?;
+        for widget in &mut data.widgets {
+            widget.limit_teasers(clock)?;
+        }
+        return Ok(data);
     }
     let (body, clock) = europe_video::get_timed(&format!("{API}/{path}?embedded=true&mcV6=true"))?;
     let mut data = document(bucket, id, &body)?;
@@ -398,6 +407,16 @@ fn available_until(widget: &Widget, clock: europe_video::publication::ResponseTi
 }
 
 impl Widget {
+    fn limit_teasers(&mut self, clock: europe_video::publication::ResponseTime) -> Result<()> {
+        let dates: Vec<_> = self.teasers.iter().map(|t| (None, t.available_to.as_deref())).collect();
+        let allowed = clock.windows(&dates)?;
+        // Preserve the source array for page counts and stale-boundary checks.
+        for (teaser, ok) in self.teasers.iter_mut().zip(allowed) {
+            teaser.unavailable = !ok;
+        }
+        Ok(())
+    }
+
     fn total(&self) -> usize {
         self.pagination
             .as_ref()
@@ -521,7 +540,15 @@ fn season_rows(
         {
             return Err(Fail::Stale);
         }
-        rows.extend(response.teasers);
+        // An embedded restriction must survive a page-zero reload even
+        // if the full season endpoint omitted its availability field.
+        let mut teasers = response.teasers;
+        if n == 0 {
+            for (teaser, old) in teasers.iter_mut().zip(&widget.teasers) {
+                teaser.unavailable |= old.unavailable;
+            }
+        }
+        rows.extend(teasers);
         n += 1;
     }
     rows.truncate(limit);
@@ -567,7 +594,7 @@ fn seasons(
             let Some((id, title)) = teaser.item() else {
                 continue;
             };
-            if teaser.core_asset_type.as_deref().is_some_and(series) {
+            if teaser.unavailable || teaser.core_asset_type.as_deref().is_some_and(series) {
                 continue;
             }
             if let Some(previous) = seen.insert(id.to_owned(), season) {
@@ -806,6 +833,7 @@ impl Service for Ard {
     const RESOLVER: &'static str = API;
     const OPTIONAL_FEATURES: &'static [omnira_source_sdk::capabilities::Feature] = &[
         europe_video::publication::TIME_UTILITY,
+        europe_video::publication::CATALOG_DATES,
     ];
 
     fn supports(id: &str, _: bool) -> bool {
@@ -884,7 +912,12 @@ impl Service for Ard {
         let (bucket, id) = parse(path)?;
         let data = load(path)?;
         if bucket == "grouping" {
-            return seasons(data, |url| decode(&get_projected(url, ASSET_FIELDS)?));
+            return seasons(data, |url| {
+                let (body, clock) = europe_video::get_timed_projected(url, ASSET_FIELDS)?;
+                let mut widget: Widget = decode(&body)?;
+                widget.limit_teasers(clock)?;
+                Ok(widget)
+            });
         }
         streams(&data, &mut Links::default())?;
         Ok(vec![Programme::single(id, programme_title(&data)?)])
@@ -1041,6 +1074,22 @@ mod tests {
         }
         body.pop();
         assert!(matches!(front(&body), Err(Fail::InvalidResponse)));
+    }
+
+    #[test]
+    fn a_closed_teaser_cannot_reappear_at_a_new_ordinal_on_reload() {
+        let mut data: Document = decode(r#"{"title":"Series","widgets":[
+            {"id":"season","compilationType":"itemsOfSeason","seasonNumber":1,
+             "pagination":{"totalElements":2},
+             "teasers":[{"id":"old","availableTo":"2023-05-01T00:00:00Z","title":"Old"}]}
+        ]}"#).unwrap();
+        data.widgets[0].limit_teasers(Default::default()).unwrap();
+        let rows = seasons(data, |_| decode(r#"{"id":"season",
+            "pagination":{"totalElements":2,"pageNumber":0},
+            "teasers":[{"id":"old","title":"Old"},{"id":"new","title":"Second"}]}"#)).unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].id, "new");
+        assert_eq!(rows[0].number, Some(2));
     }
 
     #[test]
