@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "source": "org.omnira.zh.kuaikanmanhua",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.zh.kuaikanmanhua",
+          "lang": "zh-Hans",
+          "nsfw": false,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.kuaikanmanhua.com/tag/0?region=1&pays=0&state=0&sort=2&page=1",
+          "contentType": "text/html",
+          "body": "<script>window.__NUXT__=(function(a,b){return {data:[{dataList:[{id:a,title:b}]}]}}(3,\"云\"));</script>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.kuaikanmanhua.com/web/topic/3",
+              "title": "云"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.kuaikanmanhua.com/web/topic/3/episode/web/comic/8"
+      },
+      "responses": [
+        {
+          "url": "https://www.kuaikanmanhua.com/web/topic/3",
+          "contentType": "text/html",
+          "body": "<script>window.__NUXT__={data:[{comicList:[{id:8,title:\"风\"}]}]};</script>"
+        },
+        {
+          "url": "https://www.kuaikanmanhua.com/webs/comic-next/8",
+          "contentType": "text/html",
+          "body": "<script>window.__NUXT__=(function(a){return {data:[{res:{data:{comic_info:{comic_images:[{url1280:a,url:\"/s\"},{url:\"/a\"}]}}}}]}}(\"/b\"));</script>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.kuaikanmanhua.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.kuaikanmanhua.com/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "reject-executable",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.kuaikanmanhua.com/tag/0?region=1&pays=0&state=0&sort=2&page=1",
+          "contentType": "text/html",
+          "body": "<script>window.__NUXT__=loadData()</script>"
+        }
+      ],
+      "expectError": "source.unsupported"
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "web/topic/3",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

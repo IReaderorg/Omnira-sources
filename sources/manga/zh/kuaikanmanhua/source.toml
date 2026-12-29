@@ -1,0 +1,11 @@
+id = "org.omnira.zh.kuaikanmanhua"
+name = "快看漫画"
+lang = "zh-Hans"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhua"]
+nsfw = false
+origins = ["https://www.kuaikanmanhua.com", "https://api.kkmh.com"]
+cover_origins = ["https://www.kuaikanmanhua.com", "https://api.kkmh.com"]
+description = "快看漫画 · zh manhua"
