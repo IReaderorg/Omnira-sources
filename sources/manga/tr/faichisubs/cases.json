@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.faichisubs",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.tr.faichisubs",
+          "lang": "tr",
+          "nsfw": false,
+          "supports_latest": false
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://faichisubs.com/api/series",
+          "contentType": "application/json",
+          "body": "[{\"id\": 91, \"apiId\": 9, \"type\": \"MANGA\", \"title\": \"Test\", \"displayTitle\": \"TURKISH\", \"titleTr\": \"Rain\", \"slug\": \"rain\", \"episodes\": [{\"episodeNum\": 1.5}]}, {\"id\": 7, \"type\": \"ANIME\", \"title\": \"Other\", \"slug\": \"other\"}]"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://faichisubs.com/detay/rain-9",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://faichisubs.com/detay/rain-9/episode/1.5"
+      },
+      "responses": [
+        {
+          "url": "https://faichisubs.com/api/series",
+          "contentType": "application/json",
+          "body": "[{\"id\": 91, \"apiId\": 9, \"type\": \"MANGA\", \"title\": \"Test\", \"displayTitle\": \"TURKISH\", \"titleTr\": \"Rain\", \"slug\": \"rain\", \"episodes\": [{\"episodeNum\": 1.5}]}, {\"id\": 7, \"type\": \"ANIME\", \"title\": \"Other\", \"slug\": \"other\"}]"
+        },
+        {
+          "url": "https://faichisubs.com/api/manga/9/1.5",
+          "contentType": "application/json",
+          "body": "{\"series\": {\"id\": 91, \"apiId\": 9, \"type\": \"MANGA\", \"title\": \"Test\", \"displayTitle\": \"TURKISH\", \"titleTr\": \"Rain\", \"slug\": \"rain\", \"episodes\": [{\"episodeNum\": 1.5}]}, \"mangaPages\": [{\"imageUrl\": \"/a\", \"pageOrder\": 2}, {\"imageUrl\": \"/b\", \"pageOrder\": 1}]}"
+        },
+        {
+          "url": "https://faichisubs.com/api/manga/9/1.5",
+          "contentType": "application/json",
+          "body": "{\"series\": {\"id\": 91, \"apiId\": 9, \"type\": \"MANGA\", \"title\": \"Test\", \"displayTitle\": \"TURKISH\", \"titleTr\": \"Rain\", \"slug\": \"rain\", \"episodes\": [{\"episodeNum\": 1.5}]}, \"mangaPages\": [{\"imageUrl\": \"/a\", \"pageOrder\": 2}, {\"imageUrl\": \"/b\", \"pageOrder\": 1}]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://faichisubs.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://faichisubs.com/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "detay/rain-9",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
