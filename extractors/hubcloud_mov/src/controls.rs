@@ -228,6 +228,76 @@ pub struct Entry {
     pub language: Option<String>,
 }
 
+// The S3 server name denotes storage, not series season 3. Preserve
+// explicit episode and quality evidence that follows the button name.
+fn hub_button(label: &str) -> (String, bool) {
+    let lower = label.to_ascii_lowercase();
+    let s3 = lower.contains("s3 server");
+    (lower.replace("s3 server", "server"), s3)
+}
+
+fn reviewable(label: &str) -> bool {
+    !["instant", "worker bot", "10gbps", "bypass", "unlock", "captcha", "verification"]
+        .iter().any(|word| label.contains(*word))
+}
+
+// Additional Cloudstream e873fe0c HubCloud.getUrl controls. The caller has
+// already checked the full exact selected origin. Never apply the upstream
+// wildcard match, fetch remote embeds here, or invent an interstitial.
+fn hub_controls(stage: View, page: &str, body: &str, items: &mut Collection) -> Result<()> {
+    let Some((host, _)) = page.strip_prefix("https://").and_then(|v| v.split_once('/'))
+        else { return Err(Failure::Permission) };
+    if !host.starts_with("hubcloud.") || !matches!(stage, View::Entry | View::Servers) {
+        return Ok(());
+    }
+    let origin = format!("https://{host}/");
+    if stage == View::Entry {
+        // The public #download anchor is root-relative in this layout.
+        // Treat more than one as ambiguous, not a list to try in order.
+        let anchors = rows(body, &format!("a#download[href]{SAFE}"),
+            &[("", "href"), ("", ""), ("", "title")], 2)?;
+        if let [row] = anchors.as_slice()
+            && let Some(text) = evidence(field(row, 1).unwrap_or_default(), field(row, 2))
+            && let Some(url) = field(row, 0).and_then(|href| absolute(&origin, href))
+            && url != page && url.starts_with(&origin) && !url.contains('?')
+            && reviewable(&text.to_ascii_lowercase())
+            && field(row, 2).is_none_or(|s| reviewable(&s.to_ascii_lowercase()))
+        {
+            items.options.push(Entry {
+                url, text, file: None, next: Some(View::Servers), mime: None, language: None,
+            });
+        }
+    }
+    let selector = format!("div.card-body h2 a.btn[href]{SAFE}");
+    for row in rows(body, &selector, &[
+        ("", "href"), ("", ""), ("", "title"), ("", "type"), ("", "hreflang"),
+    ], 128)? {
+        let (label, s3) = hub_button(field(&row, 1).or_else(|| field(&row, 2)).unwrap_or_default());
+        let (title, _) = hub_button(field(&row, 2).unwrap_or_default());
+        let Some(text) = evidence(&label, Some(&title)) else { continue };
+        if label.is_empty() || field(&row, 4).is_some() || !reviewable(&label) || !reviewable(&title)
+            || label.contains("buzz") || label.contains("pixel") || label.contains("gofile")
+            || action(Family::Hub, stage, &text).is_some()
+        {
+            continue;
+        }
+        let Some(url) = field(&row, 0).and_then(|v| absolute(page, v)) else { continue };
+        let file = if s3 {
+            Some("S3")
+        } else if crate::services::public_player_origin(&url) {
+            // Unknown buttons are eligible only for a typed, already
+            // registered player. A URL alone is never a media result.
+            None
+        } else {
+            continue;
+        };
+        items.options.push(Entry {
+            url, text, file, next: None, mime: field(&row, 3).map(str::to_owned), language: None,
+        });
+    }
+    Ok(())
+}
+
 pub fn controls(family: Family, stage: View, page: &str, body: &str) -> Result<Collection> {
     if family == Family::MultiCloud {
         return multicloud::controls(stage, page, body);
@@ -259,6 +329,9 @@ pub fn controls(family: Family, stage: View, page: &str, body: &str) -> Result<C
             mime: field(&row, 2).map(str::to_owned),
             language: lang,
         });
+    }
+    if family == Family::Hub {
+        hub_controls(stage, page, body, &mut result)?;
     }
     if family == Family::HubDrive && stage == View::Entry {
         // Only publicly rendered HubCloud anchors in the second layout.
@@ -300,6 +373,15 @@ pub fn controls(family: Family, stage: View, page: &str, body: &str) -> Result<C
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_s3_service_label_is_not_an_episode_number() {
+        let (text, s3) = hub_button("S3 Server S02E05 720p");
+        assert!(s3);
+        assert_eq!(episode::explicit(&text), Some((Some(2), Some(5))));
+        assert!(!reviewable("instant server"));
+        assert!(!reviewable("unlock"));
+    }
 
     #[test]
     fn title_can_complete_but_never_override_a_displayed_episode() {

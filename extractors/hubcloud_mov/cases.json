@@ -777,6 +777,306 @@
           ]
         }
       }
+    },
+    {
+      "name": "public-download-anchor-keeps-s3-and-two-installed-players",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.video.River_09"
+      },
+      "grants": [
+        "https://hubcloud.mov"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcloud.mov/video/River_09",
+          "contentType": "text/html",
+          "body": "<a id=\"download\" title=\"S02E03\" href=\"server/River_09\">Show servers</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://hubcloud.mov/server/River_09",
+          "contentType": "text/html",
+          "body": "<div class=\"card-body\"><h2><a class=\"btn\" href=\"https://cdn.example.org/river.S02E03.1080p.mp4\">S3 Server Hindi</a><a class=\"btn\" href=\"https://vidnest.io/e/River09\">Player 720p</a><a class=\"btn\" href=\"https://vidoza.net/River009\">Player 480p</a><a class=\"btn\" href=\"https://other.example.org/unknown.mp4\">Unregistered</a></h2></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "csx1.video.River_09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "S3",
+                      "label": "1080p",
+                      "language": "hi",
+                      "seekable": true
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Vidnest",
+                      "label": "Vidnest 720p",
+                      "deferred_key": "extract/org.omnira.en.vidnestio/player1.e.p.River09"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Vidoza",
+                      "label": "Vidoza 480p",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/relay1.p.River009"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-local-request-for-valid-direct-entry",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.video.River_09"
+      },
+      "grants": [
+        "https://hubcloud.mov"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcloud.mov/video/River_09",
+          "contentType": "text/html",
+          "body": "<a id=\"download\" title=\"S02E03\" href=\"server/River_09\">Show servers</a><div class=\"card-body\"><h2><a class=\"btn\" href=\"https://cdn.example.org/river.S02E03.1080p.mp4\">S3 Server Hindi</a><a class=\"btn\" href=\"https://vidnest.io/e/River09\">Player 720p</a></h2></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "csx1.video.River_09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "S3",
+                      "label": "1080p",
+                      "language": "hi",
+                      "seekable": true
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Vidnest",
+                      "label": "Vidnest 720p",
+                      "deferred_key": "extract/org.omnira.en.vidnestio/player1.e.p.River09"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-server-label-cross-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.video.River_09"
+      },
+      "grants": [
+        "https://hubcloud.mov"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcloud.mov/video/River_09",
+          "contentType": "text/html",
+          "body": "<a id=\"download\" title=\"S02E03\" href=\"server/River_09\">Show servers</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://hubcloud.mov/server/River_09",
+          "contentType": "text/html",
+          "body": "<div class=\"card-body\"><h2><a class=\"btn\" href=\"https://vidnest.io/e/River09\">Player 720p</a><a class=\"btn\" href=\"https://vidnest.io/e/River10\">Player S02E04</a></h2></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "csx1.video.River_09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Vidnest",
+                      "label": "Vidnest 720p",
+                      "deferred_key": "extract/org.omnira.en.vidnestio/player1.e.p.River09"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-foreign-download-hop",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.video.River_09"
+      },
+      "grants": [
+        "https://hubcloud.mov"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcloud.mov/video/River_09",
+          "contentType": "text/html",
+          "body": "<a id=\"download\" title=\"S02E03\" href=\"https://unlisted.example.org/full/River_09\">Show servers</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-navigation-to-query-or-form",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.video.River_09"
+      },
+      "grants": [
+        "https://hubcloud.mov"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcloud.mov/video/River_09",
+          "contentType": "text/html",
+          "body": "<a id=\"download\" title=\"S02E03\" href=\"server/River_09?value=1\">Show servers</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-stale-choice-from-ambiguous-download-buttons",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.video.River_09"
+      },
+      "grants": [
+        "https://hubcloud.mov"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcloud.mov/video/River_09",
+          "contentType": "text/html",
+          "body": "<a id=\"download\" title=\"S02E03\" href=\"server/River_09\">Show servers</a><a id=\"download\" title=\"S02E03\" href=\"server/River10\">Show servers</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-automatic-route-for-unknown-or-type-limited-hosts",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.video.River_09"
+      },
+      "grants": [
+        "https://hubcloud.mov"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcloud.mov/video/River_09",
+          "contentType": "text/html",
+          "body": "<div class=\"card-body\"><h2><a class=\"btn\" href=\"https://unlisted.example.org/embed/River09\">Player</a><a class=\"btn\" href=\"https://sendvid.com/River09\">Player</a><a class=\"btn\" href=\"https://vidnest.io/e/River09\">Premium</a></h2></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "blocked-second-page-cannot-use-listed-first-page",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.video.River_09"
+      },
+      "grants": [
+        "https://hubcloud.mov"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcloud.mov/video/River_09",
+          "contentType": "text/html",
+          "body": "<a id=\"download\" title=\"S02E03\" href=\"server/River_09\">Show servers</a><div class=\"card-body\"><h2><a class=\"btn\" href=\"https://vidnest.io/e/River09\">Player 720p</a></h2></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://hubcloud.mov/server/River_09",
+          "contentType": "text/html",
+          "body": "<form><input type=\"password\"></form><div class=\"card-body\"><h2><a class=\"btn\" href=\"https://cdn.example.org/river.S02E03.1080p.mp4\">S3 Server Hindi</a></h2></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }
