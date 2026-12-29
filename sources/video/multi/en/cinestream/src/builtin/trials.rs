@@ -162,6 +162,11 @@ impl<'a> Offers<'a> {
             if !site.supports(kind)
                 || !site.eligible(kind, self.indian_production)
                 || (site.needs_title() && !titled)
+                || (site == regional::MOD && kind == "anime"
+                    && (self.mapping.imdb.as_deref() != Some(target.imdb)
+                        || self.mapped_catalog.is_none_or(|meta| {
+                            mapped_release::identity(meta, target.imdb, id, row, &target).is_none()
+                        })))
                 || (site.key == "moviesdrive"
                     && target.episode.is_none()
                     && !omnira_regional_video::routing::ROUTING.supported())
@@ -320,12 +325,34 @@ mod tests {
     }
 
     #[test]
+    fn reviewed_id_only_articles_retain_shifted_tv_coordinates_without_a_title() {
+        let meta = json!({"id":"kitsu:17","type":"series"});
+        let mut row = json!({"id":"kitsu:17:51","episode":51,"season":1,
+                             "imdbSeason":4,"imdbEpisode":3});
+        let target = ImdbTarget::parse("tt420:4:3").unwrap();
+        let exact = |row: &Value| {
+            mapped_release::identity(&meta, "tt420", "kitsu:17:51", row, &target).is_some()
+        };
+        assert!(exact(&row));
+        row["imdbEpisode"] = json!(51);
+        assert!(!exact(&row));
+        row["imdbEpisode"] = json!(3);
+        row["imdbSeason"] = json!(0);
+        assert!(!exact(&row));
+        row["imdbSeason"] = json!(4);
+        row["imdb_id"] = json!("tt421");
+        assert!(!exact(&row));
+    }
+
+    #[test]
     fn request_budget_cannot_be_reassigned_to_another_branch() {
         assert!(target("vaplayer", "steps.movie.tt41").is_err());
         assert!(target("primesrc", "steps.series.tt43.2.3").is_err());
         assert!(target("primesrc", "series.many.tt43.2.3").is_err());
         assert!(target("anikoto", "anime.kitsu.41.3.y2024").is_err());
         assert!(target("moviesdrive", "series.tt43.2.3").is_err());
+        assert!(target("topmovies", "movie.tt43").is_err());
+        assert!(target("moviesmod", "anime.tt43.2.3").is_err());
         assert_eq!(target("primesrc", "movie.tt41"), Ok("movie.tt41"));
     }
 

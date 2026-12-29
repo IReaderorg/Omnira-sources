@@ -9,7 +9,7 @@ use std::hash::{DefaultHasher, Hasher};
 
 // Only fixed, public delivery labels. Never infer an audio language from
 // the film's name or a CDN's filename.
-fn language(word: &str) -> Option<&'static str> {
+pub(super) fn language(word: &str) -> Option<&'static str> {
     Some(match word {
         "hindi" => "hi",
         "bengali" | "bangla" => "bn",
@@ -114,7 +114,25 @@ impl Scope {
                 ) {
                     return false;
                 }
+                // These adapters have no special-season route. Do not let a
+                // conflicting special or 2x03 marker inherit an episode heading.
+                if matches!(word, "specials" | "ova" | "teaser" | "promo")
+                    || numbered(word, "sp")
+                    || word == "special" && words.peek().is_some_and(|v| coordinate(v).is_some())
+                {
+                    return false;
+                }
                 let (season, episode) = match word {
+                    tag if tag.split_once('x').is_some_and(|(s, e)| {
+                        (1..=2).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_digit())
+                            && e.starts_with(|c: char| c.is_ascii_digit())
+                    }) => {
+                        let Some((s, e)) = tag.split_once('x') else { return false };
+                        let (Some(s), Some(e)) = (coordinate(s), coordinate(e)) else {
+                            return false;
+                        };
+                        (Some(s), Some(e))
+                    }
                     "season" => (words.next().and_then(coordinate), None),
                     "episode" | "ep" => (None, words.next().and_then(coordinate)),
                     tag if numbered(tag, "s") && tag.contains('e') => {
@@ -244,7 +262,11 @@ pub(super) fn routed(
             }
         }
         // extractMdrive is only a directory of named resolver choices.
-        if site == super::DRIVE && scope == Scope::Film {
+        // Public Mod controls may also publish files on the selected site.
+        // An external resolver reference above never grants direct delivery.
+        if site == super::DRIVE && scope == Scope::Film
+            || matches!(site, super::MOD | super::TOP) && &url[..start] != site.origin
+        {
             continue;
         }
         if !scope.permits(label, &path.replace("%20", " ")) {
@@ -303,10 +325,16 @@ pub(super) fn routed(
             _ => {}
         }
     }
-    if !streams.is_empty() {
-        super::super::collect(&streams, &captions, links)?;
-    }
-    choices.finish(!streams.is_empty())
+    let direct = if streams.is_empty() {
+        false
+    } else {
+        match super::super::collect(&streams, &captions, links) {
+            Ok(()) => true,
+            Err(Failure::Unavailable) if !choices.tracks.is_empty() => false,
+            Err(error) => return Err(error),
+        }
+    };
+    choices.finish(direct)
 }
 
 #[cfg(test)]

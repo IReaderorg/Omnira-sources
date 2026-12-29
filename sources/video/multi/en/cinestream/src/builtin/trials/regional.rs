@@ -6,6 +6,7 @@ mod akwam;
 mod articles;
 mod direct;
 mod fibwatch;
+mod mod_pages;
 mod steps;
 mod ultra;
 #[cfg(test)]
@@ -72,9 +73,19 @@ const DRIVE: Site = Site {
     name: "MoviesDrive",
     origin: "https://moviesdrive.forum",
 };
-pub(super) const SITES: [Site; 11] = [
+const TOP: Site = Site {
+    key: "topmovies",
+    name: "TopMovies",
+    origin: "https://topmovies.pet",
+};
+pub(super) const MOD: Site = Site {
+    key: "moviesmod",
+    name: "Moviesmod",
+    origin: "https://moviesleech.rest",
+};
+pub(super) const SITES: [Site; 13] = [
     SKY, MLS, BOLLY, AKWAM, VEGA, ROG, DRIVE, ultra::SITE, fibwatch::SITE,
-    articles::MOVIES4U, articles::UHD,
+    articles::MOVIES4U, articles::UHD, TOP, MOD,
 ];
 
 /// Native CineStream chooses between VegaMovies and RogMovies from the
@@ -104,14 +115,14 @@ impl Site {
 
     pub(super) fn eligible(self, kind: &str, india: Option<bool>) -> bool {
         match self {
-            VEGA | ultra::SITE | articles::UHD => kind == "anime" || india == Some(false),
-            ROG => kind != "anime" && india == Some(true),
+            VEGA | MOD | ultra::SITE | articles::UHD => kind == "anime" || india == Some(false),
+            ROG | TOP => kind != "anime" && india == Some(true),
             _ => true,
         }
     }
 
     pub(super) fn stepped(self, kind: &str) -> bool {
-        matches!(self, AKWAM | VEGA | ROG | DRIVE | fibwatch::SITE | articles::MOVIES4U)
+        matches!(self, AKWAM | VEGA | ROG | DRIVE | TOP | MOD | fibwatch::SITE | articles::MOVIES4U)
             || self == BOLLY && kind != "movie"
     }
 
@@ -129,7 +140,7 @@ impl Site {
         let branch = match kind {
             "movie" => self != DRIVE || omnira_regional_video::routing::ROUTING.supported(),
             "series" => self != MLS,
-            "anime" => matches!(self, VEGA | BOLLY | DRIVE),
+            "anime" => matches!(self, VEGA | BOLLY | DRIVE | MOD),
             _ => false,
         };
         branch && (!self.stepped(kind) || crate::STEPS.supported())
@@ -332,11 +343,15 @@ fn text(rows: &[Row]) -> Result<&str, Failure> {
 }
 
 fn lookup(site: Site, target: &ImdbTarget<'_>, title: Option<&str>) -> Result<String, Failure> {
-    let hits = if site == BOLLY {
-        let search = format!("{}/search/{}", site.origin, target.imdb);
+    let hits = if matches!(site, BOLLY | TOP | MOD) {
+        let query = match (site, target.episode) {
+            (MOD, Some((season, _))) => format!("{}%20{season}", target.imdb),
+            _ => target.imdb.to_owned(),
+        };
+        let selector = if site == BOLLY { "div > article > a" } else { "#content_box article > a" };
         rows(
-            &super::get(&search)?,
-            "div > article > a[href]",
+            &super::get(&format!("{}/search/{query}", site.origin))?,
+            &format!("{selector}{}", steps::CLEAR),
             &[("", ""), ("", "href")],
         )?
     } else {

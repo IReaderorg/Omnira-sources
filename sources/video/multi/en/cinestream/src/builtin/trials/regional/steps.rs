@@ -4,8 +4,8 @@
 //! extractor, token service or another origin under the article grant.
 use super::super::get;
 use super::{
-    BOLLY, DRIVE, Failure, ImdbTarget, Links, ROG, Row, Scope, Site, VEGA, Value, coordinate, direct,
-    imdb, lookup, rows,
+    BOLLY, DRIVE, Failure, ImdbTarget, Links, MOD, ROG, Row, Scope, Site, TOP, VEGA, Value,
+    coordinate, direct, imdb, lookup, mod_pages, rows,
 };
 
 pub(super) const CLEAR: &str = concat!(
@@ -89,6 +89,25 @@ pub(super) fn quality(label: &str) -> Option<&str> {
     })
 }
 
+pub(super) fn delivery(value: &str, resolution: &str) -> String {
+    // Keep only the published quality and unambiguous audio metadata.
+    let (lang, cut) = direct::audio(value);
+    let mut hint = resolution.to_owned();
+    if let Some(cut) = cut {
+        hint.push(' ');
+        hint.push_str(cut);
+    }
+    if let Some(lang) = lang {
+        for word in value.split(|c: char| !c.is_ascii_alphabetic()) {
+            if direct::language(&word.to_ascii_lowercase()) == Some(lang) {
+                hint.push_str(&format!(" {word} audio"));
+                break;
+            }
+        }
+    }
+    hint
+}
+
 pub(super) fn add_page(
     site: Site,
     href: &str,
@@ -115,13 +134,14 @@ fn season_pages(site: Site, choices: &[Row], s: u32) -> Result<Vec<(String, Stri
         };
         let label = label.as_deref().unwrap_or_default();
         let Some(href) = href else {
-            active = matches_season(label, s).then(|| quality(label).unwrap_or_default());
-            if site == BOLLY && (active == Some("") || label.to_ascii_lowercase().contains("download")) {
+            active = matches_season(label, s)
+                .then(|| delivery(label, quality(label).unwrap_or_default()));
+            if site == BOLLY && (quality(label).is_none() || label.to_ascii_lowercase().contains("download")) {
                 active = None;
             }
             continue;
         };
-        let Some(hint) = active else { continue };
+        let Some(hint) = active.as_deref() else { continue };
         if direct::excluded(label) || super::preview(label) {
             continue;
         }
@@ -141,12 +161,19 @@ fn season_pages(site: Site, choices: &[Row], s: u32) -> Result<Vec<(String, Stri
 
 fn episode_files(site: Site, media: &[Row], s: u32, e: u32, hint: &str) -> Vec<Row> {
     let mut selected = false;
+    let mut group = String::new();
     let mut files = Vec::new();
     for row in media {
         let [href, title, lang, mime] = row.as_slice() else { continue };
         let title = title.as_deref().unwrap_or_default();
         let Some(href) = href else {
             selected = Scope::Season(s, e).permits(title, "");
+            group.clear();
+            if selected {
+                let source = if direct::audio(title) == (None, None) { hint } else { title };
+                let resolution = quality(title).or_else(|| quality(hint)).unwrap_or_default();
+                group = delivery(source, resolution);
+            }
             continue;
         };
         if site == BOLLY {
@@ -155,14 +182,22 @@ fn episode_files(site: Site, media: &[Row], s: u32, e: u32, hint: &str) -> Vec<R
         if !selected {
             continue;
         }
-        let title = if hint.is_empty() || quality(title).is_some() || lang.is_some() {
+        let group = if site == BOLLY { hint } else { group.as_str() };
+        let title = if lang.is_some() || href.ends_with(".vtt") || href.ends_with(".srt") {
             title.to_owned()
         } else {
-            format!("{title} {hint}")
+            with_delivery(title, group)
         };
         files.push(vec![Some(href.clone()), Some(title), lang.clone(), mime.clone()]);
     }
     files
+}
+
+fn with_delivery(title: &str, hint: &str) -> String {
+    let source = if direct::audio(title) == (None, None) { hint } else { "" };
+    let resolution = if quality(title).is_none() { quality(hint).unwrap_or_default() } else { "" };
+    let suffix = delivery(source, resolution);
+    format!("{title} {}", suffix.trim()).trim().to_owned()
 }
 
 pub(super) fn links_from(body: &str, selector: &str) -> Result<Vec<Row>, Failure> {
@@ -189,7 +224,8 @@ fn film_index(site: Site, body: &str) -> Result<Vec<(String, String)>, Failure> 
         if let [Some(href), Some(button)] = row.as_slice()
             && Scope::Film.permits(button, "")
         {
-            add_page(site, href, "", &mut pages, &mut foreign);
+            let hint = delivery(button, quality(button).unwrap_or_default());
+            add_page(site, href, &hint, &mut pages, &mut foreign);
         }
     }
     if pages.is_empty() && foreign {
@@ -230,7 +266,7 @@ pub(super) fn resolve(
     if site == DRIVE && target.episode.is_none() && !omnira_regional_video::routing::ROUTING.supported() {
         return Err(Failure::Unsupported);
     }
-    let article = if site == BOLLY {
+    let article = if matches!(site, BOLLY | TOP | MOD) {
         lookup(site, target, None)?
     } else {
         let page = if site == DRIVE { "" } else { "&page=1" };
@@ -242,43 +278,54 @@ pub(super) fn resolve(
     if site != DRIVE || !ids.is_empty() {
         imdb(target.imdb, &ids)?;
     }
-    let (pages, scope) = if let Some((s, e)) = target.episode {
+    let (pages, scope) = if matches!(site, TOP | MOD) {
+        let scope = target.episode.map_or(Scope::Film, |(s, e)| Scope::Episode(s, e));
+        (mod_pages::index(site, &body, target.episode)?, scope)
+    } else if let Some((s, e)) = target.episode {
         (episode_index(site, &body, s)?, Scope::Episode(s, e))
     } else {
         (film_index(site, &body)?, Scope::Film)
     };
     let mut files = Vec::new();
     let mut failure = Failure::Unavailable;
-    // The article and search have consumed two of four distinct GETs.
-    for (url, quality) in pages.into_iter().filter(|(url, _)| *url != article).take(2) {
-        let page = match get(&url) {
-            Ok(body) => body,
-            Err(err @ (Failure::Removed | Failure::Unavailable)) => {
-                failure = err;
-                continue;
-            }
-            Err(err) => return Err(err),
-        };
-        if let Some((s, e)) = target.episode {
+    let read = |page: &str, quality: &str| -> Result<Vec<Row>, Failure> {
+        if matches!(site, MOD | TOP) {
+            mod_pages::files(site, page, target.episode, quality)
+        } else if let Some((s, e)) = target.episode {
             let selector = match site {
                 BOLLY => format!("article h3 a{CLEAR}"),
                 DRIVE => format!("h5:not([href]), h5 + * a{CLEAR}, h5 + * + * a{CLEAR}"),
                 _ => format!("h4:not([href]), h4 + * a{CLEAR}"),
             };
-            files.extend(episode_files(site, &links_from(&page, &selector)?, s, e, &quality));
-        } else if site == DRIVE {
-            for mut row in links_from(&page, &format!("a{CLEAR}"))? {
-                if let [Some(_), label, ..] = row.as_mut_slice() {
-                    let name = label.get_or_insert_with(String::new);
-                    if !quality.is_empty() && self::quality(name).is_none() {
-                        name.push(' ');
-                        name.push_str(&quality);
-                    }
-                    files.push(row);
+            Ok(episode_files(site, &links_from(page, &selector)?, s, e, quality))
+        } else {
+            let selector = if site == DRIVE { format!("a{CLEAR}") } else { format!("p > a{CLEAR}") };
+            let mut files = links_from(page, &selector)?;
+            for row in &mut files {
+                if let [Some(href), label, None, _] = row.as_mut_slice()
+                    && !href.ends_with(".vtt") && !href.ends_with(".srt")
+                {
+                    *label = Some(with_delivery(label.as_deref().unwrap_or_default(), quality));
                 }
             }
-        } else {
-            files.extend(links_from(&page, &format!("p > a{CLEAR}"))?);
+            Ok(files)
+        }
+    };
+    // The article and search have consumed two of four distinct GETs.
+    for (url, quality) in pages.into_iter().filter(|(url, _)| *url != article).take(2) {
+        let rows = get(&url).and_then(|page| read(&page, &quality));
+        match rows {
+            Ok(rows) => files.extend(rows),
+            Err(err @ (Failure::Removed | Failure::Unavailable | Failure::InvalidResponse)) => {
+                failure = err;
+            }
+            // An access failure ends further lookups. Independent public
+            // rows already read can still be filtered and returned.
+            Err(err) if files.is_empty() => return Err(err),
+            Err(err) => {
+                failure = err;
+                break;
+            }
         }
     }
     if files.is_empty() {
@@ -342,6 +389,24 @@ mod tests {
         assert_eq!(matched(VEGA, &result.replace("tt9100102", "tt9100101"), "tt9100101"), Err(Failure::Unavailable));
         assert_eq!(landing(ROG, "https://vegamovies.mq/one/"), Err(Failure::Permission));
         assert_eq!(landing(BOLLY, "/page/?id=123"), Err(Failure::Permission));
+    }
+
+    #[test]
+    fn scoped_episode_delivery_metadata_stops_at_the_next_heading() {
+        let rows = [
+            header("Episode 03 Hindi Dubbed 1080p"),
+            anchor("https://vcloud.fit/file/Unit03", "V-Cloud"),
+            header("Episode 30"),
+            anchor("https://vcloud.fit/file/Unit30", "Wrong"),
+        ];
+        for site in [VEGA, ROG, DRIVE] {
+            let selected = episode_files(site, &rows, 2, 3, "720p");
+            assert_eq!(selected.len(), 1);
+            let label = selected[0][1].as_deref().unwrap();
+            assert_eq!(quality(label), Some("1080p"));
+            assert_eq!(direct::audio(label), (Some("hi"), Some("Dubbed")));
+        }
+        assert_eq!(with_delivery("English audio 480p", "Hindi audio 720p"), "English audio 480p");
     }
 
     #[test]
