@@ -1,0 +1,385 @@
+{
+  "version": 1,
+  "source": "org.omnira.ar.shahidwbas",
+  "cases": [
+    {
+      "name": "public-search",
+      "request": {
+        "op": "search",
+        "query": "River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://w30.shahidwbas.tv/index.php",
+          "body": "<ul class=\"pm-ul-browse-videos\"><li><a href=\"/watch.php?vid=r01\" title=\"River\"></a></li><li><a href=\"/watch.php?vid=r02\" title=\"Noon\"></a></li><li><a href=\"https://other.example.org/watch.php?vid=x\" title=\"River Two\"></a></li></ul>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://w30.shahidwbas.tv/movie/r01",
+              "title": "River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "passive-catalog-no-requests",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "series/s20"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series/s20",
+          "kind": "series",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "ordered-episode-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "series/s20"
+      },
+      "responses": [
+        {
+          "url": "https://w30.shahidwbas.tv/watch.php?vid=s20",
+          "body": "<h1>مسلسل النهر</h1><div class=\"SeasonsBoxUL\"><button class=\"tablinks\">الموسم ١</button><button class=\"tablinks\">الموسم ٢</button></div><div id=\"Season0\"><a href=\"/watch.php?vid=e8\" title=\"الحلقة 8\">٨</a></div><div id=\"Season1\"><a href=\"/watch.php?vid=e7\" title=\"Episode 7\">٧</a></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series/s20",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.shahidwbas": {
+              "values": {
+                "origin": "https://w30.shahidwbas.tv"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "p.series.s20.1.8.e8",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "shahidwbas",
+                      "server": "ShahidWBas",
+                      "deferred_key": "links.v1.builtin.shahidwbas.series.p.series.s20.1.8.e8"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "key": "p.series.s20.2.7.e7",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "shahidwbas",
+                      "server": "ShahidWBas",
+                      "deferred_key": "links.v1.builtin.shahidwbas.series.p.series.s20.2.7.e7"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "film-identity",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "movie/r01"
+      },
+      "responses": [
+        {
+          "url": "https://w30.shahidwbas.tv/watch.php?vid=r01",
+          "body": "<h1>River</h1>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "movie/r01",
+          "kind": "movie",
+          "metadata": {
+            "omnira.playback.provider.shahidwbas": {
+              "values": {
+                "origin": "https://w30.shahidwbas.tv"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "p.movie.r01.r01",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "shahidwbas",
+                      "server": "ShahidWBas",
+                      "deferred_key": "links.v1.builtin.shahidwbas.movie.p.movie.r01.r01"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selected-tab-and-mirrors",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.shahidwbas.series.p.series.s20.2.7.e7"
+      },
+      "playbackProvider": "shahidwbas",
+      "grants": [
+        "https://w30.shahidwbas.tv"
+      ],
+      "responses": [
+        {
+          "url": "https://w30.shahidwbas.tv/watch.php?vid=s20",
+          "body": "<h1>مسلسل النهر</h1><div class=\"SeasonsBoxUL\"><button class=\"tablinks\">الموسم ١</button><button class=\"tablinks\">الموسم ٢</button></div><div id=\"Season0\"><a href=\"/watch.php?vid=e8\" title=\"الحلقة 8\">٨</a></div><div id=\"Season1\"><a href=\"/watch.php?vid=e7\" title=\"Episode 7\">٧</a></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://w30.shahidwbas.tv/play.php?vid=e7",
+          "body": "<ul class=\"list_servers\"><li data-embed=\"&lt;iframe src='https://media.example.org/river.mp4'&gt;&lt;/iframe&gt;\" ><strong>Public</strong></li><li data-embed=\"&lt;iframe src='https://vidoza.net/embed-River005.html'&gt;&lt;/iframe&gt;\" ><strong>Public</strong></li><li data-embed=\"&lt;iframe src='https://other.example.org/block.mp4'&gt;&lt;/iframe&gt;\" data-drm><strong>Public</strong></li></ul>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "server": "ShahidWBas",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Vidoza",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.River005",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "movie-play-id",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.shahidwbas.movie.p.movie.r01.r01"
+      },
+      "playbackProvider": "shahidwbas",
+      "grants": [
+        "https://w30.shahidwbas.tv"
+      ],
+      "responses": [
+        {
+          "url": "https://w30.shahidwbas.tv/watch.php?vid=r01",
+          "body": "<h1>River</h1>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://w30.shahidwbas.tv/play.php?vid=r01",
+          "body": "<ul class=\"list_servers\"><li data-embed=\"&lt;iframe src='https://media.example.org/river.m3u8'&gt;&lt;/iframe&gt;\" ><strong>Public</strong></li></ul>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "server": "ShahidWBas",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "reused-number-changed-id",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.shahidwbas.series.p.series.s20.2.7.e7"
+      },
+      "playbackProvider": "shahidwbas",
+      "grants": [
+        "https://w30.shahidwbas.tv"
+      ],
+      "responses": [
+        {
+          "url": "https://w30.shahidwbas.tv/watch.php?vid=s20",
+          "body": "<h1>مسلسل النهر</h1><div class=\"SeasonsBoxUL\"><button class=\"tablinks\">الموسم ١</button><button class=\"tablinks\">الموسم ٢</button></div><div id=\"Season0\"><a href=\"/watch.php?vid=e8\" title=\"الحلقة 8\">٨</a></div><div id=\"Season1\"><a href=\"/watch.php?vid=e9\" title=\"Episode 7\">٧</a></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "no-other-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.shahidwbas.series.p.series.s20.2.7.e7"
+      },
+      "playbackProvider": "shahidwbas",
+      "grants": [
+        "https://w30.shahidwbas.tv"
+      ],
+      "responses": [
+        {
+          "url": "https://w30.shahidwbas.tv/watch.php?vid=s20",
+          "body": "<h1>مسلسل النهر</h1><div class=\"SeasonsBoxUL\"><button class=\"tablinks\">الموسم ١</button><button class=\"tablinks\">الموسم ٢</button></div><div id=\"Season0\"><a href=\"/watch.php?vid=e8\" title=\"الحلقة 8\">٨</a></div><div id=\"Season1\"><a href=\"/watch.php?vid=e7\" title=\"Episode 7\">٧</a></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://w30.shahidwbas.tv/play.php?vid=e7",
+          "body": "<ul class=\"list_servers\"><li data-embed=\"&lt;iframe src='https://outside.example.org/embed/1'&gt;&lt;/iframe&gt;\" ><strong>Public</strong></li><li data-embed=\"&lt;iframe src='https://media.example.org/ad.mp4'&gt;&lt;/iframe&gt;\" hidden><strong>Public</strong></li></ul>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "forged-route",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.shahidwbas.series.p.series.s20.02.7.e7"
+      },
+      "playbackProvider": "shahidwbas",
+      "grants": [
+        "https://w30.shahidwbas.tv"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "requires-explicit-permission",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.shahidwbas.series.p.series.s20.2.7.e7"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "never-open-movie-as-series",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.shahidwbas.movie.p.series.s20.2.7.e7"
+      },
+      "playbackProvider": "shahidwbas",
+      "grants": [
+        "https://w30.shahidwbas.tv"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}
