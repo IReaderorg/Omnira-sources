@@ -47,8 +47,13 @@ fn request(url: &str, json: bool, xhr: bool) -> ResultOf<String> {
             req.headers.insert("X-Requested-With".into(), "XMLHttpRequest".into());
         }
     }
+    receive(req)
+}
+
+fn receive(req: HostHttpRequest) -> ResultOf<String> {
+    let url = &req.url;
     let res = http::request(&req)?;
-    if res.final_url != url {
+    if &res.final_url != url {
         return Err(DENIED.into());
     }
     match res.status {
@@ -411,4 +416,30 @@ pub fn linked_images(id: &str, selector: &str, fields: &[&str], distinct: bool) 
         }
     }
     Ok(Images::Direct(urls))
+}
+
+/// Read-only JSON queries on the declared site. Site modules supply a fixed
+/// API path, never a response-supplied address or client credentials.
+pub fn post_json(path: &str, payload: Value) -> ResultOf<Value> {
+    let url = format!("{SITE}/{path}");
+    if origin(&url)? != SITE || !ORIGINS.contains(&SITE) {
+        return Err(DENIED.into());
+    }
+    let mut req = HostHttpRequest::post(url, payload.to_string());
+    req.allow_redirects = false;
+    req.use_cookies = false;
+    req.headers.insert("Content-Type".into(), "application/json".into());
+    req.headers.insert("Accept".into(), "application/json".into());
+    serde_json::from_str(&receive(req)?).map_err(|_| BAD.into())
+}
+
+pub fn filter_text<'a>(filters: &'a [FilterValue], id: &str) -> &'a str {
+    filters.iter().find(|f| f.id == id).map_or("", |f| f.value.trim())
+}
+
+pub fn one_book(row: BookDetails) -> BookPage {
+    BookPage {
+        books: vec![BookItem { key: row.key, title: row.title, author: row.author, cover_url: row.cover_url }],
+        has_next_page: false,
+    }
 }
