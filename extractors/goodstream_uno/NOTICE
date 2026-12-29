@@ -1,0 +1,13 @@
+Omnira Goodstream UNO public player extractor
+Independent Rust implementation under Apache-2.0.
+
+Cloudstream contributors, GPL-3.0, e873fe0c2ea4023d0acf24634a44720ed6fe7de4
+library/src/commonMain/kotlin/com/lagradost/cloudstream3/
+  utils/ExtractorApi.kt:1213 register GoodstreamExtractor
+  extractors/GoodstreamExtractor.kt:10 getUrl, public file property
+
+A selected anonymous lookup may supply plain, published file controls.
+This registration is separate from goodstream.one. No Kotlin copied,
+no player script execution, referrer emulation or client credentials.
+Keep inactive until authorized site access, header-free media delivery
+and playback have been demonstrated.

@@ -87,6 +87,7 @@ impl Player<'_> {
     fn track(&self, row: &Entry<'_>, caption: bool) -> Option<Track> {
         let file = match (row.text("file"), row.text("src")) {
             (Some(file), None) if caption || self.layout == Layout::Jw => file,
+            (Some(file), None) if self.layout == Layout::Goodstream && file.starts_with("https://") => file,
             (None, Some(src)) if !caption && self.layout == Layout::Vidoza => src,
             _ => return None,
         };
