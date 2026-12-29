@@ -1,0 +1,11 @@
+id = "org.omnira.fr.yablom"
+name = "Yakmov"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie"]
+nsfw = false
+origins = ["https://zagziv.com"]
+cover_origins = []
+description = "Films et documentaires. Seules les listes HLS publiques du lecteur du site sont proposées."
