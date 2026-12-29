@@ -86,6 +86,32 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "public-chapter-date",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://hattorimanga.net/manga/rain",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://hattorimanga.net/load-more-chapters/rain?page=1",
+          "contentType": "application/json",
+          "body": "{\"chapters\":[{\"title\":\"First\",\"chapter_slug\":\"first\",\"formattedUploadTime\":\"02.01.2024\"}],\"currentPage\":1,\"lastPage\":1}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://hattorimanga.net/manga/rain/episode/first",
+              "date_upload": 1704153600000
+            }
+          ]
+        }
+      }
     }
   ]
 }

@@ -86,6 +86,32 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "public-chapter-date",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://mangahub.ru/title/rain",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://mangahub.ru/title/rain/chapters",
+          "contentType": "text/html",
+          "body": "<div class=detail-items><div class=detail-item><div class=text-muted>02.01.2024</div><div class=align-items-center><a href=\"/read/1\">Глава 1</a></div></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://mangahub.ru/title/rain/episode/read/1",
+              "date_upload": 1704153600000
+            }
+          ]
+        }
+      }
     }
   ]
 }

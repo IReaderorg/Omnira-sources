@@ -91,6 +91,52 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "public-chapter-date",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://webfandom.ru/publications/rain",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://webfandom.ru/api/v1/catalog/publications/rain/",
+          "contentType": "application/json",
+          "body": "{\"slug\": \"rain\", \"publication_status\": \"CONTINUES\"}"
+        },
+        {
+          "url": "https://webfandom.ru/api/v1/catalog/publications/rain/chapters/?ordering=desc&limit=100000",
+          "contentType": "application/json",
+          "body": "{\"results\":[{\"slug\":\"first\",\"volume\":1,\"chapter\":1,\"date_create\":\"2024-01-02T00:00:00Z\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://webfandom.ru/publications/rain/episode/first",
+              "date_upload": 1704153600000
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "licensed-publication",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://webfandom.ru/publications/rain/episode/first"
+      },
+      "responses": [
+        {
+          "url": "https://webfandom.ru/api/v1/catalog/publications/rain/",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"rain\",\"name\":\"Rain\",\"publication_status\":\"LICENSED\"}"
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }

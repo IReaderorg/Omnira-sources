@@ -95,27 +95,35 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
-pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
+pub fn chapters(path: &str, _: u32) -> ResultOf<Index> {
     let row = detail(path)?;
     if required(&row["publication_status"])? == "LICENSED" { return Err(DENIED.into()); }
     let data = xhr_json(&format!("{API}/{}/chapters/?ordering=desc&limit=100000", path.trim_end_matches('/')))?;
     let mut chapters = vec![];
+    let mut dates = vec![];
     for entry in array(&data["results"])? {
         let id = required(&entry["slug"])?;
         work_path(id, "")?;
         let volume = entry["volume"].as_i64().ok_or(BAD)?;
         let number = entry["chapter"].as_f64().ok_or(BAD)?;
+        dates.push(entry["date_create"].as_str().unwrap_or_default().to_owned());
         chapters.push(chapter(path, id, &format!("Том {volume} Глава {number}"), Some(number as f32))?);
     }
-    Ok(ChapterPage { chapters, has_next_page: false })
+    upload_dates(&mut chapters, &dates);
+    let publication = Publication { title: row["name"].as_str().map(str::to_owned), ..Publication::default() };
+    Ok(Index { page: ChapterPage { chapters, has_next_page: false }, publication })
 }
 
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {
     let row = xhr_json(&format!("{API}/publication_chapters/{id}/"))?;
+    if row.get("slug").is_some_and(|v| v != id) || row["publication_status"] == "LICENSED" {
+        return Err(DENIED.into());
+    }
     let mut pages = vec![];
     for item in array(&row["content"])? {
         pages.push((item["number"].as_u64().ok_or(BAD)?, image(SITE, required(&item["image"])?)?));
     }
     pages.sort_by_key(|item| item.0);
+    if pages.windows(2).any(|items| items[0].0 == items[1].0) { return Err(BAD.into()); }
     Ok(Images::Direct(pages.into_iter().map(|item| item.1).collect()))
 }
