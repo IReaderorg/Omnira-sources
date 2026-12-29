@@ -11,9 +11,9 @@ use omnira_regional_video::{media, routing, web::{self, Result}};
 use omnira_source_sdk::{
     capabilities::Failure,
     content::{Page, Request, Track},
-    templates::{extractor, media::Edition, playback::Links},
+    templates::media::Edition,
 };
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 pub fn service(url: &str) -> Option<Track> {
     if url.contains(['?', '#', '@', '\\', '%']) || excluded(url) {
@@ -120,7 +120,8 @@ pub struct Results {
     tracks: Vec<Track>,
     seen: BTreeSet<String>,
     pub local: BTreeSet<(View, String)>,
-    targets: BTreeMap<String, Track>,
+    targets: Vec<Track>,
+    offered: BTreeSet<String>,
 }
 
 impl Results {
@@ -128,13 +129,24 @@ impl Results {
         self.tracks.iter().any(|t| t.kind == "video")
     }
 
-    pub fn single_service(&self) -> bool {
-        self.targets.len() == 1 && self.local.is_empty()
+    pub fn has_alternative(&self) -> bool {
+        !self.targets.is_empty()
     }
 
     pub fn add(&mut self, site: reference::Site, page: Collection, hint: &str) -> Result<()> {
         let title = if page.name.is_empty() { hint } else { &page.name };
         for entry in page.options {
+            if !is_local(site.origin, &entry.url)
+                && entry.language.is_none()
+                && let Some(track) = service(&entry.url)
+            {
+                if let Some(asset) = &track.deferred_key
+                    && self.offered.insert(asset.clone())
+                {
+                    self.targets.push(track);
+                }
+                continue;
+            }
             if let Some(label) = entry.file
                 && let Some(track) = rendition(site.name, &entry, title, label)
             {
@@ -146,41 +158,18 @@ impl Results {
                 }
                 continue;
             }
-            if is_local(site.origin, &entry.url) {
-                if let Some(view) = entry.next
-                    && local_entry(site.origin, &entry.url, view)
-                {
-                    self.local.insert((view, entry.url));
-                }
-                continue;
-            }
-            if entry.language.is_none() && let Some(track) = service(&entry.url)
-                && let Some(asset) = track.deferred_key.as_ref()
+            if let Some(view) = entry.next
+                && local_entry(site.origin, &entry.url, view)
             {
-                self.targets.entry(asset.clone()).or_insert(track);
+                self.local.insert((view, entry.url));
             }
         }
         Ok(())
     }
 
-    pub fn finish(self, request: &Request, site: reference::Site) -> Result<Page> {
-        let edition = Edition::video();
-        if self.has_media() {
-            return extractor::respond(request, |key, _| {
-                let mut links = Links::default();
-                for track in self.tracks {
-                    links.add(track)?;
-                }
-                let segment = links.segment(edition, "renditions")?;
-                let part = edition.part("selection", site.name, vec![segment]);
-                Ok(edition.work(key, site.name, vec![part]).into())
-            });
-        }
-        if !self.single_service() {
-            return Err(Failure::Unavailable);
-        }
-        let track = self.targets.into_values().next().ok_or(Failure::Unavailable)?;
-        routing::handoff(request, edition, track)
+    pub fn finish(mut self, request: &Request, site: reference::Site) -> Result<Page> {
+        self.tracks.extend(self.targets);
+        routing::selected(request, Edition::video(), site.name, self.tracks)
     }
 }
 

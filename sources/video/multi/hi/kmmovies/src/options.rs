@@ -3,16 +3,13 @@
 //! the exact selected page before the reader reviews its media origin.
 use super::{Catalog, EPISODES, article, details, index, page, protected, public_path, routes};
 use omnira_regional_video::{
-    Site, media,
+    Site, media, routing,
     web::{self, Result},
 };
 use omnira_source_sdk::{
     capabilities::Failure,
     content::{Page, Request, Track},
-    templates::{
-        media::Edition,
-        playback::{Links, load_links},
-    },
+    templates::media::Edition,
 };
 use std::{
     collections::BTreeMap,
@@ -208,7 +205,7 @@ impl Sheet {
             track.language = lang.map(str::to_owned);
             track
         } else if let Some(mut track) = routes::km_file(&url) {
-            if !omnira_regional_video::routing::ROUTING.supported() {
+            if !routing::ROUTING.supported() {
                 return Ok(());
             }
             if let Some(q) = q {
@@ -241,24 +238,23 @@ impl Sheet {
 }
 
 pub fn selected(request: &Request, handle: &str, provider: &str) -> Result<Page> {
+    if request.playback_links()? != Some(handle) || request.cursor.is_some() {
+        return Err(Failure::Permission);
+    }
     let (route, pos) = Route::decode(handle, provider)?;
-    load_links(request, pos.edition(), Catalog::NAME, |_, _, links: &mut Links| {
-        let mut sheet = if route.directory {
-            let Position::Episode(season, _) = pos else { return Err(Failure::Permission) };
-            let body = page::request_page(route.origin, &route.url())?;
-            index::directory(route, &body, season, "")?
-        } else {
-            let body = article(&route.path)?;
-            let book = details(&route.path, &body)?;
-            index::post(route, &body, &book.title)?.0
-        };
-        for track in sheet.tracks.remove(&pos).ok_or(Failure::Stale)? {
-            if track.url.is_some() {
-                links.add(track)?;
-            }
-        }
-        Ok(None)
-    })
+    let mut sheet = if route.directory {
+        let Position::Episode(season, _) = pos else { return Err(Failure::Permission) };
+        let body = page::request_page(route.origin, &route.url())?;
+        index::directory(route, &body, season, "")?
+    } else {
+        let body = article(&route.path)?;
+        let book = details(&route.path, &body)?;
+        index::post(route, &body, &book.title)?.0
+    };
+    // Refresh the exact selected row, never aggregate all seasons or
+    // follow the newly offered services on this provider's authority.
+    let tracks = sheet.tracks.remove(&pos).ok_or(Failure::Stale)?;
+    routing::selected(request, pos.edition(), Catalog::NAME, tracks)
 }
 
 #[cfg(test)]

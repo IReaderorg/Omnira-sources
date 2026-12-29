@@ -7,7 +7,7 @@ use crate::{
 };
 use omnira_regional_video::{
     media,
-    routing::{ROUTING, handoff},
+    routing::{CHOICES, ROUTING, selected},
     web::{self, Result, Row, field},
 };
 use omnira_source_sdk::{
@@ -15,12 +15,9 @@ use omnira_source_sdk::{
     capabilities::{Capability, Failure, HTML_ROWS, RESOLVE, UTILITIES},
     content::{Page, Request, Track},
     protocol::SourceManifest,
-    templates::{extractor, media::Edition, playback::Links},
+    templates::{extractor, media::Edition},
 };
-use std::{
-    collections::BTreeMap,
-    hash::{DefaultHasher, Hasher},
-};
+use std::hash::{DefaultHasher, Hasher};
 
 const PUBLIC: &str = concat!(
     ":not([hidden]):not([disabled]):not([aria-disabled=true]):not([onclick])",
@@ -105,7 +102,7 @@ fn media_rows(html: &str) -> Result<Vec<Row>> {
     Ok(vec![])
 }
 
-fn load_files(url: &str, html: &str, links: &mut Links) -> Result<bool> {
+fn load_files(url: &str, html: &str, links: &mut Vec<Track>) -> Result<bool> {
     let title = match SITE {
         Service::KmCloud => "h1.download-title",
         Service::VikingFile => "h2#filename",
@@ -135,7 +132,6 @@ fn load_files(url: &str, html: &str, links: &mut Links) -> Result<bool> {
         ], 64)?;
         items.extend(anchors);
     }
-    let mut total = 0;
     let mut accepted = false;
     for item in items {
         let Some(file) = field(&item, 0).and_then(|value| public_url(url, value)) else {
@@ -152,8 +148,8 @@ fn load_files(url: &str, html: &str, links: &mut Links) -> Result<bool> {
             }
             if let Some(mut cc) = media::caption(&file, lang, declared) {
                 cc.key.push_str(&format!(":{id}"));
-                if links.add(cc)? {
-                    total += 1;
+                if !links.iter().any(|v| v.key == cc.key) {
+                    links.push(cc);
                 }
             }
             if item.len() == 10 {
@@ -167,25 +163,16 @@ fn load_files(url: &str, html: &str, links: &mut Links) -> Result<bool> {
             &file, declared, SITE.label(), q, None, audio, &id,
         ) {
             track.seekable = true;
-            if links.add(track)? {
-                total += 1;
+            if !links.iter().any(|v| v.key == track.key) {
+                links.push(track);
                 accepted = true;
             }
         }
     }
-    if total > 64 {
+    if links.len() > 64 {
         return Err(Failure::InvalidResponse);
     }
     Ok(accepted)
-}
-
-fn complete(request: &Request, links: Links) -> Result<Page> {
-    extractor::respond(request, |key, _| {
-        let edition = Edition::video();
-        let segment = links.segment(edition, "renditions")?;
-        let part = edition.part("selection", SITE.label(), vec![segment]);
-        Ok(edition.work(key, SITE.label(), vec![part]).into())
-    })
 }
 
 fn target(url: &str) -> Option<Track> {
@@ -195,7 +182,7 @@ fn target(url: &str) -> Option<Track> {
     }
 }
 
-fn gather(page: &str, html: &str, id: &str, candidates: &mut BTreeMap<String, Track>)
+fn gather(page: &str, html: &str, id: &str, candidates: &mut Vec<Track>)
     -> Result<Option<String>>
 {
     let selector = format!("a[href]{PUBLIC},iframe[src]{PUBLIC}");
@@ -213,40 +200,38 @@ fn gather(page: &str, html: &str, id: &str, candidates: &mut BTreeMap<String, Tr
             // selected article. Never synthesize fallback links.
             child = Some(url);
         } else if let Some(track) = target(&url)
-            && let Some(asset) = &track.deferred_key
+            && !candidates.iter().any(|v| v.deferred_key == track.deferred_key)
         {
-            candidates.entry(asset.clone()).or_insert(track);
+            candidates.push(track);
         }
     }
     Ok(child)
 }
 
-fn next_service(request: &Request, page: &str, html: &str) -> Result<Page> {
-    if SITE != Service::KmCloud {
-        return Err(Failure::Unavailable);
+fn selected_page(request: &Request, page: &str, html: &str) -> Result<Page> {
+    let mut files = Vec::new();
+    let video = load_files(page, html, &mut files)?;
+    if SITE != Service::KmCloud || video && !(ROUTING.supported() && CHOICES.supported()) {
+        return selected(request, Edition::video(), SITE.label(), files);
     }
+
     let id = SITE.code(page).ok_or(Failure::Permission)?;
-    let mut candidates = BTreeMap::new();
-    if let Some(child) = gather(page, html, id, &mut candidates)? {
-        // One local, listed watch page consumes the only remaining GET.
-        // No redirect is followed and no extra account authority is used.
+    let mut candidates = Vec::new();
+    let listed = gather(page, html, id, &mut candidates)?;
+    if !video && let Some(child) = listed {
+        // At most one additional local GET for the displayed item. A
+        // working video never triggers a sibling lookup.
         match request_page(SITE.origin(), &child) {
             Ok(body) => {
-                let mut files = Links::default();
-                if load_files(&child, &body, &mut files)? {
-                    return complete(request, files);
-                }
+                load_files(&child, &body, &mut files)?;
                 let _ = gather(&child, &body, id, &mut candidates)?;
             }
-            Err(Failure::Removed | Failure::Unavailable) if candidates.len() == 1 => {}
+            Err(Failure::Removed | Failure::Unavailable) if !candidates.is_empty() => {}
             Err(other) => return Err(other),
         }
     }
-    if candidates.len() != 1 {
-        return Err(Failure::Unavailable);
-    }
-    let track = candidates.into_values().next().ok_or(Failure::Unavailable)?;
-    handoff(request, Edition::video(), track)
+    files.extend(candidates);
+    selected(request, Edition::video(), SITE.label(), files)
 }
 
 impl ExtendedSource for PublicService {
@@ -254,7 +239,7 @@ impl ExtendedSource for PublicService {
         let mut features = extractor::required();
         features.extend([RESOLVE.required(), UTILITIES.required(), HTML_ROWS.required()]);
         if SITE == Service::KmCloud {
-            features.push(ROUTING.optional());
+            features.extend([ROUTING.optional(), CHOICES.optional()]);
         }
         features
     }
@@ -266,10 +251,6 @@ impl ExtendedSource for PublicService {
         }
         let url = SITE.page(key)?;
         let html = request_page(SITE.origin(), &url)?;
-        let mut links = Links::default();
-        if !load_files(&url, &html, &mut links)? {
-            return next_service(request, &url, &html);
-        }
-        complete(request, links)
+        selected_page(request, &url, &html)
     }
 }
