@@ -1,0 +1,14 @@
+[package]
+name = "source_en_voyceme"
+version = "1.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+[lib]
+crate-type = ["cdylib"]
+[dependencies]
+omnira_source_sdk.workspace = true
+serde_json.workspace = true
+mihon_illustrated = { path = "../../../../templates/mihon_illustrated" }
+[lints]
+workspace = true
