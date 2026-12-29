@@ -1,0 +1,11 @@
+id = "org.omnira.hi.olamovies"
+name = "OlaMovies"
+lang = "hi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://v6.olamovies.mov"]
+cover_origins = []
+description = "सार्वजनिक फ़िल्में और सीरीज़ खोजें। केवल सीधे फ़ाइल विकल्प उपलब्ध हैं।"

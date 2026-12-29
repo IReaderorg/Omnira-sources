@@ -1,0 +1,6 @@
+Independent public page implementation. No upstream code, domain list,
+credentials, anti-bot logic or third-party server adapter included.
+Reference: hungrysturdy@03675774661d2cf994f720f6e71266ee0675d0e4
+Multi/src/main/kotlin/com/hungrysturdy/DramaVerseProvider.kt
+Uses explicit EpItem or numbered post controls. Stops at third-party
+exchange, proxy, protected player or unnumbered content.

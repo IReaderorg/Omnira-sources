@@ -1,0 +1,213 @@
+{
+  "version": 1,
+  "source": "org.omnira.hi.olamovies",
+  "cases": [
+    {
+      "name": "public-search",
+      "request": {
+        "op": "search",
+        "query": "Quiet River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://v6.olamovies.mov/search?q=Quiet+River",
+          "contentType": "text/html",
+          "body": "<main><a href=\"/tv-series/quiet-river\"><img alt=\"Quiet River\"><span class=\"text-[13.5px]\">Quiet River</span></a><a href=\"/movies/other\"><span aria-label=\"Paid title\">Other</span></a></main>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://v6.olamovies.mov/tv-series/quiet-river",
+              "title": "Quiet River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "passive-catalog",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "tv-series/quiet-river"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "tv-series/quiet-river",
+          "kind": "series",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "selected-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "tv-series/quiet-river"
+      },
+      "responses": [
+        {
+          "url": "https://v6.olamovies.mov/tv-series/quiet-river",
+          "contentType": "text/html",
+          "body": "<main><h1>Quiet River</h1><div id=\"downloads\"><button type=\"button\" data-url=\"/video/s2e3.mp4\">S02E03 1080p Dual Audio</button><a href=\"https://cdn.example.org/s2e3.m3u8\">Season 2 Episode 3 720p Hindi Audio</a></div></main>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "tv-series/quiet-river",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.olamovies": {
+              "values": {
+                "origin": "https://v6.olamovies.mov"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "p.s2e3.tv-series.quiet-river",
+              "number": "3",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "olamovies",
+                      "server": "OlaMovies",
+                      "deferred_key": "links.v1.builtin.olamovies.series.p.s2e3.tv-series.quiet-river"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selected-tracks",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.olamovies.series.p.s2e3.tv-series.quiet-river"
+      },
+      "grants": [
+        "https://v6.olamovies.mov"
+      ],
+      "playbackProvider": "olamovies",
+      "responses": [
+        {
+          "url": "https://v6.olamovies.mov/tv-series/quiet-river",
+          "contentType": "text/html",
+          "body": "<main><h1>Quiet River</h1><div id=\"downloads\"><button type=\"button\" data-url=\"/video/s2e3.mp4\">S02E03 1080p Dual Audio</button><a href=\"https://cdn.example.org/s2e3.m3u8\">Season 2 Episode 3 720p Hindi Audio</a></div></main>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.olamovies.series.p.s2e3.tv-series.quiet-river",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "1080p"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "720p",
+                      "language": "hi"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "refuse-unavailable-match",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "tv-series/quiet-river"
+      },
+      "responses": [
+        {
+          "url": "https://v6.olamovies.mov/tv-series/quiet-river",
+          "contentType": "text/html",
+          "body": "<main><h1>Quiet River</h1><div id=\"downloads\"><a href=\"/file.mp4\">Complete Pack</a><a href=\"/sso-login\">Episode 3</a><button onclick=\"void(0)\" data-url=\"/s2e3.mp4\">S02E03 720p</button></div></main>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "skip-paid-and-ambiguous-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.olamovies.series.p.s2e3.tv-series.quiet-river"
+      },
+      "grants": [
+        "https://v6.olamovies.mov"
+      ],
+      "playbackProvider": "olamovies",
+      "responses": [
+        {
+          "url": "https://v6.olamovies.mov/tv-series/quiet-river",
+          "contentType": "text/html",
+          "body": "<main><h1>Quiet River</h1><div id=\"downloads\"><a href=\"/video/s2e3.mp4\" aria-label=\"Paid\">S02E03 1080p</a><a href=\"/other.mp4\">720p</a></div></main>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    }
+  ]
+}

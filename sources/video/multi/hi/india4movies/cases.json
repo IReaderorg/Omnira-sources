@@ -1,0 +1,230 @@
+{
+  "version": 1,
+  "source": "org.omnira.hi.india4movies",
+  "cases": [
+    {
+      "name": "public-search",
+      "request": {
+        "op": "search",
+        "query": "Quiet River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://go4.india4movies.click/search/Quiet%20River/",
+          "contentType": "text/html",
+          "body": "<div class=\"posts-wrapper\"><article class=\"post category-web-series\"><h2 class=\"blog-entry-title\"><a href=\"/quiet-river-season-2/\">Quiet River Season 2</a></h2></article></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://go4.india4movies.click/quiet-river-season-2/",
+              "title": "Quiet River Season 2"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "passive-catalog",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "quiet-river-season-2/"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "quiet-river-season-2/",
+          "kind": "series",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "selected-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "quiet-river-season-2/"
+      },
+      "responses": [
+        {
+          "url": "https://go4.india4movies.click/quiet-river-season-2/",
+          "contentType": "text/html",
+          "body": "<article class=\"nv-single-post-wrap category-web-series\"><div class=\"mp-title\">Quiet River Season 2</div><div class=\"mp-section\"><a class=\"mp-btn\" href=\"/s2e3.webm\">Episode 3 480p</a><a class=\"mp-btn\" href=\"/s2e3.mp4\">EP03 Hindi Dubbed 720p</a></div></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "quiet-river-season-2/",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.india4movies": {
+              "values": {
+                "origin": "https://go4.india4movies.click"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "d.s2e3.quiet-river-season-2",
+              "number": "3",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "india4movies",
+                      "server": "India4Movies",
+                      "deferred_key": "links.v1.builtin.india4movies.series.d.s2e3.quiet-river-season-2"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selected-tracks",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.india4movies.series.d.s2e3.quiet-river-season-2"
+      },
+      "grants": [
+        "https://go4.india4movies.click"
+      ],
+      "playbackProvider": "india4movies",
+      "responses": [
+        {
+          "url": "https://go4.india4movies.click/quiet-river-season-2/",
+          "contentType": "text/html",
+          "body": "<article class=\"nv-single-post-wrap category-web-series\"><div class=\"mp-title\">Quiet River Season 2</div><div class=\"mp-section\"><a class=\"mp-btn\" href=\"/s2e3.webm\">Episode 3 480p</a><a class=\"mp-btn\" href=\"/s2e3.mp4\">EP03 Hindi Dubbed 720p</a></div></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.india4movies.series.d.s2e3.quiet-river-season-2",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "webm",
+                      "label": "480p"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "language": "hi"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "refuse-unavailable-match",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "quiet-river-season-2/"
+      },
+      "responses": [
+        {
+          "url": "https://go4.india4movies.click/quiet-river-season-2/",
+          "contentType": "text/html",
+          "body": "<article class=\"nv-single-post-wrap category-web-series\"><div class=\"mp-title\">Quiet River Season 2</div><div class=\"mp-section\"><a class=\"mp-btn\" href=\"/view/123\">Episode 3</a><a class=\"mp-btn\" href=\"/s2e3.mp4\">Episode 3 Encoding Process</a><a class=\"mp-btn\" href=\"/s2e4.mp4\">Episode 3</a></div></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "same-site-empty-search-fallback",
+      "request": {
+        "op": "search",
+        "query": "Quiet River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://go4.india4movies.click/search/Quiet%20River/",
+          "contentType": "text/html",
+          "body": "<main>No matches</main>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://go4.india4movies.click/?s=Quiet+River",
+          "contentType": "text/html",
+          "body": "<div class=\"posts-wrapper\"><article class=\"post category-web-series\"><h2 class=\"blog-entry-title\"><a href=\"/quiet-river-season-2/\">Quiet River Season 2</a></h2></article></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://go4.india4movies.click/quiet-river-season-2/",
+              "title": "Quiet River Season 2"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    }
+  ]
+}
