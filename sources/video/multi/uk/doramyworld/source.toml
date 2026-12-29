@@ -1,0 +1,11 @@
+id = "org.omnira.uk.doramyworld"
+name = "Doramy World"
+lang = "uk"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://doramy.world"]
+cover_origins = []
+description = "Дорами, фільми та шоу. Прямі HLS-варіанти з вибором перекладу."
