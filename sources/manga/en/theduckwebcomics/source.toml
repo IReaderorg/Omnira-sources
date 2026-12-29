@@ -1,0 +1,11 @@
+id = "org.omnira.en.theduckwebcomics"
+name = "The Duck Webcomics"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.theduckwebcomics.com"]
+cover_origins = ["https://www.theduckwebcomics.com"]
+description = "Webcomic search and grouped public pages from The Duck."

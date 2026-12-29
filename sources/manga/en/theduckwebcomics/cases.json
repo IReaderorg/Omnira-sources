@@ -1,0 +1,13 @@
+{
+  "version":1,"source":"org.omnira.en.theduckwebcomics",
+  "cases":[
+    {"name":"group","request":{"op":"chapter_content","chapter_key":"Story/chapter/1"},
+     "responses":[{"url":"https://www.theduckwebcomics.com/Story/","contentType":"text/html","body":"<select id='page_dropdown'><option value='4'>- Page four</option><option value='3'>Latest</option><option value='2'>- Page two</option><option value='1'>Start</option></select>"},
+                  {"url":"https://www.theduckwebcomics.com/Story/1/","contentType":"text/html","body":"<img class='page-image' src='/a.jpg'>"},
+                  {"url":"https://www.theduckwebcomics.com/Story/2/","contentType":"text/html","body":"<img class='page-image' src='/b.jpg'>"}],
+     "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://www.theduckwebcomics.com/a.jpg"},{"kind":"image_url","url":"https://www.theduckwebcomics.com/b.jpg"}]}},
+    {"name":"warning","request":{"op":"chapter_content","chapter_key":"Story/chapter/1"},
+     "responses":[{"url":"https://www.theduckwebcomics.com/Story/","contentType":"text/html","body":"<aside class='yellow-box'><p class='paranomargin'>Unavailable</p></aside>"}],
+     "expect":{"kind":"error","message":"source.permission"}}
+  ]
+}
