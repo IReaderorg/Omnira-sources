@@ -1,0 +1,184 @@
+// SPDX-License-Identifier: Apache-2.0
+//! re-3arabi/5TV/src/main/kotlin/com/tv/5tv.kt at a8fbff3a12d4.
+//! Independently written for the site's public page controls only.
+pub mod arabic;
+
+use omnira_regional_video::{
+    Guest,
+    web::{self, Episode, Hosted, Result, Web},
+};
+use omnira_source_sdk::{
+    capabilities::Failure,
+    protocol::{BookDetails, BookPage},
+    templates::playback::Links,
+};
+
+struct Registration;
+impl Web for Registration {
+    const ID: &'static str = "org.omnira.ar.fivetv";
+    const KEY: &'static str = "fivetv";
+    const NAME: &'static str = "5TV";
+    const LANG: &'static str = "ar";
+    const BASE: &'static str = "https://5tv.rest";
+    const INFO: &'static str = "تصفّح الأفلام والمسلسلات واختر ملف الفيديو المتاح للحلقة أو الفيلم.";
+    fn catalog_path(raw: &str) -> Result<&str> {
+        arabic::route(raw)
+    }
+    const LISTS: &'static [(&'static str, &'static str)] = &[("home", "الرئيسية")];
+
+    fn list(_: &str, page: u32) -> Result<BookPage> {
+        if page != 1 {
+            return Ok(web::empty());
+        }
+        let body = web::fetch::<Self>(&format!("{}/", Self::BASE))?;
+        cards(&body, "section.ftv-home-section article.ftv-home-poster-card, section.ftv-home-section article.ftv-status-row__card")
+    }
+
+    fn search(query: &str, page: u32) -> Result<BookPage> {
+        if page != 1 || arabic::blocked(query) {
+            return Ok(web::empty());
+        }
+        let url = web::query(&format!("{}/search/", Self::BASE), "q", query)?;
+        cards(&web::fetch::<Self>(&url)?, ".ftv-search-grid article")
+    }
+
+    fn kind(path: &str) -> Result<&'static str> {
+        match path.split_once('/') {
+            Some(("movie", rest)) if !rest.is_empty() => Ok("movie"),
+            Some(("series" | "show", rest)) if !rest.is_empty() => Ok("series"),
+            Some(("anime", rest)) if !rest.is_empty() => Ok("anime"),
+            _ => Err(Failure::InvalidResponse),
+        }
+    }
+
+    fn details(path: &str, html: &str) -> Result<BookDetails> {
+        let info = web::info::<Self>(
+            path, html, &[
+                ("h1.ftv-content-hero__title", ""),
+                (".ftv-content-hero__description p", ""),
+                (".ftv-content-hero__poster img", "src"),
+            ], Some(".ftv-content-hero__genres a"),
+        )?;
+        if arabic::blocked(&info.title) || info.genres.iter().any(|v| arabic::blocked(v)) {
+            return Err(Failure::Permission);
+        }
+        Ok(info)
+    }
+
+    fn episodes(path: &str, html: &str) -> Result<Vec<Episode>> {
+        let details = Self::details(path, html)?;
+        if Self::kind(path)? == "movie" {
+            if controls(html)?.is_empty() {
+                return Err(Failure::Unavailable);
+            }
+            return arabic::film(path, &details.title);
+        }
+        let panels = web::rows(
+            html,
+            ".ftv-season-tabs__panels .ftv-season-panel, [data-season-panel]",
+            &[("", "id")],
+            64,
+        )?;
+        let selector = if panels.is_empty() {
+            ".ftv-series-episodes-grid .ftv-episode-completion-item, .ftv-episodes-grid .ftv-episode-completion-item"
+        } else {
+            ".ftv-season-tabs__panels .ftv-season-panel, [data-season-panel], .ftv-season-panel .ftv-episode-completion-item, [data-season-panel] .ftv-episode-completion-item"
+        };
+        let records = web::rows(
+            html, selector, &[
+                ("", "class"), ("", "data-season-panel"), ("", "id"),
+                ("a.ftv-series-episode-card, a.ftv-episode-card", "href"),
+                (".ftv-series-episode-card__body strong, .ftv-episode-card__text strong", ""),
+                (".ftv-series-episode-card__body small, .ftv-episode-card__text small", ""),
+            ], 512,
+        )?;
+        sequence(&records, !panels.is_empty())
+    }
+
+    fn playable(target: &str) -> bool {
+        arabic::expand(target).is_ok_and(|p| {
+            matches!(p.split_once('/'), Some(("movie" | "episode", rest)) if !rest.is_empty())
+        })
+    }
+
+    fn load(target: &str, links: &mut Links) -> Result<()> {
+        let url = format!("{}/{}", Self::BASE, arabic::expand(target)?);
+        let html = web::fetch::<Self>(&url)?;
+        let entries = controls(&html)?;
+        if arabic::collect(&url, &entries, links)? {
+            return Ok(());
+        }
+        // One unambiguous, local HTML download page only. Never visit a
+        // signed server, a foreign wrapper or a host requiring a referrer.
+        let mut child = None;
+        for row in entries {
+            let Some(value) = web::field(&row, 0).and_then(arabic::url) else { continue };
+            if value == url || child.as_ref().is_some_and(|previous| previous != &value) {
+                return Err(Failure::Unavailable);
+            }
+            child = Some(value);
+        }
+        let file = child.ok_or(Failure::Unavailable)?;
+        let page = web::fetch::<Self>(&file)?;
+        let entries = arabic::files(&page, "a[href]", "href")?;
+        arabic::collect(&file, &entries, links)?;
+        Ok(())
+    }
+}
+
+fn controls(body: &str) -> Result<Vec<web::Row>> {
+    arabic::files(body, ".ftv-download-list article.ftv-download-server a[href]", "href")
+}
+
+fn cards(body: &str, selector: &str) -> Result<BookPage> {
+    arabic::cards(body, selector, &[
+        (".ftv-home-poster-card__image, a.ftv-status-row__link", "href"),
+        (".ftv-home-poster-card__title, h3", ""),
+        ("img", "src"), ("img", "data-src"), ("", ""),
+    ], false)
+}
+
+fn sequence(rows: &[web::Row], panels: bool) -> Result<Vec<Episode>> {
+    let mut result = arabic::Episodes::default();
+    let mut season = None;
+    for row in rows {
+        if !web::field(row, 0).is_some_and(|s| {
+            s.split_whitespace().any(|c| c == "ftv-episode-completion-item")
+        }) {
+            season = web::field(row, 1).and_then(arabic::digits).or_else(|| {
+                web::field(row, 2)?.rsplit('-').next().and_then(arabic::digits)
+            });
+            continue;
+        }
+        let (Some(href), Some(title)) = (web::field(row, 3), web::field(row, 4)) else { continue };
+        let number = web::ordinal(title, &["الحلقة", "حلقة", "episode"])
+            .or_else(|| arabic::digits(title));
+        let Some(number) = number else { continue };
+        let explicit = web::field(row, 5).and_then(|v| web::ordinal(v, &["الموسم", "season"]));
+        if panels && (season.is_none() || explicit.is_some() && season != explicit) {
+            continue;
+        }
+        result.add(href, title, season.or(explicit), number)?;
+    }
+    Ok(result.finish())
+}
+
+#[cfg(test)]
+mod test {
+    use super::*;
+
+    #[test]
+    fn broken_panel_does_not_inherit_a_previous_season() {
+        let panel = |n: &str| vec![None, Some(n.to_owned())];
+        let ep = |n| vec![
+            Some("ftv-episode-completion-item".into()), None, None,
+            Some(format!("/episode/{n}/")), Some(format!("Episode {n}")), None,
+        ];
+        let items = sequence(&[panel("٢"), ep(4), panel("?"), ep(3)], true).unwrap();
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0].number, Some(4));
+        assert_eq!(items[0].season.as_ref().unwrap().0, 2);
+    }
+}
+
+omnira_source_sdk::export_extended_source!(Guest<Hosted<Registration>>);

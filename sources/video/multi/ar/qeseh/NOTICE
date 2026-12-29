@@ -1,0 +1,5 @@
+Independent Rust implementation of the public site controls documented by
+re-3arabi/eseek/src/main/kotlin/com/eseek/eseek.kt
+in re-3arabi, revision a8fbff3a12d4303b39b6196cee3e39eb8cfec848.
+Credit to the re-3arabi contributors. No upstream binary or code is bundled.
+Confirm distribution terms and playback permission before release.

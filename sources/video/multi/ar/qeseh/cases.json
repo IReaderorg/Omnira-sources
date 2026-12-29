@@ -1,0 +1,196 @@
+{
+  "version": 1,
+  "source": "org.omnira.ar.qeseh",
+  "cases": [
+    {
+      "name": "public-search",
+      "request": {
+        "op": "search",
+        "query": "Quiet River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://qeseh.net/?s=Quiet+River",
+          "contentType": "text/html",
+          "body": "<article class=\"post\"><a href=\"/movies/quiet-river/\"><div class=\"title\">نهر هادئ</div></a></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://qeseh.net/movies/quiet-river/",
+              "title": "نهر هادئ"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "passive-catalog",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "movies/quiet-river/"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "movies/quiet-river/",
+          "kind": "movie",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "selected-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "movies/quiet-river/"
+      },
+      "responses": [
+        {
+          "url": "https://qeseh.net/movies/quiet-river/",
+          "contentType": "text/html",
+          "body": "<div class=\"info\"><h1>نهر هادئ</h1></div><a class=\"fullscreen-clickable\" href=\"/player/4/\">مشاهدة</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "movies/quiet-river/",
+          "kind": "movie",
+          "metadata": {
+            "omnira.playback.provider.qeseh": {
+              "values": {
+                "origin": "https://qeseh.net"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "d.movies.quiet-river",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "qeseh",
+                      "server": "عشق 2",
+                      "deferred_key": "links.v1.builtin.qeseh.movie.d.movies.quiet-river"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selected-tracks",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.qeseh.movie.d.movies.quiet-river"
+      },
+      "grants": [
+        "https://qeseh.net"
+      ],
+      "playbackProvider": "qeseh",
+      "responses": [
+        {
+          "url": "https://qeseh.net/movies/quiet-river/",
+          "contentType": "text/html",
+          "body": "<a class=\"fullscreen-clickable\" href=\"/player/4/\">مشاهدة</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://qeseh.net/player/4/",
+          "contentType": "text/html",
+          "body": "<ul class=\"serversList\"><li><code><source src=\"https://one.example.org/file.m3u8\" label=\"720p\"></code></li><li><a href=\"https://two.example.org/file.mp4\">1080p</a></li><li data-server=\"62\"><a href=\"https://skip.example.org/file.mp4\">1080p</a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.qeseh.movie.d.movies.quiet-river",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "720p"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "1080p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "refuse-unavailable-match",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "movies/quiet-river/"
+      },
+      "responses": [
+        {
+          "url": "https://qeseh.net/movies/quiet-river/",
+          "contentType": "text/html",
+          "body": "<div class=\"info\"><h1>نهر هادئ</h1></div><a class=\"fullscreen-clickable\" href=\"https://outside.example.org/redirect\">غير متاح</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}
