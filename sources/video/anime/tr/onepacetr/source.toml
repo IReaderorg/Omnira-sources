@@ -1,0 +1,11 @@
+id = "org.omnira.tr.onepacetr"
+name = "One Pace TR"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime"]
+nsfw = false
+origins = ["https://onepacetradmin-v3-4f0db9f5d700.herokuapp.com"]
+cover_origins = []
+description = "Sezon ve bölüm araması, seçilen bölümün herkese açık oynatıcıları."
