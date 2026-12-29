@@ -1,0 +1,159 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.fastestmanga",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.tr.fastestmanga",
+          "lang": "tr",
+          "version": 1
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.fastestmanga.com/tr/manga/?m_orderby=views",
+          "body": "<div class=\"page-item-detail\"><div class=\"post-title\"><a href=\"/tr/manga/test/\">Cloud Atlas Test</a></div><img src=\"https://i0.wp.com/www.fastestmanga.com/art/one.jpg?resize=10\"></div><div class=\"page-item-detail\"><div class=\"post-title\"><a href=\"/ar/manga/test/\">Another edition</a></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.fastestmanga.com/tr/manga/test/",
+              "title": "Cloud Atlas Test",
+              "cover_url": "https://www.fastestmanga.com/art/one.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://www.fastestmanga.com/tr/manga/test/"
+      },
+      "responses": [
+        {
+          "url": "https://www.fastestmanga.com/tr/manga/test/",
+          "body": "<div class=\"post-title\"><h1>Cloud Atlas Test</h1></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://www.fastestmanga.com/tr/manga/test/",
+          "title": "Cloud Atlas Test"
+        }
+      }
+    },
+    {
+      "name": "chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://www.fastestmanga.com/tr/manga/test/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://www.fastestmanga.com/tr/manga/test/",
+          "body": "<li class=\"wp-manga-chapter\"><a href=\"/tr/manga/test/read-1/\">Arrival</a></li>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://www.fastestmanga.com/tr/manga/test/read-1/",
+              "title": "Arrival"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.fastestmanga.com/tr/manga/test/read-1/"
+      },
+      "responses": [
+        {
+          "url": "https://www.fastestmanga.com/tr/manga/test/read-1/",
+          "body": "<div class=\"page-break\"><img src=\"/10.webp\"></div><div class=\"page-break\"><img src=\"/2.webp\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.fastestmanga.com/10.webp"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.fastestmanga.com/2.webp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-book",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://other.example/manga/a"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      }
+    },
+    {
+      "name": "verification",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.fastestmanga.com/tr/manga/test/read-1/"
+      },
+      "responses": [
+        {
+          "url": "https://www.fastestmanga.com/tr/manga/test/read-1/",
+          "body": "<form id=\"challenge-form\"></form>"
+        }
+      ],
+      "expect": {
+        "kind": "error",
+        "message": "source.verification"
+      }
+    },
+    {
+      "name": "cross-edition",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://www.fastestmanga.com/ar/manga/test/"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      }
+    }
+  ]
+}

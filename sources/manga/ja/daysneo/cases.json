@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.ja.daysneo",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ja.daysneo",
+          "lang": "ja",
+          "nsfw": false,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://daysneo.com/sp/ranking/all/?page_num=1",
+          "contentType": "text/html",
+          "body": "<ul class=\"tile\"><li><strong><a href=\"/works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.html\">青空</a></strong></li></ul>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://daysneo.com/works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.html",
+              "title": "青空"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.html",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://daysneo.com/works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.html/episode/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "responses": [
+        {
+          "url": "https://daysneo.com/sp/works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.html",
+          "contentType": "text/html",
+          "body": "<h3>もくじ</h3><div><ul><li><strong>非公開</strong></li><li><strong><a href=\"/works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/episode/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.html\">空</a></strong></li></ul></div>"
+        },
+        {
+          "url": "https://daysneo.com/sp/works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/episode/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.html",
+          "contentType": "text/html",
+          "body": "<script>$(\"#page_' + 2).attr(\"src\", \"/work/p_a\");$(\"#page_' + 1).attr(\"src\", \"/work/p_b\")</script>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://daysneo.com/work/p_b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://daysneo.com/work/p_a"
+          }
+        ]
+      }
+    }
+  ]
+}

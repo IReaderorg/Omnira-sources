@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.artlapsa",
+  "cases": [
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "series/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      },
+      "responses": [
+        {
+          "url": "https://artlapsa.com/latest?page=1",
+          "body": "<div class=\"grid\"><div class=\"group\"><a href=\"/series/sample\" title=\"Sample\"></a></div></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "ordered",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "series/sample/chapter/episode"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://artlapsa.com/b.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://artlapsa.com/a.jpg"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://artlapsa.com/series/sample",
+          "body": "<div id=\"chapters\"><a href=\"/episode\"><span class=\"text-sm\">First</span></a><a href=\"/locked\"><img alt=\"Coin\"><span class=\"text-sm\">Next</span></a></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://artlapsa.com/episode",
+          "body": "<div x-data=\"immersiveReader(JSON.parse('[{\\&quot;path\\&quot;:\\&quot;/b.jpg\\&quot;},{\\&quot;path\\&quot;:\\&quot;/a.jpg\\&quot;}]'))\"></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "deny-locked",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "series/sample/chapter/locked"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://artlapsa.com/series/sample",
+          "body": "<div id=\"chapters\"><a href=\"/episode\"><span class=\"text-sm\">First</span></a><a href=\"/locked\"><img alt=\"Coin\"><span class=\"text-sm\">Next</span></a></div>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+id = "org.omnira.en.petrotechsociety"
+name = "Petrotechsociety"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.petrotechsociety.org"]
+cover_origins = ["https://www.petrotechsociety.org"]
+description = "Illustrated series from Petrotechsociety."

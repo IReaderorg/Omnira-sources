@@ -1,0 +1,11 @@
+id = "org.omnira.uk.anitubeinua"
+name = "AniTube UA"
+lang = "uk"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime"]
+nsfw = false
+origins = ["https://anitube.in.ua"]
+cover_origins = []
+description = "Аніме з відкритими списками епізодів. Потрібен окремий модуль CSST."

@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "source": "org.omnira.fr.hotmanga",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "sample/42",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      },
+      "responses": [
+        {
+          "url": "https://api.hot-manga.fr/v1/catalogue/?type=manga&q=&init=false&tri=0&pageSize=48&pageIndex=0",
+          "body": ")]}',\n{\"produits\": [{\"seo\": \"sample\", \"ref\": 42, \"titre\": \"Sample\"}], \"nb\": 1}",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "preview",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "sample/42/chapter/42"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.hot-manga.fr/b.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.hot-manga.fr/a.jpg"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://api.hot-manga.fr/v1/produit/?id=42",
+          "body": ")]}',\n{\"produit\": {\"seo\": \"sample\", \"ref\": 42, \"titre\": \"Sample\", \"extraits\": [{\"full\": \"https://www.hot-manga.fr/b.jpg\"}, {\"full\": \"https://www.hot-manga.fr/a.jpg\"}]}}",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "no-preview",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "sample/42/chapter/42"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://api.hot-manga.fr/v1/produit/?id=42",
+          "body": ")]}',\n{\"produit\": {\"seo\": \"sample\", \"ref\": 42, \"titre\": \"Sample\", \"extraits\": []}}",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}

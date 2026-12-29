@@ -1,0 +1,11 @@
+id = "org.omnira.id.wgfilm21"
+name = "WGFilm21"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://alternatif3.wgfilm21.net"]
+cover_origins = []
+description = "Telusuri film dan serial di WGFilm21. Hanya tautan video langsung yang dapat dipilih."

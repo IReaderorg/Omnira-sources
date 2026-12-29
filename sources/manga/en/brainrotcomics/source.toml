@@ -1,0 +1,11 @@
+id = "org.omnira.en.brainrotcomics"
+name = "BrainRotComics"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://brainrotcomics.com"]
+cover_origins = ["https://brainrotcomics.com"]
+description = "Illustrated series from BrainRotComics."

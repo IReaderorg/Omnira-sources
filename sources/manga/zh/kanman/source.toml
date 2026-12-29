@@ -1,0 +1,11 @@
+id = "org.omnira.zh.kanman"
+name = "看漫画"
+lang = "zh"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhua"]
+nsfw = false
+origins = ["https://www.kanman.com"]
+cover_origins = ["https://www.kanman.com"]
+description = "看漫画 · zh manhua"

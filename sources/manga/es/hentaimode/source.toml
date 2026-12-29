@@ -1,0 +1,11 @@
+id = "org.omnira.es.hentaimode"
+name = "HentaiMode"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://hentaimode.com"]
+cover_origins = ["https://hentaimode.com"]
+description = "Illustrated series from HentaiMode."

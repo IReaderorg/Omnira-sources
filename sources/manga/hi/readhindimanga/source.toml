@@ -1,0 +1,11 @@
+id = "org.omnira.hi.readhindimanga"
+name = "Read Hindi Manga"
+lang = "hi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://readhindimanga.app"]
+cover_origins = ["https://readhindimanga.app"]
+description = "Read Hindi Manga · hi manga"

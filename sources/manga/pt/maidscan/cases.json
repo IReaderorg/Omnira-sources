@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "source": "org.omnira.pt.maidscan",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "obra/8",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": true
+        }
+      },
+      "responses": [
+        {
+          "url": "https://api.verdinha.wtf/obras/ranking?tipo=visualizacoes_geral&limite=26&pagina=1&gen_id=4",
+          "body": "{\"obras\": [{\"obr_id\": 8, \"scan_id\": 3, \"obr_nome\": \"Sample\"}], \"paginas\": 2}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "obra/8/chapter/1"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://cdn.verdinha.wtf/scans/3/obras/8/capitulos/1_5/1.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://cdn.verdinha.wtf/wp-content/uploads/2.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://api.verdinha.wtf/obras/8",
+          "body": "{\"obr_id\": 8, \"scan_id\": 3, \"obr_nome\": \"Sample\", \"capitulos\": [{\"cap_id\": 2, \"cap_nome\": \"Two\", \"cap_liberado\": false}, {\"cap_id\": 1, \"cap_nome\": \"One\", \"cap_liberado\": true}]}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://api.verdinha.wtf/capitulos/1",
+          "body": "{\"cap_id\": 1, \"obra\": {\"obr_id\": 8, \"scan_id\": 3, \"obr_nome\": \"Sample\"}, \"cap_numero\": 1.5, \"cap_paginas\": [\"1.png\", {\"src\": \"uploads/2.png\"}]}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "locked",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "obra/8/chapter/2"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://api.verdinha.wtf/obras/8",
+          "body": "{\"obr_id\": 8, \"scan_id\": 3, \"obr_nome\": \"Sample\", \"capitulos\": [{\"cap_id\": 2, \"cap_nome\": \"Two\", \"cap_liberado\": false}, {\"cap_id\": 1, \"cap_nome\": \"One\", \"cap_liberado\": true}]}",
+          "contentType": "application/json"
+        }
+      ]
+    }
+  ]
+}

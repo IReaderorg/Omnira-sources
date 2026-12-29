@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.cinblue",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "all/4",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      },
+      "responses": [
+        {
+          "url": "https://same.yui.pw/api/v6/search/-/1/popular-today",
+          "body": "{\"result\": [{\"id\": 4, \"title\": {\"japanese\": \"Sample\"}, \"images\": {\"pages\": [{\"t\": \"https://cin.blue/2\"}, {\"t\": \"https://cin.blue/1\"}]}, \"tags\": [{\"type\": \"language\", \"name\": \"japanese\"}], \"num_pages\": 2}], \"num_pages\": 1}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "language",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "ja/4/chapter/volume"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://cin.blue/2"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://cin.blue/1"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://same.yui.pw/api/v6/book/4",
+          "body": "{\"id\": 4, \"title\": {\"japanese\": \"Sample\"}, \"images\": {\"pages\": [{\"t\": \"https://cin.blue/2\"}, {\"t\": \"https://cin.blue/1\"}]}, \"tags\": [{\"type\": \"language\", \"name\": \"japanese\"}], \"num_pages\": 2}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "different-language",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "en/4/chapter/volume"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://same.yui.pw/api/v6/book/4",
+          "body": "{\"id\": 4, \"title\": {\"japanese\": \"Sample\"}, \"images\": {\"pages\": [{\"t\": \"https://cin.blue/2\"}, {\"t\": \"https://cin.blue/1\"}]}, \"tags\": [{\"type\": \"language\", \"name\": \"japanese\"}], \"num_pages\": 2}",
+          "contentType": "application/json"
+        }
+      ]
+    }
+  ]
+}

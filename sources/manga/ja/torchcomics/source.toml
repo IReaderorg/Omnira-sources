@@ -1,0 +1,11 @@
+id = "org.omnira.ja.torchcomics"
+name = "Torch Comics"
+lang = "ja"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://to-ti.in"]
+cover_origins = ["https://to-ti.in"]
+description = "Torch Comics · ja manga"

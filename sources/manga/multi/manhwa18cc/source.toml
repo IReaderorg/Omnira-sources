@@ -1,0 +1,37 @@
+id = "org.omnira.en.manhwa18cc"
+name = "Manhwa18.cc"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://manhwa18.cc"]
+cover_origins = ["https://manhwa18.cc"]
+description = "Illustrated series from Manhwa18.cc."
+
+[[variants]]
+id = "org.omnira.ko.manhwa18cc"
+name = "Manhwa18.cc"
+lang = "ko"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://manhwa18.cc"]
+cover_origins = ["https://manhwa18.cc"]
+description = "Illustrated series from Manhwa18.cc."
+
+[[variants]]
+id = "org.omnira.multi.manhwa18cc"
+name = "Manhwa18.cc"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://manhwa18.cc"]
+cover_origins = ["https://manhwa18.cc"]
+description = "Illustrated series from Manhwa18.cc."

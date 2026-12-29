@@ -1,0 +1,245 @@
+{
+  "version": 1,
+  "source": "org.omnira.hi.hindidrama",
+  "cases": [
+    {
+      "name": "public-search",
+      "request": {
+        "op": "search",
+        "query": "Quiet River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://hindidrama.net/search.php?q=Quiet+River",
+          "contentType": "text/html",
+          "body": "<div class=\"grid\"><a class=\"card\" href=\"/hindi-dubbed-online/quiet-river\"><h3>Quiet River</h3></a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://hindidrama.net/hindi-dubbed-online/quiet-river",
+              "title": "Quiet River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "passive-catalog",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "hindi-dubbed-online/quiet-river"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "hindi-dubbed-online/quiet-river",
+          "kind": "series",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "selected-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "hindi-dubbed-online/quiet-river"
+      },
+      "responses": [
+        {
+          "url": "https://hindidrama.net/hindi-dubbed-online/quiet-river",
+          "contentType": "text/html",
+          "body": "<h1>Quiet River</h1><div class=\"eplist\"><ul><li><a href=\"/hindi-dubbed/watch-another-show-e3\">Episode 3</a><a href=\"/hindi-dubbed/watch-quiet-river-e3\">Episode 3</a></li></ul></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "hindi-dubbed-online/quiet-river",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.hindidrama": {
+              "values": {
+                "origin": "https://hindidrama.net"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "p.hindi-dubbed.watch-quiet-river-e3",
+              "number": "3",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "hindidrama",
+                      "server": "HindiDrama",
+                      "deferred_key": "links.v1.builtin.hindidrama.series.p.hindi-dubbed.watch-quiet-river-e3"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selected-tracks",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.hindidrama.series.p.hindi-dubbed.watch-quiet-river-e3"
+      },
+      "grants": [
+        "https://hindidrama.net"
+      ],
+      "playbackProvider": "hindidrama",
+      "responses": [
+        {
+          "url": "https://hindidrama.net/hindi-dubbed/watch-quiet-river-e3",
+          "contentType": "text/html",
+          "body": "<h1>Quiet River – Episode 3</h1><div id=\"player\"><iframe src=\"/embed/riv3\"></iframe></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://hindidrama.net/embed/riv3",
+          "contentType": "text/html",
+          "body": "<button class=\"srv\" data-src=\"https://video.example.org/river.m3u8\">720p</button><button class=\"srv\" data-url=\"/files/river-1080p.mp4\">Hindi</button><button class=\"srv\" data-embed=\"https://other.example.org/relay\">Other</button>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.hindidrama.series.p.hindi-dubbed.watch-quiet-river-e3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "720p"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "1080p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "refuse-unavailable-match",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "hindi-dubbed-online/quiet-river"
+      },
+      "responses": [
+        {
+          "url": "https://hindidrama.net/hindi-dubbed-online/quiet-river",
+          "contentType": "text/html",
+          "body": "<h1>Quiet River</h1><div class=\"eplist\"><ul><li><a href=\"/hindi-dubbed/watch-quiet-river-e3\">Episode 4</a><a href=\"/hindi-dubbed/watch-quiet-river-part-two-e4\">Episode 4</a></li></ul></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "reject-episode-drift",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.hindidrama.series.p.hindi-dubbed.watch-quiet-river-e3"
+      },
+      "grants": [
+        "https://hindidrama.net"
+      ],
+      "playbackProvider": "hindidrama",
+      "responses": [
+        {
+          "url": "https://hindidrama.net/hindi-dubbed/watch-quiet-river-e3",
+          "contentType": "text/html",
+          "body": "<h1>Episode 4</h1><button class=\"srv\" data-src=\"/movie.mp4\">Video</button>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "no-third-party-frame",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.hindidrama.series.p.hindi-dubbed.watch-quiet-river-e3"
+      },
+      "grants": [
+        "https://hindidrama.net"
+      ],
+      "playbackProvider": "hindidrama",
+      "responses": [
+        {
+          "url": "https://hindidrama.net/hindi-dubbed/watch-quiet-river-e3",
+          "contentType": "text/html",
+          "body": "<div id=\"player\"><iframe src=\"https://other.example.org/embed/river\"></iframe></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+id = "org.omnira.fr.aralosbd"
+name = "AralosBD"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://aralosbd.fr"]
+cover_origins = ["https://aralosbd.fr"]
+description = "Illustrated series from AralosBD."

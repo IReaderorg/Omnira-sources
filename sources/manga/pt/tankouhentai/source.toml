@@ -1,0 +1,11 @@
+id = "org.omnira.pt.tankouhentai"
+name = "Tankou Hentai"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://tankouhentai.com"]
+cover_origins = ["https://tankouhentai.com"]
+description = "Illustrated series from Tankou Hentai."

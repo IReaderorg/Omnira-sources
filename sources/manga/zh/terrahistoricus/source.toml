@@ -1,0 +1,11 @@
+id = "org.omnira.zh.terrahistoricus"
+name = "泰拉记事社"
+lang = "zh"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhua"]
+nsfw = false
+origins = ["https://comic.hypergryph.com"]
+cover_origins = ["https://comic.hypergryph.com"]
+description = "泰拉记事社 · zh manhua"

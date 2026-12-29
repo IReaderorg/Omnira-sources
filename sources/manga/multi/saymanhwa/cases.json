@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.saymanhwa",
+  "cases": [
+    {
+      "name": "available",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "pt/1/pt-br/series/demo/chapter/read/one"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://saycomic.com/1"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://saycomic.com/pt-br/series/demo",
+          "body": "<div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/two\"><i class=\"chapter-mini-lock\"></i></a><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://saycomic.com/read/one",
+          "body": "<div class=\"reader-pages\"><img src=\"/1\"></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "unavailable",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "pt/1/pt-br/series/demo/chapter/read/two"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://saycomic.com/pt-br/series/demo",
+          "body": "<div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/two\"><i class=\"chapter-mini-lock\"></i></a><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}

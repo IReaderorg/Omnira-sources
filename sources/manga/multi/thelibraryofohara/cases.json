@@ -1,0 +1,174 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.thelibraryofohara",
+  "cases": [
+    {
+      "name": "ar",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "ar/category/demo/chapter/episode/"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://thelibraryofohara.com/sample.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://thelibraryofohara.com/category/demo/",
+          "body": "<article><a class=\"entry-thumbnail\" href=\"/episode/\"></a><h2 class=\"entry-title\"><a>Reverie Arabic</a></h2></article>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://thelibraryofohara.com/episode/",
+          "body": "<div class=\"entry-content\"><a><img data-orig-file=\"/sample.png\"></a></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "es",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "es/category/demo/chapter/episode/"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://thelibraryofohara.com/sample.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://thelibraryofohara.com/category/demo/",
+          "body": "<article><a class=\"entry-thumbnail\" href=\"/episode/\"></a><h2 class=\"entry-title\"><a>Reverie Spanish</a></h2></article>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://thelibraryofohara.com/episode/",
+          "body": "<div class=\"entry-content\"><a><img data-orig-file=\"/sample.png\"></a></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "fr",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "fr/category/demo/chapter/episode/"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://thelibraryofohara.com/sample.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://thelibraryofohara.com/category/demo/",
+          "body": "<article><a class=\"entry-thumbnail\" href=\"/episode/\"></a><h2 class=\"entry-title\"><a>Reverie French</a></h2></article>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://thelibraryofohara.com/episode/",
+          "body": "<div class=\"entry-content\"><a><img data-orig-file=\"/sample.png\"></a></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "id",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "id/category/demo/chapter/episode/"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://thelibraryofohara.com/sample.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://thelibraryofohara.com/category/demo/",
+          "body": "<article><a class=\"entry-thumbnail\" href=\"/episode/\"></a><h2 class=\"entry-title\"><a>Reverie Indonesia</a></h2></article>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://thelibraryofohara.com/episode/",
+          "body": "<div class=\"entry-content\"><a><img data-orig-file=\"/sample.png\"></a></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "en",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "en/category/demo/chapter/episode/"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://thelibraryofohara.com/sample.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://thelibraryofohara.com/category/demo/",
+          "body": "<article><a class=\"entry-thumbnail\" href=\"/episode/\"></a><h2 class=\"entry-title\"><a>Reverie English</a></h2></article>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://thelibraryofohara.com/episode/",
+          "body": "<div class=\"entry-content\"><a><img data-orig-file=\"/sample.png\"></a></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "it",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "it/category/demo/chapter/episode/"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://thelibraryofohara.com/sample.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://thelibraryofohara.com/category/demo/",
+          "body": "<article><a class=\"entry-thumbnail\" href=\"/episode/\"></a><h2 class=\"entry-title\"><a>Reverie Italian</a></h2></article>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://thelibraryofohara.com/episode/",
+          "body": "<div class=\"entry-content\"><a><img data-orig-file=\"/sample.png\"></a></div>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}

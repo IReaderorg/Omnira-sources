@@ -1,0 +1,11 @@
+id = "org.omnira.pt.fenixproject"
+name = "Fenix Project"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://fenixproject.website"]
+cover_origins = ["https://fenixproject.website"]
+description = "Illustrated series from Fenix Project."

@@ -1,0 +1,116 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.mayotune",
+  "cases": [
+    {
+      "name": "en",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "en/chapter/demo"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://mayochuu.xyz/api/manga/demo/1"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://mayochuu.xyz/api/manga/demo/2"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://mayochuu.xyz/api//chapters",
+          "body": "[{\"id\": \"demo\", \"title\": \"Sample\", \"number\": 1.5, \"pageCount\": 2}]",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://mayochuu.xyz/api//chapters?id=demo&number=1.5",
+          "body": "{\"id\": \"demo\", \"title\": \"Sample\", \"number\": 1.5, \"pageCount\": 2}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "limit-en",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "en/chapter/demo"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.limit"
+      },
+      "responses": [
+        {
+          "url": "https://mayochuu.xyz/api//chapters",
+          "body": "[{\"id\": \"demo\", \"title\": \"Sample\", \"number\": 1.5, \"pageCount\": 2}]",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://mayochuu.xyz/api//chapters?id=demo&number=1.5",
+          "body": "{\"id\": \"demo\", \"title\": \"Sample\", \"number\": 1.5, \"pageCount\": 600}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "ja",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "ja/chapter/demo"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://mayochuu.xyz/api/manga/demo/1"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://mayochuu.xyz/api/manga/demo/2"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://mayochuu.xyz/api/raw/chapters",
+          "body": "[{\"id\": \"demo\", \"title\": \"Sample\", \"number\": 1.5, \"pageCount\": 2}]",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://mayochuu.xyz/api/raw/chapters?id=demo&number=1.5",
+          "body": "{\"id\": \"demo\", \"title\": \"Sample\", \"number\": 1.5, \"pageCount\": 2}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "limit-ja",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "ja/chapter/demo"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.limit"
+      },
+      "responses": [
+        {
+          "url": "https://mayochuu.xyz/api/raw/chapters",
+          "body": "[{\"id\": \"demo\", \"title\": \"Sample\", \"number\": 1.5, \"pageCount\": 2}]",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://mayochuu.xyz/api/raw/chapters?id=demo&number=1.5",
+          "body": "{\"id\": \"demo\", \"title\": \"Sample\", \"number\": 1.5, \"pageCount\": 600}",
+          "contentType": "application/json"
+        }
+      ]
+    }
+  ]
+}

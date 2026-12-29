@@ -1,0 +1,11 @@
+id = "org.omnira.ja.miuraw"
+name = "KissRaw"
+lang = "ja"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://kissraw.com"]
+cover_origins = ["https://kissraw.com"]
+description = "KissRaw · ja manga"

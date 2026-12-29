@@ -4,7 +4,7 @@
 mod anizone;
 mod archive;
 #[cfg(feature = "csx-trials")]
-mod trials;
+pub(super) mod trials;
 mod vaplayer;
 
 use crate::catalog;
@@ -62,10 +62,10 @@ impl<'a> ImdbTarget<'a> {
 }
 
 pub(super) struct Providers<'a> {
-    enabled: bool,
+    pub(super) enabled: bool,
     anime_title: Option<&'a str>,
     #[cfg(feature = "csx-trials")]
-    trials: Option<trials::Offers<'a>>,
+    pub(super) trials: Option<trials::Offers<'a>>,
 }
 
 impl<'a> Providers<'a> {
@@ -130,7 +130,7 @@ impl<'a> Providers<'a> {
         }
         #[cfg(feature = "csx-trials")]
         if let Some(offers) = &self.trials {
-            offers.add(tracks, kind, id, _row)?;
+            offers.add(tracks, kind, id, _row, mapped)?;
         }
         Ok(())
     }

@@ -1,0 +1,11 @@
+id = "org.omnira.es.dynasty"
+name = "Dynasty"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://manhuako.net"]
+cover_origins = ["https://manhuako.net"]
+description = "Illustrated series from Dynasty."

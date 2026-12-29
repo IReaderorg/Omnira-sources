@@ -1,0 +1,11 @@
+id = "org.omnira.en.mangahot"
+name = "MangaHot"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://mangahot.org"]
+cover_origins = ["https://mangahot.org"]
+description = "Illustrated series from MangaHot."

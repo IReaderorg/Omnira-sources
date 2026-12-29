@@ -1,0 +1,11 @@
+id = "org.omnira.zh.jiulingmanhua"
+name = "90漫画网"
+lang = "zh"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhua"]
+nsfw = true
+origins = ["https://www.90mh.cc", "https://m.90mh.cc"]
+cover_origins = ["https://www.90mh.cc", "https://m.90mh.cc"]
+description = "90漫画网 · zh manhua"

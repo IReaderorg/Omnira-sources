@@ -1,0 +1,11 @@
+id = "org.omnira.en.manhuausunoriginal"
+name = "ManhuaUS (Unoriginal)"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://manhuaus.club"]
+cover_origins = ["https://manhuaus.club"]
+description = "Illustrated series from ManhuaUS (Unoriginal)."

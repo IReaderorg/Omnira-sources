@@ -1,0 +1,11 @@
+id = "org.omnira.it.animeshinigami"
+name = "AnimeShinigami"
+lang = "it"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://www.animeshinigami.com"]
+cover_origins = ["https://www.animeshinigami.com"]
+description = "Illustrated series from AnimeShinigami."

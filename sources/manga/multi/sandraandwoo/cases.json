@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.sandraandwoo",
+  "cases": [
+    {
+      "name": "german-archive",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "de/chapter/woode/2020/01/01/test/"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.sandraandwoo.com/strip.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://www.sandraandwoo.com/woode/archiv",
+          "body": "<div id=\"column\"><a href=\"/woode/2020/01/01/test/\" title=\"Permanent Link: [0001] Test\">Test</a></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://www.sandraandwoo.com/woode/2020/01/01/test/",
+          "body": "<div id=\"comic\"><img src=\"/strip.png\"></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "edition-denial",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "de/chapter/2020/01/01/test/"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://www.sandraandwoo.com/woode/archiv",
+          "body": "<div id=\"column\"><a href=\"/woode/2020/01/01/test/\" title=\"Permanent Link: [0001] Test\">Test</a></div>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}

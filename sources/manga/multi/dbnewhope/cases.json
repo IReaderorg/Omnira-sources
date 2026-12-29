@@ -1,0 +1,117 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.dbnewhope",
+  "cases": [
+    {
+      "name": "en",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "en/chapter/sample/01.php"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://dbnewhope.com/one.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://dbnewhope.com/two.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://dbnewhope.com/english/chapters.php",
+          "body": "<div class=\"card\"><a href=\"/sample/01.php\"></a><h5 class=\"card-title\">Chapter 1</h5></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://dbnewhope.com/sample/01.php",
+          "body": "<div class=\"nav\"><select><option>1</option><option>2</option></select></div><img class=\"manga-page\" src=\"/one.png\">",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://dbnewhope.com/sample/01.php?page=2",
+          "body": "<img class=\"manga-page\" src=\"/two.png\">",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "fr",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "fr/chapter/sample/01.php"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://dbnewhope.com/one.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://dbnewhope.com/two.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://dbnewhope.com/francais/chapitres.php",
+          "body": "<div class=\"card\"><a href=\"/sample/01.php\"></a><h5 class=\"card-title\">Chapter 1</h5></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://dbnewhope.com/sample/01.php",
+          "body": "<div class=\"nav\"><select><option>1</option><option>2</option></select></div><img class=\"manga-page\" src=\"/one.png\">",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://dbnewhope.com/sample/01.php?page=2",
+          "body": "<img class=\"manga-page\" src=\"/two.png\">",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "es",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "es/chapter/sample/01.php"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://dbnewhope.com/one.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://dbnewhope.com/two.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://dbnewhope.com/espanol/capitulos.php",
+          "body": "<div class=\"card\"><a href=\"/sample/01.php\"></a><h5 class=\"card-title\">Chapter 1</h5></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://dbnewhope.com/sample/01.php",
+          "body": "<div class=\"nav\"><select><option>1</option><option>2</option></select></div><img class=\"manga-page\" src=\"/one.png\">",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://dbnewhope.com/sample/01.php?page=2",
+          "body": "<img class=\"manga-page\" src=\"/two.png\">",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}

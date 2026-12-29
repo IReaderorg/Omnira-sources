@@ -1,0 +1,11 @@
+id = "org.omnira.ko.ddtoon"
+name = "뚜툰"
+lang = "ko"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://ddtoon36.com"]
+cover_origins = ["https://ddtoon36.com"]
+description = "공개 웹툰 목록, 검색 및 회차별 이미지."

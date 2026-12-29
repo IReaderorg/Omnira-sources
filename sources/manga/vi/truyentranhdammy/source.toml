@@ -1,0 +1,11 @@
+id = "org.omnira.vi.truyentranhdammy"
+name = "Truyện tranh đam mỹ"
+lang = "vi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://truyentranhdammy.site"]
+cover_origins = ["https://truyentranhdammy.site"]
+description = "Illustrated series from Truyện tranh đam mỹ."

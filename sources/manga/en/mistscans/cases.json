@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.mistscans",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": true
+        }
+      },
+      "responses": [
+        {
+          "url": "https://mistscans.to/?_ajax=search&sort=popular&offset=0",
+          "body": "{\"html\": \"<a class=\\\"group\\\" href=\\\"/sample\\\"><h2>Sample</h2></a>\", \"has_more\": true}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "ordered",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "sample/chapter/episode"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://mistscans.to/b.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://mistscans.to/a.jpg"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://mistscans.to/?_chapters_html=1&series_slug=sample",
+          "body": "{\"rows_html\": \"<a class=\\\"chapter-row\\\" data-ch-label=\\\"First\\\" href=\\\"/episode\\\" data-ch-locked=\\\"0\\\"></a><a class=\\\"chapter-row\\\" data-ch-label=\\\"Next\\\" href=\\\"/locked\\\" data-ch-locked=\\\"1\\\"></a>\"}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://mistscans.to/episode",
+          "body": "<div id=\"strip-reader\"><img class=\"reader-page\" src=\"/b.jpg\"><img class=\"reader-page\" src=\"/a.jpg\"></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "deny-locked",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "sample/chapter/locked"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://mistscans.to/?_chapters_html=1&series_slug=sample",
+          "body": "{\"rows_html\": \"<a class=\\\"chapter-row\\\" data-ch-label=\\\"First\\\" href=\\\"/episode\\\" data-ch-locked=\\\"0\\\"></a><a class=\\\"chapter-row\\\" data-ch-label=\\\"Next\\\" href=\\\"/locked\\\" data-ch-locked=\\\"1\\\"></a>\"}",
+          "contentType": "application/json"
+        }
+      ]
+    }
+  ]
+}

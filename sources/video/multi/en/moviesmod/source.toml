@@ -8,4 +8,4 @@ supported_types = ["movie", "series", "anime"]
 nsfw = false
 origins = ["https://moviesleech.rest"]
 cover_origins = []
-description = "Film and series listings with published episode information. Video playback is unavailable."
+description = "Browse films and series. Playback depends on published video links and installed extractors."

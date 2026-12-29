@@ -1,0 +1,11 @@
+id = "org.omnira.pt.hotcabaretscan"
+name = "Hot Cabaret Scan"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://hotcabaretscan.com"]
+cover_origins = ["https://hotcabaretscan.com"]
+description = "Illustrated series from Hot Cabaret Scan."

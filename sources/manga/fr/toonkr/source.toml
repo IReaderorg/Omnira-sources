@@ -1,0 +1,11 @@
+id = "org.omnira.fr.toonkr"
+name = "Toonkr"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://toonkr.org"]
+cover_origins = ["https://toonkr.org"]
+description = "Illustrated series from Toonkr."

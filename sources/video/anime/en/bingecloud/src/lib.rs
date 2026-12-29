@@ -184,7 +184,7 @@ fn released(row: &Value) -> Result<u32, Failure> {
     }
     .filter(|n| *n > 0)
     .ok_or(Failure::Unavailable)?;
-    if count > 512 {
+    if count > 999_999 {
         return Err(Failure::InvalidResponse);
     }
     Ok(count as u32)
@@ -194,15 +194,16 @@ fn index(req: &Request, id: &str) -> Result<Page, Failure> {
     let (row, book) = media(id)?;
     let count = released(&row)?;
     let name = field(&row["title"]["romaji"]).unwrap_or(&book.title);
-    let episodes = (1..=count)
-        .map(|n| {
-            let label = if row["format"] == "MOVIE" && count == 1 {
-                book.title.clone()
-            } else {
-                format!("Episode {n}")
-            };
-            (n, label)
-        })
-        .collect::<Vec<_>>();
-    guide(req, id, name, 1, &episodes)
+    // AniList can publish a four-digit count. A range skips earlier pages
+    // without materializing labels for episodes outside this 128-row window.
+    let episodes = (0..count).map(|offset| {
+        let n = offset + 1;
+        let label = if row["format"] == "MOVIE" && count == 1 {
+            book.title.clone()
+        } else {
+            format!("Episode {n}")
+        };
+        (n, label)
+    });
+    guide(req, id, name, 1, episodes)
 }

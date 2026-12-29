@@ -1,0 +1,334 @@
+{
+  "version": 1,
+  "source": "org.omnira.ar.cimawbas",
+  "cases": [
+    {
+      "name": "public-search",
+      "request": {
+        "op": "search",
+        "query": "Quiet River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://vid.mycima.cc/search.php?keywords=Quiet%20River",
+          "contentType": "text/html",
+          "body": "<ul id=\"pm-grid\"><li><a class=\"postInner\" href=\"/category.php?cat=Quiet-River-S02\" title=\"مسلسل Quiet River الموسم الثاني\"></a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://vid.mycima.cc/category.php?cat=Quiet-River-S02",
+              "title": "مسلسل Quiet River الموسم الثاني"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "passive-catalog",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "category.php?cat=Quiet-River-S02"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "category.php?cat=Quiet-River-S02",
+          "kind": "series",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "selected-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "category.php?cat=Quiet-River-S02"
+      },
+      "responses": [
+        {
+          "url": "https://vid.mycima.cc/category.php?cat=Quiet-River-S02",
+          "contentType": "text/html",
+          "body": "<h1 itemprop=\"name\">مسلسل Quiet River الموسم الثاني</h1><div class=\"SeasonsEpisodesMain\"><div class=\"tabcontent\" id=\"Season1\"><a href=\"/watch.php?vid=Test03\">مسلسل Quiet River الموسم الثاني الحلقة ٣</a></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "category.php?cat=Quiet-River-S02",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.cimawbas": {
+              "values": {
+                "origin": "https://vid.mycima.cc"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "p.s2e3.Test03",
+              "number": "3",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "cimawbas",
+                      "server": "سيما وبس",
+                      "deferred_key": "links.v1.builtin.cimawbas.series.p.s2e3.Test03"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selected-tracks",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cimawbas.series.p.s2e3.Test03"
+      },
+      "grants": [
+        "https://vid.mycima.cc"
+      ],
+      "playbackProvider": "cimawbas",
+      "responses": [
+        {
+          "url": "https://vid.mycima.cc/watch.php?vid=Test03",
+          "contentType": "text/html",
+          "body": "<h1 itemprop=\"name\">مسلسل Quiet River الموسم الثاني الحلقة ٣</h1><a class=\"xtgo\" href=\"/play.php?vid=Test03\">مشاهدة</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://vid.mycima.cc/downloads.php?vid=Test03",
+          "contentType": "text/html",
+          "body": "<ul class=\"downloadlist\"><li><a href=\"https://media.example.org/file-3.mp4\"><strong>720p</strong></a></li><li><a href=\"https://media.example.org/file-3.vtt\" hreflang=\"ar\">العربية</a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.cimawbas.series.p.s2e3.Test03",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "ar"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "refuse-unavailable-match",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "category.php?cat=Quiet-River-S02"
+      },
+      "responses": [
+        {
+          "url": "https://vid.mycima.cc/category.php?cat=Quiet-River-S02",
+          "contentType": "text/html",
+          "body": "<h1 itemprop=\"name\">مسلسل Quiet River الموسم الثاني</h1><div class=\"AiredEPS\"><a href=\"https://foreign.example.org/watch.php?vid=Test03\">مسلسل Quiet River الموسم الثاني الحلقة ٣</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "reject-changed-play-id",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cimawbas.series.p.s2e3.Test03"
+      },
+      "grants": [
+        "https://vid.mycima.cc"
+      ],
+      "playbackProvider": "cimawbas",
+      "responses": [
+        {
+          "url": "https://vid.mycima.cc/watch.php?vid=Test03",
+          "contentType": "text/html",
+          "body": "<h1 itemprop=\"name\">مسلسل Quiet River الموسم الثاني الحلقة ٣</h1><a class=\"xtgo\" href=\"/play.php?vid=Test04\">شاهد</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "single-movie-id",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "watch.php?vid=Film99"
+      },
+      "responses": [
+        {
+          "url": "https://vid.mycima.cc/watch.php?vid=Film99",
+          "contentType": "text/html",
+          "body": "<h1 itemprop=\"name\">فيلم Quiet River</h1>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "watch.php?vid=Film99",
+          "kind": "movie",
+          "metadata": {
+            "omnira.playback.provider.cimawbas": {
+              "values": {
+                "origin": "https://vid.mycima.cc"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "p.film.Film99",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "cimawbas",
+                      "server": "سيما وبس",
+                      "deferred_key": "links.v1.builtin.cimawbas.movie.p.film.Film99"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "single-movie-files",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cimawbas.movie.p.film.Film99"
+      },
+      "grants": [
+        "https://vid.mycima.cc"
+      ],
+      "playbackProvider": "cimawbas",
+      "responses": [
+        {
+          "url": "https://vid.mycima.cc/watch.php?vid=Film99",
+          "contentType": "text/html",
+          "body": "<h1 itemprop=\"name\">فيلم Quiet River</h1>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://vid.mycima.cc/downloads.php?vid=Film99",
+          "contentType": "text/html",
+          "body": "<ul class=\"downloadlist\"><li><a href=\"https://media.example.org/file-3.mp4\"><strong>720p</strong></a></li><li><a href=\"https://media.example.org/file-3.vtt\" hreflang=\"ar\">العربية</a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.cimawbas.movie.p.film.Film99",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "ar"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

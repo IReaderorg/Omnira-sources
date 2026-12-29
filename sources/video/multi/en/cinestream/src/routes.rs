@@ -18,9 +18,11 @@ use omnira_source_sdk::{
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
+#[path = "anime_index.rs"]
+mod anime_index;
+
 const CATALOG_ORIGINS: &[&str] = &[catalog::META, catalog::HOME, catalog::ANIME, catalog::KITSU];
 const MAX_ROWS: usize = 4096;
-const COMPACT_BATCH: usize = 512;
 const PAGE_PARTS: usize = 256;
 const PAGE_SEASONS: usize = 128;
 const MAX_CHOICES: usize = 1024;
@@ -60,19 +62,31 @@ fn work_id(item: Title<'_>) -> String {
 // Use only episode coordinates from the selected work. A separate IMDb
 // identifier on a Kitsu episode is not an implicit season translation.
 fn coordinates(item: Title<'_>, row: &Value) -> Option<(u32, u32)> {
-    let season = match &row["season"] {
+    episode_coordinates(
+        item,
+        &row["id"],
+        &row["season"],
+        &row["episode"],
+        &row["number"],
+    )
+}
+
+fn episode_coordinates(
+    item: Title<'_>,
+    id: &Value,
+    season: &Value,
+    episode: &Value,
+    fallback: &Value,
+) -> Option<(u32, u32)> {
+    let season = match season {
         Value::Null if item.kind == "anime" => 1,
         value => number(value)?,
     };
-    let n = number(
-        row.get("episode")
-            .filter(|v| !v.is_null())
-            .unwrap_or(&row["number"]),
-    )?;
+    let n = number(if episode.is_null() { fallback } else { episode })?;
     // A provider can give a video its own opaque ID as well. If the ID
     // uses this protocol's namespace it must agree with the parent and
     // coordinates. Never substitute an ordinal or match by translated name.
-    if let Some(raw) = catalog::field(&row["id"]) {
+    if let Some(raw) = catalog::field(id) {
         let decoded;
         let raw = if raw.contains('%') {
             decoded = raw.replace("%3A", ":").replace("%3a", ":");
@@ -86,7 +100,7 @@ fn coordinates(item: Title<'_>, row: &Value) -> Option<(u32, u32)> {
             return None;
         }
     }
-    if item.kind == "anime" && season > 1 && row.get("id").is_none_or(Value::is_null) {
+    if item.kind == "anime" && season > 1 && id.is_null() {
         return None;
     }
     Some((season, n))
@@ -109,11 +123,17 @@ fn imdb_title(value: &Value) -> Option<&str> {
 
 /// An absolute Kitsu episode and a seasonal TV episode can have different
 /// numbers. Never translate between the two without explicit coordinates.
-fn anime_mapping(meta: &Value, ep: Option<&Value>) -> Option<String> {
+fn anime_mapping(meta: &Value, ep: Option<&Value>, external: Option<&str>) -> Option<String> {
+    // Preserve native lookup precedence. Only fill genuinely absent fields
+    // from the reviewed crosswalk, never a malformed native identifier.
+    let native = imdb_title(&meta["imdb_id"]);
+    let fallback = meta["imdb_id"].is_null().then_some(external).flatten();
     let Some(ep) = ep else {
-        return imdb_title(&meta["imdb_id"]).map(str::to_owned);
+        return native.or(fallback).map(str::to_owned);
     };
-    let work = imdb_title(&ep["imdb_id"]).or_else(|| imdb_title(&meta["imdb_id"]))?;
+    let work = imdb_title(&ep["imdb_id"])
+        .or(native)
+        .or_else(|| ep["imdb_id"].is_null().then_some(fallback).flatten())?;
     let season = number(&ep["imdbSeason"])?;
     let episode = number(&ep["imdbEpisode"])?;
     Some(format!("{work}:{season}:{episode}"))
@@ -209,18 +229,17 @@ pub fn index(request: &Request, online: bool) -> Result<Page, Failure> {
     if !PLAYBACK_LINKS.supported() {
         return Err(Failure::Unavailable);
     }
-    let meta = item.load(catalog::INDEX_FIELDS)?;
     let services = SERVICES.supported();
     let providers =
         services && PROVIDERS.supported() && (item.kind != "anime" || UTILITIES.supported());
-    let mut page = index_page(
-        item,
-        &meta,
-        &servers(),
-        services,
-        providers,
-        request.cursor.as_deref(),
-    )?;
+    let cursor = request.cursor.as_deref();
+    let mut page = if item.kind == "anime" && services {
+        let text = item.fetch(&anime_index::fields())?;
+        anime_index::page(item, &text, &servers(), providers, cursor)?
+    } else {
+        let meta = item.load(catalog::INDEX_FIELDS)?;
+        index_page(item, &meta, &servers(), services, providers, cursor)?
+    };
     if providers && crate::CONTEXT.supported() {
         builtin::request_context(&mut page.work);
     }
@@ -244,31 +263,6 @@ fn offset(
     Ok(n)
 }
 
-fn window(mut page: Page, cursor: Option<&str>) -> Result<Page, Failure> {
-    let parts = &mut page.work.parts;
-    let offset = offset(cursor, parts.len(), |at, key| parts[at].key == key)?;
-    let mut groups = BTreeSet::new();
-    let mut end = offset;
-    for part in parts.iter().skip(offset).take(PAGE_PARTS) {
-        if let Some(key) = &part.collection_key {
-            if groups.len() == PAGE_SEASONS && !groups.contains(key) {
-                break;
-            }
-            groups.insert(key.clone());
-        }
-        end += 1;
-    }
-    if end < parts.len() {
-        page.next_cursor = Some(format!("{end}.{}", parts[end - 1].key));
-        parts.truncate(end);
-    }
-    parts.drain(..offset);
-    page.work
-        .collections
-        .retain(|group| groups.contains(&group.key));
-    Ok(page)
-}
-
 fn segments(edition: &Edition<'_>, tracks: Vec<Track>) -> Vec<Segment> {
     if tracks.is_empty() {
         Vec::new()
@@ -285,66 +279,35 @@ fn index_page(
     allow_providers: bool,
     cursor: Option<&str>,
 ) -> Result<Page, Failure> {
-    // Films and compact titles fit in one host response even if every
-    // episode is in a different season. Preserve the original projection.
-    if is_film(item, meta) || rows(meta, "videos").len() <= PAGE_SEASONS {
-        return window(
-            build_index(item, meta, services, allow_listings, allow_providers)?,
-            cursor,
-        );
-    }
-    project(
-        item,
-        meta,
-        services,
-        allow_listings,
-        allow_providers,
-        cursor,
-        true,
-    )
+    let providers = builtin::Providers::new(allow_providers, item, meta);
+    project_index(item, meta, services, allow_listings, &providers, cursor)
 }
 
-fn build_index(
+fn project_index(
     item: Title<'_>,
     meta: &Value,
     services: &[(u8, String)],
     allow_listings: bool,
-    allow_providers: bool,
-) -> Result<Page, Failure> {
-    // Even a direct request for a compact batch must not materialize a
-    // whole long-running series. Larger inputs use the first bounded page.
-    let paged = rows(meta, "videos").len() > COMPACT_BATCH;
-    project(
-        item,
-        meta,
-        services,
-        allow_listings,
-        allow_providers,
-        None,
-        paged,
-    )
-}
-
-fn project(
-    item: Title<'_>,
-    meta: &Value,
-    services: &[(u8, String)],
-    allow_listings: bool,
-    allow_providers: bool,
+    providers: &builtin::Providers<'_>,
     cursor: Option<&str>,
-    paged: bool,
 ) -> Result<Page, Failure> {
     let edition = edition(item.kind)?;
-    let providers = builtin::Providers::new(allow_providers, item, meta);
     let mut parts = Vec::new();
     let mut seasons = BTreeMap::new();
     let mut next_cursor = None;
+    #[cfg(feature = "csx-trials")]
+    let external = providers.trials.as_ref().and_then(|offers| offers.mapping.imdb.as_deref());
+    #[cfg(not(feature = "csx-trials"))]
+    let external = None;
     if is_film(item, meta) {
+        if cursor.is_some() {
+            return Err(Failure::Stale);
+        }
         let mapped = (item.kind == "anime")
-            .then(|| anime_mapping(meta, None))
+            .then(|| anime_mapping(meta, None, external))
             .flatten();
         let tracks = tracks(
-            &providers,
+            providers,
             services,
             item.kind,
             &work_id(item),
@@ -371,7 +334,7 @@ fn project(
             };
             if !allow_listings
                 && services.is_empty()
-                && !allow_providers
+                && !providers.enabled
                 && !renditions::offered(rows(ep, "streams"), CATALOG_ORIGINS)
             {
                 continue;
@@ -389,23 +352,22 @@ fn project(
         let total = ordered.len();
         let mut count = 0;
         for (s, n, ep) in ordered.into_iter().skip(start) {
-            if paged
-                && (parts.len() == PAGE_PARTS
-                    || seasons.len() == PAGE_SEASONS && !seasons.contains_key(&s))
+            if parts.len() == PAGE_PARTS
+                || seasons.len() == PAGE_SEASONS && !seasons.contains_key(&s)
             {
                 break;
             }
             let id = episode_id(item, s, n);
             let mapped = (item.kind == "anime")
-                .then(|| anime_mapping(meta, Some(ep)))
+                .then(|| anime_mapping(meta, Some(ep), external))
                 .flatten();
-            let tracks = tracks(&providers, services, item.kind, &id, mapped, ep)?;
+            let tracks = tracks(providers, services, item.kind, &id, mapped, ep)?;
             if !allow_listings && tracks.is_empty() {
                 continue;
             }
             // End the page before this episode. Never cut some of its
             // choices simply because earlier episodes had more servers.
-            if paged && count + tracks.len() > MAX_CHOICES {
+            if count + tracks.len() > MAX_CHOICES {
                 break;
             }
             count += tracks.len();
@@ -429,32 +391,6 @@ fn project(
         if end < total {
             let last = parts.last().ok_or(Failure::Unavailable)?;
             next_cursor = Some(format!("{end}.{}", last.key));
-        }
-        // Retain the compact unpaged budget for older callers. Paged
-        // catalogs above always continue before this limit.
-        if count > MAX_CHOICES {
-            for part in parts.iter_mut().rev() {
-                let Some(main) = part.segments.first_mut() else {
-                    continue;
-                };
-                while count > MAX_CHOICES && main.tracks.len() > 1 {
-                    let Some(i) = main.tracks.iter().rposition(|t| {
-                        t.deferred_key
-                            .as_deref()
-                            .is_some_and(|key| key.starts_with("links.v1.builtin."))
-                    }) else {
-                        break;
-                    };
-                    main.tracks.remove(i);
-                    count -= 1;
-                }
-                if count <= MAX_CHOICES {
-                    break;
-                }
-            }
-            if count > MAX_CHOICES {
-                return Err(Failure::InvalidResponse);
-            }
         }
     }
     if parts.is_empty() {
@@ -491,6 +427,8 @@ pub fn resolve(request: &Request, handle: &str) -> Result<Page, Failure> {
         Some(("direct", target)) => (Route::Direct, target),
         Some(("builtin", tail)) => {
             let (name, target) = tail.split_once('.').ok_or(Failure::InvalidResponse)?;
+            #[cfg(feature = "csx-trials")]
+            let target = builtin::trials::target(name, target)?;
             (Route::Provider(name), target)
         }
         Some(("svc", tail)) => match tail.split_once('.') {
@@ -508,6 +446,13 @@ pub fn resolve(request: &Request, handle: &str) -> Result<Page, Failure> {
         None => (raw, None),
     };
     let id = raw.replace('.', ":");
+    #[cfg(feature = "csx-trials")]
+    if let Route::Provider("just4anime") = route
+        && kind == "anime"
+        && let Some(grouped) = id.strip_prefix("many:")
+    {
+        return builtin::trials::just4anime::grouped(request, grouped);
+    }
     let edition = edition(kind)?;
     load_links(request, edition, "CineStream", |_, cursor, links| {
         if cursor.is_some() {

@@ -1,0 +1,11 @@
+id = "org.omnira.en.hm2d"
+name = "HM2D"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://doujindistrict.com"]
+cover_origins = ["https://doujindistrict.com"]
+description = "Illustrated series from HM2D."

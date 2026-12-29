@@ -1,0 +1,11 @@
+id = "org.omnira.es.lectortmoonlineunoriginal"
+name = "LectorTmo.online (unoriginal)"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://lectortmo.online"]
+cover_origins = ["https://lectortmo.online"]
+description = "Illustrated series from LectorTmo.online (unoriginal)."

@@ -1,0 +1,11 @@
+id = "org.omnira.tr.laviniafansub"
+name = "Lavinia Fansub"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://laviniafansub.my"]
+cover_origins = ["https://laviniafansub.my"]
+description = "Illustrated series from Lavinia Fansub."

@@ -1,0 +1,11 @@
+id = "org.omnira.tr.yaoimangaoku"
+name = "Yaoi Manga Oku"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://yaoimangaoku.net"]
+cover_origins = ["https://yaoimangaoku.net"]
+description = "Illustrated series from Yaoi Manga Oku."

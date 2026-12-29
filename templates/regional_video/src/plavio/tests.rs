@@ -95,3 +95,58 @@ fn only_direct_selected_files_and_matching_captions_survive() {
         "eyJwcm92aWRlcnMiOlsiQW5pWm9uZSJdfQ"
     );
 }
+
+fn selected(input: &str) -> Vec<Track> {
+    let mut links = Links::default();
+    collect("AniZone", input, &mut links).expect("selected server");
+    links
+        .segment(Edition::series(), "selection")
+        .expect("video")
+        .tracks
+}
+
+#[test]
+fn anonymous_mirrors_keep_their_identity_when_the_order_or_query_changes() {
+    let rows = selected(r#"{"streams":[
+        {"name":"Fixture 2024 AniZone 720 p","url":"https://alpha.example.test/a.m3u8?v=1"},
+        {"name":"Fixture 2024 AniZone 720p","url":"https://beta.example.test/b.m3u8"},
+        {"name":"Fixture 2024 AniZone 720p","url":"https://alpha.example.test/a.m3u8?v=2"},
+        {"name":"Fixture 2024 AniZone 720p","url":"https://blocked.example.test/b.m3u8","requiresAuth":true}
+    ],"subtitles":[
+        {"lang":"en","url":"https://alpha.example.test/one.vtt"},
+        {"lang":"en","url":"https://beta.example.test/two.vtt"},
+        {"lang":"en","url":"https://alpha.example.test/one.vtt?v=2"}
+    ]}"#);
+    let later = selected(r#"{"streams":[
+        {"name":"Fixture 2024 AniZone 720p","url":"https://beta.example.test/b.m3u8"},
+        {"name":"Fixture 2024 AniZone 720p","url":"https://alpha.example.test/a.m3u8?v=3"}
+    ]}"#);
+    assert_eq!(rows.len(), 4);
+    assert_eq!(later.len(), 2);
+    assert_eq!(rows[0].label, "720p");
+    assert_eq!(rows[1].label, "720p");
+    assert_ne!(rows[0].key, rows[1].key);
+    assert_eq!(rows[0].key, later[1].key);
+    assert_eq!(rows[1].key, later[0].key);
+    assert_eq!(rows[2].format.as_deref(), Some("vtt"));
+    assert_ne!(rows[2].key, rows[3].key);
+    assert!(rows.iter().all(|t| !t.key.contains(['/', '?', '='])));
+}
+
+#[test]
+fn provider_and_explicit_ids_take_precedence_over_mirror_and_quality_hints() {
+    let rows = selected(r#"{"streams":[
+        {"name":"Fixture 2024 AniZone UHD","url":"https://a.example.test/film.mp4","id":"main"},
+        {"name":"Fixture 2024 AniZone UHD","url":"https://b.example.test/film.mp4","id":"main"},
+        {"name":"Fixture 2024 AniZone UHD","url":"https://a.example.test/alt.mp4","id":"alt"},
+        {"name":"Fixture 2024 Other Provider UHD","url":"https://a.example.test/wrong.mp4"},
+        {"name":"2024 Other 144 p","url":"https://a.example.test/other.mp4"},
+        {"name":"Fixture 2024 AniZone 144p","url":"https://a.example.test/low.mp4"},
+        {"name":"Fixture 2024 AniZone 1080 P","url":"https://a.example.test/hd.mp4"}
+    ]}"#);
+    assert_eq!(rows.len(), 4);
+    assert_eq!(rows[0].key, "video:AniZone:mp4:2160p::main");
+    assert_eq!(rows[1].key, "video:AniZone:mp4:2160p::alt");
+    assert_eq!(rows[2].key, "video:AniZone:mp4:144p::");
+    assert_eq!(rows[3].key, "video:AniZone:mp4:1080p::");
+}

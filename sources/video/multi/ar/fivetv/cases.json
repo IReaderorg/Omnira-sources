@@ -1,0 +1,188 @@
+{
+  "version": 1,
+  "source": "org.omnira.ar.fivetv",
+  "cases": [
+    {
+      "name": "public-search",
+      "request": {
+        "op": "search",
+        "query": "Quiet River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://5tv.rest/search/?q=Quiet+River",
+          "contentType": "text/html",
+          "body": "<div class=\"ftv-search-grid\"><article><a class=\"ftv-home-poster-card__image\" href=\"/series/quiet-river/\"></a><span class=\"ftv-home-poster-card__title\">نهر هادئ</span></article></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://5tv.rest/series/quiet-river/",
+              "title": "نهر هادئ"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "passive-catalog",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "series/quiet-river/"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series/quiet-river/",
+          "kind": "series",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "selected-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "series/quiet-river/"
+      },
+      "responses": [
+        {
+          "url": "https://5tv.rest/series/quiet-river/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"ftv-content-hero__title\">نهر هادئ</h1><div data-season-panel=\"٢\"><div class=\"ftv-episode-completion-item\"><a class=\"ftv-series-episode-card\" href=\"/episode/quiet-river-s2-e3/\"><div class=\"ftv-series-episode-card__body\"><strong>الحلقة ٣</strong></div></a></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series/quiet-river/",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.fivetv": {
+              "values": {
+                "origin": "https://5tv.rest"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "d.episode.quiet-river-s2-e3",
+              "number": "3",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "fivetv",
+                      "server": "5TV",
+                      "deferred_key": "links.v1.builtin.fivetv.series.d.episode.quiet-river-s2-e3"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selected-tracks",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.fivetv.series.d.episode.quiet-river-s2-e3"
+      },
+      "grants": [
+        "https://5tv.rest"
+      ],
+      "playbackProvider": "fivetv",
+      "responses": [
+        {
+          "url": "https://5tv.rest/episode/quiet-river-s2-e3/",
+          "contentType": "text/html",
+          "body": "<div class=\"ftv-download-list\"><article class=\"ftv-download-server\"><a href=\"https://one.example.org/e3.mp4\">720p</a><a href=\"https://second.example.org/e3.webm\">1080p</a><a href=\"https://ad.example.org/file.mp4\" data-drm=\"1\">480p</a></article></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.fivetv.series.d.episode.quiet-river-s2-e3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "format": "mp4"
+                    },
+                    {
+                      "kind": "video",
+                      "label": "1080p",
+                      "format": "webm"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "refuse-unavailable-match",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "series/quiet-river/"
+      },
+      "responses": [
+        {
+          "url": "https://5tv.rest/series/quiet-river/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"ftv-content-hero__title\">نهر هادئ 18+</h1>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

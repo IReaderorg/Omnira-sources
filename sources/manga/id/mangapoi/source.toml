@@ -1,0 +1,11 @@
+id = "org.omnira.id.mangapoi"
+name = "Mangapoi"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://mangapoi.io"]
+cover_origins = ["https://mangapoi.io"]
+description = "Illustrated series from Mangapoi."

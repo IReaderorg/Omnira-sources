@@ -1,0 +1,189 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.xkcd",
+  "cases": [
+    {
+      "name": "en",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "en/single/chapter/1"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://xkcd.com/page.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://xkcd.com/archive/",
+          "body": "<div id=\"middleContainer\"><a href=\"/1/\" title=\"2006-1-1\">Sample</a></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://xkcd.com/1/",
+          "body": "<div id=\"comic\"><img src=\"/page.png\"></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "es",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "es/single/chapter/1"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://es.xkcd.com/page.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://xkcd.com/archive/",
+          "body": "<div id=\"middleContainer\"><a href=\"/1/\" title=\"2006-1-1\">Sample</a></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://es.xkcd.com/archive",
+          "body": "<div class=\"archive-entry\"><a href=\"/strips/one/\">One</a><time>2006-01-01</time></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://es.xkcd.com/strips/one/",
+          "body": "<div id=\"middleContent\"><img class=\"strip\" src=\"/page.png\"></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "zh",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "zh/single/chapter/1"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://xkcd.tw/page.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://xkcd.com/archive/",
+          "body": "<div id=\"middleContainer\"><a href=\"/1/\" title=\"2006-1-1\">Sample</a></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://xkcd.tw/api/strips.json",
+          "body": "{\"one\": {\"id\": 1, \"title\": \"One\"}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://xkcd.tw/1",
+          "body": "<div id=\"content\"><img src=\"/page.png\"></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "fr",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "fr/single/chapter/1"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://xkcd.lapin.org/strips/one.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://xkcd.com/archive/",
+          "body": "<div id=\"middleContainer\"><a href=\"/1/\" title=\"2006-1-1\">Sample</a></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://xkcd.lapin.org/tous-episodes.php",
+          "body": "<div id=\"content\"><div class=\"s\"><a href=\"episode.php?n=1\">One</a><a href=\"/\">Home</a></div></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://xkcd.lapin.org/episode.php?n=1",
+          "body": "<div id=\"content\"><div class=\"s\"><img src=\"strips/one.png\"></div></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "ru",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "ru/single/chapter/1"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://xkcd.ru/i/one.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://xkcd.com/archive/",
+          "body": "<div id=\"middleContainer\"><a href=\"/1/\" title=\"2006-1-1\">Sample</a></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://xkcd.ru/img",
+          "body": "<div class=\"main\"><a href=\"/1/\"><img alt=\"One\"></a></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://xkcd.ru/1/",
+          "body": "<div class=\"main\"><img src=\"/i/one.png\"></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "interactive",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "en/single/chapter/1"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.unsupported"
+      },
+      "responses": [
+        {
+          "url": "https://xkcd.com/archive/",
+          "body": "<div id=\"middleContainer\"><a href=\"/1/\" title=\"2006-1-1\">Sample</a></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://xkcd.com/1/",
+          "body": "<div id=\"comic\"><canvas></canvas></div>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+id = "org.omnira.es.omniscientscan"
+name = "Omniscient Scan"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://omniscan.site"]
+cover_origins = ["https://omniscan.site"]
+description = "Illustrated series from Omniscient Scan."

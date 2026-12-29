@@ -1,0 +1,97 @@
+{
+  "version": 1,
+  "source": "org.omnira.zh.mikagogo",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.zh.mikagogo",
+          "lang": "zh",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://mikagogo.com/wp-admin/admin-ajax.php",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"html\": \"<section class=\\\"kzpost-data\\\"><a href=\\\"/9\\\"><span class=\\\"posr-tit\\\">云</span></a></section>\", \"starus\": 1}}",
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://mikagogo.com/9",
+              "title": "云"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "9",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://mikagogo.com/9/episode/9"
+      },
+      "responses": [
+        {
+          "url": "https://mikagogo.com/9",
+          "contentType": "text/html",
+          "body": "<div class=\"kz-single-data\"><h1>云</h1></div><div id=\"content\"><section class=\"content_left\"><img src=\"/b\"></section></div><section class=\"page_imges\"><a class=\"page-numbers\">2</a></section>"
+        },
+        {
+          "url": "https://mikagogo.com/9",
+          "contentType": "text/html",
+          "body": "<div class=\"kz-single-data\"><h1>云</h1></div><div id=\"content\"><section class=\"content_left\"><img src=\"/b\"></section></div><section class=\"page_imges\"><a class=\"page-numbers\">2</a></section>"
+        },
+        {
+          "url": "https://mikagogo.com/9/2",
+          "contentType": "text/html",
+          "body": "<div id=\"content\"><section class=\"content_left\"><img src=\"/a\"></section></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://mikagogo.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://mikagogo.com/a"
+          }
+        ]
+      }
+    }
+  ]
+}

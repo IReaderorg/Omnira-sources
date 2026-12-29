@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.yskcomics",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "ar/demo",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      },
+      "responses": [
+        {
+          "url": "https://www.ysk-comics.com/api/home/best-comics",
+          "body": "{\"data\": [{\"full_name\": \"Sample\", \"slug\": \"demo\"}]}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "ar",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "ar/demo/chapter/first"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.ysk-comics.com/a.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.ysk-comics.com/b.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://www.ysk-comics.com/api/comic/chapter/demo?page=1",
+          "body": "{\"data\": {\"data_messages\": [{\"slug\": \"first\", \"rank\": \"1\"}], \"meta\": {\"link_next\": null}}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://www.ysk-comics.com/api/chapters/images/first",
+          "body": "{\"data\": [\"https://www.ysk-comics.com/a.png\", \"https://www.ysk-comics.com/b.png\"]}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "en",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "en/demo/chapter/first"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.ysk-comics.com/a.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.ysk-comics.com/b.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://www.ysk-comics.com/api/comic/chapter/demo?page=1",
+          "body": "{\"data\": {\"data_messages\": [{\"slug\": \"first\", \"rank\": \"1\"}], \"meta\": {\"link_next\": null}}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://www.ysk-comics.com/api/chapters/images/first",
+          "body": "{\"data\": [\"https://www.ysk-comics.com/a.png\", \"https://www.ysk-comics.com/b.png\"]}",
+          "contentType": "application/json"
+        }
+      ]
+    }
+  ]
+}

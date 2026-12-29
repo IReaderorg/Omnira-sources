@@ -1,0 +1,11 @@
+id = "org.omnira.fr.mangasoriginesst"
+name = "Mangas Origines (unoriginal)"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://mangas-origines.st"]
+cover_origins = ["https://mangas-origines.st"]
+description = "Catalogue et lecture des chapitres publics de mangas-origines.st."

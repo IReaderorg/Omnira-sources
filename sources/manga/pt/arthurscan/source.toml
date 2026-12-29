@@ -1,0 +1,11 @@
+id = "org.omnira.pt.arthurscan"
+name = "Arthur Scan"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://arthurscan.xyz"]
+cover_origins = ["https://arthurscan.xyz"]
+description = "Illustrated series from Arthur Scan."

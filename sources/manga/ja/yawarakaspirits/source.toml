@@ -1,0 +1,11 @@
+id = "org.omnira.ja.yawarakaspirits"
+name = "やわらかスピリッツ"
+lang = "ja"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://yawaspi.com"]
+cover_origins = ["https://yawaspi.com"]
+description = "やわらかスピリッツ · ja manga"

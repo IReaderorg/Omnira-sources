@@ -1,0 +1,11 @@
+id = "org.omnira.pt.blitztoons"
+name = "Blitz Toons"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://blitztoons.com"]
+cover_origins = ["https://blitztoons.com"]
+description = "Illustrated series from Blitz Toons."

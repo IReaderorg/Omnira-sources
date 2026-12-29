@@ -1,0 +1,7 @@
+These Rust adaptations of Keiyoushi extensions-source are distributed under
+Apache-2.0, see ../../LICENSE. Upstream revision 79b9d048914d49008d943dbc4aacd8e6dea07af5.
+The lib-multisrc/madara, yiimadara, yiimanga, zinmangaart, zmanga and manhuarm
+families and their individual src language modules are credited in the port files.
+Changes include the Rust ABI, bounded requests and origin checks, public HTML and
+JSON parsing, separate language registrations and omission of protected readers.
+The license for this code grants no rights to publications or image downloads.

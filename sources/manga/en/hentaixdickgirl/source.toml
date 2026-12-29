@@ -1,0 +1,11 @@
+id = "org.omnira.en.hentaixdickgirl"
+name = "HentaiXDickgirl"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://hentaixdickgirl.com"]
+cover_origins = ["https://hentaixdickgirl.com"]
+description = "Illustrated series from HentaiXDickgirl."

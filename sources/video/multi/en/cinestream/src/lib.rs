@@ -5,6 +5,8 @@ mod builtin;
 mod catalog;
 use omnira_cloud_video::renditions;
 mod routes;
+#[cfg(feature = "csx-trials")]
+mod crosswalk;
 
 use omnira_source_sdk::{
     ExtendedSource, Source,
@@ -18,6 +20,14 @@ use omnira_source_sdk::{
 };
 
 const CONTEXT: Feature = Feature::new("host.playback_context", 1);
+#[cfg(feature = "csx-trials")]
+const STEPS: Feature = Feature::new("host.playback_steps", 1);
+#[cfg(feature = "csx-trials")]
+const EDITIONS: Feature = Feature::new("host.playback_editions", 1);
+#[cfg(feature = "csx-trials")]
+const SWITCHES: Feature = Feature::new("host.playback_switches", 1);
+#[cfg(feature = "csx-trials")]
+const INDEX_CONTINUATIONS: Feature = Feature::new("host.index_continuations", 1);
 const COVER_ORIGINS: Feature = Feature::new("host.cover_origins", 1);
 const JSON_PROJECTION: Feature = Feature::new("host.json_projection", 2);
 const PROVIDERS: Feature = Feature::new("source.playback_providers", 1);
@@ -36,7 +46,16 @@ impl Source for CineStream {
             lang: "en".into(),
             version: 8,
             nsfw: false,
-            base_urls: [catalog::META, catalog::HOME, catalog::ANIME, catalog::KITSU]
+            base_urls: [
+                catalog::META,
+                catalog::HOME,
+                catalog::ANIME,
+                catalog::KITSU,
+                #[cfg(feature = "csx-trials")]
+                crosswalk::ORIGIN,
+                #[cfg(feature = "csx-trials")]
+                crosswalk::EPISODES,
+            ]
                 .into_iter()
                 .map(String::from)
                 .collect(),
@@ -125,6 +144,14 @@ impl ExtendedSource for CineStream {
             SERVICES.optional(),
             PROVIDERS.optional(),
             CONTEXT.optional(),
+            #[cfg(feature = "csx-trials")]
+            STEPS.optional(),
+            #[cfg(feature = "csx-trials")]
+            EDITIONS.optional(),
+            #[cfg(feature = "csx-trials")]
+            SWITCHES.optional(),
+            #[cfg(feature = "csx-trials")]
+            INDEX_CONTINUATIONS.optional(),
             COVER_ORIGINS.optional(),
             JSON_PROJECTION.optional(),
             DISCOVERY.optional(),
@@ -136,7 +163,12 @@ impl ExtendedSource for CineStream {
         // text preference capable of granting an origin or passing a token.
         Ok(omnira_source_sdk::preferences::Schema {
             version: 1,
-            items: vec![],
+            items: vec![
+                #[cfg(feature = "csx-trials")]
+                crosswalk::preference(),
+                #[cfg(feature = "csx-trials")]
+                crosswalk::episode_preference(),
+            ],
         })
     }
 

@@ -1,0 +1,11 @@
+id = "org.omnira.en.pornhwapro"
+name = "Pornhwa.pro"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhwa"]
+nsfw = true
+origins = ["https://pornhwa.pro", "https://cdn.manhwature.com"]
+cover_origins = ["https://pornhwa.pro", "https://cdn.manhwature.com"]
+description = "Pornhwa.pro · en manhwa"

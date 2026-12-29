@@ -1,0 +1,11 @@
+id = "org.omnira.ca.fansubscat"
+name = "Fansubs.cat"
+lang = "ca"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://manga.fansubs.cat", "https://api.fansubs.cat"]
+cover_origins = ["https://manga.fansubs.cat", "https://api.fansubs.cat"]
+description = "Manga en català de manga.fansubs.cat."

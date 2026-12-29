@@ -47,6 +47,40 @@ fn select(request: &Request, approved: Option<&str>, sites: &[Resolver]) -> Resu
 }
 
 #[test]
+fn published_offers_are_bound_to_parts_before_exposing_a_server() {
+    let series = Edition::series();
+    let mut work = series.work(
+        "shows/field/",
+        "Series",
+        vec![
+            series.part("S01E01", "First", vec![]),
+            series.part("S02E01", "Second", vec![]),
+        ],
+    );
+    let mut offers = Offers::new();
+    offers.entry("S01E01".into()).or_default().providers.insert("public");
+    choices(&mut work, &[SITE], false, Some(offers)).expect("no matching part");
+    assert!(work.parts.iter().all(|p| p.segments.is_empty()));
+    assert!(work.metadata.is_empty());
+
+    let mut offers = Offers::new();
+    let second = offers.entry("S02E01".into()).or_default();
+    second.providers.insert("public");
+    second.extractors.push(Track::deferred(
+        "alternate",
+        "video",
+        "Alternate",
+        "extract/host/media.example.org/video.42".into(),
+    ));
+    choices(&mut work, &[SITE], false, Some(offers)).expect("selected offers");
+    assert!(work.parts[0].segments.is_empty());
+    let tracks = &work.parts[1].segments[0].tracks;
+    assert_eq!(tracks.len(), 2);
+    assert_eq!(tracks[1].key, "alternate");
+    assert!(tracks.iter().all(|t| !t.download && !t.cast && t.url.is_none()));
+}
+
+#[test]
 fn only_the_selected_work_and_episode_get_a_reviewable_choice() {
     let series = Edition::series();
     let mut work = series.work(
@@ -57,10 +91,10 @@ fn only_the_selected_work_and_episode_get_a_reviewable_choice() {
             series.part("S02E01", "Second", vec![]),
         ],
     );
-    choices(&mut work, &[], false).expect("catalog only");
+    choices(&mut work, &[], false, None).expect("catalog only");
     assert!(work.metadata.is_empty());
     assert!(work.parts.iter().all(|p| p.segments.is_empty()));
-    choices(&mut work, &[SITE], false).expect("index");
+    choices(&mut work, &[SITE], false, None).expect("index");
     assert_eq!(work.parts[1].key, "S02E01");
     assert!(work.parts[0].segments.is_empty());
     assert_eq!(work.metadata.len(), 1);
@@ -73,7 +107,7 @@ fn only_the_selected_work_and_episode_get_a_reviewable_choice() {
     work.parts.swap(0, 1);
     work.parts[0].title = "Renamed".into();
     work.parts[0].segments.clear();
-    choices(&mut work, &[SITE], false).expect("same item");
+    choices(&mut work, &[SITE], false, None).expect("same item");
     assert_eq!(
         work.parts[0].segments[0].tracks[0].deferred_key.as_ref(),
         Some(&key)
@@ -101,7 +135,7 @@ fn denied_or_missing_bindings_never_invoke_a_resolver_or_try_another_site() {
     };
     let film = Edition::movie();
     let mut work = film.work("field", "Film", vec![film.part("film", "Film", vec![])]);
-    choices(&mut work, &[site], false).expect("film");
+    choices(&mut work, &[site], false, None).expect("film");
     let key = work.parts[0].segments[0].tracks[0]
         .deferred_key
         .clone()
@@ -166,17 +200,17 @@ fn invalid_or_ambiguous_bindings_keep_the_film_display_only() {
         "https://player.example.org?query",
         "https://127.0.0.1",
     ] {
-        choices(&mut work, &[Resolver { origin, ..SITE }], false).expect("display only");
+        choices(&mut work, &[Resolver { origin, ..SITE }], false, None).expect("display only");
     }
-    choices(&mut work, &[SITE, SITE], false).expect("ambiguous");
-    choices(&mut work, &[SITE; 17], false).expect("too many providers");
+    choices(&mut work, &[SITE, SITE], false, None).expect("ambiguous");
+    choices(&mut work, &[SITE; 17], false, None).expect("too many providers");
     assert!(work.metadata.is_empty());
     assert!(work.parts[0].segments.is_empty());
     let other = Resolver {
         key: "second",
         ..SITE
     };
-    choices(&mut work, &[SITE, other], false).expect("two explicit choices");
+    choices(&mut work, &[SITE, other], false, None).expect("two explicit choices");
     let tracks = &work.parts[0].segments[0].tracks;
     assert_eq!(tracks.len(), 2);
     assert_ne!(tracks[0].deferred_key, tracks[1].deferred_key);
@@ -196,12 +230,12 @@ fn exchange_is_attached_only_to_supported_eligible_rows_and_cannot_downgrade() {
     };
     let film = Edition::movie();
     let mut work = film.work("field", "Film", vec![film.part("film", "Film", vec![])]);
-    choices(&mut work, &[site], false).expect("legacy listing");
+    choices(&mut work, &[site], false, None).expect("legacy listing");
     assert!(work.metadata.is_empty() && work.parts[0].segments.is_empty());
     let mut unrelated = film.work("other", "Other", vec![film.part("film", "Other", vec![])]);
-    choices(&mut unrelated, &[site], true).expect("unavailable");
+    choices(&mut unrelated, &[site], true, None).expect("unavailable");
     assert!(unrelated.metadata.is_empty() && unrelated.parts[0].segments.is_empty());
-    choices(&mut work, &[site], true).expect("eligible");
+    choices(&mut work, &[site], true, None).expect("eligible");
     assert_eq!(work.metadata.len(), 2);
     let descriptor = &work.metadata["omnira.playback.exchange.public"];
     assert_eq!(descriptor.version, 1);

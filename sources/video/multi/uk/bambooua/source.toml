@@ -1,0 +1,11 @@
+id = "org.omnira.uk.bambooua"
+name = "BambooUA"
+lang = "uk"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series", "anime"]
+nsfw = false
+origins = ["https://bambooua.com"]
+cover_origins = []
+description = "Україномовні дорами, фільми та аніме з відкритим списком відтворення."

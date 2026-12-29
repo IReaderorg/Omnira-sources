@@ -1,0 +1,17 @@
+Anime-Sama — independent Omnira guest, ABI 1
+SPDX-License-Identifier: Apache-2.0
+
+Independent implementation of public behavior. Reference by yorik100, Cloudstream
+2381df7cf1f0d3ae8273a69a93546c3233c4f906, AnimeSama/src/main/kotlin/com/animesama/cloudstream/
+AnimeSamaProvider.kt, AnimeSamaParser.kt, AnimeSamaCatalog.kt and AnimeSamaDomainResolver.kt. No upstream code, assets or binaries included.
+Cloudstream app reference e873fe0c2ea4023d0acf24634a44720ed6fe7de4.
+Only declared static, public direct files. No client impersonation, profile or cookie handling,
+script execution, signed-player resolution, embedding or challenge response.
+Code attribution does not grant media rights. Use only authorized public material.
+
+Player references at the same revision include AnimeSamaProvider.emitSource
+and AnimeSamaHtml5Fallback.kt. For Sendvid the core reference is
+library/src/commonMain/kotlin/com/lagradost/cloudstream3/extractors/Sendvid.kt
+at the Cloudstream revision above. The independent Sendvid and Ansembed
+readers require separate explicit host approval and an accessible public
+response. Only listed episode choices and clear media are eligible.

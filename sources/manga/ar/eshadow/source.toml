@@ -1,0 +1,11 @@
+id = "org.omnira.ar.eshadow"
+name = "EShadow"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://shadowss.net"]
+cover_origins = ["https://shadowss.net"]
+description = "Illustrated series from EShadow."

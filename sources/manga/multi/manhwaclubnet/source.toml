@@ -1,0 +1,24 @@
+id = "org.omnira.en.manhwaclubnet"
+name = "ManhwaClub.net"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://manhwaclub.net"]
+cover_origins = ["https://manhwaclub.net"]
+description = "Illustrated series from ManhwaClub.net."
+
+[[variants]]
+id = "org.omnira.ko.manhwaclubnet"
+name = "ManhwaClub.net"
+lang = "ko"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://manhwaclub.net"]
+cover_origins = ["https://manhwaclub.net"]
+description = "Illustrated series from ManhwaClub.net."

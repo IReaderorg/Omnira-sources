@@ -4,7 +4,6 @@
 use crate::renditions::direct;
 use omnira_source_sdk::{capabilities::Failure, templates::playback::Links};
 use serde_json::{Value, json};
-use std::hash::{DefaultHasher, Hasher};
 
 pub(super) const ORIGIN: &str = "https://streamdata.vaplayer.ru";
 
@@ -59,32 +58,6 @@ fn rows<'a>(body: &'a Value, key: &str) -> impl Iterator<Item = &'a Value> {
     body[key].as_array().into_iter().flatten().take(128)
 }
 
-// The provider can return multiple HLS servers for the same file. The shared
-// collector otherwise gives every same-quality mirror the same track key.
-// Keep single-origin keys intact. For multiple origins, identify each within
-// this source revision without retaining the path, query or callback ordinal.
-// This discriminator never grants access; the host reviews each destination.
-fn distinguish_mirrors(streams: &mut [Value]) {
-    let mut origins = streams
-        .iter()
-        .filter_map(|v| crate::renditions::candidate(v["url"].as_str()?));
-    let Some(first) = origins.next() else { return };
-    if origins.all(|origin| origin == first) {
-        return;
-    }
-    for stream in streams {
-        let Some(origin) = stream["url"]
-            .as_str()
-            .and_then(crate::renditions::candidate)
-        else {
-            continue;
-        };
-        let mut id = DefaultHasher::new();
-        id.write(origin.as_bytes());
-        stream["id"] = Value::from(id.finish());
-    }
-}
-
 fn normalize(target: &Target<'_>, body: &Value) -> Result<(Vec<Value>, Vec<Value>), Failure> {
     let status = &body["status_code"];
     if !status.is_null() {
@@ -132,13 +105,13 @@ fn normalize(target: &Target<'_>, body: &Value) -> Result<(Vec<Value>, Vec<Value
     if streams.is_empty() {
         return Err(Failure::Unavailable);
     }
-    distinguish_mirrors(&mut streams);
     let captions = rows(body, "default_subs")
         .filter(|row| direct(row))
         .filter_map(|row| {
             let raw = url(&row["url"])?;
             let label = |key: &str| row[key].as_str().filter(|s| !s.is_empty() && s.len() <= 48);
-            Some(json!({"url":raw, "lang":label("lang"), "lang_code":label("code")}))
+            let name = label("label").or_else(|| label("lang"));
+            Some(json!({"url":raw, "lang":label("lang"), "lang_code":label("code"), "label":name}))
         })
         .collect();
     Ok((streams, captions))

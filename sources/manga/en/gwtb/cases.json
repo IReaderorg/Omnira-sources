@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.gwtb",
+  "cases": [
+    {
+      "name": "strip",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "gwtb/chapter/index.php~nro_1"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.blastwave-comic.com/sample.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://www.blastwave-comic.com/index.php",
+          "body": "<select class=\"fall\"><option>Choose</option><option value=\"1\">One</option></select>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://www.blastwave-comic.com/index.php?nro=1",
+          "body": "<div class=\"comic_title\">One</div><img src=\"sample.png\">",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}

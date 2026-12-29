@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.buondua",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "demo",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      },
+      "responses": [
+        {
+          "url": "https://buondua.com/hot?start=0",
+          "body": "<div class=\"blog\"><div><div class=\"item-content\"><a class=\"item-link\" href=\"/demo\">Sample</a></div></div></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "last",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "demo/chapter/4"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://buondua.com/1.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://buondua.com/demo",
+          "body": "<div class=\"article-header\">Sample - ( Page 1 / 4 )</div><nav class=\"pagination\"><a class=\"pagination-next\" href=\"?page=2\"></a><a class=\"pagination-next\" href=\"?page=4\"></a></nav>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://buondua.com/demo?page=4",
+          "body": "<div class=\"article-fulltext\"><img src=\"/1.png\"></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "out-of-range",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "demo/chapter/5"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://buondua.com/demo",
+          "body": "<div class=\"article-header\">Sample - ( Page 1 / 4 )</div><nav class=\"pagination\"><a class=\"pagination-next\" href=\"?page=2\"></a><a class=\"pagination-next\" href=\"?page=4\"></a></nav>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}

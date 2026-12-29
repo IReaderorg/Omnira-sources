@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.historyofhyrule",
+  "cases": [
+    {
+      "name": "cover-order",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "publications/sample//chapter/sample"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://historyofhyrule.com/publications/sample/pages/cover.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://historyofhyrule.com/publications/sample/pages/02.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://historyofhyrule.com/publications/sample/pages/2a.gif"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://historyofhyrule.com/publications/sample/pages/10.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://historyofhyrule.com/publications/sample/pages/back.jpg"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://historyofhyrule.com/publications/sample/index.html",
+          "body": "<div id=\"info\"><p><strong>Title:</strong> Sample</p></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://historyofhyrule.com/publications/sample/pages/",
+          "body": "<a href=\"back.jpg\">Image</a><a href=\"10.jpg\">Image</a><a href=\"2.png\">Image</a><a href=\"2a.gif\">Image</a><a href=\"02.jpg\">Image</a><a href=\"cover.png\">Image</a><a href=\"index.html\">Image</a>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "other-folder",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "publications/sample//chapter/other"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://historyofhyrule.com/publications/sample/index.html",
+          "body": "<div id=\"info\"><p><strong>Title:</strong> Sample</p></div>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}

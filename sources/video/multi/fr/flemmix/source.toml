@@ -1,0 +1,11 @@
+id = "org.omnira.fr.flemmix"
+name = "Flemmix"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie","series"]
+nsfw = false
+origins = ["https://flemmix.mobi"]
+cover_origins = []
+description = "Films et séries sur les pages publiques, versions et lecteurs directs autorisés."

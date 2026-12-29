@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.readcomicsonline",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.en.readcomicsonline",
+          "lang": "en",
+          "nsfw": false,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://readcomicsonline.ru/comic-list?sort=views&page=1",
+          "contentType": "text/html",
+          "body": "<div class=\"comic-list-layout\"><div class=\"grid\"><div class=\"group\"><a class=\"block text-sm font-semibold\" href=\"/comic/example\">Sample</a></div></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://readcomicsonline.ru/comic/example",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/example",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

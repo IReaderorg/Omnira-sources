@@ -1,0 +1,11 @@
+id = "org.omnira.pt.mrtenzus"
+name = "MR Tenzus"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://mrtenzus.com"]
+cover_origins = ["https://mrtenzus.com"]
+description = "Illustrated series from MR Tenzus."

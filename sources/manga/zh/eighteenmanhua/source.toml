@@ -1,0 +1,11 @@
+id = "org.omnira.zh.eighteenmanhua"
+name = "18Manhua"
+lang = "zh"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://18mh.org"]
+cover_origins = ["https://18mh.org"]
+description = "Illustrated series and chapters from 18mh.org."

@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "source": "org.omnira.ru.acomics",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ru.acomics",
+          "lang": "ru",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://acomics.ru/comics?sort=subscr_count&ratings%5B%5D=1&ratings%5B%5D=2&ratings%5B%5D=3&ratings%5B%5D=4&ratings%5B%5D=5&type=0&updatable=0&subscribe=0&issue_count=2",
+          "contentType": "text/html",
+          "body": "<section class=\"serial-card\"><h2><a href=\"/~sea\">Море</a></h2></section>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://acomics.ru/~sea/about",
+              "title": "Море"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://acomics.ru/~sea/about/episode/3"
+      },
+      "responses": [
+        {
+          "url": "https://acomics.ru/~sea/about",
+          "contentType": "text/html",
+          "body": "<p><b>Количество выпусков:</b> 3</p>"
+        },
+        {
+          "url": "https://acomics.ru/~sea/3",
+          "contentType": "text/html",
+          "body": "<img class=\"issue\" src=\"/sea.jpg\">"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://acomics.ru/sea.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "~sea/about",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

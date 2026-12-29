@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.battleinfivesecondsaftermeeting",
+  "cases": [
+    {
+      "name": "single-series-root",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://www.deatte5.com/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://www.deatte5.com/",
+          "body": "<div class=\"main-chapter\"><a href=\"/manga/test/\"><span class=\"chapter-content\">Battle in 5 Seconds After Meeting, Opening</span></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://www.deatte5.com/manga/test/",
+              "title": "Opening"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    }
+  ]
+}

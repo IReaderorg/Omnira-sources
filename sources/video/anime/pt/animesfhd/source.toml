@@ -1,0 +1,11 @@
+id = "org.omnira.pt.animesfhd"
+name = "AnimesFHD"
+lang = "pt"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime"]
+nsfw = false
+origins = ["https://animesfhd.net"]
+cover_origins = []
+description = "Animes e filmes. Episódios com opções dubladas e legendadas em português do Brasil."

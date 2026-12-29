@@ -1,0 +1,64 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+use super::*;
+use video_listings::Episode;
+
+#[test]
+fn no_film_or_episode_guessing_when_headings_are_ambiguous() {
+    let row = |s: u32, e: u32| Episode {
+        id: format!("S{s:02}E{e:02}"),
+        name: "Repeated".into(),
+        season: Some(s),
+        number: Some(e),
+    };
+    let series = Entries::Series(vec![row(1, 1), row(2, 1), row(2, 2)]);
+    let selected = part_key(&series, "S02E01 720p").unwrap();
+    assert_eq!(selected.as_deref(), Some("S02E01"));
+    for label in ["Episode 2", "E01", "S02E01-03", "Season 2", "720p", "E10"] {
+        assert!(part_key(&series, label).unwrap().is_none());
+    }
+    let film = Entries::Film("film".into());
+    assert!(part_key(&film, "Episode 2").unwrap().is_none());
+    assert_eq!(part_key(&film, "1080p").unwrap().as_deref(), Some("film"));
+}
+
+#[test]
+fn public_urls_carry_quality_and_captions_but_no_offline_rights() {
+    let base = "https://media.example.org";
+    for href in ["//other.example.org/link", "/locked/video.mp4", "http://media.example.org/a", "/../x", "/trailer.mp4"] {
+        assert!(target(base, href).is_none());
+    }
+    let m = target(base, "/watch/public.m3u8").unwrap();
+    let video = rendition(&m, "Full HD 1080p", Some("ja"), "One").unwrap();
+    assert_eq!(video.height, Some(1080));
+    assert!(video.adaptive && video.seekable);
+    assert!(!video.cast && !video.download);
+    assert_eq!(video.language.as_deref(), Some("ja"));
+    let captions = rendition("https://media.example.org/captions.vtt", "", Some("en"), "One").unwrap();
+    assert_eq!(captions.kind, "subtitle");
+    assert_eq!(captions.language.as_deref(), Some("en"));
+    assert!(rendition("https://media.example.org/redirect", "720p", None, "One").is_none());
+}
+
+#[test]
+fn handoffs_are_profile_bound_and_leave_authority_with_the_installed_extractor() {
+    for (profile, hostname) in [
+        (Profile::Drive, "hubcloud.example"),
+        (Profile::Bolly, "fastdlserver.example"),
+        (Profile::Drive, "new1.gdflix.example"),
+        (Profile::Mod, "driveleech.example"),
+        (Profile::Mod, "driveseed.example"),
+        (Profile::Vega, "vcloud.example"),
+    ] {
+        let url = format!("https://{hostname}/file/A12");
+        let track = routes::extractor(profile, &url).unwrap();
+        assert_eq!(track.deferred_key.unwrap(), format!("extract/host/{hostname}/csx1.file.A12"));
+        assert!(track.url.is_none() && !track.download && !track.cast);
+        assert!(routes::extractor(profile, &format!("{url}?private=1")).is_none());
+    }
+    for site in ["https://hubcloud.example/file/abc", "https://gdflix.example.invalid/file/abc",
+        "https://gdflix.example/drive/x/y", "https://gdflix.example/go/?id=1"] {
+        assert!(routes::extractor(Profile::Bolly, site).is_none());
+    }
+    let file = routes::extractor(Profile::Vega, "https://www.mediafire.com/file/River09").unwrap();
+    assert_eq!(file.deferred_key.as_deref(), Some("extract/host/www.mediafire.com/mf1.River09"));
+}

@@ -1,0 +1,11 @@
+id = "org.omnira.th.mangasuper"
+name = "MangaSuper"
+lang = "th"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://mangasuper.com"]
+cover_origins = ["https://mangasuper.com"]
+description = "Illustrated series from MangaSuper."

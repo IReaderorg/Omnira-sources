@@ -1,0 +1,11 @@
+id = "org.omnira.en.egscomics"
+name = "El Goonish Shive"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://www.egscomics.com", "https://static.tumblr.com"]
+cover_origins = ["https://www.egscomics.com", "https://static.tumblr.com"]
+description = "Comedy and supernatural drama by Dan Shive. Recommended for ages thirteen and up."

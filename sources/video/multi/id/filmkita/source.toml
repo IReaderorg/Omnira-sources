@@ -1,0 +1,11 @@
+id = "org.omnira.id.filmkita"
+name = "Filmkita"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://2x.jalanmaxwin.site"]
+cover_origins = []
+description = "Telusuri film dan serial di Filmkita. Hanya tautan video langsung yang dapat dipilih."

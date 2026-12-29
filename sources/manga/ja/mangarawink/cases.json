@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.ja.mangarawink",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ja.mangarawink",
+          "lang": "ja",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://mangaraw.ink/search/manga?sort=10&page=1",
+          "contentType": "text/html",
+          "body": "<ul class=\"list_grid\"><li><div class=\"book_name\"><a href=\"/manga/sample\">作品</a></div></li></ul>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://mangaraw.ink/manga/sample",
+              "title": "作品"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://mangaraw.ink/manga/sample/episode/read/1"
+      },
+      "responses": [
+        {
+          "url": "https://mangaraw.ink/manga/sample",
+          "contentType": "text/html",
+          "body": "<div class=\"works-chapter-item\"><div class=\"name-chap\"><a href=\"/read/1\">一</a></div></div>"
+        },
+        {
+          "url": "https://mangaraw.ink/read/1",
+          "contentType": "text/html",
+          "body": "<div class=\"page-chapter\"><img data-original=\"/two\"><img data-original=\"/one\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://mangaraw.ink/two"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://mangaraw.ink/one"
+          }
+        ]
+      }
+    }
+  ]
+}

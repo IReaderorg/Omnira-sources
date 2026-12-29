@@ -1,0 +1,11 @@
+id = "org.omnira.multi.zealplane"
+name = "ZealPlane"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://www.zealplane.com", "https://api.zealplane.com"]
+cover_origins = ["https://www.zealplane.com", "https://api.zealplane.com"]
+description = "Series grouped from published projects with author and license information."

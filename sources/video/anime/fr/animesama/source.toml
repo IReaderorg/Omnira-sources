@@ -1,0 +1,11 @@
+id = "org.omnira.fr.animesama"
+name = "Anime-Sama"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime"]
+nsfw = false
+origins = ["https://animes-sama.fr"]
+cover_origins = []
+description = "Catalogue et éditions publiées, avec les lecteurs directs disponibles pour chaque épisode."

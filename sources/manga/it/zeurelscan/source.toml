@@ -1,0 +1,11 @@
+id = "org.omnira.it.zeurelscan"
+name = "ZeurelScan"
+lang = "it"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://www.zeurelscan.com"]
+cover_origins = ["https://www.zeurelscan.com"]
+description = "ZeurelScan · it manga"

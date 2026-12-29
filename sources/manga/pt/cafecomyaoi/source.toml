@@ -1,0 +1,11 @@
+id = "org.omnira.pt.cafecomyaoi"
+name = "Café com Yaoi"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://cafecomyaoi.com.br"]
+cover_origins = ["https://cafecomyaoi.com.br"]
+description = "Illustrated series from Café com Yaoi."

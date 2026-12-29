@@ -1,0 +1,11 @@
+id = "org.omnira.ar.rocksmanga"
+name = "Rocks Manga"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://rocksmanga.com"]
+cover_origins = ["https://rocksmanga.com"]
+description = "Illustrated series from Rocks Manga."

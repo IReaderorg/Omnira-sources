@@ -1,0 +1,11 @@
+id = "org.omnira.pt.temakimangas"
+name = "Temaki mangás"
+lang = "pt"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://temakimangas.blogspot.com", "https://blogger.googleusercontent.com"]
+cover_origins = ["https://temakimangas.blogspot.com", "https://blogger.googleusercontent.com"]
+description = "Temaki mangás · pt manga"

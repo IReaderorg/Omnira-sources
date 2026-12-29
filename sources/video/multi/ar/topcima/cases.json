@@ -1,0 +1,206 @@
+{
+  "version": 1,
+  "source": "org.omnira.ar.topcima",
+  "cases": [
+    {
+      "name": "selected-public-search",
+      "request": {
+        "op": "search",
+        "query": "River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://web.topcinema.io/search/?query=River&type=all",
+          "body": "<div class='Posts--List'><div class='Small--Box'><a href='/series/river/'><h2>River</h2></a></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://web.topcinema.io/series/river/",
+              "title": "River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "passive-preview",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "series/river/"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series/river/",
+          "kind": "series",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "review-public-choices",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "series/river/"
+      },
+      "responses": [
+        {
+          "url": "https://web.topcinema.io/series/river/",
+          "body": "<section class='allseasonss'><div class='Small--Box Season'><a href='/season/river-season-1/'><span class='epnum'>الموسم 1</span></a></div></section>"
+        },
+        {
+          "url": "https://web.topcinema.io/season/river-season-1/",
+          "body": "<div class='allepcont'><div class='row'><a href='/episode/river-2/'><h2>River</h2><span class='epnum'>الحلقة 2</span></a><a href='/episode/river-1/'><h2>River</h2><span class='epnum'>الحلقة 1</span></a></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series/river/",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.topcima": {
+              "values": {
+                "origin": "https://web.topcinema.io"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "d.episode.river-1",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "topcima",
+                      "server": "Topcima",
+                      "deferred_key": "links.v1.builtin.topcima.series.d.episode.river-1"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "key": "d.episode.river-2",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "topcima",
+                      "server": "Topcima",
+                      "deferred_key": "links.v1.builtin.topcima.series.d.episode.river-2"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "requires-reviewed-provider",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.topcima.series.d.episode.river-2"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "selected-public-file",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.topcima.series.d.episode.river-2"
+      },
+      "playbackProvider": "topcima",
+      "grants": [
+        "https://web.topcinema.io"
+      ],
+      "responses": [
+        {
+          "url": "https://web.topcinema.io/episode/river-2/watch/",
+          "body": "<button data-link='https://media.example.org/r.mp4' data-quality='720p'></button>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "server": "Topcima",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "closed-embeds-and-protected-media",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.topcima.series.d.episode.river-2"
+      },
+      "playbackProvider": "topcima",
+      "grants": [
+        "https://web.topcinema.io"
+      ],
+      "responses": [
+        {
+          "url": "https://web.topcinema.io/episode/river-2/watch/",
+          "body": "<iframe src='https://player.example.org/embed/river'></iframe><button data-drm='widevine' data-link='https://media.example.org/r.mp4'></button>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    }
+  ]
+}

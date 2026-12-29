@@ -1,0 +1,11 @@
+id = "org.omnira.tr.mangakulesi"
+name = "Manga Kulesi"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://mangakulesi.com"]
+cover_origins = ["https://mangakulesi.com"]
+description = "Manga Kulesi · tr manga"

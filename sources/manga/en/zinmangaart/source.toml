@@ -1,0 +1,11 @@
+id = "org.omnira.en.zinmangaart"
+name = "ZinManga.art"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.zinmanga.art"]
+cover_origins = ["https://www.zinmanga.art"]
+description = "Illustrated series from ZinManga.art."

@@ -1,0 +1,11 @@
+id = "org.omnira.pt.doramogo"
+name = "Doramogo"
+lang = "pt"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://www.doramogo.net"]
+cover_origins = []
+description = "Doramas por gênero e idioma. Filmes e episódios com playlists públicas identificadas."

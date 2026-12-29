@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.ko.newtoon",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ko.newtoon",
+          "lang": "ko",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://newtoon336.asia/api/webtoons?mode=ongoing&q=&day=all&genre=all&company=all&sort=popular",
+          "contentType": "application/json",
+          "body": "{\"html\": \"<article class=\\\"webtoon-card\\\"><a data-webtoon-link href=\\\"/webtoon/42\\\"><h2>바람</h2></a></article>\", \"next\": null}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://newtoon336.asia/webtoon/42",
+              "title": "바람"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/42",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://newtoon336.asia/webtoon/42/episode/7"
+      },
+      "responses": [
+        {
+          "url": "https://newtoon336.asia/api/webtoon/42/episodes",
+          "contentType": "application/json",
+          "body": "{\"items\": [{\"wr_id\": 7, \"wr_subject\": \"1.5화\"}]}"
+        },
+        {
+          "url": "https://newtoon336.asia/episode/7",
+          "contentType": "text/html",
+          "body": "<div class=\"viewer-images\"><img data-viewer-image src=\"/b\"><img data-viewer-image src=\"/a\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://newtoon336.asia/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://newtoon336.asia/a"
+          }
+        ]
+      }
+    }
+  ]
+}

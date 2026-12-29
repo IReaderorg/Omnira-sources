@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.sabrinaonline",
+  "cases": [
+    {
+      "name": "full-strip",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "sabrina/chapter/year.html"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.sabrina-online.com/strips/full.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.sabrina-online.com/pages/2.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://www.sabrina-online.com/archive.html",
+          "body": "<center><table><tr><td>2000</td></tr><tr><td><a href=\"year.html\">One</a></td></tr></table></center>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://www.sabrina-online.com/year.html",
+          "body": "<center><img src=\"logo.png\"><a href=\"strips/full.png\"><img src=\"strips/thumb.png\"></a><img src=\"pages/2.png\"></center>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}

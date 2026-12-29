@@ -1,23 +1,16 @@
 [package]
 name = "source_pt_pizzariascan"
 version = "1.0.0"
-edition = "2024"
+edition.workspace = true
 publish = false
-license = "Apache-2.0"
-
-[workspace]
-resolver = "3"
+license.workspace = true
 
 [lib]
 crate-type = ["cdylib"]
 
 [dependencies]
-omnira_source_sdk = "=0.1.1"
-serde_json = "1"
+omnira_source_sdk.workspace = true
+serde_json.workspace = true
 
-[profile.release]
-opt-level = "z"
-lto = true
-codegen-units = 1
-panic = "abort"
-strip = true
+[lints]
+workspace = true

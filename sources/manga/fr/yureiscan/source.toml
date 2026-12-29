@@ -1,0 +1,11 @@
+id = "org.omnira.fr.yureiscan"
+name = "Yurei Scan"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://yurei-scan.fr"]
+cover_origins = ["https://yurei-scan.fr"]
+description = "Illustrated series from Yurei Scan."

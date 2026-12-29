@@ -1,0 +1,11 @@
+id = "org.omnira.es.richtoscan"
+name = "RichtoScan"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://r1.richtoon.top"]
+cover_origins = ["https://r1.richtoon.top"]
+description = "Illustrated series from RichtoScan."

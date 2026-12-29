@@ -1,0 +1,11 @@
+id = "org.omnira.en.orchisasia"
+name = "Orchisasia"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.orchisasia.org"]
+cover_origins = ["https://www.orchisasia.org"]
+description = "Illustrated series from Orchisasia."

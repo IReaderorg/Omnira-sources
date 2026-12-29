@@ -1,0 +1,11 @@
+id = "org.omnira.pt.mendigoflix"
+name = "MendigoFlix"
+lang = "pt"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series", "anime"]
+nsfw = false
+origins = ["https://mendigoflix.lol"]
+cover_origins = []
+description = "Filmes, séries e animes com vídeos diretos. Não abre players protegidos."

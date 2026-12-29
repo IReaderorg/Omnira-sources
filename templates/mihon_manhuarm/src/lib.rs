@@ -1,0 +1,247 @@
+//! Public metadata only. Keiyoushi extensions-source@79b9d048914d
+//! lib-multisrc/manhuarm and src/en/mangamtl, Apache-2.0.
+//! The upstream session reader is protected. Do not open it or send translations.
+use mihon_madara::*;
+
+#[derive(Default)]
+pub struct Manhuarm {
+    pub mtl: bool,
+}
+
+const TYPES: &[(&str, &str)] = &[("Manga", "manga"), ("Manhwa", "manhwa"), ("Manhua", "manhua"), ("Other", "other")];
+
+impl Manhuarm {
+    fn sort(&self) -> Select<'static> {
+        Select { id: "sort", label: "Sort by", options: if self.mtl { MTL_SORTS } else { SORTS } }
+    }
+
+    fn states(&self) -> &'static [(&'static str, &'static str)] {
+        if self.mtl { MTL_STATUSES } else { STATUSES }
+    }
+
+    fn search(&self, base: &str, q: &str, page: u32, f: &[FilterValue]) -> ResultOf<String> {
+        let mut form = Form::default();
+        form.add("s", q);
+        form.add("post_type", "wp-manga");
+        if let Some(sort) = self.sort().selected(f)? { form.add("sort", sort); }
+        let choices = if self.mtl { MTL_GENRES } else { GENRES };
+        for (id, param) in [("genre", "genre[]"), ("exclude", "exclude_genre[]")] {
+            for name in field(f, id).split(',').map(str::trim).filter(|v| !v.is_empty()) {
+                let (_, code) = choices.iter().find(|(label, code)| label.eq_ignore_ascii_case(name) || *code == name).ok_or(INVALID)?;
+                form.add(param, code);
+            }
+        }
+        for (name, options) in [("status", self.states()), ("type", TYPES)] {
+            for &(_, value) in options {
+                if field(f, &format!("{name}_{value}")) == "true" { form.add(&format!("{name}[]"), value); }
+            }
+        }
+        if page > 1 { form.add("pg", &page.to_string()); }
+        Ok(form.url(&format!("{base}/")))
+    }
+}
+
+impl Reader for Manhuarm {
+    fn filters(&self, _: &Site) -> Vec<FilterDef> {
+        let mut f = vec![self.sort().definition(), input("genre", "Include genres, comma separated"),
+            input("exclude", "Exclude genres, comma separated")];
+        for (name, options) in [("status", self.states()), ("type", TYPES)] {
+            for &(label, value) in options {
+                f.push(FilterDef::Toggle { id: format!("{name}_{value}"), label: label.into(), default: false });
+            }
+        }
+        f
+    }
+
+    fn browse(&self, s: &Site, listing: &str, page: u32, q: &str, f: &[FilterValue]) -> ResultOf<BookPage> {
+        let search = listing.is_empty();
+        let url = if search { self.search(s.base, q, page, f)? } else {
+            let suffix = if page > 1 { format!("page/{page}/") } else { String::new() };
+            let param = if self.mtl { "m_orderby" } else { "sort" };
+            let order = if listing == "popular" { "trending" } else { "latest" };
+            format!("{}/manga/{suffix}?{param}={order}", s.base)
+        };
+        let doc = s.get(&url)?;
+        if self.mtl && !search {
+            let books = cards(s, &doc, &url, "div.manga-card", ".manga-title a", ".manga-thumb img")?;
+            return Ok(BookPage { books, has_next_page: doc.select_first("link[rel=next]")?.is_some() });
+        }
+        let mut books = vec![];
+        for item in doc.select(".mrm-results__grid .mrm-r-item")? {
+            let link = item.select_first("a.mrm-r-item__link")?.ok_or(INVALID)?;
+            let key = absolute(&url, &link.attr("href").ok_or(INVALID)?)?;
+            s.path(&key)?;
+            let title = text(&item, ".mrm-r-item__title")?.or_else(|| link.attr("title")).ok_or(INVALID)?;
+            books.push(BookItem { key, title, author: None, cover_url: cover(s, &item, ".mrm-r-item__art img", &url)? });
+        }
+        let next = if search { "a.mrm-pager__btn[rel=next]" } else { "a.next" };
+        Ok(BookPage { books, has_next_page: doc.select_first(next)?.is_some() })
+    }
+
+    fn details(&self, s: &Site, key: &str) -> ResultOf<BookDetails> {
+        slug(s.path(key)?.strip_prefix("manga/").ok_or(DENIED)?)?;
+        let doc = s.get(key)?;
+        let mut genres = values(&doc, ".mrm-genres__list a, .tags-content a")?;
+        let mut status = None;
+        for row in doc.select(".post-content_item")? {
+            match text(&row, ".summary-heading")?.as_deref() {
+                Some("Type") => genres.extend(values(&row, ".summary-content")?),
+                Some("Status") => status = text(&row, ".summary-content")?,
+                _ => {}
+            }
+        }
+        let people = values(&doc, ".author-content a, .artist-content a")?;
+        Ok(BookDetails {
+            key: key.into(), title: text(&doc, "h1.mrm-hero__title")?.ok_or(INVALID)?,
+            author: (!people.is_empty()).then(|| people.join(", ")), status, genres,
+            description: paragraph(&doc, ".summary__content")?,
+            cover_url: cover(s, &doc, ".mrm-hero__cover img", key)?,
+        })
+    }
+
+    fn chapters(&self, s: &Site, key: &str) -> ResultOf<Vec<ChapterItem>> {
+        slug(s.path(key)?.strip_prefix("manga/").ok_or(DENIED)?)?;
+        let layout = ChapterRows { row: "li.wp-manga-chapter", link: "a", title: "", date: ".chapter-release-date" };
+        let mut rows = layout.parse(s, &s.get(key)?, key)?;
+        if s.language != "en" {
+            rows.retain(|r| r.date_upload.is_some_and(|ms| ms > 1_757_376_000_000));
+        }
+        if rows.is_empty() { return Err("source.unavailable".into()); }
+        rows.reverse();
+        Ok(rows)
+    }
+
+    fn images(&self, _: &Site, _: &str) -> ResultOf<Vec<String>> {
+        // No public image URL exists in this contract.
+        Err(DENIED.into())
+    }
+}
+
+const SORTS: &[(&str, &str)] = &[
+    ("Best match", "best_match"),
+    ("Latest update", "latest"),
+    ("Recently added", "recent"),
+    ("Title A-Z", "title_az"),
+    ("Title Z-A", "title_za"),
+    ("Year: newest", "year_new"),
+    ("Year: oldest", "year_old"),
+    ("Highest rated", "rated"),
+    ("Most viewed - 1 week", "views_week"),
+    ("Most viewed - 1 month", "views_month"),
+    ("Most viewed - 3 months", "views_quarter"),
+    ("Most viewed - all time", "views_all"),
+    ("Most bookmarked", "bookmarks"),
+];
+
+const STATUSES: &[(&str, &str)] = &[
+    ("OnGoing", "on-going"),
+    ("Completed", "end"),
+    ("Canceled", "canceled"),
+    ("On Hold", "on-hold"),
+];
+
+const GENRES: &[(&str, &str)] = &[
+    ("Action", "action"),
+    ("Adult", "adult"),
+    ("Adventure", "adventure"),
+    ("Boys Love", "boys-love"),
+    ("Comedy", "comedy"),
+    ("Drama", "drama"),
+    ("Ecchi", "ecchi"),
+    ("Fantasy", "fantasy"),
+    ("Gender Bender", "gender-bender"),
+    ("Girls Love", "girls-love"),
+    ("Gourmet", "gourmet"),
+    ("Harem", "harem"),
+    ("Hentai", "hentai"),
+    ("Historical", "historical"),
+    ("Horror", "horror"),
+    ("Josei", "josei"),
+    ("Magical Girls", "magical-girls"),
+    ("Martial Arts", "martial-arts"),
+    ("Mature", "mature"),
+    ("Mecha", "mecha"),
+    ("Music", "music"),
+    ("Mystery", "mystery"),
+    ("Psychological", "psychological"),
+    ("Romance", "romance"),
+    ("School Life", "school-life"),
+    ("Sci-fi", "sci-fi"),
+    ("Seinen", "seinen"),
+    ("Shoujo", "shoujo"),
+    ("Shounen", "shounen"),
+    ("Shounen Ai", "shounen-ai"),
+    ("Slice of Life", "slice-of-life"),
+    ("Smut", "smut"),
+    ("Sports", "sports"),
+    ("Supernatural", "supernatural"),
+    ("Thriller", "thriller"),
+    ("Tragedy", "tragedy"),
+    ("Yaoi", "yaoi"),
+];
+
+const MTL_SORTS: &[(&str, &str)] = &[
+    ("Most relevant", "relevance"),
+    ("Recently updated", "latest"),
+    ("Least recently updated", "latest_asc"),
+    ("Trending this week", "trending"),
+    ("Most viewed this month", "views_month"),
+    ("Most viewed of all time", "views"),
+    ("Highest rated", "rating"),
+    ("Most bookmarked", "bookmarks"),
+    ("Newest added", "new"),
+    ("Oldest added", "new_asc"),
+    ("Release year: newest", "year_new"),
+    ("Release year: oldest", "year_old"),
+    ("Title A-Z", "az"),
+    ("Title Z-A", "za"),
+    ("Most chapters", "chapters"),
+    ("Fewest chapters", "chapters_asc"),
+];
+
+const MTL_STATUSES: &[(&str, &str)] = &[
+    ("OnGoing", "on-going"),
+    ("Completed", "end"),
+    ("Canceled", "canceled"),
+    ("On Hold", "on-hold"),
+    ("Upcoming", "upcoming"),
+];
+
+const MTL_GENRES: &[(&str, &str)] = &[
+    ("Action", "action"),
+    ("Adult", "adult"),
+    ("Adventure", "adventure"),
+    ("Comedy", "comedy"),
+    ("Doujinshi", "doujinshi"),
+    ("Drama", "drama"),
+    ("Ecchi", "ecchi"),
+    ("Fantasy", "fantasy"),
+    ("Gender Bender", "gender-bender"),
+    ("Harem", "harem"),
+    ("Hentai", "hentai"),
+    ("Historical", "historical"),
+    ("Horror", "horror"),
+    ("Josei", "josei"),
+    ("Lolicon", "lolicon"),
+    ("Martial Arts", "martial-arts"),
+    ("Mature", "mature"),
+    ("Mecha", "mecha"),
+    ("Mystery", "mystery"),
+    ("Psychological", "psychological"),
+    ("Romance", "romance"),
+    ("School Life", "school-life"),
+    ("Sci-Fi", "sci-fi"),
+    ("Seinen", "seinen"),
+    ("Shotacon", "shotacon"),
+    ("Shoujo", "shoujo"),
+    ("Shoujo Ai", "shoujo-ai"),
+    ("Shounen", "shounen"),
+    ("Shounen Ai", "shounen-ai"),
+    ("Slice of Life", "slice-of-life"),
+    ("Smut", "smut"),
+    ("Sports", "sports"),
+    ("Supernatural", "supernatural"),
+    ("Tragedy", "tragedy"),
+    ("Yaoi", "yaoi"),
+    ("Yuri", "yuri"),
+];

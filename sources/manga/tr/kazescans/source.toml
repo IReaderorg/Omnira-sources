@@ -1,0 +1,11 @@
+id = "org.omnira.tr.kazescans"
+name = "KazeScans"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://www.kazescans.com", "https://blogger.googleusercontent.com"]
+cover_origins = ["https://www.kazescans.com", "https://blogger.googleusercontent.com"]
+description = "KazeScans · tr manga"

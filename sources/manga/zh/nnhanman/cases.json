@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.zh.nnhanman",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.zh.nnhanman",
+          "lang": "zh",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://nnhanman.xyz/ranking",
+          "contentType": "text/html",
+          "body": "<div class=\"itemBox\"><a class=\"title\" href=\"/comic/hill.html\">山</a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://nnhanman.xyz/comic/hill.html",
+              "title": "山"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/hill.html",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://nnhanman.xyz/comic/hill.html/episode/read/1"
+      },
+      "responses": [
+        {
+          "url": "https://nnhanman.xyz/comic/hill.html",
+          "contentType": "text/html",
+          "body": "<ul id=\"mh-chapter-list-ol-0\"><li><a href=\"/read/1\">一</a></li></ul>"
+        },
+        {
+          "url": "https://nnhanman.xyz/read/1",
+          "contentType": "text/html",
+          "body": "<div id=\"m_r_imgbox_0\"><img data-src=\"/a\" data-index=\"1\"><img data-src=\"/z\" data-index=\"0\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://nnhanman.xyz/z"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://nnhanman.xyz/a"
+          }
+        ]
+      }
+    }
+  ]
+}

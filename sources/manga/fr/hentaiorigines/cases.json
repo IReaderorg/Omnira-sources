@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "source": "org.omnira.fr.hentaiorigines",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.fr.hentaiorigines",
+          "lang": "fr",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://hentai-origines.com/wp-admin/admin-ajax.php",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"html\": \"<a class=\\\"ori-card\\\" href=\\\"/manga/example/\\\"><span class=\\\"ori-card-title\\\">Sample</span></a>\", \"more\": true}}",
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://hentai-origines.com/manga/example/",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/example/",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

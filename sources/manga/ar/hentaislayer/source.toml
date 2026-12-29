@@ -1,0 +1,11 @@
+id = "org.omnira.ar.hentaislayer"
+name = "Hentai Slayer"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://hentaislayer.net"]
+cover_origins = ["https://hentaislayer.net"]
+description = "Illustrated series and chapters from hentaislayer.net."

@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.zealplane",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "one",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      },
+      "responses": [
+        {
+          "url": "https://api.zealplane.com/api/projects",
+          "body": "[{\"name\": \"Sample - Issue 2\", \"createdAt\": \"2002-01-01T00:00:00Z\", \"projectId\": \"two\", \"views\": 2, \"allImages\": [\"https://www.zealplane.com/2.png\"]}, {\"name\": \"Sample - Issue 1\", \"createdAt\": \"2001-01-01T00:00:00Z\", \"projectId\": \"one\", \"views\": 1, \"thumbnailImages\": [\"https://www.zealplane.com/cover.png\"], \"comicPages\": [\"https://www.zealplane.com/1.png\"]}]",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "fallback",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "one/chapter/one"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.zealplane.com/cover.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.zealplane.com/1.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://api.zealplane.com/api/projects",
+          "body": "[{\"name\": \"Sample - Issue 2\", \"createdAt\": \"2002-01-01T00:00:00Z\", \"projectId\": \"two\", \"views\": 2, \"allImages\": [\"https://www.zealplane.com/2.png\"]}, {\"name\": \"Sample - Issue 1\", \"createdAt\": \"2001-01-01T00:00:00Z\", \"projectId\": \"one\", \"views\": 1, \"thumbnailImages\": [\"https://www.zealplane.com/cover.png\"], \"comicPages\": [\"https://www.zealplane.com/1.png\"]}]",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "all-images",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "one/chapter/two"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.zealplane.com/2.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://api.zealplane.com/api/projects",
+          "body": "[{\"name\": \"Sample - Issue 2\", \"createdAt\": \"2002-01-01T00:00:00Z\", \"projectId\": \"two\", \"views\": 2, \"allImages\": [\"https://www.zealplane.com/2.png\"]}, {\"name\": \"Sample - Issue 1\", \"createdAt\": \"2001-01-01T00:00:00Z\", \"projectId\": \"one\", \"views\": 1, \"thumbnailImages\": [\"https://www.zealplane.com/cover.png\"], \"comicPages\": [\"https://www.zealplane.com/1.png\"]}]",
+          "contentType": "application/json"
+        }
+      ]
+    }
+  ]
+}

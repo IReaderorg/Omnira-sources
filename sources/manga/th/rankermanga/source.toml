@@ -1,0 +1,11 @@
+id = "org.omnira.th.rankermanga"
+name = "Ranker-Manga"
+lang = "th"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.ranker-manga.com"]
+cover_origins = ["https://www.ranker-manga.com"]
+description = "Illustrated series from Ranker-Manga."

@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "source": "org.omnira.es.vcpvmp",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.es.vcpvmp",
+          "lang": "es",
+          "nsfw": true,
+          "supports_latest": false
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://vercomicsporno.com/sex-comixxx/page/1",
+          "contentType": "text/html",
+          "body": "<section class=\"pp-section\"><article class=\"pp-card\"><a class=\"pp-card-link\" href=\"/sample/\"><h3 class=\"pp-card-title\">Sample</h3></a></article></section>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://vercomicsporno.com/vcp/sample/",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "vcp/sample/",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

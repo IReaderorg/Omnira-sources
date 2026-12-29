@@ -1,0 +1,11 @@
+id = "org.omnira.fr.lelscanvf"
+name = "Lelscan-VF"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://www.lelscanfr.com"]
+cover_origins = ["https://www.lelscanfr.com"]
+description = "Illustrated series and chapters from www.lelscanfr.com."

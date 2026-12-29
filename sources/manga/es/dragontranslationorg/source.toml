@@ -1,0 +1,11 @@
+id = "org.omnira.es.dragontranslationorg"
+name = "DragonTranslation.org"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://dragontranslation.org"]
+cover_origins = ["https://dragontranslation.org"]
+description = "Illustrated series from DragonTranslation.org."

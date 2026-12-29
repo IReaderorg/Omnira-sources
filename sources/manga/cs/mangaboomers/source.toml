@@ -1,0 +1,11 @@
+id = "org.omnira.cs.mangaboomers"
+name = "Manga Boomers"
+lang = "cs"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://manga-boomers.cz"]
+cover_origins = ["https://manga-boomers.cz"]
+description = "Manga Boomers · cs manga"

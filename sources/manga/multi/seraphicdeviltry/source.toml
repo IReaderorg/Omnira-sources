@@ -1,0 +1,24 @@
+id = "org.omnira.en.seraphicdeviltry"
+name = "SeraphicDeviltry"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://seraphic-deviltry.com"]
+cover_origins = ["https://seraphic-deviltry.com"]
+description = "Illustrated series from SeraphicDeviltry."
+
+[[variants]]
+id = "org.omnira.es.seraphicdeviltry"
+name = "SeraphicDeviltry"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://spanish.seraphic-deviltry.com"]
+cover_origins = ["https://spanish.seraphic-deviltry.com"]
+description = "Illustrated series from SeraphicDeviltry."

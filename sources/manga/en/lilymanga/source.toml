@@ -1,0 +1,11 @@
+id = "org.omnira.en.lilymanga"
+name = "Lily Manga"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://lilymanga.net"]
+cover_origins = ["https://lilymanga.net"]
+description = "Illustrated series from Lily Manga."

@@ -1,0 +1,11 @@
+id = "org.omnira.fr.toonfr"
+name = "Toon FR"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://toonfr.com"]
+cover_origins = ["https://toonfr.com"]
+description = "Illustrated series from Toon FR."

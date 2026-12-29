@@ -1,0 +1,19 @@
+[package]
+name = "source_pt_streamflix"
+version = "1.0.0"
+edition.workspace = true
+publish = false
+license = "GPL-3.0-or-later"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+omnira_source_sdk.workspace = true
+europe_video = { path = "../../../../../templates/europe_video" }
+omnira_regional_video = { path = "../../../../../templates/regional_video" }
+omnira_cloud_video = { path = "../../../../../templates/cloud_video" }
+serde_json.workspace = true
+
+[lints]
+workspace = true

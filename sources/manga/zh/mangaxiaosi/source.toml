@@ -1,0 +1,11 @@
+id = "org.omnira.zh.mangaxiaosi"
+name = "Manga Xiao Si"
+lang = "zh"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhwa"]
+nsfw = true
+origins = ["https://www.jjmhw2.top"]
+cover_origins = ["https://www.jjmhw2.top"]
+description = "Manga Xiao Si · zh manhwa"

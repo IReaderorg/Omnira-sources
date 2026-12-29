@@ -1,0 +1,11 @@
+id = "org.omnira.en.vgperson"
+name = "vgperson"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://vgperson.com", "https://i.imgur.com"]
+cover_origins = ["https://vgperson.com", "https://i.imgur.com"]
+description = "Manga viewer index, regular chapters and numbered bonuses."

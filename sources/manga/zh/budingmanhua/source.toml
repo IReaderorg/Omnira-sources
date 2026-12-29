@@ -1,0 +1,11 @@
+id = "org.omnira.zh.budingmanhua"
+name = "布丁漫画"
+lang = "zh"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhua"]
+nsfw = true
+origins = ["https://hxy4.com"]
+cover_origins = ["https://hxy4.com"]
+description = "布丁漫画 · zh manhua"

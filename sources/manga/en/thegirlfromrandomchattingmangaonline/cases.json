@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.thegirlfromrandomchattingmangaonline",
+  "cases": [
+    {
+      "name": "noscript",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "the-girl-from-random-chatting/chapter/ch-1"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://thegirlfromrandomchatting.com/01.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://thegirlfromrandomchatting.com/wp-json/mg/v1/chapters-list",
+          "body": "[{\"url\": \"https://thegirlfromrandomchatting.com/manga/ch-1/\", \"title\": \"Sample, Chapter 1\"}]",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://thegirlfromrandomchatting.com/manga/ch-1",
+          "body": "<p><noscript><img src=\"/01.png\"></noscript></p>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "unlisted",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "the-girl-from-random-chatting/chapter/ch-2"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://thegirlfromrandomchatting.com/wp-json/mg/v1/chapters-list",
+          "body": "[{\"url\": \"https://thegirlfromrandomchatting.com/manga/ch-1/\", \"title\": \"Sample, Chapter 1\"}]",
+          "contentType": "application/json"
+        }
+      ]
+    }
+  ]
+}

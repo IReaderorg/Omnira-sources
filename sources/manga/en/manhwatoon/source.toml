@@ -1,0 +1,11 @@
+id = "org.omnira.en.manhwatoon"
+name = "Manhwa Toon"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.manhwatoon.com"]
+cover_origins = ["https://www.manhwatoon.com"]
+description = "Illustrated series from Manhwa Toon."

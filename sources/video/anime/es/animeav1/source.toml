@@ -1,0 +1,11 @@
+id = "org.omnira.es.animeav1"
+name = "AnimeAV1"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime"]
+nsfw = false
+origins = ["https://animeav1.com"]
+cover_origins = []
+description = "Anime subtitulado y doblado para México. Selección por episodio y servidor."

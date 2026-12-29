@@ -1,0 +1,11 @@
+id = "org.omnira.ar.arhentai"
+name = "آر هنتاي"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://arhentai.net"]
+cover_origins = ["https://arhentai.net"]
+description = "Illustrated series from آر هنتاي."

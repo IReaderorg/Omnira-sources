@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "source": "org.omnira.ko.mootoon",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ko.mootoon",
+          "lang": "ko",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://m.mootoon.co.kr/mtoon/genre_content2.mg",
+          "contentType": "application/json",
+          "body": "{\"title\": [{\"tcode\": \"w9\", \"tname\": \"구름\"}], \"remain\": false}",
+          "method": "POST"
+        },
+        {
+          "url": "https://m.mootoon.co.kr/mmanhwa/genre_content.mg",
+          "contentType": "application/json",
+          "body": "{\"title\": [], \"remain\": false}",
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://m.mootoon.co.kr/comic/moo_list.mg?tcode=w9",
+              "title": "구름"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/moo_list.mg?tcode=w9",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://m.mootoon.co.kr/comic/moo_list.mg?tcode=w9/episode/abc"
+      },
+      "responses": [
+        {
+          "url": "https://m.mootoon.co.kr/comic/moo_list.mg?tcode=w9",
+          "contentType": "text/html",
+          "body": "<div class=\"top_detail\"><div class=\"tit\">구름</div></div>"
+        },
+        {
+          "url": "https://m.mootoon.co.kr/comic/moo_list_chapter_content.mg",
+          "contentType": "text/html",
+          "body": "<ul id=\"list_chap2_d\"><li onclick=\"f_view('abc')\"><b class=\"mview_title\">1화-봄</b><b class=\"btn_tli\">무료</b></li><li onclick=\"f_view('def')\"><b class=\"mview_title\">2화-여름</b><b class=\"btn_tli\">로그인무료</b></li></ul>",
+          "method": "POST"
+        },
+        {
+          "url": "https://m.mootoon.co.kr/comic/moo_view.mg?tcode=w9&cuid=abc&isview=R",
+          "contentType": "text/html",
+          "body": "<img data-original=\"/b.jpg\"><img data-original=\"/a.jpg\">"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://m.mootoon.co.kr/b.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://m.mootoon.co.kr/a.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "members-only",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://m.mootoon.co.kr/comic/moo_list.mg?tcode=w9/episode/def"
+      },
+      "responses": [
+        {
+          "url": "https://m.mootoon.co.kr/comic/moo_list.mg?tcode=w9",
+          "contentType": "text/html",
+          "body": "<div class=\"top_detail\"><div class=\"tit\">구름</div></div>"
+        },
+        {
+          "url": "https://m.mootoon.co.kr/comic/moo_list_chapter_content.mg",
+          "contentType": "text/html",
+          "body": "<ul id=\"list_chap2_d\"><li onclick=\"f_view('abc')\"><b class=\"mview_title\">1화-봄</b><b class=\"btn_tli\">무료</b></li><li onclick=\"f_view('def')\"><b class=\"mview_title\">2화-여름</b><b class=\"btn_tli\">로그인무료</b></li></ul>",
+          "method": "POST"
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.mlbblore",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "8",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      },
+      "responses": [
+        {
+          "url": "https://api.mobilelegends.com/lore/album/list",
+          "body": "{\"data\": [{\"id\": 8, \"type\": 3, \"title\": \"Sample\", \"comic_content\": [\"//play.mobilelegends.com/1.png\"]}, {\"type\": 1}]}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "album",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "8/chapter/1"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://play.mobilelegends.com/1.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://api.mobilelegends.com/lore/album/detail",
+          "body": "{\"data\": {\"id\": 8, \"type\": 3, \"title\": \"Sample\", \"comic_content\": [\"//play.mobilelegends.com/1.png\"]}}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "wrong-album",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "9/chapter/1"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://api.mobilelegends.com/lore/album/detail",
+          "body": "{\"data\": {\"id\": 8, \"type\": 3, \"title\": \"Sample\", \"comic_content\": [\"//play.mobilelegends.com/1.png\"]}}",
+          "contentType": "application/json"
+        }
+      ]
+    }
+  ]
+}

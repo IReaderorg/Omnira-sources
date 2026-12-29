@@ -1,0 +1,11 @@
+id = "org.omnira.pt.mangaonline"
+name = "Manga Online"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://mangabr.blog"]
+cover_origins = ["https://mangabr.blog"]
+description = "Illustrated series from Manga Online."

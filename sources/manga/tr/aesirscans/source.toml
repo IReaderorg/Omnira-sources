@@ -1,0 +1,11 @@
+id = "org.omnira.tr.aesirscans"
+name = "AesirScans"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://www.aesirscans.site", "https://blogger.googleusercontent.com"]
+cover_origins = ["https://www.aesirscans.site", "https://blogger.googleusercontent.com"]
+description = "AesirScans · tr manga"

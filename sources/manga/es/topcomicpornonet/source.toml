@@ -1,0 +1,11 @@
+id = "org.omnira.es.topcomicpornonet"
+name = "TopComicPorno.net"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://topcomicporno.net"]
+cover_origins = ["https://topcomicporno.net"]
+description = "Illustrated series from TopComicPorno.net."

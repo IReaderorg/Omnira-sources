@@ -1,0 +1,11 @@
+id = "org.omnira.ko.newtoon"
+name = "뉴툰 (unoriginal)"
+lang = "ko"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhwa"]
+nsfw = true
+origins = ["https://newtoon336.asia"]
+cover_origins = ["https://newtoon336.asia"]
+description = "뉴툰 (unoriginal) · ko manhwa"

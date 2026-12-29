@@ -1,0 +1,11 @@
+id = "org.omnira.ar.iimanga"
+name = "ARESManga"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://fl-ares.com"]
+cover_origins = ["https://fl-ares.com"]
+description = "Illustrated series from ARESManga."

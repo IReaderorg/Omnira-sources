@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "source": "org.omnira.ko.ddtoon",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "1",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      },
+      "responses": [
+        {
+          "url": "https://ddtoon36.com/mlist.php?odtype=hits",
+          "body": "<ul class=\"fmans_webtoon-list\"><li><a href=\"mview1.php?id=1\"><p class=\"fmans_subject\">Sample</p></a></li></ul>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "image",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "1/chapter/7"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://ddtoon36.com/1.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://ddtoon36.com/mview1.php?id=1",
+          "body": "<div class=\"fmans_webtoon-bbs-list\"><a href=\"mview2.php?id=7\"><p class=\"fmans_subject\">제 1화</p></a></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://ddtoon36.com/mview2.php?id=7",
+          "body": "<div class=\"fmans_image-view\"><img data-original=\"/1.png\"></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "unlisted",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "1/chapter/4"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://ddtoon36.com/mview1.php?id=1",
+          "body": "<div class=\"fmans_webtoon-bbs-list\"><a href=\"mview2.php?id=7\"><p class=\"fmans_subject\">제 1화</p></a></div>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}

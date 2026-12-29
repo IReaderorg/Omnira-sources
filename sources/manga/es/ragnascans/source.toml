@@ -1,0 +1,11 @@
+id = "org.omnira.es.ragnascans"
+name = "Ragna Scans"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://lector.ragnascan.xyz"]
+cover_origins = ["https://lector.ragnascan.xyz"]
+description = "Illustrated series from Ragna Scans."

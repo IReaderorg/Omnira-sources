@@ -1,0 +1,11 @@
+id = "org.omnira.multi.historyofhyrule"
+name = "History of Hyrule"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://historyofhyrule.com"]
+cover_origins = ["https://historyofhyrule.com"]
+description = "Publication categories, editions and language versions indexed by History of Hyrule."

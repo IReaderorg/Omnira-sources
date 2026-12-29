@@ -1,0 +1,11 @@
+id = "org.omnira.ja.twi4"
+name = "Twi4"
+lang = "ja"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://sai-zen-sen.jp"]
+cover_origins = ["https://sai-zen-sen.jp"]
+description = "Twi4 · ja manga"

@@ -1,0 +1,11 @@
+id = "org.omnira.fr.mabrute"
+name = "Ma Brute"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://mabrute.com"]
+cover_origins = ["https://mabrute.com"]
+description = "Illustrated series from Ma Brute."

@@ -1,0 +1,11 @@
+id = "org.omnira.it.animeunion"
+name = "AnimeUnion"
+lang = "it"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime"]
+nsfw = false
+origins = ["https://animeunion.tv"]
+cover_origins = []
+description = "Anime, film e OVA. Versioni doppiate e sottotitolate indicate dal catalogo."

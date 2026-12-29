@@ -1,0 +1,11 @@
+id = "org.omnira.uk.unimay"
+name = "Unimay"
+lang = "uk"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime"]
+nsfw = false
+origins = ["https://www.unimay.media", "https://api.unimay.media"]
+cover_origins = ["https://img.unimay.media"]
+description = "Українське озвучення аніме від Unimay. Лише відкриті епізоди без обмежень."

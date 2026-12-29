@@ -1,0 +1,11 @@
+id = "org.omnira.en.kitsunedawn"
+name = "Kitsune Dawn"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://kitsunedawn.com"]
+cover_origins = ["https://kitsunedawn.com"]
+description = "Public illustrated series and unlocked chapters on kitsunedawn.com."

@@ -1,0 +1,11 @@
+id = "org.omnira.multi.cinblue"
+name = "Cin.blue"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://cin.blue", "https://same.yui.pw"]
+cover_origins = ["https://cin.blue", "https://same.yui.pw"]
+description = "Mature single-volume editions with language and tag search."

@@ -2,8 +2,11 @@
 //! Explicit local replay builds only. The shipping guest cannot announce
 //! these origins or dispatch these resolvers until their live gates pass.
 mod anime_direct;
+mod anime_steps;
 mod anineko;
-mod just4anime;
+pub(crate) mod just4anime;
+mod mapped_anime;
+mod primesrc;
 mod projectfreetv;
 mod regional;
 mod tokyoinsider;
@@ -15,9 +18,12 @@ use omnira_source_sdk::{
 };
 use serde_json::Value;
 
-pub(super) struct Offers<'a> {
+pub(crate) struct Offers<'a> {
     project: Option<projectfreetv::Lookup<'a>>,
     regional_title: Option<String>,
+    indian_production: Option<bool>,
+    anime_year: Option<u16>,
+    pub(crate) mapping: crate::crosswalk::Mapping,
     anime: Option<&'a str>,
 }
 
@@ -37,6 +43,11 @@ impl<'a> Offers<'a> {
             return Some(Self {
                 project: None,
                 regional_title: None,
+                indian_production: None,
+                mapping: Default::default(),
+                anime_year: ["year", "releaseInfo", "released", "firstAired"]
+                    .iter()
+                    .find_map(|field| projectfreetv::date(&meta[*field])),
                 anime,
             });
         }
@@ -46,6 +57,9 @@ impl<'a> Offers<'a> {
         Some(Self {
             project: projectfreetv::Lookup::new(item.kind, meta),
             regional_title: regional::public_title(meta),
+            indian_production: regional::indian_production(meta),
+            anime_year: None,
+            mapping: Default::default(),
             anime: None,
         })
     }
@@ -56,6 +70,7 @@ impl<'a> Offers<'a> {
         kind: &str,
         id: &str,
         row: &Value,
+        mapped: Option<&str>,
     ) -> Result<(), Failure> {
         let server = |key: &str, name: &str| {
             Track::playback_server(
@@ -65,6 +80,9 @@ impl<'a> Offers<'a> {
                 &format!("builtin.{key}.{kind}.{}", id.replace(':', ".")),
             )
         };
+        if let Some(track) = primesrc::offer(kind, id, mapped)? {
+            tracks.push(track);
+        }
         if kind == "anime" {
             if let Some(title) = self.anime {
                 if tokyoinsider::supports(title, id) {
@@ -72,24 +90,73 @@ impl<'a> Offers<'a> {
                 }
                 if kitsu_episode(id).is_some() {
                     tracks.push(server("anineko", anineko::NAME)?);
+                    if let Some(year) = self.anime_year.filter(|_| crate::STEPS.supported()) {
+                        let target = id.replace(':', ".");
+                        for (key, name) in [("anidb", "AniDB"), ("anikoto", "Anikoto")] {
+                            tracks.push(Track::playback_server(
+                                key,
+                                "video",
+                                name,
+                                &format!("builtin.{key}.steps.anime.{target}.y{year}"),
+                            )?);
+                        }
+                    }
                 }
             }
-            // Just4Anime needs a separately reviewed AniList mapping.
-            // The Kitsu catalog alone cannot authorize that translation.
-            return Ok(());
+            if let Some(anilist) = self.mapping.anilist.filter(|_| kitsu_episode(id).is_some()) {
+                let target = id.replace(':', ".");
+                for (key, name) in [("just4anime", "Just4Anime"), ("reanime", "Reanime")] {
+                    let route = if key == "just4anime" && crate::STEPS.supported()
+                        && crate::EDITIONS.supported()
+                    {
+                        "steps.anime.many"
+                    } else {
+                        "anime"
+                    };
+                    tracks.push(Track::playback_server(
+                        key,
+                        "video",
+                        name,
+                        &format!("builtin.{key}.{route}.{target}.anilist.{anilist}"),
+                    )?);
+                }
+            }
+            if let Some(mapped) = kitsu_episode(id).and_then(|episode| self.mapping.episode(episode)) {
+                let target = id.replace(':', ".");
+                tracks.push(Track::playback_server(
+                    "animetoshohttp",
+                    "video",
+                    "AnimeTosho HTTP",
+                    &format!("builtin.animetoshohttp.anime.{target}.anizipeid.{mapped}"),
+                )?);
+            }
         }
-        if !ImdbTarget::parse(id).is_some_and(|target| target.supports(kind)) {
+        let Some(identity) = (if kind == "anime" { mapped } else { Some(id) }) else {
             return Ok(());
-        }
+        };
+        let Some(target) = ImdbTarget::parse(identity).filter(|t| t.supports(kind)) else {
+            return Ok(());
+        };
         if let Some(project) = &self.project
-            && let Some(track) = project.track(kind, id, row)?
+            && let Some(track) = project.track(kind, identity, row)?
         {
             tracks.push(track);
         }
         for site in regional::SITES {
-            if site.supports(kind) && (!site.needs_title() || self.regional_title.is_some()) {
-                tracks.push(server(site.key, site.name)?);
+            if !site.supports(kind)
+                || !site.eligible(kind, self.indian_production)
+                || (site.needs_title() && self.regional_title.is_none())
+                || (site.key == "moviesdrive" && target.episode.is_none())
+            {
+                continue;
             }
+            let marker = if site.stepped(kind) { "steps." } else { "" };
+            let handle = format!(
+                "builtin.{}.{marker}{kind}.{}",
+                site.key,
+                identity.replace(':', ".")
+            );
+            tracks.push(Track::playback_server(site.key, "video", site.name, &handle)?);
         }
         Ok(())
     }
@@ -103,6 +170,12 @@ impl<'a> Offers<'a> {
                 projectfreetv::ORIGIN,
                 self.project.as_ref().map(|p| p.title),
             ),
+            (primesrc::KEY, primesrc::ORIGIN, None),
+            ("just4anime", just4anime::ORIGIN, None),
+            ("reanime", mapped_anime::REANIME, None),
+            ("anidb", mapped_anime::ANIDB, self.anime),
+            ("animetoshohttp", mapped_anime::TOSHO, None),
+            ("anikoto", anime_steps::ANIKOTO, self.anime),
             ("tokyoinsider", tokyoinsider::ORIGIN, self.anime),
             ("anineko", anineko::ORIGIN, self.anime),
         ]
@@ -118,6 +191,26 @@ impl<'a> Offers<'a> {
     }
 }
 
+/// A larger request budget is valid only for the selected multi-step
+/// branch. The host independently binds it to the complete approved key.
+pub(crate) fn target<'a>(provider: &str, input: &'a str) -> Result<&'a str, Failure> {
+    let plain = input.strip_prefix("steps.");
+    let target = plain.unwrap_or(input);
+    let (kind, id) = target.split_once('.').ok_or(Failure::InvalidResponse)?;
+    let stepped = match provider {
+        primesrc::KEY => id.starts_with("many."),
+        "just4anime" => kind == "anime" && id.starts_with("many.") && crate::EDITIONS.supported(),
+        "anidb" | "anikoto" => kind == "anime" && id.contains(".y"),
+        _ => regional::SITES
+            .iter()
+            .any(|site| site.key == provider && site.stepped(kind)),
+    };
+    if plain.is_some() != stepped || (stepped && !crate::STEPS.supported()) {
+        return Err(Failure::Unsupported);
+    }
+    Ok(target)
+}
+
 pub(super) fn resolve(
     provider: &str,
     kind: &str,
@@ -127,7 +220,16 @@ pub(super) fn resolve(
     let title = || settings::get("playback.title").ok_or(Failure::Permission);
     match provider {
         projectfreetv::KEY => projectfreetv::resolve(kind, id, links),
-        "skymovies" | "mlsbd" | "bollyflix" => regional::resolve(provider, kind, id, links),
+        primesrc::KEY => primesrc::resolve(kind, id, links),
+        key if regional::SITES.iter().any(|s| s.key == key) => {
+            regional::resolve(provider, kind, id, links)
+        }
+        "anidb" | "anikoto" if kind == "anime" && id.contains(":y") => {
+            anime_steps::resolve(provider, id, &title()?, links)
+        }
+        "anidb" | "reanime" | "animetoshohttp" if kind == "anime" => {
+            mapped_anime::resolve(provider, id, links)
+        }
         "tokyoinsider" if kind == "anime" => tokyoinsider::resolve(&title()?, id, links),
         "anineko" if kind == "anime" => anineko::resolve(&title()?, id, links),
         "just4anime" if kind == "anime" => just4anime::resolve(id, links),
@@ -155,6 +257,40 @@ mod tests {
     }
 
     #[test]
+    fn only_mapped_kitsu_episodes_can_use_anilist_servers() {
+        let item = catalog::Title::parse("anime/42/").unwrap();
+        let meta = json!({"id":"kitsu:42","type":"series"});
+        let mut offers = Offers::new(item, &meta, None).unwrap();
+        let mut tracks = Vec::new();
+        offers.add(&mut tracks, "anime", "kitsu:42:2", &Value::Null, None).unwrap();
+        assert!(tracks.is_empty());
+        offers.mapping.anilist = Some(7300);
+        offers.add(&mut tracks, "anime", "kitsu:42", &Value::Null, None).unwrap();
+        assert!(tracks.is_empty());
+        offers.add(&mut tracks, "anime", "kitsu:42:2", &Value::Null, None).unwrap();
+        assert_eq!(tracks.len(), 2);
+        for (track, key) in tracks.iter().zip(["just4anime", "reanime"]) {
+            let route = if key == "just4anime" && crate::STEPS.supported() && crate::EDITIONS.supported() {
+                "steps.anime.many"
+            } else {
+                "anime"
+            };
+            let handle = format!("links.v1.builtin.{key}.{route}.kitsu.42.2.anilist.7300");
+            assert_eq!(track.deferred_key.as_deref(), Some(handle.as_str()));
+        }
+    }
+
+    #[test]
+    fn request_budget_cannot_be_reassigned_to_another_branch() {
+        assert!(target("vaplayer", "steps.movie.tt41").is_err());
+        assert!(target("primesrc", "steps.series.tt43.2.3").is_err());
+        assert!(target("primesrc", "series.many.tt43.2.3").is_err());
+        assert!(target("anikoto", "anime.kitsu.41.3.y2024").is_err());
+        assert!(target("moviesdrive", "series.tt43.2.3").is_err());
+        assert_eq!(target("primesrc", "movie.tt41"), Ok("movie.tt41"));
+    }
+
+    #[test]
     fn trial_offers_are_per_kind_and_do_not_convert_kitsu_to_anilist() {
         let film = json!({"id":"tt41","name":"Signal","year":2022});
         assert_eq!(
@@ -162,6 +298,7 @@ mod tests {
             [
                 "vaplayer",
                 "archive",
+                "primesrc",
                 "projectfreetv",
                 "skymovies",
                 "mlsbd",
@@ -170,7 +307,7 @@ mod tests {
         );
         assert_eq!(
             keys("meta/series/tt41.json", &film, "tt41:2:8"),
-            ["vaplayer", "archive", "projectfreetv", "skymovies"]
+            ["vaplayer", "archive", "primesrc", "projectfreetv", "skymovies"]
         );
         assert_eq!(
             keys(

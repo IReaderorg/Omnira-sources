@@ -1,0 +1,11 @@
+id = "org.omnira.hi.mp4moviez"
+name = "Mp4Moviez"
+lang = "hi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie"]
+nsfw = true
+origins = ["https://www.mp4moviez.capital"]
+cover_origins = []
+description = "केवल वयस्कों के लिए। चुनी हुई फ़िल्मों के सीधे उपलब्ध वीडियो विकल्प।"

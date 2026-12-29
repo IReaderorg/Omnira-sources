@@ -1,0 +1,11 @@
+id = "org.omnira.fr.crunchyscanunoriginal"
+name = "CrunchyScan (unoriginal)"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://crunchyscan.st"]
+cover_origins = ["https://crunchyscan.st"]
+description = "Catalogue et lecture des chapitres publics de crunchyscan.st."

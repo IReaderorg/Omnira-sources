@@ -1,0 +1,11 @@
+id = "org.omnira.fr.furyosquad"
+name = "FuryoSquad"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://www.furyosociety.com"]
+cover_origins = ["https://www.furyosociety.com"]
+description = "Illustrated series from FuryoSquad."

@@ -1,0 +1,11 @@
+id = "org.omnira.en.asmotoon"
+name = "Asmodeus Scans"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://asmotoon.com"]
+cover_origins = ["https://asmotoon.com"]
+description = "Public illustrated series and unlocked chapters on asmotoon.com."

@@ -1,0 +1,11 @@
+id = "org.omnira.pt.leituramanga"
+name = "Leitura Manga"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://leituramanga.net", "https://api.leituramanga.net", "https://cdn.leituramanga.net"]
+cover_origins = ["https://leituramanga.net", "https://api.leituramanga.net", "https://cdn.leituramanga.net"]
+description = "Illustrated series from Leitura Manga."

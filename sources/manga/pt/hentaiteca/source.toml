@@ -1,0 +1,11 @@
+id = "org.omnira.pt.hentaiteca"
+name = "Hentai Teca"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://hentaiteca.online"]
+cover_origins = ["https://hentaiteca.online"]
+description = "Illustrated series from Hentai Teca."

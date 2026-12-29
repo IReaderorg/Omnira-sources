@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.reallifecomics",
+  "cases": [
+    {
+      "name": "archive",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "en/1999/chapter/day"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://reallifecomics.com/a.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://reallifecomics.com/archivepage.php?year=1999",
+          "body": "<h4 class=\"month\">November 1999</h4><table class=\"calendar\"><tr><td><a href=\"/day\">7</a></td></tr></table>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://reallifecomics.com/day",
+          "body": "<div class=\"comic\"><img src=\"/a.png\"></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "gap",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "en/2016/chapter/day"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": []
+    }
+  ]
+}

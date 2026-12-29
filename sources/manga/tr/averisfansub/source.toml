@@ -1,0 +1,11 @@
+id = "org.omnira.tr.averisfansub"
+name = "Averis Fansub"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://averisfansub.site"]
+cover_origins = ["https://averisfansub.site"]
+description = "Illustrated series from Averis Fansub."

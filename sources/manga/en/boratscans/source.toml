@@ -1,0 +1,11 @@
+id = "org.omnira.en.boratscans"
+name = "Borat Scans"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://boratscans.com"]
+cover_origins = ["https://boratscans.com"]
+description = "Illustrated series from Borat Scans."

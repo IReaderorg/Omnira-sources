@@ -1,0 +1,10 @@
+EgyBest — independent Omnira guest, ABI 1
+SPDX-License-Identifier: Apache-2.0
+
+Upstream behavior from med1245/cartoonyrepo bfdd47754748d398a9ba208aa2a5b74611207ffb,
+Egibest/src/main/kotlin/com/egibest/Egibest.kt.
+The upstream README credits med1245 and states public-domain reuse.
+Cloudstream reference e873fe0c2ea4023d0acf24634a44720ed6fe7de4.
+Only public titles and associated episode rows, literal server controls and clear HTML5 playback.
+No scripted extraction, WebView interception or cross-site requests.
+Code attribution does not grant media rights. Use only authorized public material.

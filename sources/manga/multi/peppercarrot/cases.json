@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.peppercarrot",
+  "cases": [
+    {
+      "name": "translated-only",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "peppercarrot/fr/chapter/ep01"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.peppercarrot.com/cover.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.peppercarrot.com/coverP00.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.peppercarrot.com/coverP01.jpg"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://www.peppercarrot.com/fr/webcomics/peppercarrot.html",
+          "body": "<figure><a href=\"/en/webcomics/missing.html\"></a></figure><figure class=\"translated\"><a href=\"/fr/webcomics/ep01.html\"><img title=\"First (2020)\"></a></figure>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://www.peppercarrot.com/fr/webcomics/ep01.html",
+          "body": "<div class=\"webcomic-page\"><img src=\"/coverP00.jpg\"><img src=\"/coverP01.jpg\"></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "deny-untranslated",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "peppercarrot/fr/chapter/missing"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://www.peppercarrot.com/fr/webcomics/peppercarrot.html",
+          "body": "<figure><a href=\"/en/webcomics/missing.html\"></a></figure><figure class=\"translated\"><a href=\"/fr/webcomics/ep01.html\"><img title=\"First (2020)\"></a></figure>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "artwork",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "art/artworks/chapter/study.jpg"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.peppercarrot.com/0_sources/0ther/artworks/low-res/study.jpg"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://www.peppercarrot.com/0_sources/0ther/artworks/low-res/",
+          "body": "<a href=\"study.jpg\">Study</a>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}

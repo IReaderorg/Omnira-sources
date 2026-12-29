@@ -1,0 +1,256 @@
+{
+  "version": 1,
+  "source": "org.omnira.fr.yablom",
+  "cases": [
+    {
+      "name": "public-search",
+      "request": {
+        "op": "search",
+        "query": "Quiet River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://zagziv.com/65b2ee4/api_search.php?searchword=Quiet+River&offset=0&limit=20&folder=65b2ee4&pr=zagziv",
+          "contentType": "application/json",
+          "body": "{\"films\":[{\"title\":\"Quiet River\",\"link\":\"/65b2ee4/films/river\"},{\"title\":\"A Different Site\",\"link\":\"https://untrusted.example.org/listing\"}],\"hasMore\":true}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://zagziv.com/65b2ee4/films/river",
+              "title": "Quiet River"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "passive-catalog",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "65b2ee4/films/river"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "65b2ee4/films/river",
+          "kind": "movie",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "selected-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "65b2ee4/films/river"
+      },
+      "responses": [
+        {
+          "url": "https://zagziv.com/65b2ee4/films/river",
+          "contentType": "text/html",
+          "body": "<h1 class=\"titre-lettres\">Quiet River</h1><iframe class=\"lecteur__film\" src=\"/player/river\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "65b2ee4/films/river",
+          "kind": "movie",
+          "metadata": {
+            "omnira.playback.provider.yablom": {
+              "values": {
+                "origin": "https://zagziv.com"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "p.65b2ee4.films.river",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "yablom",
+                      "server": "Yakmov",
+                      "deferred_key": "links.v1.builtin.yablom.movie.p.65b2ee4.films.river"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selected-tracks",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.yablom.movie.p.65b2ee4.films.river"
+      },
+      "grants": [
+        "https://zagziv.com"
+      ],
+      "playbackProvider": "yablom",
+      "responses": [
+        {
+          "url": "https://zagziv.com/65b2ee4/films/river",
+          "contentType": "text/html",
+          "body": "<h1 class=\"titre-lettres\">Quiet River</h1><iframe class=\"lecteur__film\" src=\"/player/river\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://zagziv.com/player/river",
+          "contentType": "text/html",
+          "body": "<script>const a = {file: \"https://video.example.org/river.m3u8\"};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.yablom.movie.p.65b2ee4.films.river",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "HLS"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "refuse-unavailable-match",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "65b2ee4/films/river"
+      },
+      "responses": [
+        {
+          "url": "https://zagziv.com/65b2ee4/films/river",
+          "contentType": "text/html",
+          "body": "<h1 class=\"titre-lettres\">Quiet River</h1><iframe class=\"lecteur__film\" src=\"https://untrusted.example.org/player/river\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "search-paged-by-offset",
+      "request": {
+        "op": "search",
+        "query": "Quiet River",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://zagziv.com/65b2ee4/api_search.php?searchword=Quiet+River&offset=20&limit=20&folder=65b2ee4&pr=zagziv",
+          "contentType": "application/json",
+          "body": "{\"films\":[{\"title\":\"Quiet River\",\"link\":\"/65b2ee4/films/river\"},{\"title\":\"A Different Site\",\"link\":\"https://untrusted.example.org/listing\"}],\"hasMore\":true}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://zagziv.com/65b2ee4/films/river",
+              "title": "Quiet River"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "refuse-protected-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.yablom.movie.p.65b2ee4.films.river"
+      },
+      "grants": [
+        "https://zagziv.com"
+      ],
+      "playbackProvider": "yablom",
+      "responses": [
+        {
+          "url": "https://zagziv.com/65b2ee4/films/river",
+          "contentType": "text/html",
+          "body": "<h1 class=\"titre-lettres\">Quiet River</h1><iframe class=\"lecteur__film\" src=\"/player/river\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://zagziv.com/player/river",
+          "contentType": "text/html",
+          "body": "<script>const a = {file:'https://video.example.org/river.m3u8', drm:true};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    }
+  ]
+}

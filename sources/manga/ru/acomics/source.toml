@@ -1,0 +1,11 @@
+id = "org.omnira.ru.acomics"
+name = "AComics"
+lang = "ru"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://acomics.ru"]
+cover_origins = ["https://acomics.ru"]
+description = "AComics · ru manga"

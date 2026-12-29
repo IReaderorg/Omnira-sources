@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.loadingartist",
+  "cases": [
+    {
+      "name": "archive",
+      "request": {
+        "op": "book_details",
+        "book_key": "loadingartist"
+      },
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "loadingartist",
+          "author": "Loading Artist"
+        }
+      },
+      "responses": []
+    },
+    {
+      "name": "strip",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "loadingartist/chapter/comic/first/"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://loadingartist.com/a.jpg"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://loadingartist.com/search.json",
+          "body": "[{\"section\": \"comic\", \"title\": \"First\", \"url\": \"/comic/first/\"}]",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://loadingartist.com/comic/first/",
+          "body": "<div class=\"main-image-container\"><img src=\"/a.jpg\"></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "deny-unlisted",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "loadingartist/chapter/unlisted"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://loadingartist.com/search.json",
+          "body": "[{\"section\": \"comic\", \"title\": \"First\", \"url\": \"/comic/first/\"}]",
+          "contentType": "application/json"
+        }
+      ]
+    }
+  ]
+}

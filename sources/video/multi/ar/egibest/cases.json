@@ -1,0 +1,250 @@
+{
+  "version": 1,
+  "source": "org.omnira.ar.egibest",
+  "cases": [
+    {
+      "name": "selected-public-search",
+      "request": {
+        "op": "search",
+        "query": "River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://egibest.org/?s=River",
+          "body": "<a class='postBlock' href='/film-river/'><img src='/a.png'><h3>River</h3></a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://egibest.org/film-river/",
+              "title": "River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "passive-preview",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "film-river/"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "film-river/",
+          "kind": "movie",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "review-public-choices",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "film-river/"
+      },
+      "responses": [
+        {
+          "url": "https://egibest.org/film-river/",
+          "body": "<h1>River</h1><ul><li onclick=\"loadIframe(this, 'https://media.example.org/river.mp4')\">720p</li><li onclick=\"loadIframe(this, 'https://embed.example.org/player')\">Mirror</li></ul>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "film-river/",
+          "kind": "movie",
+          "metadata": {
+            "omnira.playback.provider.egibest": {
+              "values": {
+                "origin": "https://egibest.org"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "d.film-river",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "egibest",
+                      "server": "EgyBest",
+                      "deferred_key": "links.v1.builtin.egibest.movie.d.film-river"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "requires-reviewed-provider",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.egibest.movie.d.film-river"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "selected-public-file",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.egibest.movie.d.film-river"
+      },
+      "playbackProvider": "egibest",
+      "grants": [
+        "https://egibest.org"
+      ],
+      "responses": [
+        {
+          "url": "https://egibest.org/film-river/",
+          "body": "<h1>River</h1><ul><li onclick=\"loadIframe(this, 'https://media.example.org/river.mp4')\">720p</li><li onclick=\"loadIframe(this, 'https://embed.example.org/player')\">Mirror</li></ul>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "server": "EgyBest",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "preserve-episode-order-and-owner",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "series-river/"
+      },
+      "responses": [
+        {
+          "url": "https://egibest.org/series-river/",
+          "body": "<a class='postBlock' href='/episode-river-2/'>Episode 2</a><a class='postBlock' href='/episode-foreign-1/'>Episode 1</a><a class='postBlock' href='/episode-river-1/'>Episode 1</a>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series-river/",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.egibest": {
+              "values": {
+                "origin": "https://egibest.org"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "d.episode-river-1",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "egibest",
+                      "server": "EgyBest",
+                      "deferred_key": "links.v1.builtin.egibest.series.d.episode-river-1"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "key": "d.episode-river-2",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "egibest",
+                      "server": "EgyBest",
+                      "deferred_key": "links.v1.builtin.egibest.series.d.episode-river-2"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-intermediary",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.egibest.movie.d.film-river"
+      },
+      "playbackProvider": "egibest",
+      "grants": [
+        "https://egibest.org"
+      ],
+      "responses": [
+        {
+          "url": "https://egibest.org/film-river/",
+          "body": "<iframe src='https://embed.example.org/river'></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    }
+  ]
+}

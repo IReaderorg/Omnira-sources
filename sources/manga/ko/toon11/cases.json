@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.ko.toon11",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ko.toon11",
+          "lang": "ko",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.11toon.com/bbs/board.php?bo_table=toon_c&is_over=0",
+          "contentType": "text/html",
+          "body": "<ul><li data-id=\"4\"><h3 class=\"homelist-title\">산</h3></li></ul>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.11toon.com/bbs/board.php?bo_table=toons&is=4",
+              "title": "산"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "bbs/board.php?bo_table=toons&is=4",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.11toon.com/bbs/board.php?bo_table=toons&is=4/episode/bbs/board.php?wr_id=7"
+      },
+      "responses": [
+        {
+          "url": "https://www.11toon.com/bbs/board.php?bo_table=toons&is=4",
+          "contentType": "text/html",
+          "body": "<ul id=\"comic-episode-list\"><li><button onclick=\"location.href='./board.php?wr_id=7'\"><span class=\"episode-title\">1화</span></button></li></ul>"
+        },
+        {
+          "url": "https://www.11toon.com/bbs/board.php?wr_id=7",
+          "contentType": "text/html",
+          "body": "<script>img_list = [\"//www.11toon.com/b\",\"//www.11toon.com/a\"];</script>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.11toon.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.11toon.com/a"
+          }
+        ]
+      }
+    }
+  ]
+}

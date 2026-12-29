@@ -1,0 +1,11 @@
+id = "org.omnira.ja.dennomavo"
+name = "電脳マヴォ"
+lang = "ja"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://mavo.takekuma.jp"]
+cover_origins = ["https://mavo.takekuma.jp"]
+description = "電脳マヴォ · ja manga"

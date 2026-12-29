@@ -1,0 +1,6 @@
+Independent Rust implementation of the public site controls documented by
+re-3arabi/Anime4up/src/main/kotlin/com/anime4up/anime4up.kt
+in re-3arabi, revision a8fbff3a12d4303b39b6196cee3e39eb8cfec848.
+Credit to the re-3arabi contributors. No upstream binary or code is bundled.
+Confirm distribution terms and playback permission before release.
+Alternate selectors informed by mehdigm-stream@4608767a466ce6d883eebd8ffaeb44ca4fcdef6c, Anime4Up/Anime4Up.kt and Anime4UpWatchParser.kt. Separate host discovery and opaque button submission excluded.

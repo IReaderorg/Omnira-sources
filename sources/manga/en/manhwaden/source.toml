@@ -1,0 +1,11 @@
+id = "org.omnira.en.manhwaden"
+name = "ManhwaDen"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.manhwaden.com"]
+cover_origins = ["https://www.manhwaden.com"]
+description = "Illustrated series from ManhwaDen."

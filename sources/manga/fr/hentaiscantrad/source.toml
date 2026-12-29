@@ -1,0 +1,11 @@
+id = "org.omnira.fr.hentaiscantrad"
+name = "Hentai-Scantrad"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://hentai-scantrad.org"]
+cover_origins = ["https://hentai-scantrad.org"]
+description = "Illustrated series from Hentai-Scantrad."

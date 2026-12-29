@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.zh.ikanmh",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.zh.ikanmh",
+          "lang": "zh",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://ikanmh.xyz/booklist/?tag=%E5%85%A8%E9%83%A8&area=-1&end=-1",
+          "contentType": "text/html",
+          "body": "<ul class=\"manga-list-2\"><li><div class=\"manga-list-2-title\"><a href=\"/book/12\">雨天</a></div></li></ul>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://ikanmh.xyz/book/12",
+              "title": "雨天"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "book/12",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://ikanmh.xyz/book/12/episode/chapter/4"
+      },
+      "responses": [
+        {
+          "url": "https://ikanmh.xyz/book/12",
+          "contentType": "text/html",
+          "body": "<ul id=\"detail-list-select\"><li><a class=\"chapteritem\" href=\"/chapter/4\">第4话</a></li></ul>"
+        },
+        {
+          "url": "https://ikanmh.xyz/chapter/4",
+          "contentType": "text/html",
+          "body": "<div id=\"cp_img\"><img data-original=\"/b\"><img data-original=\"/a\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://ikanmh.xyz/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://ikanmh.xyz/a"
+          }
+        ]
+      }
+    }
+  ]
+}

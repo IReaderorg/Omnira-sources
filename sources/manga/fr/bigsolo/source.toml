@@ -1,0 +1,11 @@
+id = "org.omnira.fr.bigsolo"
+name = "BigSolo"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://bigsolo.org"]
+cover_origins = ["https://bigsolo.org"]
+description = "Illustrated series from BigSolo."

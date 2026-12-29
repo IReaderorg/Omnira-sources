@@ -1,0 +1,11 @@
+id = "org.omnira.en.manhwabuddy"
+name = "ManhwaBuddy"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://manhwabuddy.com"]
+cover_origins = ["https://manhwabuddy.com"]
+description = "Illustrated series from ManhwaBuddy."

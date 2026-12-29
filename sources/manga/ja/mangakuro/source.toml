@@ -1,0 +1,11 @@
+id = "org.omnira.ja.mangakuro"
+name = "MangaKuro"
+lang = "ja"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://mangakuro.net"]
+cover_origins = ["https://mangakuro.net"]
+description = "MangaKuro · ja manga"

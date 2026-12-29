@@ -1,0 +1,11 @@
+id = "org.omnira.fr.pantheonscan"
+name = "Pantheon Scan"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://pantheon-scan.com"]
+cover_origins = ["https://pantheon-scan.com"]
+description = "Illustrated series from Pantheon Scan."

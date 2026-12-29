@@ -1,0 +1,8 @@
+Netzkino – German on-demand films
+Adapted 2026-12-29 from Bnyro and contributors, GermanProviders
+b18b9ef0730a2499cb7be9d4f1339539c643b7b2, Netzkino/src/main/kotlin/com/bnyro/NetzkinoProvider.kt.
+GPL-3.0-or-later. See https://www.gnu.org/licenses/gpl-3.0.html
+Omnira requests anonymous public metadata. Only unprotected MP4 resources
+without age, offer, territory or time-window validation requirements can
+be proposed. No impersonation, forced referer, casting or download grant.
+The code license conveys no viewing rights.

@@ -1,0 +1,11 @@
+id = "org.omnira.en.manhwareads"
+name = "Manhwa Reads"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://manhwareads.com"]
+cover_origins = ["https://manhwareads.com"]
+description = "Illustrated series from Manhwa Reads."

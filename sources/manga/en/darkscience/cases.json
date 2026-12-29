@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.darkscience",
+  "cases": [
+    {
+      "name": "archive",
+      "request": {
+        "op": "book_details",
+        "book_key": "darkscience"
+      },
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "darkscience",
+          "author": "Sen (A. Senna Diaz)"
+        }
+      },
+      "responses": []
+    },
+    {
+      "name": "strip",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "darkscience/chapter/story/"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://dresdencodak.com/a.jpg"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://dresdencodak.com/category/darkscience/",
+          "body": "<div id=\"content\"><article><header><h2><a href=\"/story/\">Dark Science #1</a></h2></header></article></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://dresdencodak.com/story/",
+          "body": "<article class=\"post\"><img class=\"aligncenter\" src=\"/a.jpg\"></article>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "deny-unlisted",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "darkscience/chapter/unlisted"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://dresdencodak.com/category/darkscience/",
+          "body": "<div id=\"content\"><article><header><h2><a href=\"/story/\">Dark Science #1</a></h2></header></article></div>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}

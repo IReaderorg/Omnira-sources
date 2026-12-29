@@ -1,0 +1,11 @@
+id = "org.omnira.ja.nukibooks"
+name = "ヌキブックス"
+lang = "ja"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://nukibooks.com"]
+cover_origins = ["https://nukibooks.com"]
+description = "ヌキブックス · ja manga"

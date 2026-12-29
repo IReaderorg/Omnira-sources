@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.id.komiku",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.id.komiku",
+          "lang": "id",
+          "nsfw": false,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.komiku.org/other/hot/?orderby=meta_value_num",
+          "contentType": "text/html",
+          "body": "<div class=\"bge\"><a href=\"/manga/awan/\"><h3>Awan</h3></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://komiku.org/manga/awan",
+              "title": "Awan"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/awan",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://komiku.org/manga/awan/episode/awan-3/"
+      },
+      "responses": [
+        {
+          "url": "https://komiku.org/manga/awan/",
+          "contentType": "text/html",
+          "body": "<table id=\"Daftar_Chapter\"><tr><td class=\"judulseries\"><a href=\"/awan-3/\">Tiga</a></td></tr></table>"
+        },
+        {
+          "url": "https://komiku.org/awan-3/",
+          "contentType": "text/html",
+          "body": "<div id=\"Baca_Komik\"><img data-src=\"/b\"><img data-src=\"/komiku-promosi\"><img data-src=\"/a\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://komiku.org/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://komiku.org/a"
+          }
+        ]
+      }
+    }
+  ]
+}

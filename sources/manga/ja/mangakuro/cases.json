@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "source": "org.omnira.ja.mangakuro",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ja.mangakuro",
+          "lang": "ja",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://mangakuro.net/all-manga/1?sort=views",
+          "contentType": "text/html",
+          "body": "<div class=\"story_item\"><div class=\"mg_name\"><a href=\"/manga/sample\">作品</a></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://mangakuro.net/manga/sample",
+              "title": "作品"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://mangakuro.net/manga/sample/episode/read/1"
+      },
+      "responses": [
+        {
+          "url": "https://mangakuro.net/manga/sample",
+          "contentType": "text/html",
+          "body": "<div class=\"chapter_box\"><div class=\"item\"><a class=\"chapter_num\" href=\"/read/1\">#一</a></div></div>"
+        },
+        {
+          "url": "https://mangakuro.net/read/1",
+          "contentType": "text/html",
+          "body": "<script>var CHAPTER_ID = 3;</script>"
+        },
+        {
+          "url": "https://mangakuro.net/ajax/image/list/chap/3",
+          "contentType": "application/json",
+          "body": "{\"status\": true, \"html\": \"<div class=\\\"image_story\\\"><img src=\\\"/two\\\"><img src=\\\"/one\\\"></div>\"}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://mangakuro.net/two"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://mangakuro.net/one"
+          }
+        ]
+      }
+    }
+  ]
+}

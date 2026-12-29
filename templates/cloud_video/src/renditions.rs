@@ -7,6 +7,7 @@ use omnira_source_sdk::{
     templates::{media::subtitle, playback::Links},
 };
 use serde_json::Value;
+use std::hash::{DefaultHasher, Hasher};
 
 const MAX_ROWS: usize = 128;
 const MAX_TRACKS_PER_KIND: usize = 32;
@@ -200,6 +201,19 @@ pub fn caption_label(label: &str) -> Option<&str> {
     .then_some(label)
 }
 
+// Allow a public provider name paired with its server code. A URL, a
+// filesystem path or free-form response data must never become a label.
+fn server_name(value: &Value) -> Option<&str> {
+    text(value).or_else(|| {
+        let raw = value.as_str().filter(|s| s.len() <= 64)?;
+        let (left, right) = raw.split_once(" / ")?;
+        [left, right].iter().all(|part| {
+            (1..=40).contains(&part.len())
+                && part.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
+        }).then_some(raw)
+    })
+}
+
 fn language(row: &Value) -> Option<&str> {
     ["lang", "language", "lang_code"].iter().find_map(|key| {
         text(&row[*key]).filter(|s| {
@@ -212,11 +226,20 @@ fn language(row: &Value) -> Option<&str> {
 
 // Bind re-resolution to operator IDs and rendition properties. A reordered
 // list or a new signed URL must never swap the selected quality by ordinal.
-fn key(row: &Value, kind: &str, format: &str, label: &str) -> String {
+fn key(row: &Value, kind: &str, format: &str, label: &str, discriminator: Option<&str>) -> String {
     let id = &row["id"];
-    let id = match id.as_u64() {
-        Some(number) => number.to_string(),
-        None => text(id).unwrap_or_default().to_owned(),
+    let id = if let Some(number) = id.as_u64() {
+        number.to_string()
+    } else if let Some(name) = text(id) {
+        name.to_owned()
+    } else if let Some(value) = discriminator {
+        // Preserve the discriminator used by prior VaPlayer versions.
+        // This is a choice key only. It never authorizes a request.
+        let mut tag = DefaultHasher::new();
+        tag.write(value.as_bytes());
+        tag.finish().to_string()
+    } else {
+        String::new()
     };
     let lang = language(row).unwrap_or_default();
     let edition = text(&row["edition"]).unwrap_or_default();
@@ -295,14 +318,22 @@ fn collect_tracks(
     origins: Origins<'_>,
     links: &mut Links,
 ) -> Result<(), Failure> {
+    // Only eligible streams can affect each other's identity. Keep references
+    // into the bounded callback list, never a second copy of the JSON or URLs.
+    let playable: Vec<_> = streams.iter().take(MAX_ROWS).filter_map(|row| {
+        let (url, format, expires) = file(row, origins, false)?;
+        let (_, path) = url.strip_prefix("https://")?.split_once('/')?;
+        Some((row, url, format, expires, &url[..url.len() - path.len() - 1]))
+    }).collect();
+    let Some(first) = playable.first() else {
+        return Err(Failure::Unavailable);
+    };
+    let mirrors = playable.iter().any(|item| item.4 != first.4);
     let mut nested = Vec::new();
-    let mut videos = 0;
-    for row in streams.iter().take(MAX_ROWS) {
-        let Some((url, format, expires)) = file(row, origins, false) else {
-            continue;
-        };
+    let mut accepted = Vec::new();
+    for (row, url, format, expires, origin) in playable {
         let label = quality(row).unwrap_or_else(|| format.to_ascii_uppercase());
-        let id = key(row, "video", format, &label);
+        let id = key(row, "video", format, &label, mirrors.then_some(origin));
         let mut track = Track::file(&id, "video", &label, url.to_owned());
         track.format = Some(format.into());
         track.adaptive = matches!(format, "hls" | "dash");
@@ -310,7 +341,7 @@ fn collect_tracks(
         track.expires_at = expires;
         track.language = language(row).map(str::to_owned);
         track.edition = text(&row["edition"]).map(str::to_owned);
-        track.server = text(&row["server"]).map(str::to_owned);
+        track.server = server_name(&row["server"]).map(str::to_owned);
         track.bitrate = row["bitrate"]
             .as_u64()
             .and_then(|n| u32::try_from(n).ok())
@@ -328,16 +359,19 @@ fn collect_tracks(
             track.height = Some(h);
         }
         if links.add(track)? {
-            videos += 1;
-            if let Some(group) = row["subtitles"].as_array() {
-                nested.push(group);
-            }
-            if videos == MAX_TRACKS_PER_KIND {
-                break;
-            }
+            accepted.push(url);
+        } else if !accepted.contains(&url) {
+            // Suppressed alternate URLs cannot contribute sidecars.
+            continue;
+        }
+        if let Some(group) = row["subtitles"].as_array() {
+            nested.push(group);
+        }
+        if accepted.len() == MAX_TRACKS_PER_KIND {
+            break;
         }
     }
-    if videos == 0 {
+    if accepted.is_empty() {
         return Err(Failure::Unavailable);
     }
     let embedded = nested
@@ -349,9 +383,14 @@ fn collect_tracks(
             continue;
         };
         let lang = language(row).unwrap_or("und");
-        let id = key(row, "caption", format, "cc");
+        let display = row["label"].as_str().and_then(caption_label);
+        // Stremio-style callbacks can provide separate full, forced and
+        // captioned tracks in one language without an operator track ID.
+        // Keep the original identity for explicit IDs and anonymous languages.
+        let variant = display.filter(|name| !name.eq_ignore_ascii_case(lang));
+        let id = key(row, "caption", format, "cc", variant);
         let mut track = subtitle(&id, lang, format, url.to_owned());
-        if let Some(label) = row["label"].as_str().and_then(caption_label) {
+        if let Some(label) = display {
             track.label = label.to_owned();
         }
         track.expires_at = expires;

@@ -1,0 +1,24 @@
+id = "org.omnira.en.mangadna"
+name = "MangaDNA"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://mangadna.com"]
+cover_origins = ["https://mangadna.com"]
+description = "Illustrated series from MangaDNA."
+
+[[variants]]
+id = "org.omnira.multi.mangadna"
+name = "MangaDNA"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://mangadna.com"]
+cover_origins = ["https://mangadna.com"]
+description = "Illustrated series from MangaDNA."

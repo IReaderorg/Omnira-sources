@@ -1,0 +1,11 @@
+id = "org.omnira.id.filmlokal"
+name = "Filmlokal"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie"]
+nsfw = false
+origins = ["https://jorivet.com"]
+cover_origins = []
+description = "Telusuri film di Filmlokal. Hanya tautan video langsung yang dapat dipilih."

@@ -1,0 +1,11 @@
+id = "org.omnira.fr.frembed"
+name = "Frembed"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie","series"]
+nsfw = false
+origins = ["https://frembed.blog"]
+cover_origins = []
+description = "Films et séries du catalogue public, avec recherche sur chaque page et lecteurs directs autorisés."

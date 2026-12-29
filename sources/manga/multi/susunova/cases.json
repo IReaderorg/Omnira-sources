@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.susunova",
+  "cases": [
+    {
+      "name": "available",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "multi/0/manga/demo/chapter/read/one"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://susunova.xyz/1"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://susunova.xyz/manga/demo",
+          "body": "<div x-show=\"tab === 'chapters'\"><a href=\"/read/two\"><span>Lock</span></a><a href=\"/read/one\"><span class=\"truncate\">One</span></a></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://susunova.xyz/read/one",
+          "body": "<img alt=\"Page 1\" src=\"/1\">",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "unavailable",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "multi/0/manga/demo/chapter/read/two"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://susunova.xyz/manga/demo",
+          "body": "<div x-show=\"tab === 'chapters'\"><a href=\"/read/two\"><span>Lock</span></a><a href=\"/read/one\"><span class=\"truncate\">One</span></a></div>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}

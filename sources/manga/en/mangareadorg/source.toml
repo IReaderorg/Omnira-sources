@@ -1,0 +1,11 @@
+id = "org.omnira.en.mangareadorg"
+name = "MangaRead.org"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.mangaread.org"]
+cover_origins = ["https://www.mangaread.org"]
+description = "Illustrated series from MangaRead.org."

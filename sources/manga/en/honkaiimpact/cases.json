@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.honkaiimpact",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "book/1",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      },
+      "responses": [
+        {
+          "url": "https://manga.honkaiimpact3.com/book",
+          "body": "<a href=\"/book/1\"><span class=\"container-title\">Sample</span></a>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "lazy",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "book/1/chapter/2"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://manga.honkaiimpact3.com/a.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://manga.honkaiimpact3.com/book/1/get_chapter",
+          "body": "[{\"bookid\": 1, \"chapterid\": 2, \"title\": \"Sample\"}]",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://manga.honkaiimpact3.com/book/1/2",
+          "body": "<img class=\"comic_img lazy\" data-original=\"/a.png\">",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "unlisted",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "book/1/chapter/3"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://manga.honkaiimpact3.com/book/1/get_chapter",
+          "body": "[{\"bookid\": 1, \"chapterid\": 2, \"title\": \"Sample\"}]",
+          "contentType": "application/json"
+        }
+      ]
+    }
+  ]
+}

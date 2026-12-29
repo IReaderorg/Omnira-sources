@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.onepiecefans",
+  "cases": [
+    {
+      "name": "es",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "es/sample/chapter/8"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://one-piece-fans2.com/mangafiles/es/sample/8/a.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://one-piece-fans2.com/fansubs-config.json",
+          "body": "{\"es\": [{\"path\": \"sample\", \"title\": \"Sample\"}], \"en\": [{\"path\": \"sample\", \"title\": \"Sample\"}]}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://one-piece-fans2.com/server.php?lang=es&folderName=sample",
+          "body": "[\"8\"]",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://one-piece-fans2.com/server.php?lang=es&folderName=sample&chapter=8",
+          "body": "[\"a.png\"]",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "unknown-es",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "es/unknown/chapter/8"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://one-piece-fans2.com/fansubs-config.json",
+          "body": "{\"es\": [{\"path\": \"sample\", \"title\": \"Sample\"}], \"en\": [{\"path\": \"sample\", \"title\": \"Sample\"}]}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "en",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "en/sample/chapter/8"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://one-piece-fans2.com/mangafiles/en/sample/8/a.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://one-piece-fans2.com/fansubs-config.json",
+          "body": "{\"es\": [{\"path\": \"sample\", \"title\": \"Sample\"}], \"en\": [{\"path\": \"sample\", \"title\": \"Sample\"}]}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://one-piece-fans2.com/server.php?lang=en&folderName=sample",
+          "body": "[\"8\"]",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://one-piece-fans2.com/server.php?lang=en&folderName=sample&chapter=8",
+          "body": "[\"a.png\"]",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "unknown-en",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "en/unknown/chapter/8"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://one-piece-fans2.com/fansubs-config.json",
+          "body": "{\"es\": [{\"path\": \"sample\", \"title\": \"Sample\"}], \"en\": [{\"path\": \"sample\", \"title\": \"Sample\"}]}",
+          "contentType": "application/json"
+        }
+      ]
+    }
+  ]
+}

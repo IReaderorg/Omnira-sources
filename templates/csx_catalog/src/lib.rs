@@ -3,6 +3,14 @@
 // shortlink, remote configuration or download-button request.
 mod details;
 mod episodes;
+mod playback;
+
+pub use playback::binding;
+
+// Share the public ID codec with the independent extractor, without
+// linking its entry point, network implementation or permissions.
+#[path = "../../../extractors/mediafire_public/src/reference.rs"]
+pub mod mediafire;
 
 use europe_video::{Fail, Result, decode, get, text};
 use omnira_source_sdk::{
@@ -48,6 +56,7 @@ impl<S: Site> Catalog for Articles<S> {
     const SECTIONS: &'static [(&'static str, &'static str, &'static str)] = S::SECTIONS;
     const FEATURES: &'static [Feature] = &[HTML_ROWS];
     const RESOLVERS: &'static [Resolver] = S::RESOLVERS;
+    const ROUTE_EXTRACTORS: bool = !S::RESOLVERS.is_empty();
 
     fn browse(section: &str, page: u32) -> Result<BookPage> {
         let url = S::PROFILE.browse_url(S::ORIGINS[0], section, page);
@@ -77,6 +86,13 @@ impl<S: Site> Catalog for Articles<S> {
         let url = format!("{}/{path}", S::ORIGINS[0]);
         let body = get(&url)?;
         details::load::<S>(&url, &body)
+    }
+
+    fn load_playback(
+        path: &str,
+        routing: bool,
+    ) -> Result<(ListingDetails, Option<video_listings::Offers>)> {
+        playback::index::<S>(path, routing)
     }
 }
 

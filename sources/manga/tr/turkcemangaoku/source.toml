@@ -1,0 +1,11 @@
+id = "org.omnira.tr.turkcemangaoku"
+name = "Türkçe Manga Oku"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://trmangaoku.com"]
+cover_origins = ["https://trmangaoku.com"]
+description = "Illustrated series from Türkçe Manga Oku."

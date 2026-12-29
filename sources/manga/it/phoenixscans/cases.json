@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "source": "org.omnira.it.phoenixscans",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.it.phoenixscans",
+          "lang": "it",
+          "nsfw": false,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.phoenixscans.com/api/comics",
+          "contentType": "application/json",
+          "body": "{\"comics\": [{\"title\": \"Sample\", \"url\": \"/comic/sample\", \"chapters\": [{\"full_title\": \"First\", \"url\": \"/read/1\", \"chapter\": 1}]}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.phoenixscans.com/comic/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/sample",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.phoenixscans.com/comic/sample/episode/read/1"
+      },
+      "responses": [
+        {
+          "url": "https://www.phoenixscans.com/api/comics",
+          "contentType": "application/json",
+          "body": "{\"comics\": [{\"title\": \"Sample\", \"url\": \"/comic/sample\", \"chapters\": [{\"full_title\": \"First\", \"url\": \"/read/1\", \"chapter\": 1}]}]}"
+        },
+        {
+          "url": "https://www.phoenixscans.com/api/comic/sample",
+          "contentType": "application/json",
+          "body": "{\"comic\": {\"title\": \"Sample\", \"url\": \"/comic/sample\", \"chapters\": [{\"full_title\": \"First\", \"url\": \"/read/1\", \"chapter\": 1}]}}"
+        },
+        {
+          "url": "https://www.phoenixscans.com/api/read/1",
+          "contentType": "application/json",
+          "body": "{\"chapter\": {\"pages\": [\"https://www.phoenixscans.com/2.jpg\", \"https://www.phoenixscans.com/1.jpg\"]}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.phoenixscans.com/2.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.phoenixscans.com/1.jpg"
+          }
+        ]
+      }
+    }
+  ]
+}

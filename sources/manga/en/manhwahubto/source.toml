@@ -1,0 +1,11 @@
+id = "org.omnira.en.manhwahubto"
+name = "ManhwaHub.to"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://manhwahub.to"]
+cover_origins = ["https://manhwahub.to"]
+description = "Illustrated series from ManhwaHub.to."

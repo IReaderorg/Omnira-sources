@@ -1,0 +1,11 @@
+id = "org.omnira.ar.shahid4u"
+name = "Shahid4u"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie","series","anime"]
+nsfw = false
+origins = ["https://shaheid4u.name"]
+cover_origins = []
+description = "شاهد فور يو للأفلام والمسلسلات والحلقات مع اختيار رابط مباشر لكل حلقة."

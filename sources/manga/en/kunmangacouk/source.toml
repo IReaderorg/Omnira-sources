@@ -1,0 +1,11 @@
+id = "org.omnira.en.kunmangacouk"
+name = "KunManga.co.uk"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.kunmanga.co.uk"]
+cover_origins = ["https://www.kunmanga.co.uk"]
+description = "Illustrated series from KunManga.co.uk."

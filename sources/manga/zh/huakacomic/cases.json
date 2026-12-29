@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "source": "org.omnira.zh.huakacomic",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.zh.huakacomic",
+          "lang": "zh",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://app.huakacomic.com/api/bff/comics?pageSize=25&sort=most_read",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"comics\": [{\"id\": \"aaaaaaaaaaaaaaaaaaaaaaaa\", \"huaCode\": \"HC17\", \"title\": \"蓝天\", \"authors\": [], \"tags\": [], \"categories\": [], \"finished\": true}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://app.huakacomic.com/zh-CN/comics/HC17",
+              "title": "蓝天"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "zh-CN/comics/HC17",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://app.huakacomic.com/zh-CN/comics/HC17/episode/ep1"
+      },
+      "responses": [
+        {
+          "url": "https://app.huakacomic.com/api/bff/comic-search?query=HC17",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"comics\": [{\"id\": \"aaaaaaaaaaaaaaaaaaaaaaaa\", \"huaCode\": \"HC17\", \"title\": \"蓝天\", \"authors\": [], \"tags\": [], \"categories\": [], \"finished\": true}]}}"
+        },
+        {
+          "url": "https://app.huakacomic.com/api/bff/episodes?comicId=aaaaaaaaaaaaaaaaaaaaaaaa&sortOrder=desc&pageSize=25",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"episodes\": [{\"id\": \"ep1\", \"comicId\": \"aaaaaaaaaaaaaaaaaaaaaaaa\", \"title\": \"一\"}]}}"
+        },
+        {
+          "url": "https://app.huakacomic.com/api/bff/comic-pages?episodeId=ep1&pageSize=25&mediaSize=read_hd",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"pages\": [{\"mediaUrl\": \"https://app.huakacomic.com/z\"}], \"nextPageToken\": \"p2\"}}"
+        },
+        {
+          "url": "https://app.huakacomic.com/api/bff/comic-pages?episodeId=ep1&pageSize=25&mediaSize=read_hd&pageToken=p2",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"pages\": [{\"mediaUrl\": \"https://app.huakacomic.com/a\"}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://app.huakacomic.com/z"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://app.huakacomic.com/a"
+          }
+        ]
+      }
+    }
+  ]
+}

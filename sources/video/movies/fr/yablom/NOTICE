@@ -1,0 +1,7 @@
+Independent public behavior implementation. Yablom is registered as Yakmov.
+Reference: Cs-Karma@db9ac15d03dc645742e0dbba872d42f7a31b8a43
+Yablom/src/main/kotlin/com/byayzen/Yablom.kt
+Credit to ByAyzen and Cs-Karma contributors. No copied Kotlin, scripts or
+headers included. This draft requires anonymous access, one explicitly
+linked same-origin player and a literal clear HLS file. Browser-only
+players, external embeds and signed URLs are not resolved.

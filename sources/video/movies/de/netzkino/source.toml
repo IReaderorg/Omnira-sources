@@ -1,0 +1,11 @@
+id = "org.omnira.de.netzkino"
+name = "Netzkino"
+lang = "de"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie"]
+nsfw = false
+origins = ["https://api.netzkino.de.simplecache.net"]
+cover_origins = []
+description = "Deutsche Filmkategorien und Suche. Nur ausdrücklich frei zugängliche, ungeschützte Filme."

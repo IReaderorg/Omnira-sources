@@ -1,0 +1,11 @@
+id = "org.omnira.ar.arbxcomix"
+name = "ArbxComix"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://arbxcomix.com"]
+cover_origins = ["https://arbxcomix.com"]
+description = "Illustrated series from ArbxComix."

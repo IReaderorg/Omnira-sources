@@ -1,0 +1,11 @@
+id = "org.omnira.id.savefilm"
+name = "Savefilm"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://new13.savefilm21info.com"]
+cover_origins = []
+description = "Telusuri film dan serial di Savefilm. Hanya tautan video langsung yang dapat dipilih."

@@ -1,0 +1,11 @@
+id = "org.omnira.en.setsuscans"
+name = "Setsu Scans"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://setsuscans.com"]
+cover_origins = ["https://setsuscans.com"]
+description = "Illustrated series from Setsu Scans."

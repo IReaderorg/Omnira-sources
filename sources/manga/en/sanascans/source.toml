@@ -1,0 +1,11 @@
+id = "org.omnira.en.sanascans"
+name = "Sana Scans"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://sanascans.com", "https://api.sanascans.com"]
+cover_origins = ["https://sanascans.com", "https://api.sanascans.com"]
+description = "Public illustrated series and free chapters from sanascans.com."

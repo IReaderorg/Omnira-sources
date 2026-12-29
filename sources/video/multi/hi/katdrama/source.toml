@@ -1,0 +1,11 @@
+id = "org.omnira.hi.katdrama"
+name = "KatDrama"
+lang = "hi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["series", "movie"]
+nsfw = false
+origins = ["https://katdrama.org"]
+cover_origins = []
+description = "हिन्दी डब ड्रामा और फ़िल्में खोजें। साफ़ एपिसोड नंबर और सीधे फ़ाइल विकल्प।"

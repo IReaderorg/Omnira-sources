@@ -1,0 +1,11 @@
+id = "org.omnira.th.cat300"
+name = "Cat300"
+lang = "th"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://cat-300.com"]
+cover_origins = ["https://cat-300.com"]
+description = "Illustrated series from Cat300."

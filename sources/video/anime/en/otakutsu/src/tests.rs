@@ -27,3 +27,14 @@ fn invalid_or_repeated_results_are_not_another_work() {
     assert_eq!(page.books[0].title, "One");
     assert_eq!(page.books[0].cover_url, None);
 }
+
+#[test]
+fn search_does_not_replace_a_clear_title_with_an_adult_or_ambiguous_hit() {
+    let page = search_results(r#"{"results":[
+        {"id":"al-3","title":{"english":"Hidden"},"isAdult":true},
+        {"id":"al-5","title":{"english":"Ambiguous"},"nsfw":"unknown"},
+        {"id":"al-3","title":{"english":"River"},"is_adult":false}
+    ]}"#).unwrap();
+    assert_eq!(page.books.len(), 1);
+    assert_eq!(page.books[0].title, "River");
+}

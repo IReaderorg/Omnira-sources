@@ -1,0 +1,11 @@
+id = "org.omnira.pt.hentaiyaoi"
+name = "Hentai Yaoi"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://hentaiyaoi.net"]
+cover_origins = ["https://hentaiyaoi.net"]
+description = "Illustrated series from Hentai Yaoi."

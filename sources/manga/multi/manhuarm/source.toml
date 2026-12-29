@@ -1,0 +1,89 @@
+id = "org.omnira.ar.manhuarm"
+name = "Manhuarm"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://manhuarmtl.com"]
+cover_origins = ["https://manhuarmtl.com"]
+description = "Illustrated series from Manhuarm."
+
+[[variants]]
+id = "org.omnira.en.manhuarm"
+name = "Manhuarm"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://manhuarmtl.com"]
+cover_origins = ["https://manhuarmtl.com"]
+description = "Illustrated series from Manhuarm."
+
+[[variants]]
+id = "org.omnira.es.manhuarm"
+name = "Manhuarm"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://manhuarmtl.com"]
+cover_origins = ["https://manhuarmtl.com"]
+description = "Illustrated series from Manhuarm."
+
+[[variants]]
+id = "org.omnira.fr.manhuarm"
+name = "Manhuarm"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://manhuarmtl.com"]
+cover_origins = ["https://manhuarmtl.com"]
+description = "Illustrated series from Manhuarm."
+
+[[variants]]
+id = "org.omnira.id.manhuarm"
+name = "Manhuarm"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://manhuarmtl.com"]
+cover_origins = ["https://manhuarmtl.com"]
+description = "Illustrated series from Manhuarm."
+
+[[variants]]
+id = "org.omnira.it.manhuarm"
+name = "Manhuarm"
+lang = "it"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://manhuarmtl.com"]
+cover_origins = ["https://manhuarmtl.com"]
+description = "Illustrated series from Manhuarm."
+
+[[variants]]
+id = "org.omnira.pt-br.manhuarm"
+name = "Manhuarm"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://manhuarmtl.com"]
+cover_origins = ["https://manhuarmtl.com"]
+description = "Illustrated series from Manhuarm."

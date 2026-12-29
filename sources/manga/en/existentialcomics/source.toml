@@ -1,0 +1,11 @@
+id = "org.omnira.en.existentialcomics"
+name = "Existential Comics"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://existentialcomics.com", "https://i.ibb.co"]
+cover_origins = ["https://existentialcomics.com", "https://i.ibb.co"]
+description = "A philosophy comic about the inevitable anguish of living a brief life in an absurd world. Also Jokes."

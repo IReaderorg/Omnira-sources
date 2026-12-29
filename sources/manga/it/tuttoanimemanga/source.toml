@@ -1,0 +1,11 @@
+id = "org.omnira.it.tuttoanimemanga"
+name = "TuttoAnimeManga"
+lang = "it"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://tuttoanimemanga.net"]
+cover_origins = ["https://tuttoanimemanga.net"]
+description = "TuttoAnimeManga · it manga"

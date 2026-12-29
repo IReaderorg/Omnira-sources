@@ -1,0 +1,11 @@
+id = "org.omnira.en.gwtb"
+name = "Gone with the Blastwave"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://www.blastwave-comic.com"]
+cover_origins = ["https://www.blastwave-comic.com"]
+description = "Because war can be boring too."

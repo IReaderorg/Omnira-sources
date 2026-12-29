@@ -1,0 +1,366 @@
+{
+  "version": 1,
+  "source": "org.omnira.uk.unimay",
+  "cases": [
+    {
+      "name": "search-zero-based",
+      "request": {
+        "op": "search",
+        "query": "A & B",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.unimay.media/v1/release/search?title=A%20%26%20B&page=0",
+          "contentType": "application/json",
+          "body": "{\"number\":0,\"last\":false,\"content\":[{\"id\":81,\"code\":\"signal\",\"names\":{\"ukr\":\"Сигнал\"},\"adult\":false,\"restricted\":false},{\"id\":82,\"code\":\"other\",\"names\":{\"ukr\":\"Сигнал\"},\"adult\":false,\"restricted\":true},{\"id\":84,\"code\":\"adult\",\"names\":{\"ukr\":\"Сигнал\"},\"adult\":true,\"restricted\":false}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.unimay.media/projects/signal",
+              "title": "Сигнал"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "second-page",
+      "request": {
+        "op": "book_list",
+        "listing_id": "projects",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.unimay.media/v1/release/search?page_size=10&page=1",
+          "contentType": "application/json",
+          "body": "{\"number\":1,\"last\":true,\"content\":[{\"id\":81,\"code\":\"signal\",\"names\":{\"ukr\":\"Сигнал\"},\"adult\":false,\"restricted\":false},{\"id\":81,\"code\":\"signal\",\"names\":{\"ukr\":\"Сигнал\"},\"adult\":false,\"restricted\":false}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.unimay.media/projects/signal",
+              "title": "Сигнал"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "selected-release",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://www.unimay.media/projects/signal"
+      },
+      "responses": [
+        {
+          "url": "https://api.unimay.media/v1/release?code=signal",
+          "contentType": "application/json",
+          "body": "{\"id\":81,\"code\":\"signal\",\"names\":{\"ukr\":\"Сигнал\"},\"adult\":false,\"restricted\":false,\"playlist\":[{\"id\":222,\"number\":1,\"title\":\"Перша\",\"premium\":true},{\"id\":223,\"number\":2,\"title\":\"Назад\",\"premium\":false,\"hls\":{\"master\":\"https://media.example.org/uk/master.m3u8\",\"qualities\":{\"hd\":\"https://media.example.org/uk/hd.m3u8\"}}}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://www.unimay.media/projects/signal",
+          "title": "Сигнал"
+        }
+      }
+    },
+    {
+      "name": "no-network-work",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "projects/signal"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "projects/signal",
+          "kind": "anime",
+          "parts": []
+        }
+      }
+    },
+    {
+      "name": "selected-free-only",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "projects/signal"
+      },
+      "responses": [
+        {
+          "url": "https://api.unimay.media/v1/release?code=signal",
+          "contentType": "application/json",
+          "body": "{\"id\":81,\"code\":\"signal\",\"names\":{\"ukr\":\"Сигнал\"},\"adult\":false,\"restricted\":false,\"playlist\":[{\"id\":222,\"number\":1,\"title\":\"Перша\",\"premium\":true},{\"id\":223,\"number\":2,\"title\":\"Назад\",\"premium\":false,\"hls\":{\"master\":\"https://media.example.org/uk/master.m3u8\",\"qualities\":{\"hd\":\"https://media.example.org/uk/hd.m3u8\"}}}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "projects/signal",
+          "kind": "anime",
+          "parts": [
+            {
+              "key": "ep-81-223",
+              "number": "2",
+              "title": "Назад",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "key": "unimay",
+                      "deferred_key": "links.v1.builtin.unimay.signal.81.223.2"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-provider",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.unimay.signal.81.223.2"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "permitted-hls",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.unimay.signal.81.223.2"
+      },
+      "playbackProvider": "unimay",
+      "grants": [
+        "https://api.unimay.media"
+      ],
+      "responses": [
+        {
+          "url": "https://api.unimay.media/v1/release?code=signal",
+          "contentType": "application/json",
+          "body": "{\"id\":81,\"code\":\"signal\",\"names\":{\"ukr\":\"Сигнал\"},\"adult\":false,\"restricted\":false,\"playlist\":[{\"id\":222,\"number\":1,\"title\":\"Перша\",\"premium\":true},{\"id\":223,\"number\":2,\"title\":\"Назад\",\"premium\":false,\"hls\":{\"master\":\"https://media.example.org/uk/master.m3u8\",\"qualities\":{\"hd\":\"https://media.example.org/uk/hd.m3u8\"}}}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.unimay.signal.81.223.2",
+          "kind": "anime",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "language": "uk",
+                      "label": "HLS",
+                      "adaptive": true
+                    },
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "language": "uk",
+                      "label": "HD",
+                      "adaptive": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "changed-release",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.unimay.signal.81.223.2"
+      },
+      "playbackProvider": "unimay",
+      "grants": [
+        "https://api.unimay.media"
+      ],
+      "responses": [
+        {
+          "url": "https://api.unimay.media/v1/release?code=signal",
+          "contentType": "application/json",
+          "body": "{\"id\":83,\"code\":\"signal\",\"names\":{\"ukr\":\"Сигнал\"},\"adult\":false,\"restricted\":false,\"playlist\":[{\"id\":222,\"number\":1,\"title\":\"Перша\",\"premium\":true},{\"id\":223,\"number\":2,\"title\":\"Назад\",\"premium\":false,\"hls\":{\"master\":\"https://media.example.org/uk/master.m3u8\",\"qualities\":{\"hd\":\"https://media.example.org/uk/hd.m3u8\"}}}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "changed-number",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.unimay.signal.81.223.2"
+      },
+      "playbackProvider": "unimay",
+      "grants": [
+        "https://api.unimay.media"
+      ],
+      "responses": [
+        {
+          "url": "https://api.unimay.media/v1/release?code=signal",
+          "contentType": "application/json",
+          "body": "{\"id\":81,\"code\":\"signal\",\"names\":{\"ukr\":\"Сигнал\"},\"adult\":false,\"restricted\":false,\"playlist\":[{\"id\":223,\"number\":3,\"title\":\"Назад\",\"premium\":false,\"hls\":{\"master\":\"https://media.example.org/uk/master.m3u8\",\"qualities\":{\"hd\":\"https://media.example.org/uk/hd.m3u8\"}}}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "now-paid",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.unimay.signal.81.223.2"
+      },
+      "playbackProvider": "unimay",
+      "grants": [
+        "https://api.unimay.media"
+      ],
+      "responses": [
+        {
+          "url": "https://api.unimay.media/v1/release?code=signal",
+          "contentType": "application/json",
+          "body": "{\"id\":81,\"code\":\"signal\",\"names\":{\"ukr\":\"Сигнал\"},\"adult\":false,\"restricted\":false,\"playlist\":[{\"id\":223,\"number\":2,\"title\":\"Назад\",\"premium\":true,\"hls\":{\"master\":\"https://media.example.org/uk/master.m3u8\",\"qualities\":{\"hd\":\"https://media.example.org/uk/hd.m3u8\"}}}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.subscription"
+    },
+    {
+      "name": "now-adult",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.unimay.signal.81.223.2"
+      },
+      "playbackProvider": "unimay",
+      "grants": [
+        "https://api.unimay.media"
+      ],
+      "responses": [
+        {
+          "url": "https://api.unimay.media/v1/release?code=signal",
+          "contentType": "application/json",
+          "body": "{\"id\":81,\"code\":\"signal\",\"names\":{\"ukr\":\"Сигнал\"},\"adult\":true,\"restricted\":false,\"playlist\":[{\"id\":222,\"number\":1,\"title\":\"Перша\",\"premium\":true},{\"id\":223,\"number\":2,\"title\":\"Назад\",\"premium\":false,\"hls\":{\"master\":\"https://media.example.org/uk/master.m3u8\",\"qualities\":{\"hd\":\"https://media.example.org/uk/hd.m3u8\"}}}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ambiguous-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.unimay.signal.81.223.2"
+      },
+      "playbackProvider": "unimay",
+      "grants": [
+        "https://api.unimay.media"
+      ],
+      "responses": [
+        {
+          "url": "https://api.unimay.media/v1/release?code=signal",
+          "contentType": "application/json",
+          "body": "{\"id\":81,\"code\":\"signal\",\"names\":{\"ukr\":\"Сигнал\"},\"adult\":false,\"restricted\":false,\"playlist\":[{\"id\":223,\"number\":2,\"title\":\"Назад\",\"premium\":false,\"hls\":{\"master\":\"https://media.example.org/uk/master.m3u8\",\"qualities\":{\"hd\":\"https://media.example.org/uk/hd.m3u8\"}}},{\"id\":229,\"number\":2,\"title\":\"Назад\",\"premium\":false,\"hls\":{\"master\":\"https://media.example.org/uk/master.m3u8\",\"qualities\":{\"hd\":\"https://media.example.org/uk/hd.m3u8\"}}}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "opaque-embed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.unimay.signal.81.223.2"
+      },
+      "playbackProvider": "unimay",
+      "grants": [
+        "https://api.unimay.media"
+      ],
+      "responses": [
+        {
+          "url": "https://api.unimay.media/v1/release?code=signal",
+          "contentType": "application/json",
+          "body": "{\"id\":81,\"code\":\"signal\",\"names\":{\"ukr\":\"Сигнал\"},\"adult\":false,\"restricted\":false,\"playlist\":[{\"id\":223,\"number\":2,\"title\":\"Назад\",\"premium\":false,\"hls\":{\"master\":\"https://media.example.org/embed?id=3.m3u8\"}}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    }
+  ]
+}

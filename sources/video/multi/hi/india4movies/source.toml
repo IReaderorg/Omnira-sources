@@ -1,0 +1,11 @@
+id = "org.omnira.hi.india4movies"
+name = "India4Movies"
+lang = "hi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://go4.india4movies.click"]
+cover_origins = []
+description = "फ़िल्में और सीरीज़। सीधे उपलब्ध फ़ाइलें और कड़ी संख्या वाले वीडियो।"

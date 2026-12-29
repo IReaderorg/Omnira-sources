@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.gunnerkriggcourt",
+  "cases": [
+    {
+      "name": "archive",
+      "request": {
+        "op": "book_details",
+        "book_key": "gunnerkriggcourt"
+      },
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "gunnerkriggcourt",
+          "author": "Tom Siddell"
+        }
+      },
+      "responses": []
+    },
+    {
+      "name": "strip",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "gunnerkriggcourt/chapter/~p_1"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.gunnerkrigg.com/a.jpg"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://www.gunnerkrigg.com/archives/",
+          "body": "<div class=\"chapters\"><select><option value=\"1\">First</option></select></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://www.gunnerkrigg.com/?p=1",
+          "body": "<img class=\"comic_image\" src=\"/a.jpg\">",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "deny-unlisted",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "gunnerkriggcourt/chapter/unlisted"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://www.gunnerkrigg.com/archives/",
+          "body": "<div class=\"chapters\"><select><option value=\"1\">First</option></select></div>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}

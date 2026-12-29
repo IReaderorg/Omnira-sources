@@ -332,6 +332,247 @@
         "book_key": "https://other.example.org/media/foreign"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "direct-film-mirror",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "field-test-2024/"
+      },
+      "responses": [
+        {
+          "url": "https://moviesleech.rest/field-test-2024/",
+          "contentType": "text/html",
+          "body": "<meta property=\"og:title\" content=\"Download Field Test\"><meta property=\"og:image\" content=\"/img/field.jpg\"><main><p><img src=\"/img/field.jpg\"></p><div class=\"imdbwp__teaser\">Film notes</div><span id=\"summary\">Film notes</span><div class=\"thecontent\"></div><a class=\"maxbutton-1\" href=\"/media/main.webm\">1080p</a></main>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "field-test-2024/",
+          "kind": "mixed",
+          "title": "Moviesmod",
+          "parts": [
+            {
+              "key": "film",
+              "kind": "movie",
+              "title": "Field Test",
+              "segments": [
+                {
+                  "key": "video",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "key": "server-article",
+                      "kind": "video",
+                      "label": "Moviesmod",
+                      "deferred_key": "links.v1.builtin.article.m.film.field-test-2024.",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "collections": []
+        }
+      }
+    },
+    {
+      "name": "resolve-only-selected-movie",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.article.m.film.field-test-2024."
+      },
+      "grants": [
+        "https://moviesleech.rest"
+      ],
+      "playbackProvider": "article",
+      "responses": [
+        {
+          "url": "https://moviesleech.rest/field-test-2024/",
+          "contentType": "text/html",
+          "body": "<meta property=\"og:title\" content=\"Download Field Test\"><meta property=\"og:image\" content=\"/img/field.jpg\"><main><p><img src=\"/img/field.jpg\"></p><div class=\"imdbwp__teaser\">Film notes</div><span id=\"summary\">Film notes</span><div class=\"thecontent\"></div><a class=\"maxbutton-1\" href=\"/media/main.webm\">1080p</a></main>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.article.m.film.field-test-2024.",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "webm",
+                      "height": 1080,
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "published-part-choices",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "field-series/"
+      },
+      "responses": [
+        {
+          "url": "https://moviesleech.rest/field-series/",
+          "contentType": "text/html",
+          "body": "<meta property=\"og:title\" content=\"Download Field Series\"><meta property=\"og:image\" content=\"/img/field.jpg\"><main><p><img src=\"/img/field.jpg\"></p><div class=\"imdbwp__teaser\">Film notes</div><span id=\"summary\">Film notes</span><div class=\"thecontent\"><h3>Season 2 Episode 1</h3><h3>S01E02 720p <a href=\"/media/main.m3u8\" hreflang=\"ja\">Video</a> <a href=\"/media/en.vtt\" srclang=\"en\">English</a></h3><h3>S01E02 1080p</h3><h3>S01E03 Zip</h3><p><a class=\"maxbutton-episode-links\" href=\"https://other.example.org/no\">Download</a></p></div></main>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "field-series/",
+          "kind": "mixed",
+          "title": "Moviesmod",
+          "parts": [
+            {
+              "key": "S01E02",
+              "kind": "episode",
+              "title": "S01E02",
+              "collection_key": "season-1",
+              "number": "2",
+              "segments": [
+                {
+                  "key": "video",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "key": "server-article",
+                      "kind": "video",
+                      "label": "Moviesmod",
+                      "deferred_key": "links.v1.builtin.article.s.S01E02.field-series.",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "key": "S02E01",
+              "kind": "episode",
+              "title": "S02E01",
+              "collection_key": "season-2",
+              "number": "1",
+              "segments": []
+            }
+          ],
+          "collections": [
+            {
+              "key": "season-1",
+              "kind": "season",
+              "title": "1",
+              "number": 1
+            },
+            {
+              "key": "season-2",
+              "kind": "season",
+              "title": "2",
+              "number": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "resolve-only-selected-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.article.s.S01E02.field-series."
+      },
+      "grants": [
+        "https://moviesleech.rest"
+      ],
+      "playbackProvider": "article",
+      "responses": [
+        {
+          "url": "https://moviesleech.rest/field-series/",
+          "contentType": "text/html",
+          "body": "<meta property=\"og:title\" content=\"Download Field Series\"><meta property=\"og:image\" content=\"/img/field.jpg\"><main><p><img src=\"/img/field.jpg\"></p><div class=\"imdbwp__teaser\">Film notes</div><span id=\"summary\">Film notes</span><div class=\"thecontent\"><h3>Season 2 Episode 1</h3><h3>S01E02 720p <a href=\"/media/main.m3u8\" hreflang=\"ja\">Video</a> <a href=\"/media/en.vtt\" srclang=\"en\">English</a></h3><h3>S01E02 1080p</h3><h3>S01E03 Zip</h3><p><a class=\"maxbutton-episode-links\" href=\"https://other.example.org/no\">Download</a></p></div></main>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.article.s.S01E02.field-series.",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "language": "ja",
+                      "format": "hls",
+                      "height": 720,
+                      "seekable": true,
+                      "adaptive": true
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "en"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "moved-episode-is-stale",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.article.s.S01E02.field-series."
+      },
+      "grants": [
+        "https://moviesleech.rest"
+      ],
+      "playbackProvider": "article",
+      "responses": [
+        {
+          "url": "https://moviesleech.rest/field-series/",
+          "contentType": "text/html",
+          "body": "<meta property=\"og:title\" content=\"Download Field Series\"><meta property=\"og:image\" content=\"/img/field.jpg\"><main><p><img src=\"/img/field.jpg\"></p><div class=\"imdbwp__teaser\">Film notes</div><span id=\"summary\">Film notes</span><div class=\"thecontent\"><h3>Season 2 Episode 1</h3><h3>S01E02 720p</h3><h3>S01E02 1080p</h3><h3>S01E03 Zip</h3><p><a class=\"maxbutton-episode-links\" href=\"https://other.example.org/no\">Download</a></p></div></main>"
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "no-selected-article-grant",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.article.s.S01E02.field-series."
+      },
+      "expectError": "source.permission"
     }
   ]
 }

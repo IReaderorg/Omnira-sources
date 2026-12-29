@@ -1,0 +1,11 @@
+id = "org.omnira.tr.kuroimanga"
+name = "Kuroi Manga"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.kuroimanga.site"]
+cover_origins = ["https://www.kuroimanga.site"]
+description = "Illustrated series from Kuroi Manga."

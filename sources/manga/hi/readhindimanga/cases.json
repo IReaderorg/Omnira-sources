@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.hi.readhindimanga",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.hi.readhindimanga",
+          "lang": "hi",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://readhindimanga.app/browse",
+          "contentType": "text/html",
+          "body": "<a href=\"/manga/cloud\"><h3>बादल</h3></a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://readhindimanga.app/manga/cloud",
+              "title": "बादल"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/cloud",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://readhindimanga.app/manga/cloud/episode/25"
+      },
+      "responses": [
+        {
+          "url": "https://readhindimanga.app/api/vault/manga/cloud",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"chapters\": [{\"id\": \"25\", \"title\": \"एक\", \"number\": 1}]}}"
+        },
+        {
+          "url": "https://readhindimanga.app/manga/cloud/chapter/25",
+          "contentType": "text/html",
+          "body": "<script>self.__next_f.push([1,\"1:[{\\\"initialData\\\":{\\\"pages\\\":[\\\"/b\\\",\\\"/a\\\"]}}]\\n\"])</script>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://readhindimanga.app/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://readhindimanga.app/a"
+          }
+        ]
+      }
+    }
+  ]
+}

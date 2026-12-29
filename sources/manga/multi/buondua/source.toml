@@ -1,0 +1,11 @@
+id = "org.omnira.multi.buondua"
+name = "Buon Dua"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://buondua.com"]
+cover_origins = ["https://buondua.com"]
+description = "Mature article galleries with tag search and one chapter per page."

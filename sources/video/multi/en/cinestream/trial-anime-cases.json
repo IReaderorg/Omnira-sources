@@ -1,0 +1,1573 @@
+{
+  "version": 1,
+  "source": "org.omnira.local.cinestream",
+  "cases": [
+    {
+      "name": "anime4-tokyoinsider-spoken-language",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.tokyoinsider.anime.kitsu.42.2"
+      },
+      "playbackProvider": "tokyoinsider",
+      "grants": [
+        "https://www.tokyoinsider.com"
+      ],
+      "playbackTitle": "River Light",
+      "responses": [
+        {
+          "url": "https://www.tokyoinsider.com/anime/R/River_Light_(TV)",
+          "status": 200,
+          "body": "<a class=\"download-link\" href=\"/anime/R/River_Light_(TV)/Episode_2\">Episode 2</a>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://www.tokyoinsider.com/anime/R/River_Light_(TV)/Episode_2",
+          "status": 200,
+          "body": "<div class=\"c_h2\"><div><a href=\"https://a.example.org/ep2.mp4\">Episode 2 [English Dub] 720p</a><a href=\"https://b.example.org/ep2.m3u8\">Episode 2 [Dual Audio]</a></div></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "kind": "anime",
+          "key": "links.v1.builtin.tokyoinsider.anime.kitsu.42.2",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "TokyoInsider",
+                      "url": "https://a.example.org/ep2.mp4",
+                      "format": "mp4",
+                      "label": "720p",
+                      "edition": "dub",
+                      "language": "en",
+                      "cast": false,
+                      "download": false,
+                      "adaptive": false
+                    },
+                    {
+                      "kind": "video",
+                      "server": "TokyoInsider",
+                      "url": "https://b.example.org/ep2.m3u8",
+                      "format": "hls",
+                      "label": "HLS",
+                      "edition": "dual",
+                      "cast": false,
+                      "download": false,
+                      "adaptive": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "anime4-anineko-common-cues",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anineko.anime.kitsu.42.2"
+      },
+      "playbackProvider": "anineko",
+      "grants": [
+        "https://anineko.to"
+      ],
+      "playbackTitle": "River Light",
+      "responses": [
+        {
+          "url": "https://anineko.to/ajax/search?q=River+Light",
+          "status": 200,
+          "body": "{\"success\":true,\"results\":[{\"title\":\"River Light\",\"url\":\"/show/river-light\"}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://anineko.to/show/river-light/ep-2",
+          "status": 200,
+          "body": "<button class=\"server-video\" data-episode=\"2\" data-video=\"https://a.example.org/ep2.mp4?c1_file=https://cc.example.org/de.vtt&amp;c1_label=de&amp;c2_file=https://cc.example.org/es.vtt&amp;c2_label=es\">North<span>SUB</span></button><button class=\"server-video\" data-episode=\"2\" data-video=\"https://b.example.org/ep2.m3u8?c1_file=https://cc.example.org/de.vtt&amp;c1_label=de\">West<span>DUB</span></button>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "kind": "anime",
+          "key": "links.v1.builtin.anineko.anime.kitsu.42.2",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Anineko / North",
+                      "url": "https://a.example.org/ep2.mp4?c1_file=https://cc.example.org/de.vtt&c1_label=de&c2_file=https://cc.example.org/es.vtt&c2_label=es",
+                      "format": "mp4",
+                      "label": "MP4",
+                      "edition": "sub",
+                      "cast": false,
+                      "download": false,
+                      "adaptive": false
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Anineko / West",
+                      "url": "https://b.example.org/ep2.m3u8?c1_file=https://cc.example.org/de.vtt&c1_label=de",
+                      "format": "hls",
+                      "label": "HLS",
+                      "edition": "dub",
+                      "cast": false,
+                      "download": false,
+                      "adaptive": true
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "de",
+                      "format": "vtt",
+                      "url": "https://cc.example.org/de.vtt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "anime4-just4anime-declared-dub",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.just4anime.anime.kitsu.42.2.anilist.7300.server.beta.dub"
+      },
+      "playbackProvider": "just4anime",
+      "grants": [
+        "https://api.just4anime.online"
+      ],
+      "responses": [
+        {
+          "url": "https://api.just4anime.online/api/v1/meta/availability/7300/servers",
+          "status": 200,
+          "body": "{\"success\":true,\"data\":{\"animeId\":\"7300\",\"servers\":[{\"code\":\"alpha\",\"hasEpisode\":true,\"types\":[\"sub\"]},{\"code\":\"beta\",\"hasEpisode\":true,\"types\":[\"dub\"],\"episodeId\":\"x2\"}]}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://api.just4anime.online/api/v1/meta/sources/7300?provider=beta&num=2&type=dub",
+          "status": 200,
+          "body": "{\"data\":{\"type\":\"dub\",\"episode\":{\"number\":2,\"id\":\"x2\"},\"isDub\":true,\"sources\":[{\"server\":\"west\",\"quality\":\"720p\",\"url\":\"https://a.example.org/ep2.mp4\"},{\"server\":\"east\",\"isM3U8\":true,\"url\":\"https://b.example.org/ep2.m3u8\"}],\"subtitles\":[{\"language\":\"German\",\"url\":\"https://cc.example.org/de.vtt\"}]}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "kind": "anime",
+          "key": "links.v1.builtin.just4anime.anime.kitsu.42.2.anilist.7300.server.beta.dub",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "beta / west",
+                      "url": "https://a.example.org/ep2.mp4",
+                      "format": "mp4",
+                      "label": "720p",
+                      "edition": "dub",
+                      "cast": false,
+                      "download": false,
+                      "adaptive": false
+                    },
+                    {
+                      "kind": "video",
+                      "server": "beta / east",
+                      "url": "https://b.example.org/ep2.m3u8",
+                      "format": "hls",
+                      "label": "HLS",
+                      "edition": "dub",
+                      "cast": false,
+                      "download": false,
+                      "adaptive": true
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "de",
+                      "format": "vtt",
+                      "url": "https://cc.example.org/de.vtt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "anime4-just4anime-explicit-no-fallback",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.just4anime.anime.kitsu.42.2.anilist.7300.server.beta.sub"
+      },
+      "playbackProvider": "just4anime",
+      "grants": [
+        "https://api.just4anime.online"
+      ],
+      "responses": [
+        {
+          "url": "https://api.just4anime.online/api/v1/meta/availability/7300/servers",
+          "status": 200,
+          "body": "{\"success\":true,\"data\":{\"animeId\":\"7300\",\"servers\":[{\"code\":\"alpha\",\"hasEpisode\":true,\"types\":[\"sub\"]},{\"code\":\"beta\",\"hasEpisode\":true,\"types\":[\"dub\"],\"episodeId\":\"x2\"}]}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "anime4-reanime-direct-only",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.reanime.anime.kitsu.42.2.anilist.7300"
+      },
+      "playbackProvider": "reanime",
+      "grants": [
+        "https://reanime.to"
+      ],
+      "responses": [
+        {
+          "url": "https://reanime.to/api/flix/7300/2",
+          "status": 200,
+          "body": "{\"success\":true,\"anilistId\":7300,\"servers\":[{\"serverName\":\"Pine\",\"dataType\":\"SUB\",\"dataLink\":\"https://a.example.org/ep2.mp4\",\"quality\":\"720p\"},{\"serverName\":\"Maple\",\"dataType\":\"DUB\",\"dataLink\":\"https://b.example.org/ep2.m3u8\"},{\"serverName\":\"No\",\"dataType\":\"DUB\",\"dataLink\":\"https://a.example.org/ep2.mp4\",\"drm\":true}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "kind": "anime",
+          "key": "links.v1.builtin.reanime.anime.kitsu.42.2.anilist.7300",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Pine",
+                      "url": "https://a.example.org/ep2.mp4",
+                      "format": "mp4",
+                      "label": "720p",
+                      "edition": "sub",
+                      "cast": false,
+                      "download": false,
+                      "adaptive": false
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Maple",
+                      "url": "https://b.example.org/ep2.m3u8",
+                      "format": "hls",
+                      "label": "HLS",
+                      "edition": "dub",
+                      "cast": false,
+                      "download": false,
+                      "adaptive": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "anime4-reanime-embed-rejected",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.reanime.anime.kitsu.42.2.anilist.7300"
+      },
+      "playbackProvider": "reanime",
+      "grants": [
+        "https://reanime.to"
+      ],
+      "responses": [
+        {
+          "url": "https://reanime.to/api/flix/7300/2",
+          "status": 200,
+          "body": "{\"success\":true,\"servers\":[{\"serverName\":\"Player\",\"dataType\":\"Sub\",\"dataLink\":\"https://a.example.org/embed/stream.html\"}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "anime4-reanime-stop-on-denial",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.reanime.anime.kitsu.42.2.anilist.7300"
+      },
+      "playbackProvider": "reanime",
+      "grants": [
+        "https://reanime.to"
+      ],
+      "responses": [
+        {
+          "url": "https://reanime.to/api/flix/7300/2",
+          "status": 403,
+          "body": "{\"success\":false}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "anime4-reanime-no-selected-site",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.reanime.anime.kitsu.42.2.anilist.7300"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "anime4-anidb-language-bound",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anidb.anime.kitsu.42.2.anidbepisode.93.eng"
+      },
+      "playbackProvider": "anidb",
+      "grants": [
+        "https://anidb.app"
+      ],
+      "responses": [
+        {
+          "url": "https://anidb.app/api/frontend/episode/93/languages",
+          "status": 200,
+          "body": "{\"episodeId\":93,\"languages\":[{\"code\":\"jpn\",\"embed_url\":\"/other/42\"},{\"code\":\"eng\",\"embed_url\":\"/view/9\"}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://anidb.app/view/9",
+          "status": 200,
+          "body": "<script>player.setup({file: 'https://b.example.org/ep2.m3u8'});</script>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "kind": "anime",
+          "key": "links.v1.builtin.anidb.anime.kitsu.42.2.anidbepisode.93.eng",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Anidb",
+                      "url": "https://b.example.org/ep2.m3u8",
+                      "format": "hls",
+                      "label": "HLS",
+                      "edition": "dub",
+                      "language": "eng",
+                      "cast": false,
+                      "download": false,
+                      "adaptive": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "anime4-anidb-foreign-embed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anidb.anime.kitsu.42.2.anidbepisode.93.eng"
+      },
+      "playbackProvider": "anidb",
+      "grants": [
+        "https://anidb.app"
+      ],
+      "responses": [
+        {
+          "url": "https://anidb.app/api/frontend/episode/93/languages",
+          "status": 200,
+          "body": "{\"languages\":[{\"code\":\"eng\",\"embed_url\":\"https://foreign.example.org/view/4\"}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "anime4-anidb-protected-video",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anidb.anime.kitsu.42.2.anidbepisode.93.eng"
+      },
+      "playbackProvider": "anidb",
+      "grants": [
+        "https://anidb.app"
+      ],
+      "responses": [
+        {
+          "url": "https://anidb.app/api/frontend/episode/93/languages",
+          "status": 200,
+          "body": "{\"episodeId\":93,\"languages\":[{\"code\":\"jpn\",\"embed_url\":\"/other/42\"},{\"code\":\"eng\",\"embed_url\":\"/view/9\"}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://anidb.app/view/9",
+          "status": 200,
+          "body": "<script>player.setup({file: 'https://b.example.org/ep2.m3u8',drm:true});</script>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "anime4-anidb-unmapped",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anidb.anime.kitsu.42.2"
+      },
+      "playbackProvider": "anidb",
+      "grants": [
+        "https://anidb.app"
+      ],
+      "responses": [],
+      "expectError": "source.unsupported"
+    },
+    {
+      "name": "anime4-animetoshohttp-bound-release",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.animetoshohttp.anime.kitsu.42.2.anizipeid.903"
+      },
+      "playbackProvider": "animetoshohttp",
+      "grants": [
+        "https://animetosho.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://animetosho.xyz/episode/903",
+          "status": 200,
+          "body": "<div class=\"home_list_entry\"><div class=\"link\"><a title=\"Episode 2 720p [Dual Audio]\">Release</a></div><div class=\"links\"><a href=\"https://a.example.org/ep2.mp4\">File</a><a href=\"https://b.example.org/ep2.m3u8\">Magnet</a></div></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "kind": "anime",
+          "key": "links.v1.builtin.animetoshohttp.anime.kitsu.42.2.anizipeid.903",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "AnimeTosho",
+                      "url": "https://a.example.org/ep2.mp4",
+                      "format": "mp4",
+                      "label": "720p",
+                      "edition": "dual",
+                      "cast": false,
+                      "download": false,
+                      "adaptive": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "anime4-animetoshohttp-no-indirect",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.animetoshohttp.anime.kitsu.42.2.anizipeid.903"
+      },
+      "playbackProvider": "animetoshohttp",
+      "grants": [
+        "https://animetosho.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://animetosho.xyz/episode/903",
+          "status": 200,
+          "body": "<div class=\"home_list_entry\"><div class=\"link\"><a title=\"Episode 2 720p [Dual Audio]\">Release</a></div><div class=\"links\"><a href=\"https://a.example.org/ep2.mp4\">Torrent</a><a href=\"https://mirror.example.org/file/view\">Indirect</a></div></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "anime4-animetoshohttp-wrong-mapping",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.animetoshohttp.anime.kitsu.42.2.anidbepisode.93.eng"
+      },
+      "playbackProvider": "animetoshohttp",
+      "grants": [
+        "https://animetosho.xyz"
+      ],
+      "responses": [],
+      "expectError": "source.unsupported"
+    },
+    {
+      "name": "anime4-steps-anidb-chosen-voice",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anidb.steps.anime.kitsu.42.2.y2025.eng"
+      },
+      "playbackProvider": "anidb",
+      "playbackTitle": "River Light",
+      "grants": [
+        "https://anidb.app"
+      ],
+      "responses": [
+        {
+          "url": "https://anidb.app/browse?q=River+Light&type=&status=&season=&year=2025&genres=&sort=order_top",
+          "contentType": "text/html",
+          "body": "<div class=\"anime-grid\"><a title=\"River Light 2\" href=\"/anime/river-light-2-77\"></a><a title=\"River Light\" href=\"/anime/river-light-44\" data-year=\"2025\"></a></div>",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://anidb.app/api/frontend/anime/44/episodes",
+          "contentType": "application/json",
+          "body": "{\"episodes\":[{\"id\":93,\"number\":2},{\"id\":42,\"number\":1}]}",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://anidb.app/api/frontend/episode/93/languages",
+          "contentType": "application/json",
+          "body": "{\"languages\":[{\"code\":\"jpn\",\"embed_url\":\"/embed/41\"},{\"code\":\"eng\",\"embed_url\":\"/embed/42\"}]}",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://anidb.app/embed/42",
+          "contentType": "text/html",
+          "body": "<script>player.setup({file: 'https://a.example.org/ep2.m3u8'});</script>",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "kind": "anime",
+          "key": "links.v1.builtin.anidb.steps.anime.kitsu.42.2.y2025.eng",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "adaptive": true,
+                      "format": "hls",
+                      "cast": false,
+                      "download": false,
+                      "language": "eng",
+                      "edition": "dub",
+                      "url": "https://a.example.org/ep2.m3u8",
+                      "server": "Anidb"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "anime4-steps-anidb-no-ordinal",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anidb.steps.anime.kitsu.42.2.y2025"
+      },
+      "playbackProvider": "anidb",
+      "playbackTitle": "River Light",
+      "grants": [
+        "https://anidb.app"
+      ],
+      "responses": [
+        {
+          "url": "https://anidb.app/browse?q=River+Light&type=&status=&season=&year=2025&genres=&sort=order_top",
+          "contentType": "text/html",
+          "body": "<div class=\"anime-grid\"><a title=\"River Light 2\" href=\"/anime/river-light-2-77\"></a><a title=\"River Light\" href=\"/anime/river-light-44\" data-year=\"2025\"></a></div>",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://anidb.app/api/frontend/anime/44/episodes",
+          "contentType": "application/json",
+          "body": "{\"episodes\":[{\"id\":9,\"number\":3},{\"id\":99,\"number\":9}]}",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "anime4-steps-anidb-selected-no-fallback",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anidb.steps.anime.kitsu.42.2.y2025.fra"
+      },
+      "playbackProvider": "anidb",
+      "playbackTitle": "River Light",
+      "grants": [
+        "https://anidb.app"
+      ],
+      "responses": [
+        {
+          "url": "https://anidb.app/browse?q=River+Light&type=&status=&season=&year=2025&genres=&sort=order_top",
+          "contentType": "text/html",
+          "body": "<div class=\"anime-grid\"><a title=\"River Light 2\" href=\"/anime/river-light-2-77\"></a><a title=\"River Light\" href=\"/anime/river-light-44\" data-year=\"2025\"></a></div>",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://anidb.app/api/frontend/anime/44/episodes",
+          "contentType": "application/json",
+          "body": "{\"episodes\":[{\"id\":93,\"number\":2},{\"id\":42,\"number\":1}]}",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://anidb.app/api/frontend/episode/93/languages",
+          "contentType": "application/json",
+          "body": "{\"languages\":[{\"code\":\"jpn\",\"embed_url\":\"/embed/41\"},{\"code\":\"eng\",\"embed_url\":\"/embed/42\"}]}",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "anime4-steps-anikoto-chosen-dub",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anikoto.steps.anime.kitsu.42.2.y2025.dub.West"
+      },
+      "playbackProvider": "anikoto",
+      "playbackTitle": "River Light",
+      "grants": [
+        "https://anikototv.to"
+      ],
+      "responses": [
+        {
+          "url": "https://anikototv.to/filter?keyword=River+Light&type=&year%5B%5D=2025&ep_min=&ep_max=&sort=default",
+          "contentType": "text/html",
+          "body": "<div class=\"tip ani\" data-tip=\"42\" title=\"River Light\"></div>",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://anikototv.to/ajax/episode/list/42?vrf=",
+          "contentType": "application/json",
+          "body": "{\"status\":200,\"result\":\"<ul class=\\\"ep-range\\\"><li><a data-num=\\\"2\\\" data-ids=\\\"123,45\\\"></a></li></ul>\"}",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://anikototv.to/ajax/server/list?servers=123,45",
+          "contentType": "application/json",
+          "body": "{\"status\":200,\"result\":\"<div class=\\\"servers\\\"><div class=\\\"type\\\" data-type=\\\"sub\\\"><ul><li data-link-id=\\\"21\\\">North</li></ul></div><div class=\\\"type\\\" data-type=\\\"dub\\\"><ul><li data-link-id=\\\"29\\\">West</li></ul></div></div>\"}",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://anikototv.to/ajax/server?get=29",
+          "contentType": "application/json",
+          "body": "{\"status\":200,\"result\":{\"url\":\"https://a.example.org/ep2.m3u8\"}}",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "kind": "anime",
+          "key": "links.v1.builtin.anikoto.steps.anime.kitsu.42.2.y2025.dub.West",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "adaptive": true,
+                      "format": "hls",
+                      "cast": false,
+                      "download": false,
+                      "edition": "dub",
+                      "url": "https://a.example.org/ep2.m3u8",
+                      "server": "West"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "anime4-steps-anikoto-missing-choice",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anikoto.steps.anime.kitsu.42.2.y2025.dub.North"
+      },
+      "playbackProvider": "anikoto",
+      "playbackTitle": "River Light",
+      "grants": [
+        "https://anikototv.to"
+      ],
+      "responses": [
+        {
+          "url": "https://anikototv.to/filter?keyword=River+Light&type=&year%5B%5D=2025&ep_min=&ep_max=&sort=default",
+          "contentType": "text/html",
+          "body": "<div class=\"tip ani\" data-tip=\"42\" title=\"River Light\"></div>",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://anikototv.to/ajax/episode/list/42?vrf=",
+          "contentType": "application/json",
+          "body": "{\"status\":200,\"result\":\"<ul class=\\\"ep-range\\\"><li><a data-num=\\\"2\\\" data-ids=\\\"123,45\\\"></a></li></ul>\"}",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://anikototv.to/ajax/server/list?servers=123,45",
+          "contentType": "application/json",
+          "body": "{\"status\":200,\"result\":\"<div class=\\\"servers\\\"><div class=\\\"type\\\" data-type=\\\"sub\\\"><ul><li data-link-id=\\\"21\\\">North</li></ul></div><div class=\\\"type\\\" data-type=\\\"dub\\\"><ul><li data-link-id=\\\"29\\\">West</li></ul></div></div>\"}",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "anime4-steps-anikoto-no-embed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anikoto.steps.anime.kitsu.42.2.y2025.sub.North"
+      },
+      "playbackProvider": "anikoto",
+      "playbackTitle": "River Light",
+      "grants": [
+        "https://anikototv.to"
+      ],
+      "responses": [
+        {
+          "url": "https://anikototv.to/filter?keyword=River+Light&type=&year%5B%5D=2025&ep_min=&ep_max=&sort=default",
+          "contentType": "text/html",
+          "body": "<div class=\"tip ani\" data-tip=\"42\" title=\"River Light\"></div>",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://anikototv.to/ajax/episode/list/42?vrf=",
+          "contentType": "application/json",
+          "body": "{\"status\":200,\"result\":\"<ul class=\\\"ep-range\\\"><li><a data-num=\\\"2\\\" data-ids=\\\"123,45\\\"></a></li></ul>\"}",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://anikototv.to/ajax/server/list?servers=123,45",
+          "contentType": "application/json",
+          "body": "{\"status\":200,\"result\":\"<div class=\\\"servers\\\"><div class=\\\"type\\\" data-type=\\\"sub\\\"><ul><li data-link-id=\\\"21\\\">North</li></ul></div><div class=\\\"type\\\" data-type=\\\"dub\\\"><ul><li data-link-id=\\\"29\\\">West</li></ul></div></div>\"}",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://anikototv.to/ajax/server?get=21",
+          "contentType": "application/json",
+          "body": "{\"status\":200,\"result\":{\"url\":\"https://a.example.org/embed/42\"}}",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "trial-identity-disabled",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "anime/42/"
+      },
+      "responses": [
+        {
+          "url": "https://anime-kitsu.strem.fun/meta/anime/kitsu%3A42.json",
+          "status": 200,
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"type\":\"series\",\"id\":\"kitsu:42\",\"videos\":[{\"id\":\"kitsu:42:2\",\"season\":1,\"episode\":2}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "anime/42/",
+          "parts": [
+            {
+              "key": "s1-e2",
+              "segments": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "trial-identity-accepted",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "anime/42/"
+      },
+      "playbackSwitches": [
+        "catalog.anime_ids"
+      ],
+      "responses": [
+        {
+          "url": "https://anime-kitsu.strem.fun/meta/anime/kitsu%3A42.json",
+          "status": 200,
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"type\":\"series\",\"id\":\"kitsu:42\",\"videos\":[{\"id\":\"kitsu:42:2\",\"season\":1,\"episode\":2}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://arm.haglund.dev/api/v2/ids?source=kitsu&id=42",
+          "contentType": "application/json",
+          "body": "{\"kitsu\":42,\"anilist\":7300}",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "anime/42/",
+          "parts": [
+            {
+              "key": "s1-e2",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "key": "just4anime",
+                      "deferred_key": "links.v1.builtin.just4anime.steps.anime.many.kitsu.42.2.anilist.7300"
+                    },
+                    {
+                      "key": "reanime",
+                      "deferred_key": "links.v1.builtin.reanime.anime.kitsu.42.2.anilist.7300"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "trial-identity-different-work",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "anime/42/"
+      },
+      "playbackSwitches": [
+        "catalog.anime_ids"
+      ],
+      "responses": [
+        {
+          "url": "https://anime-kitsu.strem.fun/meta/anime/kitsu%3A42.json",
+          "status": 200,
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"type\":\"series\",\"id\":\"kitsu:42\",\"videos\":[{\"id\":\"kitsu:42:2\",\"season\":1,\"episode\":2}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://arm.haglund.dev/api/v2/ids?source=kitsu&id=42",
+          "contentType": "application/json",
+          "body": "{\"kitsu\":43,\"anilist\":7300}",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "anime/42/",
+          "parts": [
+            {
+              "key": "s1-e2",
+              "segments": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "trial-identity-missing-pair",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "anime/42/"
+      },
+      "playbackSwitches": [
+        "catalog.anime_ids"
+      ],
+      "responses": [
+        {
+          "url": "https://anime-kitsu.strem.fun/meta/anime/kitsu%3A42.json",
+          "status": 200,
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"type\":\"series\",\"id\":\"kitsu:42\",\"videos\":[{\"id\":\"kitsu:42:2\",\"season\":1,\"episode\":2}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://arm.haglund.dev/api/v2/ids?source=kitsu&id=42",
+          "contentType": "application/json",
+          "body": "{\"anilist\":7300}",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "anime/42/",
+          "parts": [
+            {
+              "key": "s1-e2",
+              "segments": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "trial-identity-unavailable",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "anime/42/"
+      },
+      "playbackSwitches": [
+        "catalog.anime_ids"
+      ],
+      "responses": [
+        {
+          "url": "https://anime-kitsu.strem.fun/meta/anime/kitsu%3A42.json",
+          "status": 200,
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"type\":\"series\",\"id\":\"kitsu:42\",\"videos\":[{\"id\":\"kitsu:42:2\",\"season\":1,\"episode\":2}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://arm.haglund.dev/api/v2/ids?source=kitsu&id=42",
+          "contentType": "application/json",
+          "body": "{}",
+          "status": 503,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "anime/42/",
+          "parts": [
+            {
+              "key": "s1-e2",
+              "segments": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "trial-episode-map-exact",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "anime/42/"
+      },
+      "playbackSwitches": [
+        "catalog.anime_episodes"
+      ],
+      "responses": [
+        {
+          "url": "https://anime-kitsu.strem.fun/meta/anime/kitsu%3A42.json",
+          "status": 200,
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"type\":\"series\",\"id\":\"kitsu:42\",\"videos\":[{\"id\":\"kitsu:42:2\",\"season\":1,\"episode\":2}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://arm.haglund.dev/api/v2/ids?source=kitsu&id=42",
+          "contentType": "application/json",
+          "body": "{\"kitsu\":42,\"myanimelist\":19}",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://api.ani.zip/mappings?mal_id=19",
+          "contentType": "application/json",
+          "body": "{\"mappings\":{\"mal_id\":19,\"kitsu_id\":42},\"episodes\":{\"2\":{\"anidbEid\":59},\"3\":{\"anidbEid\":78}}}",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "anime/42/",
+          "parts": [
+            {
+              "key": "s1-e2",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "key": "animetoshohttp",
+                      "deferred_key": "links.v1.builtin.animetoshohttp.anime.kitsu.42.2.anizipeid.59"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "trial-episode-map-wrong-work",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "anime/42/"
+      },
+      "playbackSwitches": [
+        "catalog.anime_episodes"
+      ],
+      "responses": [
+        {
+          "url": "https://anime-kitsu.strem.fun/meta/anime/kitsu%3A42.json",
+          "status": 200,
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"type\":\"series\",\"id\":\"kitsu:42\",\"videos\":[{\"id\":\"kitsu:42:2\",\"season\":1,\"episode\":2}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://arm.haglund.dev/api/v2/ids?source=kitsu&id=42",
+          "contentType": "application/json",
+          "body": "{\"kitsu\":42,\"myanimelist\":19}",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://api.ani.zip/mappings?mal_id=19",
+          "contentType": "application/json",
+          "body": "{\"mappings\":{\"mal_id\":19,\"kitsu_id\":41},\"episodes\":{\"2\":{\"anidbEid\":59},\"3\":{\"anidbEid\":78}}}",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "anime/42/",
+          "parts": [
+            {
+              "key": "s1-e2",
+              "segments": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "trial-episode-map-wrong-mal",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "anime/42/"
+      },
+      "playbackSwitches": [
+        "catalog.anime_episodes"
+      ],
+      "responses": [
+        {
+          "url": "https://anime-kitsu.strem.fun/meta/anime/kitsu%3A42.json",
+          "status": 200,
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"type\":\"series\",\"id\":\"kitsu:42\",\"videos\":[{\"id\":\"kitsu:42:2\",\"season\":1,\"episode\":2}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://arm.haglund.dev/api/v2/ids?source=kitsu&id=42",
+          "contentType": "application/json",
+          "body": "{\"kitsu\":42,\"myanimelist\":19}",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://api.ani.zip/mappings?mal_id=19",
+          "contentType": "application/json",
+          "body": "{\"mappings\":{\"mal_id\":22,\"kitsu_id\":42},\"episodes\":{\"2\":{\"anidbEid\":59},\"3\":{\"anidbEid\":78}}}",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "anime/42/",
+          "parts": [
+            {
+              "key": "s1-e2",
+              "segments": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "anime4-just4anime-editions-separate-captions",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.just4anime.steps.anime.many.kitsu.42.2.anilist.7300"
+      },
+      "playbackProvider": "just4anime",
+      "grants": [
+        "https://api.just4anime.online"
+      ],
+      "responses": [
+        {
+          "url": "https://api.just4anime.online/api/v1/meta/availability/7300/servers",
+          "status": 200,
+          "contentType": "application/json",
+          "body": "{\"data\":{\"animeId\":7300,\"servers\":[{\"code\":\"beta\",\"hasEpisode\":true,\"types\":[\"dub\"],\"episodeId\":\"v2\"},{\"code\":\"alpha\",\"hasEpisode\":true,\"types\":[\"sub\",\"h-sub\"]},{\"code\":\"extras\",\"hasEpisode\":true,\"types\":[\"sub\"]}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://api.just4anime.online/api/v1/meta/sources/7300?provider=alpha&num=2&type=sub",
+          "status": 200,
+          "contentType": "application/json",
+          "body": "{\"data\":{\"animeId\":7300,\"episode\":{\"number\":2,\"id\":\"v2\"},\"type\":\"sub\",\"provider\":\"alpha\",\"sources\":[{\"url\":\"https://alpha.example.org/ep2.mp4\",\"quality\":\"720p\",\"server\":\"east\"}],\"subtitles\":[{\"url\":\"https://alpha.example.org/en.vtt\",\"lang\":\"en\"}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://api.just4anime.online/api/v1/meta/sources/7300?provider=alpha&num=2&type=hsub",
+          "status": 404,
+          "contentType": "application/json",
+          "body": "{}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://api.just4anime.online/api/v1/meta/sources/7300?provider=beta&num=2&type=dub",
+          "status": 200,
+          "contentType": "application/json",
+          "body": "{\"data\":{\"animeId\":7300,\"episode\":{\"number\":2,\"id\":\"v2\"},\"type\":\"dub\",\"provider\":\"beta\",\"sources\":[{\"url\":\"https://beta.example.org/ep2.mp4\",\"quality\":\"720p\",\"server\":\"east\"}],\"subtitles\":[{\"url\":\"https://beta.example.org/fr.vtt\",\"lang\":\"fr\"}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.just4anime.steps.anime.many.kitsu.42.2.anilist.7300",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "alpha.sub",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "url": "https://alpha.example.org/ep2.mp4",
+                      "server": "alpha / east",
+                      "edition": "sub"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "en",
+                      "url": "https://alpha.example.org/en.vtt"
+                    }
+                  ]
+                },
+                {
+                  "key": "beta.dub",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "url": "https://beta.example.org/ep2.mp4",
+                      "server": "beta / east",
+                      "edition": "dub"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "fr",
+                      "url": "https://beta.example.org/fr.vtt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "anime4-just4anime-editions-retain-before-denial",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.just4anime.steps.anime.many.kitsu.42.2.anilist.7300"
+      },
+      "playbackProvider": "just4anime",
+      "grants": [
+        "https://api.just4anime.online"
+      ],
+      "responses": [
+        {
+          "url": "https://api.just4anime.online/api/v1/meta/availability/7300/servers",
+          "status": 200,
+          "contentType": "application/json",
+          "body": "{\"data\":{\"animeId\":7300,\"servers\":[{\"code\":\"beta\",\"hasEpisode\":true,\"types\":[\"dub\"],\"episodeId\":\"v2\"},{\"code\":\"alpha\",\"hasEpisode\":true,\"types\":[\"sub\",\"h-sub\"]},{\"code\":\"extras\",\"hasEpisode\":true,\"types\":[\"sub\"]}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://api.just4anime.online/api/v1/meta/sources/7300?provider=alpha&num=2&type=sub",
+          "status": 200,
+          "contentType": "application/json",
+          "body": "{\"data\":{\"animeId\":7300,\"episode\":{\"number\":2,\"id\":\"v2\"},\"type\":\"sub\",\"provider\":\"alpha\",\"sources\":[{\"url\":\"https://alpha.example.org/ep2.mp4\",\"quality\":\"720p\",\"server\":\"east\"}],\"subtitles\":[{\"url\":\"https://alpha.example.org/en.vtt\",\"lang\":\"en\"}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://api.just4anime.online/api/v1/meta/sources/7300?provider=alpha&num=2&type=hsub",
+          "status": 403,
+          "contentType": "application/json",
+          "body": "{}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.just4anime.steps.anime.many.kitsu.42.2.anilist.7300",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "alpha.sub",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "url": "https://alpha.example.org/ep2.mp4",
+                      "server": "alpha / east",
+                      "edition": "sub"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "en",
+                      "url": "https://alpha.example.org/en.vtt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

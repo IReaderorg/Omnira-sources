@@ -1,0 +1,30 @@
+use super::*;
+
+#[test]
+fn foreign_and_ambiguous_paths_are_not_book_keys() {
+    let origin = "https://fixture.example";
+    for path in ["/a/../b", "//other.example/title", "/%2e%2e/title", "/book?url=x", "/a%2fb", "/a#x"] {
+        assert!(path_key(origin, &format!("{origin}{path}")).is_err());
+    }
+    assert!(path_key(origin, "https://fixture.example.org/manga/a").is_err());
+    assert_eq!(path_key(origin, "https://fixture.example/manga/a/").as_deref(), Ok("manga/a"));
+}
+
+#[test]
+fn a_challenge_is_never_the_last_page() {
+    let response = HostHttpResponse {
+        body: String::new(), final_url: "https://fixture.example/".into(),
+        status: 200, headers: [("Cf-Mitigated".into(), "challenge".into())].into(),
+    };
+    assert_eq!(status(&response), Err("source.verification".into()));
+}
+
+#[test]
+fn search_encodes_alternatives_separately() {
+    let f = [FilterValue { id: "author".into(), value: "A & B".into() }];
+    let body = catalog::ajax(&Madara::default(), 2, "", "Snow", &f, true).expect("search");
+    assert!(body.contains("page=1&"));
+    assert!(body.contains("A%20%26%20B"));
+    assert!(body.contains("_wp_manga_alternative"));
+    assert!(!body.contains("vars%5Bs%5D="));
+}

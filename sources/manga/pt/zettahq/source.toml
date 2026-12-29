@@ -1,0 +1,11 @@
+id = "org.omnira.pt.zettahq"
+name = "ZettaHQ"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://zettahq.com"]
+cover_origins = ["https://zettahq.com"]
+description = "Illustrated series from ZettaHQ."

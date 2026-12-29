@@ -8,8 +8,9 @@ impl Site for Provider {
     const NAME: &'static str = "Moviesmod";
     const LANG: &'static str = "en";
     const PROFILE: Profile = Profile::Mod;
-    const DESCRIPTION: &'static str = "Film and series listings with published episode information. Video playback is unavailable.";
+    const DESCRIPTION: &'static str = "Browse films and series. Playback depends on published video links and installed extractors.";
     const ORIGINS: &'static [&'static str] = &["https://moviesleech.rest"];
+    const RESOLVERS: &'static [csx_catalog::Resolver] = &[csx_catalog::binding::<Self>()];
     const SECTIONS: &'static [(&'static str, &'static str, &'static str)] = &[
         ("home", "Home", "/page/"),
         ("series", "Latest Web Series", "/web-series/on-going/page/"),

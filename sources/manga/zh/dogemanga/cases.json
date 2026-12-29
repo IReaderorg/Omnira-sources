@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.zh.dogemanga",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.zh.dogemanga",
+          "lang": "zh",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://dogemanga.com/_search",
+          "contentType": "application/json",
+          "body": "{\"manga_cards\": [\"<div class=\\\"site-card\\\" data-manga-id=\\\"old\\\"></div>\", \"<article class=\\\"site-card\\\" data-manga-id=\\\"sun\\\"><a class=\\\"site-card__manga-title\\\">晴天</a></article>\"], \"next\": \"https://dogemanga.com/_search?o=24\"}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://dogemanga.com/m/sun",
+              "title": "晴天"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "m/sun",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://dogemanga.com/m/sun/episode/day"
+      },
+      "responses": [
+        {
+          "url": "https://dogemanga.com/m/sun?l=en",
+          "contentType": "text/html",
+          "body": "<div id=\"site-manga__tab-pane-all\"><a class=\"site-manga-thumbnail__link\" href=\"/p/day?l=en\"><span class=\"text-center\">一</span></a></div>"
+        },
+        {
+          "url": "https://dogemanga.com/p/day",
+          "contentType": "text/html",
+          "body": "<img class=\"site-reader__image\" data-page-image-url=\"/b\"><img class=\"site-reader__image\" data-page-image-url=\"/a\">"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://dogemanga.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://dogemanga.com/a"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+id = "org.omnira.vi.teletruyen"
+name = "TeleTruyen"
+lang = "vi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://teletruyen.com"]
+cover_origins = ["https://teletruyen.com"]
+description = "TeleTruyen · vi manga"

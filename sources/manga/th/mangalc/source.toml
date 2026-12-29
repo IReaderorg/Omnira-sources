@@ -1,0 +1,11 @@
+id = "org.omnira.th.mangalc"
+name = "Manga-Lc"
+lang = "th"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://manga-lc.net"]
+cover_origins = ["https://manga-lc.net"]
+description = "Illustrated series from Manga-Lc."

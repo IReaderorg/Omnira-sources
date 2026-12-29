@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "source": "org.omnira.ja.twi4",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ja.twi4",
+          "lang": "ja",
+          "nsfw": false,
+          "supports_latest": false
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://sai-zen-sen.jp/comics/twi4",
+          "contentType": "text/html",
+          "body": "<div id=\"lineup_recent\"><div><section><div class=\"hgroup\"><h3><a href=\"/comics/twi4/sample/\">Example</a></h3></div></section></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://sai-zen-sen.jp/comics/twi4/sample/",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comics/twi4/sample/",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

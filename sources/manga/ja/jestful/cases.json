@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.ja.jestful",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ja.jestful",
+          "lang": "ja",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://jestful.net/manga-list.html?page=1&sort=views&sort_type=DESC",
+          "contentType": "text/html",
+          "body": "<article class=\"manga-update-card\"><a class=\"update-cover-link\" href=\"/hwms-sea.html\"></a><div class=\"update-title\"><a>海</a></div></article><span class=\"library-sort-page-indicator\">Page 1 of 2</span>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://jestful.net/hwms-sea.html",
+              "title": "海"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://jestful.net/hwms-sea.html/episode/bsaq-sea-chapter-2.html"
+      },
+      "responses": [
+        {
+          "url": "https://jestful.net/hwms-sea.html",
+          "contentType": "text/html",
+          "body": "<a class=\"chapter-card-item\" href=\"/bsaq-sea-chapter-2.html\"><span class=\"chapter-name-text\">二</span></a><a class=\"chapter-card-item\" href=\"/bsaq-sea-chapter-2.html\"><span class=\"chapter-name-text\">二</span></a>"
+        },
+        {
+          "url": "https://jestful.net/bsaq-sea-chapter-2.html",
+          "contentType": "text/html",
+          "body": "<img class=\"reader-img\" src=\"/2\"><img class=\"reader-img\" src=\"/1\">"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://jestful.net/2"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://jestful.net/1"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "hwms-sea.html",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

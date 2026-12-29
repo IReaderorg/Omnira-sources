@@ -1,0 +1,11 @@
+id = "org.omnira.es.comics18"
+name = "Comics18"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://comics18.org"]
+cover_origins = ["https://comics18.org"]
+description = "Illustrated series from Comics18."

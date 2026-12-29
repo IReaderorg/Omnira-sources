@@ -1,0 +1,11 @@
+id = "org.omnira.pt.fliptru"
+name = "Fliptru"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhwa"]
+nsfw = true
+origins = ["https://fliptru.com.br"]
+cover_origins = ["https://fliptru.com.br"]
+description = "Fliptru · pt manhwa"

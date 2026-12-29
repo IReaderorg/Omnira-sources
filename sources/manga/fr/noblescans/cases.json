@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "source": "org.omnira.fr.noblescans",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      },
+      "responses": [
+        {
+          "url": "https://noble-scans.com/api/series?page=1&limit=36&sort=popularity",
+          "body": "{\"data\": [{\"slug\": \"sample\", \"title\": \"Sample\", \"id\": \"x\"}], \"pagination\": {\"page\": 1, \"totalPages\": 1}}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "order",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "sample/chapter/01"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://noble-scans.com/b.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://noble-scans.com/a.jpg"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://noble-scans.com/api/series/sample",
+          "body": "{\"slug\": \"sample\", \"title\": \"Sample\", \"id\": \"x\", \"chapters\": [{\"chapterId\": \"01\", \"number\": 1, \"pages\": \"[\\\"/b.jpg\\\", \\\"a.jpg\\\"]\"}, {\"chapterId\": \"02\", \"number\": 2, \"isPremium\": true, \"pages\": \"[]\"}]}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "deny-premium",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "sample/chapter/02"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://noble-scans.com/api/series/sample",
+          "body": "{\"slug\": \"sample\", \"title\": \"Sample\", \"id\": \"x\", \"chapters\": [{\"chapterId\": \"01\", \"number\": 1, \"pages\": \"[\\\"/b.jpg\\\", \\\"a.jpg\\\"]\"}, {\"chapterId\": \"02\", \"number\": 2, \"isPremium\": true, \"pages\": \"[]\"}]}",
+          "contentType": "application/json"
+        }
+      ]
+    }
+  ]
+}

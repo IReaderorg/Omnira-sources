@@ -1,0 +1,671 @@
+{
+  "version": 1,
+  "source": "org.omnira.fr.animesama",
+  "cases": [
+    {
+      "name": "selected-public-search",
+      "request": {
+        "op": "search",
+        "query": "river",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://animes-sama.fr/sitemap.xml",
+          "body": "<urlset><url><loc>https://animes-sama.fr/catalogue/river/</loc></url></urlset>",
+          "contentType": "application/xml"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://animes-sama.fr/catalogue/river",
+              "title": "river"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "passive-preview",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "catalogue/river"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "catalogue/river",
+          "kind": "anime",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "review-public-choices",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "catalogue/river"
+      },
+      "responses": [
+        {
+          "url": "https://animes-sama.fr/catalogue/river",
+          "body": "<h1 id='titreOeuvre'>River</h1><script>panneauAnime('Saison 1','saison1/vf');panneauAnime('Scans','scan/vf');</script><a href='/catalogue/other/saison1/vf'>Outside</a>"
+        },
+        {
+          "url": "https://animes-sama.fr/catalogue/river/saison1/vf",
+          "body": "<script>var __EPISODE_NUMBERS = [11,12,13]; var eps1=['',1,'https://media.example.org/river.720p.mp4']; var eps2=['lien:12','','https://media.example.org/river.1080p.m3u8'];</script>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "catalogue/river",
+          "kind": "anime",
+          "metadata": {
+            "omnira.playback.provider.animesama": {
+              "values": {
+                "origin": "https://animes-sama.fr"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "p.catalogue.river.saison1.vf.slot.2.13",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "animesama",
+                      "server": "Anime-Sama",
+                      "deferred_key": "links.v1.builtin.animesama.anime.p.catalogue.river.saison1.vf.slot.2.13"
+                    }
+                  ]
+                }
+              ],
+              "number": "13"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "requires-reviewed-provider",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.animesama.anime.p.catalogue.river.saison1.vf.slot.2.13"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "selected-public-file",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.animesama.anime.p.catalogue.river.saison1.vf.slot.2.13"
+      },
+      "playbackProvider": "animesama",
+      "grants": [
+        "https://animes-sama.fr"
+      ],
+      "responses": [
+        {
+          "url": "https://animes-sama.fr/catalogue/river/saison1/vf",
+          "body": "<script>var __EPISODE_NUMBERS = [11,12,13]; var eps1=['',1,'https://media.example.org/river.720p.mp4']; var eps2=['lien:12','','https://media.example.org/river.1080p.m3u8'];</script>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p · VF",
+                      "language": "fr",
+                      "server": "Lecteur 1",
+                      "format": "mp4"
+                    },
+                    {
+                      "kind": "video",
+                      "label": "1080p · VF",
+                      "language": "fr",
+                      "server": "Lecteur 2",
+                      "format": "hls",
+                      "adaptive": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "slot-renumbered",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.animesama.anime.p.catalogue.river.saison1.vf.slot.2.13"
+      },
+      "playbackProvider": "animesama",
+      "grants": [
+        "https://animes-sama.fr"
+      ],
+      "responses": [
+        {
+          "url": "https://animes-sama.fr/catalogue/river/saison1/vf",
+          "body": "<script>var __EPISODE_NUMBERS = [11,12,14]; var eps1=['',1,'https://media.example.org/river.720p.mp4']; var eps2=['lien:12','','https://media.example.org/river.1080p.m3u8'];</script>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "flags-require-authorized-signing",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.animesama.anime.p.catalogue.river.saison1.vf.slot.2.13"
+      },
+      "playbackProvider": "animesama",
+      "grants": [
+        "https://animes-sama.fr"
+      ],
+      "responses": [
+        {
+          "url": "https://animes-sama.fr/catalogue/river/saison1/vf",
+          "body": "<script src='https://other.example.org/data.js'></script><script>var eps1 = [1,1,1];</script>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "recent-keeps-the-episode-section",
+      "request": {
+        "op": "book_list",
+        "listing_id": "recent",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://animes-sama.fr/",
+          "body": "<h2>À la une</h2><a href='/catalogue/other'>Other</a><h2>Derniers épisodes</h2><a href='/catalogue/river/saison1/vf'>River</a><h2>Suggestions</h2><a href='/catalogue/else'>Else</a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://animes-sama.fr/catalogue/river",
+              "title": "River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "public-nested-sitemap-ignores-foreign-hosts",
+      "request": {
+        "op": "search",
+        "query": "river",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://animes-sama.fr/sitemap.xml",
+          "body": "<sitemapindex><sitemap><loc>https://elsewhere.example.org/sitemap_1.xml</loc></sitemap><sitemap><loc>https://animes-sama.fr/sitemaps/part-01.xml</loc></sitemap><sitemap><loc>https://animes-sama.fr/sitemaps/part-01.xml</loc></sitemap></sitemapindex>",
+          "contentType": "application/xml"
+        },
+        {
+          "url": "https://animes-sama.fr/sitemaps/part-01.xml",
+          "body": "<urlset><url><loc> https://animes-sama.fr/catalogue/river/ </loc></url></urlset>",
+          "contentType": "application/xml"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://animes-sama.fr/catalogue/river",
+              "title": "river"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "pasted-edition-requires-title-membership",
+      "request": {
+        "op": "search",
+        "query": "https://animes-sama.fr/catalogue/river/saison1/vf",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://animes-sama.fr/catalogue/river",
+          "body": "<html><h1 id='titreOeuvre'>River</h1><a href='/catalogue/river/saison1/vf'>VF</a></html>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://animes-sama.fr/catalogue/river/saison1/vf",
+              "title": "River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "missing-edition-never-becomes-a-different-choice",
+      "request": {
+        "op": "search",
+        "query": "https://animes-sama.fr/catalogue/river/saison1/vf2",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://animes-sama.fr/catalogue/river",
+          "body": "<html><h1 id='titreOeuvre'>River</h1><a href='/catalogue/river/saison1/vf'>VF</a></html>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "no-cross-origin-pasted-title",
+      "request": {
+        "op": "search",
+        "query": "https://elsewhere.example.org/catalogue/river",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "edition-bound-player-choices",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "catalogue/river"
+      },
+      "responses": [
+        {
+          "url": "https://animes-sama.fr/catalogue/river",
+          "body": "<h1 id='titreOeuvre'>River</h1><script>panneauAnime('Saison 1','saison1/vf');panneauAnime('Scans','scan/vf');</script><a href='/catalogue/other/saison1/vf'>Outside</a>"
+        },
+        {
+          "url": "https://animes-sama.fr/catalogue/river/saison1/vf",
+          "body": "<script>var __EPISODE_NUMBERS=[11,12,13]; var eps1=['','https://sendvid.com.evil.example.org/clip7','https://media.example.org/film.mp4']; var eps2=['https://sendvid.com/v/Riv12','1','https://sendvid.com/embed/Riv13']; var eps3=['','','https://ansembed.net/e/ASep13'];</script>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "catalogue/river",
+          "kind": "anime",
+          "metadata": {
+            "omnira.playback.provider.animesama": {
+              "values": {
+                "origin": "https://animes-sama.fr"
+              }
+            },
+            "omnira.playback.provider.sendvid": {
+              "values": {
+                "origin": "https://sendvid.com"
+              }
+            },
+            "omnira.playback.provider.ansembed": {
+              "values": {
+                "origin": "https://ansembed.net"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "p.catalogue.river.saison1.vf.slot.0.11",
+              "number": "11",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "key": "sendvid-2",
+                      "kind": "video",
+                      "deferred_key": "links.v1.builtin.sendvid.anime.2.v.Riv12.p.catalogue.river.saison1.vf.slot.0.11",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "key": "p.catalogue.river.saison1.vf.slot.2.13",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "animesama",
+                      "server": "Anime-Sama",
+                      "deferred_key": "links.v1.builtin.animesama.anime.p.catalogue.river.saison1.vf.slot.2.13"
+                    },
+                    {
+                      "key": "sendvid-2",
+                      "kind": "video",
+                      "deferred_key": "links.v1.builtin.sendvid.anime.2.embed.Riv13.p.catalogue.river.saison1.vf.slot.2.13",
+                      "seekable": true
+                    },
+                    {
+                      "key": "ansembed-3",
+                      "kind": "video",
+                      "deferred_key": "links.v1.builtin.ansembed.anime.3.e.ASep13.p.catalogue.river.saison1.vf.slot.2.13",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ],
+              "number": "13"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "sendvid-confirmed-embed-only",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.sendvid.anime.2.v.Riv12.p.catalogue.river.saison1.vf.slot.0.11"
+      },
+      "playbackProvider": "sendvid",
+      "grants": [
+        "https://sendvid.com"
+      ],
+      "responses": [
+        {
+          "url": "https://sendvid.com/v/Riv12",
+          "body": "<iframe src=\"/embed/Riv12\"></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://sendvid.com/embed/Riv12",
+          "body": "<video><source type=\"video/mp4\" src=\"https://cdn.example.org/film.mp4\" label=\"720p\"><track kind=\"captions\" srclang=\"fr\" label=\"Français\" src=\"https://cdn.example.org/cue.vtt\"></video>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "server": "Sendvid 2",
+                      "label": "720p · VF",
+                      "language": "fr"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "fr"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "ansembed-static-public-hls",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.ansembed.anime.3.e.ASep13.p.catalogue.river.saison1.vf.slot.2.13"
+      },
+      "playbackProvider": "ansembed",
+      "grants": [
+        "https://ansembed.net"
+      ],
+      "responses": [
+        {
+          "url": "https://ansembed.net/e/ASep13",
+          "body": "<script>const entries=[{file:\"https://cdn.example.org/1080p.m3u8\"}];</script>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "1080p · VF",
+                      "language": "fr",
+                      "adaptive": true,
+                      "server": "Ansembed 3"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "sendvid-refuses-replaced-id",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.sendvid.anime.2.v.Riv12.p.catalogue.river.saison1.vf.slot.0.11"
+      },
+      "playbackProvider": "sendvid",
+      "grants": [
+        "https://sendvid.com"
+      ],
+      "responses": [
+        {
+          "url": "https://sendvid.com/v/Riv12",
+          "body": "<iframe src=\"/embed/Other\"></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "sendvid-no-retry-after-login",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.sendvid.anime.2.v.Riv12.p.catalogue.river.saison1.vf.slot.0.11"
+      },
+      "playbackProvider": "sendvid",
+      "grants": [
+        "https://sendvid.com"
+      ],
+      "responses": [
+        {
+          "url": "https://sendvid.com/v/Riv12",
+          "body": "<iframe src=\"/embed/Riv12\"></iframe>",
+          "status": 401,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.authentication"
+    },
+    {
+      "name": "sendvid-private-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.sendvid.anime.2.v.Riv12.p.catalogue.river.saison1.vf.slot.0.11"
+      },
+      "playbackProvider": "sendvid",
+      "grants": [
+        "https://sendvid.com"
+      ],
+      "responses": [
+        {
+          "url": "https://sendvid.com/v/Riv12",
+          "body": "<video data-drm=\"protected\" src=\"https://media.example.org/file.mp4\"></video>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-implicit-sendvid-grant",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.sendvid.anime.2.v.Riv12.p.catalogue.river.saison1.vf.slot.0.11"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "public-sendvid-metadata",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.sendvid.anime.2.v.Riv12.p.catalogue.river.saison1.vf.slot.0.11"
+      },
+      "playbackProvider": "sendvid",
+      "grants": [
+        "https://sendvid.com"
+      ],
+      "responses": [
+        {
+          "url": "https://sendvid.com/v/Riv12",
+          "body": "<html><head><meta property=\"og:video:secure_url\" content=\"https://cdn.example.org/film.720p.mp4\"></head></html>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "server": "Sendvid 2",
+                      "label": "720p · VF",
+                      "language": "fr"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

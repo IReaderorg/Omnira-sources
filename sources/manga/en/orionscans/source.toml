@@ -1,0 +1,11 @@
+id = "org.omnira.en.orionscans"
+name = "Orion Scans"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://orion-scans.com", "https://api.orion-scans.com"]
+cover_origins = ["https://orion-scans.com", "https://api.orion-scans.com"]
+description = "Public illustrated series and free chapters from orion-scans.com."

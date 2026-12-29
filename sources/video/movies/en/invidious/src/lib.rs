@@ -140,7 +140,20 @@ fn links_from(v: &Value, id: &str, links: &mut Links) -> Result<(), Failure> {
         let Some(url) = text(&row["url"], 4096).and_then(location) else {
             continue;
         };
-        subtitles.push(json!({"url":url,"lang":row["languageCode"],"format":"vtt"}));
+        let mut caption = json!({"url":url,"lang":row["languageCode"],"format":"vtt"});
+        if let Some(label) = row["label"].as_str().and_then(renditions::caption_label) {
+            caption["label"] = label.into();
+            // Published captions and automatic captions can share a language.
+            // Use the reported variant rather than its position or query.
+            let variant = label.replace(['(', ')', '[', ']', '+'], "_");
+            if variant.len() <= 48 {
+                caption["id"] = variant.into();
+            }
+        }
+        if let Some(deadline) = row.get("expiresAt").or_else(|| row.get("expires_at")) {
+            caption["expiresAt"] = deadline.clone();
+        }
+        subtitles.push(caption);
     }
     renditions::proposals(&videos, &subtitles, links)
 }
@@ -188,6 +201,29 @@ mod tests {
             Some("links.v1.builtin.invidious.movie.A_test-1234")
         );
     }
+    #[test]
+    fn same_language_caption_variants_survive_reordering_without_using_query_keys() {
+        let mut data = json!({"videoId":ID,"hlsUrl":"/media/main.m3u8","captions":[
+            {"url":"/en.vtt?rev=2","languageCode":"en","label":"English"},
+            {"url":"/auto.vtt?rev=1","languageCode":"en","label":"English (auto-generated)"},
+            {"url":"/dub.vtt","languageCode":"fr","drm":true}
+        ]});
+        let selected = |v: &Value| {
+            let mut links = Links::default();
+            links_from(v, ID, &mut links).unwrap();
+            links.segment(Edition::movie(), "main").unwrap().tracks
+        };
+        let first = selected(&data);
+        assert_eq!(first.len(), 3);
+        assert_eq!(first[1].label, "English");
+        assert_ne!(first[1].key, first[2].key);
+        data["captions"].as_array_mut().unwrap().reverse();
+        data["captions"][1]["url"] = "/auto.vtt?rev=3".into();
+        let again = selected(&data);
+        assert_eq!(first[2].key, again[1].key);
+        assert_eq!(first[1].key, again[2].key);
+    }
+
     #[test]
     fn muxed_video_with_relative_caption_and_adaptive_choice() {
         let mut links = Links::default();

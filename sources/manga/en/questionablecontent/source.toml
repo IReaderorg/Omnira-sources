@@ -1,0 +1,11 @@
+id = "org.omnira.en.questionablecontent"
+name = "Questionable Content"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://www.questionablecontent.net", "https://i.ibb.co"]
+cover_origins = ["https://www.questionablecontent.net", "https://i.ibb.co"]
+description = "Questionable Content by Jeph Jacques."

@@ -1,0 +1,11 @@
+id = "org.omnira.uk.csst"
+name = "CSST"
+lang = "uk"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime"]
+nsfw = false
+origins = ["https://csst.online", "https://monstro.site", "https://monstro.online"]
+cover_origins = []
+description = "Вибране відео CSST або Monstro. Прямі варіанти якості й субтитри."

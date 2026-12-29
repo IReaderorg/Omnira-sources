@@ -1,0 +1,11 @@
+id = "org.omnira.tr.diamondfansub"
+name = "DiamondFansub"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://diamondfansub.com"]
+cover_origins = ["https://diamondfansub.com"]
+description = "Illustrated series from DiamondFansub."

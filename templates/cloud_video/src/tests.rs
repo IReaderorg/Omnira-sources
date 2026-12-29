@@ -76,6 +76,30 @@ fn caption_display_preserves_variants_without_leaking_untrusted_text() {
 }
 
 #[test]
+fn captions_without_operator_ids_keep_distinct_named_variants() {
+    let mut links = Links::default();
+    renditions::proposals(
+        &[json!({"url":"https://media.example/master.m3u8"})],
+        &[
+            json!({"url":"https://subs.example/a.vtt?x=test","lang":"en","label":"English [CC]"}),
+            json!({"url":"https://subs.example/b.vtt","lang":"en","label":"English Full"}),
+            json!({"url":"https://subs.example/renew.vtt","lang":"en","label":"English [CC]"}),
+            json!({"url":"https://subs.example/c.vtt","lang":"en","label":"https://private.example"}),
+            json!({"url":"https://subs.example/d.vtt","lang":"en","label":"\\path"}),
+        ],
+        &mut links,
+    ).unwrap();
+    let tracks = links.segment(Edition::series(), "main").unwrap().tracks;
+    assert_eq!(tracks.len(), 4);
+    assert_eq!(tracks[1].label, "English [CC]");
+    assert_eq!(tracks[2].label, "English Full");
+    assert_eq!(tracks[3].label, "en");
+    assert_ne!(tracks[1].key, tracks[2].key);
+    assert!(tracks[1..].iter().all(|t| t.language.as_deref() == Some("en")
+        && !t.key.contains("example") && !t.key.contains("path")));
+}
+
+#[test]
 fn display_only_captions_never_make_a_playable_option() {
     assert_eq!(
         renditions::proposals(
@@ -137,6 +161,53 @@ fn an_allowed_host_does_not_validate_unsafe_sibling_tracks() {
         .tracks;
     assert_eq!(tracks.len(), 1);
     assert_eq!(tracks[0].url.as_deref(), Some(clean));
+}
+
+#[test]
+fn unlabeled_mirrors_survive_reordering_without_leaking_signed_paths() {
+    let resolve = |rows: &[Value], origins: Option<&[&str]>| {
+        let mut links = Links::default();
+        if let Some(approved) = origins {
+            renditions::collect(rows, &[], approved, &mut links).unwrap();
+        } else {
+            renditions::proposals(rows, &[], &mut links).unwrap();
+        }
+        links.segment(Edition::movie(), "main").unwrap().tracks
+    };
+    let a = json!({"url":"https://east.example/first/master.m3u8?t=private","quality":"720p"});
+    let b = json!({"url":"https://west.example/second/master.m3u8?t=private","quality":"720p"});
+    let initial = resolve(&[a.clone(), a.clone(), b.clone()], None);
+    let renewed = resolve(&[
+        json!({"url":"https://west.example/renewed.m3u8?t=other","quality":"720p"}),
+        json!({"url":"https://east.example/renewed.m3u8?t=other","quality":"720p"}),
+    ], None);
+    assert_eq!(initial.len(), 2);
+    assert_ne!(initial[0].key, initial[1].key);
+    assert_eq!(initial[0].key, renewed[1].key);
+    assert_eq!(initial[1].key, renewed[0].key);
+    assert!(initial.iter().all(|track| !track.key.contains("example")
+        && !track.key.contains("private") && !track.key.contains("master")));
+    let restricted = resolve(&[a.clone(), b], Some(&["https://east.example"]));
+    assert_eq!(restricted.len(), 1);
+    assert_eq!(restricted[0].key, resolve(&[a], None)[0].key);
+}
+
+#[test]
+fn provider_keys_win_and_repeated_video_callbacks_can_add_captions() {
+    let mut links = Links::default();
+    renditions::proposals(&[
+        json!({"url":"https://one.example/clip.mp4","id":"source1"}),
+        json!({"url":"https://one.example/clip.mp4","id":"source1",
+            "subtitles":[{"url":"https://one.example/en.vtt","lang":"en"}]}),
+        json!({"url":"https://two.example/clip.mp4","id":"source2"}),
+        json!({"url":"https://other.example/locked.mp4","id":"source1","drm":true,
+            "subtitles":[{"url":"https://other.example/nothing.vtt","lang":"es"}]}),
+    ], &[], &mut links).unwrap();
+    let tracks = links.segment(Edition::movie(), "main").unwrap().tracks;
+    assert_eq!(tracks.len(), 3);
+    assert!(tracks[0].key.ends_with(":source1"));
+    assert!(tracks[1].key.ends_with(":source2"));
+    assert_eq!(tracks[2].language.as_deref(), Some("en"));
 }
 
 #[test]

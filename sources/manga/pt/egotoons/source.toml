@@ -1,0 +1,11 @@
+id = "org.omnira.pt.egotoons"
+name = "Ego Toons"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://egotoons.com", "https://api.egotoons.com"]
+cover_origins = ["https://egotoons.com", "https://api.egotoons.com"]
+description = "Illustrated series from Ego Toons."

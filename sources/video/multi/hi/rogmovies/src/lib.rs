@@ -9,9 +9,10 @@ impl Site for Provider {
     const LANG: &'static str = "hi";
     const PROFILE: Profile = Profile::Vega;
     const DESCRIPTION: &'static str =
-        "फ़िल्मों और सीरीज़ की सूची और उपलब्ध एपिसोड की जानकारी। वीडियो प्लेबैक उपलब्ध नहीं है।";
+        "फ़िल्में और सीरीज़ देखें। प्लेबैक उपलब्ध वीडियो लिंक और इंस्टॉल किए गए एक्सट्रैक्टर पर निर्भर है।";
     const ORIGINS: &'static [&'static str] =
         &["https://rogmovies.vip", "https://v3-cinemeta.strem.io"];
+    const RESOLVERS: &'static [csx_catalog::Resolver] = &[csx_catalog::binding::<Self>()];
     const SECTIONS: &'static [(&'static str, &'static str, &'static str)] = &[
         ("home", "Home", "/page/"),
         ("netflix", "Netflix", "/category/web-series/netflix/page/"),

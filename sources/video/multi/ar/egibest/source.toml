@@ -1,0 +1,11 @@
+id = "org.omnira.ar.egibest"
+name = "EgyBest"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie","series","anime"]
+nsfw = false
+origins = ["https://egibest.org"]
+cover_origins = []
+description = "الأفلام والحلقات المنشورة في الصفحات العامة مع مراجعة روابط التشغيل المباشرة."

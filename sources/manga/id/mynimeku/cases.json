@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.id.mynimeku",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.id.mynimeku",
+          "lang": "id",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.mynimeku.com/full-list/mix/o:popular~t:DOUJINSHI,MANGA,MANHUA,MANHWA,ONE-SHOT/",
+          "contentType": "text/html",
+          "body": "<article class=\"mynimeku-mix-feed__item\"><a class=\"mynimeku-mix-feed__series-title\" href=\"/komik/pagi/\">Pagi</a></article>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.mynimeku.com/komik/pagi/",
+              "title": "Pagi"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.mynimeku.com/komik/pagi//episode/pagi-1/"
+      },
+      "responses": [
+        {
+          "url": "https://www.mynimeku.com/komik/pagi/",
+          "contentType": "text/html",
+          "body": "<div class=\"komik-series-chapter-row\" data-chapter-number=\"1\"><a class=\"komik-series-chapter-item\" href=\"/pagi-1/\"><b class=\"komik-series-chapter-item__title\">1 Bahasa Indonesia</b></a></div>"
+        },
+        {
+          "url": "https://www.mynimeku.com/pagi-1/",
+          "contentType": "text/html",
+          "body": "<div class=\"komik-reader-content\" data-reader-content><img src=\"/z\"><img src=\"/b\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.mynimeku.com/z"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.mynimeku.com/b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "komik/pagi/",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

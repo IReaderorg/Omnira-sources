@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "source": "org.omnira.ar.mangatik",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://mangatik.com/manga?sort=views&page=1",
+          "body": "<article class='manga-card'><div class='manga-title'><a href='/manga/cloud'>Cloud</a></div></article><a class='btn' href='?page=2'>التالي</a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://mangatik.com/manga/cloud",
+              "title": "Cloud"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    }
+  ]
+}

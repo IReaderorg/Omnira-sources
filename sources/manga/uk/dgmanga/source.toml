@@ -1,0 +1,11 @@
+id = "org.omnira.uk.dgmanga"
+name = "DGManga"
+lang = "uk"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://dgmanga.app"]
+cover_origins = ["https://dgmanga.app"]
+description = "DGManga · uk manga"

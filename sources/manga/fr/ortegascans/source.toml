@@ -1,0 +1,11 @@
+id = "org.omnira.fr.ortegascans"
+name = "Ortega Scans"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://ortegascans.fr"]
+cover_origins = ["https://ortegascans.fr"]
+description = "Illustrated series from Ortega Scans."

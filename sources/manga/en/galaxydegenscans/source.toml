@@ -1,0 +1,11 @@
+id = "org.omnira.en.galaxydegenscans"
+name = "GalaxyDegenScans"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://gdscans.com"]
+cover_origins = ["https://gdscans.com"]
+description = "Illustrated series from GalaxyDegenScans."

@@ -1,0 +1,11 @@
+id = "org.omnira.en.apcomics"
+name = "AP Comics"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://apcomics.org"]
+cover_origins = ["https://apcomics.org"]
+description = "Illustrated series from AP Comics."

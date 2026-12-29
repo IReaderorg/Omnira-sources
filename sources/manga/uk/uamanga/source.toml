@@ -1,0 +1,11 @@
+id = "org.omnira.uk.uamanga"
+name = "UAManga"
+lang = "uk"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://uamanga.com"]
+cover_origins = ["https://uamanga.com"]
+description = "UAManga · uk manga"

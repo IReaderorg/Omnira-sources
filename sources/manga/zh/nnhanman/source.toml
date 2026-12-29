@@ -1,0 +1,11 @@
+id = "org.omnira.zh.nnhanman"
+name = "鸟鸟韩漫"
+lang = "zh"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhwa"]
+nsfw = true
+origins = ["https://nnhanman.xyz"]
+cover_origins = ["https://nnhanman.xyz"]
+description = "鸟鸟韩漫 · zh manhwa"

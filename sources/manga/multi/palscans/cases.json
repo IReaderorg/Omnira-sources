@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.palscans",
+  "cases": [
+    {
+      "name": "outlined-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "en/demo/chapter/chapter-1"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://palscans.org/1.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://palscans.org/series/demo?lang=en",
+          "body": "<script>self.__next_f.push([1, \"0:{\\\"seriesSlug\\\": \\\"demo\\\", \\\"language\\\": \\\"en\\\", \\\"chapters\\\": \\\"$1\\\"}\\n1:[{\\\"number\\\": 1, \\\"canRead\\\": true}, {\\\"number\\\": 2, \\\"canRead\\\": false}]\\n\"])</script>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://palscans.org/series/demo/chapter-1?lang=en",
+          "body": "<script>self.__next_f.push([1, \"0:{\\\"chapter\\\": {}, \\\"title\\\": {\\\"mangaId\\\": \\\"demo\\\"}, \\\"pages\\\": \\\"$1\\\"}\\n1:[{\\\"url\\\": \\\"/1.png\\\"}]\\n\"])</script>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "unavailable",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "en/demo/chapter/chapter-2"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://palscans.org/series/demo?lang=en",
+          "body": "<script>self.__next_f.push([1, \"0:{\\\"seriesSlug\\\": \\\"demo\\\", \\\"language\\\": \\\"en\\\", \\\"chapters\\\": \\\"$1\\\"}\\n1:[{\\\"number\\\": 1, \\\"canRead\\\": true}, {\\\"number\\\": 2, \\\"canRead\\\": false}]\\n\"])</script>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}

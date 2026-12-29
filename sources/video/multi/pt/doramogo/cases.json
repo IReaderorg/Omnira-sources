@@ -1,0 +1,156 @@
+{
+  "version": 1,
+  "source": "org.omnira.pt.doramogo",
+  "cases": [
+    {
+      "name": "search-drama",
+      "request": {
+        "op": "search",
+        "query": "vento",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.doramogo.net/search/?q=vento",
+          "contentType": "text/html",
+          "body": "<div class=\"doramogo-search-result-card\"><h3><a href=\"/series/vento\">Vento</a></h3></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.doramogo.net/series/vento",
+              "title": "Vento"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.doramogo.series.p.series.vento.temporada-2.episodio-3"
+      },
+      "playbackProvider": "doramogo",
+      "grants": [
+        "https://www.doramogo.net"
+      ],
+      "responses": [
+        {
+          "url": "https://www.doramogo.net/series/vento/temporada-2/episodio-3",
+          "contentType": "text/html",
+          "body": "<script>file:\"https://cdn.example.org/V/vento/02-temporada/03/stream.m3u8\"</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.doramogo.series.p.series.vento.temporada-2.episodio-3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "adaptive": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "episode-mismatch",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.doramogo.series.p.series.vento.temporada-2.episodio-3"
+      },
+      "playbackProvider": "doramogo",
+      "grants": [
+        "https://www.doramogo.net"
+      ],
+      "responses": [
+        {
+          "url": "https://www.doramogo.net/series/vento/temporada-2/episodio-3",
+          "contentType": "text/html",
+          "body": "<script>file:\"https://cdn.example.org/V/vento/01-temporada/03/stream.m3u8\"</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "movie",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.doramogo.movie.p.filmes.vento"
+      },
+      "playbackProvider": "doramogo",
+      "grants": [
+        "https://www.doramogo.net"
+      ],
+      "responses": [
+        {
+          "url": "https://www.doramogo.net/filmes/vento",
+          "contentType": "text/html",
+          "body": "<script>file:\"https://cdn.example.org/V/vento/stream/stream.m3u8\"</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.doramogo.movie.p.filmes.vento",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "adaptive": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

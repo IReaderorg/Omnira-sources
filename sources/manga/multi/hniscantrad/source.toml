@@ -1,0 +1,11 @@
+id = "org.omnira.multi.hniscantrad"
+name = "HNI-Scantrad"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://hni-scantrad.net"]
+cover_origins = ["https://hni-scantrad.net"]
+description = "HNI-Scantrad · multi manga"

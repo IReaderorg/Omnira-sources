@@ -1,0 +1,11 @@
+id = "org.omnira.zh.tibiucomics"
+name = "TIBIU漫画"
+lang = "zh"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhua"]
+nsfw = true
+origins = ["https://comic.tibiu.net"]
+cover_origins = ["https://comic.tibiu.net"]
+description = "TIBIU漫画 · zh manhua"

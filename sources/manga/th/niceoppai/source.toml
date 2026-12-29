@@ -1,0 +1,11 @@
+id = "org.omnira.th.niceoppai"
+name = "Niceoppai"
+lang = "th"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.niceoppai.net"]
+cover_origins = ["https://www.niceoppai.net"]
+description = "Niceoppai · th manga"

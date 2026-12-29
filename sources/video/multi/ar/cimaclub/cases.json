@@ -1,0 +1,188 @@
+{
+  "version": 1,
+  "source": "org.omnira.ar.cimaclub",
+  "cases": [
+    {
+      "name": "public-search",
+      "request": {
+        "op": "search",
+        "query": "Quiet River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://cimacub.com/?s=Quiet+River",
+          "contentType": "text/html",
+          "body": "<div class=\"BlocksHolder\"><div class=\"Small--Box\"><a href=\"/series/quiet-river/\"><inner--title><h2>نهر هادئ</h2></inner--title></a></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://cimacub.com/series/quiet-river/",
+              "title": "نهر هادئ"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "passive-catalog",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "series/quiet-river/"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series/quiet-river/",
+          "kind": "series",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "selected-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "series/quiet-river/"
+      },
+      "responses": [
+        {
+          "url": "https://cimacub.com/series/quiet-river/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"PostTitle\">نهر هادئ</h1><section class=\"allepcont\"><div class=\"row\"><a href=\"/episode/quiet-river-e3/\"><div class=\"ep-info\"><h2>الحلقة ٣</h2></div><span class=\"epnum\">٣</span></a></div></section>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series/quiet-river/",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.cimaclub": {
+              "values": {
+                "origin": "https://cimacub.com"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "d.episode.quiet-river-e3",
+              "number": "3",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "cimaclub",
+                      "server": "CimaClub",
+                      "deferred_key": "links.v1.builtin.cimaclub.series.d.episode.quiet-river-e3"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selected-tracks",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cimaclub.series.d.episode.quiet-river-e3"
+      },
+      "grants": [
+        "https://cimacub.com"
+      ],
+      "playbackProvider": "cimaclub",
+      "responses": [
+        {
+          "url": "https://cimacub.com/episode/quiet-river-e3/",
+          "contentType": "text/html",
+          "body": "<div class=\"ServersList Download\"><a href=\"https://one.example.org/e3.mp4\">720p</a><a href=\"https://second.example.org/e3.webm\">1080p</a><a href=\"https://ad.example.org/file.mp4\" data-drm=\"1\">480p</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.cimaclub.series.d.episode.quiet-river-e3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "webm",
+                      "label": "1080p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "refuse-unavailable-match",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "series/quiet-river/"
+      },
+      "responses": [
+        {
+          "url": "https://cimacub.com/series/quiet-river/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"PostTitle\">نهر هادئ</h1><div class=\"half-tags\"><li>18+</li></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

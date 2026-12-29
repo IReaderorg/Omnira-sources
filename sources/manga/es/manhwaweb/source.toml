@@ -1,0 +1,11 @@
+id = "org.omnira.es.manhwaweb"
+name = "ManhwaWeb"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://manhwaweb.com", "https://api.manhwaweb.com"]
+cover_origins = ["https://manhwaweb.com", "https://api.manhwaweb.com"]
+description = "Illustrated series from ManhwaWeb."

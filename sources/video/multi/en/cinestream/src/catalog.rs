@@ -62,6 +62,8 @@ pub(super) const INDEX_FIELDS: &[&str] = &[
     "meta.title",
     "meta.aliases",
     "meta.year",
+    #[cfg(feature = "csx-trials")]
+    "meta.country",
     "meta.releaseInfo",
     "meta.released",
     "meta.firstAired",
@@ -164,26 +166,30 @@ impl<'a> Title<'a> {
     }
 
     pub(super) fn load(self, fields: &[&str]) -> Result<Value, Failure> {
-        let fetch = |url| decode(metadata_response(url, None, fields)?);
-        let body = if self.kind == "anime" {
+        let text = self.fetch(fields)?;
+        self.validated(serde_json::from_str(&text).map_err(|_| Failure::InvalidResponse)?)
+    }
+
+    pub(super) fn fetch(self, fields: &[&str]) -> Result<String, Failure> {
+        let fetch = |url| body(metadata_response(url, None, fields)?);
+        if self.kind == "anime" {
             // Keep the original Kitsu key. Some feeds classify the work as a
             // series or film instead. Only a missing resource can try another
             // category, never an access denial, network error or rate limit.
             let get = |kind: &str| fetch(format!("{ANIME}/meta/{kind}/kitsu%3A{}.json", self.id));
             match get("anime") {
                 Err(Failure::Removed) => match get("series") {
-                    Err(Failure::Removed) => get("movie")?,
-                    result => result?,
+                    Err(Failure::Removed) => get("movie"),
+                    result => result,
                 },
-                result => result?,
+                result => result,
             }
         } else {
-            fetch(self.url())?
-        };
-        self.validated(body)
+            fetch(self.url())
+        }
     }
 
-    fn validated(self, mut body: Value) -> Result<Value, Failure> {
+    pub(super) fn validated(self, mut body: Value) -> Result<Value, Failure> {
         let meta = body.get_mut("meta").ok_or(Failure::InvalidResponse)?.take();
         let current = identify(&meta["type"], &meta["id"], &meta["imdb_id"], self.kind)
             .ok_or(Failure::InvalidResponse)?;

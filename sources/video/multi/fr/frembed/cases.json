@@ -1,0 +1,618 @@
+{
+  "version": 1,
+  "source": "org.omnira.fr.frembed",
+  "cases": [
+    {
+      "name": "selected-public-search",
+      "request": {
+        "op": "search",
+        "query": "River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://frembed.blog/api/public/v1/movies?limit=20&page=1",
+          "body": "{\"status\":200,\"result\":{\"items\":[{\"tmdb\":6,\"title\":\"Sea\"}],\"totalPages\":1}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://frembed.blog/api/public/v1/tv?limit=20&page=1",
+          "body": "{\"status\":200,\"result\":{\"items\":[{\"tmdb\":7,\"title\":\"River\"}],\"totalPages\":1}}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://frembed.blog/cloudstream/tv/7",
+              "title": "River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "passive-preview",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "cloudstream/tv/7"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "cloudstream/tv/7",
+          "kind": "series",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "review-public-choices",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "cloudstream/tv/7"
+      },
+      "responses": [
+        {
+          "url": "https://frembed.blog/api/public/v1/tv/7",
+          "body": "{\"status\":200,\"result\":{\"items\":[{\"tmdb\":7,\"title\":\"River\"}],\"totalPages\":1}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://frembed.blog/tv-show/cloudstream/7",
+          "body": "<script>{\"initialSeasons\":[{\"sa\":2,\"episodes\":[{\"epi\":1,\"hasVip\":true},{\"epi\":8,\"hasLinks\":true}]},{\"sa\":0,\"episodes\":[{\"epi\":2,\"hasLinks\":true}]}]}</script>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "cloudstream/tv/7",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.frembed": {
+              "values": {
+                "origin": "https://frembed.blog"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "p.cloudstream.tv.7.0.2",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "frembed",
+                      "server": "Frembed",
+                      "deferred_key": "links.v1.builtin.frembed.series.p.cloudstream.tv.7.0.2"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "key": "p.cloudstream.tv.7.2.8",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "frembed",
+                      "server": "Frembed",
+                      "deferred_key": "links.v1.builtin.frembed.series.p.cloudstream.tv.7.2.8"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "catalogued-movie-reselection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "cloudstream/movie/6"
+      },
+      "responses": [
+        {
+          "url": "https://frembed.blog/api/public/v1/movies/6",
+          "body": "{\"status\":200,\"result\":{\"items\":[{\"tmdb\":\"6\",\"title\":\"Sea\"}],\"totalPages\":1}}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "cloudstream/movie/6",
+          "kind": "movie",
+          "metadata": {
+            "omnira.playback.provider.frembed": {
+              "values": {
+                "origin": "https://frembed.blog"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "p.cloudstream.movie.6",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "frembed",
+                      "server": "Frembed",
+                      "deferred_key": "links.v1.builtin.frembed.movie.p.cloudstream.movie.6"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "requires-reviewed-provider",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.frembed.series.p.cloudstream.tv.7.2.8"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "selected-public-file",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.frembed.series.p.cloudstream.tv.7.2.8"
+      },
+      "playbackProvider": "frembed",
+      "grants": [
+        "https://frembed.blog"
+      ],
+      "responses": [
+        {
+          "url": "https://frembed.blog/api/public/v1/tv/7?sa=2&epi=8",
+          "body": "{\"result\":{\"tmdb\":7,\"sa\":2,\"epi\":8,\"links\":[{\"url\":\"https://media.example.org/f.mp4\",\"host\":{\"name\":\"River 720p\"},\"lang\":\"VF\"},{\"url\":\"https://media.example.org/v.m3u8\",\"label\":\"River 1080p\",\"lang\":\"VOSTFR\"},{\"url\":\"https://media.example.org/blocked.mp4\",\"drm\":true}]}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "River 720p",
+                      "format": "mp4",
+                      "label": "720p · VF",
+                      "language": "fr",
+                      "download": false,
+                      "cast": false
+                    },
+                    {
+                      "kind": "video",
+                      "server": "River 1080p",
+                      "format": "hls",
+                      "label": "1080p · VOSTFR"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "legacy-only-on-explicit-empty-response",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.frembed.series.p.cloudstream.tv.7.2.8"
+      },
+      "playbackProvider": "frembed",
+      "grants": [
+        "https://frembed.blog"
+      ],
+      "responses": [
+        {
+          "url": "https://frembed.blog/api/public/v1/tv/7?sa=2&epi=8",
+          "body": "{\"sa\":2,\"epi\":8,\"links\":[]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://frembed.blog/api/series?id=7&sa=2&epi=8&idType=tmdb",
+          "body": "{\"link2vo\":\"https://media.example.org/special.mp4\"}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "server": "Serveur 2",
+                      "label": "MP4 · VO"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "different-episode-is-stale",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.frembed.series.p.cloudstream.tv.7.2.8"
+      },
+      "playbackProvider": "frembed",
+      "grants": [
+        "https://frembed.blog"
+      ],
+      "responses": [
+        {
+          "url": "https://frembed.blog/api/public/v1/tv/7?sa=2&epi=8",
+          "body": "{\"links\":[],\"sa\":2,\"epi\":1}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "no-fallback-on-restricted",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.frembed.series.p.cloudstream.tv.7.2.8"
+      },
+      "playbackProvider": "frembed",
+      "grants": [
+        "https://frembed.blog"
+      ],
+      "responses": [
+        {
+          "url": "https://frembed.blog/api/public/v1/tv/7?sa=2&epi=8",
+          "body": "{\"links\":[],\"vip\":true}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "direct-versioned-movie",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.frembed.movie.p.cloudstream.movie.6"
+      },
+      "playbackProvider": "frembed",
+      "grants": [
+        "https://frembed.blog"
+      ],
+      "responses": [
+        {
+          "url": "https://frembed.blog/api/films?id=6&idType=tmdb",
+          "body": "{\"link\":\"https://media.example.org/film.mp4\",\"version\":\"VO\"}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "server": "Serveur",
+                      "label": "MP4 · VO"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "unsupported-embed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.frembed.movie.p.cloudstream.movie.6"
+      },
+      "playbackProvider": "frembed",
+      "grants": [
+        "https://frembed.blog"
+      ],
+      "responses": [
+        {
+          "url": "https://frembed.blog/api/films?id=6&idType=tmdb",
+          "body": "{\"links\":[{\"url\":\"https://media.example.org/embed/film\",\"label\":\"No file\"}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "one-public-season-availability-lookup",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "cloudstream/tv/7"
+      },
+      "responses": [
+        {
+          "url": "https://frembed.blog/api/public/v1/tv/7",
+          "body": "{\"status\":200,\"result\":{\"items\":[{\"tmdb\":7,\"title\":\"River\"}]}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://frembed.blog/tv-show/cloudstream/7",
+          "body": "<script>{\"initialSeasons\":[{\"sa\":1,\"episodes\":[{\"epi\":5,\"hasLinks\":true}]},{\"sa\":3,\"episodes\":[{\"epi\":4}]}]}</script>"
+        },
+        {
+          "url": "https://frembed.blog/api/public/tv-show/7/season/3",
+          "body": "[{\"sa\":3,\"tmdb\":7,\"epi\":4,\"hasLinks\":true},{\"sa\":3,\"tmdb\":7,\"epi\":5,\"hasVip\":true}]",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "cloudstream/tv/7",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.frembed": {
+              "values": {
+                "origin": "https://frembed.blog"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "p.cloudstream.tv.7.1.5",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "frembed",
+                      "server": "Frembed",
+                      "deferred_key": "links.v1.builtin.frembed.series.p.cloudstream.tv.7.1.5"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "key": "p.cloudstream.tv.7.3.4",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "frembed",
+                      "server": "Frembed",
+                      "deferred_key": "links.v1.builtin.frembed.series.p.cloudstream.tv.7.3.4"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "mismatched-season-stays-closed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "cloudstream/tv/7"
+      },
+      "responses": [
+        {
+          "url": "https://frembed.blog/api/public/v1/tv/7",
+          "body": "{\"status\":200,\"result\":{\"items\":[{\"tmdb\":7,\"title\":\"River\"}]}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://frembed.blog/tv-show/cloudstream/7",
+          "body": "<script>{\"initialSeasons\":[{\"sa\":3}]}</script>"
+        },
+        {
+          "url": "https://frembed.blog/api/public/tv-show/7/season/3",
+          "body": "[{\"sa\":2,\"tmdb\":7,\"epi\":4,\"hasLinks\":true}]",
+          "contentType": "application/json"
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "vip-only-no-season-lookup",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "cloudstream/tv/7"
+      },
+      "responses": [
+        {
+          "url": "https://frembed.blog/api/public/v1/tv/7",
+          "body": "{\"status\":200,\"result\":{\"items\":[{\"tmdb\":7,\"title\":\"River\"}]}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://frembed.blog/tv-show/cloudstream/7",
+          "body": "<script>{\"initialSeasons\":[{\"sa\":3,\"episodes\":[{\"epi\":4,\"hasVip\":true}]}]}</script>"
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "public-tv-server-caption-and-quality",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.frembed.series.p.cloudstream.tv.7.2.8"
+      },
+      "playbackProvider": "frembed",
+      "grants": [
+        "https://frembed.blog"
+      ],
+      "responses": [
+        {
+          "url": "https://frembed.blog/api/public/v1/tv/7?sa=2&epi=8",
+          "body": "{\"result\":{\"tmdb\":7,\"sa\":2,\"epi\":8,\"links\":[{\"url\":\"https://media.example.org/film.vtt\",\"label\":\"Français\",\"lang\":\"VOSTFR\"},{\"url\":\"https://media.example.org/test_video.mp4\"},{\"url\":\"https://media.example.org/river-720p.mp4\",\"label\":\"River\",\"lang\":\"VOSTFR\"},{\"url\":\"https://media.example.org/locked.srt\",\"vip\":true}]}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p · VOSTFR",
+                      "format": "mp4",
+                      "server": "River"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "label": "Français · VOSTFR",
+                      "language": "fr",
+                      "format": "vtt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-secondary-route-for-subtitle-only",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.frembed.series.p.cloudstream.tv.7.2.8"
+      },
+      "playbackProvider": "frembed",
+      "grants": [
+        "https://frembed.blog"
+      ],
+      "responses": [
+        {
+          "url": "https://frembed.blog/api/public/v1/tv/7?sa=2&epi=8",
+          "body": "{\"result\":{\"tmdb\":7,\"sa\":2,\"epi\":8,\"links\":[{\"url\":\"https://media.example.org/only.vtt\"}]}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    }
+  ]
+}

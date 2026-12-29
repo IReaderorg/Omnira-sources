@@ -1,0 +1,11 @@
+id = "org.omnira.tr.ghosthentai"
+name = "GhosToon"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://ghostoon.com"]
+cover_origins = ["https://ghostoon.com"]
+description = "Illustrated series from GhosToon."

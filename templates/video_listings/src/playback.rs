@@ -7,7 +7,15 @@ use omnira_source_sdk::{
         playback::{Links, load_links},
     },
 };
-use std::collections::{BTreeMap, btree_map::Entry};
+use std::collections::{BTreeMap, BTreeSet, btree_map::Entry};
+
+pub type Offers = BTreeMap<String, PartOffers>;
+
+#[derive(Default)]
+pub struct PartOffers {
+    pub providers: BTreeSet<&'static str>,
+    pub extractors: Vec<Track>,
+}
 
 /// Stable public catalog keys, independent of titles, list position and quality.
 #[derive(Clone, Copy)]
@@ -94,15 +102,24 @@ impl Selection<'_> {
     }
 }
 
-pub(super) fn choices(work: &mut Work, sites: &[Resolver], exchange: bool) -> Result<()> {
+pub(super) fn choices(
+    work: &mut Work,
+    sites: &[Resolver],
+    exchange: bool,
+    mut offers: Option<Offers>,
+) -> Result<()> {
     let eligible: Vec<_> = sites
         .iter()
         .filter_map(|r| site(sites, r.key, exchange))
         .collect();
-    if eligible.is_empty() {
-        return Ok(());
-    }
     for part in &mut work.parts {
+        let mut available = match &mut offers {
+            Some(by_part) => match by_part.remove(&part.key) {
+                Some(options) => Some(options),
+                None => continue,
+            },
+            None => None,
+        };
         let item = Selection {
             work_key: &work.key,
             part_key: &part.key,
@@ -110,6 +127,12 @@ pub(super) fn choices(work: &mut Work, sites: &[Resolver], exchange: bool) -> Re
         };
         let mut tracks = Vec::new();
         for resolver in &eligible {
+            if available
+                .as_ref()
+                .is_some_and(|o| !o.providers.contains(resolver.key))
+            {
+                continue;
+            }
             let Some(handle) = item.handle(resolver) else {
                 continue;
             };
@@ -143,6 +166,9 @@ pub(super) fn choices(work: &mut Work, sites: &[Resolver], exchange: bool) -> Re
                     );
                 }
             }
+        }
+        if let Some(options) = &mut available {
+            tracks.append(&mut options.extractors);
         }
         if !tracks.is_empty() {
             part.segments.push(item.edition().segment("video", tracks));

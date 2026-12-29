@@ -1,0 +1,11 @@
+id = "org.omnira.en.mangadass"
+name = "Manga Dass"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://mangadass.com"]
+cover_origins = ["https://mangadass.com"]
+description = "Illustrated series from Manga Dass."

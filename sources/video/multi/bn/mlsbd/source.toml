@@ -1,0 +1,11 @@
+id = "org.omnira.bn.mlsbd"
+name = "MLSBD"
+lang = "bn"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://mlsbd.co"]
+cover_origins = []
+description = "সিনেমা ও সিরিজ খুঁজুন। সরাসরি ভিডিও এবং স্পষ্ট পর্ব নম্বর থাকলে সেগুলো বেছে নিন।"

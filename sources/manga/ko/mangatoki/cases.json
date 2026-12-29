@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.ko.mangatoki",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ko.mangatoki",
+          "lang": "ko",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://mg.mangatoki2.com/api/manga?page=1&limit=30&sort=view",
+          "contentType": "application/json",
+          "body": "{\"total\": 1, \"posts\": [{\"id\": 3, \"title\": \"하늘\", \"images\": [\"/b\", \"/a\"]}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://mg.mangatoki2.com/manga/3",
+              "title": "하늘"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/3",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://mg.mangatoki2.com/manga/3/episode/3"
+      },
+      "responses": [
+        {
+          "url": "https://mg.mangatoki2.com/api/manga/3",
+          "contentType": "application/json",
+          "body": "{\"id\": 3, \"title\": \"하늘\", \"images\": [\"/b\", \"/a\"]}"
+        },
+        {
+          "url": "https://mg.mangatoki2.com/api/manga/3",
+          "contentType": "application/json",
+          "body": "{\"id\": 3, \"title\": \"하늘\", \"images\": [\"/b\", \"/a\"]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://img.mangatoki2.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://img.mangatoki2.com/a"
+          }
+        ]
+      }
+    }
+  ]
+}

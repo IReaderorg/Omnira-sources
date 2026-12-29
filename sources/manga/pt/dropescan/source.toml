@@ -1,0 +1,11 @@
+id = "org.omnira.pt.dropescan"
+name = "Drope Scan"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://beta.dropescan.com", "https://api.dropescan.com", "https://bucket-1.dropescan.com"]
+cover_origins = ["https://beta.dropescan.com", "https://api.dropescan.com", "https://bucket-1.dropescan.com"]
+description = "Illustrated series from Drope Scan."

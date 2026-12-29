@@ -1,0 +1,11 @@
+id = "org.omnira.es.latanime"
+name = "Latanime"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime"]
+nsfw = false
+origins = ["https://latanime.org"]
+cover_origins = []
+description = "Busca anime y elige capítulos con archivos de vídeo directos. Los reproductores externos requieren una integración propia."

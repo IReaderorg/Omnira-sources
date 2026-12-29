@@ -1,0 +1,11 @@
+id = "org.omnira.ja.mangarawink"
+name = "Mangaraw.ink"
+lang = "ja"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://mangaraw.ink"]
+cover_origins = ["https://mangaraw.ink"]
+description = "Mangaraw.ink · ja manga"

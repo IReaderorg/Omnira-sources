@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "source": "org.omnira.ko.qtoon",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ko.qtoon",
+          "lang": "ko",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://m.qtoon.co.kr/toon/index_content.mg",
+          "contentType": "application/json",
+          "body": "{\"title\": [{\"tcode\": \"w9\", \"tname\": \"구름\"}], \"remain\": false}",
+          "method": "POST"
+        },
+        {
+          "url": "https://m.qtoon.co.kr/comics/index_content.mg",
+          "contentType": "application/json",
+          "body": "{\"title\": [], \"remain\": false}",
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://m.qtoon.co.kr/toon/list.mg?tcode=w9",
+              "title": "구름"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "toon/list.mg?tcode=w9",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://m.qtoon.co.kr/toon/list.mg?tcode=w9/episode/abc"
+      },
+      "responses": [
+        {
+          "url": "https://m.qtoon.co.kr/toon/list.mg?tcode=w9",
+          "contentType": "text/html",
+          "body": "<div class=\"title_infobox\"><h1 class=\"infotx_tit\">구름</h1></div><script>var ent = 1; var section = '화';</script>"
+        },
+        {
+          "url": "https://m.qtoon.co.kr/toon/list_content.mg",
+          "contentType": "application/json",
+          "body": "{\"s\": [\"1|||F|||1||||abc|봄\", \"2|||J|||2||||def|여름\"]}",
+          "method": "POST"
+        },
+        {
+          "url": "https://m.qtoon.co.kr/toon/view.mg?tcode=w9&cuid=abc&isview=R",
+          "contentType": "text/html",
+          "body": "<script>var img_host = 'https://m.qtoon.co.kr'; var img_list = ['b','a'];</script>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://m.qtoon.co.kr/b.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://m.qtoon.co.kr/a.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "members-only",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://m.qtoon.co.kr/toon/list.mg?tcode=w9/episode/def"
+      },
+      "responses": [
+        {
+          "url": "https://m.qtoon.co.kr/toon/list.mg?tcode=w9",
+          "contentType": "text/html",
+          "body": "<div class=\"title_infobox\"><h1 class=\"infotx_tit\">구름</h1></div><script>var ent = 1; var section = '화';</script>"
+        },
+        {
+          "url": "https://m.qtoon.co.kr/toon/list_content.mg",
+          "contentType": "application/json",
+          "body": "{\"s\": [\"1|||F|||1||||abc|봄\", \"2|||J|||2||||def|여름\"]}",
+          "method": "POST"
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

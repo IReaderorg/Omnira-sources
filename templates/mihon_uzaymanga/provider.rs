@@ -1,0 +1,264 @@
+//! Keiyoushi UzayManga.kt, Svelte data mapping and Filters.kt. Apache-2.0.
+use crate::{CDN, SITE, reader::*};
+use omnira_source_sdk::{simple::encode_query_component, templates::catalog::Select};
+
+const FILTERS: &[Select<'static>] = &[
+    Select { id: "sort", label: "Sıralama", options: &[
+        ("En Yeni", "new"),
+        ("En Popüler", "popular"),
+        ("A-Z", "name"),
+        ("Son Güncelleme", "update"),
+    ] },
+    Select { id: "category", label: "Kategori", options: &[
+        ("Seçiniz...", ""),
+        ("Aksiyon", "aksiyon"),
+        ("Avcı", "avci"),
+        ("Bebek", "bebek"),
+        ("Büyü", "buyu"),
+        ("Canavar", "canavar"),
+        ("Çete", "cete"),
+        ("Cin", "cin"),
+        ("Cin-serisi", "cin-serisi"),
+        ("Doğaüstü", "dogaustu"),
+        ("Doktor", "doktor"),
+        ("Dövüş", "dovus"),
+        ("Dövüş-sanatları", "dovus-sanatlari"),
+        ("Dram", "dram"),
+        ("Drama", "drama"),
+        ("Ecchi", "ecchi"),
+        ("Fantastik", "fantastik"),
+        ("Fantezi", "fantezi"),
+        ("Geçmişe-dönme", "gecmise-donme"),
+        ("Geri-dönüş", "geri-donus"),
+        ("Gizem", "gizem"),
+        ("Harem", "harem"),
+        ("Hayattan-kesitler", "hayattan-kesitler"),
+        ("Intikam", "intikam"),
+        ("Isekai", "isekai"),
+        ("Komedi", "komedi"),
+        ("Kule", "kule"),
+        ("Macera", "macera"),
+        ("Manhua", "manhua"),
+        ("Manhwa", "manhwa"),
+        ("Mature", "mature"),
+        ("Murim", "murim"),
+        ("Okul", "okul"),
+        ("Okul-hayatı", "okul-hayati"),
+        ("Oyun", "oyun"),
+        ("Peri", "peri"),
+        ("Reankarnasyon", "reankarnasyon"),
+        ("Reankarne", "reankarne"),
+        ("Romantik", "romantik"),
+        ("Romantizm", "romantizm"),
+        ("Sanal-gerçeklik", "sanal-gerceklik"),
+        ("Sci-fi", "sci-fi"),
+        ("Seinen", "seinen"),
+        ("Şeytani", "seytani"),
+        ("Shounen", "shounen"),
+        ("Şiddet", "siddet"),
+        ("Sistem", "sistem"),
+        ("Spor", "spor"),
+        ("Super-güç", "super-guc"),
+        ("Tarihi", "tarihi"),
+        ("Trajedi", "trajedi"),
+        ("Uzay Manga", "uzay-manga"),
+        ("Webtoon", "webtoon"),
+        ("Yetişkin", "yetiskin"),
+        ("Yıldız", "yildiz"),
+        ("Zindan", "zindan"),
+        ("Zindanlar", "zindanlar"),
+        ("Zorbalar", "zorbalar"),
+    ] },
+    Select { id: "status", label: "Durum", options: &[
+        ("Seçiniz...", ""),
+        ("Devam Ediyor", "1"),
+        ("Tamamlandı", "2"),
+        ("Durduruldu", "3"),
+    ] },
+    Select { id: "country", label: "Ülke", options: &[
+        ("Seçiniz...", ""),
+        ("Japonya", "1"),
+        ("Güney Kore", "2"),
+        ("Çin", "3"),
+        ("Diğer", "4"),
+    ] },
+];
+
+pub fn filters() -> Vec<FilterDef> {
+    FILTERS.iter().map(Select::definition).collect()
+}
+
+fn slug(value: &str) -> ResultOf<&str> {
+    if value.is_empty() || value.len() > 200 || !value.chars().all(|c| c.is_alphanumeric() || "-_".contains(c)) {
+        return Err(DENIED.into());
+    }
+    Ok(value)
+}
+
+pub fn validate(path: &str) -> ResultOf<()> {
+    slug(path.strip_prefix("manga/").ok_or(DENIED)?).map(|_| ())
+}
+
+// Follow just the requested fields. Devalue data may be cyclic.
+struct Table(Vec<Value>);
+
+impl Table {
+    fn load(route: &str) -> ResultOf<Self> {
+        let mut response = json(&format!("{SITE}/{route}"))?;
+        let node = response["nodes"].as_array_mut().and_then(|nodes| {
+            nodes.iter_mut().rev().find(|node| node["type"] == "data")
+        }).ok_or(BAD)?;
+        let data = node["data"].as_array_mut().ok_or(BAD)?;
+        if data.len() > 64000 || data.first().is_none_or(|v| !v.is_object()) {
+            return Err(BAD.into());
+        }
+        Ok(Self(std::mem::take(data)))
+    }
+
+    fn at(&self, pos: &Value) -> ResultOf<&Value> {
+        let i = usize::try_from(pos.as_u64().ok_or(BAD)?).map_err(|_| BAD)?;
+        self.0.get(i).ok_or_else(|| BAD.into())
+    }
+
+    fn root(&self, name: &str) -> ResultOf<&Value> {
+        self.at(&self.0[0][name])
+    }
+
+    fn string(&self, obj: &Value, key: &str) -> Option<&str> {
+        self.at(&obj[key]).ok()?.as_str()
+    }
+
+    fn work(&self, path: &str) -> ResultOf<&Value> {
+        let obj = self.root("series")?;
+        if Some(path.trim_start_matches("manga/")) != self.string(obj, "slug") {
+            return Err(DENIED.into());
+        }
+        Ok(obj)
+    }
+
+    fn card(&self, obj: &Value) -> ResultOf<BookItem> {
+        let name = self.string(obj, "name").ok_or(BAD)?;
+        let key = slug(self.string(obj, "slug").ok_or(BAD)?)?;
+        let url = self.string(obj, "image").and_then(|s| picture(s).ok());
+        book(&format!("manga/{key}"), name, url.as_deref())
+    }
+}
+
+fn picture(src: &str) -> ResultOf<String> {
+    if src.starts_with("https://") {
+        image(SITE, src)
+    } else {
+        image(CDN, src.trim_start_matches('/'))
+    }
+}
+
+pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
+    if let Some(rest) = q.strip_prefix(&format!("{SITE}/manga/")) {
+        let mut books = vec![];
+        if n == 1 {
+            let path = format!("manga/{}", slug(rest.split('/').next().ok_or(BAD)?)?);
+            let table = series(&path)?;
+            books.push(table.card(table.work(&path)?)?);
+        }
+        return Ok(BookPage { books, has_next_page: false });
+    }
+    let route = if mode == "latest" {
+        format!("__data.json?page={n}")
+    } else {
+        let mut url = format!("manga/__data.json?page={n}&x-sveltekit-invalidated=001");
+        if !q.is_empty() {
+            url.push_str(&format!("&search={}", encode_query_component(q)));
+        }
+        for def in FILTERS {
+            let default = match (mode, def.id) {
+                ("popular", "sort") => "popular",
+                (_, "sort") => "new",
+                _ => "",
+            };
+            let value = def.selected(filters)?.unwrap_or(default);
+            if !value.is_empty() {
+                url.push_str(&format!("&{}={value}", def.id));
+            }
+        }
+        url
+    };
+    let table = Table::load(&route)?;
+    let (list, has_next_page) = if mode == "latest" {
+        let last = table.root("lastEpisodes")?;
+        let page = |field: &str| table.at(&last[field]).ok().and_then(Value::as_u64).unwrap_or(1);
+        (array(table.at(&last["data"])?)?, page("currentPage") < page("totalPage"))
+    } else {
+        let list = array(table.root("series")?)?;
+        (list, list.len() == 20)
+    };
+    let mut books = vec![];
+    for index in list {
+        books.push(table.card(table.at(index)?)?);
+    }
+    Ok(BookPage { books, has_next_page })
+}
+
+fn series(path: &str) -> ResultOf<Table> {
+    Table::load(&format!("{path}/__data.json?x-sveltekit-invalidated=001"))
+}
+
+pub fn details(path: &str) -> ResultOf<BookDetails> {
+    let table = series(path)?;
+    let row = table.work(path)?;
+    let item = table.card(row)?;
+    let status = match table.at(&row["status"]).ok().and_then(Value::as_i64) {
+        Some(1) => Some("Ongoing".into()),
+        Some(2) => Some("Completed".into()),
+        Some(3) => Some("On hiatus".into()),
+        _ => None,
+    };
+    let mut genres = vec![];
+    if let Ok(categories) = table.at(&row["resolvedCategories"]) {
+        for pos in array(categories)? {
+            if let Some(title) = table.string(table.at(pos)?, "title") {
+                genres.push(title.into());
+            }
+        }
+    }
+    Ok(BookDetails {
+        key: item.key, title: item.title, cover_url: item.cover_url, author: None,
+        description: table.string(row, "description").map(str::to_owned), status, genres,
+    })
+}
+
+pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
+    let mut chapters = vec![];
+    if n == 1 {
+        let table = series(path)?;
+        let row = table.work(path)?;
+        for pos in array(table.at(&row["SeriesEpisode"])?)? {
+            let ep = table.at(pos)?;
+            let id = slug(table.string(ep, "slug").ok_or(BAD)?)?;
+            let order = table.at(&ep["order"]).ok().and_then(|v| match v {
+                Value::Number(num) => Some(num.to_string()),
+                Value::String(s) => Some(s.clone()),
+                _ => None,
+            }).unwrap_or_default();
+            let order = order.strip_suffix(".0").unwrap_or(&order);
+            let mut name = format!("Bölüm {order}").trim_end().to_string();
+            if let Some(title) = table.string(ep, "name").filter(|s| *s != order && !s.is_empty()) {
+                name = if order.is_empty() { title.into() } else { format!("{name} - {title}") };
+            }
+            chapters.push(chapter(path, id, &name, order.parse().ok())?);
+        }
+    }
+    Ok(ChapterPage { chapters, has_next_page: false })
+}
+
+pub fn images(path: &str, id: &str) -> ResultOf<Images> {
+    let table = series(&format!("{path}/{}", slug(id)?))?;
+    let ep = table.root("episode")?;
+    if table.string(ep, "slug").is_some_and(|s| s != id) {
+        return Err(DENIED.into());
+    }
+    let mut urls = vec![];
+    for index in array(table.at(&ep["images"])?)? {
+        urls.push(picture(required(table.at(index)?)?)?);
+    }
+    Ok(Images::Direct(urls))
+}

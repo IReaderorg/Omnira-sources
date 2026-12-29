@@ -1,0 +1,11 @@
+id = "org.omnira.id.lumoskomik"
+name = "LumosKomik"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://01.lumosgg.top"]
+cover_origins = ["https://01.lumosgg.top"]
+description = "Illustrated series and chapters from 01.lumosgg.top."

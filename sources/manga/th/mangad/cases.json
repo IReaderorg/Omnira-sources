@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "source": "org.omnira.th.mangad",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.th.mangad",
+          "lang": "th",
+          "nsfw": false,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://manga-d.com/%E0%B8%A3%E0%B8%B2%E0%B8%A2%E0%B8%8A%E0%B8%B7%E0%B9%88%E0%B8%AD%E0%B8%A1%E0%B8%B1%E0%B8%87%E0%B8%87%E0%B8%B0/",
+          "contentType": "text/html",
+          "body": "<figure class=\"manga-cover-item\"><figcaption><a href=\"/category/%E0%B8%A3%E0%B8%B2%E0%B8%A2%E0%B8%8A%E0%B8%B7%E0%B9%88%E0%B8%AD%E0%B8%A1%E0%B8%B1%E0%B8%87%E0%B8%87%E0%B8%B0/sample/\">เรื่อง</a></figcaption></figure>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://manga-d.com/category/%E0%B8%A3%E0%B8%B2%E0%B8%A2%E0%B8%8A%E0%B8%B7%E0%B9%88%E0%B8%AD%E0%B8%A1%E0%B8%B1%E0%B8%87%E0%B8%87%E0%B8%B0/sample/",
+              "title": "เรื่อง"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://manga-d.com/category/%E0%B8%A3%E0%B8%B2%E0%B8%A2%E0%B8%8A%E0%B8%B7%E0%B9%88%E0%B8%AD%E0%B8%A1%E0%B8%B1%E0%B8%87%E0%B8%87%E0%B8%B0/sample//episode/%E0%B8%A3%E0%B8%B2%E0%B8%A2%E0%B8%8A%E0%B8%B7%E0%B9%88%E0%B8%AD%E0%B8%A1%E0%B8%B1%E0%B8%87%E0%B8%87%E0%B8%B0/sample/first/"
+      },
+      "responses": [
+        {
+          "url": "https://manga-d.com/wp-json/wp/v2/categories?slug=sample&_fields=id%2Cname%2Cdescription",
+          "contentType": "application/json",
+          "body": "[{\"id\": 1}]"
+        },
+        {
+          "url": "https://manga-d.com/wp-json/wp/v2/posts?categories=1&per_page=100&page=1&_fields=date_gmt%2Ctitle%2Clink",
+          "contentType": "application/json",
+          "body": "[{\"link\": \"https://manga-d.com/%E0%B8%A3%E0%B8%B2%E0%B8%A2%E0%B8%8A%E0%B8%B7%E0%B9%88%E0%B8%AD%E0%B8%A1%E0%B8%B1%E0%B8%87%E0%B8%87%E0%B8%B0/sample/first/\", \"title\": {\"rendered\": \"One\"}}]"
+        },
+        {
+          "url": "https://manga-d.com/%E0%B8%A3%E0%B8%B2%E0%B8%A2%E0%B8%8A%E0%B8%B7%E0%B9%88%E0%B8%AD%E0%B8%A1%E0%B8%B1%E0%B8%87%E0%B8%87%E0%B8%B0/sample/first/",
+          "contentType": "text/html",
+          "body": "<div class=\"entry-content\"><img src=\"/z\"><img src=\"/b\"><div class=\"manga-d-related-grid\"><img src=\"/skip\"></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://manga-d.com/z"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://manga-d.com/b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "category/%E0%B8%A3%E0%B8%B2%E0%B8%A2%E0%B8%8A%E0%B8%B7%E0%B9%88%E0%B8%AD%E0%B8%A1%E0%B8%B1%E0%B8%87%E0%B8%87%E0%B8%B0/sample/",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

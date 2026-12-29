@@ -1,0 +1,11 @@
+id = "org.omnira.es.traduccionesmoonlight"
+name = "Traducciones Moonlight"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://traduccionesmoonlight.com"]
+cover_origins = ["https://traduccionesmoonlight.com"]
+description = "Traducciones Moonlight · es manga"
