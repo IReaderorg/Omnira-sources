@@ -1,0 +1,11 @@
+id = "org.omnira.ru.mangashi"
+name = "Manga-shi"
+lang = "ru"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://manga-shi.org"]
+cover_origins = ["https://manga-shi.org"]
+description = "Manga-shi · ru manga"

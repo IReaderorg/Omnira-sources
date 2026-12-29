@@ -1,0 +1,11 @@
+id = "org.omnira.ru.mangahub"
+name = "Mangahub"
+lang = "ru"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://mangahub.ru"]
+cover_origins = ["https://mangahub.ru"]
+description = "Mangahub · ru manga"
