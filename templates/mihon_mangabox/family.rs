@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Keiyoushi MangaBox.kt. Only the registered primary mirror is requested.
 use super::*;
+include!("genres.rs");
+include!("../mihon_mangathemesia/genre_choices.rs");
 use omnira_source_sdk::simple::encode_query_component as encode;
 include!("../mihon_mangathemesia/html.rs");
 include!("../mihon_mangathemesia/label.rs");
@@ -8,11 +10,12 @@ include!("../mihon_mangathemesia/labels.rs");
 include!("../mihon_mangathemesia/attr.rs");
 include!("../mihon_mangathemesia/images.rs");
 include!("../mihon_mangathemesia/controls.rs");
-include!("../mihon_mangathemesia/input.rs");
 
 pub fn filters() -> Vec<FilterDef> {
-    vec![choice("sort","Order",if LEGACY { &["latest","newest","topview"] } else { &["latest","newest","views","az","chapters","follows","rating"] }),
-        choice("status","Status",&["all","completed","ongoing"]),input("genre","Genre slug")]
+    let mut defs = vec![choice("sort","Order",if LEGACY { &["latest","newest","topview"] } else { &["latest","newest","views","az","chapters","follows","rating"] }),
+        choice("status","Status",&["all","completed","ongoing"])];
+    genre_fields(&mut defs, GENRES, "genre", "Category", 1);
+    defs
 }
 
 fn canonical(slug:&str,title:&str) -> String {
@@ -36,7 +39,8 @@ fn normalize(q:&str) -> String {
 fn route(listing:&str, q:&str, n:u32, f:&[FilterValue]) -> String {
     let sort=field(f,"sort");
     let status=field(f,"status");
-    let genre=field(f,"genre");
+    let selection=selected_genres(f, GENRES, "genre");
+    let genre=selection.as_str();
     if listing=="popular" { return format!("{BASE}/manga-list/hot-manga?page={n}"); }
     if listing=="latest" { return format!("{BASE}/manga-list/latest-manga?page={n}"); }
     if !q.is_empty() {

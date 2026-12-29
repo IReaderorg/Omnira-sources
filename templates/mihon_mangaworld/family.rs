@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Adapted from MangaWorld.kt and Filters.kt. Host-managed sessions only.
 use super::*;
+include!("genres.rs");
+include!("../mihon_mangathemesia/genre_choices.rs");
 use omnira_source_sdk::simple::encode_query_component as encode;
 include!("../mihon_mangathemesia/html.rs");
 include!("../mihon_mangathemesia/label.rs");
@@ -11,10 +13,11 @@ include!("../mihon_mangathemesia/controls.rs");
 include!("../mihon_mangathemesia/input.rs");
 
 pub fn filters() -> Vec<FilterDef> {
-    vec![input("year","Anno di uscita"),choice("sort","Ordina per",&["Rilevanza","most_read","less_read","top_rated","newest","oldest","a-z","z-a"]),
+    let mut defs = vec![input("year","Anno di uscita"),choice("sort","Ordina per",&["Rilevanza","most_read","less_read","top_rated","newest","oldest","a-z","z-a"]),
         choice("status","Stato",&["Tutti","ongoing","completed","dropped","paused","canceled"]),
-        input("genre","Generi (slug separati da virgole)"),
-        choice("type","Tipologia",&["Tutti","doujinshi","manga","manhua","manhwa","oneshot","thai","vietnamese"])]
+        choice("type","Tipologia",&["Tutti","doujinshi","manga","manhua","manhwa","oneshot","thai","vietnamese"])];
+    genre_fields(&mut defs, GENRES, "genre", "Genere", 5);
+    defs
 }
 
 pub fn browse(listing: &str, query: &str, page: u32, f: &[FilterValue]) -> Reply<BookPage> {
@@ -24,7 +27,10 @@ pub fn browse(listing: &str, query: &str, page: u32, f: &[FilterValue]) -> Reply
         _=>{
             let mut url = format!("{BASE}/archive?page={page}");
             if !query.is_empty() { url.push_str(&format!("&keyword={}",encode(query))); }
-            for param in ["year","sort","status","genre","type"] {
+            for genre in selected_genres(f,GENRES,"genre").split(',').filter(|g|!g.is_empty()) {
+                url.push_str(&format!("&genre={}",encode(genre)));
+            }
+            for param in ["year","sort","status","type"] {
                 for v in field(f,param).split(',').map(str::trim) {
                     if !matches!(v,""|"Tutti"|"Rilevanza") { url.push_str(&format!("&{param}={}",encode(v))); }
                 }
