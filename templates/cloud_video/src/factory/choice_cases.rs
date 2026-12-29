@@ -42,6 +42,24 @@ fn mixed(request: &Request) -> Choices<'_> {
 }
 
 #[test]
+fn independent_quality_codes_can_share_an_endpoint_with_two_referrals() {
+    let request = request();
+    let mut options = mixed(&request);
+    for codec in ["h264", "h265"] {
+        let mut track = direct("same");
+        track.codec = Some(codec.into());
+        track.url = Some(format!("https://cdn.example/movie.mp4?choice={codec}"));
+        options.direct_variant("sub", track, "film", Some("hd")).unwrap();
+    }
+    assert!(options.direct_variant("sub", direct("x"), "https://cdn.example/x", None).is_err());
+    let page = options.assemble("Episode", |_| true).unwrap();
+    let rows = &page.work.parts[0].segments[0].tracks;
+    assert_eq!(rows.len(), 6);
+    assert_ne!(rows[4].key, rows[5].key);
+    assert!(rows.iter().all(|row| !row.key.contains('?')));
+}
+
+#[test]
 fn exact_referrals_retain_language_and_cut_and_obey_the_common_deadline() {
     let request = request();
     let mut options = mixed(&request);

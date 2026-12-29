@@ -114,6 +114,24 @@ fn published_offers_are_bound_to_parts_before_exposing_a_server() {
 }
 
 #[test]
+fn distinct_index_referrals_survive_but_rebinding_is_atomic() {
+    let make = |key: &str, file: &str| {
+        let mut row = Track::deferred(key, "video", key, format!("extract/host/cdn.example.org/{file}"));
+        row.expires_at = Some(2_200_000_000);
+        row
+    };
+    let mut rows = Vec::new();
+    append_referrals(&mut rows, vec![make("a", "one"), make("b", "two"), make("a", "one")]).unwrap();
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows[1].expires_at, Some(2_200_000_000));
+    assert!(matches!(
+        append_referrals(&mut rows, vec![make("next", "three"), make("next", "four")]),
+        Err(Fail::Stale)
+    ));
+    assert_eq!(rows.len(), 2);
+}
+
+#[test]
 fn only_the_selected_work_and_episode_get_a_reviewable_choice() {
     let series = Edition::series();
     let mut work = series.work(

@@ -106,6 +106,19 @@ impl Selection<'_> {
         })
     }
 
+    /// Bind a custom callback to the exact handle already reviewed by
+    /// the host. A second resolver, work, episode or step mode cannot be
+    /// substituted while re-reading the publisher's response.
+    pub fn require_selection(
+        self, request: &Request, resolver: &Resolver, stepped: bool,
+    ) -> Result<()> {
+        let handle = request.playback_links()?.ok_or(Fail::Permission)?;
+        if request.cursor.is_some() || self.handle(resolver, stepped).as_deref() != Some(handle) {
+            return Err(Fail::Permission);
+        }
+        Ok(())
+    }
+
     fn handle(self, resolver: &Resolver, stepped: bool) -> Option<String> {
         // Article paths use slash-separated slugs, never literal dots. Keep
         // the trailing slash significant and skip unrepresentable identities.
@@ -130,6 +143,45 @@ impl Selection<'_> {
     }
 }
 
+// Validate only part-local identity here. Exact extractor installation,
+// permissions and origin checks still belong to the host.
+fn append_referrals(tracks: &mut Vec<Track>, referrals: Vec<Track>) -> Result<()> {
+    if tracks.len().saturating_add(referrals.len()) > 4096 {
+        return Err(Fail::InvalidResponse);
+    }
+    let mut staged: Vec<Track> = Vec::new();
+    for mut track in referrals {
+        if track.kind != "video" || track.url.is_some() || track.cast || track.download
+            || track.deferred_key.as_deref().is_none_or(|key| !key.starts_with("extract/"))
+        {
+            return Err(Fail::Permission);
+        }
+        europe_video::publication::restrict(&mut track, None)?;
+        if tracks.iter().any(|old| old.key == track.key) {
+            return Err(Fail::Stale);
+        }
+        if let Some(old) = staged.iter().find(|old| {
+            old.key == track.key || old.deferred_key == track.deferred_key
+        }) {
+            if old.key != track.key || old.deferred_key != track.deferred_key
+                || old.edition != track.edition || old.language != track.language
+                || old.server != track.server || old.label != track.label
+                || old.expires_at != track.expires_at || old.codec != track.codec
+                || old.width != track.width || old.height != track.height
+                || old.format != track.format || old.bitrate != track.bitrate
+                || old.dynamic_range != track.dynamic_range || old.seekable != track.seekable
+                || old.adaptive != track.adaptive
+            {
+                return Err(Fail::Stale);
+            }
+            continue;
+        }
+        staged.push(track);
+    }
+    tracks.extend(staged);
+    Ok(())
+}
+
 pub(super) fn choices(
     work: &mut Work,
     routes: Routes<'_>,
@@ -140,7 +192,7 @@ pub(super) fn choices(
         .filter_map(|r| routes.binding(r.key))
         .collect();
     for part in &mut work.parts {
-        let mut available = match &mut offers {
+        let available = match &mut offers {
             Some(by_part) => match by_part.remove(&part.key) {
                 Some(options) => Some(options),
                 None => continue,
@@ -194,8 +246,8 @@ pub(super) fn choices(
                 }
             }
         }
-        if let Some(options) = &mut available {
-            tracks.append(&mut options.extractors);
+        if let Some(options) = available {
+            append_referrals(&mut tracks, options.extractors)?;
         }
         if !tracks.is_empty() {
             part.segments.push(item.edition().segment("video", tracks));
@@ -234,9 +286,10 @@ pub(super) fn selected(
         part_key,
         episode: kind == "s",
     };
-    if item.handle(resolver, stepped).as_deref() != Some(handle) {
+    if request.playback_links()? != Some(handle) {
         return Err(Fail::Permission);
     }
+    item.require_selection(request, resolver, stepped)?;
     resolve(request, resolver, item)
 }
 

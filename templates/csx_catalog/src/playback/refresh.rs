@@ -15,6 +15,7 @@ pub(crate) fn refresh<S: Site>(
         return Err(Fail::Permission);
     }
     let steps = site.key == PAGES;
+    item.require_selection(request, site, steps)?;
     let choice = factory::selected_listing(request, steps)?;
     let mut choices = Choices::new(request, &choice)?;
     let mixed = factory::mixed_supported();
@@ -63,13 +64,14 @@ fn collect(choices: &mut Choices<'_>, target: Targets, editions: bool) -> Result
         let (host, asset) = track.deferred_key.as_deref()
             .and_then(|value| value.strip_prefix("extract/host/"))
             .and_then(|tail| tail.split_once('/')).ok_or(Fail::InvalidResponse)?;
-        choices.extractor(
+        if !target.reviewed.contains(&track.key) {
+            return Err(Fail::Permission);
+        }
+        choices.referral(
             track.edition.as_deref().unwrap_or("renditions"),
             Extractor::Host(host),
-            &track.key,
-            &track.label,
             asset,
-            track.expires_at,
+            &track,
         )?;
     }
     Ok(())

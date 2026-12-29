@@ -227,6 +227,24 @@ fn rendition(url: &str, label: &str, language_tag: Option<&str>, service: &str) 
         track
     };
     track.language = language_tag.and_then(language).map(str::to_owned);
+    if track.kind == "video" {
+        let mut codecs = label.split(|c: char| !c.is_ascii_alphanumeric())
+            .filter_map(|s| match s.to_ascii_lowercase().as_str() {
+                "x264" | "h264" | "avc" => Some("h264"),
+                "x265" | "h265" | "hevc" => Some("h265"),
+                "av1" => Some("av1"),
+                _ => None,
+            });
+        if let Some(first) = codecs.next() && codecs.all(|codec| codec == first) {
+            track.codec = Some(first.to_owned());
+        }
+    }
+    // No query field is treated as a file ID. Distinguish the same public
+    // endpoint only by explicit quality, language and codec evidence.
+    if url.contains('?') && (track.language.is_some() || track.height.is_some() || track.codec.is_some()) {
+        let variant = europe_video::publication::variant(&track, None, None);
+        track.key.push_str(&format!("-v{variant:016x}"));
+    }
     Some(track)
 }
 

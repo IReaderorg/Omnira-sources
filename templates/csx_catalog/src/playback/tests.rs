@@ -40,6 +40,24 @@ fn public_urls_carry_quality_and_captions_but_no_offline_rights() {
 }
 
 #[test]
+fn the_same_endpoint_requires_published_evidence_to_split_choices() {
+    let make = |q: u8, role: &str, lang: &str| {
+        rendition(&format!("https://cdn.example.org/movie.mp4?v={q}"), role, Some(lang), "Site").unwrap()
+    };
+    let hd = make(1, "HD 720p x264", "fr");
+    let refreshed = make(2, "HD 720p h264", "fr");
+    assert_eq!(hd.key, refreshed.key);
+    let mut rows = Targets::default();
+    for track in [hd, refreshed, make(3, "HD 720p x265", "fr"), make(4, "HD 720p x264", "de"),
+        make(5, "Full HD 1080p x264", "fr")]
+    {
+        assert!(!track.key.contains('?'));
+        rows.append(track, false, None);
+    }
+    assert_eq!(rows.media.len(), 4);
+}
+
+#[test]
 fn handoffs_are_profile_bound_and_leave_authority_with_the_installed_extractor() {
     for (profile, hostname) in [
         (Profile::Drive, "hubcloud.example"),

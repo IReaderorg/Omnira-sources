@@ -119,7 +119,8 @@ pub fn restrict(track: &mut Track, deadline: Option<u64>) -> Result<(), Failure>
 /// only a public ID and a provider quality/role code. URL, query, expiry,
 /// translated labels and row position never participate in this key.
 pub fn variant(track: &Track, file: Option<&str>, role: Option<&str>) -> u64 {
-    let size = format!("{:?}/{:?}/{:?}", track.width, track.height, track.bitrate);
+    let size = format!("{}/{}/{}", track.width.unwrap_or(0), track.height.unwrap_or(0),
+        track.bitrate.unwrap_or(0));
     let fields = [
         file, role, Some(track.kind.as_str()), track.edition.as_deref(), track.language.as_deref(),
         track.format.as_deref(), track.codec.as_deref(), track.dynamic_range.as_deref(), Some(&size),

@@ -72,6 +72,26 @@ impl<'a> Choices<'a> {
         self.insert(group, track)
     }
 
+    /// For a provider that publishes multiple files through one endpoint,
+    /// bind the public file ID and quality/role before height-only fields
+    /// are normalized. Call direct instead for existing unique track keys.
+    pub fn direct_variant(
+        &mut self,
+        group: &str,
+        mut track: Track,
+        file: &str,
+        role: Option<&str>,
+    ) -> Result<bool, Failure> {
+        if !opaque(file) || role.is_some_and(|name| !opaque(name))
+            || track.edition.as_deref().is_some_and(|cut| cut != group)
+        {
+            return Err(Failure::InvalidResponse);
+        }
+        let id = super::publication::variant(&track, Some(file), role);
+        track.key.push_str(&format!("-v{id:016x}"));
+        self.direct(group, track)
+    }
+
     /// Import a completed SDK collector. Failure leaves prior results
     /// intact and cannot append half a rendition or caption group.
     pub fn links(&mut self, group: &str, links: Links) -> Result<usize, Failure> {

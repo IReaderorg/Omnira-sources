@@ -198,6 +198,9 @@ fn attach<S: Site>(
         &row.label
     };
     let Ok(cut) = cut(hint) else { return Ok(()) };
+    if track.deferred_key.is_some() {
+        track.language = row.language.as_deref().and_then(europe_video::language).map(str::to_owned);
+    }
     let reviewed = track.deferred_key.is_some() && routes::reviewed(&row.url, &track);
     if refreshed && track.deferred_key.is_some() && !reviewed {
         return Ok(());
