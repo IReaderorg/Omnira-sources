@@ -1,0 +1,9 @@
+Coaninet — Ukrainian anime and donghua
+Adapted 2026-12-29 from CakesTwix and Partizanin, cloudstream-extensions-uk
+42b3155388b9f1291a99648ac191bfc313fbef67, CoaninetProvider v3.
+CoaninetProvider/src/main/kotlin/com/lagradost/{CoaninetProvider,CoaninetParsing}.kt
+and model/{Response,SeasonResponse,SeriesData}.kt
+GPL-3.0-only. See https://www.gnu.org/licenses/gpl-3.0.html
+This adaptation uses the public catalog and season APIs only. Each voice is a
+proposed HLS rendition, without client impersonation, forced headers, storage
+or redistribution. Code licensing does not confer media access rights.

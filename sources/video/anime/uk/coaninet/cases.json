@@ -1,0 +1,347 @@
+{
+  "version": 1,
+  "source": "org.omnira.uk.coaninet",
+  "cases": [
+    {
+      "name": "homepage",
+      "request": {
+        "op": "book_list",
+        "listing_id": "home",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://coani.net/?page=1",
+          "contentType": "text/html",
+          "body": "<div class=\"data-listing\"><div class=\"film-card-v2\"><div class=\"film-card-v2__info\"><a href=\"/catalog/demo/first\">Сигнал</a></div></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://coani.net/catalog/demo/first",
+              "title": "Сигнал"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "title-search",
+      "request": {
+        "op": "search",
+        "query": "A B",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://coani.net/api/public/film/catalog?search=A+B",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"data\":{\"name\":\"Сигнал\",\"film_seo_slug\":\"demo\",\"seo_slug\":\"first\"}}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://coani.net/catalog/demo/first",
+              "title": "Сигнал"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://coani.net/catalog/demo/first"
+      },
+      "responses": [
+        {
+          "url": "https://coani.net/catalog/demo/first",
+          "contentType": "text/html",
+          "body": "<div class=\"film-info__preview\"><img alt=\"Сигнал\"></div><div class=\"seasons-tabs\"><a class=\"seasons-tab\" href=\"/catalog/demo/first\">Сезон 1</a><a class=\"seasons-tab\" href=\"/catalog/demo/second\">Сезон 2</a><a class=\"seasons-tab\" href=\"/catalog/other/wrong\">Сезон 3</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://coani.net/catalog/demo/first",
+          "title": "Сигнал"
+        }
+      }
+    },
+    {
+      "name": "season-tabs",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "catalog/demo/first"
+      },
+      "responses": [
+        {
+          "url": "https://coani.net/catalog/demo/first",
+          "contentType": "text/html",
+          "body": "<div class=\"film-info__preview\"><img alt=\"Сигнал\"></div><div class=\"seasons-tabs\"><a class=\"seasons-tab\" href=\"/catalog/demo/first\">Сезон 1</a><a class=\"seasons-tab\" href=\"/catalog/demo/second\">Сезон 2</a><a class=\"seasons-tab\" href=\"/catalog/other/wrong\">Сезон 3</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://coani.net/api/public/film/season?slug=first",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"id\":120,\"film\":{\"id\":31},\"season_number\":\"1\",\"name\":\"Сигнал\"}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://coani.net/api/public/film/season/120/series",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"data\":{\"number\":3,\"voice_type\":\"Дубляж\",\"season\":{\"id\":120},\"video\":\"https://media.example.org/first.m3u8\"}},{\"data\":{\"number\":3,\"voice_type\":\"Голос\",\"season\":{\"id\":120},\"video\":\"https://media.example.org/second.m3u8\"}},{\"data\":{\"number\":4,\"voice_type\":\"Дубляж\",\"season\":{\"id\":120},\"video\":\"https://media.example.org/first.m3u8\",\"premium\":true}},{\"data\":{\"number\":4,\"voice_type\":\"Дубляж\",\"season\":{\"id\":120},\"video\":\"https://embed.example.org/player\"}}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "kind": "anime",
+          "key": "catalog/demo/first",
+          "parts": [
+            {
+              "key": "ep-120-3",
+              "number": "3",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "deferred_key": "links.v1.builtin.coaninet.first.31.120.3"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-review",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.coaninet.first.31.120.3"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "two-voices",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.coaninet.first.31.120.3"
+      },
+      "playbackProvider": "coaninet",
+      "grants": [
+        "https://coani.net"
+      ],
+      "responses": [
+        {
+          "url": "https://coani.net/api/public/film/season?slug=first",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"id\":120,\"film\":{\"id\":31},\"season_number\":\"1\",\"name\":\"Сигнал\"}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://coani.net/api/public/film/season/120/series",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"data\":{\"number\":3,\"voice_type\":\"Дубляж\",\"season\":{\"id\":120},\"video\":\"https://media.example.org/first.m3u8\"}},{\"data\":{\"number\":3,\"voice_type\":\"Голос\",\"season\":{\"id\":120},\"video\":\"https://media.example.org/second.m3u8\"}},{\"data\":{\"number\":4,\"voice_type\":\"Дубляж\",\"season\":{\"id\":120},\"video\":\"https://media.example.org/first.m3u8\",\"premium\":true}},{\"data\":{\"number\":4,\"voice_type\":\"Дубляж\",\"season\":{\"id\":120},\"video\":\"https://embed.example.org/player\"}}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.coaninet.first.31.120.3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "Дубляж",
+                      "language": "uk",
+                      "format": "hls"
+                    },
+                    {
+                      "kind": "video",
+                      "label": "Голос",
+                      "language": "uk",
+                      "format": "hls"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "missing-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.coaninet.first.31.120.3"
+      },
+      "playbackProvider": "coaninet",
+      "grants": [
+        "https://coani.net"
+      ],
+      "responses": [
+        {
+          "url": "https://coani.net/api/public/film/season?slug=first",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"id\":120,\"film\":{\"id\":31},\"season_number\":\"1\",\"name\":\"Сигнал\"}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://coani.net/api/public/film/season/120/series",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"data\":{\"number\":2,\"voice_type\":\"Дубляж\",\"season\":{\"id\":120},\"video\":\"https://media.example.org/first.m3u8\"}}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "other-season",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.coaninet.first.31.120.3"
+      },
+      "playbackProvider": "coaninet",
+      "grants": [
+        "https://coani.net"
+      ],
+      "responses": [
+        {
+          "url": "https://coani.net/api/public/film/season?slug=first",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"id\":120,\"film\":{\"id\":31},\"season_number\":\"1\",\"name\":\"Сигнал\"}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://coani.net/api/public/film/season/120/series",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"data\":{\"number\":3,\"voice_type\":\"Дубляж\",\"season\":{\"id\":402},\"video\":\"https://media.example.org/first.m3u8\"}}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "replacement",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.coaninet.first.31.120.3"
+      },
+      "playbackProvider": "coaninet",
+      "grants": [
+        "https://coani.net"
+      ],
+      "responses": [
+        {
+          "url": "https://coani.net/api/public/film/season?slug=first",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"id\":120,\"film\":{\"id\":52},\"season_number\":\"1\",\"name\":\"Сигнал\"}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "protection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.coaninet.first.31.120.3"
+      },
+      "playbackProvider": "coaninet",
+      "grants": [
+        "https://coani.net"
+      ],
+      "responses": [
+        {
+          "url": "https://coani.net/api/public/film/season?slug=first",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"id\":120,\"film\":{\"id\":31},\"season_number\":\"1\",\"name\":\"Сигнал\"}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://coani.net/api/public/film/season/120/series",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"data\":{\"number\":3,\"voice_type\":\"Дубляж\",\"season\":{\"id\":120},\"video\":\"https://media.example.org/first.m3u8\",\"drm\":true}}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    }
+  ]
+}
