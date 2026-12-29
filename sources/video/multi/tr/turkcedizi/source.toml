@@ -1,0 +1,11 @@
+id = "org.omnira.tr.turkcedizi"
+name = "TurkceDizi"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://turkcedizi.com"]
+cover_origins = []
+description = "Dizi, anime ve film listeleri, seçilmiş bölüm ve açık yayınlar."
