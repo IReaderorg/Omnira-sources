@@ -1,0 +1,147 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.manhwaus",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.en.manhwaus",
+          "lang": "en",
+          "version": 1
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://manhwaus.net/webtoons/page/1/?orderby=trending",
+          "body": "<div class=\"page-item\"><h3><a href=\"/webtoon/sample/\">Cloud Atlas Test</a></h3></div><div class=\"page-item\"><h3><a href=\"/webtoon/sample-raw/\">Cloud Atlas Test Raw</a></h3></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://manhwaus.net/webtoon/sample/",
+              "title": "Cloud Atlas Test"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://manhwaus.net/webtoon/sample/"
+      },
+      "responses": [
+        {
+          "url": "https://manhwaus.net/webtoon/sample/",
+          "body": "<div class=\"post-title\"><h1>Cloud Atlas Test</h1></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://manhwaus.net/webtoon/sample/",
+          "title": "Cloud Atlas Test"
+        }
+      }
+    },
+    {
+      "name": "chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://manhwaus.net/webtoon/sample/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://manhwaus.net/webtoon/sample/",
+          "body": "<ul class=\"row-content-chapter\"><li><a href=\"/webtoon/sample/1/\">Arrival</a></li></ul>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://manhwaus.net/webtoon/sample/1/",
+              "title": "Arrival"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://manhwaus.net/webtoon/sample/1/"
+      },
+      "responses": [
+        {
+          "url": "https://manhwaus.net/webtoon/sample/1/",
+          "body": "<div class=\"read-content\"><img data-src=\"/10.webp\"><img src=\"/2.webp\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://manhwaus.net/10.webp"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://manhwaus.net/2.webp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-book",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://other.example/manga/a"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      }
+    },
+    {
+      "name": "verification",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://manhwaus.net/webtoon/sample/1/"
+      },
+      "responses": [
+        {
+          "url": "https://manhwaus.net/webtoon/sample/1/",
+          "body": "<form id=\"challenge-form\"></form>"
+        }
+      ],
+      "expect": {
+        "kind": "error",
+        "message": "source.verification"
+      }
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+id = "org.omnira.ja.kmansin09"
+name = "Kmansin09"
+lang = "ja"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://kmansin09.top"]
+cover_origins = ["https://kmansin09.top"]
+description = "Illustrated series from Kmansin09."

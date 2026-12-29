@@ -1,0 +1,11 @@
+id = "org.omnira.ar.mangalionz"
+name = "MangaLionz"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://manga-lionz.org"]
+cover_origins = ["https://manga-lionz.org"]
+description = "Illustrated series from MangaLionz."

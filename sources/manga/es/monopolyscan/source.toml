@@ -1,0 +1,11 @@
+id = "org.omnira.es.monopolyscan"
+name = "Monopoly Scan"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://monopolymanhua.com"]
+cover_origins = ["https://monopolymanhua.com"]
+description = "Illustrated series from Monopoly Scan."

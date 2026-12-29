@@ -1,0 +1,11 @@
+id = "org.omnira.ko.manga24"
+name = "망가24"
+lang = "ko"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://ko.manga24.net"]
+cover_origins = ["https://ko.manga24.net"]
+description = "Illustrated series from 망가24."

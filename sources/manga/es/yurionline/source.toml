@@ -1,0 +1,11 @@
+id = "org.omnira.es.yurionline"
+name = "Yuri-Online"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://yuri-online.com"]
+cover_origins = ["https://yuri-online.com"]
+description = "Illustrated series from Yuri-Online."

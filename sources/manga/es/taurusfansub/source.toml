@@ -1,0 +1,11 @@
+id = "org.omnira.es.taurusfansub"
+name = "Taurus Fansub"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://lectortaurus.com"]
+cover_origins = ["https://lectortaurus.com"]
+description = "Illustrated series from Taurus Fansub."

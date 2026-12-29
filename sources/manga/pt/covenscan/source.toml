@@ -1,0 +1,11 @@
+id = "org.omnira.pt.covenscan"
+name = "Coven Scan"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://covendasbruxonas.com"]
+cover_origins = ["https://covendasbruxonas.com"]
+description = "Illustrated series from Coven Scan."

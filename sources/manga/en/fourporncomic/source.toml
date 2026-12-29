@@ -1,0 +1,11 @@
+id = "org.omnira.en.fourporncomic"
+name = "4PornComic"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://4porncomic.com"]
+cover_origins = ["https://4porncomic.com"]
+description = "Illustrated series from 4PornComic."

@@ -1,0 +1,11 @@
+id = "org.omnira.en.s2manga"
+name = "S2Manga"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://s2read.com"]
+cover_origins = ["https://s2read.com"]
+description = "Illustrated series from S2Manga."

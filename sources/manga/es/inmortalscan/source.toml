@@ -1,0 +1,11 @@
+id = "org.omnira.es.inmortalscan"
+name = "Inmortal Scan"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://scan-inmortal.com"]
+cover_origins = ["https://scan-inmortal.com"]
+description = "Illustrated series from Inmortal Scan."

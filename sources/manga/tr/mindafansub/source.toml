@@ -1,0 +1,11 @@
+id = "org.omnira.tr.mindafansub"
+name = "Minda Fansub"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://mindafansub.nl"]
+cover_origins = ["https://mindafansub.nl"]
+description = "Illustrated series from Minda Fansub."

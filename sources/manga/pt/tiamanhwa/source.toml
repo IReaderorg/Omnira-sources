@@ -1,0 +1,11 @@
+id = "org.omnira.pt.tiamanhwa"
+name = "Tia Manhwa"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://tiamanhwa.com"]
+cover_origins = ["https://tiamanhwa.com"]
+description = "Illustrated series from Tia Manhwa."

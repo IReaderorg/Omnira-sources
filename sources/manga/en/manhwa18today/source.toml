@@ -1,0 +1,11 @@
+id = "org.omnira.en.manhwa18today"
+name = "Manhwa18.today"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.manhwa18.today"]
+cover_origins = ["https://www.manhwa18.today"]
+description = "Illustrated series from Manhwa18.today."

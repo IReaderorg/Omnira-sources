@@ -1,0 +1,11 @@
+id = "org.omnira.es.toones"
+name = "Toon-es"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://toon-es.com"]
+cover_origins = ["https://toon-es.com"]
+description = "Illustrated series from Toon-es."

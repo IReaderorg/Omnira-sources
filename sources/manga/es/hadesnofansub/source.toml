@@ -1,0 +1,11 @@
+id = "org.omnira.es.hadesnofansub"
+name = "Hades no Fansub"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://lectorhades.latamtoon.com"]
+cover_origins = ["https://lectorhades.latamtoon.com"]
+description = "Illustrated series from Hades no Fansub."

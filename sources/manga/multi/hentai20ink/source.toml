@@ -1,0 +1,37 @@
+id = "org.omnira.multi.hentai20ink"
+name = "Hentai20.ink (unoriginal)"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.hentai20.ink"]
+cover_origins = ["https://www.hentai20.ink"]
+description = "Illustrated series from Hentai20.ink (unoriginal)."
+
+[[variants]]
+id = "org.omnira.en.hentai20ink"
+name = "Hentai20.ink (unoriginal)"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.hentai20.ink"]
+cover_origins = ["https://www.hentai20.ink"]
+description = "Illustrated series from Hentai20.ink (unoriginal)."
+
+[[variants]]
+id = "org.omnira.ko.hentai20ink"
+name = "Hentai20.ink (unoriginal)"
+lang = "ko"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.hentai20.ink"]
+cover_origins = ["https://www.hentai20.ink"]
+description = "Illustrated series from Hentai20.ink (unoriginal)."

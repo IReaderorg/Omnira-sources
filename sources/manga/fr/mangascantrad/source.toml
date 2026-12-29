@@ -1,0 +1,11 @@
+id = "org.omnira.fr.mangascantrad"
+name = "Manga-Scantrad"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://manga-scantrad.com"]
+cover_origins = ["https://manga-scantrad.com"]
+description = "Illustrated series from Manga-Scantrad."

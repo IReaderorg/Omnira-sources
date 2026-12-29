@@ -1,0 +1,11 @@
+id = "org.omnira.vi.ruahapchanhday"
+name = "Rùa Hấp Chanh Dây"
+lang = "vi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://ruahapchanhday2.com"]
+cover_origins = ["https://ruahapchanhday2.com"]
+description = "Illustrated series from Rùa Hấp Chanh Dây."

@@ -1,0 +1,11 @@
+id = "org.omnira.en.rubycomics"
+name = "Ruby Comics"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://rubycomics.net"]
+cover_origins = ["https://rubycomics.net"]
+description = "Illustrated series from Ruby Comics."

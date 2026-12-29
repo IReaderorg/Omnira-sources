@@ -1,0 +1,11 @@
+id = "org.omnira.en.manhwaddict"
+name = "Manhwaddict"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://manhwaddict.com"]
+cover_origins = ["https://manhwaddict.com"]
+description = "Illustrated series from Manhwaddict."

@@ -1,0 +1,11 @@
+id = "org.omnira.en.manga18free"
+name = "Manga18Free"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://manga18free.com"]
+cover_origins = ["https://manga18free.com"]
+description = "Illustrated series from Manga18Free."

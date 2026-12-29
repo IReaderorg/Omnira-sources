@@ -1,0 +1,11 @@
+id = "org.omnira.en.kissmangain"
+name = "Kissmanga.in"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://kissmanga.in"]
+cover_origins = ["https://kissmanga.in"]
+description = "Illustrated series from Kissmanga.in."

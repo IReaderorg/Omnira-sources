@@ -1,0 +1,11 @@
+id = "org.omnira.vi.hongtrateam"
+name = "HongTraTeam"
+lang = "vi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://hongtrateam.com"]
+cover_origins = ["https://hongtrateam.com"]
+description = "Illustrated series from HongTraTeam."

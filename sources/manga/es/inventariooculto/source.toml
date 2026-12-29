@@ -1,0 +1,11 @@
+id = "org.omnira.es.inventariooculto"
+name = "Inventario Oculto"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://inventariooculto.com"]
+cover_origins = ["https://inventariooculto.com"]
+description = "Illustrated series from Inventario Oculto."

@@ -1,0 +1,189 @@
+//! Keiyoushi extensions-source@79b9d048914d lib-multisrc/yiimadara, Apache-2.0.
+use mihon_madara::*;
+
+const ORDER: Select<'static> = Select { id: "sort", label: "Sort by", options: &[
+    ("Default", ""), ("Trending", "trending"), ("Newest", "latest"), ("Rating", "rating"), ("A-Z", "alphabet"),
+]};
+const HOT: Select<'static> = Select { id: "sort", label: "Sort by", options: &[
+    ("Default", ""), ("Newest", "latest"), ("Rating", "rating"), ("Most views", "views"),
+]};
+
+#[derive(Default)]
+pub struct YiiMadara {
+    pub directory: &'static str,
+    pub path: &'static str,
+    pub raw: &'static str,
+    pub completed: bool,
+    pub search: &'static str,
+    pub slash: bool,
+    pub page_segment: bool,
+    pub dna: bool,
+    pub show_raw: bool,
+    pub static_genres: bool,
+}
+
+impl YiiMadara {
+    fn categories(&self) -> Select<'static> {
+        let options: &'static [(&str, &str)] = match (self.completed, self.raw) {
+            (false, "manhwa-raw") => &[("All", ""), ("Raw", "manhwa-raw")],
+            (false, _) => &[("All", ""), ("Raw", "raw")],
+            (true, "raw-manhwa") => &[("All", ""), ("Completed", "completed"), ("Raw", "raw-manhwa")],
+            (true, "manhwa-raw") => &[("All", ""), ("Completed", "completed"), ("Raw", "manhwa-raw")],
+            _ => &[("All", ""), ("Completed", "completed"), ("Raw", "raw")],
+        };
+        Select { id: "category", label: "Category", options }
+    }
+
+    fn directory_url(&self, s: &Site, listing: &str, page: u32, f: &[FilterValue]) -> ResultOf<(String, bool)> {
+        let base = s.base;
+        let genre = if self.static_genres { GENRES.selected(f)?.unwrap_or("") } else { field(f, "genre") };
+        let category = self.categories().selected(f)?.unwrap_or("");
+        let dir = if s.language == "ko" { self.raw } else { self.directory };
+        let path = if !genre.is_empty() { format!("genre/{}", slug(genre)?) }
+            else if !category.is_empty() { category.into() } else { dir.into() };
+        if path.is_empty() {
+            let url = if listing == "popular" { format!("{base}/hot-manga?page={page}") }
+                else { format!("{base}/page/{page}") };
+            return Ok((url, false));
+        }
+        let order = match listing {
+            "popular" => "trending", "latest" => "",
+            _ if dir.is_empty() => HOT.selected(f)?.unwrap_or(""),
+            _ => ORDER.selected(f)?.unwrap_or(""),
+        };
+        let segment = if self.page_segment || (self.dna && path == dir) { "page/" } else { "" };
+        let mut url = format!("{base}/{path}/{segment}{page}");
+        if self.slash { url.push('/'); }
+        if !order.is_empty() { url.push_str(&format!("?orderby={order}")); }
+        Ok((url, path == self.raw))
+    }
+}
+
+impl Reader for YiiMadara {
+    fn trailing_slash(&self) -> bool { self.slash }
+
+    fn filters(&self, _: &Site) -> Vec<FilterDef> {
+        vec![
+            if self.static_genres { GENRES.definition() } else { input("genre", "Genre slug") },
+            self.categories().definition(),
+            if self.directory.is_empty() { HOT.definition() } else { ORDER.definition() },
+        ]
+    }
+
+    fn browse(&self, s: &Site, listing: &str, page: u32, q: &str, f: &[FilterValue]) -> ResultOf<BookPage> {
+        let (url, raw) = if q.is_empty() { self.directory_url(s, listing, page, f)? } else {
+            let slash = if self.slash { "/" } else { "" };
+            let value = encode(&q.replace('\'', "’"));
+            (format!("{}/search{slash}?{}={value}&page={page}", s.base, self.search), false)
+        };
+        let doc = s.get(&url)?;
+        let mut books = cards(s, &doc, &url, "div.page-item, div.page-item-detail, div.home-item, div.manga-item", "h3 a", "img")?;
+        books.retain(|b| {
+            let untranslated = b.key.trim_end_matches('/').ends_with("-raw") || b.title.to_lowercase().ends_with(" raw");
+            self.show_raw || raw || match s.language { "en" => !untranslated, "ko" => untranslated, _ => true }
+        });
+        Ok(BookPage { books, has_next_page: doc.select_first("#blog-pager li.next a")?.is_some() })
+    }
+
+    fn details(&self, s: &Site, key: &str) -> ResultOf<BookDetails> {
+        if s.path(key)?.split('/').next() != Some(self.path) { return Err(DENIED.into()); }
+        details(s, key, false)
+    }
+
+    fn chapters(&self, s: &Site, key: &str) -> ResultOf<Vec<ChapterItem>> {
+        chapter_rows(s, key, false)
+    }
+
+    fn images(&self, s: &Site, key: &str) -> ResultOf<Vec<String>> {
+        images(&s.get(key)?, key, ".read-content img", &["data-src", "src"])
+    }
+}
+
+pub fn chapter_rows(s: &Site, key: &str, manga: bool) -> ResultOf<Vec<ChapterItem>> {
+    let schema = if manga {
+        ChapterRows { row: "ul.chapter-list li, ul.row-content-chapter li, .list-items li.item", link: "a[href]",
+            title: ".chapter-name, .item a > span:first-child", date: ".ct-update, .chapter-time, .item a > span:nth-child(2)" }
+    } else {
+        ChapterRows { row: "ul.row-content-chapter li", link: "a", title: "", date: ".chapter-time" }
+    };
+    let mut result = schema.parse(s, &s.get(key)?, key)?;
+    if result.is_empty() { return Err(INVALID.into()); }
+    result.reverse();
+    Ok(result)
+}
+
+pub fn details(s: &Site, key: &str, manga: bool) -> ResultOf<BookDetails> {
+    let doc = s.get(key)?;
+    let (heading, poster, synopsis, rows) = if manga {
+        ("h1.main-info-title, .post-title h1, .manga-detail .info h1",
+         "img.img-cover, .summary_image img, .manga-detail .poster img",
+         ".short-desc-content, .dsct, .description-summary", ".main-info-list li, .post-content_item, .info-item")
+    } else {
+        (".post-title h1", ".summary_image img", ".dsct, .ss-manga, .post-content_item .entry-content", ".post-content_item, .minfo")
+    };
+    let mut people = vec![];
+    let mut genres = vec![];
+    let mut status = None;
+    for row in doc.select(rows)? {
+        let label = text(&row, ".summary-heading, b, h5, span.sh")?.unwrap_or_else(|| row.text());
+        let label = label.trim().to_lowercase();
+        let mut items = values(&row, "a")?;
+        if items.is_empty() {
+            let raw = text(&row, ".summary-content, i, h4, span:not(.sh)")?.unwrap_or_else(|| row.text());
+            items.extend(raw.split(',').map(|v| v.trim().to_owned()));
+        }
+        items.retain(|v| !matches!(v.as_str(), "" | "N/A" | "Updating"));
+        if label.starts_with("auth") || label.starts_with("autor") || label.starts_with("artist") { people.extend(items); }
+        else if label.starts_with("genre") || label.starts_with("género") || label.starts_with("type") { genres.extend(items); }
+        else if label.starts_with("status") || label.starts_with("estado") { status = items.pop(); }
+    }
+    if status.is_none() && manga { status = text(&doc, ".manga-detail .info p.type")?; }
+    Ok(BookDetails {
+        key: key.into(), title: text(&doc, heading)?.ok_or(INVALID)?,
+        author: (!people.is_empty()).then(|| people.join(", ")), genres, status,
+        description: paragraph(&doc, synopsis)?, cover_url: cover(s, &doc, poster, key)?,
+    })
+}
+
+const GENRES: Select<'static> = Select { id: "genre", label: "Genre", options: &[
+    ("All", ""),
+    ("Action", "action"),
+    ("Adult", "adult"),
+    ("Adventure", "adventure"),
+    ("BL", "bl"),
+    ("Comedy", "comedy"),
+    ("Drama", "drama"),
+    ("Ecchi", "ecchi"),
+    ("Family", "family"),
+    ("Fantasy", "fantasy"),
+    ("Gender Bender", "gender-bender"),
+    ("GL", "gl"),
+    ("Harem", "harem"),
+    ("Hentai", "hentai"),
+    ("Historical", "historical"),
+    ("Horror", "horror"),
+    ("Isekai", "isekai"),
+    ("Josei", "josei"),
+    ("Magic", "magic"),
+    ("Manhua", "manhua"),
+    ("Manhwa", "manhwa"),
+    ("Martial Arts", "martial-arts"),
+    ("Mature", "mature"),
+    ("Mystery", "mystery"),
+    ("Psychological", "psychological"),
+    ("Romance", "romance"),
+    ("School Life", "school-life"),
+    ("Sci-Fi", "sci-fi"),
+    ("Seinen", "seinen"),
+    ("Shoujo", "shoujo"),
+    ("Shounen", "shounen"),
+    ("Slice of Life", "slice-of-life"),
+    ("Smut", "smut"),
+    ("Sports", "sports"),
+    ("Supernatural", "supernatural"),
+    ("Thriller", "thriller"),
+    ("Tragedy", "tragedy"),
+    ("Uncensored", "uncensored"),
+    ("Yaoi", "yaoi"),
+    ("Yuri", "yuri"),
+]};

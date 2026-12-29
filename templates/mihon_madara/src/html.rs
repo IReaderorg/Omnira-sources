@@ -1,0 +1,180 @@
+use super::*;
+use std::collections::BTreeSet;
+
+pub fn document(body: &str) -> ResultOf<Node> {
+    let doc = Node::parse(body)?;
+    if doc.select_first("#challenge-form, #cf-challenge-running, #cf-chl-widget, .cf-turnstile")?.is_some() {
+        return Err("source.verification".into());
+    }
+    if doc.select_first(".content-blocked.login-required, .post-password-form")?.is_some() {
+        return Err("source.authentication".into());
+    }
+    if doc.select_first("#chapter-protector-data, .reading-content .chapter-locked")?.is_some() {
+        return Err(DENIED.into());
+    }
+    Ok(doc)
+}
+
+pub fn text(node: &Node, selector: &str) -> ResultOf<Option<String>> {
+    if selector.is_empty() { return Ok(None); }
+    Ok(node.select_first(selector)?.map(|x| x.text().trim().to_owned()).filter(|s| !s.is_empty()))
+}
+
+pub fn values(node: &Node, selector: &str) -> ResultOf<Vec<String>> {
+    if selector.is_empty() { return Ok(vec![]); }
+    Ok(node.select(selector)?.into_iter().map(|x| x.text().trim().to_owned())
+        .filter(|v| !v.is_empty() && !matches!(v.as_str(), "Updating" | "Atualizando" | "N/A")).collect())
+}
+
+pub fn paragraph(node: &Node, selector: &str) -> ResultOf<Option<String>> {
+    let Some(block) = node.select_first(selector)? else { return Ok(None); };
+    let lines = values(&block, "p, li")?;
+    let value = if lines.is_empty() { block.text().trim().to_owned() } else { lines.join("\n\n") };
+    Ok((!value.is_empty()).then_some(value))
+}
+
+pub fn attr(node: &Node, selector: &str, name: &str) -> ResultOf<Option<String>> {
+    Ok(node.select_first(selector)?.and_then(|x| x.attr(name)).filter(|s| !s.trim().is_empty()))
+}
+
+pub fn origin(url: &str) -> ResultOf<&str> {
+    let (host, path) = url.strip_prefix("https://").and_then(|v| v.split_once('/')).ok_or(DENIED)?;
+    if url.len() > 4096 || path.is_empty() || host.is_empty() || host.contains(['@', '?', ':'])
+        || url.contains(['\\', '#']) || url.chars().any(|c| c.is_control() || c.is_whitespace()) {
+        return Err(DENIED.into());
+    }
+    Ok(&url[..8 + host.len()])
+}
+
+pub fn absolute(base: &str, href: &str) -> ResultOf<String> {
+    let raw = href.trim();
+    if raw.is_empty() || raw.starts_with('#') || raw.contains('\\') { return Err(DENIED.into()); }
+    let url = if raw.starts_with("https://") { raw.to_owned() }
+        else if raw.starts_with("//") { format!("https:{raw}") }
+        else if raw.starts_with('/') { format!("{}{raw}", origin(base)?) }
+        else { utilities::join(base, raw)? };
+    origin(&url)?;
+    Ok(url)
+}
+
+pub const LAZY: &[&str] = &["data-src", "data-lazy-src", "data-lzl-src", "data-cfsrc", "data-manga-src", "srcset", "src"];
+pub fn image(node: &Node, base: &str, attrs: &[&str]) -> ResultOf<String> {
+    for &name in attrs {
+        if let Some(raw) = node.attr(name).filter(|v| !v.trim().is_empty()) {
+            let src = if name == "srcset" {
+                raw.split(',').filter_map(|item| {
+                    let mut chunks = item.split_whitespace();
+                    let url = chunks.next()?;
+                    let size = chunks.next().unwrap_or("1").trim_end_matches(['w', 'x']).parse::<u32>().unwrap_or(1);
+                    Some((url, size))
+                }).max_by_key(|(_, size)| *size).map(|(url, _)| url).ok_or(INVALID)?
+            } else { raw.trim() };
+            return absolute(base, src);
+        }
+    }
+    Err(INVALID.into())
+}
+
+pub fn cover(site: &Site, doc: &Node, selector: &str, base: &str) -> ResultOf<Option<String>> {
+    let Some(node) = doc.select_first(selector)? else { return Ok(None); };
+    Ok(image(&node, base, LAZY).ok().filter(|u| origin(u).ok() == Some(site.origin)))
+}
+
+pub fn images(doc: &Node, base: &str, selector: &str, attrs: &[&str]) -> ResultOf<Vec<String>> {
+    let nodes = doc.select(selector)?;
+    if nodes.is_empty() { return Err(INVALID.into()); }
+    if nodes.len() > 1024 { return Err(LIMIT.into()); }
+    nodes.iter().map(|node| image(node, base, attrs)).collect()
+}
+
+pub fn cards(site: &Site, doc: &Node, url: &str, rows: &str, link: &str, thumb: &str) -> ResultOf<Vec<BookItem>> {
+    let mut books = Vec::new();
+    let mut seen = BTreeSet::new();
+    for row in doc.select(rows)? {
+        let Some(anchor) = row.select_first(link)? else { continue; };
+        let Some(href) = anchor.attr("href") else { continue; };
+        let key = absolute(url, &href)?;
+        site.path(&key)?;
+        let title = anchor.text().trim().to_string();
+        if title.is_empty() || !seen.insert(key.clone()) { continue; }
+        books.push(BookItem { key, title, author: None, cover_url: cover(site, &row, thumb, url)? });
+    }
+    Ok(books)
+}
+
+pub struct ChapterRows<'a> {
+    pub row: &'a str,
+    pub link: &'a str,
+    pub title: &'a str,
+    pub date: &'a str,
+}
+
+impl ChapterRows<'_> {
+    pub fn parse(&self, site: &Site, doc: &Node, book: &str) -> ResultOf<Vec<ChapterItem>> {
+        let mut rows = Vec::new();
+        let mut dates = Vec::new();
+        let mut seen = BTreeSet::new();
+        for item in doc.select(self.row)? {
+            if item.select_first(".fa-lock, .chapter-locked, .chapter-protected, a.locked, a.premium")?.is_some()
+                || item.attr("class").is_some_and(|c| c.split_whitespace().any(|v| matches!(v, "locked" | "chapter-locked" | "premium"))) {
+                continue;
+            }
+            let link = if self.link.is_empty() { None } else { item.select_first(self.link)? };
+            if !self.link.is_empty() && link.is_none() { continue; }
+            let anchor = link.as_ref().unwrap_or(&item);
+            let Some(href) = anchor.attr("href") else { continue; };
+            let href = href.trim();
+            if href.is_empty() || href.starts_with('#') || href.starts_with("javascript:") { continue; }
+            let key = absolute(book, href)?;
+            if site.path(&key)? == site.path(book)? || !seen.insert(key.clone()) { continue; }
+            let title = text(&item, self.title)?.unwrap_or_else(|| anchor.text().trim().to_owned());
+            if title.is_empty() { return Err(INVALID.into()); }
+            dates.push(text(&item, self.date)?.unwrap_or_default());
+            rows.push(ChapterItem { key, title, date_upload: None, number: None });
+        }
+        for (chunk, batch) in rows.chunks_mut(100).zip(dates.chunks(100)) {
+            if batch.iter().all(String::is_empty) { continue; }
+            let times = utilities::dates(&batch.iter().map(String::as_str).collect::<Vec<_>>(), None)?;
+            for (chapter, date) in chunk.iter_mut().zip(times) { chapter.date_upload = date; }
+        }
+        Ok(rows)
+    }
+}
+
+pub fn field<'a>(f: &'a [FilterValue], id: &str) -> &'a str {
+    f.iter().find(|x| x.id == id).map(|x| x.value.trim()).unwrap_or("")
+}
+
+pub fn input(id: &str, label: &str) -> FilterDef {
+    FilterDef::Text { id: id.into(), label: label.into() }
+}
+
+pub fn slug(value: &str) -> ResultOf<&str> {
+    if value.contains('/') || !super::valid_path(value) { return Err(INVALID.into()); }
+    Ok(value)
+}
+
+#[derive(Default)]
+pub struct Form(String);
+
+impl Form {
+    pub fn add(&mut self, key: &str, value: &str) {
+        if !self.0.is_empty() { self.0.push('&'); }
+        self.0.push_str(&encode(key));
+        self.0.push('=');
+        self.0.push_str(&encode(value));
+    }
+
+    pub fn body(self) -> String { self.0 }
+
+    pub fn url(self, base: &str) -> String {
+        if self.0.is_empty() { base.into() } else { format!("{base}?{}", self.0) }
+    }
+}
+
+pub fn post(url: &str, body: &str) -> HostHttpRequest {
+    let mut req = HostHttpRequest::post(url, body);
+    req.headers.insert("Content-Type".into(), "application/x-www-form-urlencoded".into());
+    req.headers.insert("X-Requested-With".into(), "XMLHttpRequest".into());
+    req
+}

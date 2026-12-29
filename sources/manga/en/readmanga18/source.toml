@@ -1,0 +1,11 @@
+id = "org.omnira.en.readmanga18"
+name = "ReadManga18"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://readmanga18.com"]
+cover_origins = ["https://readmanga18.com"]
+description = "Illustrated series from ReadManga18."

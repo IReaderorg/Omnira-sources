@@ -1,0 +1,11 @@
+id = "org.omnira.pt.amuy"
+name = "Amuy"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://apenasmaisumyaoi.com"]
+cover_origins = ["https://apenasmaisumyaoi.com"]
+description = "Illustrated series from Amuy."

@@ -1,0 +1,11 @@
+id = "org.omnira.ar.detectiveconanar"
+name = "شبكة كونان العربية"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://manga.detectiveconanar.com"]
+cover_origins = ["https://manga.detectiveconanar.com"]
+description = "Illustrated series from شبكة كونان العربية."

@@ -1,0 +1,11 @@
+id = "org.omnira.en.kaliscanorg"
+name = "KaliScan.org (unoriginal)"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://kaliscan.org"]
+cover_origins = ["https://kaliscan.org"]
+description = "Illustrated series from KaliScan.org (unoriginal)."

@@ -1,0 +1,11 @@
+id = "org.omnira.pt.acervohentai"
+name = "Acervo Hentai"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://acervohentai.com"]
+cover_origins = ["https://acervohentai.com"]
+description = "Illustrated series from Acervo Hentai."

@@ -1,0 +1,11 @@
+id = "org.omnira.en.rosesquadscans"
+name = "Rose Squad Scans"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://rosesquadscans.aishiteru.org"]
+cover_origins = ["https://rosesquadscans.aishiteru.org"]
+description = "Illustrated series from Rose Squad Scans."

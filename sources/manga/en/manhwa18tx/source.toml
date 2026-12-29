@@ -1,0 +1,11 @@
+id = "org.omnira.en.manhwa18tx"
+name = "Manhwa18TX"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://manhwa18tx.com"]
+cover_origins = ["https://manhwa18tx.com"]
+description = "Illustrated series from Manhwa18TX."

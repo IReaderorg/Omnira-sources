@@ -1,0 +1,11 @@
+id = "org.omnira.th.doujinlc"
+name = "Doujin-Lc"
+lang = "th"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://doujin-lc.net"]
+cover_origins = ["https://doujin-lc.net"]
+description = "Illustrated series from Doujin-Lc."

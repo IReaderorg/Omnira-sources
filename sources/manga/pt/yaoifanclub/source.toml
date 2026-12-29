@@ -1,0 +1,11 @@
+id = "org.omnira.pt.yaoifanclub"
+name = "Yaoi Fan Club"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://yaoifanclub.com"]
+cover_origins = ["https://yaoifanclub.com"]
+description = "Illustrated series from Yaoi Fan Club."
