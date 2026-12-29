@@ -1,0 +1,11 @@
+id = "org.omnira.hi.ninekmoviesorg"
+name = "9kMovies Org"
+lang = "hi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://9kmovies.org"]
+cover_origins = []
+description = "फ़िल्म या एपिसोड चुनें। सार्वजनिक फ़ाइल वाले सर्वर के लिए अलग अनुमति ज़रूरी है।"

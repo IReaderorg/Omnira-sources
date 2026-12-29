@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+mod article;
+use film_controls::Feed;
+use omnira_regional_video::{Guest, web::Hosted};
+
+const ID: &str = "org.omnira.hi.ninekmovies";
+const KEY: &str = "ninekmovies";
+const NAME: &str = "9kMovies Info";
+const BASE: &str = "https://9kmovies.info";
+
+omnira_source_sdk::export_extended_source!(Guest<Hosted<Feed<article::NineK>>>);

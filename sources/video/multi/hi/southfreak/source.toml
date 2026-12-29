@@ -1,0 +1,11 @@
+id = "org.omnira.hi.southfreak"
+name = "SouthFreak"
+lang = "hi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://southfreak.app"]
+cover_origins = []
+description = "फ़िल्म और श्रृंखला के अलग-अलग एपिसोड के लिए उपलब्ध सर्वर चुनें।"

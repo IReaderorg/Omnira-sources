@@ -1,0 +1,353 @@
+{
+  "version": 1,
+  "source": "org.omnira.hi.ninekmoviesorg",
+  "cases": [
+    {
+      "name": "public-category-page",
+      "request": {
+        "op": "book_list",
+        "listing_id": "web-series",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://9kmovies.org/category/web-series/page/2/",
+          "contentType": "text/html",
+          "body": "<article class=\"loop-entry\"><h2 class=\"entry-title\"><a href=\"/quiet-river-s02/\">Quiet River S02</a></h2></article><article class=\"loop-entry\"><h2 class=\"entry-title\"><a href=\"/adult-mirror/\">Adult</a></h2></article><article class=\"loop-entry\"><h2 class=\"entry-title\"><a href=\"https://lookalike.invalid/film/\">Other Film</a></h2></article><article class=\"loop-entry\"><h2 class=\"entry-title\"><a href=\"/quiet-river-s02/\">Quiet River S02</a></h2></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://9kmovies.org/quiet-river-s02/",
+              "title": "Quiet River S02"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search-spaces",
+      "request": {
+        "op": "search",
+        "query": "Quiet River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://9kmovies.org/?s=Quiet+River",
+          "contentType": "text/html",
+          "body": "<article class=\"loop-entry\"><h2 class=\"entry-title\"><a href=\"/quiet-river-s02/\">Quiet River S02</a></h2></article><article class=\"loop-entry\"><h2 class=\"entry-title\"><a href=\"/adult-mirror/\">Adult</a></h2></article><article class=\"loop-entry\"><h2 class=\"entry-title\"><a href=\"https://lookalike.invalid/film/\">Other Film</a></h2></article><article class=\"loop-entry\"><h2 class=\"entry-title\"><a href=\"/quiet-river-s02/\">Quiet River S02</a></h2></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://9kmovies.org/quiet-river-s02/",
+              "title": "Quiet River S02"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "no-next-search",
+      "request": {
+        "op": "search",
+        "query": "Quiet River",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "article",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://9kmovies.org/quiet-river-s02/"
+      },
+      "responses": [
+        {
+          "url": "https://9kmovies.org/quiet-river-s02/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"entry-title\">Quiet River S02</h1><div class=\"entry-content\"><a href=\"https://hubcloud.mov/drive/River_03\">S02E03 Hindi 720p</a><a href=\"https://gdflix.io/file/River_03\">S02EP(03) Dual Audio 1080p</a><a href=\"https://hubcloud.mov/video/River_04\">Episode 4</a><a href=\"https://hubcloud.mov/video/Fake_03\">S1 E3</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://9kmovies.org/quiet-river-s02/",
+          "title": "Quiet River S02"
+        }
+      }
+    },
+    {
+      "name": "explicit-season",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "quiet-river-s02/"
+      },
+      "responses": [
+        {
+          "url": "https://9kmovies.org/quiet-river-s02/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"entry-title\">Quiet River S02</h1><div class=\"entry-content\"><a href=\"https://hubcloud.mov/drive/River_03\">S02E03 Hindi 720p</a><a href=\"https://gdflix.io/file/River_03\">S02EP(03) Dual Audio 1080p</a><a href=\"https://hubcloud.mov/video/River_04\">Episode 4</a><a href=\"https://hubcloud.mov/video/Fake_03\">S1 E3</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "quiet-river-s02/",
+          "kind": "series",
+          "parts": [
+            {
+              "key": "d.s2e3.quiet-river-s02",
+              "number": "3"
+            },
+            {
+              "key": "d.s2e4.quiet-river-s02",
+              "number": "4"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "distinct-extractors-no-cross-fetch",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.ninekmoviesorg.series.d.s2e3.quiet-river-s02"
+      },
+      "playbackProvider": "ninekmoviesorg",
+      "grants": [
+        "https://9kmovies.org"
+      ],
+      "responses": [
+        {
+          "url": "https://9kmovies.org/quiet-river-s02/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"entry-title\">Quiet River S02</h1><div class=\"entry-content\"><a href=\"https://hubcloud.mov/drive/River_03\">S02E03 Hindi 720p</a><a href=\"https://gdflix.io/file/River_03\">S02EP(03) Dual Audio 1080p</a><a href=\"https://hubcloud.mov/video/River_04\">Episode 4</a><a href=\"https://hubcloud.mov/video/Fake_03\">S1 E3</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.ninekmoviesorg.series.d.s2e3.quiet-river-s02",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "HubCloud 720p",
+                      "deferred_key": "extract/host/hubcloud.mov/csx1.drive.River_03",
+                      "seekable": true,
+                      "language": "hi"
+                    },
+                    {
+                      "kind": "video",
+                      "label": "GDFlix 1080p",
+                      "deferred_key": "extract/host/gdflix.io/csx1.file.River_03",
+                      "seekable": true,
+                      "edition": "Multi Audio"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "stale-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.ninekmoviesorg.series.d.s2e3.quiet-river-s02"
+      },
+      "playbackProvider": "ninekmoviesorg",
+      "grants": [
+        "https://9kmovies.org"
+      ],
+      "responses": [
+        {
+          "url": "https://9kmovies.org/quiet-river-s02/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"entry-title\">Quiet River S02</h1><div class=\"entry-content\"><a href=\"https://hubcloud.mov/drive/River_03\">Episode 4</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "wrong-season",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.ninekmoviesorg.series.d.s3e3.quiet-river-s02"
+      },
+      "playbackProvider": "ninekmoviesorg",
+      "grants": [
+        "https://9kmovies.org"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unsupported-pack",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "quiet-river-s02/"
+      },
+      "responses": [
+        {
+          "url": "https://9kmovies.org/quiet-river-s02/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"entry-title\">Quiet River S02</h1><div class=\"entry-content\"><a href=\"https://hubcloud.mov/drive/River_03\">Episodes 03 to 04 complete pack</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "reused-mirror",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "quiet-river-s02/"
+      },
+      "responses": [
+        {
+          "url": "https://9kmovies.org/quiet-river-s02/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"entry-title\">Quiet River S02</h1><div class=\"entry-content\"><a href=\"https://hubcloud.mov/drive/River_03\">E03</a><a href=\"https://hubcloud.mov/drive/River_03\">E04</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "screen-untrusted-control",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.ninekmoviesorg.movie.d.quiet-river-2025"
+      },
+      "playbackProvider": "ninekmoviesorg",
+      "grants": [
+        "https://9kmovies.org"
+      ],
+      "responses": [
+        {
+          "url": "https://9kmovies.org/quiet-river-2025/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"entry-title\">Quiet River 2025</h1><div class=\"entry-content\"><a href=\"https://hubcloud.mov/drive/River_03?other=1\">File</a><a href=\"https://hubcloud.mov.evil.invalid/file/River\">720p</a><a href=\"https://hubcloud.mov/drive/River_03\" onclick=\"return false\">File</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "single-movie",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.ninekmoviesorg.movie.d.quiet-river-2025"
+      },
+      "playbackProvider": "ninekmoviesorg",
+      "grants": [
+        "https://9kmovies.org"
+      ],
+      "responses": [
+        {
+          "url": "https://9kmovies.org/quiet-river-2025/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"entry-title\">Quiet River 2025</h1><div class=\"entry-content\"><a href=\"https://hubcloud.mov/drive/River_03\">Full film</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.ninekmoviesorg.movie.d.quiet-river-2025",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/host/hubcloud.mov/csx1.drive.River_03"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
