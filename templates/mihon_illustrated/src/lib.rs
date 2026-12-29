@@ -101,7 +101,7 @@ pub trait Reader: Default {
     // Return the current public chapter index when resolving a part. Never fetch a
     // caller-supplied arbitrary reader URL.
     fn images(&self, work: &str, chapter: &str) -> ResultOf<Vec<String>>;
-    fn language(&self, _key: &str) -> &'static str { self.site().lang }
+    fn language<'a>(&self, _key: &'a str) -> &'a str { self.site().lang }
 }
 
 pub fn chapter_key(work: &str, id: &str) -> String {
@@ -173,7 +173,11 @@ impl<R: Reader> Source for Guest<R> {
 
 impl<R: Reader> ExtendedSource for Guest<R> {
     fn capabilities(&self) -> Vec<Capability> {
-        vec![CONTENT.optional(), RESOLVE.optional(), ILLUSTRATED.optional()]
+        let mut caps = vec![CONTENT.optional(), RESOLVE.optional(), ILLUSTRATED.optional()];
+        if self.0.site().lang == "multi" {
+            caps.push(Capability::optional("source.illustrated.language", 1));
+        }
+        caps
     }
 
     fn content(&self, req: &Request) -> Result<Page, Failure> {
