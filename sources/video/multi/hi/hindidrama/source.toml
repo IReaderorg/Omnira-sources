@@ -1,0 +1,11 @@
+id = "org.omnira.hi.hindidrama"
+name = "HindiDrama"
+lang = "hi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["series", "movie"]
+nsfw = false
+origins = ["https://hindidrama.net"]
+cover_origins = []
+description = "हिन्दी ड्रामा खोजें और चुने हुए एपिसोड के सीधे वीडियो विकल्प देखें।"
