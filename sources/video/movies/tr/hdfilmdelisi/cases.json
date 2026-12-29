@@ -1,0 +1,224 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.hdfilmdelisi",
+  "cases": [
+    {
+      "name": "browse",
+      "request": {
+        "op": "book_list",
+        "listing_id": "aile",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://hdfilmdelisi1.com/api/films/category/aile?page=1",
+          "contentType": "application/json",
+          "body": "{\"films\":[{\"baslik\":\"Nehir\",\"slug\":\"nehir\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://hdfilmdelisi1.com/film/nehir"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "Nehir",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://hdfilmdelisi1.com/api/search?q=Nehir",
+          "contentType": "application/json",
+          "body": "{\"results\":[{\"baslik\":\"Nehir\",\"slug\":\"nehir\"},{\"baslik\":\"Nehir\",\"slug\":\"https://unrelated.invalid/film/nehir\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://hdfilmdelisi1.com/film/nehir"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://hdfilmdelisi1.com/film/nehir"
+      },
+      "responses": [
+        {
+          "url": "https://hdfilmdelisi1.com/film/nehir",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "title": "Nehir",
+          "key": "https://hdfilmdelisi1.com/film/nehir"
+        }
+      }
+    },
+    {
+      "name": "identity",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "film/nehir"
+      },
+      "responses": [
+        {
+          "url": "https://hdfilmdelisi1.com/film/nehir",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "film/nehir",
+          "kind": "movie",
+          "parts": [
+            {
+              "key": "p.film.film.nehir",
+              "title": "Nehir"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "scoped-choices",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.hdfilmdelisi.movie.p.film.film.nehir"
+      },
+      "playbackProvider": "hdfilmdelisi",
+      "grants": [
+        "https://hdfilmdelisi1.com"
+      ],
+      "responses": [
+        {
+          "url": "https://hdfilmdelisi1.com/film/nehir",
+          "contentType": "text/html",
+          "body": "<iframe src=\"https://vidoza.net/embed-Example3.html\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.hdfilmdelisi.movie.p.film.film.nehir",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Example3",
+                      "seekable": true,
+                      "label": "Vidoza"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-foreign-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.hdfilmdelisi.movie.p.film.film.nehir"
+      },
+      "playbackProvider": "hdfilmdelisi",
+      "grants": [
+        "https://hdfilmdelisi1.com"
+      ],
+      "responses": [
+        {
+          "url": "https://hdfilmdelisi1.com/film/nehir",
+          "contentType": "text/html",
+          "body": "<iframe src=\"https://unknown.invalid/embed/filex\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "wrong-kind",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.hdfilmdelisi.series.p.film.film.nehir"
+      },
+      "playbackProvider": "hdfilmdelisi",
+      "grants": [
+        "https://hdfilmdelisi1.com"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unapproved",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.hdfilmdelisi.movie.p.film.film.nehir"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}

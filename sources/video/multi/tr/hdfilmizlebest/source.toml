@@ -1,0 +1,11 @@
+id = "org.omnira.tr.hdfilmizlebest"
+name = "HDFilmizleBest"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://www.hdfilmizle.best"]
+cover_origins = []
+description = "Tür ve kanala göre film ve dizi araması, bölümler ve oynatıcılar."

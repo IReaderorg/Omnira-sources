@@ -1,0 +1,231 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.venusfilmizle",
+  "cases": [
+    {
+      "name": "browse",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://venusfilmizle.com/filmler?siralama=yeni&sayfa=1",
+          "contentType": "text/html",
+          "body": "<div data-film=\"Nehir\"><a href=\"/film/nehir\"></a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://venusfilmizle.com/film/nehir"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "Nehir",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://venusfilmizle.com/ara?q=Nehir",
+          "contentType": "application/json",
+          "body": "[{\"t\":\"Nehir\",\"u\":\"/film/nehir\"},{\"t\":\"Hidden\",\"u\":\"/film/private\",\"locked\":true}]",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://venusfilmizle.com/film/nehir"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://venusfilmizle.com/film/nehir"
+      },
+      "responses": [
+        {
+          "url": "https://venusfilmizle.com/film/nehir",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "title": "Nehir",
+          "key": "https://venusfilmizle.com/film/nehir"
+        }
+      }
+    },
+    {
+      "name": "identity",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "film/nehir"
+      },
+      "responses": [
+        {
+          "url": "https://venusfilmizle.com/film/nehir",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "film/nehir",
+          "kind": "movie",
+          "parts": [
+            {
+              "key": "p.film.film.nehir",
+              "title": "Nehir"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "scoped-choices",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.venusfilmizle.movie.p.film.film.nehir"
+      },
+      "playbackProvider": "venusfilmizle",
+      "grants": [
+        "https://venusfilmizle.com"
+      ],
+      "responses": [
+        {
+          "url": "https://venusfilmizle.com/izle/nehir",
+          "contentType": "text/html",
+          "body": "<script>window.__lythvm={\"dublaj\":[{\"u\":\"https://vidoza.net/embed-Example3.html\"}],\"altyazi\":[{\"u\":\"https://vidoza.net/embed-Example4.html\"}]};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.venusfilmizle.movie.p.film.film.nehir",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Example3",
+                      "seekable": true,
+                      "label": "Vidoza Türkçe Dublaj",
+                      "language": "tr"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Example4",
+                      "seekable": true,
+                      "label": "Vidoza Türkçe Altyazı"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-foreign-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.venusfilmizle.movie.p.film.film.nehir"
+      },
+      "playbackProvider": "venusfilmizle",
+      "grants": [
+        "https://venusfilmizle.com"
+      ],
+      "responses": [
+        {
+          "url": "https://venusfilmizle.com/izle/nehir",
+          "contentType": "text/html",
+          "body": "<script>window.__lythvm={\"dublaj\":[{\"u\":\"https://vidoza.net/embed-Example3.html\",\"drm\":true}]};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "wrong-kind",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.venusfilmizle.series.p.film.film.nehir"
+      },
+      "playbackProvider": "venusfilmizle",
+      "grants": [
+        "https://venusfilmizle.com"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unapproved",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.venusfilmizle.movie.p.film.film.nehir"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}

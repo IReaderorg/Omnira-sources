@@ -1,0 +1,256 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.hdfilmizlebest",
+  "cases": [
+    {
+      "name": "browse",
+      "request": {
+        "op": "book_list",
+        "listing_id": "aksiyon",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.hdfilmizle.best/tur/aksiyon/page/1/",
+          "contentType": "text/html",
+          "body": "<div class=\"hdf-item-relative\"><a class=\"item\" href=\"/nehir/\" data-title=\"Nehir\"><img class=\"thumbnail\" src=\"/image.jpg\"></a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://www.hdfilmizle.best/nehir/"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "Nehir",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.hdfilmizle.best/search/Nehir",
+          "contentType": "text/html",
+          "body": "<div class=\"hdf-item-relative\"><a class=\"item\" href=\"/nehir/\" data-title=\"Nehir\"><img class=\"thumbnail\" src=\"/image.jpg\"></a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://www.hdfilmizle.best/nehir/"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://www.hdfilmizle.best/nehir/"
+      },
+      "responses": [
+        {
+          "url": "https://www.hdfilmizle.best/nehir/",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "title": "Nehir",
+          "key": "https://www.hdfilmizle.best/nehir/"
+        }
+      }
+    },
+    {
+      "name": "identity",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "nehir/"
+      },
+      "responses": [
+        {
+          "url": "https://www.hdfilmizle.best/nehir/",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "nehir/",
+          "kind": "movie",
+          "parts": [
+            {
+              "key": "d.film.nehir",
+              "title": "Nehir"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "scoped-choices",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.hdfilmizlebest.movie.d.film.nehir"
+      },
+      "playbackProvider": "hdfilmizlebest",
+      "grants": [
+        "https://www.hdfilmizle.best"
+      ],
+      "responses": [
+        {
+          "url": "https://www.hdfilmizle.best/nehir/",
+          "contentType": "text/html",
+          "body": "<iframe src=\"https://vidoza.net/embed-Example3.html\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.hdfilmizlebest.movie.d.film.nehir",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Example3",
+                      "seekable": true,
+                      "label": "Vidoza"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-foreign-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.hdfilmizlebest.movie.d.film.nehir"
+      },
+      "playbackProvider": "hdfilmizlebest",
+      "grants": [
+        "https://www.hdfilmizle.best"
+      ],
+      "responses": [
+        {
+          "url": "https://www.hdfilmizle.best/nehir/",
+          "contentType": "text/html",
+          "body": "<iframe src=\"https://unknown.invalid/embed/filex\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "wrong-kind",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.hdfilmizlebest.series.d.film.nehir"
+      },
+      "playbackProvider": "hdfilmizlebest",
+      "grants": [
+        "https://www.hdfilmizle.best"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unapproved",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.hdfilmizlebest.movie.d.film.nehir"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "series-parts",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "seri-nehir/"
+      },
+      "responses": [
+        {
+          "url": "https://www.hdfilmizle.best/seri-nehir/",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1><a href=\"/seri-nehir/2-sezon-3-bolum/\">3. Bölüm</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "kind": "series",
+          "parts": [
+            {
+              "key": "d.ep.seri-nehir.2-sezon-3-bolum",
+              "number": "3",
+              "collection_key": "s2"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
