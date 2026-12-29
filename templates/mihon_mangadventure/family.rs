@@ -19,6 +19,11 @@ pub fn filters() -> Vec<FilterDef> {
 }
 
 fn api(route: &str) -> Reply<Value> {
+    // The upstream page-list operation explicitly requests view tracking.
+    // There is no authorized reporting flow or documented alternative here.
+    if route.split_once('?').is_some_and(|(_,query)|query.split('&').any(|pair|pair=="track=true")) {
+        return Err(DENIED.into());
+    }
     serde_json::from_str(&get(&format!("{BASE}/api/v2/{route}"))?).map_err(|_| INVALID.into())
 }
 
