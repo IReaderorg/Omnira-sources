@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.ru.mangashi",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ru.mangashi",
+          "lang": "ru",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://manga-shi.org/catalog/?sort=popular&status=&type=&age_rating=&year=&chapters_min=&chapters_max=&q=&page=1",
+          "contentType": "text/html",
+          "body": "<div id=manga-grid><a href=\"/manga/rain\"><h3>Rain</h3></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://manga-shi.org/manga/rain",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://manga-shi.org/manga/rain/episode/manga/rain/glava-1"
+      },
+      "responses": [
+        {
+          "url": "https://manga-shi.org/manga/rain",
+          "contentType": "text/html",
+          "body": "<div id=chapters-list><a href=\"/manga/rain/glava-1\"><span class=chapter-title><span>Глава 1</span></span></a></div>"
+        },
+        {
+          "url": "https://manga-shi.org/manga/rain/glava-1",
+          "contentType": "text/html",
+          "body": "<img class=reader-image data-src=\"/b\"><img class=reader-image src=\"/a\">"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://manga-shi.org/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://manga-shi.org/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/rain",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

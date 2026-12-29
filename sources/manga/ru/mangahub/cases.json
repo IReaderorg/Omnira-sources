@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.ru.mangahub",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ru.mangahub",
+          "lang": "ru",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://mangahub.ru/explore/sort-is-rating",
+          "contentType": "text/html",
+          "body": "<div class=item-grid><a href=\"/title/rain\" class=fw-medium>Rain</a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://mangahub.ru/title/rain",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://mangahub.ru/title/rain/episode/read/1"
+      },
+      "responses": [
+        {
+          "url": "https://mangahub.ru/title/rain/chapters",
+          "contentType": "text/html",
+          "body": "<div class=detail-items><div class=detail-item><div class=align-items-center><a href=\"/read/1\">Глава 1</a></div></div></div>"
+        },
+        {
+          "url": "https://mangahub.ru/read/1",
+          "contentType": "text/html",
+          "body": "<img class=reader-viewer-img data-src=\"/b\"><img class=reader-viewer-img data-src=\"/a\">"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://mangahub.ru/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://mangahub.ru/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "title/rain",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
