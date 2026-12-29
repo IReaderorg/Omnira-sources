@@ -1,0 +1,11 @@
+id = "org.omnira.en.mangakatana"
+name = "MangaKatana"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://mangakatana.com"]
+cover_origins = ["https://mangakatana.com"]
+description = "MangaKatana search, manga index and chapter server selection."
