@@ -88,3 +88,25 @@ pub fn month_day_year(s:&str)->Option<i64> {
     let year=fields.next()?.trim_end_matches(',');
     timestamp(&format!("Date, {day} {month} {year} 00:00:00 GMT"))
 }
+
+// WP after= is exclusive. Include the marker at the start of the chapter.
+pub fn wp_before(timestamp_ms:i64)->Option<String> {
+    let seconds=timestamp_ms.div_euclid(1000).checked_sub(1)?;
+    let day=seconds.div_euclid(86400);
+    let time=seconds.rem_euclid(86400);
+    let mut year=1970+day.div_euclid(365);
+    if !(1500..=10100).contains(&year) { return None; }
+    while days_before(year)-days_before(1970)>day { year-=1; }
+    while days_before(year+1)-days_before(1970)<=day { year+=1; }
+    if !(1600..=9999).contains(&year) { return None; }
+    let mut left=day-days_before(year)+days_before(1970);
+    for (i,size) in lengths(year).into_iter().enumerate() {
+        if left<size {
+            let mut out=format!("{year}-{:02}-{:02}T{:02}:{:02}",i+1,left+1,time/3600,time/60%60);
+            if time%60!=0 { out.push_str(&format!(":{:02}",time%60)); }
+            return Some(out);
+        }
+        left-=size;
+    }
+    None
+}
