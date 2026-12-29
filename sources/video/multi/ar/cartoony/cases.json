@@ -1,0 +1,252 @@
+{
+  "version": 1,
+  "source": "org.omnira.ar.cartoony",
+  "cases": [
+    {
+      "name": "selected-public-search",
+      "request": {
+        "op": "search",
+        "query": "River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://cartoony.net/api/tvshows",
+          "body": "[{\"id\":23,\"title\":\"River\",\"episodes_count\":2},{\"id\":24,\"title\":\"River 2\",\"premium\":true}]",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://cartoony.net/series/23",
+              "title": "River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "passive-preview",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "series/23"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series/23",
+          "kind": "series",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "review-public-choices",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "series/23"
+      },
+      "responses": [
+        {
+          "url": "https://cartoony.net/api/tvshows",
+          "body": "[{\"id\":23,\"title\":\"River\",\"episodes_count\":2},{\"id\":24,\"title\":\"River 2\",\"premium\":true}]",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://cartoony.net/api/episodes?id=23",
+          "body": "[{\"id\":8,\"title\":\"River 2\",\"order_id\":2},{\"id\":7,\"title\":\"River 1\",\"order_id\":1}]",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series/23",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.cartoony": {
+              "values": {
+                "origin": "https://cartoony.net"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "p.series.23.7",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "cartoony",
+                      "server": "Cartoony",
+                      "deferred_key": "links.v1.builtin.cartoony.series.p.series.23.7"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "key": "p.series.23.8",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "cartoony",
+                      "server": "Cartoony",
+                      "deferred_key": "links.v1.builtin.cartoony.series.p.series.23.8"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "requires-reviewed-provider",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cartoony.series.p.series.23.8"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "selected-public-file",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cartoony.series.p.series.23.8"
+      },
+      "playbackProvider": "cartoony",
+      "grants": [
+        "https://cartoony.net"
+      ],
+      "responses": [
+        {
+          "url": "https://cartoony.net/api/episodes?id=23",
+          "body": "[{\"id\":8,\"title\":\"River 2\",\"order_id\":2},{\"id\":7,\"title\":\"River 1\",\"order_id\":1}]",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://cartoony.net/api/episode?episodeId=8&showId=23",
+          "body": "{\"episodeId\":8,\"showId\":23,\"streamUrl\":\"https://media.example.org/river.m3u8\"}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "HLS",
+                      "format": "hls",
+                      "adaptive": true,
+                      "server": "Cartoony"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-protected-response",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cartoony.series.p.series.23.8"
+      },
+      "playbackProvider": "cartoony",
+      "grants": [
+        "https://cartoony.net"
+      ],
+      "responses": [
+        {
+          "url": "https://cartoony.net/api/episodes?id=23",
+          "body": "[{\"id\":8,\"title\":\"River 2\",\"order_id\":2},{\"id\":7,\"title\":\"River 1\",\"order_id\":1}]",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://cartoony.net/api/episode?episodeId=8&showId=23",
+          "body": "{\"encryptedData\":\"blocked\"}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "reject-foreign-show",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cartoony.series.p.series.23.8"
+      },
+      "playbackProvider": "cartoony",
+      "grants": [
+        "https://cartoony.net"
+      ],
+      "responses": [
+        {
+          "url": "https://cartoony.net/api/episodes?id=23",
+          "body": "[{\"id\":8,\"title\":\"Unrelated\",\"show_id\":24}]",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    }
+  ]
+}

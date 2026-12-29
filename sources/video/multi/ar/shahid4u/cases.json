@@ -1,0 +1,185 @@
+{
+  "version": 1,
+  "source": "org.omnira.ar.shahid4u",
+  "cases": [
+    {
+      "name": "selected-public-search",
+      "request": {
+        "op": "search",
+        "query": "River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://shaheid4u.name/search?s=River",
+          "body": "<div class='shows-container row'><div class='col-4'><a class='show card' href='/series/river'><p class='title'>River</p></a></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://shaheid4u.name/series/river",
+              "title": "River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "passive-preview",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "series/river"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series/river",
+          "kind": "series",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "review-public-choices",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "series/river"
+      },
+      "responses": [
+        {
+          "url": "https://shaheid4u.name/series/river",
+          "body": "<div class='w-100 bg-main rounded my-4'><a class='epss' href='/episode/river-1'>الحلقة ١</a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series/river",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.shahid4u": {
+              "values": {
+                "origin": "https://shaheid4u.name"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "p.episode.river-1",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "shahid4u",
+                      "server": "Shahid4u",
+                      "deferred_key": "links.v1.builtin.shahid4u.series.p.episode.river-1"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "requires-reviewed-provider",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.shahid4u.series.p.episode.river-1"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "selected-public-file",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.shahid4u.series.p.episode.river-1"
+      },
+      "playbackProvider": "shahid4u",
+      "grants": [
+        "https://shaheid4u.name"
+      ],
+      "responses": [
+        {
+          "url": "https://shaheid4u.name/watch/river-1",
+          "body": "<video src='https://media.example.org/r.mp4' data-quality='720p'></video>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "server": "Shahid4u",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "challenge-is-terminal",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.shahid4u.series.p.episode.river-1"
+      },
+      "playbackProvider": "shahid4u",
+      "grants": [
+        "https://shaheid4u.name"
+      ],
+      "responses": [
+        {
+          "url": "https://shaheid4u.name/watch/river-1",
+          "body": "<title>Just a moment...</title><video src='https://media.example.org/movie.mp4'></video>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.verification"
+    }
+  ]
+}
