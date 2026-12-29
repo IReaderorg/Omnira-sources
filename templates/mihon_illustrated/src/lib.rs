@@ -295,3 +295,17 @@ pub fn localized_lookup(site:&Site,path:&str,body:&str,lang:u8)->ResultOf<String
     request.headers.insert("lang".into(),lang.to_string());
     Ok(anonymous(request)?.body)
 }
+
+pub fn form_lookup(site:&Site,path:&str,body:&str)->ResultOf<String> {
+    if !path.starts_with('/') || path.starts_with("//") || body.len()>65536 { return Err(DENIED.into()); }
+    let mut request=HostHttpRequest::post(site.image(path)?,body);
+    request.headers.insert("Content-Type".into(),"application/x-www-form-urlencoded".into());
+    Ok(anonymous(request)?.body)
+}
+
+pub fn ajax(site:&Site,path:&str)->ResultOf<String> {
+    if !path.starts_with('/') || path.starts_with("//") { return Err(DENIED.into()); }
+    let mut request=HostHttpRequest::get(site.image(path)?);
+    request.headers.insert("X-Requested-With".into(),"XMLHttpRequest".into());
+    Ok(anonymous(request)?.body)
+}

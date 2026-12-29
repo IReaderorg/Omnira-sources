@@ -1,0 +1,9 @@
+{"version":1,"source":"org.omnira.en.lolobun","cases":[
+ {"name":"open","request":{"op":"chapter_content","chapter_key":"1/chapter/2"},
+ "responses":[{"url":"https://www.lolobun.com/c/1","contentType":"text/html","body":"<div class='catalog-list'><div class='catalog-item'><div class='title'><a href='/c/1/2'>Extra</a></div></div></div>"},
+ {"url":"https://www.lolobun.com/ajax/comic.ashx?op=getChapterPic","method":"POST","contentType":"application/json","body":"{\"data\":[\"/a.jpg\"]}"}],
+ "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://www.lolobun.com/a.jpg"}]}},
+ {"name":"paid","request":{"op":"chapter_content","chapter_key":"1/chapter/2"},
+ "responses":[{"url":"https://www.lolobun.com/c/1","contentType":"text/html","body":"<div class='catalog-list'><div class='catalog-item'><span class='icon-box'><img src='/lock.png'></span><div class='title'><a href='/c/1/2'>Extra</a></div></div></div>"}],
+ "expect":{"kind":"error","message":"source.permission"}}
+]}
