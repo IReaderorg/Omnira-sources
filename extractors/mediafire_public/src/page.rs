@@ -5,7 +5,7 @@ use omnira_regional_video::web::Result;
 use omnira_source_sdk::{
     capabilities::Failure,
     host::http,
-    protocol::HostHttpRequest,
+    protocol::{HostHttpRequest, HostHttpResponse},
 };
 
 pub fn request_page(origin: &str, url: &str) -> Result<String> {
@@ -24,6 +24,12 @@ pub fn request_page(origin: &str, url: &str) -> Result<String> {
 
 /// Only for URLs already constructed by the catalog or checked by request_page.
 pub(crate) fn get_text(origin: &str, url: &str) -> Result<String> {
+    content(response(origin, url)?)
+}
+
+/// Do not follow the server's next location. Unless this service has a
+/// dedicated, reviewed handoff, content() refuses every redirect.
+pub(crate) fn response(origin: &str, url: &str) -> Result<HostHttpResponse> {
     url.strip_prefix(origin).and_then(|v| v.strip_prefix('/'))
         .filter(|v| !v.starts_with('/') && v.len() <= 1024 && !v.contains(['#', '\\'])
             && !v.chars().any(char::is_control))
@@ -54,6 +60,10 @@ pub(crate) fn get_text(origin: &str, url: &str) -> Result<String> {
     {
         return Err(Failure::Verification);
     }
+    Ok(reply)
+}
+
+pub(crate) fn content(reply: HostHttpResponse) -> Result<String> {
     match reply.status {
         200 if (1..=2 * 1024 * 1024).contains(&reply.body.len()) => Ok(reply.body),
         200 => Err(Failure::InvalidResponse),
