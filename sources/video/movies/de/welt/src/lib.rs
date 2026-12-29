@@ -218,7 +218,8 @@ fn player_files(
     let mut files = BroadcastFiles::default();
     let mut count = 0;
     for track in sources.take(128) {
-        if files.offer(track, None) {
+        let quality = track.height.map(|h| h.to_string());
+        if files.offer_variant(track, None, quality.as_deref()) {
             count += 1;
             if count == 48 {
                 break;
@@ -320,7 +321,7 @@ fn article(path: &str) -> Result<(BookDetails, BroadcastFiles)> {
         if row.attr("kind").as_deref() == Some("captions") {
             track.label.push_str(" · CC");
         }
-        tracks.offer(track, None);
+        tracks.offer_variant(track, None, row.attr("kind").as_deref());
     }
     Ok((
         BookDetails {
