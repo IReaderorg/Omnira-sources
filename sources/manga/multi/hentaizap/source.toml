@@ -1,0 +1,11 @@
+id = "org.omnira.multi.hentaizap"
+name = "HentaiZap"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://hentaizap.com"]
+cover_origins = ["https://hentaizap.com"]
+description = "HentaiZap · multi · manga"
