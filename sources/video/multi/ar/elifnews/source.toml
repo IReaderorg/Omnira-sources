@@ -1,0 +1,11 @@
+id = "org.omnira.ar.elifnews"
+name = "Elif"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie","series"]
+nsfw = false
+origins = ["https://n.elif.news"]
+cover_origins = []
+description = "أفلام ومسلسلات مع اختيار الحلقة ومشغّلات عامة بإذن منفصل."

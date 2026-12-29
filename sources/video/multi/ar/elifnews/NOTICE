@@ -1,0 +1,14 @@
+Elif — independent Omnira guest, ABI 1
+SPDX-License-Identifier: Apache-2.0
+
+Public behavior references in cloudstream-repo
+re-3arabi contributors, a8fbff3a12d4303b39b6196cee3e39eb8cfec848
+Elif/src/main/kotlin/com/elif/elif.kt
+Cloudstream reference e873fe0c2ea4023d0acf24634a44720ed6fe7de4.
+
+Only canonical records with visible episode coordinates and explicitly
+listed public controls on the original host. No challenge handling,
+browser headers, cookies, rewritten domains, downloads, player scripts
+or outside intermediary. Each installed player needs separate approval.
+Independently written in Rust. No third-party source code or media is included.
+Code attribution grants no media rights. Use only authorized public material.

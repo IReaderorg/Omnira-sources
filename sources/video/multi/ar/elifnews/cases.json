@@ -1,0 +1,407 @@
+{
+  "version": 1,
+  "source": "org.omnira.ar.elifnews",
+  "cases": [
+    {
+      "name": "public-search",
+      "request": {
+        "op": "search",
+        "query": "River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://n.elif.news/search.php?keywords=River",
+          "body": "<ul id=\"pm-grid\"><li><div class=\"caption\"><h3><a href=\"/series/river/\">River</a></h3></div></li><li><div class=\"caption\"><h3><a href=\"https://foreign.example.org/film/other\">Other</a></h3></div></li></ul>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://n.elif.news/series/river/",
+              "title": "River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "passive-catalog-no-requests",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "series/river/"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series/river/",
+          "kind": "series",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "ordered-episode-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "series/river/"
+      },
+      "responses": [
+        {
+          "url": "https://n.elif.news/series/river/",
+          "body": "<h1 itemprop=\"name\">River</h1><button onclick=\"showTab(event, 'Season0')\">الموسم ٢</button><div id=\"Season0\" class=\"tabcontent\"><ul><li><a href=\"/episode/river-5/\" title=\"Episode 5\">الحلقة ٥</a></li><li><a href=\"/episode/river-3/\">الحلقة ٣</a></li></ul></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series/river/",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.elifnews": {
+              "values": {
+                "origin": "https://n.elif.news"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "d.e2-3.episode.river-3",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "elifnews",
+                      "server": "Elif",
+                      "deferred_key": "links.v1.builtin.elifnews.series.d.e2-3.episode.river-3"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "key": "d.e2-5.episode.river-5",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "elifnews",
+                      "server": "Elif",
+                      "deferred_key": "links.v1.builtin.elifnews.series.d.e2-5.episode.river-5"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "conflicting-episode-number",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "series/river/"
+      },
+      "responses": [
+        {
+          "url": "https://n.elif.news/series/river/",
+          "body": "<h1 itemprop=\"name\">River</h1><button onclick=\"showTab(event, 'Season0')\">الموسم ٢</button><div id=\"Season0\" class=\"tabcontent\"><ul><li><a href=\"/episode/river-5/\" title=\"Episode 9\">الحلقة ٥</a></li><li><a href=\"/episode/river-3/\">الحلقة ٣</a></li></ul></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "film",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "movie/river/"
+      },
+      "responses": [
+        {
+          "url": "https://n.elif.news/movie/river/",
+          "body": "<h1 itemprop=\"name\">River</h1>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "movie/river/",
+          "kind": "movie",
+          "metadata": {
+            "omnira.playback.provider.elifnews": {
+              "values": {
+                "origin": "https://n.elif.news"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "d.film.movie.river",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "elifnews",
+                      "server": "Elif",
+                      "deferred_key": "links.v1.builtin.elifnews.movie.d.film.movie.river"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "approved-watch-controls",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.elifnews.series.d.e2-5.episode.river-5"
+      },
+      "playbackProvider": "elifnews",
+      "grants": [
+        "https://n.elif.news"
+      ],
+      "responses": [
+        {
+          "url": "https://n.elif.news/episode/river-5/",
+          "body": "<h1 itemprop=\"name\">River S2E05</h1><div id=\"BiBplayer\"><a class=\"xtgo\" href=\"/watch/river-5/\">Open</a></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://n.elif.news/watch/river-5/",
+          "body": "<div class=\"embeding\"><ul><li data-embed=\"https://media.example.org/clip.mp4\">720p</li><li data-embed=\"https://vidoza.net/embed-River005.html\">Server 2</li><li data-embed=\"https://media.example.org/private.mp4\" data-drm=\"required\">Restricted</li></ul></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "server": "Elif",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Vidoza",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.River005",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "wrong-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.elifnews.series.d.e2-5.episode.river-5"
+      },
+      "playbackProvider": "elifnews",
+      "grants": [
+        "https://n.elif.news"
+      ],
+      "responses": [
+        {
+          "url": "https://n.elif.news/episode/river-5/",
+          "body": "<h1 itemprop=\"name\">River S2E07</h1><div id=\"BiBplayer\"><a class=\"xtgo\" href=\"/watch/river-5/\">Open</a></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "no-foreign-request",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.elifnews.movie.d.film.movie.river"
+      },
+      "playbackProvider": "elifnews",
+      "grants": [
+        "https://n.elif.news"
+      ],
+      "responses": [
+        {
+          "url": "https://n.elif.news/movie/river/",
+          "body": "<h1 itemprop=\"name\">River</h1><div id=\"BiBplayer\"><a class=\"xtgo\" href=\"https://outside.example.org/wrapped/\">Open</a></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "protected-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.elifnews.series.d.e2-5.episode.river-5"
+      },
+      "playbackProvider": "elifnews",
+      "grants": [
+        "https://n.elif.news"
+      ],
+      "responses": [
+        {
+          "url": "https://n.elif.news/episode/river-5/",
+          "body": "<h1 itemprop=\"name\">River S2E05</h1><div id=\"BiBplayer\"><a class=\"xtgo\" href=\"/watch/river-5/\">Open</a></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://n.elif.news/watch/river-5/",
+          "body": "<div class=\"embeding\"><ul><li data-embed=\"https://unreviewed.example.org/embedded\" data-cookie=\"required\">Blocked</li></ul></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-grant",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.elifnews.series.d.e2-5.episode.river-5"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "stale-kind",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.elifnews.movie.d.e2-5.episode.river-5"
+      },
+      "playbackProvider": "elifnews",
+      "grants": [
+        "https://n.elif.news"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "explicit-item-embed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.elifnews.movie.d.film.movie.river"
+      },
+      "playbackProvider": "elifnews",
+      "grants": [
+        "https://n.elif.news"
+      ],
+      "responses": [
+        {
+          "url": "https://n.elif.news/movie/river/",
+          "body": "<h1 itemprop=\"name\">River</h1><link itemprop=\"embedUrl\" href=\"https://media.example.org/river.m3u8\">",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "server": "Elif",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
