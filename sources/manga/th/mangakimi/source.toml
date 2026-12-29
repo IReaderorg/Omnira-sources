@@ -1,0 +1,11 @@
+id = "org.omnira.th.mangakimi"
+name = "MangaKimi"
+lang = "th"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.mangakimi.com"]
+cover_origins = ["https://www.mangakimi.com"]
+description = "MangaKimi · th · manga"

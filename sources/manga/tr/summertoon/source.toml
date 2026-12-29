@@ -1,0 +1,11 @@
+id = "org.omnira.tr.summertoon"
+name = "SummerToon"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://summertoons.xyz"]
+cover_origins = ["https://summertoons.xyz"]
+description = "SummerToon · tr · manga"
