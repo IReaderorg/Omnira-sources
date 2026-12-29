@@ -47,7 +47,7 @@ fn row_number(season: u32, raw: &str) -> Option<Position> {
 fn has_series_marker(body: &str, title: &str) -> Result<bool> {
     if coordinates(title).0.is_some() || !rows(
         body, "div.download-category.tv-series,nav.breadcrumb a[href*='/tv-series']",
-        &[("", "class")], 1,
+        &[("", "class")], 64,
     )?.is_empty() {
         return Ok(true);
     }
@@ -59,7 +59,25 @@ fn has_series_marker(body: &str, title: &str) -> Result<bool> {
     }))
 }
 
-fn anchors(sheet: &mut Sheet, body: &str, selector: &str, title: &str, series: bool) -> Result<()> {
+// A fallback selector must not re-enable a link hidden or protected by a
+// parent, even if the same href also appears in an unrelated control.
+fn excluded(body: &str) -> Result<BTreeSet<String>> {
+    let pattern = concat!(
+        "[hidden] a[href],[aria-hidden=true] a[href],[disabled] a[href],.premium a[href],",
+        ".ad a[href],.combined a[href],.trailer a[href],template a[href],noscript a[href],",
+        "[data-cookie] a[href],[data-headers] a[href],[data-drm] a[href],[data-key] a[href],",
+        "[data-private] a[href],[data-locked] a[href],[data-premium] a[href],",
+        "a[aria-hidden=true],a[data-premium],a[data-private],a[data-locked],a[data-headers],",
+        "a[data-encrypted],a[data-license],a[data-token],a[data-referer]"
+    );
+    Ok(rows(body, pattern, &[("", "href")], 512)?.iter()
+        .filter_map(|r| field(r, 0).map(str::to_owned)).collect())
+}
+
+fn anchors(
+    sheet: &mut Sheet, body: &str, selector: &str, title: &str, series: bool,
+    denied: &BTreeSet<String>,
+) -> Result<()> {
     let mut group = String::new();
     for row in rows(body, selector, &[
         ("", "href"), ("span.category-title", ""), ("span.dl-res", ""),
@@ -69,6 +87,9 @@ fn anchors(sheet: &mut Sheet, body: &str, selector: &str, title: &str, series: b
             group = field(&row, 1).unwrap_or_default().to_owned();
             continue;
         };
+        if denied.contains(href) {
+            continue;
+        }
         let text = field(&row, 4).unwrap_or_default();
         let label = format!("{group} {} {} {text}",
             field(&row, 2).unwrap_or_default(), field(&row, 3).unwrap_or_default());
@@ -90,13 +111,14 @@ fn anchors(sheet: &mut Sheet, body: &str, selector: &str, title: &str, series: b
 pub fn post(route: Route, body: &str, title: &str) -> Result<(Sheet, Directories)> {
     let mut sheet = Sheet::new(route);
     let mut pages = Directories::new();
+    let mut denied = excluded(body)?;
     let block = "div.downloads-section div.season-block";
     let selector = format!(
         "{block},{block} div.type-content[data-type^=episodes-] a.dl-btn[href]{SAFE}"
     );
     let sections = rows(body, &selector, &[
         ("", "href"), ("span.season-block-title", ""), ("span.dl-res", ""),
-        ("span.dl-quality", ""), ("", "type"), ("", "hreflang"), ("", "title"),
+        ("span.dl-quality", ""), ("", "type"), ("", "hreflang"), ("", "title"), ("", ""),
     ], 512)?;
     if !sections.is_empty() {
         let mut current = None;
@@ -106,9 +128,11 @@ pub fn post(route: Route, body: &str, title: &str) -> Result<(Sheet, Directories
                 continue;
             };
             let Some(season) = current else { continue };
-            let label = [2, 3, 6].into_iter().filter_map(|i| field(&row, i))
+            let label = [2, 3, 6, 7].into_iter().filter_map(|i| field(&row, i))
                 .collect::<Vec<_>>().join(" ");
-            if protected(&label) {
+            if denied.contains(href) || protected(&label) || label.len() > 512
+                || !episode::agrees((Some(season), None), &[&label])
+            {
                 continue;
             }
             if let Some(pos) = row_number(season, &label) {
@@ -128,21 +152,29 @@ pub fn post(route: Route, body: &str, title: &str) -> Result<(Sheet, Directories
 
     if has_series_marker(body, title)? {
         let selector = format!("div.downloads-section a.dl-btn[href]{SAFE}");
-        anchors(&mut sheet, body, &selector, title, true)?;
+        anchors(&mut sheet, body, &selector, title, true, &denied)?;
     } else {
         let section = "div.downloads-section div.download-category";
         let selector = format!("{section},{section} div.download-buttons a.dl-btn[href]{SAFE}");
-        anchors(&mut sheet, body, &selector, title, false)?;
-        if rows(body, &format!("{section} a[href]"), &[("", "href")], 1)?.is_empty() {
+        anchors(&mut sheet, body, &selector, title, false, &denied)?;
+        if !sheet.tracks.values().flatten().any(|t| t.kind == "video") {
+            // A dead category or a lone caption is not a movie. Search for
+            // separate visible controls, retaining every exclusion from the
+            // original category and never attaching an orphan subtitle.
+            sheet.tracks.clear();
+            denied.extend(rows(body, &format!("{section} a[href]"), &[("", "href")], 512)?
+                .iter().filter_map(|r| field(r, 0).map(str::to_owned)));
             let selector = format!("div.downloads-section a[href]{SAFE},a.dl-btn[href]{SAFE}");
-            anchors(&mut sheet, body, &selector, title, false)?;
+            anchors(&mut sheet, body, &selector, title, false, &denied)?;
         }
     }
     Ok((sheet.unique_items(), pages))
 }
 
-fn add_row(sheet: &mut Sheet, pos: Position, row: &Row, inherited: &str) -> Result<()> {
-    let Some(href) = field(row, 0) else { return Ok(()) };
+fn add_row(
+    sheet: &mut Sheet, pos: Position, row: &Row, inherited: &str, denied: &BTreeSet<String>,
+) -> Result<()> {
+    let Some(href) = field(row, 0).filter(|u| !denied.contains(*u)) else { return Ok(()) };
     let text = field(row, 2).unwrap_or_default();
     sheet.add(pos, href, &format!("{inherited} {text}"), field(row, 3), field(row, 4))
 }
@@ -162,14 +194,54 @@ pub fn directory(route: Route, body: &str, season: u32, label: &str) -> Result<S
             }
         }
     }
+    let denied = excluded(body)?;
     let cells = &[
         ("", "href"), ("span.ep-name", ""), ("", ""), ("", "type"), ("", "hreflang"),
     ];
     let items = rows(body, &format!("div.ep-row,div.ep-row a[href]{SAFE}"), cells, 512)?;
     if items.is_empty() {
-        for row in rows(body, &format!("a[href]{SAFE}"), cells, 512)? {
-            if let Some(pos) = field(&row, 2).and_then(|v| row_number(season, v)) {
-                add_row(&mut sheet, pos, &row, label)?;
+        let links = rows(body, &format!("a[href]{SAFE}"), cells, 512)?;
+        let mut unlabelled = BTreeMap::new();
+        for row in &links {
+            let Some(href) = field(row, 0).filter(|u| !denied.contains(*u)) else { continue };
+            let text = field(row, 2).unwrap_or_default();
+            if let Some((_, Some(_))) = episode::explicit(text) {
+                if let Some(pos) = row_number(season, text) {
+                    add_row(&mut sheet, pos, row, label, &denied)?;
+                }
+            } else if href.starts_with("https://") && !protected(text)
+                && episode::explicit(text) == Some((None, None))
+            {
+                unlabelled.entry((href, text)).or_insert(row);
+            }
+        }
+        if !unlabelled.is_empty() {
+            // The alternate layout puts the episode on the anchor's direct
+            // parent. A unique visible link and an explicit number must agree.
+            // Never substitute the ordinal of a row or a season bundle.
+            for parent in rows(body, "p,li,td,div", &[
+                (":scope > a[href]:only-of-type", "href"), ("", ""),
+                ("div,li,p,table,form,script,template,[hidden],[aria-hidden=true]", ""),
+                (":scope > a[href]:only-of-type", ""),
+            ], 1024)? {
+                if parent.get(2).is_some_and(Option::is_some) {
+                    continue;
+                }
+                let Some(href) = field(&parent, 0) else { continue };
+                let anchor = field(&parent, 3).unwrap_or_default();
+                let Some(row) = unlabelled.get(&(href, anchor)) else { continue };
+                let Some(text) = field(&parent, 1).filter(|s| s.len() <= 512) else { continue };
+                // DOM text projection concatenates adjacent text nodes.
+                // Recover the explicit number from the parent only when
+                // its single anchor really supplies the suffix.
+                let heading = text.strip_suffix(anchor)
+                    .filter(|_| !anchor.is_empty() && !anchor.starts_with(char::is_numeric))
+                    .unwrap_or(text).trim();
+                if let Some((_, Some(_))) = episode::explicit(heading)
+                    && let Some(pos) = row_number(season, heading)
+                {
+                    add_row(&mut sheet, pos, row, label, &denied)?;
+                }
             }
         }
     } else {
@@ -178,7 +250,7 @@ pub fn directory(route: Route, body: &str, season: u32, label: &str) -> Result<S
             if field(&row, 0).is_none() {
                 current = field(&row, 1).and_then(|v| row_number(season, v));
             } else if let Some(pos) = current {
-                add_row(&mut sheet, pos, &row, label)?;
+                add_row(&mut sheet, pos, &row, label, &denied)?;
             }
         }
     }
