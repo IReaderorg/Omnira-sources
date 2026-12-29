@@ -1,0 +1,11 @@
+id = "org.omnira.en.ninehentai"
+name = "NineHentai"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://9hentai.so"]
+cover_origins = ["https://9hentai.so"]
+description = "NineHentai book search, typed tags and public page lists."

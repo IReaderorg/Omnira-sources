@@ -1,0 +1,6 @@
+{"version":1,"source":"org.omnira.en.myhentaicomics","cases":[
+ {"name":"padded","request":{"op":"chapter_content","chapter_key":"demo/chapter/42"},
+ "responses":[{"method":"GET","url":"https://myhentaicomics.com/demo","contentType":"text/html","body":"<div class='comic-cover'><a href='/gallery/show/42/1'></a></div>"},
+ {"method":"GET","url":"https://myhentaicomics.com/gallery/show/42/1","contentType":"text/html","body":"<ul class='gallery-slide'><li><img src='https://cdn.myhentaicomics.com/Test Set/001.jpg?2'><a href='/gallery/show/42/2'></a></li></ul>"}],
+ "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://cdn.myhentaicomics.com/Test%20Set/001.jpg?2"},{"kind":"image_url","url":"https://cdn.myhentaicomics.com/Test%20Set/002.jpg?2"}]}}
+]}

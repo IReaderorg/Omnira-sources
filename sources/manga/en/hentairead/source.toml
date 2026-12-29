@@ -1,0 +1,11 @@
+id = "org.omnira.en.hentairead"
+name = "HentaiRead"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://hentairead.com"]
+cover_origins = ["https://hentairead.com"]
+description = "HentaiRead English editions and collection chapters."
