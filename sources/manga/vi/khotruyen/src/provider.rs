@@ -18,6 +18,26 @@ const RATING: Select<'static> = Select { id: "rating", label: "Nội dung", opti
     ("Chỉ Hentai", "adult"),
 ] };
 
+#[derive(Default)]
+pub struct Preferences;
+
+impl Profile for Preferences {
+    fn fields() -> Vec<Field> {
+        vec![choices("content_mode", "choice", "Nội dung", Some("both"), &[
+            ("both", "Manga và Hentai"), ("manga", "Chỉ Manga"), ("hentai", "Chỉ Hentai"),
+        ])]
+    }
+}
+
+fn allowed_rating() -> ResultOf<&'static str> {
+    match settings::get("content_mode").as_deref() {
+        None | Some("both") => Ok(""),
+        Some("manga") => Ok("safe"),
+        Some("hentai") => Ok("adult"),
+        _ => Err(DENIED.into()),
+    }
+}
+
 pub fn filters() -> Vec<FilterDef> {
     vec![SORT.definition(), RATING.definition(),
         FilterDef::Text { id: "genres".into(), label: "Thể loại".into() },
@@ -45,7 +65,12 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
         return Ok(one_book(details(&path)?));
     }
     let mut url = format!("{API}/api/stories?filter=manga");
-    let rating = RATING.selected(filters)?.unwrap_or_default();
+    let requested = RATING.selected(filters)?.unwrap_or_default();
+    let rating = match (allowed_rating()?, requested) {
+        ("", value) | (value, "") => value,
+        (a, b) if a == b => a,
+        _ => return Err(DENIED.into()),
+    };
     if !rating.is_empty() { url.push_str(&format!("&rating={rating}")); }
     let sort = match mode {
         "latest" => "updated_desc", "popular" => "views_desc",
@@ -69,6 +94,10 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
 fn story(path: &str, suffix: &str) -> ResultOf<Value> {
     let slug = path.strip_prefix("truyen/").ok_or(DENIED)?;
     let row = json(&format!("{API}/api/stories/{slug}{suffix}"))?;
+    let rating = allowed_rating()?;
+    if !rating.is_empty() && row["isAdult"] != (rating == "adult") {
+        return Err(DENIED.into());
+    }
     if card(&row)?.key != format!("{SITE}/{path}") { return Err(DENIED.into()); }
     Ok(row)
 }
@@ -87,7 +116,7 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
-pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
+pub fn chapters(path: &str, _: u32) -> ResultOf<Index> {
     let v = story(path, "")?;
     let mut chapters = vec![];
     let mut dates = vec![];
@@ -98,7 +127,10 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
         chapters.push(chapter(path, id, required(&row["title"])?, row["num"].as_f64().map(|n| n as f32))?);
     }
     upload_dates(&mut chapters, &dates);
-    Ok(ChapterPage { chapters, has_next_page: false })
+    Ok(Index {
+        page: ChapterPage { chapters, has_next_page: false },
+        publication: Publication::titled(required(&v["title"])?),
+    })
 }
 
 pub fn images(path: &str, id: &str) -> ResultOf<Images> {
@@ -111,5 +143,6 @@ pub fn images(path: &str, id: &str) -> ResultOf<Images> {
         pages.push((page["index"].as_i64().ok_or(BAD)?, url));
     }
     pages.sort_by_key(|(n, _)| *n);
+    if pages.windows(2).any(|pair| pair[0].0 == pair[1].0) { return Err(BAD.into()); }
     Ok(Images::Direct(pages.into_iter().map(|(_, url)| url).collect()))
 }

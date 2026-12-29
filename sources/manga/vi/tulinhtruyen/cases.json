@@ -86,6 +86,88 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "saved-resized-webp",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://api.tulinh.workers.dev/manga/rain/episode/spring"
+      },
+      "responses": [
+        {
+          "url": "https://api.tulinh.workers.dev/manga/rain/feed?limit=500&order%5Bchapter%5D=desc",
+          "contentType": "application/json",
+          "body": "{\"data\": [{\"id\": \"spring\", \"attributes\": {\"chapter\": \"1\"}}]}"
+        },
+        {
+          "url": "https://api.tulinh.workers.dev/at-home/server/spring",
+          "contentType": "application/json",
+          "body": "{\"chapter\": {\"hash\": \"frames\", \"data\": [\"b\", \"a\"]}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://api.tulinh.workers.dev/media/s1200-rw/frames/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://api.tulinh.workers.dev/media/s1200-rw/frames/a"
+          }
+        ]
+      },
+      "preferences": [
+        {
+          "key": "mangavault_image_quality",
+          "values": [
+            "s1200-rw"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "unrelated-feed-parent",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://api.tulinh.workers.dev/manga/rain/episode/spring"
+      },
+      "responses": [
+        {
+          "url": "https://api.tulinh.workers.dev/manga/rain/feed?limit=500&order%5Bchapter%5D=desc",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"spring\",\"relationships\":[{\"type\":\"manga\",\"id\":\"winter\"}]}]}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "attribute-publish-date",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://api.tulinh.workers.dev/manga/rain",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://api.tulinh.workers.dev/manga/rain/feed?limit=500&order%5Bchapter%5D=desc",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"spring\",\"attributes\":{\"chapter\":\"1\",\"publishAt\":\"2024-01-01T00:00:00Z\"}}]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://api.tulinh.workers.dev/manga/rain/episode/spring",
+              "number": 1,
+              "date_upload": 1704067200000
+            }
+          ]
+        }
+      }
     }
   ]
 }

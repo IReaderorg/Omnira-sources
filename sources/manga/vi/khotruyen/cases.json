@@ -86,6 +86,65 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "saved-safe-catalog",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.khotruyen.site/api/stories?filter=manga&rating=safe&sort=views_desc&page=1&perPage=20&paginated=1",
+          "contentType": "application/json",
+          "body": "{\"data\": [{\"type\": \"manga\", \"slug\": \"rain\", \"title\": \"Rain\", \"isAdult\": false, \"chapters\": [{\"slug\": \"one\", \"mediaType\": \"image\", \"title\": \"First\", \"pages\": [{\"url\": \"/a\", \"index\": 2}, {\"url\": \"/b\", \"index\": 1}]}]}], \"meta\": {\"page\": 1, \"totalPages\": 1}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://khotruyen.site/truyen/rain",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      },
+      "preferences": [
+        {
+          "key": "content_mode",
+          "values": [
+            "manga"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "saved-safe-rejects-adult-link",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://khotruyen.site/truyen/rain/episode/one"
+      },
+      "responses": [
+        {
+          "url": "https://api.khotruyen.site/api/stories/rain",
+          "contentType": "application/json",
+          "body": "{\"type\": \"manga\", \"slug\": \"rain\", \"title\": \"Rain\", \"isAdult\": true, \"chapters\": [{\"slug\": \"one\", \"mediaType\": \"image\", \"title\": \"First\", \"pages\": [{\"url\": \"/a\", \"index\": 2}, {\"url\": \"/b\", \"index\": 1}]}]}"
+        }
+      ],
+      "preferences": [
+        {
+          "key": "content_mode",
+          "values": [
+            "manga"
+          ]
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }
