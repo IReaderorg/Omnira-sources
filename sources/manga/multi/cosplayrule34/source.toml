@@ -1,0 +1,11 @@
+id = "org.omnira.multi.cosplayrule34"
+name = "CosplayRule34"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://cosplayrule34.com"]
+cover_origins = ["https://cosplayrule34.com"]
+description = "CosplayRule34 public album listings and photo order."
