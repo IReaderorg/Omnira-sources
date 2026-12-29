@@ -137,14 +137,16 @@ pub(crate) fn yonabar(doc: &Node, urls: &mut [String]) -> ResultOf<()> {
 /// Resolve only registered host and directory combinations.
 pub(crate) fn linked(c: &Madara, s: &Site, query: &str, page: u32) -> ResultOf<Option<BookPage>> {
     let name = s.provider();
-    if !query.starts_with("https://") || !matches!(name, "fastestmanga" | "nhentaiyaoi" | "merlinmanga" | "allporncomicsco") {
+    if !query.starts_with("https://") || !(matches!(name, "fastestmanga" | "nhentaiyaoi" | "merlinmanga" | "allporncomicsco" |
+        "goodtoon" | "kensscan" | "zazamanga" | "noindexscan" | "hentaitecanet" | "averisfansub")
+        || s.id == "org.omnira.es.manhwaonline") {
         return Ok(None);
     }
     let url = query.split(['?', '#']).next().ok_or(INVALID)?;
     let (host, path) = url.strip_prefix("https://").and_then(|v| v.split_once('/')).ok_or(INVALID)?;
     let primary = s.origin.strip_prefix("https://").ok_or(DENIED)?;
-    let alias = matches!(name, "fastestmanga" | "nhentaiyaoi")
-        && primary.trim_start_matches("www.") == host.trim_start_matches("www.");
+    let alias = matches!(name, "fastestmanga" | "nhentaiyaoi" | "averisfansub")
+        && primary.strip_prefix("www.").unwrap_or(primary) == host.strip_prefix("www.").unwrap_or(host);
     if host != primary && !alias { return Err(DENIED.into()); }
     let link = s.reader_url(&format!("{}/{path}", s.origin))?;
     let relative = path_key(s.base, &link)?;
@@ -152,7 +154,8 @@ pub(crate) fn linked(c: &Madara, s: &Site, query: &str, page: u32) -> ResultOf<O
     let folder = segments.next().ok_or(INVALID)?;
     let series = segments.next().ok_or(INVALID)?;
     let mut url = format!("{}/{folder}/{series}/", s.base);
-    if folder == c.directory {
+    if name == "hentaitecanet" && series == "page" { return Err(INVALID.into()); }
+    if (name == "noindexscan" && folder == "manga") || (name != "noindexscan" && folder == c.directory) {
         let mut books = vec![];
         if page == 1 {
             let book = c.details(s, &url)?;
@@ -160,8 +163,9 @@ pub(crate) fn linked(c: &Madara, s: &Site, query: &str, page: u32) -> ResultOf<O
         }
         return Ok(Some(BookPage { books, has_next_page: false }));
     }
-    if !(matches!(name, "fastestmanga" | "nhentaiyaoi") && matches!(folder, "manga-tag" | "manga-genre")
-        || name == "nhentaiyaoi" && matches!(folder, "manga-author" | "manga-artist")) {
+    if !(matches!(name, "fastestmanga" | "nhentaiyaoi" | "averisfansub") && matches!(folder, "manga-tag" | "manga-genre")
+        || matches!(name, "nhentaiyaoi" | "averisfansub") && matches!(folder, "manga-author" | "manga-artist")
+        || name == "averisfansub" && folder == "manga-release") {
         return Err(DENIED.into());
     }
     if page > 1 { url.push_str(&format!("page/{page}/")); }

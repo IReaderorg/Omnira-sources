@@ -11,7 +11,7 @@ const PT: &[Select<'static>] = &[
 
 pub fn portuguese_filters() -> Vec<FilterDef> {
     let mut fields: Vec<_> = PT.iter().map(Select::definition).collect();
-    fields.extend([input("ano", "Ano de lançamento"), input("genre", "Gêneros"), input("exclude", "Excluir gêneros")]);
+    fields.extend([input("ano", "Ano de lançamento"), input("genre", "Gêneros (slug ou @nome)"), input("exclude", "Excluir gêneros (slug ou @nome)")]);
     fields
 }
 
@@ -71,8 +71,10 @@ pub fn cartoon_index(s: &Site, key: &str) -> ResultOf<Vec<ChapterItem>> {
     Ok(chapters)
 }
 
-pub fn dragon_index(s: &Site, key: &str) -> ResultOf<Vec<ChapterItem>> {
-    let doc = s.get(key)?;
+pub fn dragon_index(c: &Madara, s: &Site, key: &str, info: Option<&mut EditionInfo>) -> ResultOf<Vec<ChapterItem>> {
+    let response = s.request(HostHttpRequest::get(key))?;
+    let doc = document(&response.body)?;
+    if let Some(data) = info { data.series(c, s, &doc)?; }
     for script in doc.select("script[type='application/json']")? {
         let raw = script.text();
         if !raw.contains("mangaId") { continue; }
@@ -80,12 +82,15 @@ pub fn dragon_index(s: &Site, key: &str) -> ResultOf<Vec<ChapterItem>> {
         let items = data["items"].as_array().ok_or(INVALID)?;
         if items.is_empty() || items.len() > 10000 { return Err(INVALID.into()); }
         let mut chapters = vec![];
+        let mut dates = Vec::new();
         for item in items.iter().rev() {
+            dates.push(dates::chapter_date(s, item["ago"].as_str().unwrap_or_default().into()));
             let url = absolute(key, item["url"].as_str().ok_or(INVALID)?)?;
             s.path(&url)?;
             let title = item["name"].as_str().filter(|v| !v.is_empty()).ok_or(INVALID)?;
             chapters.push(ChapterItem { key: url, title: title.into(), number: None, date_upload: None });
         }
+        dates::assign(s, &mut chapters, &dates, dates::reference(&response).as_deref())?;
         return Ok(chapters);
     }
     Err(INVALID.into())

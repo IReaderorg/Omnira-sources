@@ -80,7 +80,7 @@ impl Madara {
     fn collect(&self, s: &Site, key: &str, mut info: Option<&mut EditionInfo>) -> ResultOf<Vec<ChapterItem>> {
         let requested = s.reader_url(key)?;
         let key = requested.as_str();
-        if self.route == "dragontranslationorg" { return other::dragon_index(s, key); }
+        if self.route == "dragontranslationorg" { return other::dragon_index(self, s, key, info); }
         if self.route == "cartoonporn" { return other::cartoon_index(s, key); }
         let rows = ChapterRows { row: self.chapters, link: self.chapter_link, title: self.chapter_title, date: self.chapter_date };
         match self.route {
@@ -93,7 +93,7 @@ impl Madara {
         let mut seen = BTreeSet::new();
         let mut last = None;
         for page in 1..=32 {
-            let doc = match self.index(s, key, page) {
+            let (doc, reference) = match self.index(s, key, page) {
                 Err(e) if e == "source.removed" && page > 1 => break,
                 other => other?,
             };
@@ -107,7 +107,7 @@ impl Madara {
                 }
                 data.index(self, s, &doc, key)?;
             }
-            let batch = rows.parse(s, &doc, key)?;
+            let batch = rows.parse_at(s, &doc, key, reference.as_deref())?;
             let current = batch.last().map(|row| row.key.clone());
             if current == last || current.is_none() { break; }
             last = current;
@@ -148,13 +148,16 @@ impl Madara {
         Ok(chapters)
     }
 
-    fn index(&self, s: &Site, key: &str, page: u32) -> ResultOf<Node> {
+    fn index(&self, s: &Site, key: &str, page: u32) -> ResultOf<(Node, Option<String>)> {
         use ChapterMode::*;
         let base = s.base;
         let mut ajax = format!("{}/ajax/chapters/", key.trim_end_matches('/'));
         let mut form = Form::default();
         match self.mode {
-            MangaPage => return s.get(key),
+            MangaPage => {
+                let response = s.request(HostHttpRequest::get(key))?;
+                return Ok((document(&response.body)?, dates::reference(&response)));
+            }
             MangaAjax => {}
             MangaAjaxPaginated => ajax.push_str(&format!("?{}={page}", self.page_param)),
             MangaAjaxQuery => {
@@ -179,9 +182,9 @@ impl Madara {
         let response = s.request(post(&ajax, &form.body()))?;
         if self.mode == AdminAjaxGetChapters {
             let value: serde_json::Value = serde_json::from_str(&response.body).map_err(|_| INVALID)?;
-            return document(value["data"]["html"].as_str().ok_or(INVALID)?);
+            return Ok((document(value["data"]["html"].as_str().ok_or(INVALID)?)?, dates::reference(&response)));
         }
-        document(&response.body)
+        Ok((document(&response.body)?, dates::reference(&response)))
     }
 }
 
@@ -207,6 +210,7 @@ impl Reader for Madara {
             for row in doc.select(".mch-work__metadata div")? {
                 match text(&row, "dt")?.as_deref() {
                     Some("Autor" | "Artista") => people.extend(values(&row, "a")?),
+                    Some("Tipo") => genres.extend(values(&row, "dd")?),
                     Some("Gêneros" | "Tags") => genres.extend(values(&row, "a")?),
                     _ => {}
                 }
