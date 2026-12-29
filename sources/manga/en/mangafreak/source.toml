@@ -1,0 +1,11 @@
+id = "org.omnira.en.mangafreak"
+name = "Mangafreak"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://ww3.mangafreak.me"]
+cover_origins = ["https://ww3.mangafreak.me"]
+description = "Mangafreak · en · manga"
