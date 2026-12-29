@@ -1,0 +1,11 @@
+id = "org.omnira.en.manhwaread"
+name = "ManhwaRead"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://manhwaread.com","https://manhwaread.org"]
+cover_origins = ["https://manhwaread.com","https://manhwaread.org"]
+description = "ManhwaRead mirrors, search and chapters."

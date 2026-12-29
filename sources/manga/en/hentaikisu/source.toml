@@ -1,0 +1,11 @@
+id = "org.omnira.en.hentaikisu"
+name = "HentaiKisu"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://hentaikisu.com"]
+cover_origins = ["https://hentaikisu.com"]
+description = "HentaiKisu gallery index and reader."

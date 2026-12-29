@@ -1,0 +1,11 @@
+id = "org.omnira.en.hentaiforce"
+name = "HentaiForce"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://hentaiforce.net"]
+cover_origins = ["https://hentaiforce.net"]
+description = "HentaiForce gallery lists and numbered pages."
