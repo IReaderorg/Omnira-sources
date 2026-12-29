@@ -1,0 +1,6 @@
+{"version":1,"source":"org.omnira.en.mangack","cases":[
+ {"name":"chapter","request":{"op":"chapter_content","chapter_key":"demo/chapter/a"},
+ "responses":[{"url":"https://mangack.com/manga/demo/","contentType":"text/html","body":"<ul class='chapterslist'><li><a class='title' href='/chapter/a/'>Demo</a></li></ul>"},
+ {"url":"https://mangack.com/wp-json/wp/v2/chapter?slug=a&_fields=id%2Ccontent","contentType":"application/json","body":"[{\"content\":{\"rendered\":\"<img src='/logo.png'><img src='/a.png'>\"}}]"}],
+ "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://mangack.com/a.png"}]}}
+]}

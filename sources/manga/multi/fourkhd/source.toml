@@ -1,0 +1,11 @@
+id = "org.omnira.multi.fourkhd"
+name = "4KHD"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.4khd.com"]
+cover_origins = ["https://www.4khd.com"]
+description = "4KHD modified and newly published posts."

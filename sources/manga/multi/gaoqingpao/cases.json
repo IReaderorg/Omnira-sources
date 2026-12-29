@@ -1,0 +1,6 @@
+{"version":1,"source":"org.omnira.multi.gaoqingpao","cases":[
+ {"name":"relative","request":{"op":"chapter_content","chapter_key":"1/chapter/gallery"},
+ "responses":[{"url":"https://www.gaoqingpao.com/wp-json/wp/v2/posts/1?_embed=wp%3Aterm&_fields=id%2Ctitle%2Ccontent%2Cdate_gmt%2C_links.wp%3Aterm%2C_embedded","contentType":"application/json","body":"{\"id\":1}"},
+ {"url":"https://www.gaoqingpao.com/wp-json/wp/v2/posts/1?_fields=content","contentType":"application/json","body":"{\"content\":{\"rendered\":\"<img src='demo.png'>\"}}"}],
+ "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://img.gaoqingpao.com/demo.png"}]}}
+]}

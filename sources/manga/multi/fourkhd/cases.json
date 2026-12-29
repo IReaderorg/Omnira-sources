@@ -1,0 +1,5 @@
+{"version":1,"source":"org.omnira.multi.fourkhd","cases":[
+ {"name":"lazy","request":{"op":"chapter_content","chapter_key":"1/chapter/gallery"},
+ "responses":[{"url":"https://www.4khd.com/index.php?rest_route=%2Fwp%2Fv2%2Fposts%2F1&_embed=1","contentType":"application/json","body":"{\"id\":1,\"content\":{\"rendered\":\"<img data-lazy-src='/demo.png'><img src='/demo.png'>\"}}"}],
+ "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://www.4khd.com/demo.png"}]}}
+]}
