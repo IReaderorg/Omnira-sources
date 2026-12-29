@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.mangitto",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.tr.mangitto",
+          "lang": "tr",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://mangtto.com/api/manga/populer?skip=0&take=50",
+          "contentType": "application/json",
+          "body": "{\"mangas\": [{\"slug\": \"rain\", \"title\": \"Rain\"}], \"total\": 1}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://mangtto.com/manga/rain",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://mangtto.com/manga/rain/episode/1.5"
+      },
+      "responses": [
+        {
+          "url": "https://mangtto.com/api/manga/rain/chapters?skip=0&take=50",
+          "contentType": "application/json",
+          "body": "{\"chapters\": [{\"chapter\": 1.5}], \"total\": 1}"
+        },
+        {
+          "url": "https://mangtto.com/api/manga/rain/1.5",
+          "contentType": "application/json",
+          "body": "{\"cdn\": \"https://mangtto.com\", \"uploads\": [{\"fansubId\": \"team\", \"fileLength\": 2}]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://mangtto.com/manga/rain/1.5/1-team.webp"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://mangtto.com/manga/rain/1.5/2-team.webp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/rain",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
