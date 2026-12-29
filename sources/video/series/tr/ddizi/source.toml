@@ -1,0 +1,11 @@
+id = "org.omnira.tr.ddizi"
+name = "Ddizi"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["series"]
+nsfw = false
+origins = ["https://www.ddizi.tel"]
+cover_origins = []
+description = "Yerli diziler, eski diziler ve açık bölüm oynatıcıları."

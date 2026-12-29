@@ -1,0 +1,244 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.yerlidiziler",
+  "cases": [
+    {
+      "name": "category",
+      "request": {
+        "op": "book_list",
+        "listing_id": "series",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://yerlidiziler.com.tr/wp-json/wp/v2/categories?per_page=100&_fields=id,count,link,name,slug",
+          "contentType": "application/json",
+          "body": "[{\"id\":10,\"slug\":\"nehir\",\"count\":3,\"name\":\"Nehir\",\"link\":\"https://yerlidiziler.com.tr/nehir/\"}]",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://yerlidiziler.com.tr/nehir/"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "category-search",
+      "request": {
+        "op": "search",
+        "query": "Nehir",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://yerlidiziler.com.tr/wp-json/wp/v2/categories?per_page=100&_fields=id,count,link,name,slug",
+          "contentType": "application/json",
+          "body": "[{\"id\":10,\"slug\":\"nehir\",\"count\":3,\"name\":\"Nehir\",\"link\":\"https://yerlidiziler.com.tr/nehir/\"}]",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://yerlidiziler.com.tr/nehir/"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "episodes",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "nehir/"
+      },
+      "responses": [
+        {
+          "url": "https://yerlidiziler.com.tr/nehir/",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://yerlidiziler.com.tr/wp-json/wp/v2/categories?per_page=100&_fields=id,count,link,name,slug",
+          "contentType": "application/json",
+          "body": "[{\"id\":10,\"slug\":\"nehir\",\"count\":3,\"name\":\"Nehir\",\"link\":\"https://yerlidiziler.com.tr/nehir/\"}]",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://yerlidiziler.com.tr/wp-json/wp/v2/posts?categories=10&per_page=100&_fields=id,link,title,yoast_head_json.og_image",
+          "contentType": "application/json",
+          "body": "[{\"id\":17,\"title\":{\"rendered\":\"Nehir 3. Bölüm\"},\"link\":\"https://yerlidiziler.com.tr/nehir-3-bolum/\"},{\"id\":18,\"title\":{\"rendered\":\"Başka 4. Bölüm\"},\"link\":\"https://yerlidiziler.com.tr/baska-4-bolum/\"}]",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "d.nehir-3-bolum",
+              "number": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "post-index-drift",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "nehir-3-bolum/"
+      },
+      "responses": [
+        {
+          "url": "https://yerlidiziler.com.tr/nehir-3-bolum/",
+          "contentType": "text/html",
+          "body": "<h1>Nehir 3. Bölüm</h1>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://yerlidiziler.com.tr/wp-json/wp/v2/categories?per_page=100&_fields=id,count,link,name,slug",
+          "contentType": "application/json",
+          "body": "[{\"id\":10,\"slug\":\"nehir\",\"count\":3,\"name\":\"Nehir\",\"link\":\"https://yerlidiziler.com.tr/nehir/\"}]",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://yerlidiziler.com.tr/wp-json/wp/v2/posts?categories=10&per_page=100&_fields=id,link,title,yoast_head_json.og_image",
+          "contentType": "application/json",
+          "body": "[{\"id\":18,\"title\":{\"rendered\":\"Başka 4. Bölüm\"},\"link\":\"https://yerlidiziler.com.tr/baska-4-bolum/\"}]",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "players",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.yerlidiziler.series.d.nehir-3-bolum"
+      },
+      "playbackProvider": "yerlidiziler",
+      "grants": [
+        "https://yerlidiziler.com.tr"
+      ],
+      "responses": [
+        {
+          "url": "https://yerlidiziler.com.tr/nehir-3-bolum/",
+          "contentType": "text/html",
+          "body": "<iframe src=\"https://vidoza.net/embed-Example3.html\"></iframe><iframe data-src=\"https://goodstream.one/embed/BlueRiver\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.yerlidiziler.series.d.nehir-3-bolum",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Example3",
+                      "seekable": true,
+                      "label": "Vidoza"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.es.goodstream/e.BlueRiver",
+                      "seekable": true,
+                      "label": "Goodstream"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "unknown",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.yerlidiziler.series.d.nehir-3-bolum"
+      },
+      "playbackProvider": "yerlidiziler",
+      "grants": [
+        "https://yerlidiziler.com.tr"
+      ],
+      "responses": [
+        {
+          "url": "https://yerlidiziler.com.tr/nehir-3-bolum/",
+          "contentType": "text/html",
+          "body": "<iframe src=\"https://unknown.invalid/embed/id\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-grant",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.yerlidiziler.series.d.nehir-3-bolum"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}
