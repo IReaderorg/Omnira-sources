@@ -1,0 +1,6 @@
+Public page behavior independently implemented from hungrysturdy@03675774661d2cf994f720f6e71266ee0675d0e4
+Multi/src/main/kotlin/com/hungrysturdy/KatDramaProvider.kt
+No upstream implementation or external host adapters included.
+The draft stops on challenges and uses only direct public MP4, WebM or
+HLS controls with explicit episode numbers or a single movie. One linked
+same-site archive is supported when the post itself has no direct files.

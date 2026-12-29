@@ -1,0 +1,307 @@
+{
+  "version": 1,
+  "source": "org.omnira.hi.katdrama",
+  "cases": [
+    {
+      "name": "public-search",
+      "request": {
+        "op": "search",
+        "query": "Quiet River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://katdrama.org/?s=Quiet+River",
+          "contentType": "text/html",
+          "body": "<article class=\"latest-card\"><h3 class=\"latest-title\"><a href=\"/quiet-river-season-2/\">Quiet River Season 2</a></h3></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://katdrama.org/quiet-river-season-2/",
+              "title": "Quiet River Season 2"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "passive-catalog",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "quiet-river-season-2/"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "quiet-river-season-2/",
+          "kind": "series",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "selected-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "quiet-river-season-2/"
+      },
+      "responses": [
+        {
+          "url": "https://katdrama.org/quiet-river-season-2/",
+          "contentType": "text/html",
+          "body": "<article><h1>Quiet River Season 2</h1><div class=\"entry-content\"><h3>Episode 3</h3><a href=\"https://media.example.org/s2e3.mp4\">480p Hindi Dubbed</a><button data-url=\"/s2e3.m3u8\">720p</button><a href=\"https://mirror.example.org/file/2\">Download</a></div></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "quiet-river-season-2/",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.katdrama": {
+              "values": {
+                "origin": "https://katdrama.org"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "d.s2e3.quiet-river-season-2",
+              "number": "3",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "katdrama",
+                      "server": "KatDrama",
+                      "deferred_key": "links.v1.builtin.katdrama.series.d.s2e3.quiet-river-season-2"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selected-tracks",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.katdrama.series.d.s2e3.quiet-river-season-2"
+      },
+      "grants": [
+        "https://katdrama.org"
+      ],
+      "playbackProvider": "katdrama",
+      "responses": [
+        {
+          "url": "https://katdrama.org/quiet-river-season-2/",
+          "contentType": "text/html",
+          "body": "<article><h1>Quiet River Season 2</h1><div class=\"entry-content\"><h3>Episode 3</h3><a href=\"https://media.example.org/s2e3.mp4\">480p Hindi Dubbed</a><button data-url=\"/s2e3.m3u8\">720p</button><a href=\"https://mirror.example.org/file/2\">Download</a></div></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.katdrama.series.d.s2e3.quiet-river-season-2",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "480p",
+                      "language": "hi"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "720p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "refuse-unavailable-match",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "quiet-river-season-2/"
+      },
+      "responses": [
+        {
+          "url": "https://katdrama.org/quiet-river-season-2/",
+          "contentType": "text/html",
+          "body": "<article><h1>Quiet River Season 2</h1><div class=\"entry-content\"><h3>Episode 3</h3><a href=\"/s2e4.webm\">720p</a><a href=\"https://wrapper.example.org/archives/a/\">Download</a></div></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "local-archive-selected",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "quiet-river-season-2/"
+      },
+      "responses": [
+        {
+          "url": "https://katdrama.org/quiet-river-season-2/",
+          "contentType": "text/html",
+          "body": "<article><h1>Quiet River Season 2</h1><div class=\"entry-content\"><a href=\"/archives/quiet-river/\">1080p</a></div></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://katdrama.org/archives/quiet-river/",
+          "contentType": "text/html",
+          "body": "<article><h1>Quiet River Season 2</h1><div class=\"entry-content\"><h3>Episode 3</h3><button data-href=\"/s2e3.webm\">File</button></div></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "quiet-river-season-2/",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.katdrama": {
+              "values": {
+                "origin": "https://katdrama.org"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "d.s2e3.quiet-river-season-2",
+              "number": "3",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "katdrama",
+                      "server": "KatDrama",
+                      "deferred_key": "links.v1.builtin.katdrama.series.d.s2e3.quiet-river-season-2"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "refresh-the-one-linked-archive",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.katdrama.series.d.s2e3.quiet-river-season-2"
+      },
+      "grants": [
+        "https://katdrama.org"
+      ],
+      "playbackProvider": "katdrama",
+      "responses": [
+        {
+          "url": "https://katdrama.org/quiet-river-season-2/",
+          "contentType": "text/html",
+          "body": "<article><h1>Quiet River Season 2</h1><div class=\"entry-content\"><a href=\"/archives/quiet-river/\">1080p</a></div></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://katdrama.org/archives/quiet-river/",
+          "contentType": "text/html",
+          "body": "<article><h1>Quiet River Season 2</h1><div class=\"entry-content\"><h3>Episode 3</h3><button data-href=\"/s2e3.webm\">File</button></div></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.katdrama.series.d.s2e3.quiet-river-season-2",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "webm",
+                      "label": "1080p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
