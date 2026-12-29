@@ -1,0 +1,11 @@
+id = "org.omnira.vi.luvaholic"
+name = "Luvaholic"
+lang = "vi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://luvaholic.website"]
+cover_origins = ["https://luvaholic.website"]
+description = "Luvaholic · vi manga"

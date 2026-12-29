@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.luvevaland",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.vi.luvevaland",
+          "lang": "vi",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://luvevalandn1.co/truyen-tranh",
+          "contentType": "text/html",
+          "body": "<div id=total-tab-content><div class=comic-item><a class=comic-name href=\"/truyen-tranh/rain\">Rain</a></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://luvevalandn1.co/truyen-tranh/rain",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://luvevalandn1.co/truyen-tranh/rain/episode/truyen-tranh/rain/chap-1"
+      },
+      "responses": [
+        {
+          "url": "https://luvevalandn1.co/truyen-tranh/rain",
+          "contentType": "text/html",
+          "body": "<table class=list-chapter><tr data-order=1><td><a href=\"/truyen-tranh/rain/chap-1\">First</a></td></tr></table>"
+        },
+        {
+          "url": "https://luvevalandn1.co/truyen-tranh/rain/chap-1",
+          "contentType": "text/html",
+          "body": "<div id=view-chapter><img src=\"/b\"><img data-src=\"/a\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://luvevalandn1.co/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://luvevalandn1.co/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen-tranh/rain",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
