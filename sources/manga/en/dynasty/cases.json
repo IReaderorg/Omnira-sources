@@ -1,0 +1,8 @@
+{"version":1,"source":"org.omnira.en.dynasty","cases":[
+ {"name":"tagging","request":{"op":"chapter_content","chapter_key":"anthologies/demo/chapter/entry"},
+ "responses":[{"method":"GET","url":"https://dynasty-scans.com/anthologies/demo.json","contentType":"application/json","body":"{\"permalink\":\"demo\",\"taggings\":[{\"header\":\"Volume I\"},{\"title\":\"Example\",\"permalink\":\"entry\",\"tags\":[]}]}"},
+ {"method":"GET","url":"https://dynasty-scans.com/chapters/entry.json","contentType":"application/json","body":"{\"permalink\":\"entry\",\"tags\":[],\"pages\":[{\"url\":\"/b.png\"},{\"url\":\"/a.png\"}]}"}],
+ "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://dynasty-scans.com/b.png"},{"kind":"image_url","url":"https://dynasty-scans.com/a.png"}]}},
+ {"name":"licensed","request":{"op":"chapter_content","chapter_key":"chapters/demo/chapter/demo"},
+ "responses":[{"method":"GET","url":"https://dynasty-scans.com/chapters/demo.json","contentType":"application/json","body":"{\"permalink\":\"demo\",\"tags\":[{\"name\":\"Licensed\"}]}"}],"expect":{"kind":"error","message":"source.permission"}}
+]}

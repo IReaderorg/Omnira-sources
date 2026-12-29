@@ -1,0 +1,11 @@
+id = "org.omnira.en.dynasty"
+name = "Dynasty Scans"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://dynasty-scans.com"]
+cover_origins = ["https://dynasty-scans.com"]
+description = "Dynasty Scans series, chapters, anthologies, doujins and issues."
