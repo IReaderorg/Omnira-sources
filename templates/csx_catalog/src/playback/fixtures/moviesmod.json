@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.moviesmod",
+  "cases": [
+    {
+      "name": "special-zero-keeps-audio-cuts-and-their-captions",
+      "request": {
+        "op":"resolve",
+        "version":1,
+        "work_key":"links.v1.builtin.article.s.S00E02.demo-series."
+      },
+      "grants":["https://moviesleech.rest"],
+      "playbackProvider":"article",
+      "responses":[{
+        "url":"https://moviesleech.rest/demo-series/",
+        "contentType":"text/html",
+        "body":"<meta property='og:title' content='Demo Series'><div class='thecontent'><h3>Special 2 Dual Audio <a href='/media/dual.mp4'>720p</a> <a srclang='en' href='/media/dual.vtt'>Captions</a></h3><h4>S00E02 Dubbed <a href='/media/dub.webm'>1080p</a> <a srclang='hi' href='/media/dub.srt'>Captions</a></h4><h3>Season 1 Episode 2 <a href='/media/alternate.mp4'>Video</a></h3></div>"
+      }],
+      "expect":{
+        "kind":"content",
+        "version":1,
+        "work":{
+          "key":"links.v1.builtin.article.s.S00E02.demo-series.",
+          "parts":[{
+            "key":"selection",
+            "segments":[
+              {"key":"dual","tracks":[{"kind":"video","height":720},{"kind":"subtitle","language":"en"}]},
+              {"key":"dub","tracks":[{"kind":"video","height":1080},{"kind":"subtitle","language":"hi"}]}
+            ]
+          }]
+        }
+      }
+    }
+  ]
+}
