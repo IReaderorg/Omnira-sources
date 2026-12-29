@@ -1,0 +1,7 @@
+{"version":1,"source":"org.omnira.en.schlockmercenary","cases":[
+ {"name":"leap","request":{"op":"chapter_content","chapter_key":"book/chapter/2024-02-28"},
+ "responses":[{"url":"https://www.schlockmercenary.com/archives/","contentType":"text/html","body":"<div class='archive-book'><h4><a href='/book'>Demo</a></h4><ul class='chapters'><li><a href='/2024-02-28'>First</a></li><li><a href='/2024-03-01'>Second</a></li></ul></div>"},
+ {"url":"https://www.schlockmercenary.com/2024-02-28","contentType":"text/html","body":"<div id='strip-2024-02-28'><img src='/a'></div>"},
+ {"url":"https://www.schlockmercenary.com/2024-02-29","contentType":"text/html","body":"<div id='strip-2024-02-29'><img src='/b'></div>"}],
+ "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://www.schlockmercenary.com/a"},{"kind":"image_url","url":"https://www.schlockmercenary.com/b"}]}}
+]}

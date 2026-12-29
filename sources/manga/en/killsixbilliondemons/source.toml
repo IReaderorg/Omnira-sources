@@ -1,0 +1,11 @@
+id = "org.omnira.en.killsixbilliondemons"
+name = "Kill Six Billion Demons"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://killsixbilliondemons.com"]
+cover_origins = ["https://killsixbilliondemons.com"]
+description = "Abbadon’s archive by book and chapter."

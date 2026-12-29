@@ -1,0 +1,7 @@
+{"version":1,"source":"org.omnira.en.irovedout","cases":[
+ {"name":"archive","request":{"op":"chapter_content","chapter_key":"archive/chapter/p"},
+ "responses":[{"url":"https://www.irovedout.com/","contentType":"text/html","body":"<ul id='menu-menu'><li><a href='https://www.irovedout.com/archive'>Archive</a></li></ul>"},
+ {"url":"https://www.irovedout.com/archive","contentType":"text/html","body":"<div class='comic-archive-chapter-wrap'><div class='comic-archive-chapter'>Demo</div><div class='comic-archive-list-wrap'><div class='comic-archive-title'><a href='/p'>Page</a></div></div></div>"},
+ {"url":"https://www.irovedout.com/p","contentType":"text/html","body":"<div id='comic'><img src='/a.png'></div>"}],
+ "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://www.irovedout.com/a.png"}]}}
+]}
