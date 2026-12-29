@@ -28,7 +28,12 @@ impl BroadcastFiles {
     /// Call only after rejecting protected, unrelated and non-media rows.
     /// Supply a public file ID when available, never a player session ID.
     pub fn offer(&mut self, mut track: Track, file_id: Option<&str>) -> bool {
-        if self.rows.len() == 64 || clear::normalize(&mut track).is_err() {
+        // Some event feeds publish captions before the first recording.
+        // Never exhaust the last slot with text and lose the entire video.
+        if self.rows.len() == 64
+            || (self.rows.len() == 63 && !self.video && track.kind != "video")
+            || clear::normalize(&mut track).is_err()
+        {
             return false;
         }
         let Some(url) = track.url.as_deref().and_then(https) else {
@@ -97,6 +102,20 @@ mod tests {
         assert_eq!(first[0].key, next[1].key);
         assert_eq!(first[1].key, next[0].key);
         assert!(first.iter().any(|t| t.key == "hd"));
+    }
+
+    #[test]
+    fn caption_first_events_reserve_one_video_slot() {
+        let mut files = BroadcastFiles::default();
+        for n in 0..65 {
+            files.offer(subtitle("de", "de", "vtt", format!("https://cdn.test/{n}.vtt")), None);
+        }
+        assert!(files.offer(video("main", "HD", "https://cdn.test/show.mp4", "mp4").unwrap(), None));
+        let mut links = Links::default();
+        files.publish(&mut links).unwrap();
+        let tracks = links.segment(Edition::movie(), "full").unwrap().tracks;
+        assert_eq!(tracks.len(), 64);
+        assert_eq!(tracks[63].key, "main");
     }
 
     #[test]
