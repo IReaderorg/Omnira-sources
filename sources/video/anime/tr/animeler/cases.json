@@ -1,0 +1,192 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.animeler",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://animeler.live/filtre?sort=popular",
+          "contentType": "text/html",
+          "body": "<article class=\"mac\"><a href=\"/nehir\" title=\"Nehir\"><img src=\"/img/poster.jpg\"></a><a href=\"/takvim\" title=\"Takvim\"><img src=\"/img/xy.jpg\"></a></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://animeler.live/nehir"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "query",
+      "request": {
+        "op": "search",
+        "query": "Nehir",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://animeler.live/filtre?search=Nehir",
+          "contentType": "text/html",
+          "body": "<article class=\"mac\"><a href=\"/nehir\" title=\"Nehir\"><img src=\"/img/poster.jpg\"></a><a href=\"/takvim\" title=\"Takvim\"><img src=\"/img/xy.jpg\"></a></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://animeler.live/nehir"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "episode-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "nehir"
+      },
+      "responses": [
+        {
+          "url": "https://animeler.live/nehir",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1><a href=\"/nehir/bolum-3\">3. Bölüm</a><a href=\"/nehirler/bolum-1\">Başka</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "kind": "anime",
+          "parts": [
+            {
+              "key": "p.ep.nehir.bolum-3",
+              "number": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "player-kind",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.animeler.anime.p.ep.nehir.bolum-3"
+      },
+      "playbackProvider": "animeler",
+      "grants": [
+        "https://animeler.live"
+      ],
+      "responses": [
+        {
+          "url": "https://animeler.live/nehir/bolum-3",
+          "contentType": "text/html",
+          "body": "<iframe src=\"https://csst.online/embed/River001\"></iframe><iframe src=\"https://sendvid.com/embed/Other003\"></iframe><iframe src=\"https://vidoza.net/embed-Example2.html\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.animeler.anime.p.ep.nehir.bolum-3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "CSST",
+                      "deferred_key": "extract/org.omnira.uk.csst/csst.River001"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Example2",
+                      "seekable": true,
+                      "label": "Vidoza"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-unreviewed-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.animeler.anime.p.ep.nehir.bolum-3"
+      },
+      "playbackProvider": "animeler",
+      "grants": [
+        "https://animeler.live"
+      ],
+      "responses": [
+        {
+          "url": "https://animeler.live/nehir/bolum-3",
+          "contentType": "text/html",
+          "body": "<iframe src=\"https://other.invalid/player/abc\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-movie",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.animeler.movie.p.ep.nehir.bolum-3"
+      },
+      "playbackProvider": "animeler",
+      "grants": [
+        "https://animeler.live"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}

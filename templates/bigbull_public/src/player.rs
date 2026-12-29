@@ -118,7 +118,7 @@ impl Options {
         let selector = format!("iframe:not([srcdoc]):not(.ad):not(.trailer){PASSIVE}");
         for row in rows(html, &selector, &[
             ("", "data-src"), ("", "src"), ("", "vdo-src"), ("", "title"), ("", "aria-label"),
-        ], 64)? {
+        ], 64)?.into_iter().take(T::FRAME_LIMIT) {
             let Some(raw) = [0, 1, 2].into_iter().filter_map(|i| field(&row, i))
                 .find(|v| v.starts_with("https://") || v.starts_with('/')) else { continue };
             let label = field(&row, 3).or_else(|| field(&row, 4)).unwrap_or_default();
