@@ -131,6 +131,7 @@ fn load_files(url: &str, html: &str, links: &mut Links) -> Result<bool> {
         ], 64)?;
         items.extend(anchors);
     }
+    let mut total = 0;
     let mut accepted = false;
     for item in items {
         let Some(file) = field(&item, 0).and_then(|value| public_url(url, value)) else {
@@ -147,7 +148,9 @@ fn load_files(url: &str, html: &str, links: &mut Links) -> Result<bool> {
             }
             if let Some(mut cc) = media::caption(&file, lang, declared) {
                 cc.key.push_str(&format!(":{id}"));
-                links.add(cc)?;
+                if links.add(cc)? {
+                    total += 1;
+                }
             }
             if item.len() == 10 {
                 continue;
@@ -160,8 +163,14 @@ fn load_files(url: &str, html: &str, links: &mut Links) -> Result<bool> {
             &file, declared, SITE.label(), q, None, audio, &id,
         ) {
             track.seekable = true;
-            accepted |= links.add(track)?;
+            if links.add(track)? {
+                total += 1;
+                accepted = true;
+            }
         }
+    }
+    if total > 64 {
+        return Err(Failure::InvalidResponse);
     }
     Ok(accepted)
 }

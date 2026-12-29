@@ -19,6 +19,15 @@ pub fn request_page(origin: &str, url: &str) -> Result<String> {
     {
         return Err(Failure::Permission);
     }
+    get_text(origin, url)
+}
+
+/// Only for URLs already constructed by the catalog or checked by request_page.
+pub(crate) fn get_text(origin: &str, url: &str) -> Result<String> {
+    url.strip_prefix(origin).and_then(|v| v.strip_prefix('/'))
+        .filter(|v| !v.starts_with('/') && v.len() <= 1024 && !v.contains(['#', '\\'])
+            && !v.chars().any(char::is_control))
+        .ok_or(Failure::Permission)?;
     let mut request = HostHttpRequest::get(url);
     request.allow_redirects = false;
     request.use_cookies = false;
