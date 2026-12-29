@@ -1,0 +1,11 @@
+id = "org.omnira.ru.wamanga"
+name = "WaManga"
+lang = "ru"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://wamanga.ru"]
+cover_origins = ["https://wamanga.ru"]
+description = "WaManga · ru manga"
