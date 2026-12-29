@@ -262,6 +262,104 @@
         }
       ],
       "expectError": "source.unavailable"
+    },
+    {
+      "name": "direct-captions-and-two-reviewed-mirrors",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.shahid4u.series.p.episode.river-1"
+      },
+      "playbackProvider": "shahid4u",
+      "grants": [
+        "https://shaheid4u.name"
+      ],
+      "responses": [
+        {
+          "url": "https://shaheid4u.name/watch/river-1",
+          "body": "<video><source src='https://media.example.org/show.mp4' label='720p'><track kind='captions' src='https://media.example.org/ar.vtt' srclang='ar'></video><select><option value='https://alt.example.org/episode.mp4'>480p</option></select><script>const servers=[{\"name\":\"1080p\",\"url\":\"https://edge.example.org/show.m3u8\"},{\"rank\":900000,\"url\":\"https://other.example.org/unsafe.mp4\"}];</script><script>var hosts=[{\"name\":\"Mirror 1\",\"url\":\"https://vidoza.net/embed-River001.html\"},{\"name\":\"East\",\"url\":\"https://vidoza.net/embed-River001.html\"},{\"name\":\"West\",\"url\":\"https://videzz.net/embed-River009.html\"}];</script><iframe data-drm=\"yes\" src=\"https://vidoza.net/embed-Protect5.html\"></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "ar"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "480p"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "1080p"
+                    },
+                    {
+                      "kind": "video",
+                      "label": "Vidoza",
+                      "server": "Vidoza",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.River001",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "video",
+                      "label": "Videzz",
+                      "server": "Videzz",
+                      "deferred_key": "extract/org.omnira.en.videzzpublic/public1.River009",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "known-frame-never-falls-through-to-file",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.shahid4u.series.p.episode.river-1"
+      },
+      "playbackProvider": "shahid4u",
+      "grants": [
+        "https://shaheid4u.name"
+      ],
+      "responses": [
+        {
+          "url": "https://shaheid4u.name/watch/river-1",
+          "body": "<iframe src=\"https://videzz.net/looks-public.mp4\"></iframe><iframe data-cookie=\"required\" src=\"https://vidoza.net/embed-River001.html\"></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
     }
   ]
 }

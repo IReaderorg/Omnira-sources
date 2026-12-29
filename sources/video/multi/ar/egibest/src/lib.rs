@@ -6,9 +6,13 @@ use omnira_regional_video::{
 };
 use omnira_source_sdk::{
     capabilities::Failure,
+    content::{Page, Request},
     protocol::{BookDetails, BookPage},
-    templates::playback::Links,
+    templates::media::Edition,
 };
+
+pub mod choices;
+use choices::Choices;
 
 struct EgyBest;
 
@@ -69,10 +73,11 @@ fn button(raw: &str) -> Option<&str> {
         .then_some(value)
 }
 
-fn playable_media(page: &str, body: &str, links: &mut Links) -> Result<()> {
+fn playable_media(page: &str, body: &str) -> Result<Choices> {
+    let mut options = Choices::default();
     // Explicit server buttons may offer another rendition beside the primary player.
-    let mut found = public::player::<EgyBest>(page, body, links)?;
-    for row in web::rows(body, "li[onclick], a[onclick], button[onclick], iframe[src]", &[
+    public::player::<EgyBest>(page, body, &mut options.direct)?;
+    for row in web::rows(body, &choices::controls("li[onclick], a[onclick], button[onclick], iframe[src]"), &[
         ("","onclick"), ("","src"), ("",""), ("","data-drm"), ("","data-license"),
         ("","data-encrypted"), ("","data-headers"), ("","hidden"), ("","class"),
     ], 64)? {
@@ -82,13 +87,17 @@ fn playable_media(page: &str, body: &str, links: &mut Links) -> Result<()> {
             continue;
         }
         let Some(url) = web::field(&row, 0).and_then(button).or_else(|| web::field(&row, 1)) else { continue };
-        found |= public::add::<EgyBest>(links, url, web::field(&row,2))?;
+        let label = web::field(&row, 2);
+        if !options.registered(url, label) {
+            public::add::<EgyBest>(&mut options.direct, url, label)?;
+        }
     }
-    if !found { return Err(Failure::Unavailable); }
-    Ok(())
+    Ok(options)
 }
 
 impl Web for EgyBest {
+    const EXTRACTOR_ROUTING: bool = true;
+    const EXTRACTOR_CHOICES: bool = true;
     const ID: &'static str = "org.omnira.ar.egibest";
     const KEY: &'static str = "egibest";
     const NAME: &'static str = "EgyBest";
@@ -162,7 +171,7 @@ impl Web for EgyBest {
             }
         }
         if episodes.is_empty() {
-            playable_media(&format!("{}/{path}", Self::BASE), body, &mut Links::default())?;
+            playable_media(&format!("{}/{path}", Self::BASE), body)?.available(Self::kind(path)?)?;
             let info = Self::details(path,body)?;
             episodes.push(public::episode::<Self>(path,&info.title,None).ok_or(Failure::Unavailable)?);
         }
@@ -174,10 +183,13 @@ impl Web for EgyBest {
         public::decode(handle).as_deref().and_then(classification).is_some()
     }
 
-    fn load(handle:&str, links:&mut Links) -> Result<()> {
+    fn selection(req: &Request, edition: Edition<'_>, handle: &str) -> Result<Page> {
         let route = public::decode(handle).filter(|s|classification(s).is_some()).ok_or(Failure::Permission)?;
+        if req.extraction()?.1.is_some() || (edition.work_kind == "movie") != (Self::kind(&route)? == "movie") {
+            return Err(Failure::Permission);
+        }
         let page = format!("{}/{route}",Self::BASE);
-        playable_media(&page, &web::fetch::<Self>(&page)?, links)
+        playable_media(&page, &web::fetch::<Self>(&page)?)?.selected::<Self>(req, edition)
     }
 }
 

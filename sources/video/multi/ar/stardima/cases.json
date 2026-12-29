@@ -313,6 +313,99 @@
           ]
         }
       }
+    },
+    {
+      "name": "direct-captions-and-two-reviewed-mirrors",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.stardima.series.p.tvshow.river.play.301"
+      },
+      "playbackProvider": "stardima",
+      "grants": [
+        "https://www.stardima.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.stardima.com/tvshow/river/play/301",
+          "body": "<video><source src='https://public.example.org/movie.mp4' label='720p'><track kind='subtitles' src='https://public.example.org/ar.vtt' srclang='ar'></video><button title='1080p' data-url='https://media.example.org/watch.m3u8'></button><button data-url='https://media.example.org/locked.mp4' data-encrypted='yes'></button><iframe src=\"https://vidoza.net/embed-River001.html\"></iframe><button data-url=\"https://videzz.net/embed-River009.html\"></button><iframe data-drm=\"yes\" src=\"https://vidoza.net/embed-Protect5.html\"></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "ar"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "1080p"
+                    },
+                    {
+                      "kind": "video",
+                      "label": "Vidoza",
+                      "server": "Vidoza",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.River001",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "video",
+                      "label": "Videzz",
+                      "server": "Videzz",
+                      "deferred_key": "extract/org.omnira.en.videzzpublic/public1.River009",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "known-frame-never-falls-through-to-file",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.stardima.series.p.tvshow.river.play.301"
+      },
+      "playbackProvider": "stardima",
+      "grants": [
+        "https://www.stardima.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.stardima.com/tvshow/river/play/301",
+          "body": "<iframe src=\"https://videzz.net/looks-public.mp4\"></iframe><iframe data-cookie=\"required\" src=\"https://vidoza.net/embed-River001.html\"></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
     }
   ]
 }

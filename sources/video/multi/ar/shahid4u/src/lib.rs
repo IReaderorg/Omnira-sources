@@ -7,10 +7,14 @@ use omnira_regional_video::{
 use omnira_source_sdk::{
     capabilities::Failure,
     protocol::{BookDetails, BookPage},
-    templates::playback::Links,
+    templates::media::Edition,
 };
 use omnira_regional_video::arabic_anime;
 use omnira_source_sdk::content::{Page, Request};
+
+#[path = "../../egibest/src/choices.rs"]
+pub mod choices;
+use choices::Choices;
 
 struct Shahid4u;
 
@@ -95,7 +99,7 @@ fn static_servers(script: &str) -> Option<Vec<serde_json::Value>> {
     (rows.len() <= 64).then_some(rows)
 }
 
-fn listed_files(html: &str, links: &mut Links) -> Result<()> {
+fn listed_files(html: &str, options: &mut Choices) -> Result<()> {
     if !["servers", "hosts", "watches"].iter().any(|&label|html.contains(label)) {
         return Ok(());
     }
@@ -110,8 +114,10 @@ fn listed_files(html: &str, links: &mut Links) -> Result<()> {
         }
         left -= rows.len();
         for row in &rows {
-            if let Some((url, name)) = advertised(row) {
-                public::add::<Shahid4u>(links, url, name)?;
+            if let Some((url, name)) = advertised(row)
+                && !options.registered(url, name)
+            {
+                public::add::<Shahid4u>(&mut options.direct, url, name)?;
             }
         }
     }
@@ -119,6 +125,8 @@ fn listed_files(html: &str, links: &mut Links) -> Result<()> {
 }
 
 impl Web for Shahid4u {
+    const EXTRACTOR_ROUTING: bool = true;
+    const EXTRACTOR_CHOICES: bool = true;
     const ID: &'static str = "org.omnira.ar.shahid4u";
     const KEY: &'static str = "shahid4u";
     const NAME: &'static str = "Shahid4u";
@@ -212,14 +220,18 @@ impl Web for Shahid4u {
         public::decode(target).is_some_and(|path| matches!(item(&path),Some(("movie"|"movies"|"film"|"episode"|"episodes",_))))
     }
 
-    fn load(target:&str,links:&mut Links) -> Result<()> {
+    fn selection(req: &Request, edition: Edition<'_>, target: &str) -> Result<Page> {
         let decoded = public::decode(target).filter(|_| Self::playable(target)).ok_or(Failure::Permission)?;
+        if req.extraction()?.1.is_some() || (edition.work_kind == "movie") != (Self::kind(&decoded)? == "movie") {
+            return Err(Failure::Permission);
+        }
+        let mut options = Choices::default();
         let (_,slug) = decoded.split_once('/').ok_or(Failure::Permission)?;
         let page = format!("{}/watch/{slug}", Self::BASE);
         let document = web::fetch::<Self>(&page)?;
-        public::player::<Self>(&page, &document, links)?;
+        public::player::<Self>(&page, &document, &mut options.direct)?;
         for row in web::rows(&document,
-            "iframe[src], li[data-link], .servers-list [data-url], .server-list [data-url], a.watch-server[href], option[value]",
+            &choices::controls("iframe[src], li[data-link], .servers-list [data-url], .server-list [data-url], a.watch-server[href], option[value]"),
             &[("","src"),("","data-link"),("","data-url"),("","href"),("","data-quality"),
               ("","data-drm"),("","data-headers"),("","data-encrypted"),("","data-license"),("","hidden"),
               ("","value"),("",""),("","disabled"),("","data-preview"),("","class")],
@@ -230,11 +242,12 @@ impl Web for Shahid4u {
                     .any(|c|matches!(c,"ad"|"preview"|"trailer"))) { continue; }
             let label = web::field(&row,4).or_else(||web::field(&row,11));
             let Some(file) = [0, 1, 2, 3, 10].into_iter().find_map(|n|web::field(&row,n)) else {continue};
-            if eligible(file, label) {
-                public::add::<Self>(links, file, label)?;
+            if eligible(file, label) && !options.registered(file, label) {
+                public::add::<Self>(&mut options.direct, file, label)?;
             }
         }
-        listed_files(&document, links)
+        listed_files(&document, &mut options)?;
+        options.selected::<Self>(req, edition)
     }
 }
 
