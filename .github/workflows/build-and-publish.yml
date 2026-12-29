@@ -31,12 +31,46 @@ jobs:
       - name: Clippy all WASM sources
         run: cargo clippy --locked --workspace --target wasm32-unknown-unknown --all-targets -- -D warnings
 
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      count: ${{ steps.plan.outputs.count }}
+      baseline: ${{ steps.plan.outputs.baseline }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: plan
+        run: |
+          baseline=
+          git fetch --no-tags --unshallow origin refs/heads/main
+          remote_repo=$(git ls-remote origin refs/heads/repo)
+          if [ -n "$remote_repo" ]; then
+            git fetch --no-tags --depth=1 origin refs/heads/repo
+            baseline=$(git rev-parse FETCH_HEAD)
+            git worktree add --detach previous "$baseline"
+          fi
+          echo "baseline=$baseline" >> "$GITHUB_OUTPUT"
+          python3 -B tools/incremental.py plan
+      - uses: actions/upload-artifact@v7
+        with:
+          name: selection
+          path: planned/build.json
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: planned
+          path: planned/
+          retention-days: 1
+          if-no-files-found: error
+
   guests:
+    needs: plan
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+        shard: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
@@ -54,9 +88,13 @@ jobs:
           echo "1d36402f83ccef82f7d53ed5cc4a1f55b73b4e9e141e469397cdcdc33d46f6dd  /tmp/${ARCHIVE}" | sha256sum -c -
           tar -xzf "/tmp/${ARCHIVE}" -C /tmp
           echo "/tmp/binaryen-${BINARYEN_VERSION}/bin" >> "$GITHUB_PATH"
+      - uses: actions/download-artifact@v8
+        with:
+          name: selection
+          path: planned
       - name: Compile and optimize source batch
         run: |
-          python3 -B tools/build_repo.py --out-dir batch --shard ${{ matrix.shard }} --shard-count ${{ strategy.job-total }}
+          python3 -B tools/incremental.py build ${{ matrix.shard }} ${{ strategy.job-total }}
       - name: Test package validation, recovery and release sizes
         if: matrix.shard == 0
         run: |
@@ -66,6 +104,7 @@ jobs:
           test -s "$release/source_en_freewebnovel.wasm"
           python3 -B -m unittest discover -s tools -p 'test_build_repo.py' -v
           python3 -B -m unittest discover -s tools -p 'test_pr_impact.py' -v
+          python3 -B -m unittest discover -s tools -p 'test_incremental.py' -v
       - uses: actions/upload-artifact@v7
         with:
           name: guest-${{ matrix.shard }}
@@ -75,7 +114,7 @@ jobs:
           if-no-files-found: error
 
   catalog:
-    needs: [verify, guests]
+    needs: [verify, guests, plan]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -83,12 +122,18 @@ jobs:
         with:
           pattern: guest-*
           path: batches
+      - uses: actions/download-artifact@v8
+        with:
+          name: planned
+          path: planned
       - name: Assemble and validate the complete source catalog
         run: |
-          python3 tools/build_repo.py --assemble batches --shard-count 8 --split-catalog \
+          python3 -B tools/incremental.py merge
+          python3 tools/build_repo.py --assemble batches --shard-count ${{ needs.plan.outputs.count }} --split-catalog \
             --out-dir repo \
             --base-url "https://raw.githubusercontent.com/${{ github.repository }}/repo" \
             --repo-name "Omnira Official Sources"
+          python3 -B tools/incremental.py record ${{ needs.plan.outputs.count }}
           test -f repo/index.json
           test -f repo/index.min.json
           for group in manga-en manga-asia manga-world; do
@@ -106,7 +151,7 @@ jobs:
           if-no-files-found: error
 
   publish:
-    needs: catalog
+    needs: [catalog, plan]
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     permissions:
@@ -116,13 +161,22 @@ jobs:
         with:
           name: built-repo
           path: repo
-      - name: Publish repo/ to orphan `repo` branch
+      - name: Publish if main and the catalog baseline are still current
+        env:
+          BASELINE: ${{ needs.plan.outputs.baseline }}
         run: |
           cd repo
           git init -b repo
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add .
-          git commit -m "Build WASM sources from ${{ github.sha }}"
           git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
-          git push --force origin repo
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          if [ -n "$BASELINE" ]; then
+            git fetch --depth=1 origin refs/heads/repo
+            test "$(git rev-parse FETCH_HEAD)" = "$BASELINE"
+            git reset --soft FETCH_HEAD
+          fi
+          git add -A
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Build WASM sources from ${{ github.sha }}"
+          git push origin HEAD:refs/heads/repo

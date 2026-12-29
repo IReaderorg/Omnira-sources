@@ -1022,17 +1022,21 @@ def optimize_guest(folder: Path, destination: Path) -> Path:
     return compiled
 
 
-def build_shard(out: Path, number: int, count: int) -> None:
+REFERENCE_GUESTS = {"org.omnira.testsource", "org.omnira.en.freewebnovel"}
+
+
+def build_shard(out: Path, number: int, count: int, *, selected: set[str] | None = None) -> None:
     if not 0 <= number < count <= 32:
         raise ValueError("Invalid shard number or count")
     packages = release_packages(author_packages())
     # Keep the two raw reference guests together for the optimizer size tests.
-    references = {"org.omnira.testsource", "org.omnira.en.freewebnovel"}
     out.mkdir(parents=True, exist_ok=False)
-    cursor = len(references)
+    cursor = len(REFERENCE_GUESTS)
     for folder, rows in packages:
         sid = rows[0]["id"]
-        if sid in references:
+        if selected is not None and sid not in selected:
+            continue
+        if sid in REFERENCE_GUESTS:
             owner = 0
         else:
             owner = cursor % count
