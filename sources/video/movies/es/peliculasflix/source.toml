@@ -1,0 +1,11 @@
+id = "org.omnira.es.peliculasflix"
+name = "PeliculasFlix"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie"]
+nsfw = false
+origins = ["https://pelisflixhd.love"]
+cover_origins = []
+description = "Películas por idioma y opción. El servidor de vídeo requiere autorización por separado."
