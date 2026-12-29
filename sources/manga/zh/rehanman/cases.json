@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "source": "org.omnira.zh.rehanman",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.zh.rehanman",
+          "lang": "zh",
+          "nsfw": true,
+          "supports_latest": false
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.rehanman.com/manga-graphql",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"entries\": {\"docs\": [{\"title\": \"Rain\", \"title_normalized\": \"rain\", \"entries_setting\": [{\"premium\": false}], \"entries_data\": {\"volume_name\": \"main\", \"chapters\": [{\"name\": \"One\", \"index\": 0, \"images\": [\"b\", \"a\"]}]}}], \"totalPages\": 2}}}",
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://rehanman.com/webtoon/rain",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://rehanman.com/webtoon/rain/episode/main/ch-1"
+      },
+      "responses": [
+        {
+          "url": "https://api.rehanman.com/manga-graphql",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"entry\": {\"title\": \"Rain\", \"title_normalized\": \"rain\", \"entries_setting\": [{\"premium\": false}], \"entries_data\": {\"volume_name\": \"main\", \"chapters\": [{\"name\": \"One\", \"index\": 0, \"images\": [\"b\", \"a\"]}]}}}}",
+          "method": "POST"
+        },
+        {
+          "url": "https://api.rehanman.com/manga-graphql",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"entry\": {\"title\": \"Rain\", \"title_normalized\": \"rain\", \"entries_setting\": [{\"premium\": false}], \"entries_data\": {\"volume_name\": \"main\", \"chapters\": [{\"name\": \"One\", \"index\": 0, \"images\": [\"b\", \"a\"]}]}}}}",
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://img.rehanman.com/uploads/data/china18sky/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://img.rehanman.com/uploads/data/china18sky/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "no-premium-bulk",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://rehanman.com/webtoon/rain/episode/main/ch-1"
+      },
+      "responses": [
+        {
+          "url": "https://api.rehanman.com/manga-graphql",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"entry\": {\"title\": \"Rain\", \"title_normalized\": \"rain\", \"entries_setting\": [{\"premium\": true}], \"entries_data\": {\"volume_name\": \"main\", \"chapters\": [{\"name\": \"One\", \"index\": 0, \"images\": [\"b\", \"a\"]}]}}}}",
+          "method": "POST"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/rain",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
