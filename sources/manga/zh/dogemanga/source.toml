@@ -1,0 +1,11 @@
+id = "org.omnira.zh.dogemanga"
+name = "漫畫狗"
+lang = "zh"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://dogemanga.com"]
+cover_origins = ["https://dogemanga.com"]
+description = "漫畫狗 · zh manga"

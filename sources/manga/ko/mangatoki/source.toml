@@ -1,0 +1,11 @@
+id = "org.omnira.ko.mangatoki"
+name = "망가토끼"
+lang = "ko"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://mg.mangatoki2.com", "https://img.mangatoki2.com"]
+cover_origins = ["https://mg.mangatoki2.com", "https://img.mangatoki2.com"]
+description = "망가토끼 · ko manga"

@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.ko.pandatoons",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ko.pandatoons",
+          "lang": "ko",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://pandatoons.com/browse?sort=popular&page=1",
+          "contentType": "text/html",
+          "body": "<main><section class=\"grid\"><a class=\"card\" href=\"/manhwa/fog\"><h2 class=\"title\">안개</h2></a></section></main><div class=\"pager\"><span class=\"current\">1 / 3</span></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://pandatoons.com/manhwa/fog",
+              "title": "안개"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manhwa/fog",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://pandatoons.com/manhwa/fog/episode/read/fog/3"
+      },
+      "responses": [
+        {
+          "url": "https://pandatoons.com/manhwa/fog",
+          "contentType": "text/html",
+          "body": "<ul class=\"chapters\"><li><a class=\"chapter-row\" href=\"/read/fog/3\"><span class=\"chapter-name\">안개 3</span></a></li></ul>"
+        },
+        {
+          "url": "https://pandatoons.com/read/fog/3",
+          "contentType": "text/html",
+          "body": "<script>const READER_PAGES = [\"/b\",\"/a\"];</script>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://pandatoons.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://pandatoons.com/a"
+          }
+        ]
+      }
+    }
+  ]
+}

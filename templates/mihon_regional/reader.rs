@@ -476,3 +476,16 @@ pub fn document_header(url: &str, name: &str) -> ResultOf<(Node, Option<String>)
     let header = res.headers.into_iter().find(|(key, _)| key.eq_ignore_ascii_case(name)).map(|(_, value)| value);
     Ok((Node::parse(&res.body)?, header))
 }
+
+/// Read public list results from a site's form handler without session state.
+pub fn form_query(url: &str, args: &str) -> ResultOf<Value> {
+    if args.len() > 4096 || !ORIGINS.contains(&origin(url)?) {
+        return Err(DENIED.into());
+    }
+    let mut req = HostHttpRequest::post(url, args);
+    req.allow_redirects = false;
+    req.use_cookies = false;
+    req.headers.insert("Content-Type".into(), "application/x-www-form-urlencoded".into());
+    req.headers.insert("Accept".into(), "application/json".into());
+    serde_json::from_str(&receive(req)?).map_err(|_| BAD.into())
+}
