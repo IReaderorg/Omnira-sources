@@ -407,11 +407,7 @@ pub fn resolve(request: &Request, handle: &str) -> Result<Page, Failure> {
         Some(("builtin", tail)) => {
             let (name, target) = tail.split_once('.').ok_or(Failure::InvalidResponse)?;
             #[cfg(feature = "csx-trials")]
-            let target = match target.strip_prefix("steps.") {
-                Some(inner) if crate::STEPS.supported() => inner,
-                Some(_) => return Err(Failure::Unsupported),
-                None => target,
-            };
+            let target = builtin::trials::target(name, target)?;
             (Route::Provider(name), target)
         }
         Some(("svc", tail)) => match tail.split_once('.') {

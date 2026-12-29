@@ -62,6 +62,8 @@ pub(super) const INDEX_FIELDS: &[&str] = &[
     "meta.title",
     "meta.aliases",
     "meta.year",
+    #[cfg(feature = "csx-trials")]
+    "meta.country",
     "meta.releaseInfo",
     "meta.released",
     "meta.firstAired",

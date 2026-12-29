@@ -31,6 +31,11 @@ BingeCloud/src/main/java/com/flummox/bingecloud/MlsbdApi.kt.
 Public page shapes only were observed in hungrysturdy@03675774661d
 (Multi/src/main/kotlin/com/hungrysturdy/SkymoviesHD.kt) and
 Redowan-CloudStream@c9d14515cf4c (Mlsbd/src/main/kotlin/com/redowan/MlsbdProvider.kt).
+Further adaptations of the same revision include invokePrimeSrc and the
+PrimeSrc server list and selector types in CineStreamParser.kt, ApiConstants.kt,
+the Akwam, VegaMovies, RogMovies and MoviesDrive selection paths, and the
+AniDB, Anikoto, Reanime and AnimeTosho HTTP handlers in CineStreamExtractors.kt.
+These use public responses only, with no upstream authentication or keys.
 The normal build excludes these trials.
 
 The code license does not establish any catalog or stream authorization.

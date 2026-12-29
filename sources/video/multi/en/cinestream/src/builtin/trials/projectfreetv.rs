@@ -42,7 +42,7 @@ fn year(text: &str) -> Option<u16> {
     text.parse().ok().filter(|n| (1888..=2199).contains(n))
 }
 
-fn date(value: &Value) -> Option<u16> {
+pub(super) fn date(value: &Value) -> Option<u16> {
     if let Some(n) = value.as_u64() {
         return u16::try_from(n).ok().filter(|n| (1888..=2199).contains(n));
     }

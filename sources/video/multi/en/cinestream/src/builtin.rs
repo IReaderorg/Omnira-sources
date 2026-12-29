@@ -4,7 +4,7 @@
 mod anizone;
 mod archive;
 #[cfg(feature = "csx-trials")]
-mod trials;
+pub(super) mod trials;
 mod vaplayer;
 
 use crate::catalog;
@@ -130,7 +130,7 @@ impl<'a> Providers<'a> {
         }
         #[cfg(feature = "csx-trials")]
         if let Some(offers) = &self.trials {
-            offers.add(tracks, kind, id, _row)?;
+            offers.add(tracks, kind, id, _row, mapped)?;
         }
         Ok(())
     }
