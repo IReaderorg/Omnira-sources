@@ -27,6 +27,10 @@ const DIRECT: &str = r#"window.player = {
         {height: 1080, src: 'https://video.example/v3-1080.mp4'},
     ],
     en: 'https://video.example/v3-en.vtt',
+    mirrors: [
+        {server: 'east', file: 'a3', expiry: 2400000000000},
+        {server: 'west', file: 'b3', expiry: 2400000000000},
+    ],
 };"#;
 const EMBED: &str = r#"{"id":"tt0000011:2:3","cut":"sub","file":"e3","host":"embed.example"}"#;
 
@@ -85,6 +89,47 @@ fn matched<'a>(
     Ok(actual)
 }
 
+fn direct_response(
+    choice: &Selected<'_>,
+    links: &mut Links,
+) -> Result<serde_json::Value, Failure> {
+    let row = embedded::assignment(DIRECT, "window.player")?;
+    matched(choice, &row)?;
+    for video in row["videos"].as_array().ok_or(Failure::InvalidResponse)? {
+        let height = video["height"].as_u64()
+            .and_then(|n| u32::try_from(n).ok()).ok_or(Failure::InvalidResponse)?;
+        let src = video["src"].as_str().ok_or(Failure::InvalidResponse)?;
+        let mut track = Track::file(
+            &format!("v{height}"), "video", &format!("{height}p"), src.into(),
+        );
+        track.height = Some(height);
+        track.edition = Some("sub".into());
+        links.add(track)?;
+    }
+    let captions = row["en"].as_str().ok_or(Failure::InvalidResponse)?;
+    links.add(subtitle("captions", "en", "vtt", captions.into()))?;
+    Ok(row)
+}
+
+// One fresh provider response carries both direct renditions and several
+// separately selectable mirror IDs for that very same episode and cut.
+fn mixed<'a>(request: &'a Request, choice: &Selected<'_>) -> Result<factory::Choices<'a>, Failure> {
+    let mut result = factory::Choices::new(request, choice)?;
+    let mut links = Links::default();
+    let row = direct_response(choice, &mut links)?;
+    result.links("sub", links)?;
+    for mirror in row["mirrors"].as_array().ok_or(Failure::InvalidResponse)? {
+        let (key, label, host) = match mirror["server"].as_str() {
+            Some("east") => ("east", "East", "east.example"),
+            Some("west") => ("west", "West", "west.example"),
+            _ => continue,
+        };
+        let file = mirror["file"].as_str().ok_or(Failure::InvalidResponse)?;
+        result.extractor("sub", Extractor::Host(host), key, label, file, mirror["expiry"].as_u64())?;
+    }
+    Ok(result)
+}
+
 impl Cloudstream for Demo {
     fn manifest(&self) -> SourceManifest {
         SourceManifest {
@@ -102,6 +147,7 @@ impl Cloudstream for Demo {
     fn capabilities(&self) -> Vec<Capability> {
         let mut features = factory::capabilities();
         features.push(factory::EXTRACTOR_ROUTING.optional());
+        features.push(factory::EXTRACTOR_CHOICES.optional());
         features
     }
 
@@ -179,6 +225,7 @@ impl Cloudstream for Demo {
         choice: &Selected<'_>,
     ) -> Result<Page, Failure> {
         match choice.provider {
+            "direct" if factory::mixed_supported() => mixed(request, choice)?.finish("Direct"),
             "direct" => factory::collect(request, choice, "Direct", |links| {
                 self.load_links(choice, links)
             }),
@@ -209,21 +256,7 @@ impl Cloudstream for Demo {
         if choice.provider != "direct" {
             return Err(Failure::Permission);
         }
-        let row = embedded::assignment(DIRECT, "window.player")?;
-        matched(choice, &row)?;
-        for video in row["videos"].as_array().ok_or(Failure::InvalidResponse)? {
-            let height = video["height"].as_u64()
-                .and_then(|n| u32::try_from(n).ok()).ok_or(Failure::InvalidResponse)?;
-            let src = video["src"].as_str().ok_or(Failure::InvalidResponse)?;
-            let mut track = Track::file(
-                &format!("v{height}"), "video", &format!("{height}p"), src.into(),
-            );
-            track.height = Some(height);
-            track.edition = Some("sub".into());
-            links.add(track)?;
-        }
-        let captions = row["en"].as_str().ok_or(Failure::InvalidResponse)?;
-        links.add(subtitle("captions", "en", "vtt", captions.into()))?;
+        direct_response(choice, links)?;
         Ok(None)
     }
 }
@@ -262,6 +295,8 @@ fn factory_preserves_catalog_and_selected_link_identity() {
     assert!(parse(&link, Some("mirror")).is_err());
     assert!(parse(&link, None).is_err());
     let selected = parse(&link, Some("direct")).unwrap();
+    let combined = mixed(&link, &selected).unwrap();
+    assert!(matches!(combined.finish("Direct"), Err(Failure::Unsupported)));
     let resolved = guest.0.resolve_selected(&link, &selected).unwrap();
     assert_eq!(resolved.work.key, link.work_key);
     let tracks = &resolved.work.parts[0].segments[0].tracks;

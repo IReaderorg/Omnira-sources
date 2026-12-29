@@ -1,0 +1,137 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+use super::*;
+use omnira_source_sdk::templates::media::subtitle;
+
+fn request() -> Request {
+    Request {
+        work_key: "links.v1.builtin.mirror.anime.kitsu.21.3".into(),
+        ..Request::default()
+    }
+}
+
+fn choices(request: &Request) -> Choices<'_> {
+    Choices {
+        request,
+        kind: Kind::Anime,
+        groups: vec![],
+        count: 0,
+        deferred: 0,
+    }
+}
+
+fn direct(key: &str) -> Track {
+    let mut track = Track::file(key, "video", "720p", format!("https://media.example/{key}.mp4"));
+    track.height = Some(720);
+    track.expires_at = Some(2_400_000_000_000);
+    track
+}
+
+fn mixed(request: &Request) -> Choices<'_> {
+    let mut options = choices(request);
+    let mut primary = Links::default();
+    primary.add(direct("primary")).unwrap();
+    primary.add(subtitle("en", "en", "vtt", "https://media.example/en.vtt".into())).unwrap();
+    assert_eq!(options.links("sub", primary), Ok(2));
+    for (key, file) in [("east", "e3"), ("west", "w3")] {
+        let target = Extractor::Host("player.example");
+        let expiry = Some(2_400_000_000_000);
+        assert_eq!(options.extractor("sub", target, key, key, file, expiry), Ok(true));
+        assert_eq!(options.extractor("sub", target, key, key, file, expiry), Ok(false));
+    }
+    options
+}
+
+#[test]
+fn mixed_choices_preserve_direct_and_distinct_mirrors() {
+    let request = request();
+    for missing in [EXTRACTOR_ROUTING, EXTRACTOR_CHOICES] {
+        let result = mixed(&request).assemble("Episode", |feature| feature != missing);
+        assert!(matches!(result, Err(Failure::Unsupported)));
+    }
+    let page = mixed(&request).assemble("Episode", |f| f != PLAYBACK_EDITIONS).unwrap();
+    assert_eq!(page.work.key, request.work_key);
+    assert!(page.next_cursor.is_none());
+    let [part] = page.work.parts.as_slice() else { panic!("one episode expected") };
+    let [segment] = part.segments.as_slice() else { panic!("one cut expected") };
+    let tracks = &segment.tracks;
+    assert_eq!(tracks.len(), 4);
+    assert_eq!(tracks[0].expires_at, Some(2_400_000_000_000));
+    assert_eq!(tracks[1].language.as_deref(), Some("en"));
+    assert_eq!(tracks[2].deferred_key.as_deref(), Some("extract/host/player.example/e3"));
+    assert_eq!(tracks[3].deferred_key.as_deref(), Some("extract/host/player.example/w3"));
+    assert_eq!(tracks[3].expires_at, tracks[0].expires_at);
+    assert!(tracks.iter().all(|t| !t.cast && !t.download));
+}
+
+#[test]
+fn editions_are_negotiated_and_captions_stay_in_their_group() {
+    let request = request();
+    let mut options = mixed(&request);
+    options.direct("dub", direct("second")).unwrap();
+    assert!(matches!(
+        options.assemble("Episode", |f| f != PLAYBACK_EDITIONS),
+        Err(Failure::Unsupported)
+    ));
+    let mut options = mixed(&request);
+    options.direct("dub", direct("second")).unwrap();
+    options.direct("alt", direct("third")).unwrap();
+    assert!(options.direct("extra", direct("fourth")).is_err());
+    let page = options.assemble("Episode", |_| true).unwrap();
+    let groups = &page.work.parts[0].segments;
+    assert_eq!(groups.len(), 3);
+    assert_eq!(groups[0].tracks[1].kind, "subtitle");
+    assert_eq!(groups[1].tracks.len(), 1);
+    assert_eq!(groups[2].key, "alt");
+}
+
+#[test]
+fn direct_only_and_single_handoff_keep_older_contracts() {
+    let request = request();
+    let mut options = choices(&request);
+    options.direct("only", direct("main")).unwrap();
+    assert!(options.assemble("Episode", |_| false).is_ok());
+    let mut options = choices(&request);
+    options.extractor(
+        "sub", Extractor::Installed("org.example.player"), "east", "East", "e3", Some(7),
+    ).unwrap();
+    let page = options.assemble("Episode", |f| f == EXTRACTOR_ROUTING).unwrap();
+    let group = &page.work.parts[0].segments[0];
+    assert_eq!(group.key, "handoff");
+    assert_eq!(group.tracks[0].expires_at, Some(7));
+    assert_eq!(group.tracks[0].deferred_key.as_deref(), Some("extract/org.example.player/e3"));
+}
+
+#[test]
+fn collisions_rights_and_overflow_cannot_replace_earlier_results() {
+    let request = request();
+    let mut options = choices(&request);
+    let mut invalid = direct("forbidden");
+    invalid.download = true;
+    assert!(options.direct("main", invalid).is_err());
+    let target = Extractor::Host("embed.example");
+    for n in 0..16 {
+        let key = format!("f{n}");
+        options.extractor("main", target, &key, &key, &key, None).unwrap();
+    }
+    assert!(options.extractor("main", target, "f0", "f0", "other", None).is_err());
+    assert!(options.extractor("main", target, "more", "More", "more", None).is_err());
+    for n in 0..48 {
+        options.direct("main", direct(&format!("quality{n}"))).unwrap();
+    }
+    assert!(options.direct("main", direct("overflow")).is_err());
+    let page = options.assemble("Episode", |_| true).unwrap();
+    assert_eq!(page.work.parts[0].segments[0].tracks.len(), 64);
+}
+
+#[test]
+fn invalid_collector_is_atomic() {
+    let request = request();
+    let mut options = mixed(&request);
+    let mut links = Links::default();
+    links.add(direct("another")).unwrap();
+    let mut invalid = direct("bad");
+    invalid.cast = true;
+    links.add(invalid).unwrap();
+    assert!(options.links("sub", links).is_err());
+    assert_eq!(options.count, 4);
+}
