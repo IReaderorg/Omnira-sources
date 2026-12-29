@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "source": "org.omnira.pt.fliptru",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.pt.fliptru",
+          "lang": "pt-BR",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://fliptru.com.br/most_popular_list/",
+          "contentType": "text/html",
+          "body": "<a class=\"comic-card\" href=\"/comic/example\" data-title=\"Sample\"></a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://fliptru.com.br/comic/example",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/example",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

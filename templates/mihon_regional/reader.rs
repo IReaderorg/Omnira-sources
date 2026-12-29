@@ -47,8 +47,13 @@ fn request(url: &str, json: bool, xhr: bool) -> ResultOf<String> {
             req.headers.insert("X-Requested-With".into(), "XMLHttpRequest".into());
         }
     }
+    receive(req)
+}
+
+fn receive(req: HostHttpRequest) -> ResultOf<String> {
+    let url = &req.url;
     let res = http::request(&req)?;
-    if res.final_url != url {
+    if &res.final_url != url {
         return Err(DENIED.into());
     }
     match res.status {
@@ -295,16 +300,33 @@ impl ExtendedSource for Reader {
             if req.asset_key.is_some() {
                 return Err(Failure::Permission);
             }
-            let n = req.cursor.as_deref().unwrap_or("1").parse::<u32>().map_err(|_| Failure::Permission)?;
-            let page = checked_index(path, n).map_err(failure)?;
-            if n > 4 || (n == 4 && page.has_next_page) || page.chapters.len() > 256 {
-                return Err(Failure::Unavailable);
+            let cursor = req.cursor.as_deref().unwrap_or("1");
+            let (page_number, offset) = cursor.split_once('.').unwrap_or((cursor, "0"));
+            let n = page_number.parse::<u32>().map_err(|_| Failure::Permission)?;
+            let offset = offset.parse::<usize>().map_err(|_| Failure::Permission)?;
+            if !(1..=4).contains(&n) || offset >= 4096 || !offset.is_multiple_of(256) {
+                return Err(Failure::Permission);
             }
-            for row in page.chapters {
+            let page = checked_index(path, n).map_err(failure)?;
+            if offset > 0 && offset >= page.chapters.len() {
+                return Err(Failure::Removed);
+            }
+            let end = (offset + 256).min(page.chapters.len());
+            let next_cursor = if end < page.chapters.len() {
+                Some(format!("{n}.{end}"))
+            } else if page.has_next_page {
+                if n == 4 {
+                    return Err(Failure::Unavailable);
+                }
+                Some((n + 1).to_string())
+            } else {
+                None
+            };
+            for row in &page.chapters[offset..end] {
                 let key = relative(&row.key).map_err(failure)?;
                 work.parts.push(edition.part(key, &row.title, vec![]));
             }
-            return Ok(Page { work, next_cursor: page.has_next_page.then(|| (n + 1).to_string()) });
+            return Ok(Page { work, next_cursor });
         };
         if req.cursor.is_some() {
             return Err(Failure::Unsupported);
@@ -359,5 +381,82 @@ impl ExtendedSource for Reader {
             Some(site) => illustrated::review_origin(req, work.into(), &site),
             None => Ok(work.into()),
         }
+    }
+}
+
+/// Helpers for visible HTML readers. Never use a returned link as an
+/// authority, header or new permission.
+pub fn local_path(raw: &str) -> ResultOf<String> {
+    let url = image(SITE, raw)?;
+    let path = url.strip_prefix(SITE).and_then(|s| s.strip_prefix('/')).ok_or(DENIED)?;
+    let path = path.split('?').next().ok_or(DENIED)?;
+    if path.len() > 500 || path.trim_end_matches('/').split('/').any(|part| {
+        part.is_empty() || part.starts_with('.') || !part.chars().all(|c| c.is_alphanumeric() || "_-.%".contains(c))
+    }) || ["%2e", "%2f", "%5c", "%25"].iter().any(|token| path.to_ascii_lowercase().contains(token)) {
+        return Err(DENIED.into());
+    }
+    Ok(path.into())
+}
+
+pub fn work_path(path: &str, prefix: &str) -> ResultOf<()> {
+    let slug = path.strip_prefix(prefix).ok_or(DENIED)?.trim_end_matches('/');
+    if slug.contains('/') || local_path(&format!("/{path}"))? != path {
+        return Err(DENIED.into());
+    }
+    Ok(())
+}
+
+pub fn field(node: &Node, selector: &str) -> ResultOf<Option<String>> {
+    Ok(node.select_first(selector)?.map(|el| el.text().trim().to_string()).filter(|s| !s.is_empty()))
+}
+
+pub fn attr(node: &Node, selector: &str, key: &str) -> ResultOf<Option<String>> {
+    Ok(node.select_first(selector)?.and_then(|el| el.attr(key)).filter(|s| !s.is_empty()))
+}
+
+pub fn href(node: &Node) -> ResultOf<String> {
+    local_path(&node.attr("href").ok_or(BAD)?)
+}
+
+pub fn linked_images(id: &str, selector: &str, fields: &[&str], distinct: bool) -> ResultOf<Images> {
+    if local_path(&format!("/{id}"))? != id {
+        return Err(DENIED.into());
+    }
+    let doc = document(&format!("{SITE}/{id}"))?;
+    let mut urls = vec![];
+    let mut seen = std::collections::BTreeSet::new();
+    for img in doc.select(selector)? {
+        let src = fields.iter().find_map(|key| img.attr(key).filter(|s| !s.trim().is_empty())).ok_or(BAD)?;
+        let url = image(SITE, src.trim())?;
+        if !distinct || seen.insert(url.clone()) {
+            urls.push(url);
+        }
+    }
+    Ok(Images::Direct(urls))
+}
+
+/// Read-only JSON queries on the declared site. Site modules supply a fixed
+/// API path, never a response-supplied address or client credentials.
+pub fn post_json(path: &str, payload: Value) -> ResultOf<Value> {
+    let url = format!("{SITE}/{path}");
+    if origin(&url)? != SITE || !ORIGINS.contains(&SITE) {
+        return Err(DENIED.into());
+    }
+    let mut req = HostHttpRequest::post(url, payload.to_string());
+    req.allow_redirects = false;
+    req.use_cookies = false;
+    req.headers.insert("Content-Type".into(), "application/json".into());
+    req.headers.insert("Accept".into(), "application/json".into());
+    serde_json::from_str(&receive(req)?).map_err(|_| BAD.into())
+}
+
+pub fn filter_text<'a>(filters: &'a [FilterValue], id: &str) -> &'a str {
+    filters.iter().find(|f| f.id == id).map_or("", |f| f.value.trim())
+}
+
+pub fn one_book(row: BookDetails) -> BookPage {
+    BookPage {
+        books: vec![BookItem { key: row.key, title: row.title, author: row.author, cover_url: row.cover_url }],
+        has_next_page: false,
     }
 }

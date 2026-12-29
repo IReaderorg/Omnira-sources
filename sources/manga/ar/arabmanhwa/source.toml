@@ -1,0 +1,11 @@
+id = "org.omnira.ar.arabmanhwa"
+name = "ArabManhwa"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhwa"]
+nsfw = true
+origins = ["https://arabmanhwa.com"]
+cover_origins = ["https://arabmanhwa.com"]
+description = "ArabManhwa · ar manhwa"
