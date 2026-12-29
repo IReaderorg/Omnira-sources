@@ -619,3 +619,21 @@ pub fn linked_data(doc: &Node) -> ResultOf<Value> {
 pub fn xhr_document(url: &str) -> ResultOf<Node> {
     Node::parse(&request(url, false, true)?)
 }
+
+/// Qwik's public list continuation protocol. The function is a fixed route
+/// name from the registration. Never forward user input as a header.
+pub fn qwik_more(url: &str, function: &'static str, page: u32) -> ResultOf<Value> {
+    if origin(url)? != SITE || !function.bytes().all(|b| b.is_ascii_alphanumeric()) {
+        return Err(DENIED.into());
+    }
+    let payload = serde_json::json!({
+        "_entry":"2", "_objs":[format!("\u{2}_#s_{function}"), page, ["0","1"]]
+    });
+    let mut req = HostHttpRequest::post(format!("{url}?qfunc={function}"), payload.to_string());
+    req.allow_redirects = false;
+    req.use_cookies = false;
+    req.headers.insert("X-QRL".into(), function.into());
+    req.headers.insert("Content-Type".into(), "application/qwik-json".into());
+    req.headers.insert("Referer".into(), url.into());
+    serde_json::from_str(&receive(req)?).map_err(|_| BAD.into())
+}

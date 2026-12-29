@@ -1,0 +1,113 @@
+use crate::{SITE, reader::*};
+use omnira_source_sdk::simple::encode_query_component as encode;
+
+use crate::table::Table;
+
+pub fn filters() -> Vec<FilterDef> { vec![] }
+
+pub fn validate(path: &str) -> ResultOf<()> {
+    let (kind, _) = path.split_once('/').ok_or(DENIED)?;
+    if !matches!(kind, "manga" | "manhwa" | "manhua" | "doujinshi") || !path.ends_with('/') {
+        return Err(DENIED.into());
+    }
+    work_path(path, &format!("{kind}/"))
+}
+
+fn load(path: &str) -> ResultOf<Table> {
+    let page = format!("{SITE}/{path}");
+    Table::decode(chapter_json(&format!("{page}q-data.json"), &page)?)
+}
+
+impl Table {
+    fn card(&self, row: &Value) -> ResultOf<BookItem> {
+        let kind = self.text(row, "type").ok_or(BAD)?.to_lowercase();
+        let prefix = match kind.as_str() {
+            "manhwa" | "manhua" | "doujinshi" => kind.as_str(),
+            _ => "manga",
+        };
+        let path = format!("{prefix}/{}/", self.text(row, "slug").ok_or(BAD)?);
+        validate(&path)?;
+        book(&path, self.text(row, "title").ok_or(BAD)?, self.text(row, "poster"))
+    }
+
+    fn series(&self, path: &str) -> ResultOf<&Value> {
+        let row = self.loaders()?.into_iter().find(|r| r.get("chapters").is_some()).ok_or(BAD)?;
+        if self.card(row)?.key != format!("{SITE}/{path}") { return Err(DENIED.into()); }
+        Ok(row)
+    }
+}
+
+pub fn catalog(mode: &str, q: &str, n: u32, _: &[FilterValue]) -> ResultOf<BookPage> {
+    if let Some(link) = q.strip_prefix(&format!("{SITE}/")) {
+        let path = format!("{}/", link.split(['?', '#']).next().ok_or(BAD)?.split('/').take(2).collect::<Vec<_>>().join("/"));
+        validate(&path)?;
+        return Ok(one_book(details(&path)?));
+    }
+    let (path, function) = match mode {
+        "latest" => (String::new(), "aBKj8Qeh2MM"),
+        "popular" => ("popular/".into(), "BFnMU0fpdeM"),
+        _ if q.trim().is_empty() => ("popular/".into(), "BFnMU0fpdeM"),
+        _ => (format!("search/{}/", encode(q.trim())), "HbSA6nELNQs"),
+    };
+    let table = if n == 1 { load(&path)? } else {
+        Table::decode(qwik_more(&format!("{SITE}/{path}"), function, n)?)?
+    };
+    let list = if n == 1 {
+        table.loaders()?.into_iter().find(|v| v.as_array().is_some_and(|rows| {
+            rows.iter().all(|r| table.at(r).is_ok_and(|item| item.get("slug").is_some()))
+        })).ok_or(BAD)?
+    } else { table.at(&table.entry)? };
+    let books = array(list)?.iter().map(|r| table.card(table.at(r)?)).collect::<ResultOf<Vec<_>>>()?;
+    Ok(BookPage { has_next_page: books.len() >= 24, books })
+}
+
+pub fn details(path: &str) -> ResultOf<BookDetails> {
+    let table = load(path)?;
+    let row = table.series(path)?;
+    let card = table.card(row)?;
+    let mut authors = vec![];
+    let mut genres = vec![table.text(row, "type").ok_or(BAD)?.to_string()];
+    if let Ok(values) = table.at(&row["taxonomy_relation"]) {
+        for r in array(values)? {
+            let tag = table.at(&table.at(r)?["taxonomy"])?;
+            let Some(name) = table.text(tag, "name").filter(|s| *s != "Unknown") else { continue };
+            match table.text(tag, "type") {
+                Some("author" | "artist") => authors.push(name),
+                Some("genre") if !genres.iter().any(|g| g.eq_ignore_ascii_case(name)) => genres.push(name.into()),
+                _ => {}
+            }
+        }
+    }
+    Ok(BookDetails {
+        key: card.key, title: card.title, cover_url: card.cover_url, genres,
+        author: (!authors.is_empty()).then(|| authors.join(", ")),
+        description: table.text(row, "synopsis").map(str::to_owned),
+        status: table.text(row, "status").map(str::to_owned),
+    })
+}
+
+pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
+    let table = load(path)?;
+    let series = table.series(path)?;
+    let mut chapters = vec![];
+    for item in array(table.at(&series["chapters"])?)? {
+        let number = table.at(&table.at(item)?["chapter"])?.as_f64().ok_or(BAD)?;
+        chapters.push(chapter(path, &number.to_string(), &format!("Chapter {number}"), Some(number as f32))?);
+    }
+    Ok(ChapterPage { chapters, has_next_page: false })
+}
+
+pub fn images(path: &str, id: &str) -> ResultOf<Images> {
+    let table = load(&format!("{path}chapter-{id}/"))?;
+    let data = table.loaders()?.into_iter().find_map(|v| v.get("data")).ok_or(BAD)?;
+    let list = table.at(&table.at(data)?["chapters"])?;
+    let ch = table.at(array(list)?.first().ok_or(BAD)?)?;
+    let images = table.at(&ch["images"])?.as_object().ok_or(BAD)?;
+    if images.len() > 1024 { return Err(LIMIT.into()); }
+    let mut urls = vec![];
+    for r in images.values() {
+        let src = table.text(table.at(r)?, "src").ok_or(BAD)?;
+        urls.push(image(SITE, &src.replacen("http://", "https://", 1))?);
+    }
+    Ok(Images::Direct(urls))
+}

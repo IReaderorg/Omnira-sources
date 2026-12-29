@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.id.komikrealm",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.id.komikrealm",
+          "lang": "id",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://komikrealm.org/popular/q-data.json",
+          "contentType": "application/json",
+          "body": "{\"_entry\": \"0\", \"_objs\": [{\"loaders\": \"1\"}, {\"slot\": \"2\"}, [\"3\"], {\"slug\": \"4\", \"title\": \"5\", \"type\": \"6\", \"chapters\": \"7\"}, \"rain\", \"Rain\", \"Webtoon\"]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://komikrealm.org/manga/rain/",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://komikrealm.org/manga/rain//episode/1.5"
+      },
+      "responses": [
+        {
+          "url": "https://komikrealm.org/manga/rain/q-data.json",
+          "contentType": "application/json",
+          "body": "{\"_entry\": \"0\", \"_objs\": [{\"loaders\": \"1\"}, {\"slot\": \"2\"}, {\"slug\": \"4\", \"title\": \"5\", \"type\": \"6\", \"chapters\": \"7\"}, null, \"rain\", \"Rain\", \"Webtoon\", [\"8\"], {\"chapter\": \"9\"}, 1.5]}"
+        },
+        {
+          "url": "https://komikrealm.org/manga/rain/chapter-1.5/q-data.json",
+          "contentType": "application/json",
+          "body": "{\"_entry\": \"0\", \"_objs\": [{\"loaders\": \"1\"}, {\"slot\": \"2\"}, {\"data\": \"3\"}, {\"chapters\": \"4\"}, [\"5\"], {\"images\": \"6\"}, {\"z\": \"7\", \"a\": \"8\"}, {\"src\": \"9\"}, {\"src\": \"a\"}, \"https://komikrealm.org/b\", \"https://komikrealm.org/a\"]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://komikrealm.org/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://komikrealm.org/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/rain/",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
