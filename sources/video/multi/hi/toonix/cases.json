@@ -1,0 +1,316 @@
+{
+  "version": 1,
+  "source": "org.omnira.hi.toonix",
+  "cases": [
+    {
+      "name": "public-search",
+      "request": {
+        "op": "search",
+        "query": "Quiet River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://toonix.bond/search?q=Quiet+River",
+          "contentType": "text/html",
+          "body": "<a href=\"/show/quiet-river\"><h3>Quiet River</h3></a><h3>More like this</h3><a href=\"/show/unrelated\"><h3>Unrelated</h3></a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://toonix.bond/show/quiet-river",
+              "title": "Quiet River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "passive-catalog",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "show/quiet-river"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "show/quiet-river",
+          "kind": "series",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "selected-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "show/quiet-river"
+      },
+      "responses": [
+        {
+          "url": "https://toonix.bond/show/quiet-river",
+          "contentType": "text/html",
+          "body": "<title>Quiet River · Toonix</title><script>self.__next_f.push([1,\"3:[\\\"$\\\",\\\"$L1\\\",null,{\\\"slug\\\":\\\"quiet-river\\\",\\\"episodeRefs\\\":[\\\"2/3\\\",\\\"2/3\\\"]}]\\n\"])</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "show/quiet-river",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.toonix": {
+              "values": {
+                "origin": "https://toonix.bond"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "p.show.quiet-river.2.3",
+              "number": "3",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "toonix",
+                      "server": "Toonix",
+                      "deferred_key": "links.v1.builtin.toonix.series.p.show.quiet-river.2.3"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selected-tracks",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.toonix.series.p.show.quiet-river.2.3"
+      },
+      "grants": [
+        "https://toonix.bond"
+      ],
+      "playbackProvider": "toonix",
+      "responses": [
+        {
+          "url": "https://toonix.bond/show/quiet-river/2/3",
+          "contentType": "text/html",
+          "body": "<title>Quiet River · Toonix</title><script>self.__next_f.push([1,\"3:[\\\"$\\\",\\\"$L1\\\",null,{\\\"servers\\\":[{\\\"embed\\\":true,\\\"src\\\":\\\"/refused.m3u8\\\"},{\\\"key\\\":\\\"ra\\\",\\\"versions\\\":[{\\\"src\\\":\\\"/low.m3u8\\\",\\\"label\\\":\\\"480p\\\"},{\\\"src\\\":\\\"/high.m3u8\\\",\\\"label\\\":\\\"720p\\\"}]},{\\\"direct\\\":true,\\\"src\\\":\\\"/api/hydrax/refused\\\"}],\\\"legacySrc\\\":\\\"/movie.mp4\\\"}]\\n\"])</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.toonix.series.p.show.quiet-river.2.3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "480p"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "720p"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "MP4"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "refuse-unavailable-match",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "show/quiet-river"
+      },
+      "responses": [
+        {
+          "url": "https://toonix.bond/show/quiet-river",
+          "contentType": "text/html",
+          "body": "<title>Quiet River · Toonix</title><script>self.__next_f.push([1,\"3:[\\\"$\\\",\\\"$L1\\\",null,{\\\"slug\\\":\\\"another-show\\\",\\\"episodeRefs\\\":[\\\"1/1\\\"]}]\\n\"])</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "ignore-protected-and-embedded-servers",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.toonix.series.p.show.quiet-river.2.3"
+      },
+      "grants": [
+        "https://toonix.bond"
+      ],
+      "playbackProvider": "toonix",
+      "responses": [
+        {
+          "url": "https://toonix.bond/show/quiet-river/2/3",
+          "contentType": "text/html",
+          "body": "<title>Quiet River · Toonix</title><script>self.__next_f.push([1,\"3:[\\\"$\\\",\\\"$L1\\\",null,{\\\"servers\\\":[{\\\"src\\\":\\\"/rejected.m3u8\\\",\\\"drm\\\":true},{\\\"src\\\":\\\"/frame\\\",\\\"embed\\\":true},{\\\"direct\\\":true,\\\"src\\\":\\\"/refused.m3u8\\\"}]}]\\n\"])</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "movie-watch-route",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "title/quiet-river"
+      },
+      "responses": [
+        {
+          "url": "https://toonix.bond/title/quiet-river",
+          "contentType": "text/html",
+          "body": "<title>Quiet River · Toonix</title>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "title/quiet-river",
+          "kind": "movie",
+          "metadata": {
+            "omnira.playback.provider.toonix": {
+              "values": {
+                "origin": "https://toonix.bond"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "p.watch.quiet-river",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "toonix",
+                      "server": "Toonix",
+                      "deferred_key": "links.v1.builtin.toonix.movie.p.watch.quiet-river"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "movie-legacy-file",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.toonix.movie.p.watch.quiet-river"
+      },
+      "grants": [
+        "https://toonix.bond"
+      ],
+      "playbackProvider": "toonix",
+      "responses": [
+        {
+          "url": "https://toonix.bond/watch/quiet-river",
+          "contentType": "text/html",
+          "body": "<title>Quiet River · Toonix</title><script>self.__next_f.push([1,\"3:[\\\"$\\\",\\\"$L1\\\",null,{\\\"legacySrc\\\":\\\"/stream.mp4\\\"}]\\n\"])</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.toonix.movie.p.watch.quiet-river",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "MP4"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

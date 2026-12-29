@@ -1,0 +1,6 @@
+Public page behavior independently implemented from raghav@78d901576db210251c43aecd15e37361baf3996f
+HDHub4u/src/main/kotlin/com/hdhub4u/{HDHub4uProvider,HDHub4uPages,HDHub4uSources}.kt
+No upstream code, domain feed, third-party search credentials, server
+exchanges or browser headers included. Search filters public recent
+listings locally. Only explicit watch controls for clear HLS are read.
+This is a standalone draft and does not implement a CineStream lookup.
