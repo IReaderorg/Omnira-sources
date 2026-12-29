@@ -1,0 +1,11 @@
+CimaTn — independent Omnira guest, ABI 1
+SPDX-License-Identifier: Apache-2.0
+
+Public behavior references in cloudstream-repo
+re-3arabi contributors, a8fbff3a12d4303b39b6196cee3e39eb8cfec848
+Cimatn/src/main/kotlin/com/cimatn/cimatn.kt
+Cloudstream reference e873fe0c2ea4023d0acf24634a44720ed6fe7de4.
+
+CimaTn list, search, selected article, explicitly linked seasons, literal episodeLinks, numbered episode cards, direct controls and independently approved public frame references. No SmartPlayer, domain rewriting, guessed feed matches, session state, delegated referrer, or scripted media.
+Independently written in Rust. No third-party source code or media is included.
+Code attribution grants no media rights. Use only authorized public material.

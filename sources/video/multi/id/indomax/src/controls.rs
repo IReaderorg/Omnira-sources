@@ -13,7 +13,7 @@ const CLEAR: &str = concat!(
     ":not([data-drm]):not([data-headers]):not([data-referer]):not([data-license])",
     ":not([data-cookie]):not([data-encrypted]):not([data-key]):not([data-password])",
     ":not([data-premium]):not([data-locked]):not([data-protected]):not([data-auth])",
-    ":not([data-referrer]):not([data-token]):not(.trailer):not(.ad)"
+    ":not([data-referrer]):not([data-token]):not([data-secure-url]):not(.trailer):not(.ad)"
 );
 
 pub fn add(out: &mut Vec<Track>, track: Track) {

@@ -1,0 +1,11 @@
+id = "org.omnira.ar.cimatn"
+name = "CimaTn"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie","series"]
+nsfw = false
+origins = ["https://www.cimatn.com"]
+cover_origins = []
+description = "تصفح الأفلام والمسلسلات التونسية واختر حلقة ومشغلًا متاحًا."

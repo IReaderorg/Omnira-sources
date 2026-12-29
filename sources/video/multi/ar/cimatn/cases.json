@@ -1,0 +1,488 @@
+{
+  "version": 1,
+  "source": "org.omnira.ar.cimatn",
+  "cases": [
+    {
+      "name": "public-search",
+      "request": {
+        "op": "search",
+        "query": "River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.cimatn.com/search?q=River",
+          "body": "<div id=\"holder\"><a class=\"itempost\" href=\"/p/river.html\"><b id=\"item-name\">River</b></a><a class=\"itempost\" href=\"https://other.example.org/p/river.html\"><span id=\"item-name\">Other</span></a><a class=\"itempost\" href=\"/p/other.html\"><span id=\"item-name\">Adult 18+</span></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.cimatn.com/p/river.html",
+              "title": "River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "passive-catalog-no-requests",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "p/river.html"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "p/river.html",
+          "kind": "series",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "ordered-episode-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "p/river.html"
+      },
+      "responses": [
+        {
+          "url": "https://www.cimatn.com/p/river.html",
+          "body": "<h1 class=\"PostTitle\">River Season 2</h1><div class=\"allseasonss\"><div class=\"Small--Box Season\"><a href=\"/p/river.html\" title=\"Season 2\"></a><a href=\"/p/river-s1.html\" title=\"Season 1\"></a></div></div><div class=\"allepcont\"><div class=\"row\"><a href=\"/p/river-s2e3.html\"><h2>Episode 3</h2></a><a href=\"/p/river-s2e2.html\"><h2>Episode 2</h2></a></div></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://www.cimatn.com/p/river-s1.html",
+          "body": "<h1 class=\"PostTitle\">River Season 1</h1><script>const episodeLinks = [\"https://www.cimatn.com/p/river-s1e1.html\",\"https://www.cimatn.com/p/river-s1e2.html\"]; const totalEpisodes = 2;</script>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "p/river.html",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.cimatn": {
+              "values": {
+                "origin": "https://www.cimatn.com"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "h.e1-1.p.river-s1e1",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "cimatn",
+                      "server": "CimaTn",
+                      "deferred_key": "links.v1.builtin.cimatn.series.h.e1-1.p.river-s1e1"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "key": "h.e1-2.p.river-s1e2",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "cimatn",
+                      "server": "CimaTn",
+                      "deferred_key": "links.v1.builtin.cimatn.series.h.e1-2.p.river-s1e2"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "key": "h.e2-2.p.river-s2e2",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "cimatn",
+                      "server": "CimaTn",
+                      "deferred_key": "links.v1.builtin.cimatn.series.h.e2-2.p.river-s2e2"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "key": "h.e2-3.p.river-s2e3",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "cimatn",
+                      "server": "CimaTn",
+                      "deferred_key": "links.v1.builtin.cimatn.series.h.e2-3.p.river-s2e3"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "explicit-public-film",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "p/film-river.html"
+      },
+      "responses": [
+        {
+          "url": "https://www.cimatn.com/p/film-river.html",
+          "body": "<h1 class=\"PostTitle\">River</h1><div class=\"SingleContent\"><video src=\"https://media.example.org/river.mp4\" label=\"720p\"><track src=\"/cc/ar.vtt\" srclang=\"ar\" kind=\"subtitles\"></video><iframe src=\"https://vidoza.net/embed-Quiet001.html\"></iframe><iframe src=\"https://vidoza.net/embed-Quiet002.html\"></iframe><iframe src=\"https://service.example.org/episode/1\"></iframe><iframe data-premium=\"true\" src=\"https://vidoza.net/embed-Quiet003.html\"></iframe></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "p/film-river.html",
+          "kind": "movie",
+          "metadata": {
+            "omnira.playback.provider.cimatn": {
+              "values": {
+                "origin": "https://www.cimatn.com"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "h.film.p.film-river",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "cimatn",
+                      "server": "CimaTn",
+                      "deferred_key": "links.v1.builtin.cimatn.movie.h.film.p.film-river"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "same-episode-video-caption-and-mirrors",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cimatn.series.h.e2-3.p.river-s2e3"
+      },
+      "playbackProvider": "cimatn",
+      "grants": [
+        "https://www.cimatn.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.cimatn.com/p/river-s2e3.html",
+          "body": "<h1 class=\"PostTitle\">River S2E3</h1><div class=\"SingleContent\"><video src=\"https://media.example.org/river.mp4\" label=\"720p\"><track src=\"/cc/ar.vtt\" srclang=\"ar\" kind=\"subtitles\"></video><iframe src=\"https://vidoza.net/embed-Quiet001.html\"></iframe><iframe src=\"https://vidoza.net/embed-Quiet002.html\"></iframe><iframe src=\"https://service.example.org/episode/1\"></iframe><iframe data-premium=\"true\" src=\"https://vidoza.net/embed-Quiet003.html\"></iframe></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "server": "CimaTn",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "ar"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Vidoza",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Quiet001",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Vidoza",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Quiet002",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "movie-with-public-controls",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cimatn.movie.h.film.p.film-river"
+      },
+      "playbackProvider": "cimatn",
+      "grants": [
+        "https://www.cimatn.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.cimatn.com/p/film-river.html",
+          "body": "<h1 class=\"PostTitle\">River</h1><div class=\"SingleContent\"><video src=\"https://media.example.org/river.mp4\" label=\"720p\"><track src=\"/cc/ar.vtt\" srclang=\"ar\" kind=\"subtitles\"></video><iframe src=\"https://vidoza.net/embed-Quiet001.html\"></iframe><iframe src=\"https://vidoza.net/embed-Quiet002.html\"></iframe><iframe src=\"https://service.example.org/episode/1\"></iframe><iframe data-premium=\"true\" src=\"https://vidoza.net/embed-Quiet003.html\"></iframe></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "server": "CimaTn",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "ar"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Vidoza",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Quiet001",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Vidoza",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Quiet002",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "changed-coordinate",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cimatn.series.h.e2-3.p.river-s2e3"
+      },
+      "playbackProvider": "cimatn",
+      "grants": [
+        "https://www.cimatn.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.cimatn.com/p/river-s2e3.html",
+          "body": "<h1 class=\"PostTitle\">River S2E5</h1><div class=\"SingleContent\"><video src=\"https://media.example.org/river.mp4\" label=\"720p\"><track src=\"/cc/ar.vtt\" srclang=\"ar\" kind=\"subtitles\"></video><iframe src=\"https://vidoza.net/embed-Quiet001.html\"></iframe><iframe src=\"https://vidoza.net/embed-Quiet002.html\"></iframe><iframe src=\"https://service.example.org/episode/1\"></iframe><iframe data-premium=\"true\" src=\"https://vidoza.net/embed-Quiet003.html\"></iframe></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "no-site-approval",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cimatn.series.h.e2-3.p.river-s2e3"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-smartplayer-or-other-domain-substitution",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cimatn.series.h.e2-3.p.river-s2e3"
+      },
+      "playbackProvider": "cimatn",
+      "grants": [
+        "https://www.cimatn.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.cimatn.com/p/river-s2e3.html",
+          "body": "<h1 class=\"PostTitle\">River S2E3</h1><div class=\"SingleContent\"><iframe src=\"https://outside.example.org/watch\"></iframe><video data-key=\"required\" src=\"https://media.example.org/main.mp4\"></video></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "incomplete-declared-order",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "p/river.html"
+      },
+      "responses": [
+        {
+          "url": "https://www.cimatn.com/p/river.html",
+          "body": "<h1 class=\"PostTitle\">River Season 1</h1><script>const episodeLinks = [\"https://www.cimatn.com/p/river-s1e1.html\",\"https://www.cimatn.com/p/river-s1e2.html\"]; const totalEpisodes = 3;</script>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "ambiguous-season",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "p/river.html"
+      },
+      "responses": [
+        {
+          "url": "https://www.cimatn.com/p/river.html",
+          "body": "<h1 class=\"PostTitle\">River Season 2</h1><div class=\"allseasonss\"><div class=\"Small--Box Season\"><a href=\"/p/river.html\" title=\"Season 2\"></a><a href=\"/p/river-s1.html\" title=\"Season 2\"></a></div></div><div class=\"allepcont\"><div class=\"row\"><a href=\"/p/river-s2e3.html\"><h2>Episode 3</h2></a><a href=\"/p/river-s2e2.html\"><h2>Episode 2</h2></a></div></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "no-feed-title-guessing",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "p/river.html"
+      },
+      "responses": [
+        {
+          "url": "https://www.cimatn.com/p/river.html",
+          "body": "<h1 class=\"PostTitle\">River</h1><script>const feedURL = \"/feed\";</script>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-foreign-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "p/river.html"
+      },
+      "responses": [
+        {
+          "url": "https://www.cimatn.com/p/river.html",
+          "body": "<h1 class=\"PostTitle\">River Season 1</h1><script>const episodeLinks = [\"https://foreign.example.org/p/river-s1e1.html\",\"https://www.cimatn.com/p/river-s1e2.html\"]; const totalEpisodes = 2;</script>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}
