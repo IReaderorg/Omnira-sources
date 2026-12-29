@@ -2,8 +2,8 @@
 //! WELT Mediathek. Fetch only the publisher's public article and its
 //! explicitly provided noscript video. No browser emulation or player JS.
 use europe_video::{
-    Fail, Programme, Result, Service, Video, decode, format_from_url, get, https, identifier, text,
-    video,
+    BroadcastFiles, Fail, Programme, Result, Service, Video, decode, format_from_url, get, https,
+    identifier, media_format, text, video,
 };
 use omnira_source_sdk::{
     content::Track,
@@ -123,20 +123,11 @@ fn access(raw: &str) -> Option<bool> {
     free
 }
 
-fn rendition(url: &str, mime: &str, index: usize) -> Option<Track> {
+fn rendition(url: &str, mime: &str) -> Option<Track> {
     let url = https(url)?;
-    let format = match mime.split(';').next()?.trim().to_ascii_lowercase().as_str() {
-        "application/x-mpegurl" | "application/vnd.apple.mpegurl" => "hls",
-        "video/mp4" => "mp4",
-        "video/webm" => "webm",
-        "" => match format_from_url(url)? {
-            f @ ("hls" | "mp4" | "webm") => f,
-            _ => return None,
-        },
-        _ => return None,
-    };
+    let format = media_format(url, mime)?;
     video(
-        &format!("video-{format}-{index}"),
+        &format!("video-{format}-0"),
         &format!("WELT · {}", format.to_uppercase()),
         url,
         format,
@@ -200,7 +191,46 @@ fn source_video(doc: &Node) -> Result<Node> {
     found.ok_or(Fail::Unavailable)
 }
 
-fn article(path: &str) -> Result<(BookDetails, Vec<Track>)> {
+fn public_source(row: &Node) -> Option<Track> {
+    if restricted(row) {
+        return None;
+    }
+    let mut track = rendition(&row.attr("src")?, &row.attr("type").unwrap_or_default())?;
+    let dimension = |name: &str| {
+        row.attr(name)?.parse::<u32>().ok().filter(|v| (1..=65536).contains(v))
+    };
+    track.height = dimension("height");
+    track.width = dimension("width");
+    if let Some(height) = track.height {
+        track.label.push_str(&format!(" · {height}p"));
+    }
+    Some(track)
+}
+
+fn player_files(
+    sources: impl Iterator<Item = Track>,
+    fallback: impl FnOnce() -> Option<Track>,
+) -> Result<BroadcastFiles> {
+    let mut files = BroadcastFiles::default();
+    let mut count = 0;
+    for track in sources.take(128) {
+        if files.offer(track, None) {
+            count += 1;
+            if count == 48 {
+                break;
+            }
+        }
+    }
+    if !files.has_video() && let Some(track) = fallback() {
+        files.offer(track, None);
+    }
+    if !files.has_video() {
+        return Err(Fail::Unavailable);
+    }
+    Ok(files)
+}
+
+fn article(path: &str) -> Result<(BookDetails, BroadcastFiles)> {
     handle(path)?;
     let key = format!("{WEB}/{path}");
     let body = get(&key)?;
@@ -241,43 +271,21 @@ fn article(path: &str) -> Result<(BookDetails, Vec<Track>)> {
         16_384,
     )?;
     let video = source_video(&doc)?;
-    let mut seen = BTreeSet::new();
-    let mut tracks = vec![];
-    // Keep the article's declared files, including a direct src on the
-    // noscript player when it has no child source list.
+    // A player-level src belongs to this exact, authorized noscript player.
+    // Use it only when no usable child was published for that player.
     let sources = select(&video, "source")?;
-    let rows = if sources.is_empty() { std::slice::from_ref(&video) } else { &sources[..] };
-    for row in rows.iter().take(48) {
-        let Some(url) = row.attr("src") else {
-            continue;
-        };
-        if restricted(row) || !seen.insert(url.clone()) {
-            continue;
-        }
-        if let Some(mut track) = rendition(&url, &row.attr("type").unwrap_or_default(), tracks.len()) {
-            let dimensions = |attr: &str| {
-                row.attr(attr)?.parse::<u32>().ok().filter(|v| (1..=65536).contains(v))
-            };
-            if let (Some(width), Some(height)) = (dimensions("width"), dimensions("height")) {
-                track.width = Some(width);
-                track.height = Some(height);
-                track.label.push_str(&format!(" · {height}p"));
-            }
-            tracks.push(track);
-        }
-    }
-    if tracks.is_empty() {
-        return Err(Fail::Unavailable);
-    }
-    let mut captions = BTreeSet::new();
+    let mut tracks = player_files(
+        sources.iter().take(128).filter_map(public_source),
+        || public_source(&video),
+    )?;
     for row in select(&video, "track[kind=subtitles], track[kind=captions]")?
         .into_iter()
-        .take(16)
+        .take(64)
     {
         let Some(url) = row.attr("src").filter(|v| https(v).is_some()) else {
             continue;
         };
-        if restricted(&row) || !seen.insert(url.clone()) {
+        if restricted(&row) {
             continue;
         }
         let Some(kind @ ("vtt" | "srt")) = format_from_url(&url) else {
@@ -287,16 +295,15 @@ fn article(path: &str) -> Result<(BookDetails, Vec<Track>)> {
             .attr("srclang")
             .filter(|s| europe_video::language(s).is_some())
             .unwrap_or_else(|| "und".into());
-        let mut key = format!("sub-{lang}-{kind}");
-        if !captions.insert(key.clone()) {
-            let cc = row.attr("kind").as_deref() == Some("captions");
-            key.push_str(if cc { "-cc" } else { "-subtitles" });
-        }
+        let key = format!("sub-{lang}-{kind}");
         let mut track = subtitle(&key, &lang, kind, url);
         if let Some(label) = row.attr("label").filter(|v| text(v, 96).is_some()) {
             track.label = label;
         }
-        tracks.push(track);
+        if row.attr("kind").as_deref() == Some("captions") {
+            track.label.push_str(" · CC");
+        }
+        tracks.offer(track, None);
     }
     Ok((
         BookDetails {
@@ -327,6 +334,9 @@ impl Service for Welt {
         ("magazin", "Magazine"),
         ("talk", "Politik-Talkshows"),
     ];
+    fn supports(id: &str, series: bool) -> bool {
+        !series && selected_path(id).is_ok()
+    }
     fn browse(section: &str, page: u32) -> Result<BookPage> {
         if page != 1 || !Self::SECTIONS.iter().any(|(id, _)| *id == section) {
             return Err(Fail::Unsupported);
@@ -379,10 +389,7 @@ impl Service for Welt {
             return Err(Fail::Permission);
         }
         let (_, rows) = article(&selected_path(id)?)?;
-        for track in rows {
-            links.add(track)?;
-        }
-        Ok(())
+        rows.publish(links)
     }
 }
 
@@ -439,13 +446,12 @@ mod tests {
             rendition(
                 "https://video.test/content.m3u8",
                 "application/x-mpegURL",
-                0
             )
             .expect("HLS")
             .adaptive
         );
         assert!(
-            !rendition("https://video.test/content.mp4", "video/mp4", 1)
+            !rendition("https://video.test/content.mp4", "video/mp4")
                 .expect("direct")
                 .download
         );
@@ -454,7 +460,32 @@ mod tests {
             ("https://video.test/locked.mpd", "application/dash+xml"),
             ("https://user@video.test/film.mp4", "video/mp4"),
         ] {
-            assert!(rendition(url, mime, 1).is_none());
+            assert!(rendition(url, mime).is_none());
         }
+    }
+
+    #[test]
+    fn direct_player_source_follows_unusable_children_only() {
+        let children = [
+            ("https://cdn.test/video.mp4", "text/html"),
+            ("https://cdn.test/film.mpd", "video/mp4"),
+        ];
+        let mut links = Links::default();
+        player_files(
+            children.into_iter().filter_map(|(url, mime)| rendition(url, mime)),
+            || rendition("https://cdn.test/video.mp4", ""),
+        ).unwrap().publish(&mut links).unwrap();
+        let tracks = links.segment(Edition::movie(), "video").unwrap().tracks;
+        assert_eq!(tracks[0].key, "video-mp4-0");
+        let children = ["https://cdn.test/a.mp4", "https://cdn.test/b.mp4"];
+        let mut links = Links::default();
+        player_files(
+            children.into_iter().filter_map(|url| rendition(url, "")),
+            || panic!("no fallback for a playable player"),
+        ).unwrap().publish(&mut links).unwrap();
+        let tracks = links.segment(Edition::movie(), "video").unwrap().tracks;
+        assert_eq!(tracks.len(), 2);
+        assert_ne!(tracks[0].key, tracks[1].key);
+        assert!(!Welt::supports("invalid", false));
     }
 }
