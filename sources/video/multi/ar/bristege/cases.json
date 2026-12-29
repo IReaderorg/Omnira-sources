@@ -1,0 +1,416 @@
+{
+  "version": 1,
+  "source": "org.omnira.ar.bristege",
+  "cases": [
+    {
+      "name": "public-search",
+      "request": {
+        "op": "search",
+        "query": "River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://hd1.brstej.com/search.php?keywords=River",
+          "body": "<ul class=\"prs-grid\"><li><div class=\"prs-caption\"><h3><a href=\"/series/river.html\">River</a></h3></div></li><li><a class=\"pcg-series-card\" href=\"https://foreign.example.org/title\" title=\"Other\"></a></li></ul>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://hd1.brstej.com/series/river.html",
+              "title": "River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "passive-catalog-no-requests",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "series/river.html"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series/river.html",
+          "kind": "series",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "ordered-episode-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "series/river.html"
+      },
+      "responses": [
+        {
+          "url": "https://hd1.brstej.com/series/river.html",
+          "body": "<h1>River</h1><section class=\"pds-season\" id=\"pds-season-2\"><div class=\"pds-season-heading\"><h3>Season 2</h3></div><div class=\"pds-episodes\"><article class=\"pds-episode\"><h4><a href=\"/episode/river-3.html\">الحلقة ٣</a></h4></article><article class=\"pds-episode\" data-order=\"0\"><a class=\"pds-thumb\" href=\"/episode/river-1.html\"></a></article></div></section><div class=\"pwr-season-panel\"><h3 class=\"pwr-season-fallback\">Season 3</h3><ul class=\"pwr-episode-grid\"><li><a href=\"/episode/river-3-4.html\" title=\"Episode 4\"><strong>4</strong></a></li></ul></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series/river.html",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.bristege": {
+              "values": {
+                "origin": "https://hd1.brstej.com"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "h.e2-1.episode.river-1",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "bristege",
+                      "server": "bristege",
+                      "deferred_key": "links.v1.builtin.bristege.series.h.e2-1.episode.river-1"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "key": "h.e2-3.episode.river-3",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "bristege",
+                      "server": "bristege",
+                      "deferred_key": "links.v1.builtin.bristege.series.h.e2-3.episode.river-3"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "key": "h.e3-4.episode.river-3-4",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "bristege",
+                      "server": "bristege",
+                      "deferred_key": "links.v1.builtin.bristege.series.h.e3-4.episode.river-3-4"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "season-mismatch",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "series/river.html"
+      },
+      "responses": [
+        {
+          "url": "https://hd1.brstej.com/series/river.html",
+          "body": "<h1>River</h1><section class=\"pds-season\" id=\"pds-season-2\"><div class=\"pds-season-heading\"><h3>Season 5</h3></div><div class=\"pds-episodes\"><article class=\"pds-episode\"><h4><a href=\"/episode/river-3.html\">الحلقة ٣</a></h4></article><article class=\"pds-episode\" data-order=\"0\"><a class=\"pds-thumb\" href=\"/episode/river-1.html\"></a></article></div></section>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "film",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "movie/river.html"
+      },
+      "responses": [
+        {
+          "url": "https://hd1.brstej.com/movie/river.html",
+          "body": "<h1>فيلم النهر</h1>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "movie/river.html",
+          "kind": "movie",
+          "metadata": {
+            "omnira.playback.provider.bristege": {
+              "values": {
+                "origin": "https://hd1.brstej.com"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "h.film.movie.river",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "bristege",
+                      "server": "bristege",
+                      "deferred_key": "links.v1.builtin.bristege.movie.h.film.movie.river"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "public-servers",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.bristege.series.h.e2-3.episode.river-3"
+      },
+      "playbackProvider": "bristege",
+      "grants": [
+        "https://hd1.brstej.com"
+      ],
+      "responses": [
+        {
+          "url": "https://hd1.brstej.com/episode/river-3.html",
+          "body": "<h1>River S2E03</h1><div id=\"WatchServers\"><button class=\"watchButton\" data-embed-url=\"https://media.example.org/river.m3u8\">720p</button><button class=\"watchbutton\" data-embed=\"//vidoza.net/embed-Example01.html\">Server B</button><button class=\"watchButton\" data-embed-url=\"https://media.example.org/no.mp4\" data-drm>Unavailable</button></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "720p",
+                      "server": "bristege",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Vidoza",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Example01",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "on-site-selected-watch",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.bristege.movie.h.film.movie.river"
+      },
+      "playbackProvider": "bristege",
+      "grants": [
+        "https://hd1.brstej.com"
+      ],
+      "responses": [
+        {
+          "url": "https://hd1.brstej.com/movie/river.html",
+          "body": "<h1>River</h1><a href=\"/watch/river.html\" class=\"xtgo\">Film</a><div id=\"WatchServers\"><button class=\"watchButton\" data-embed-url=\"https://media.example.org/river.m3u8\">720p</button><button class=\"watchbutton\" data-embed=\"//vidoza.net/embed-Example01.html\">Server B</button><button class=\"watchButton\" data-embed-url=\"https://media.example.org/no.mp4\" data-drm>Unavailable</button></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://hd1.brstej.com/watch/river.html",
+          "body": "<div id=\"Playerholder\"><iframe src=\"https://media.example.org/film.mp4\"></iframe></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "server": "bristege",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "cross-site-wrapper-denied",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.bristege.movie.h.film.movie.river"
+      },
+      "playbackProvider": "bristege",
+      "grants": [
+        "https://hd1.brstej.com"
+      ],
+      "responses": [
+        {
+          "url": "https://hd1.brstej.com/movie/river.html",
+          "body": "<h1>River</h1><a href=\"https://foreign.example.org/episode\" class=\"xtgo\">Other</a><div id=\"Playerholder\"><iframe src=\"https://media.example.org/film.mp4\"></iframe></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-protected-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.bristege.series.h.e2-3.episode.river-3"
+      },
+      "playbackProvider": "bristege",
+      "grants": [
+        "https://hd1.brstej.com"
+      ],
+      "responses": [
+        {
+          "url": "https://hd1.brstej.com/episode/river-3.html",
+          "body": "<div id=\"WatchServers\"><button class=\"watchButton\" data-key=\"protected\" data-embed-url=\"https://media.example.org/river.m3u8\">720p</button></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "stale-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.bristege.series.h.e2-3.episode.river-3"
+      },
+      "playbackProvider": "bristege",
+      "grants": [
+        "https://hd1.brstej.com"
+      ],
+      "responses": [
+        {
+          "url": "https://hd1.brstej.com/episode/river-3.html",
+          "body": "<h1>River S2E05</h1><div id=\"Playerholder\"><iframe src=\"https://media.example.org/film.mp4\"></iframe></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "unreviewed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.bristege.series.h.e2-3.episode.river-3"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "film-handle-for-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.bristege.series.h.film.episode.river-3"
+      },
+      "playbackProvider": "bristege",
+      "grants": [
+        "https://hd1.brstej.com"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}
