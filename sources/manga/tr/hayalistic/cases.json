@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.hayalistic",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.tr.hayalistic",
+          "lang": "tr",
+          "nsfw": false,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://hayalistic.online/api/series?sort=popular&page=1",
+          "contentType": "application/json",
+          "body": "{\"items\": [{\"type\": \"novel\"}, {\"type\": \"manga\", \"slug\": \"rain\", \"title\": \"Rain\"}], \"pagination\": {\"page\": 1, \"pages\": 1}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://hayalistic.online/manga/rain/",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "chapter-membership",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "https://hayalistic.online/manga/rain/",
+        "part_key": "https://hayalistic.online/manga/rain//episode/absent"
+      },
+      "responses": [
+        {
+          "url": "https://hayalistic.online/api/series/rain/chapters?page=1&limit=50",
+          "contentType": "application/json",
+          "body": "{\"items\": [{\"id\": \"first\", \"displayNumber\": \"1\", \"number\": 1}], \"hasMore\": false}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/rain/",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
