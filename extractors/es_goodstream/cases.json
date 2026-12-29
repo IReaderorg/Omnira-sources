@@ -1,0 +1,167 @@
+{
+  "version": 1,
+  "source": "org.omnira.es.goodstream",
+  "cases": [
+    {
+      "name": "single-playlist",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "h.embed-Example"
+      },
+      "responses": [
+        {
+          "url": "https://goodstream.one/embed-Example.html",
+          "contentType": "text/html",
+          "body": "<script>jwplayer(\"stage\").setup({sources: [{file: \"https://goodstream.one/stream/test.m3u8\"}]});</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "h.embed-Example",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "adaptive": true,
+                      "format": "hls"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "explicit-qualities",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "h.embed-Example"
+      },
+      "responses": [
+        {
+          "url": "https://goodstream.one/embed-Example.html",
+          "contentType": "text/html",
+          "body": "<script>setup({sources: [{file: \"https://goodstream.one/a.m3u8\",label:\"720p\"},{file:\"https://goodstream.one/b.m3u8\", label:\"480p\"}]})</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "h.embed-Example",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "720p"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "480p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "refuse-offsite",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "h.embed-Example"
+      },
+      "responses": [
+        {
+          "url": "https://goodstream.one/embed-Example.html",
+          "contentType": "text/html",
+          "body": "<script>jwplayer(\"stage\").setup({sources: [{file: \"https://other.example.org/sample.m3u8\"}]});</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-protected-streams",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "h.embed-Example"
+      },
+      "responses": [
+        {
+          "url": "https://goodstream.one/embed-Example.html",
+          "contentType": "text/html",
+          "body": "<script>jwplayer(\"stage\").setup({drm:true,sources: [{file: \"https://goodstream.one/stream/test.m3u8\"}]});</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-script-fallback",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "h.embed-Example"
+      },
+      "responses": [
+        {
+          "url": "https://goodstream.one/embed-Example.html",
+          "contentType": "text/html",
+          "body": "<script>setup({sources: makeSources()});</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-arbitrary-path",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "h.a.b"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+id = "org.omnira.es.sendvid"
+name = "Sendvid"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["series"]
+nsfw = false
+origins = ["https://sendvid.com"]
+cover_origins = []
+description = "Vídeo público del reproductor elegido. Solo archivos seguros del mismo origen."
