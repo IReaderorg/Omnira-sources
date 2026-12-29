@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 // Keiyoushi MangaCatalog.kt, including the Manga Maniac layout.
 use super::*;
+include!("../mihon_mangathemesia/html.rs");
+include!("../mihon_mangathemesia/label.rs");
+include!("../mihon_mangathemesia/labels.rs");
+include!("../mihon_mangathemesia/attr.rs");
+include!("../mihon_mangathemesia/images.rs");
 
 pub fn filters() -> Vec<FilterDef> { vec![] }
 

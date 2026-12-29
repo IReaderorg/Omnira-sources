@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/tr/nirvanamanga and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.tr.nirvanamanga";
 const NAME: &str = "Nirvana Manga";
@@ -9,6 +8,7 @@ const LANG: &str = "tr";
 const SITE: &str = "https://nirvanamanga.com";
 const BASE: &str = "https://nirvanamanga.com";
 const SLUG: &str = "nirvanamanga";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Nirvana Manga · tr · manga";
 const MATURE: bool = false;

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/en/erosscans and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.en.erosscans";
 const NAME: &str = "Scythe Scans";
@@ -9,6 +8,7 @@ const LANG: &str = "en";
 const SITE: &str = "https://scythescans.com";
 const BASE: &str = "https://scythescans.com";
 const SLUG: &str = "erosscans";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Scythe Scans · en · manga";
 const MATURE: bool = false;

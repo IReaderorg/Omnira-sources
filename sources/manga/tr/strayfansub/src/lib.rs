@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/tr/strayfansub and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.tr.strayfansub";
 const NAME: &str = "Stray Fansub";
@@ -9,6 +8,7 @@ const LANG: &str = "tr";
 const SITE: &str = "https://strayfansub.buzz";
 const BASE: &str = "https://strayfansub.buzz";
 const SLUG: &str = "strayfansub";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Stray Fansub · tr · manga";
 const MATURE: bool = true;

@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 // Keiyoushi MangaThemesia, MangaThemesiaAlt and paid chapter helper.
 use super::*;
+use omnira_source_sdk::simple::encode_query_component as encode;
+include!("../mihon_mangathemesia/html.rs");
+include!("../mihon_mangathemesia/label.rs");
+include!("../mihon_mangathemesia/labels.rs");
+include!("../mihon_mangathemesia/attr.rs");
+include!("../mihon_mangathemesia/images.rs");
+include!("../mihon_mangathemesia/controls.rs");
+include!("../mihon_mangathemesia/input.rs");
 
 const IMG: &[&str] = &["data-lm-orig-src", "data-lazy-src", "data-src", "data-cfsrc", "src"];
 const LOCKS: &str = "a[data-bs-target], a[data-coin], [data-athlc-amount], .locked-badge, span[data-mrh-locked], .text-gold, .wmcp-paywall-wrapper";

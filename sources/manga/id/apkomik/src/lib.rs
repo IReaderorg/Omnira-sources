@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/id/apkomik and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.id.apkomik";
 const NAME: &str = "APKOMIK";
@@ -9,6 +8,7 @@ const LANG: &str = "id";
 const SITE: &str = "https://01.apkomik.com";
 const BASE: &str = "https://01.apkomik.com";
 const SLUG: &str = "apkomik";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "APKOMIK · id · manga";
 const MATURE: bool = false;

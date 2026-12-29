@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 // Adapted from MangaWorld.kt and Filters.kt. Host-managed sessions only.
 use super::*;
+use omnira_source_sdk::simple::encode_query_component as encode;
+include!("../mihon_mangathemesia/html.rs");
+include!("../mihon_mangathemesia/label.rs");
+include!("../mihon_mangathemesia/labels.rs");
+include!("../mihon_mangathemesia/attr.rs");
+include!("../mihon_mangathemesia/images.rs");
+include!("../mihon_mangathemesia/controls.rs");
+include!("../mihon_mangathemesia/input.rs");
 
 pub fn filters() -> Vec<FilterDef> {
     vec![input("year","Anno di uscita"),choice("sort","Ordina per",&["Rilevanza","most_read","less_read","top_rated","newest","oldest","a-z","z-a"]),

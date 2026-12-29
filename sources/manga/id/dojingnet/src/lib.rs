@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/id/dojingnet and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.id.dojingnet";
 const NAME: &str = "Dojing.net";
@@ -9,6 +8,7 @@ const LANG: &str = "id";
 const SITE: &str = "https://dojing.net";
 const BASE: &str = "https://dojing.net";
 const SLUG: &str = "dojingnet";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Dojing.net · id · manga";
 const MATURE: bool = true;

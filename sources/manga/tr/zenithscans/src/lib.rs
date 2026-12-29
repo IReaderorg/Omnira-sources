@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/tr/zenithscans and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.tr.zenithscans";
 const NAME: &str = "Zenith Scans";
@@ -9,6 +8,7 @@ const LANG: &str = "tr";
 const SITE: &str = "https://zenithscans.com";
 const BASE: &str = "https://zenithscans.com";
 const SLUG: &str = "zenithscans";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Zenith Scans · tr · manga";
 const MATURE: bool = false;

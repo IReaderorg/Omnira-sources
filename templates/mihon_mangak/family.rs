@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 // Keiyoushi MangaKSource.kt, Dto.kt, Filters.kt and ToonTop.kt.
 use super::*;
+use omnira_source_sdk::simple::encode_query_component as encode;
+include!("../mihon_mangathemesia/html.rs");
+include!("../mihon_mangathemesia/labels.rs");
+include!("../mihon_mangathemesia/controls.rs");
+include!("../mihon_mangathemesia/input.rs");
 use serde_json::Value;
 
 pub fn filters() -> Vec<FilterDef> {

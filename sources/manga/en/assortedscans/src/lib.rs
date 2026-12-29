@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/en/assortedscans and lib-multisrc/mangadventure.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.en.assortedscans";
 const NAME: &str = "Assorted Scans";
@@ -9,6 +8,7 @@ const LANG: &str = "en";
 const SITE: &str = "https://assortedscans.com";
 const BASE: &str = "https://assortedscans.com";
 const SLUG: &str = "assortedscans";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Assorted Scans · en · manga";
 const MATURE: bool = false;

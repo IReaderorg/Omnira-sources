@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/all/miauscan and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.multi.miauscan";
 const NAME: &str = "Miau Scan";
@@ -9,6 +8,7 @@ const LANG: &str = "multi";
 const SITE: &str = "https://leer.lectovela.com";
 const BASE: &str = "https://leer.lectovela.com";
 const SLUG: &str = "miauscan";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Miau Scan · multi · manga";
 const MATURE: bool = true;

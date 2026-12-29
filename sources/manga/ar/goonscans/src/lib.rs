@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/ar/goonscans and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.ar.goonscans";
 const NAME: &str = "Goon Scans";
@@ -9,6 +8,7 @@ const LANG: &str = "ar";
 const SITE: &str = "https://goonscans.org";
 const BASE: &str = "https://goonscans.org";
 const SLUG: &str = "goonscans";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Goon Scans · ar · manga";
 const MATURE: bool = true;

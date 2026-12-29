@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/id/noromax and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.id.noromax";
 const NAME: &str = "Noromax";
@@ -9,6 +8,7 @@ const LANG: &str = "id";
 const SITE: &str = "https://noromax02.my.id";
 const BASE: &str = "https://noromax02.my.id";
 const SLUG: &str = "noromax";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Noromax · id · manga";
 const MATURE: bool = false;

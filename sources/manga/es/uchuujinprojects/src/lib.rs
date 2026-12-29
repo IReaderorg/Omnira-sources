@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/es/uchuujinprojects and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.es.uchuujinprojects";
 const NAME: &str = "Uchuujin Projects";
@@ -9,6 +8,7 @@ const LANG: &str = "es";
 const SITE: &str = "https://uchuujinmangas.com";
 const BASE: &str = "https://uchuujinmangas.com";
 const SLUG: &str = "uchuujinprojects";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Uchuujin Projects · es · manga";
 const MATURE: bool = true;

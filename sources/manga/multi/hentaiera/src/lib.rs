@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/all/hentaiera and lib-multisrc/galleryadults.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.multi.hentaiera";
 const NAME: &str = "HentaiEra";
@@ -9,6 +8,7 @@ const LANG: &str = "multi";
 const SITE: &str = "https://hentaiera.com";
 const BASE: &str = "https://hentaiera.com";
 const SLUG: &str = "hentaiera";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "HentaiEra · multi · manga";
 const MATURE: bool = true;

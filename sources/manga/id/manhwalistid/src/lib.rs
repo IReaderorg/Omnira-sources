@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/id/manhwalistid and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.id.manhwalistid";
 const NAME: &str = "Manhwa List";
@@ -9,6 +8,7 @@ const LANG: &str = "id";
 const SITE: &str = "https://m1.manhwalist.my.id";
 const BASE: &str = "https://m1.manhwalist.my.id";
 const SLUG: &str = "manhwalistid";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Manhwa List · id · manga";
 const MATURE: bool = false;

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/ja/comictrail and lib-multisrc/gigaviewer.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.ja.comictrail";
 const NAME: &str = "Comic Trail";
@@ -9,6 +8,7 @@ const LANG: &str = "ja";
 const SITE: &str = "https://comic-trail.com";
 const BASE: &str = "https://comic-trail.com";
 const SLUG: &str = "comictrail";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Comic Trail · ja · manga";
 const MATURE: bool = false;

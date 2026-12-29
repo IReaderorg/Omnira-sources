@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 // Keiyoushi MangaBox.kt. Only the registered primary mirror is requested.
 use super::*;
+use omnira_source_sdk::simple::encode_query_component as encode;
+include!("../mihon_mangathemesia/html.rs");
+include!("../mihon_mangathemesia/label.rs");
+include!("../mihon_mangathemesia/labels.rs");
+include!("../mihon_mangathemesia/attr.rs");
+include!("../mihon_mangathemesia/images.rs");
+include!("../mihon_mangathemesia/controls.rs");
+include!("../mihon_mangathemesia/input.rs");
 
 pub fn filters() -> Vec<FilterDef> {
     vec![choice("sort","Order",if LEGACY { &["latest","newest","topview"] } else { &["latest","newest","views","az","chapters","follows","rating"] }),

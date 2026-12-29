@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/th/reapertrans and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.th.reapertrans";
 const NAME: &str = "ReaperTrans";
@@ -9,6 +8,7 @@ const LANG: &str = "th";
 const SITE: &str = "https://reapertrans.com";
 const BASE: &str = "https://reapertrans.com";
 const SLUG: &str = "reapertrans";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "ReaperTrans · th · manga";
 const MATURE: bool = true;

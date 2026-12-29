@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/en/hentaidesi and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.en.hentaidesi";
 const NAME: &str = "Hentai Desi";
@@ -9,6 +8,7 @@ const LANG: &str = "en";
 const SITE: &str = "https://hentaidesi.com";
 const BASE: &str = "https://hentaidesi.com";
 const SLUG: &str = "hentaidesi";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Hentai Desi · en · manga";
 const MATURE: bool = true;

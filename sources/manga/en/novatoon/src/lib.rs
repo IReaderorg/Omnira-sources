@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/en/novatoon and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.en.novatoon";
 const NAME: &str = "Novatoon";
@@ -9,6 +8,7 @@ const LANG: &str = "en";
 const SITE: &str = "https://novatoon.com";
 const BASE: &str = "https://novatoon.com";
 const SLUG: &str = "novatoon";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Novatoon · en · manga";
 const MATURE: bool = false;

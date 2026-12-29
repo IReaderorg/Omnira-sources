@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/th/manganeko and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.th.manganeko";
 const NAME: &str = "Manga-Neko";
@@ -9,6 +8,7 @@ const LANG: &str = "th";
 const SITE: &str = "https://manga-neko.com";
 const BASE: &str = "https://manga-neko.com";
 const SLUG: &str = "manganeko";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Manga-Neko · th · manga";
 const MATURE: bool = true;

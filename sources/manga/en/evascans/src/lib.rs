@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/en/evascans and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.en.evascans";
 const NAME: &str = "Eva Scans";
@@ -9,6 +8,7 @@ const LANG: &str = "en";
 const SITE: &str = "https://evascans.net";
 const BASE: &str = "https://evascans.net";
 const SLUG: &str = "evascans";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Eva Scans · en · manga";
 const MATURE: bool = false;

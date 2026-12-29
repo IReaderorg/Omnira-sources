@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/en/readberserkmanga and lib-multisrc/mangacatalog.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.en.readberserkmanga";
 const NAME: &str = "Read Berserk Manga";
@@ -9,6 +8,7 @@ const LANG: &str = "en";
 const SITE: &str = "https://readberserk.com";
 const BASE: &str = "https://readberserk.com";
 const SLUG: &str = "readberserkmanga";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Read Berserk Manga · en · manga";
 const MATURE: bool = false;

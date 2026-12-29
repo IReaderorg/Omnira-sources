@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/tr/lethescans and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.tr.lethescans";
 const NAME: &str = "Lethe Scans";
@@ -9,6 +8,7 @@ const LANG: &str = "tr";
 const SITE: &str = "https://www.lethescans.com";
 const BASE: &str = "https://www.lethescans.com";
 const SLUG: &str = "lethescans";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Lethe Scans · tr · manga";
 const MATURE: bool = true;

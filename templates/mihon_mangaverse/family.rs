@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 // Keiyoushi Mangaverse.kt. Language is part of each public series path.
 use super::*;
+use omnira_source_sdk::simple::encode_query_component as encode;
+include!("../mihon_mangathemesia/html.rs");
+include!("../mihon_mangathemesia/label.rs");
+include!("../mihon_mangathemesia/labels.rs");
+include!("../mihon_mangathemesia/attr.rs");
+include!("../mihon_mangathemesia/images.rs");
+include!("../mihon_mangathemesia/controls.rs");
 use serde_json::Value;
 
 pub fn filters() -> Vec<FilterDef> { vec![choice("lang","Language",LANGUAGES)] }

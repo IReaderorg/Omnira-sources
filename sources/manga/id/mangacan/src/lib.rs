@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/id/mangacan and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.id.mangacan";
 const NAME: &str = "Manga Can";
@@ -9,6 +8,7 @@ const LANG: &str = "id";
 const SITE: &str = "https://mangacanblog.com";
 const BASE: &str = "https://mangacanblog.com";
 const SLUG: &str = "mangacan";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Manga Can · id · manga";
 const MATURE: bool = true;

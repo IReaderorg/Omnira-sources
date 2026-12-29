@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/pt/apecomics and lib-multisrc/mangawork.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.pt.apecomics";
 const NAME: &str = "Capitoons";
@@ -9,6 +8,7 @@ const LANG: &str = "pt-BR";
 const SITE: &str = "https://capitoons.com";
 const BASE: &str = "https://capitoons.com";
 const SLUG: &str = "apecomics";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Capitoons · pt-BR · manga";
 const MATURE: bool = false;

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/en/mangatrend and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.en.mangatrend";
 const NAME: &str = "Manga Trend";
@@ -9,6 +8,7 @@ const LANG: &str = "en";
 const SITE: &str = "https://mangatrend.org";
 const BASE: &str = "https://mangatrend.org";
 const SLUG: &str = "mangatrend";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Manga Trend · en · manga";
 const MATURE: bool = false;

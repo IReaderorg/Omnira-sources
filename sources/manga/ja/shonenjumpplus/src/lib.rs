@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/ja/shonenjumpplus and lib-multisrc/gigaviewer.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.ja.shonenjumpplus";
 const NAME: &str = "Shonen Jump+";
@@ -9,6 +8,7 @@ const LANG: &str = "ja";
 const SITE: &str = "https://shonenjumpplus.com";
 const BASE: &str = "https://shonenjumpplus.com";
 const SLUG: &str = "shonenjumpplus";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Shonen Jump+ · ja · manga";
 const MATURE: bool = false;

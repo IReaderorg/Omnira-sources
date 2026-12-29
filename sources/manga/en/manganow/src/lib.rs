@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/en/manganow and lib-multisrc/mangareader.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.en.manganow";
 const NAME: &str = "MangaNow";
@@ -9,6 +8,7 @@ const LANG: &str = "en";
 const SITE: &str = "https://manganow.to";
 const BASE: &str = "https://manganow.to";
 const SLUG: &str = "manganow";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "MangaNow · en · manga";
 const MATURE: bool = true;

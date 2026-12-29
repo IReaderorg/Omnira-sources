@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/pt/pizzariascan and lib-multisrc/mangawork.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.pt.pizzariascan";
 const NAME: &str = "PizzariaScan";
@@ -9,6 +8,7 @@ const LANG: &str = "pt-BR";
 const SITE: &str = "https://pizzariacomics.com";
 const BASE: &str = "https://pizzariacomics.com";
 const SLUG: &str = "pizzariascan";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "PizzariaScan · pt-BR · manga";
 const MATURE: bool = true;

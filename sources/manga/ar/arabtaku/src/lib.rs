@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/ar/arabtaku and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.ar.arabtaku";
 const NAME: &str = "Arabtaku";
@@ -9,6 +8,7 @@ const LANG: &str = "ar";
 const SITE: &str = "https://arabtaku.com";
 const BASE: &str = "https://arabtaku.com";
 const SLUG: &str = "arabtaku";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Arabtaku · ar · manga";
 const MATURE: bool = true;

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/en/comicasura and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.en.comicasura";
 const NAME: &str = "Comic Asura";
@@ -9,6 +8,7 @@ const LANG: &str = "en";
 const SITE: &str = "https://comicasura.net";
 const BASE: &str = "https://comicasura.net";
 const SLUG: &str = "comicasura";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Comic Asura · en · manga";
 const MATURE: bool = true;

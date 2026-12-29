@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/es/rakuentranslations and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.es.rakuentranslations";
 const NAME: &str = "Rakuen Translations";
@@ -9,6 +8,7 @@ const LANG: &str = "es";
 const SITE: &str = "https://rakuentranslations.com";
 const BASE: &str = "https://rakuentranslations.com";
 const SLUG: &str = "rakuentranslations";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Rakuen Translations · es · manga";
 const MATURE: bool = false;

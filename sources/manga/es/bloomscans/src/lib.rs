@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/es/bloomscans and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.es.bloomscans";
 const NAME: &str = "Bloom Scans";
@@ -9,6 +8,7 @@ const LANG: &str = "es";
 const SITE: &str = "https://bloomscans.com";
 const BASE: &str = "https://bloomscans.com";
 const SLUG: &str = "bloomscans";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Bloom Scans · es · manga";
 const MATURE: bool = true;

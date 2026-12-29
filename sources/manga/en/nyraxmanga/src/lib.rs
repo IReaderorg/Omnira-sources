@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/en/nyraxmanga and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.en.nyraxmanga";
 const NAME: &str = "Nyrax Manga";
@@ -9,6 +8,7 @@ const LANG: &str = "en";
 const SITE: &str = "https://nyraxmanga.com";
 const BASE: &str = "https://nyraxmanga.com";
 const SLUG: &str = "nyraxmanga";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Nyrax Manga · en · manga";
 const MATURE: bool = false;

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/th/one08read and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.th.one08read";
 const NAME: &str = "108Read";
@@ -9,6 +8,7 @@ const LANG: &str = "th";
 const SITE: &str = "https://www.108read.com";
 const BASE: &str = "https://www.108read.com";
 const SLUG: &str = "one08read";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "108Read · th · manga";
 const MATURE: bool = true;

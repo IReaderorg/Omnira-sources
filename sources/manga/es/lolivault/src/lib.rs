@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/es/lolivault and lib-multisrc/foolslide.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.es.lolivault";
 const NAME: &str = "Lolivault";
@@ -9,6 +8,7 @@ const LANG: &str = "es";
 const SITE: &str = "https://lector.lolivault.net";
 const BASE: &str = "https://lector.lolivault.net";
 const SLUG: &str = "lolivault";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Lolivault · es · manga";
 const MATURE: bool = true;

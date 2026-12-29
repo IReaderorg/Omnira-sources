@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/th/doujin69 and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.th.doujin69";
 const NAME: &str = "Doujin69";
@@ -9,6 +8,7 @@ const LANG: &str = "th";
 const SITE: &str = "https://doujin69.com";
 const BASE: &str = "https://doujin69.com";
 const SLUG: &str = "doujin69";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Doujin69 · th · manga";
 const MATURE: bool = true;

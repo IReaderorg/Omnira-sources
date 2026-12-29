@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/th/finmanga and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.th.finmanga";
 const NAME: &str = "Fin Manga";
@@ -9,6 +8,7 @@ const LANG: &str = "th";
 const SITE: &str = "https://www.fin-manga.com";
 const BASE: &str = "https://www.fin-manga.com";
 const SLUG: &str = "finmanga";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Fin Manga · th · manga";
 const MATURE: bool = true;

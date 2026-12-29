@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/id/komikstation and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.id.komikstation";
 const NAME: &str = "Komik Station";
@@ -9,6 +8,7 @@ const LANG: &str = "id";
 const SITE: &str = "https://komikstation.org";
 const BASE: &str = "https://komikstation.org";
 const SLUG: &str = "komikstation";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Komik Station · id · manga";
 const MATURE: bool = false;

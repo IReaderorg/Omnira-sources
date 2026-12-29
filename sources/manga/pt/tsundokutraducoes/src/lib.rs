@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/pt/tsundokutraducoes and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.pt.tsundokutraducoes";
 const NAME: &str = "Tsundoku Traduções";
@@ -9,6 +8,7 @@ const LANG: &str = "pt-BR";
 const SITE: &str = "https://tsundoku.com.br";
 const BASE: &str = "https://tsundoku.com.br";
 const SLUG: &str = "tsundokutraducoes";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Tsundoku Traduções · pt-BR · manga";
 const MATURE: bool = true;

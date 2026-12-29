@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/ja/ourfeel and lib-multisrc/gigaviewer.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.ja.ourfeel";
 const NAME: &str = "Our Feel";
@@ -9,6 +8,7 @@ const LANG: &str = "ja";
 const SITE: &str = "https://ourfeel.jp";
 const BASE: &str = "https://ourfeel.jp";
 const SLUG: &str = "ourfeel";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Our Feel · ja · manga";
 const MATURE: bool = false;

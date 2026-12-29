@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/ja/comicaction and lib-multisrc/gigaviewer.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.ja.comicaction";
 const NAME: &str = "Comic Action";
@@ -9,6 +8,7 @@ const LANG: &str = "ja";
 const SITE: &str = "https://comic-action.com";
 const BASE: &str = "https://comic-action.com";
 const SLUG: &str = "comicaction";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Comic Action · ja · manga";
 const MATURE: bool = false;

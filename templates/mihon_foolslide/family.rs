@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // Keiyoushi FoolSlide.kt. Never post age confirmation or alter session cookies.
 use super::*;
+use omnira_source_sdk::simple::encode_query_component as encode;
+include!("../mihon_mangathemesia/html.rs");
+include!("../mihon_mangathemesia/label.rs");
+include!("../mihon_mangathemesia/attr.rs");
 
 pub fn filters() -> Vec<FilterDef> { vec![] }
 

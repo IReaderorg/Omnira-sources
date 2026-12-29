@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/ar/lavascans and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.ar.lavascans";
 const NAME: &str = "Lava Scans";
@@ -9,6 +8,7 @@ const LANG: &str = "ar";
 const SITE: &str = "https://lavascans.com";
 const BASE: &str = "https://lavascans.com";
 const SLUG: &str = "lavascans";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Lava Scans · ar · manga";
 const MATURE: bool = false;

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/tr/raindropfansub and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.tr.raindropfansub";
 const NAME: &str = "Raindrop Fansub";
@@ -9,6 +8,7 @@ const LANG: &str = "tr";
 const SITE: &str = "https://www.raindropteamfan.com";
 const BASE: &str = "https://www.raindropteamfan.com";
 const SLUG: &str = "raindropfansub";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Raindrop Fansub · tr · manga";
 const MATURE: bool = false;

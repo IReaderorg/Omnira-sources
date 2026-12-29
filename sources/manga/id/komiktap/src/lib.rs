@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/id/komiktap and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.id.komiktap";
 const NAME: &str = "Komiktap";
@@ -9,6 +8,7 @@ const LANG: &str = "id";
 const SITE: &str = "https://komiktap.info";
 const BASE: &str = "https://komiktap.info";
 const SLUG: &str = "komiktap";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Komiktap · id · manga";
 const MATURE: bool = true;

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/id/kombatch and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.id.kombatch";
 const NAME: &str = "Kombatch";
@@ -9,6 +8,7 @@ const LANG: &str = "id";
 const SITE: &str = "https://kombatch.cc";
 const BASE: &str = "https://kombatch.cc";
 const SLUG: &str = "kombatch";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Kombatch · id · manga";
 const MATURE: bool = true;

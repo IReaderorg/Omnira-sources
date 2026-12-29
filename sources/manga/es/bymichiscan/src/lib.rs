@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/es/bymichiscan and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.es.bymichiscan";
 const NAME: &str = "Bymichi Scan";
@@ -9,6 +8,7 @@ const LANG: &str = "es";
 const SITE: &str = "https://bymichiby.com";
 const BASE: &str = "https://bymichiby.com";
 const SLUG: &str = "bymichiscan";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Bymichi Scan · es · manga";
 const MATURE: bool = true;

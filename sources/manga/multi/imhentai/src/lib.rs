@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/all/imhentai and lib-multisrc/galleryadults.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.multi.imhentai";
 const NAME: &str = "IMHentai";
@@ -9,6 +8,7 @@ const LANG: &str = "multi";
 const SITE: &str = "https://imhentai.xxx";
 const BASE: &str = "https://imhentai.xxx";
 const SLUG: &str = "imhentai";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "IMHentai · multi · manga";
 const MATURE: bool = true;

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/ar/areamanga and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.ar.areamanga";
 const NAME: &str = "Area Manga";
@@ -9,6 +8,7 @@ const LANG: &str = "ar";
 const SITE: &str = "https://ar.kenmanga.com";
 const BASE: &str = "https://ar.kenmanga.com";
 const SLUG: &str = "areamanga";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Area Manga · ar · manga";
 const MATURE: bool = false;
