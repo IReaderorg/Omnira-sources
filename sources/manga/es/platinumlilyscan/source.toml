@@ -1,0 +1,11 @@
+id = "org.omnira.es.platinumlilyscan"
+name = "Platinum Lily Scan"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://platinumlilyscan.com"]
+cover_origins = ["https://platinumlilyscan.com"]
+description = "Illustrated series from Platinum Lily Scan."
