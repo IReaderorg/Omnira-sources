@@ -157,6 +157,22 @@ tools/
   build-and-publish.yml    # Verifies the workspace before a main push or manual run can publish.
 ```
 
+## Incremental publication
+
+On a push to `main`, the planner first checks the last published packages.
+For missing builds it can recover completed batches from up to three recent
+failed pushes on the same branch. Artifacts expire after one day. The log
+shows how many packages were recovered and how many still need compiling.
+
+Only matching inputs from ancestor commits qualify. Changes to a shared
+reader rebuild its consumers. Changes to the build toolchain or an unknown
+dependency can trigger a full build. The two reference guests always rebuild
+for size checks. A manual workflow dispatch forces a clean build.
+
+A failed run never becomes the release baseline. The planner checks the
+GitHub artifact digest and WASM framing. The catalog job regenerates the
+package metadata and enforces version checks against the last publication.
+
 ## Quick Start for Contributors
 
 With a trusted prebuilt CLI and its independently reviewed SHA-256, install once in this checkout and run the first offline case suite. No PATH changes or app checkout are required.

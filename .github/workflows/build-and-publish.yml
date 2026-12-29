@@ -32,6 +32,9 @@ jobs:
         run: cargo clippy --locked --workspace --target wasm32-unknown-unknown --all-targets -- -D warnings
 
   plan:
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
@@ -39,7 +42,11 @@ jobs:
       baseline: ${{ steps.plan.outputs.baseline }}
     steps:
       - uses: actions/checkout@v7
+      - name: Test failed-run recovery
+        run: python3 -B -m unittest discover -s tools -p 'test_guest_reuse.py' -v
       - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           baseline=
           git fetch --no-tags --unshallow origin refs/heads/main
