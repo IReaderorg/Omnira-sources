@@ -1,0 +1,8 @@
+{"version":1,"source":"org.omnira.en.mangakatana","cases":[
+ {"name":"reader-array","request":{"op":"chapter_content","chapter_key":"mk/manga/demo/chapter/c1"},
+ "responses":[{"method":"GET","url":"https://mangakatana.com/manga/demo","contentType":"text/html","body":"<table><tr><td class='chapter'><a href='/manga/demo/c1'>One</a></td></tr></table>"},
+ {"method":"GET","url":"https://mangakatana.com/manga/demo/c1?sv=mk","contentType":"text/html","body":"<script>var other=['/skip']; var demo=['/1.png','/2.png']; img.attr('data-src', demo[i])</script>"}],
+ "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://mangakatana.com/1.png"},{"kind":"image_url","url":"https://mangakatana.com/2.png"}]}},
+ {"name":"unlisted","request":{"op":"chapter_content","chapter_key":"3/manga/demo/chapter/c1"},
+ "responses":[{"method":"GET","url":"https://mangakatana.com/manga/demo","contentType":"text/html","body":"<table></table>"}],"expect":{"kind":"error","message":"source.permission"}}
+]}
