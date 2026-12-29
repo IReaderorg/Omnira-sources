@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.th.bullymanga",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.th.bullymanga",
+          "lang": "th",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://bully-manga.com/",
+          "contentType": "text/html",
+          "body": "<div id=\"rail-pop\"><div class=\"card\"><h3 class=\"card__title\"><a href=\"/wind\">Wind</a></h3></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://bully-manga.com/wind",
+              "title": "Wind"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://bully-manga.com/wind/episode/wind-ep2"
+      },
+      "responses": [
+        {
+          "url": "https://bully-manga.com/wind",
+          "contentType": "text/html",
+          "body": "<div id=\"ch-list\"><a class=\"ch\" href=\"/wind-ep3\">3</a></div><details class=\"ch-rest\"><a href=\"/wind-ep1\">1</a><a href=\"/wind-ep2\">2</a></details>"
+        },
+        {
+          "url": "https://bully-manga.com/wind-ep2",
+          "contentType": "text/html",
+          "body": "<script>self.__next_f.push([1, \"a:{\\\"images\\\":[\\\"/b\\\",\\\"/a\\\"],\\\"latestHref\\\":\\\"/wind-ep3\\\"}\\n\"])</script>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://bully-manga.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://bully-manga.com/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "wind",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

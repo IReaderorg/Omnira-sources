@@ -599,3 +599,10 @@ pub fn chapter_json(url: &str, chapter: &str) -> ResultOf<Value> {
     req.headers.insert("Accept".into(), "application/json".into());
     serde_json::from_str(&receive(req)?).map_err(|_| BAD.into())
 }
+
+/// Read a declared structured metadata block without running scripts.
+pub fn linked_data(doc: &Node) -> ResultOf<Value> {
+    let raw = doc.select_first("script[type='application/ld+json']")?.ok_or(BAD)?.outer_html();
+    let body = raw.split_once('>').ok_or(BAD)?.1.rsplit_once("</script>").ok_or(BAD)?.0;
+    serde_json::from_str(body).map_err(|_| BAD.into())
+}

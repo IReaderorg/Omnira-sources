@@ -1,0 +1,11 @@
+id = "org.omnira.th.mangathnet"
+name = "Manga-TH.Net"
+lang = "th"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://manga-th.net", "https://cdn.manga-th.net"]
+cover_origins = ["https://manga-th.net", "https://cdn.manga-th.net"]
+description = "Manga-TH.Net · th manga"
