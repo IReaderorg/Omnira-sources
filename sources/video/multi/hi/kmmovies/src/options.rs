@@ -12,7 +12,7 @@ use omnira_source_sdk::{
     templates::media::Edition,
 };
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     hash::{DefaultHasher, Hasher},
 };
 
@@ -154,6 +154,32 @@ impl Sheet {
         Self { route, tracks: BTreeMap::new() }
     }
 
+    /// One public file or service ID cannot establish two different
+    /// episodes. Remove only that ambiguous control, including any repeated
+    /// mention of it. Distinct files for either row remain selectable.
+    pub fn unique_items(mut self) -> Self {
+        fn id(track: &Track) -> Option<&str> {
+            track.deferred_key.as_deref().or(track.url.as_deref())
+        }
+        let mut first = BTreeMap::new();
+        let mut ambiguous = BTreeSet::new();
+        for (pos, tracks) in &self.tracks {
+            for key in tracks.iter().filter_map(id) {
+                let previous = first.entry(key).or_insert(*pos);
+                if *previous != *pos {
+                    ambiguous.insert(key.to_owned());
+                }
+            }
+        }
+        if !ambiguous.is_empty() {
+            self.tracks.retain(|_, tracks| {
+                tracks.retain(|track| id(track).is_some_and(|key| !ambiguous.contains(key)));
+                tracks.iter().any(|track| track.kind == "video")
+            });
+        }
+        self
+    }
+
     pub fn add(
         &mut self,
         pos: Position,
@@ -258,6 +284,26 @@ mod tests {
         assert!(sheet.tracks.is_empty());
         add(&mut sheet, "quiet.S01E02.mp4", "Hindi 720p");
         assert_eq!(sheet.tracks[&pos].len(), 1);
+    }
+
+    #[test]
+    fn repeated_direct_and_installed_items_cannot_change_the_selected_episode() {
+        let mut sheet = Sheet::new(Route::article("river/").unwrap());
+        for n in [2, 3, 4] {
+            let pos = Position::Episode(1, n);
+            for url in ["https://send.now/River09", "https://media.example.org/same.mp4"] {
+                sheet.add(pos, url, "720p", None, None).expect("visible control");
+            }
+            if n == 3 {
+                sheet.add(pos, "https://media.example.org/river.S01E03.mp4", "1080p", None, None)
+                    .expect("separate file");
+            }
+        }
+        let valid = sheet.unique_items();
+        assert_eq!(valid.tracks.len(), 1);
+        let controls = &valid.tracks[&Position::Episode(1, 3)];
+        assert_eq!(controls.len(), 1);
+        assert_eq!(controls[0].url.as_deref(), Some("https://media.example.org/river.S01E03.mp4"));
     }
 
     #[test]

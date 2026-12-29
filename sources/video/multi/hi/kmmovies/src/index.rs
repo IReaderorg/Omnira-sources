@@ -123,7 +123,7 @@ pub fn post(route: Route, body: &str, title: &str) -> Result<(Sheet, Directories
                 }
             }
         }
-        return Ok((sheet, pages));
+        return Ok((sheet.unique_items(), pages));
     }
 
     if has_series_marker(body, title)? {
@@ -138,7 +138,7 @@ pub fn post(route: Route, body: &str, title: &str) -> Result<(Sheet, Directories
             anchors(&mut sheet, body, &selector, title, false)?;
         }
     }
-    Ok((sheet, pages))
+    Ok((sheet.unique_items(), pages))
 }
 
 fn add_row(sheet: &mut Sheet, pos: Position, row: &Row, inherited: &str) -> Result<()> {
@@ -182,7 +182,7 @@ pub fn directory(route: Route, body: &str, season: u32, label: &str) -> Result<S
             }
         }
     }
-    Ok(sheet)
+    Ok(sheet.unique_items())
 }
 
 // Materialize one source choice per actual file ID and one direct server per
@@ -295,19 +295,30 @@ pub fn selected(req: &Request, body: &str, title: &str) -> Result<Page> {
     let mut choices = Choices::default();
     choices.include(sheet, start, next)?;
     let mut failure = None;
+    let mut mismatched = BTreeSet::new();
     for (route, (season, label)) in pages {
         if season < start || next.is_some_and(|v| season >= v) {
             continue;
         }
-        let page = page::request_page(route.origin, &route.url())
-            .and_then(|body| directory(route, &body, season, &label));
-        match page {
-            Ok(files) => choices.include(files, start, next)?,
+        // A changed heading can make one directory ineligible without
+        // invalidating a second directory for the same season. Keep grant,
+        // host session, challenge and resource failures terminal.
+        match page::request_page(route.origin, &route.url()) {
+            Ok(body) => match directory(route, &body, season, &label) {
+                Ok(files) => choices.include(files, start, next)?,
+                Err(Failure::Stale) => {
+                    mismatched.insert(season);
+                }
+                Err(other) => return Err(other),
+            },
             Err(e @ (Failure::Removed | Failure::Unavailable)) => {
                 failure.get_or_insert(e);
             }
             Err(other) => return Err(other),
         }
+    }
+    if mismatched.iter().any(|s| !choices.positions.keys().any(|pos| group(*pos) == *s)) {
+        return Err(Failure::Stale);
     }
     if choices.positions.is_empty() {
         return Err(failure.unwrap_or(Failure::Unavailable));
@@ -373,7 +384,8 @@ mod tests {
         assert_eq!(coordinates("Season 2 Episode 05"), (Some(2), Some(5)));
         assert_eq!(row_number(2, "S02E07"), Some(Position::Episode(2, 7)));
         assert_eq!(row_number(2, "Ep. 3"), Some(Position::Episode(2, 3)));
-        for invalid in ["S01E03", "1080p", "Combined 3", "EP4 + EP5", "EP0", "Trailer E03"] {
+        for invalid in ["S01E03", "1080p", "Combined 3", "EP4 + EP5", "EP0", "Trailer E03",
+            "S2E4-5", "Episode 04 / 05", "1x03", "S02E07E08"] {
             assert_eq!(row_number(2, invalid), None);
         }
     }
