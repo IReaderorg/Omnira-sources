@@ -1,0 +1,425 @@
+{
+  "version": 1,
+  "source": "org.omnira.ar.asia2tv",
+  "cases": [
+    {
+      "name": "public-search",
+      "request": {
+        "op": "search",
+        "query": "River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://ww1.asia2tv.pw/?s=River",
+          "body": "<div class=\"box-item\"><div class=\"postmovie-photo\"><a href=\"/drama/river/\" title=\"River\"></a></div></div><div class=\"box-item\"><div class=\"postmovie-photo\"><a href=\"/drama/other/\" title=\"18+\"></a></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://ww1.asia2tv.pw/drama/river/",
+              "title": "River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "passive-catalog-no-requests",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "drama/river/"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "drama/river/",
+          "kind": "series",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "ordered-episode-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "drama/river/"
+      },
+      "responses": [
+        {
+          "url": "https://ww1.asia2tv.pw/drama/river/",
+          "body": "<h1><span class=\"title\">River Season 2</span></h1><div class=\"loop-episode\"><a href=\"/watching/river-episode-3/\"><div class=\"titlepisode\">الحلقة ٣</div></a><a href=\"/watching/river-episode-1/\"><div class=\"titlepisode\">الحلقة ١</div></a></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "drama/river/",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.asia2tv": {
+              "values": {
+                "origin": "https://ww1.asia2tv.pw"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "d.e2-1.watching.river-episode-1",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "asia2tv",
+                      "server": "Asia2TV 2",
+                      "deferred_key": "links.v1.builtin.asia2tv.series.d.e2-1.watching.river-episode-1"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "key": "d.e2-3.watching.river-episode-3",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "asia2tv",
+                      "server": "Asia2TV 2",
+                      "deferred_key": "links.v1.builtin.asia2tv.series.d.e2-3.watching.river-episode-3"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "explicit-movie-control",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "category/asian-movies/clear-water/"
+      },
+      "responses": [
+        {
+          "url": "https://ww1.asia2tv.pw/category/asian-movies/clear-water/",
+          "body": "<h1><span class=\"title\">Clear Water</span></h1><a class=\"watch_player\" href=\"/watching/clear-water/\">Play</a>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "category/asian-movies/clear-water/",
+          "kind": "movie",
+          "metadata": {
+            "omnira.playback.provider.asia2tv": {
+              "values": {
+                "origin": "https://ww1.asia2tv.pw"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "d.film.watching.clear-water",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "asia2tv",
+                      "server": "Asia2TV 2",
+                      "deferred_key": "links.v1.builtin.asia2tv.movie.d.film.watching.clear-water"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "same-episode-two-players-and-quality",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.asia2tv.series.d.e2-3.watching.river-episode-3"
+      },
+      "playbackProvider": "asia2tv",
+      "grants": [
+        "https://ww1.asia2tv.pw"
+      ],
+      "responses": [
+        {
+          "url": "https://ww1.asia2tv.pw/watching/river-episode-3/",
+          "body": "<div class=\"loop-episode\"><a class=\"current\" href=\"/watching/river-episode-3/\"><div class=\"titlepisode\">الحلقة ٣</div></a></div><ul class=\"server-list-menu\"><li data-server=\"https://vidoza.net/embed-Quiet009.html\">Server 1</li><li data-server=\"https://videzz.net/embed-Quiet005.html\">Server 2</li><li data-server=\"https://media.example.org/river.m3u8\">720p</li><li data-drm=\"true\" data-server=\"https://media.example.org/omitted.mp4\">1080p</li></ul>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "720p",
+                      "server": "Asia2TV 2",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "server": "Videzz",
+                      "deferred_key": "extract/org.omnira.en.videzzpublic/public1.Quiet005",
+                      "kind": "video",
+                      "download": false,
+                      "cast": false
+                    },
+                    {
+                      "server": "Vidoza",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Quiet009",
+                      "kind": "video",
+                      "download": false,
+                      "cast": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "episode-landing-must-confirm-coordinate",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.asia2tv.series.d.e2-3.episodes.river-episode-3"
+      },
+      "playbackProvider": "asia2tv",
+      "grants": [
+        "https://ww1.asia2tv.pw"
+      ],
+      "responses": [
+        {
+          "url": "https://ww1.asia2tv.pw/episodes/river-episode-3/",
+          "body": "<div class=\"loop-episode\"><a class=\"current\" href=\"/watching/river-episode-3/\"><div class=\"titlepisode\">الحلقة ٣</div></a></div><ul class=\"server-list-menu\"><li data-server=\"https://vidoza.net/embed-Quiet009.html\">Server 1</li><li data-server=\"https://videzz.net/embed-Quiet005.html\">Server 2</li><li data-server=\"https://media.example.org/river.m3u8\">720p</li><li data-drm=\"true\" data-server=\"https://media.example.org/omitted.mp4\">1080p</li></ul>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://ww1.asia2tv.pw/watching/river-episode-3/",
+          "body": "<div class=\"loop-episode\"><a class=\"current\" href=\"/watching/river-episode-3/\"><div class=\"titlepisode\">الحلقة ٣</div></a></div><ul class=\"server-list-menu\"><li data-server=\"https://vidoza.net/embed-Quiet009.html\">Server 1</li><li data-server=\"https://videzz.net/embed-Quiet005.html\">Server 2</li><li data-server=\"https://media.example.org/river.m3u8\">720p</li><li data-drm=\"true\" data-server=\"https://media.example.org/omitted.mp4\">1080p</li></ul>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "720p",
+                      "server": "Asia2TV 2",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "server": "Videzz",
+                      "deferred_key": "extract/org.omnira.en.videzzpublic/public1.Quiet005",
+                      "kind": "video",
+                      "download": false,
+                      "cast": false
+                    },
+                    {
+                      "server": "Vidoza",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Quiet009",
+                      "kind": "video",
+                      "download": false,
+                      "cast": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "refuse-unrelated-current-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.asia2tv.series.d.e2-3.watching.river-episode-3"
+      },
+      "playbackProvider": "asia2tv",
+      "grants": [
+        "https://ww1.asia2tv.pw"
+      ],
+      "responses": [
+        {
+          "url": "https://ww1.asia2tv.pw/watching/river-episode-3/",
+          "body": "<div class=\"loop-episode\"><a class=\"current\" href=\"/watching/river-episode-3/\"><div class=\"titlepisode\">الحلقة ٢</div></a></div><ul class=\"server-list-menu\"><li data-server=\"https://vidoza.net/embed-Quiet009.html\">Server 1</li><li data-server=\"https://videzz.net/embed-Quiet005.html\">Server 2</li><li data-server=\"https://media.example.org/river.m3u8\">720p</li><li data-drm=\"true\" data-server=\"https://media.example.org/omitted.mp4\">1080p</li></ul>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "no-nested-credentials-or-protected-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.asia2tv.series.d.e2-3.watching.river-episode-3"
+      },
+      "playbackProvider": "asia2tv",
+      "grants": [
+        "https://ww1.asia2tv.pw"
+      ],
+      "responses": [
+        {
+          "url": "https://ww1.asia2tv.pw/watching/river-episode-3/",
+          "body": "<ul class=\"server-list-menu\"><li data-headers=\"private\" data-server=\"https://videzz.net/embed-Quiet005.html\"></li><li data-server=\"https://media.example.org/plan?next=stream.mp4\"></li></ul>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.asia2tv.series.d.e2-3.watching.river-episode-3"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "wrong-kind-never-reaches-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.asia2tv.movie.d.e2-3.watching.river-episode-3"
+      },
+      "playbackProvider": "asia2tv",
+      "grants": [
+        "https://ww1.asia2tv.pw"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "explicit-movie",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.asia2tv.movie.d.film.watching.clear-water"
+      },
+      "playbackProvider": "asia2tv",
+      "grants": [
+        "https://ww1.asia2tv.pw"
+      ],
+      "responses": [
+        {
+          "url": "https://ww1.asia2tv.pw/watching/clear-water/",
+          "body": "<ul class=\"server-list-menu\"><li data-server=\"https://media.example.org/clear.mp4\">1080p</li></ul>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "1080p",
+                      "server": "Asia2TV 2",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

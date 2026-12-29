@@ -1,0 +1,11 @@
+id = "org.omnira.ar.asia2tv"
+name = "Asia2TV 2"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie","series"]
+nsfw = false
+origins = ["https://ww1.asia2tv.pw"]
+cover_origins = []
+description = "تصفّح الدراما الآسيوية والأفلام واختر حلقة وخادمًا عامًا بموافقة منفصلة."
