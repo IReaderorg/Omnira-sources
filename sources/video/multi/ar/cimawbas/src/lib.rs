@@ -211,52 +211,263 @@ impl Web for Registration {
         selection(target).is_some()
     }
 
+    const STEPS: Option<web::steps::Handler> = Some(stepped);
+
+    fn step_path(target: &str, path: &str) -> bool {
+        let Some((_, id)) = selection(target) else { return false };
+        let Some((script, value)) = path.split_once("?vid=") else { return false };
+        matches!(script, "watch.php" | "play.php" | "downloads.php") && value == id
+    }
+
     fn selection(req: &Request, edition: Edition<'_>, target: &str) -> Result<Page> {
-        let (tag, id) = selection(target).ok_or(Failure::Permission)?;
-        if req.extraction()?.1.is_some() || edition.work_kind != if tag == "film" { "movie" } else { "series" } {
-            return Err(Failure::Permission);
-        }
-        let path = format!("watch.php?vid={id}");
-        let body = web::fetch::<Self>(&format!("{}/{path}", Self::BASE))?;
-        let info = Self::details(&path, &body)?;
-        if tag == "film" {
-            if series(&info.title) {
-                return Err(Failure::Stale);
-            }
-        } else {
-            let n = tag.rsplit_once('e').and_then(|(_, n)| arabic::digits(n));
-            if episode(&info.title) != n {
-                return Err(Failure::Stale);
-            }
-            compatible(season(tag), season(&info.title))?;
-        }
-        for row in web::rows(&body, "a.xtgo[href]", &[("", "href")], 4)? {
-            let Some(next) = field(&row, 0) else { continue };
-            let next = if let Some(absolute) = next.strip_prefix(Self::BASE) {
-                absolute.strip_prefix('/').ok_or(Failure::Permission)?
-            } else {
-                next.strip_prefix('/').unwrap_or(next)
-            };
-            if next != format!("play.php?vid={id}") {
-                return Err(Failure::Stale);
-            }
-        }
-        // Keep the original anonymous watch + downloads operation inside
-        // two requests. The play.php button above is only a binding check.
-        let mut files = sites::controls(&body, "[data-embed]", "data-embed")?;
-        files.retain(|row| field(row, 0).is_some_and(|raw| raw.starts_with("https://")));
-        let url = format!("{}/downloads.php?vid={id}", Self::BASE);
-        match web::fetch::<Self>(&url) {
-            Ok(body) => {
-                for selector in ["ul.downloadlist a[href]", "div#pm-download a[href]", "a.download-btn[href]"] {
-                    files.extend(sites::controls(&body, selector, "href")?);
-                }
-            }
-            Err(Failure::Unavailable) if !files.is_empty() => {}
-            Err(error) => return Err(error),
-        }
-        sites::registered(req, edition, &url, files)
+        selected(req, edition, target, false, |path| {
+            web::fetch::<Self>(&format!("{}/{path}", Self::BASE))
+        })
     }
 }
 
+fn stepped(
+    req: &Request, edition: Edition<'_>, target: &str, pages: &mut web::steps::Pages,
+) -> Result<Page> {
+    selected(req, edition, target, true, |path| pages.get(path))
+}
+
+fn play_link(next: &str, id: &str) -> Result<()> {
+    let local = if let Some(absolute) = next.strip_prefix(Registration::BASE) {
+        absolute.strip_prefix('/').ok_or(Failure::Permission)?
+    } else {
+        next.strip_prefix('/').unwrap_or(next)
+    };
+    if local != format!("play.php?vid={id}") {
+        return Err(Failure::Stale);
+    }
+    Ok(())
+}
+
+fn same_item(tag: &str, row: &web::Row) -> bool {
+    use omnira_regional_video::episode::filename;
+    same_labels(tag, &[
+        field(row, 1).unwrap_or_default(),
+        field(row, 2).unwrap_or_default(),
+        filename(field(row, 0).unwrap_or_default()),
+    ])
+}
+
+fn same_labels(tag: &str, hints: &[&str]) -> bool {
+    use omnira_regional_video::episode::{agrees, explicit};
+    let Some(scope) = explicit(tag) else { return false };
+    if tag == "film" {
+        return hints.iter().all(|hint| explicit(hint) == Some((None, None)));
+    }
+    // An episode-only handle cannot choose between two published seasons.
+    agrees(scope, hints) && (scope.0.is_some()
+        || hints.iter().all(|hint| explicit(hint).is_some_and(|(s, _)| s.is_none())
+            && season(hint).is_none()))
+        && hints.iter().all(|hint| compatible(scope.0, season(hint)).is_ok())
+}
+
+// A data-embed may contain a literal iframe, never an instruction to
+// navigate. The frame URL still goes through sites::registered. Neither
+// the player origin nor any of the media origins is requested here.
+fn frame_literal(raw: &str) -> bool {
+    if raw.len() > 4096 { return false; }
+    let lower = raw.to_ascii_lowercase();
+    let Some(tag) = lower.strip_prefix("<iframe").and_then(|v| v.strip_suffix("</iframe>"))
+        else { return false };
+    let Some(attrs) = tag.trim_end().strip_suffix('>') else { return false };
+    attrs.starts_with(char::is_whitespace) && !attrs.contains(['<', '>'])
+        && !attrs.contains("javascript:") && !attrs.contains("srcdoc")
+        && !attrs.split_ascii_whitespace().any(|s| s.starts_with("on"))
+}
+
+fn merge_frame(mut outer: web::Row, inner: &web::Row) -> Option<web::Row> {
+    let url = field(inner, 0)?.strip_prefix("https://")?;
+    if url.is_empty() || outer.len() != 7 || inner.len() != 7 {
+        return None;
+    }
+    outer[0].clone_from(&inner[0]);
+    for i in 1..6 {
+        if outer[i].is_none() {
+            outer[i].clone_from(&inner[i]);
+        }
+    }
+    let mut expires = None;
+    for value in [field(&outer, 6), field(inner, 6)].into_iter().flatten() {
+        let timestamp = value.parse::<u64>().ok()?;
+        expires = Some(expires.map_or(timestamp, |n: u64| n.min(timestamp)));
+    }
+    outer[6] = expires.map(|v| v.to_string());
+    Some(outer)
+}
+
+fn embeds(body: &str, tag: &str) -> Result<Vec<web::Row>> {
+    let mut files = Vec::new();
+    let mut fragments = 0;
+    for row in sites::controls(body, "[data-embed]", "data-embed")? {
+        let Some(raw) = field(&row, 0) else { continue };
+        if !same_item(tag, &row) {
+            continue;
+        }
+        if raw.starts_with("https://") {
+            files.push(row);
+        } else if fragments < 16 && frame_literal(raw) {
+            fragments += 1;
+            let inner = match sites::controls(raw, "iframe[src]", "src") {
+                Ok(inner) => inner,
+                Err(Failure::InvalidResponse) => continue,
+                Err(error) => return Err(error),
+            };
+            if let [frame] = inner.as_slice()
+                && same_item(tag, frame)
+                && let Some(file) = merge_frame(row, frame)
+            {
+                files.push(file);
+            }
+        }
+    }
+    Ok(files)
+}
+
+fn selected(
+    req: &Request, edition: Edition<'_>, target: &str, stepped: bool,
+    mut read: impl FnMut(&str) -> Result<String>,
+) -> Result<Page> {
+    let (tag, id) = selection(target).ok_or(Failure::Permission)?;
+    if req.extraction()?.1.is_some() || edition.work_kind != if tag == "film" { "movie" } else { "series" } {
+        return Err(Failure::Permission);
+    }
+    let path = format!("watch.php?vid={id}");
+    let body = read(&path)?;
+    let info = Registration::details(&path, &body)?;
+    if tag == "film" {
+        if series(&info.title) {
+            return Err(Failure::Stale);
+        }
+    } else {
+        let n = tag.rsplit_once('e').and_then(|(_, n)| arabic::digits(n));
+        if episode(&info.title) != n {
+            return Err(Failure::Stale);
+        }
+        compatible(season(tag), season(&info.title))?;
+    }
+    let qualified = if stepped && tag.starts_with('e') {
+        season(&info.title).map(|s| format!("s{s}{tag}"))
+    } else {
+        None
+    };
+    let tag = qualified.as_deref().unwrap_or(tag);
+    if stepped && !same_labels(tag, &[&info.title]) {
+        return Err(Failure::Stale);
+    }
+    for row in web::rows(&body, "a.xtgo[href]", &[("", "href")], 4)? {
+        if let Some(next) = field(&row, 0) {
+            play_link(next, id)?;
+        }
+    }
+    let mut files = if stepped {
+        embeds(&body, tag)?
+    } else {
+        let mut rows = sites::controls(&body, "[data-embed]", "data-embed")?;
+        rows.retain(|row| field(row, 0).is_some_and(|raw| raw.starts_with("https://")));
+        rows
+    };
+    let download = format!("downloads.php?vid={id}");
+    let url = format!("{}/{download}", Registration::BASE);
+    if stepped && sites::controls(&body, "a.xtgo[href]", "href")?.iter().any(|row| {
+        same_item(tag, row) && field(row, 0).is_some_and(|href| play_link(href, id).is_ok())
+    }) {
+        // The inline picker and the explicit fallback share a video ID.
+        // Evaluate candidates locally so an unknown frame does not mask
+        // the published fallback. This does not invoke an extractor.
+        let fallback = files.is_empty() || match sites::registered(req, edition, &url, files.clone()) {
+            Ok(_) => false,
+            Err(Failure::Unavailable) => true,
+            Err(error) => return Err(error),
+        };
+        if fallback {
+            match read(&format!("play.php?vid={id}")) {
+                Ok(player) => {
+                    for row in web::rows(&player, "h1[itemprop=name]", &[("", "")], 2)? {
+                        if let Some(title) = field(&row, 0)
+                            && (arabic::blocked(title) || !same_labels(tag, &[title]))
+                        {
+                            return Err(Failure::Stale);
+                        }
+                    }
+                    match embeds(&player, tag) {
+                        Ok(extra) => files.extend(extra),
+                        Err(Failure::InvalidResponse) => {}
+                        Err(error) => return Err(error),
+                    }
+                }
+                Err(error) if web::steps::missing(&error) => {}
+                Err(error) => return Err(error),
+            }
+        }
+    }
+    match read(&download) {
+        Ok(body) => {
+            for selector in ["ul.downloadlist a[href]", "div#pm-download a[href]", "a.download-btn[href]"] {
+                match sites::controls(&body, selector, "href") {
+                    Ok(rows) => files.extend(rows.into_iter().filter(|row| !stepped || same_item(tag, row))),
+                    Err(Failure::InvalidResponse) if stepped => continue,
+                    Err(error) => return Err(error),
+                }
+            }
+        }
+        Err(Failure::Unavailable) if !files.is_empty() => {}
+        Err(error) if stepped && !files.is_empty() && web::steps::missing(&error) => {}
+        Err(error) => return Err(error),
+    }
+    sites::registered(req, edition, &url, files)
+}
+
 omnira_source_sdk::export_extended_source!(Guest<Hosted<Registration>>);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn selected_steps_bind_script_and_exact_public_video_id() {
+        let target = "s2e7/Ab7";
+        for script in ["watch", "play", "downloads"] {
+            assert!(Registration::step_path(target, &format!("{script}.php?vid=Ab7")));
+        }
+        for path in ["play.php?vid=ab7", "watch.php?vid=Ab7&vid=x", "other.php?vid=Ab7",
+            "//other.invalid/play.php?vid=Ab7", "downloads.php?vid=Ab7#x"]
+        {
+            assert!(!Registration::step_path(target, path));
+        }
+        assert!(play_link("/play.php?vid=Ab7", "Ab7").is_ok());
+        assert!(play_link("/play.php?vid=Ab8", "Ab7").is_err());
+        assert!(same_labels("s2e7", &["Episode 7", "1080p"]));
+        assert!(!same_labels("s2e7", &["S1E7"]));
+        assert!(!same_labels("e7", &["Episode 8"]));
+        assert!(!same_labels("e7", &["S2E7"]));
+        assert!(!same_labels("film", &["S1E7"]));
+    }
+
+    #[test]
+    fn only_one_literal_frame_and_earliest_expiry_survive() {
+        assert!(frame_literal("<iframe src='https://player.invalid/file'></iframe>"));
+        for html in [
+            "<iframe srcdoc='text'></iframe>",
+            "<iframe onload='event' src='https://player.invalid/file'></iframe>",
+            "<iframe src='a'></iframe><iframe src='b'></iframe>",
+            "<script>text</script><iframe src='a'></iframe>",
+        ] {
+            assert!(!frame_literal(html));
+        }
+        let mut outer = vec![None; 7];
+        outer[1] = Some("720p".into());
+        outer[6] = Some("240".into());
+        let mut inner = vec![None; 7];
+        inner[0] = Some("https://player.invalid/file".into());
+        inner[6] = Some("120".into());
+        let file = merge_frame(outer, &inner).expect("scoped frame");
+        assert_eq!(field(&file, 0), Some("https://player.invalid/file"));
+        assert_eq!(field(&file, 1), Some("720p"));
+        assert_eq!(field(&file, 6), Some("120"));
+    }
+}
