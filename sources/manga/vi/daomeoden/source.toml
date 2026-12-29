@@ -1,0 +1,11 @@
+id = "org.omnira.vi.daomeoden"
+name = "DaoMeoDen"
+lang = "vi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://daomeoden.net", "https://api.daomeoden.net"]
+cover_origins = ["https://daomeoden.net", "https://api.daomeoden.net"]
+description = "DaoMeoDen · vi manga"
