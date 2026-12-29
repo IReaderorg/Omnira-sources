@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.id.ikiru",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.id.ikiru",
+          "lang": "id",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://v1.ikiru.ws/api/v1/series?page=1&sort=popular",
+          "contentType": "application/json",
+          "body": "{\"success\": true, \"data\": [{\"slug\": \"skip\", \"title\": \"Skip\", \"type\": \"Novel\"}, {\"slug\": \"rain\", \"title\": \"Rain\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://v1.ikiru.ws/series/rain",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://v1.ikiru.ws/series/rain/episode/2.5"
+      },
+      "responses": [
+        {
+          "url": "https://v1.ikiru.ws/api/v1/series/rain",
+          "contentType": "application/json",
+          "body": "{\"success\": true, \"data\": {\"slug\": \"rain\", \"title\": \"Rain\", \"chapters\": [{\"chapterNumber\": 2.5}]}}"
+        },
+        {
+          "url": "https://v1.ikiru.ws/api/v1/series/rain/chapters/2.5",
+          "contentType": "application/json",
+          "body": "{\"success\": true, \"data\": {\"pages\": [{\"imageUrl\": \"/a\", \"pageNumber\": 2}, {\"imageUrl\": \"/b\", \"pageNumber\": 1}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://v1.ikiru.ws/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://v1.ikiru.ws/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/rain",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
