@@ -78,6 +78,34 @@ pub fn language(raw: &str) -> Option<&str> {
     })
 }
 
+/// Canonicalize explicit player language fields without treating arbitrary
+/// labels (or a rendition description) as language tags.
+pub(crate) fn player_language(raw: &str) -> Option<&str> {
+    let fixed = match raw.trim().to_lowercase().as_str() {
+        "english" | "english cc" => "en",
+        "deutsch" | "german" => "de",
+        "indonesian" | "indonesia" | "bahasa indonesia" => "id",
+        "japanese" | "日本語" => "ja",
+        "arabic" | "العربية" => "ar",
+        "español" | "spanish" => "es",
+        "português" | "portuguese" => "pt",
+        "français" | "french" => "fr",
+        "italiano" | "italian" => "it",
+        "hindi" | "हिंदी" => "hi",
+        "korean" => "ko",
+        "українська" | "ukrainian" => "uk",
+        "русский" | "русская" | "russian" => "ru",
+        "polski" | "polish" => "pl",
+        "türkçe" | "turkish" => "tr",
+        _ => return language(raw).filter(|s| {
+            s.split(['-', '_']).next().is_some_and(|part| {
+                (2..=3).contains(&part.len()) && part.bytes().all(|b| b.is_ascii_alphabetic())
+            })
+        }),
+    };
+    Some(fixed)
+}
+
 pub fn quality(raw: &str) -> Option<u32> {
     raw.split(|c: char| !c.is_ascii_alphanumeric())
         .find_map(|word| {

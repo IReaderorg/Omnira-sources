@@ -508,58 +508,86 @@ pub fn html5(page: &str, body: &str, name: &str, player: &str, links: &mut Links
     Ok(())
 }
 
+// The root and its controls must both be public. Project them separately
+// so a scoped selector is never expanded three times in one host query.
+const PUBLIC_MEDIA: &str = concat!(
+    ":not([data-drm]):not([data-license]):not([data-encrypted]):not([hidden])",
+    ":not(.trailer):not(.ad):not([data-headers]):not([data-cookie])",
+    ":not([data-key]):not([data-referer]):not([data-protected]):not([data-premium])"
+);
+const MEDIA_FIELDS: &[Field] = &[
+    ("", "src"), ("", "type"), ("", "size"), ("", "label"),
+    ("", "kind"), ("", "srclang"), ("", "data-quality"), ("", "res"),
+    ("", "data-src"), ("", "data-lazy-src"), ("", "title"), ("", "lang"),
+];
+
 /// Use these same scoped rows with routing::selected when the selected
 /// episode also lists separately reviewed extractors. No extra GETs.
 pub fn html5_tracks(page: &str, body: &str, name: &str, player: &str) -> Result<Vec<Track>> {
-    // Reject ambiguous players instead of attaching unrelated captions or a trailer.
-    let safe = format!(
-        "{player}:not([data-drm]):not([data-license]):not([data-encrypted]):not([hidden]):not(.trailer):not(.ad)"
-    );
-    if rows(body, &safe, &[("", "id")], 16)?.len() != 1 {
+    html5_scoped(page, body, name, player, (None, None))
+}
+
+pub(crate) fn html5_scoped(
+    page: &str, body: &str, name: &str, player: &str, scope: crate::episode::Coordinates,
+) -> Result<Vec<Track>> {
+    use crate::episode;
+
+    let safe = format!("{player}{PUBLIC_MEDIA}");
+    let mut sources = rows(body, &safe, MEDIA_FIELDS, 16)?;
+    let [parent] = sources.as_slice() else { return Err(Failure::Unavailable) };
+    let labels = [3, 10].map(|i| field(parent, i).unwrap_or_default());
+    if !labels.iter().all(|text| crate::players::public_hint(text)) {
         return Err(Failure::Unavailable);
     }
-    let selector = format!(
-        "{safe}, {safe} source:not([data-drm]):not([data-license]):not([data-encrypted]), {safe} track[src][srclang]"
-    );
-    let sources = rows(
-        body,
-        &selector,
-        &[
-            ("", "src"),
-            ("", "type"),
-            ("", "size"),
-            ("", "label"),
-            ("", "kind"),
-            ("", "srclang"),
-            ("", "data-quality"),
-            ("", "res"),
-            ("", "data-src"),
-            ("", "data-lazy-src"),
-        ],
-        64,
+    let scope = labels.into_iter().try_fold(scope, episode::include).ok_or(Failure::Stale)?;
+    sources.extend(rows(body, &format!("{safe} source{PUBLIC_MEDIA}"), MEDIA_FIELDS, 63)?);
+    let captions = rows(
+        body, &format!("{safe} track[src][srclang]{PUBLIC_MEDIA}"), MEDIA_FIELDS, 63,
     )?;
-    let mut tracks = Vec::new();
+    if sources.len() + captions.len() > 64 {
+        return Err(Failure::InvalidResponse);
+    }
+    sources.extend(captions);
+    media_controls(page, name, scope, &sources)
+}
+
+fn media_controls(
+    page: &str, name: &str, scope: crate::episode::Coordinates, sources: &[Row],
+) -> Result<Vec<Track>> {
+    use crate::episode;
+
+    let mut chosen = scope;
+    let mut candidates = Vec::new();
     for row in sources {
-        let Some(url) = field(&row, 0)
-            .or_else(|| field(&row, 8))
-            .or_else(|| field(&row, 9))
-            .and_then(|url| direct_url(page, url))
-        else {
+        let mut values = [0, 8, 9].into_iter().filter_map(|i| field(row, i))
+            .filter(|s| *s != "about:blank");
+        let Some(url) = values.next().and_then(|src| direct_url(page, src)) else { continue };
+        if values.any(|v| direct_url(page, v).as_deref() != Some(url.as_str())) {
             continue;
-        };
-        let mime = field(&row, 1);
-        let track = match (field(&row, 4), field(&row, 5)) {
-            (Some("captions" | "subtitles") | None, Some(lang)) => media::caption(&url, lang, mime),
+        }
+        let label = field(row, 3).unwrap_or_default();
+        let title = field(row, 10).unwrap_or_default();
+        if !crate::players::public_hint(label) || !crate::players::public_hint(title) {
+            continue;
+        }
+        let Some(bound) = [label, title, episode::filename(&url)]
+            .into_iter().try_fold(scope, episode::include)
+        else { continue };
+        let mime = field(row, 1);
+        let track = match (field(row, 4), field(row, 5)) {
+            (Some("captions" | "subtitles") | None, Some(lang)) =>
+                media::player_language(lang).and_then(|tag| media::caption(&url, tag, mime)),
             (None, None) => {
-                let quality = [2, 3, 6, 7]
+                let quality = [2, 3, 6, 7, 10]
                     .into_iter()
-                    .filter_map(|k| field(&row, k))
+                    .filter_map(|k| field(row, k))
                     .find_map(|raw| {
                         media::quality(raw)
                             .or_else(|| raw.parse::<u32>().ok().filter(|h| (1..=65536).contains(h)))
                     });
-                let (audio, multi) = media::audio_hint(field(&row, 3).unwrap_or_default());
-                let mut file = media::video(&url, mime, name, quality, None, audio, "");
+                let (hint, multi) = media::audio_hint(&format!("{label} {title}"));
+                let lang = field(row, 11).and_then(media::player_language).or(hint);
+                let mut file = media::video(&url, mime, name, quality, None, lang, "");
                 if let Some(video) = file.as_mut() && multi {
                     video.edition = Some("Multi Audio".into());
                 }
@@ -568,6 +596,15 @@ pub fn html5_tracks(page: &str, body: &str, name: &str, player: &str) -> Result<
             _ => None,
         };
         if let Some(track) = track {
+            if track.kind == "video" {
+                chosen = episode::merge(chosen, bound).ok_or(Failure::Unavailable)?;
+            }
+            candidates.push((track, bound));
+        }
+    }
+    let mut tracks = Vec::new();
+    for (track, evidence) in candidates {
+        if episode::merge(chosen, evidence).is_some() {
             add_control(&mut tracks, track);
         }
     }
@@ -585,20 +622,36 @@ pub fn option_files(page: &str, rows: &[Row], name: &str, links: &mut Links) -> 
 }
 
 pub fn option_tracks(page: &str, rows: &[Row], name: &str) -> Result<Vec<Track>> {
+    option_tracks_scoped(page, rows, name, (None, None))
+}
+
+pub(crate) fn option_tracks_scoped(
+    page: &str, rows: &[Row], name: &str, scope: crate::episode::Coordinates,
+) -> Result<Vec<Track>> {
+    use crate::episode;
+
     if rows.len() > 64 {
         return Err(Failure::InvalidResponse);
     }
+    let mut chosen = scope;
     let mut tracks = Vec::new();
     for row in rows {
         let Some(url) = field(row, 0).and_then(|v| direct_url(page, v)) else {
             continue;
         };
-        let label = field(row, 1).and_then(media::label).unwrap_or(name);
-        let quality = field(row, 2)
-            .or_else(|| field(row, 1))
-            .and_then(media::quality);
-        let (audio, multi) = media::audio_hint(field(row, 1).unwrap_or_default());
+        let text = field(row, 1).unwrap_or_default();
+        let quality_label = field(row, 2).unwrap_or_default();
+        if !crate::players::public_hint(text) || !crate::players::public_hint(quality_label) {
+            continue;
+        }
+        let Some(bound) = [text, quality_label, episode::filename(&url)]
+            .into_iter().try_fold(scope, episode::include)
+        else { continue };
+        let label = media::label(text).unwrap_or(name);
+        let quality = media::quality(quality_label).or_else(|| media::quality(text));
+        let (audio, multi) = media::audio_hint(text);
         if let Some(mut video) = media::video(&url, None, label, quality, None, audio, "") {
+            chosen = episode::merge(chosen, bound).ok_or(Failure::Unavailable)?;
             if multi {
                 video.edition = Some("Multi Audio".into());
             }
