@@ -7,6 +7,10 @@ use omnira_source_sdk::{
 };
 use std::collections::BTreeSet;
 
+#[path = "alternatives.rs"]
+mod alternatives;
+pub use alternatives::Alternatives;
+
 const LIMIT: usize = 64;
 
 fn valid_text(s: &str, max: usize) -> bool {
@@ -18,7 +22,10 @@ fn valid_text(s: &str, max: usize) -> bool {
 /// ratio, round an expiry or convert an unrecognized stream into a video.
 pub fn normalize(track: &mut Track) -> Result<(), Failure> {
     if !matches!(track.kind.as_str(), "video" | "subtitle")
-        || track.url.is_none() || track.deferred_key.is_some()
+        || track.url.as_deref().is_none_or(|url| {
+            !url.starts_with("https://") || url.len() > 4096
+                || url.contains(char::is_control) || url.contains(char::is_whitespace)
+        }) || track.deferred_key.is_some()
         || track.cast || track.download
     {
         return Err(Failure::Permission);
@@ -75,16 +82,18 @@ pub fn retain_direct(page: &mut Page, acceptable: impl Fn(&str) -> bool) -> Resu
         if segment.kind != "video" || segment.tracks.len() > 1024 {
             return Err(Failure::InvalidResponse);
         }
-        let segment_key = &segment.key;
-        let part_key = &part.key;
-        segment.tracks.retain_mut(|track| {
-            normalize(track).is_ok()
-                && track.url.as_deref().is_some_and(&acceptable)
-                && track.key != *segment_key && track.key != *part_key
-                && keys.insert(track.key.clone())
-        });
-        if !segment.tracks.iter().any(|track| track.kind == "video") {
-            segment.tracks.clear();
+        let mut set = Alternatives::default();
+        for track in std::mem::take(&mut segment.tracks) {
+            if track.key == segment.key || track.key == part.key {
+                return Err(Failure::InvalidResponse);
+            }
+            set.offer(track, None, &acceptable)?;
+        }
+        if set.has_video() {
+            segment.tracks = set.into_tracks();
+            if segment.tracks.iter().any(|row| !keys.insert(row.key.clone())) {
+                return Err(Failure::InvalidResponse);
+            }
         }
         tracks += segment.tracks.len();
     }

@@ -6,6 +6,7 @@
 #[path = "../../cloud_video/src/factory/clear.rs"]
 mod clear;
 mod servers;
+pub use clear::Alternatives;
 pub use servers::{Server, direct};
 pub use omnira_source_sdk::capabilities::Failure as Fail;
 use omnira_source_sdk::{
@@ -30,6 +31,7 @@ use std::{
 
 pub type Result<T> = std::result::Result<T, Fail>;
 
+pub const PLAYBACK_EDITIONS: Feature = Feature::new("host.playback_editions", 1);
 const JSON_PROJECTION: Feature = Feature::new("host.json_projection", 1);
 
 pub trait Service {
@@ -204,11 +206,17 @@ impl<T: Service> ExtendedSource for Video<T> {
             let edition = T::edition(&request.work_key)?;
             return index::<T>(request, edition, T::programmes(&request.work_key)?);
         };
-        servers::Registry::for_service::<T>()?.resolve(
+        let page = servers::Registry::for_service::<T>()?.resolve(
             request,
             settings::get("playback.provider").as_deref(),
             T::selected_response,
-        )
+        )?;
+        if page.work.parts[0].segments.len() > 1
+            && (!T::OPTIONAL_FEATURES.contains(&PLAYBACK_EDITIONS) || !PLAYBACK_EDITIONS.supported())
+        {
+            return Err(Fail::Unsupported);
+        }
+        Ok(page)
     }
 }
 
