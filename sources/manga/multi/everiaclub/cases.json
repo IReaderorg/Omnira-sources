@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.everiaclub",
+  "cases": [
+    {
+      "name": "links",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "demo/chapter/gallery"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://everia.club/1"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://everia.club/2"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://everia.club/demo",
+          "body": "<div class=\"entry-content\"><img data-lazy-src=\"/1\"></div><div class=\"page-links\"><a class=\"post-page-numbers\" href=\"/demo/2\"></a></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://everia.club/demo/2",
+          "body": "<div class=\"entry-content\"><img data-src=\"/2\"></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "denied-path",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "../demo/chapter/other"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": []
+    }
+  ]
+}

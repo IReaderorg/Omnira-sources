@@ -1,0 +1,11 @@
+id = "org.omnira.multi.everiaclubcom"
+name = "EveriaClub (unoriginal)"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.everiaclub.com"]
+cover_origins = ["https://www.everiaclub.com"]
+description = "Mature gallery articles and ordered page links."
