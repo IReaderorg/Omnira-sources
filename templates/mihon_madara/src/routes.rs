@@ -135,11 +135,15 @@ pub(crate) fn yonabar(doc: &Node, urls: &mut [String]) -> ResultOf<()> {
 
 /// These providers explicitly accept a chapter or taxonomy link in search.
 /// Resolve only registered host and directory combinations.
+pub(crate) fn linked_search(s: &Site) -> bool {
+    matches!(s.provider(), "fastestmanga" | "nhentaiyaoi" | "merlinmanga" | "allporncomicsco" |
+        "goodtoon" | "kensscan" | "zazamanga" | "noindexscan" | "hentaitecanet" | "averisfansub")
+        || s.id == "org.omnira.es.manhwaonline"
+}
+
 pub(crate) fn linked(c: &Madara, s: &Site, query: &str, page: u32) -> ResultOf<Option<BookPage>> {
     let name = s.provider();
-    if !query.starts_with("https://") || !(matches!(name, "fastestmanga" | "nhentaiyaoi" | "merlinmanga" | "allporncomicsco" |
-        "goodtoon" | "kensscan" | "zazamanga" | "noindexscan" | "hentaitecanet" | "averisfansub")
-        || s.id == "org.omnira.es.manhwaonline") {
+    if !query.starts_with("https://") || !linked_search(s) {
         return Ok(None);
     }
     let url = query.split(['?', '#']).next().ok_or(INVALID)?;
