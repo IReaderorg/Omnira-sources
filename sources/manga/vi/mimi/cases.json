@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.mimi",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.vi.mimi",
+          "lang": "vi",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://mimihentai.moe/api/manga?sort=views&exclude_genre=196&page=1&page_size=45",
+          "contentType": "application/json",
+          "body": "{\"items\": [{\"id\": 8, \"title\": \"Rain\"}], \"has_next\": false}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://mimihentai.moe/manga/8",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://mimihentai.moe/manga/8/episode/3"
+      },
+      "responses": [
+        {
+          "url": "https://mimihentai.moe/api/manga/8/chapters",
+          "contentType": "application/json",
+          "body": "[{\"id\": 3, \"order\": 1}]"
+        },
+        {
+          "url": "https://mimihentai.moe/api/chapters/3",
+          "contentType": "application/json",
+          "body": "{\"pages\": [{\"image_url\": \"/b\"}, {\"image_url\": \"/a\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://mimihentai.moe/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://mimihentai.moe/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/8",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
