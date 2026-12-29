@@ -1,0 +1,7 @@
+Huhu VOD — Bnyro's GermanProviders/HuhuTo v2, 2026-12-29
+GermanProviders b18b9ef0730a2499cb7be9d4f1339539c643b7b2
+HuhuTo/src/main/kotlin/com/bnyro/HuhuTo.kt
+GPL-3.0-or-later. https://www.gnu.org/licenses/gpl-3.0.html
+Separates metadata from an explicitly selected VOD resolver. Uses only direct
+unprotected media from the response, without an embedded browser or external
+player. No offline right, authorization or redistribution right is implied.
