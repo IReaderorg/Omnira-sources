@@ -126,6 +126,13 @@ fn visible_title(html: &str) -> Result<String> {
     if unsuitable(title) {
         return Err(Failure::Permission);
     }
+    if SITE == Service::KoramaUp && !web::rows(
+        html, "form[method=post],form[method=POST],form input[type=hidden],.paywall",
+        &[("", "method")], 1,
+    )?.is_empty() {
+        // No form submission, ticket exchange or hidden-field lookup.
+        return Err(Failure::Permission);
+    }
     if !web::rows(
         html, "input[type=password],form[data-premium],video[data-protected]",
         &[("", "id")], 1,
@@ -142,6 +149,7 @@ fn load_files(
     let anchor = match SITE {
         Service::SendNow => Some("a[href]"),
         Service::VikingFile => Some("a#download-link[href]"),
+        Service::KoramaUp => Some("#direct_link a[href$='.mp4']"),
         _ => None,
     };
     if let Some(anchor) = anchor {
@@ -180,6 +188,9 @@ fn load_files(
             if item.len() == 10 {
                 continue;
             }
+        }
+        if SITE == Service::KoramaUp && !file.to_ascii_lowercase().ends_with(".mp4") {
+            continue;
         }
         let q = (2..=5).filter_map(|n| field(&item, n)).find_map(height)
             .or_else(|| height(&file)).or_else(|| height(title));

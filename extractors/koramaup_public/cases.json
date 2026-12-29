@@ -1,0 +1,248 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.koramauppublic",
+  "cases": [
+    {
+      "name": "visible-public-mp4-controls-and-captions",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "relay1.h.River09"
+      },
+      "grants": [
+        "https://koramaup.com"
+      ],
+      "responses": [
+        {
+          "url": "https://koramaup.com/River09.html",
+          "contentType": "text/html",
+          "body": "<video><source src=\"https://cdn.example.org/river.720p.mp4\" res=\"720\"><source src=\"https://hd.example.org/river.1080p.mp4\" res=\"1080\" lang=\"hi\"><track kind=\"subtitles\" srclang=\"en\" src=\"https://caption.example.org/river.vtt\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "relay1.h.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "KoramaUp",
+                      "format": "mp4",
+                      "label": "720p",
+                      "seekable": true
+                    },
+                    {
+                      "kind": "video",
+                      "server": "KoramaUp",
+                      "format": "mp4",
+                      "label": "1080p",
+                      "seekable": true,
+                      "language": "hi"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "en"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "standalone-visible-direct-link",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "relay1.h.River09"
+      },
+      "grants": [
+        "https://koramaup.com"
+      ],
+      "responses": [
+        {
+          "url": "https://koramaup.com/River09.html",
+          "contentType": "text/html",
+          "body": "<div id=\"direct_link\"><a href=\"https://cdn.example.org/river.720p.mp4\">720p</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "relay1.h.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "KoramaUp",
+                      "format": "mp4",
+                      "label": "720p",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-script-or-unrelated-control",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "relay1.h.River09"
+      },
+      "grants": [
+        "https://koramaup.com"
+      ],
+      "responses": [
+        {
+          "url": "https://koramaup.com/River09.html",
+          "contentType": "text/html",
+          "body": "<script type=\"text/javascript\">const file = \"https://cdn.example.org/river.720p.mp4\";</script><a href=\"https://cdn.example.org/other.mp4\">Sponsored</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-form-submission",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "relay1.h.River09"
+      },
+      "grants": [
+        "https://koramaup.com"
+      ],
+      "responses": [
+        {
+          "url": "https://koramaup.com/River09.html",
+          "contentType": "text/html",
+          "body": "<form method=\"post\"><input type=\"hidden\" name=\"form\"></form><video><source src=\"https://cdn.example.org/river.720p.mp4\" res=\"720\"><source src=\"https://hd.example.org/river.1080p.mp4\" res=\"1080\" lang=\"hi\"><track kind=\"subtitles\" srclang=\"en\" src=\"https://caption.example.org/river.vtt\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-protected-or-query-dependent-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "relay1.h.River09"
+      },
+      "grants": [
+        "https://koramaup.com"
+      ],
+      "responses": [
+        {
+          "url": "https://koramaup.com/River09.html",
+          "contentType": "text/html",
+          "body": "<video><source data-drm src=\"https://cdn.example.org/locked.mp4\"><source src=\"https://cdn.example.org/movie.mp4?private=1\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-follow-on-client-redirect",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "relay1.h.River09"
+      },
+      "grants": [
+        "https://koramaup.com"
+      ],
+      "responses": [
+        {
+          "url": "https://koramaup.com/River09.html",
+          "contentType": "text/html",
+          "body": "",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 302,
+          "headers": {
+            "location": "https://other.example.org/River09"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "verification-page-with-controls",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "relay1.h.River09"
+      },
+      "grants": [
+        "https://koramaup.com"
+      ],
+      "responses": [
+        {
+          "url": "https://koramaup.com/River09.html",
+          "contentType": "text/html",
+          "body": "<video><source src=\"https://cdn.example.org/river.720p.mp4\" res=\"720\"><source src=\"https://hd.example.org/river.1080p.mp4\" res=\"1080\" lang=\"hi\"><track kind=\"subtitles\" srclang=\"en\" src=\"https://caption.example.org/river.vtt\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "headers": {
+            "cf-mitigated": "challenge"
+          }
+        }
+      ],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "wrong-service-key-denied-before-get",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://koramaup.com"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}

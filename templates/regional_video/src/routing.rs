@@ -100,6 +100,24 @@ pub fn relay_link(origin: &str, url: &str) -> Option<String> {
     Some(format!("relay1.{shape}.{slug}"))
 }
 
+/// Inverse of relay_link, scoped to an already selected guest origin.
+/// Re-encoding rejects extra delimiters or an alternative representation.
+pub fn relay_page(origin: &str, key: &str) -> Result<String> {
+    let (form, tail) = key.split_once('.').ok_or(Failure::Permission)?;
+    let (shape, id) = tail.split_once('.').ok_or(Failure::Permission)?;
+    let page = match (form, shape) {
+        ("relay1", "p") => format!("{origin}/{id}"),
+        ("relay1", "d") => format!("{origin}/{id}/"),
+        ("relay1", "h") => format!("{origin}/{id}.html"),
+        ("csx1", "file" | "video" | "drive" | "d") => format!("{origin}/{shape}/{id}"),
+        _ => return Err(Failure::Permission),
+    };
+    if relay_link(origin, &page).as_deref() != Some(key) {
+        return Err(Failure::Permission);
+    }
+    Ok(page)
+}
+
 /// Call only for a listed, exact origin and an item validated by that site's
 /// grammar. The host confers no permissions until the reader approves it.
 pub fn by_origin(key: &str, label: &str, origin: &str, asset: &str) -> Result<Track> {
@@ -274,6 +292,7 @@ mod tests {
             ("file/River09", "csx1.file.River09"),
         ] {
             assert_eq!(relay_link(origin, &format!("{origin}/{path}")).as_deref(), Some(key));
+            assert_eq!(relay_page(origin, key).expect("listed public link"), format!("{origin}/{path}"));
         }
         for path in ["", "River09?x=1", "../River09", "River09/login", "login", "wp-admin",
             "private-item", "oauth", "River09.js", "River%2f09", "River09//", "api/name"]
