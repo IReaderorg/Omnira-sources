@@ -18,6 +18,8 @@ use omnira_source_sdk::{
 };
 
 const CONTEXT: Feature = Feature::new("host.playback_context", 1);
+#[cfg(feature = "csx-trials")]
+const STEPS: Feature = Feature::new("host.playback_steps", 1);
 const COVER_ORIGINS: Feature = Feature::new("host.cover_origins", 1);
 const JSON_PROJECTION: Feature = Feature::new("host.json_projection", 2);
 const PROVIDERS: Feature = Feature::new("source.playback_providers", 1);
@@ -125,6 +127,8 @@ impl ExtendedSource for CineStream {
             SERVICES.optional(),
             PROVIDERS.optional(),
             CONTEXT.optional(),
+            #[cfg(feature = "csx-trials")]
+            STEPS.optional(),
             COVER_ORIGINS.optional(),
             JSON_PROJECTION.optional(),
             DISCOVERY.optional(),

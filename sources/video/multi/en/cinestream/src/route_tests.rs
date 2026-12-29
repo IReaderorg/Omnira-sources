@@ -22,14 +22,14 @@ fn offline_catalog_and_approved_listings_are_independent_of_setup() {
         let offline = index(&request, false).unwrap().work;
         assert!(offline.parts.is_empty());
         let title = Title::parse(key).unwrap();
-        let listed = build_index(title, &meta, &[], true, false).unwrap().work;
+        let listed = index_page(title, &meta, &[], true, false, None).unwrap().work;
         assert_eq!(offline.key, listed.key);
         assert_eq!(offline.title, listed.title);
         assert_eq!(offline.kind, listed.kind);
         assert_eq!(listed.parts.len(), 1);
         assert!(listed.parts[0].segments.is_empty());
         assert!(matches!(
-            build_index(title, &meta, &[], false, false),
+            index_page(title, &meta, &[], false, false, None),
             Err(Failure::Unavailable)
         ));
     }
@@ -47,7 +47,7 @@ fn season_and_episode_coordinates_survive_reordering_and_bad_rows() {
         {"id":"tt123:1:2","season":"1","number":"2"}
     ]});
     let services = [(2, "player.test".to_owned())];
-    let work = build_index(title, &meta, &services, true, false)
+    let work = index_page(title, &meta, &services, true, false, None)
         .unwrap()
         .work;
     let keys: Vec<_> = work.parts.iter().map(|p| p.key.as_str()).collect();
@@ -72,7 +72,7 @@ fn direct_tracks_are_resolved_by_identity_and_never_serialize_transport_urls_in_
             {"url":format!("{}/hd.mp4?expires=99", catalog::META)}
         ]}
     ]});
-    let work = build_index(title, &row, &[], true, false).unwrap().work;
+    let work = index_page(title, &row, &[], true, false, None).unwrap().work;
     let server = &work.parts[0].segments[0].tracks[0];
     assert_eq!(
         server.deferred_key.as_deref(),
@@ -99,7 +99,7 @@ fn anime_requires_explicit_imdb_episode_mapping() {
         {"id":"kitsu:25:5","episode":5,"imdbSeason":3},
         {"id":"kitsu:26:1","episode":1}
     ]});
-    let work = build_index(title, &meta, &[(1, "player.test".into())], true, false)
+    let work = index_page(title, &meta, &[(1, "player.test".into())], true, false, None)
         .unwrap()
         .work;
     assert_eq!(work.parts.len(), 2);
@@ -121,18 +121,15 @@ fn long_seasons_use_a_stable_catalog_continuation() {
         .map(|n| json!({"season":1,"episode":n}))
         .collect();
     let meta = json!({"videos":videos});
-    let catalog = || build_index(title, &meta, &[], true, false).unwrap();
-    let first = window(catalog(), None).unwrap();
+    let catalog = |cursor: Option<&str>| index_page(title, &meta, &[], true, false, cursor);
+    let first = catalog(None).unwrap();
     assert_eq!(first.work.parts.len(), 256);
-    let next = window(catalog(), first.next_cursor.as_deref()).unwrap();
+    let next = catalog(first.next_cursor.as_deref()).unwrap();
     assert_eq!(next.work.parts[0].key, "s1-e257");
     assert_eq!(next.work.parts.len(), 54);
     assert_eq!(next.work.collections.len(), 1);
     assert!(next.next_cursor.is_none());
-    assert!(matches!(
-        window(catalog(), Some("256.s1-e15")),
-        Err(Failure::Stale)
-    ));
+    assert!(matches!(catalog(Some("256.s1-e15")), Err(Failure::Stale)));
 }
 
 #[test]
@@ -168,7 +165,7 @@ fn builtin_choices_need_no_manifest_and_have_no_media_grant() {
         ),
     ] {
         let item = Title::parse(key).unwrap();
-        let work = build_index(item, &meta, &[], true, true).unwrap().work;
+        let work = index_page(item, &meta, &[], true, true, None).unwrap().work;
         let tracks = &work.parts[0].segments[0].tracks;
         if key.starts_with("anime/") {
             assert_eq!(tracks.len(), 1);
@@ -217,7 +214,7 @@ fn anime_only_maps_to_tv_with_explicit_coordinates_and_keeps_other_services() {
     let meta = json!({"name":"Lost Moon", "imdb_id":"tt44","videos":[
         {"episode":9,"imdbSeason":2,"imdbEpisode":3}, {"episode":10}
     ]});
-    let work = build_index(item, &meta, &[(1, "media.test".into())], true, true)
+    let work = index_page(item, &meta, &[(1, "media.test".into())], true, true, None)
         .unwrap()
         .work;
     let tracks = &work.parts[0].segments[0].tracks;
@@ -238,7 +235,7 @@ fn anime_only_maps_to_tv_with_explicit_coordinates_and_keeps_other_services() {
             .any(|t| matches!(t.key.as_str(), "vaplayer" | "archive"))
     );
     let film = json!({"name":"Film","type":"movie","imdb_id":"tt45"});
-    let work = build_index(item, &film, &[], true, true).unwrap().work;
+    let work = index_page(item, &film, &[], true, true, None).unwrap().work;
     let tracks = &work.parts[0].segments[0].tracks;
     assert_eq!(tracks.len(), 2);
     assert_eq!(
@@ -256,11 +253,27 @@ fn many_long_episodes_keep_a_server_and_stay_within_the_player_budget() {
     let item = Title::parse("meta/series/tt40.json").unwrap();
     let videos: Vec<_> = (1..=512).map(|n| json!({"season":1,"episode":n})).collect();
     let services = [(1, "one.test".into()), (2, "two.test".into())];
-    let work = build_index(item, &json!({"videos":videos}), &services, true, true)
-        .unwrap()
-        .work;
-    assert_eq!(work.parts.len(), 512);
-    assert!(work.parts.iter().all(|p| !p.segments[0].tracks.is_empty()));
-    let choices: usize = work.parts.iter().map(|p| p.segments[0].tracks.len()).sum();
-    assert!(choices <= MAX_CHOICES);
+    let meta = json!({"videos":videos});
+    let mut cursor = None;
+    let mut count = 0;
+    loop {
+        let page = index_page(item, &meta, &services, true, true, cursor.as_deref()).unwrap();
+        let mut choices = 0;
+        for part in page.work.parts {
+            count += 1;
+            assert_eq!(part.key, format!("s1-e{count}"));
+            let tracks = &part.segments[0].tracks;
+            for key in ["vaplayer", "archive", "service-1", "service-2"] {
+                assert!(tracks.iter().any(|t| t.key == key));
+            }
+            choices += tracks.len();
+        }
+        assert!(choices <= MAX_CHOICES);
+        cursor = page.next_cursor;
+        if cursor.is_none() {
+            break;
+        }
+        assert!(count < 512);
+    }
+    assert_eq!(count, 512);
 }

@@ -99,6 +99,12 @@ Keep video resolutions together under the selected video descriptor. Use a separ
 
 The new examples and `source.playback_links` are provisional until combined native, WASM and app verification. The frozen novel API is unchanged. Keep provisional ports out of publication until their real workflows pass.
 
+### Multi-step server lookups
+
+The provisional `host.playback_steps` v1 feature permits up to four distinct anonymous GETs for one selected server. The server origin, original time limit, stricter caller limits and request size limits still apply. Headers, redirects to another origin, temporary cookies and POST exchanges cannot be granted through this feature. A repeated request stops the lookup. Existing server handles keep their two-request budget.
+
+For SDK 0.1.1 declare `Feature::new("host.playback_steps", 1).optional()` with `source.playback_providers`. Offer a selection such as `Track::playback_server("film", "video", "Original", "builtin.film.steps.movie.tt123")?` only if the feature is supported. Keep the ordinary provider metadata and exact origin review. Resolve the title and return only the selected work’s authorized links. Omit that choice on earlier hosts unless a shorter independent lookup exists. The CLI accepts the usual `playbackProvider` and matching `links.v1.builtin.film.steps.movie.tt123` selection for offline replay.
+
 ### Approved session reads
 
 Use [Novelight](sources/novels/en/novelight/src/lib.rs) for an optional session after an anonymous page proves insufficient. Keep each capability optional for an independently usable public path. If no public path exists, require all three at install time. Older hosts must skip the optional operation or reject an unsupported requirement. Never downgrade a session read to an unreviewed request.
