@@ -309,3 +309,12 @@ pub fn ajax(site:&Site,path:&str)->ResultOf<String> {
     request.headers.insert("X-Requested-With".into(),"XMLHttpRequest".into());
     Ok(anonymous(request)?.body)
 }
+
+// Anonymous lookup for readers that explicitly request XMLHttpRequest JSON.
+pub fn ajax_json_lookup(site:&Site,path:&str,body:&str)->ResultOf<String> {
+    if !path.starts_with('/') || path.starts_with("//") || body.len()>65536 { return Err(DENIED.into()); }
+    let mut request=HostHttpRequest::post(site.image(path)?,body);
+    request.headers.insert("Content-Type".into(),"application/json".into());
+    request.headers.insert("X-Requested-With".into(),"XMLHttpRequest".into());
+    Ok(anonymous(request)?.body)
+}

@@ -1,0 +1,8 @@
+{"version":1,"source":"org.omnira.multi.projectsuki","cases":[
+ {"name":"callpage","request":{"op":"chapter_content","chapter_key":"demo/chapter/entry"},
+ "responses":[{"method":"GET","url":"https://projectsuki.com/book/demo","contentType":"text/html","body":"<table><thead><tr><td>Group</td><td>Language</td><td>Added</td><td>Chapter</td></tr></thead><tbody><tr><td>A</td><td>English</td><td>Jan 1, 2020</td><td><a href='/read/demo/entry/1'>Chapter 1</a></td></tr></tbody></table>"},
+ {"method":"POST","url":"https://projectsuki.com/callpage","contentType":"application/json","body":"{\"src\":\"<img data-src='/images/gallery/demo/sample/10'><img src='/images/gallery/demo/sample/2'>\"}"}],
+ "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://projectsuki.com/images/gallery/demo/sample/2"},{"kind":"image_url","url":"https://projectsuki.com/images/gallery/demo/sample/10"}]}},
+ {"name":"unlisted","request":{"op":"chapter_content","chapter_key":"demo/chapter/entry"},
+ "responses":[{"method":"GET","url":"https://projectsuki.com/book/demo","contentType":"text/html","body":"<table></table>"}],"expect":{"kind":"error","message":"source.permission"}}
+]}
