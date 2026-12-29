@@ -396,6 +396,368 @@
       ],
       "responses": [],
       "expectError": "source.permission"
+    },
+    {
+      "name": "approved-anime-players-and-file-with-captions",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anime3rb.anime.p.episode.river.1"
+      },
+      "playbackProvider": "anime3rb",
+      "grants": [
+        "https://anime3rb.com"
+      ],
+      "responses": [
+        {
+          "url": "https://anime3rb.com/episode/river/1",
+          "body": "<video><source src='https://media.example.org/river.mp4' data-quality='720p'><track kind='subtitles' src='/ar.vtt' srclang='ar'></video><iframe src='https://media.example.org/download/7.mp4'></iframe><button data-player-url=\"https://videzz.net/embed-River002.html\"></button><iframe src=\"https://csst.online/embed/River07\"></iframe><iframe src=\"https://sendvid.com/embed/River888\" ></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "server": "Anime3rb",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "ar"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Videzz",
+                      "key": "videzz-River002",
+                      "deferred_key": "extract/org.omnira.en.videzzpublic/public1.River002",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "video",
+                      "key": "csst-River07",
+                      "server": "CSST",
+                      "deferred_key": "extract/org.omnira.uk.csst/csst.River07",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "one-provider-two-independent-frames",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anime3rb.anime.p.episode.river.1"
+      },
+      "playbackProvider": "anime3rb",
+      "grants": [
+        "https://anime3rb.com"
+      ],
+      "responses": [
+        {
+          "url": "https://anime3rb.com/episode/river/1",
+          "body": "<iframe src=\"https://vidoza.net/embed-River001.html\" ></iframe><iframe src=\"https://vidoza.net/embed-River002.html\" ></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Vidoza",
+                      "key": "vidoza-River001",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.River001",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Vidoza",
+                      "key": "vidoza-River002",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.River002",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "same-site-expiry-is-never-extended",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anime3rb.anime.p.episode.river.1"
+      },
+      "playbackProvider": "anime3rb",
+      "grants": [
+        "https://anime3rb.com"
+      ],
+      "responses": [
+        {
+          "url": "https://anime3rb.com/episode/river/1",
+          "body": "<div data-player-url=\"/player/river1\" data-expires=\"1900000000\"></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://anime3rb.com/player/river1",
+          "body": "<video src=\"/river.mp4\" data-expires=\"2000000000\"></video><iframe src=\"https://vidoza.net/embed-River001.html\" data-expiry=\"1800000000\"></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "server": "Anime3rb",
+                      "cast": false,
+                      "download": false,
+                      "expires_at": 1900000000
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Vidoza",
+                      "key": "vidoza-River001",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.River001",
+                      "cast": false,
+                      "download": false,
+                      "expires_at": 1800000000
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "wrong-episode-servers-cannot-be-selected",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anime3rb.anime.p.episode.river.1"
+      },
+      "playbackProvider": "anime3rb",
+      "grants": [
+        "https://anime3rb.com"
+      ],
+      "responses": [
+        {
+          "url": "https://anime3rb.com/episode/river/1",
+          "body": "<iframe src=\"https://vidoza.net/embed-River001.html\" data-episode-number=\"2\"></iframe><iframe src=\"https://videzz.net/embed-River002.html\" title=\"Episode 2\"></iframe><video src=\"/river-e2.mp4\"></video>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "matching-heading-with-foreign-track",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anime3rb.anime.p.episode.river.1"
+      },
+      "playbackProvider": "anime3rb",
+      "grants": [
+        "https://anime3rb.com"
+      ],
+      "responses": [
+        {
+          "url": "https://anime3rb.com/episode/river/1",
+          "body": "<h1>الحلقة ١</h1><video src=\"/river-e1.mp4\"><track kind=\"captions\" src=\"/river-e2.vtt\" srclang=\"ar\"></video>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "server": "Anime3rb",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "reject-conflicting-current-heading",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anime3rb.anime.p.episode.river.1"
+      },
+      "playbackProvider": "anime3rb",
+      "grants": [
+        "https://anime3rb.com"
+      ],
+      "responses": [
+        {
+          "url": "https://anime3rb.com/episode/river/1",
+          "body": "<h1>Episode 3</h1><iframe src=\"https://vidoza.net/embed-River001.html\" ></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "protected-local-and-invalid-references",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anime3rb.anime.p.episode.river.1"
+      },
+      "playbackProvider": "anime3rb",
+      "grants": [
+        "https://anime3rb.com"
+      ],
+      "responses": [
+        {
+          "url": "https://anime3rb.com/episode/river/1",
+          "body": "<iframe src=\"/player/river1\" data-locked=\"true\"></iframe><iframe src=\"https://vidoza.net/embed-River001.html\" data-cookie=\"required\"></iframe><iframe src=\"https://csst.online/other.mp4\" ></iframe><iframe src=\"https://videzz.net/embed-River002.html\" data-expiry=\"mixed\"></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "vid3rb-is-never-a-direct-track",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anime3rb.anime.p.episode.river.1"
+      },
+      "playbackProvider": "anime3rb",
+      "grants": [
+        "https://anime3rb.com"
+      ],
+      "responses": [
+        {
+          "url": "https://anime3rb.com/episode/river/1",
+          "body": "<video src=\"https://VIDEO.VID3RB.COM/video/test.mp4\"></video>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-anime-service-for-movie",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anime3rb.movie.p.movie.lake"
+      },
+      "playbackProvider": "anime3rb",
+      "grants": [
+        "https://anime3rb.com"
+      ],
+      "responses": [
+        {
+          "url": "https://anime3rb.com/movie/lake",
+          "body": "<iframe src=\"https://csst.online/embed/River07\"></iframe><iframe src=\"https://sendvid.com/embed/River888\" ></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "wrong-selected-kind",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anime3rb.series.p.episode.river.1"
+      },
+      "playbackProvider": "anime3rb",
+      "grants": [
+        "https://anime3rb.com"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
     }
   ]
 }

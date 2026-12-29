@@ -1,20 +1,34 @@
 // SPDX-License-Identifier: Apache-2.0
 use super::Anime3rb;
 use omnira_regional_video::{
-    media,
+    episode, media, players::public_hint, routing,
     web::{self, Result, Web},
 };
-use omnira_source_sdk::{capabilities::Failure, templates::playback::Links};
+use omnira_source_sdk::{
+    capabilities::Failure, content::Track, host::html::Node, templates::media::Edition,
+};
 use serde_json::Value;
 use std::{
-    collections::BTreeSet,
+    collections::BTreeMap,
     hash::{DefaultHasher, Hasher},
 };
+
+#[path = "../../../../multi/id/indomax/src/player_reference.rs"]
+pub mod reference;
+#[path = "../../../../multi/id/indomax/src/controls.rs"]
+pub mod controls;
+
+fn excluded(text: &str) -> bool {
+    !public_hint(text) || text.contains("للكبار")
+        || text.split_whitespace().any(|s| matches!(s.to_ascii_lowercase().as_str(),
+            "vip" | "preview" | "premium" | "download" | "ad" | "trailer" | "private"))
+}
 
 fn clear(url: &str) -> Option<&str> {
     let (host, path) = url.strip_prefix("https://")?.split_once('/')?;
     if url.len() > 4096 || url.contains(['?', '#', '%', '@', '\\']) || url.matches("://").count() != 1
-        || host == "vid3rb.com" || host.ends_with(".vid3rb.com")
+        || host.eq_ignore_ascii_case("vid3rb.com") || host.to_ascii_lowercase().ends_with(".vid3rb.com")
+        || host.contains(':') || host.ends_with('.') || reference::named(url)
         || path.split('/').any(|s|matches!(s.to_ascii_lowercase().as_str(),
             "" | "." | ".." | "download" | "private" | "preview" | "ad" | "ads" | "trailer" |
             "proxy" | "vip" | "premium" | "drm" | "embed" | "player"))
@@ -37,89 +51,169 @@ fn height(label: &str) -> Option<u32> {
 }
 
 struct Candidates<'a> {
-    links: &'a mut Links,
-    emitted: BTreeSet<String>,
-    players: BTreeSet<String>,
+    edition: Edition<'a>,
+    scope: episode::Coordinates,
+    tracks: Vec<Track>,
+    players: BTreeMap<String, Option<u64>>,
+}
+
+fn visible(row: &Node) -> bool {
+    ["data-preview", "data-vip", "data-access", "data-config-key", "data-entitlement"]
+        .iter().all(|k| row.attr(k).is_none())
+        && ["title", "class", "aria-label", "label"].iter()
+            .all(|k| row.attr(k).is_none_or(|s| !excluded(&s)))
+}
+
+fn nodes(root: &Node, selector: &str, max: usize) -> Result<Vec<Node>> {
+    let rows = root.select(selector).map_err(|_| Failure::InvalidResponse)?;
+    if rows.len() > max { return Err(Failure::InvalidResponse); }
+    Ok(rows)
+}
+
+fn scope(mut current: episode::Coordinates, row: &Node) -> Option<episode::Coordinates> {
+    for attr in ["title", "label", "aria-label"] {
+        if let Some(label) = row.attr(attr) {
+            current = episode::include(current, &label)?;
+        }
+    }
+    if let Some(ordinal) = row.attr("data-episode-number") {
+        current = episode::merge(current, (None, Some(super::numbered(&ordinal)?)))?;
+    }
+    Some(current)
+}
+
+#[derive(Clone, Copy)]
+struct Bound {
+    coordinate: episode::Coordinates,
+    end: Option<u64>,
+}
+
+impl Bound {
+    fn control(self, node: &Node) -> Option<Self> {
+        if !visible(node) { return None; }
+        Some(Self {
+            coordinate: scope(self.coordinate, node)?,
+            end: reference::expiry(node, self.end)?,
+        })
+    }
 }
 
 impl Candidates<'_> {
-    fn source(&mut self, page: &str, raw: &str, mime: Option<&str>, label: Option<&str>) -> Result<()> {
-        let Some(url) = web::direct_url(page, raw) else { return Ok(()) };
-        if same_site(&url).is_some() {
-            self.players.insert(url);
-            return Ok(());
+    fn source(&mut self, page: &str, raw: &str, mime: Option<&str>, label: Option<&str>, bound: Bound) {
+        let Some(url) = web::direct_url(page, raw) else { return };
+        let hint = label.unwrap_or_default();
+        if excluded(hint) || !episode::agrees(bound.coordinate, &[hint, episode::filename(&url)]) {
+            return;
         }
-        let Some(host) = clear(&url) else { return Ok(()) };
+        if same_site(&url).is_some() {
+            self.players.entry(url)
+                .and_modify(|old| *old = (*old).into_iter().chain(bound.end).min())
+                .or_insert(bound.end);
+            return;
+        }
+        if reference::named(&url) {
+            if routing::ROUTING.supported() && mime.is_none()
+                && let Some(mut player) = reference::frame_for(&url, self.edition)
+            {
+                media::describe_choice(&mut player, hint, "Multi Audio");
+                player.expires_at = bound.end;
+                controls::add(&mut self.tracks, player);
+            }
+            return;
+        }
+        let Some(host) = clear(&url) else { return };
+        if let Some(old) = self.tracks.iter_mut().find(|t| t.url.as_deref() == Some(url.as_str())) {
+            old.expires_at = old.expires_at.into_iter().chain(bound.end).min();
+            return;
+        }
         let mut descriptor = DefaultHasher::new();
         descriptor.write(host.as_bytes());
-        let quality = label.and_then(height).or_else(||media::quality(url.rsplit('/').next()?));
-        if let Some(track) = media::video(&url, mime, Anime3rb::NAME, quality, None, None,
-                                         &descriptor.finish().to_string())
-            && self.emitted.insert(url)
-        {
-            self.links.add(track)?;
+        let quality = height(hint).or_else(||media::quality(episode::filename(&url)));
+        let (language, multi) = media::audio_hint(hint);
+        if let Some(mut track) = media::video(&url, mime, Anime3rb::NAME, quality, None, language,
+                                         &descriptor.finish().to_string()) {
+            if multi { track.edition = Some("Multi Audio".into()); }
+            track.expires_at = bound.end;
+            if self.tracks.iter().any(|old| old.key == track.key) {
+                descriptor.write(url.as_bytes());
+                track.key.push_str(&format!(":mirror-{:016x}", descriptor.finish()));
+            }
+            controls::add(&mut self.tracks, track);
         }
-        Ok(())
     }
 
-    fn inline(&mut self, page: &str, html: &str) -> Result<()> {
-        let videos = web::rows(html, "video:not(.trailer):not(.ad):not([hidden])", &[("", "id")], 16)?;
+    fn inline(&mut self, page: &str, root: &Node, bound: Bound) -> Result<()> {
+        let videos = nodes(root, &format!("video{}", controls::CLEAR), 16)?;
         if videos.len() > 1 { return Err(Failure::Unavailable); }
-        if !videos.is_empty() {
-            let root = "video:not(.trailer):not(.ad):not(.preview):not([hidden]):not([data-drm]):not([data-encrypted]):not([data-headers]):not([data-license]):not([data-premium])";
-            let selector = format!("{root},{root} source[src],{root} track[src][srclang]");
-            for row in web::rows(html,&selector,&[
-                ("","src"),("","type"),("","label"),("","size"),("","kind"),("","srclang"),
-                ("","data-quality"),("","data-drm"),("","data-encrypted"),("","data-premium"),
-                ("","data-license"),("","data-headers"),("","data-preview"),("","hidden"),
-            ],64)? {
-                if row[7..].iter().any(Option::is_some) { continue; }
-                let Some(raw) = web::field(&row,0) else { continue };
-                let mime = web::field(&row,1);
-                match (web::field(&row,4),web::field(&row,5)) {
-                    (Some("captions" | "subtitles") | None, Some(language)) => {
-                        if let Some(url) = web::direct_url(page, raw)
-                            && clear(&url).is_some()
-                            && let Some(track) = media::caption(&url,language,mime)
-                        {
-                            self.links.add(track)?;
-                        }
-                    }
-                    (None, None) => self.source(page, raw, mime,
-                        [6,3,2].into_iter().find_map(|i|web::field(&row,i)))?,
-                    _ => {}
+        if let [video] = videos.as_slice() && let Some(parent) = bound.control(video) {
+            let sources = nodes(video, &format!("source[src]{}", controls::CLEAR), 63)?;
+            let captions = nodes(video, &format!("track[src][srclang]{}", controls::CLEAR), 63)?;
+            if sources.len() + captions.len() > 63 { return Err(Failure::InvalidResponse); }
+            for row in std::iter::once(video).chain(&sources) {
+                let Some(control) = parent.control(row) else { continue };
+                let Some(raw) = row.attr("src") else { continue };
+                let label = ["data-quality","size","label","title"].iter()
+                    .find_map(|name| row.attr(name));
+                self.source(page, &raw, row.attr("type").as_deref(), label.as_deref(), control);
+            }
+            for row in captions {
+                let Some(control) = parent.control(&row) else { continue };
+                if !matches!(row.attr("kind").as_deref(), None | Some("subtitles" | "captions")) {
+                    continue;
+                }
+                let Some(lang) = row.attr("srclang") else { continue };
+                if let Some(url) = row.attr("src").and_then(|s| web::direct_url(page, &s))
+                    && clear(&url).is_some() && !reference::named(&url)
+                    && episode::agrees(control.coordinate, &[episode::filename(&url)])
+                    && let Some(mut track) = media::caption(&url,&lang,row.attr("type").as_deref())
+                {
+                    track.expires_at = control.end;
+                    controls::add(&mut self.tracks, track);
                 }
             }
         }
-        for row in web::rows(html,
-            "iframe[src], frame[src], [data-video-source], [data-source], [data-embed-url], \
-             [data-video-url], [data-player-url]",
-            &[("","src"),("","data-video-source"),("","data-source"),("","data-embed-url"),
-              ("","data-video-url"),("","data-player-url"),("","data-quality"),("","data-drm"),
-              ("","data-encrypted"),("","data-premium"),("","data-headers"),("","data-preview"),
-              ("","hidden"),("","data-license"),("","class")], 64)?
-        {
-            if row[7..14].iter().any(Option::is_some)
-                || web::field(&row,14).is_some_and(|s|s.split_whitespace().any(|k|
-                    matches!(k,"ad"|"trailer"|"preview"|"download"|"premium"))) { continue; }
-            for raw in (0..6).filter_map(|n|web::field(&row,n)) {
-                self.source(page,raw,None,web::field(&row,6))?;
+        // The URL is a proposal from the selected control. Never contact a
+        // third-party player or follow a download endpoint from this module.
+        let mut left = 64;
+        for (selector, name) in [
+            ("iframe[src]", "src"), ("frame[src]", "src"),
+            ("[data-video-source]", "data-video-source"), ("[data-source]", "data-source"),
+            ("[data-embed-url]", "data-embed-url"), ("[data-video-url]", "data-video-url"),
+            ("[data-player-url]", "data-player-url"),
+        ] {
+            let selector = format!("{selector}{}:not(source):not(track)", controls::CLEAR);
+            for row in nodes(root, &selector, left)? {
+                left -= 1;
+                let Some(control) = bound.control(&row) else { continue };
+                let label = row.attr("data-quality").or_else(||row.attr("title"));
+                if let Some(raw) = row.attr(name) {
+                    self.source(page, &raw, None, label.as_deref(), control);
+                }
             }
         }
         Ok(())
     }
 
-    fn static_choices(&mut self, page:&str, html:&str) -> Result<()> {
+    fn parse(&mut self, page: &str, html: &str, end: Option<u64>) -> Result<()> {
+        let root = Node::parse(html).map_err(|_| Failure::InvalidResponse)?;
+        for header in nodes(&root, "h1", 4)? {
+            let title = header.text();
+            if excluded(&title) { return Err(Failure::Permission); }
+            self.scope = episode::include(self.scope, &title).ok_or(Failure::Stale)?;
+        }
+        let bound = Bound { coordinate: self.scope, end };
+        self.inline(page, &root, bound)?;
         if !html.contains("<script") { return Ok(()); }
         let mut left = 64;
-        for row in web::rows(html, "script:not([src]):not([type]),script:not([src])[type='text/javascript']",
-                             &[("","")], 64)? {
-            let Some(records) = web::field(&row,0).and_then(published) else { continue };
+        for row in nodes(&root, &format!("script:not([src]){}", controls::CLEAR), 64)? {
+            if !matches!(row.attr("type").as_deref(), None | Some("text/javascript")) { continue; }
+            let Some(control) = bound.control(&row) else { continue };
+            let Some(records) = published(&row.text()) else { continue };
             if records.len() > left { return Err(Failure::InvalidResponse); }
             left -= records.len();
             for item in &records {
                 if let Some((file, mime, label)) = fields(item) {
-                    self.source(page, file, mime, label)?;
+                    self.source(page, file, mime, label, control);
                 }
             }
         }
@@ -167,18 +261,22 @@ fn fields(row:&Value) -> Option<File<'_>> {
     Some((file?, mime, label))
 }
 
-pub(super) fn selected(page:&str, html:&str, links:&mut Links) -> Result<()> {
-    let mut list = Candidates {links, emitted:BTreeSet::new(), players:BTreeSet::new()};
-    list.inline(page,html)?;
-    list.static_choices(page,html)?;
-    if list.emitted.is_empty() && list.players.len() == 1 {
-        let player = list.players.pop_first().ok_or(Failure::Unavailable)?;
+pub(super) fn selected(
+    page: &str, html: &str, edition: Edition<'_>, scope: episode::Coordinates,
+) -> Result<Vec<Track>> {
+    let mut list = Candidates { edition, scope, tracks: vec![], players: BTreeMap::new() };
+    list.parse(page, html, None)?;
+    // A single public local fallback may be opened under the original
+    // approval. Its expiry is an upper bound on anything it offers.
+    if !list.tracks.iter().any(|t| t.kind == "video" && t.url.is_some())
+        && list.players.len() == 1
+    {
+        let (player, end) = list.players.pop_first().ok_or(Failure::Unavailable)?;
         let body = web::fetch::<Anime3rb>(&player)?;
-        list.inline(&player,&body)?;
-        list.static_choices(&player,&body)?;
+        list.parse(&player, &body, end)?;
     }
-    if list.emitted.is_empty() { return Err(Failure::Unavailable); }
-    Ok(())
+    if !list.tracks.iter().any(|t| t.kind == "video") { return Err(Failure::Unavailable); }
+    Ok(list.tracks)
 }
 
 #[cfg(test)]

@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Anime3rb's public HTML surface. No Livewire submission, stored session
 //! or mobile client. An attached download is never a playback track.
-mod player;
+pub mod player;
 
 use omnira_regional_video::{
-    Guest,
+    Guest, episode, routing,
     web::{self, Episode, Hosted, Result, Web},
 };
 use omnira_source_sdk::{
     capabilities::Failure,
     protocol::{BookDetails, BookPage},
-    templates::playback::Links,
+    content::{Page, Request},
+    templates::media::Edition,
 };
 use std::collections::BTreeMap;
 
@@ -75,6 +76,8 @@ fn movie(html: &str) -> Result<bool> {
 
 impl Web for Anime3rb {
     const ID: &'static str = "org.omnira.ar.anime3rb";
+    const EXTRACTOR_ROUTING: bool = true;
+    const EXTRACTOR_CHOICES: bool = true;
     const KEY: &'static str = "anime3rb";
     const NAME: &'static str = "Anime3rb";
     const LANG: &'static str = "ar";
@@ -167,12 +170,32 @@ impl Web for Anime3rb {
         selection(path).is_some()
     }
 
-    fn resolve(page: &str, html: &str, links: &mut Links) -> Result<()> {
-        let path = web::path::<Self>(page).ok_or(Failure::Permission)?;
-        if !matches!(selection(path), Some(("episode" | "film" | "movie", _))) && !movie(html)? {
+    fn selection(req: &Request, edition: Edition<'_>, path: &str) -> Result<Page> {
+        let (section, id) = crate::selection(path).ok_or(Failure::Permission)?;
+        if req.extraction()?.1.is_some()
+            || !matches!(edition.work_kind, "anime" | "movie")
+            || section != "episode" && edition.work_kind != Self::kind(path)?
+        {
+            return Err(Failure::Permission);
+        }
+        let page = format!("{}/{path}", Self::BASE);
+        let html = web::fetch::<Self>(&page)?;
+        if !matches!(section, "episode" | "film" | "movie") && !movie(&html)? {
             return Err(Failure::Stale);
         }
-        player::selected(page, html, links)
+        // The /episode/{series}/{ordinal} route is also used by episodes().
+        // A single component may be an opaque post id, never its ordinal.
+        let mut scope = (None, None);
+        if section == "episode" {
+            if let Some((_, suffix)) = id.split_once('/') {
+                scope.1 = numbered(suffix);
+            }
+            for part in id.split('/') {
+                scope = episode::include(scope, part).ok_or(Failure::Stale)?;
+            }
+        }
+        let tracks = player::selected(&page, &html, edition, scope)?;
+        routing::selected(req, edition, Self::NAME, tracks)
     }
 }
 
