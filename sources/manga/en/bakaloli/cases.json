@@ -1,0 +1,6 @@
+{"version":1,"source":"org.omnira.en.bakaloli","cases":[
+ {"name":"numeric","request":{"op":"chapter_content","chapter_key":"demo/chapter/single"},
+ "responses":[{"method":"POST","url":"https://bakaloli.eu/","contentType":"application/json","body":"{\"items\":[{\"href\":\"/\"},{\"href\":\"/demo/\"}]}"},
+ {"method":"POST","url":"https://bakaloli.eu/","contentType":"application/json","body":"{\"items\":[{\"href\":\"/demo/\"},{\"href\":\"/demo/11.png\"},{\"href\":\"/demo/2.png\"},{\"href\":\"/demo/1.txt\"}]}"}],
+ "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://bakaloli.eu/demo/2.png"},{"kind":"image_url","url":"https://bakaloli.eu/demo/11.png"}]}}
+]}
