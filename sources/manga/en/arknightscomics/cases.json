@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.arknightscomics",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "Sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      },
+      "responses": [
+        {
+          "url": "https://arknights.global/api/resource/comic/list",
+          "body": "{\"data\": {\"rows\": [{\"name\": \"Sample\", \"smallImage\": []}]}}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "Sample/chapter/2"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://arknights.global/a.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://arknights.global/api/resource/comic/details?name=Sample&index=1&size=9999",
+          "body": "{\"data\": {\"rows\": [{\"name\": \"Sample\", \"chapter\": 2, \"detailsName\": \"Second\", \"publishTime\": 10}]}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://arknights.global/api/resource/comic/details?name=Sample&index=1&size=9999&chapter=2",
+          "body": "{\"data\": {\"rows\": [{\"name\": \"Sample\", \"chapter\": 2, \"detailsName\": \"Second\", \"publishTime\": 10, \"detailsContent\": [\"https://arknights.global/a.png\"]}]}}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "wrong-comic",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "Sample/chapter/2"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://arknights.global/api/resource/comic/details?name=Sample&index=1&size=9999",
+          "body": "{\"data\": {\"rows\": [{\"name\": \"Sample\", \"chapter\": 2, \"detailsName\": \"Second\", \"publishTime\": 10}]}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://arknights.global/api/resource/comic/details?name=Sample&index=1&size=9999&chapter=2",
+          "body": "{\"data\": {\"rows\": [{\"name\": \"Other\", \"chapter\": 2, \"detailsName\": \"Second\", \"publishTime\": 10}]}}",
+          "contentType": "application/json"
+        }
+      ]
+    }
+  ]
+}

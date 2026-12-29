@@ -1,0 +1,11 @@
+id = "org.omnira.en.arknightscomics"
+name = "Arknights Comics"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://arknights.global"]
+cover_origins = ["https://arknights.global"]
+description = "English comic archive with named series and chapter-specific artwork."
