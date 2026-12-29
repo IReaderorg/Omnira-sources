@@ -2,6 +2,9 @@
 //! Read the file controls actually rendered on a selected public page.
 //! Script URLs, attributes encoding other destinations and unlabelled
 //! navigation never become requests.
+#[path = "controls/multicloud.rs"]
+mod multicloud;
+
 use crate::reference::Family;
 use omnira_regional_video::web::{self, Result, field, rows};
 use omnira_source_sdk::capabilities::Failure;
@@ -106,7 +109,7 @@ fn action(family: Family, stage: View, text: &str) -> Option<Action> {
         Family::HubDrive | Family::HbLinks | Family::HowBlogs | Family::GoFlix => {
             Some(Action::Service)
         }
-        Family::Redirect => None,
+        Family::Redirect | Family::MultiCloud => None,
     }
 }
 
@@ -195,6 +198,9 @@ pub struct Entry {
 }
 
 pub fn controls(family: Family, stage: View, page: &str, body: &str) -> Result<Collection> {
+    if family == Family::MultiCloud {
+        return multicloud::controls(stage, page, body);
+    }
     let mut result = Collection { name: title(family, body)?, options: Vec::new() };
     let selector = format!("{}{SAFE}", selector(family, stage)?);
     for row in rows(body, &selector, &[

@@ -1,0 +1,11 @@
+id = "org.omnira.en.multicloudlinkscom"
+name = "MultiCloud COM"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime", "movie", "series"]
+nsfw = false
+origins = ["https://multicloudlinks.com"]
+cover_origins = []
+description = "Resolve a selected public MultiCloud COM item under a separate site grant."

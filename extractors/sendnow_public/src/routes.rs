@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Translate only registered public link shapes. A file and a server are
 //! never exchanged for a similarly named service or another suffix.
+#[path = "../../multicloudlinks_com/src/reference.rs"]
+pub mod multicloud;
+
 use omnira_source_sdk::{capabilities::Failure, content::Track};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -51,6 +54,7 @@ impl Service {
         let named = matches!(self, Self::KmCloud | Self::Vidoza | Self::Videzz | Self::FourShared);
         let min = if matches!(self, Self::Vidoza | Self::Videzz) { 8 } else { 4 };
         (min..=80).contains(&code.len())
+            && omnira_regional_video::routing::public_id(code)
             && code.bytes().all(|b| b.is_ascii_alphanumeric() || named && matches!(b, b'_' | b'-'))
             && !matches!(
                 code.to_ascii_lowercase().as_str(), "login" | "logout" | "register" | "premium"
@@ -67,7 +71,13 @@ impl Service {
             Self::KmCloud => path.strip_prefix("/s/")?,
             Self::FourShared => ["/web/embed/file/", "/video/", "/file/", "/s/"]
                 .into_iter().find_map(|prefix| path.strip_prefix(prefix))?,
-            Self::Vidoza | Self::Videzz => path.strip_prefix("/embed-")?.strip_suffix(".html")?,
+            Self::Vidoza | Self::Videzz => {
+                // Both the item link and an embed link carry the same
+                // public ID. Never try a sibling site if this one fails.
+                let part = path.strip_prefix('/')?;
+                let stem = part.strip_suffix(".html").unwrap_or(part);
+                stem.strip_prefix("embed-").unwrap_or(stem)
+            }
         };
         self.valid(code).then_some(code)
     }
@@ -106,6 +116,12 @@ pub fn km_route(url: &str) -> Option<Service> {
 /// never contacts the listed origin using the KMCloud or catalog grant.
 pub fn km_file(url: &str) -> Option<Track> {
     use omnira_regional_video::routing;
+    // Multi2 registers this specific origin. The other MultiCloud
+    // installations belong to different upstream plugins.
+    let site = multicloud::MULTICLOUD[0];
+    if let Some(asset) = multicloud::cloud_link(site, url) {
+        return routing::by_origin(&format!("multi-{asset}"), "MultiCloud", site, &asset).ok();
+    }
     let (origin, server, label, asset) = [
         ("https://hubcloud.mov", "hubmov", "HubCloud"),
         ("https://hubcloud.cx", "hubcx", "HubCloud"),
@@ -139,6 +155,23 @@ mod tests {
             assert!(t.url.is_none() && !t.cast && !t.download);
             for bad in [format!("{url}?s=1"), format!("{url}/next"), url.replace("https:", "http:")] {
                 assert!(site.proposed(&bad).is_err());
+            }
+        }
+        for site in [Service::Vidoza, Service::Videzz] {
+            let origin = site.origin();
+            for suffix in ["Quiet009", "Quiet009.html", "embed-Quiet009", "embed-Quiet009.html"] {
+                let url = format!("{origin}/{suffix}");
+                assert_eq!(site.code(&url), Some("Quiet009"));
+                assert_eq!(site.page("public1.Quiet009").expect("public embed"),
+                    format!("{origin}/embed-Quiet009.html"));
+            }
+            let other = if site == Service::Vidoza { Service::Videzz } else { Service::Vidoza };
+            assert!(site.code(&format!("{}/Quiet009", other.origin())).is_none());
+            assert!(site.page("public1.wp-login").is_err());
+            for invalid in ["wp-login", "embed-Quiet009.html?query", "Quiet009.html/more",
+                "embed-Quiet009.mov", "premium-file", "embed-Quiet009#private"]
+            {
+                assert!(site.code(&format!("{origin}/{invalid}")).is_none());
             }
         }
         for kind in ["video", "file", "s"] {

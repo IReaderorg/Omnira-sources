@@ -730,6 +730,54 @@
           ]
         }
       }
+    },
+    {
+      "name": "registered-multicloud-origin-only",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "contentType": "text/html",
+          "body": "<a href=\"https://multicloudlinks.com/view/River09\">MultiCloud</a><a href=\"https://multicloudlinks.cc/view/River09\">Other</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "public1.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "multi-cloud1.view.River09",
+                      "label": "MultiCloud",
+                      "server": "MultiCloud",
+                      "deferred_key": "extract/host/multicloudlinks.com/cloud1.view.River09",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

@@ -1,0 +1,11 @@
+id = "org.omnira.en.new3multicloudlinkscom"
+name = "MultiCloud New3"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime", "movie", "series"]
+nsfw = false
+origins = ["https://new3.multicloudlinks.com"]
+cover_origins = []
+description = "Resolve a selected public MultiCloud New3 item under a separate site grant."

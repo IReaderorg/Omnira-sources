@@ -1,0 +1,190 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.new3multicloudlinkscom",
+  "cases": [
+    {
+      "name": "direct-first-and-two-independently-reviewed-controls",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "cloud1.view.River09"
+      },
+      "grants": [
+        "https://new3.multicloudlinks.com"
+      ],
+      "responses": [
+        {
+          "url": "https://new3.multicloudlinks.com/view/River09",
+          "contentType": "text/html",
+          "body": "<div class=\"file-icon-name\">River.Hindi.720p.mp4</div><a href=\"https://video-downloads.googleusercontent.com/public/River09.mp4\">Direct</a><a href=\"https://hubcloud.mov/drive/River08\">HubCloud 720p</a><a href=\"https://gdflix.io/file/River10\">GDFlix 1080p</a><a href=\"https://hubcloud.mov/drive/River08\">HubCloud 720p</a><a href=\"https://gdflix.io/file/River10\">GDFlix 1080p</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "cloud1.view.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "language": "hi",
+                      "label": "720p",
+                      "seekable": true
+                    },
+                    {
+                      "kind": "video",
+                      "server": "HubCloud",
+                      "label": "HubCloud 720p",
+                      "deferred_key": "extract/host/hubcloud.mov/csx1.drive.River08"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "GDFlix",
+                      "label": "GDFlix 1080p",
+                      "deferred_key": "extract/host/gdflix.io/csx1.file.River10"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-premium-client-or-signed-siblings",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "cloud1.view.River09"
+      },
+      "grants": [
+        "https://new3.multicloudlinks.com"
+      ],
+      "responses": [
+        {
+          "url": "https://new3.multicloudlinks.com/view/River09",
+          "contentType": "text/html",
+          "body": "<a class=\"premium-btn\" href=\"https://hubcloud.mov/drive/River08\">Premium</a><a href=\"https://video-downloads.googleusercontent.com/public/River09.mp4?private=1\">Direct</a><a href=\"https://video-downloads.googleusercontent.com.invalid/public/River09.mp4\">Direct</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-wrong-id-watch-or-view-loop",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "cloud1.view.River09"
+      },
+      "grants": [
+        "https://new3.multicloudlinks.com"
+      ],
+      "responses": [
+        {
+          "url": "https://new3.multicloudlinks.com/view/River09",
+          "contentType": "text/html",
+          "body": "<a href=\"/watch/River19\">Watch</a><a href=\"/view/River11\">More</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-private-key-before-get",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "cloud1.view.account"
+      },
+      "grants": [
+        "https://new3.multicloudlinks.com"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-challenge-content",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "cloud1.view.River09"
+      },
+      "grants": [
+        "https://new3.multicloudlinks.com"
+      ],
+      "responses": [
+        {
+          "url": "https://new3.multicloudlinks.com/view/River09",
+          "contentType": "text/html",
+          "body": "<div class=\"file-icon-name\">River.Hindi.720p.mp4</div><a href=\"https://video-downloads.googleusercontent.com/public/River09.mp4\">Direct</a><a href=\"https://hubcloud.mov/drive/River08\">HubCloud 720p</a><a href=\"https://gdflix.io/file/River10\">GDFlix 1080p</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "headers": {
+            "cf-mitigated": "challenge"
+          }
+        }
+      ],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "unapproved-landing-origin",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "cloud1.view.River09"
+      },
+      "grants": [
+        "https://new3.multicloudlinks.com"
+      ],
+      "responses": [
+        {
+          "url": "https://new3.multicloudlinks.com/view/River09",
+          "contentType": "text/html",
+          "body": "",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 302,
+          "headers": {
+            "location": "https://other.example.org/view/River09"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "watch-path-does-not-migrate-between-hosts",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "cloud1.watch.River09"
+      },
+      "grants": [
+        "https://new3.multicloudlinks.com"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}
