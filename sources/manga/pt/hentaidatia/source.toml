@@ -1,0 +1,11 @@
+id = "org.omnira.pt.hentaidatia"
+name = "Hentai da Tia"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://hentaidatia.com"]
+cover_origins = ["https://hentaidatia.com"]
+description = "Illustrated series from Hentai da Tia."

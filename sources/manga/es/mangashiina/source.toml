@@ -1,0 +1,11 @@
+id = "org.omnira.es.mangashiina"
+name = "Manga Mukai"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://mangamukai.com"]
+cover_origins = ["https://mangamukai.com"]
+description = "Illustrated series from Manga Mukai."

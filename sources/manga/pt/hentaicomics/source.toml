@@ -1,0 +1,11 @@
+id = "org.omnira.pt.hentaicomics"
+name = "Hentai Comics"
+lang = "pt"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://hentaicomics.biz"]
+cover_origins = ["https://hentaicomics.biz"]
+description = "Illustrated series from Hentai Comics."

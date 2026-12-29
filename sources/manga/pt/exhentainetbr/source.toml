@@ -1,0 +1,11 @@
+id = "org.omnira.pt.exhentainetbr"
+name = "ExHentai.net.br"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://exhentai.net.br"]
+cover_origins = ["https://exhentai.net.br"]
+description = "Illustrated series from ExHentai.net.br."
