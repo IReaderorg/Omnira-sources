@@ -1,0 +1,11 @@
+id = "org.omnira.id.mgkomik"
+name = "MG Komik"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://one.mgkomik.to"]
+cover_origins = ["https://one.mgkomik.to"]
+description = "MG Komik · id manga"

@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.id.bacakomikpics",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.id.bacakomikpics",
+          "lang": "id",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://bacakomik.pics/komik-populer/",
+          "contentType": "text/html",
+          "body": "<div class=\"grid\"><a class=\"card\" href=\"/series/laut/\"><h2 class=\"card-title\">Laut</h2></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://bacakomik.pics/series/laut/",
+              "title": "Laut"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://bacakomik.pics/series/laut//episode/read/1"
+      },
+      "responses": [
+        {
+          "url": "https://bacakomik.pics/series/laut/",
+          "contentType": "text/html",
+          "body": "<script>var chapterData = [{\"title\":\"1\",\"url\":\"/read/1\"}];</script>"
+        },
+        {
+          "url": "https://bacakomik.pics/read/1",
+          "contentType": "text/html",
+          "body": "<div class=\"viewer-komik\"><img src=\"/skip\"><img data-wm=\"1\" src=\"/b\"><img data-wm=\"1\" src=\"/a\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://bacakomik.pics/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://bacakomik.pics/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/laut/",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
