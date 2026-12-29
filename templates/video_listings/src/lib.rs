@@ -14,9 +14,10 @@ use omnira_source_sdk::{
     protocol::*,
     templates::media::{self, Edition},
 };
-pub use playback::{Exchange, Resolver, Selection};
+pub use playback::{Exchange, Offers, PartOffers, Resolver, Selection};
 use std::{collections::BTreeSet, marker::PhantomData};
 
+const ROUTING: Feature = Feature::new("host.extractor_routing", 1);
 const SERVICES: Feature = Feature::new("source.playback_services", 1);
 const PROVIDERS: Feature = Feature::new("source.playback_providers", 1);
 const EXCHANGE_FEATURES: [Feature; 4] = [
@@ -54,11 +55,18 @@ pub trait Catalog {
     const SECTIONS: &'static [(&'static str, &'static str, &'static str)];
     const FEATURES: &'static [Feature] = &[];
     const RESOLVERS: &'static [Resolver] = &[];
+    const ROUTE_EXTRACTORS: bool = false;
 
     fn browse(section: &str, page: u32) -> Result<BookPage>;
     fn search(query: &str, page: u32) -> Result<BookPage>;
     fn validate(path: &str) -> Result<()>;
     fn load(path: &str) -> Result<ListingDetails>;
+
+    /// An article can limit resolvers to the exact parts with published links.
+    /// None retains the static predicate used by service-backed catalogs.
+    fn load_playback(path: &str, _routing: bool) -> Result<(ListingDetails, Option<Offers>)> {
+        Self::load(path).map(|listing| (listing, None))
+    }
 }
 
 pub struct Listings<T>(PhantomData<T>);
@@ -167,6 +175,9 @@ impl<T: Catalog> ExtendedSource for Listings<T> {
             SERVICES.optional(),
         ];
         features.extend(T::FEATURES.iter().map(|feature| feature.required()));
+        if T::ROUTE_EXTRACTORS {
+            features.push(ROUTING.optional());
+        }
         if !T::RESOLVERS.is_empty() {
             features.push(PROVIDERS.optional());
             if T::RESOLVERS.iter().any(|site| site.exchange.is_some()) {
@@ -224,13 +235,19 @@ impl<T: Catalog> ExtendedSource for Listings<T> {
             return Err(Fail::Unsupported);
         }
         T::validate(&request.work_key)?;
-        let listing = T::load(&request.work_key)?;
+        let routing = T::ROUTE_EXTRACTORS && ROUTING.supported();
+        let (listing, offers) = if enabled || routing {
+            T::load_playback(&request.work_key, routing)?
+        } else {
+            (T::load(&request.work_key)?, None)
+        };
         if listing.details.key != format!("{}/{}", T::ORIGINS[0], request.work_key) {
             return Err(Fail::Stale);
         }
         let mut result = page(request, T::NAME, listing)?;
-        if enabled {
-            playback::choices(&mut result.work, T::RESOLVERS, exchange)?;
+        if enabled || routing {
+            let sites = if enabled { T::RESOLVERS } else { &[] };
+            playback::choices(&mut result.work, sites, exchange, offers)?;
         }
         Ok(result)
     }
