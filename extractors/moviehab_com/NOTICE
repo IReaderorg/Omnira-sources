@@ -1,0 +1,13 @@
+Omnira Moviehab public player extractor
+Independent Rust implementation under Apache-2.0.
+
+Cloudstream contributors, GPL-3.0, e873fe0c2ea4023d0acf24634a44720ed6fe7de4
+library/src/commonMain/kotlin/com/lagradost/cloudstream3/
+  utils/ExtractorApi.kt:1181 Moviehab
+  extractors/Moviehab.kt Moviehab.getUrl
+
+Only the selected public player and its literal same-site HLS and subtitle
+controls. For a listed redirect, the host establishes a fresh anonymous
+navigation context. No redirect is followed, no custom playback headers
+or credentials are passed and no Kotlin or media copied. Keep inactive
+until permitted site access, rights and player delivery are established.

@@ -6,7 +6,7 @@ use crate::{episode, media, web::{self, Result, field, rows}};
 use omnira_source_sdk::{capabilities::Failure, content::Track};
 use std::collections::BTreeSet;
 
-const SAFE: &str = concat!(
+pub(super) const SAFE: &str = concat!(
     ":not([hidden]):not([disabled]):not([onclick]):not([aria-hidden=true])",
     ":not([data-drm]):not([data-license]):not([data-key]):not([data-encrypted])",
     ":not([data-token]):not([data-cookie]):not([data-headers]):not([data-referer])",

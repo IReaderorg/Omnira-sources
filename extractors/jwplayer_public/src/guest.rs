@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-//! One public item, with a second listed metadata GET only on Uservideo.
-//! Never request a manifest, video or caption, or adopt another origin.
+//! A selected public item, plus at most one explicitly listed Uservideo
+//! metadata request or Moviehab redirect. Never follow a Location here.
 use crate::{SITE, page::request_page};
 use omnira_regional_video::{players, routing, web::Result};
 use omnira_source_sdk::{
@@ -39,6 +39,9 @@ impl ExtendedSource for VisiblePlayer {
     fn capabilities(&self) -> Vec<Capability> {
         let mut capabilities = extractor::required();
         capabilities.extend([RESOLVE.required(), UTILITIES.required(), HTML_ROWS.required()]);
+        if players::moviehab::handles(SITE) {
+            capabilities.push(players::moviehab::CONTEXT.optional());
+        }
         capabilities
     }
 
@@ -51,6 +54,26 @@ impl ExtendedSource for VisiblePlayer {
         let body = request_page(SITE.origin, &url)?;
         let tracks = if SITE == players::USERVIDEO {
             players::uservideo::listed(&url, &body, request_page)?
+        } else if players::moviehab::handles(SITE) {
+            players::moviehab::listed(SITE, &url, &body, |next| {
+                // The host alone derives context from the preceding successful
+                // GET. No cookies, copied headers, or cross-site continuation.
+                if !players::moviehab::CONTEXT.supported() {
+                    return Err(Failure::Unavailable);
+                }
+                let reply = crate::page::response(SITE.origin, next)?;
+                if !matches!(reply.status, 301 | 302 | 303 | 307 | 308) {
+                    crate::page::content(reply)?;
+                    return Err(Failure::Unavailable);
+                }
+                let mut locations = reply.headers.iter()
+                    .filter(|(name, _)| name.eq_ignore_ascii_case("location"));
+                let (_, target) = locations.next().ok_or(Failure::Permission)?;
+                if locations.next().is_some() {
+                    return Err(Failure::Permission);
+                }
+                Ok(target.to_owned())
+            })?
         } else {
             SITE.listed(&url, &body)?
         };
