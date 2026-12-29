@@ -19,16 +19,14 @@ pub mod mediafire;
 #[path = "../../../extractors/hubcloud_mov/src/reference.rs"]
 pub mod file_pages;
 
-use europe_video::{Fail, Result, decode, get, text};
+use europe_video::{Fail, Result, decode, text};
 use omnira_source_sdk::{
-    capabilities::{Feature, HTML_ROWS},
     host::utilities,
     protocol::{BookItem, BookPage},
     simple::encode_query_component,
 };
 use serde::Deserialize;
 use std::{collections::BTreeSet, marker::PhantomData};
-use video_listings::{Catalog, ListingDetails};
 pub use video_listings::{Resolver, Selection};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -52,55 +50,6 @@ pub trait Site {
 }
 
 pub struct Articles<S>(PhantomData<S>);
-
-impl<S: Site> Catalog for Articles<S> {
-    const ID: &'static str = S::ID;
-    const NAME: &'static str = S::NAME;
-    const LANGUAGE: &'static str = S::LANG;
-    const DESCRIPTION: &'static str = S::DESCRIPTION;
-    const ORIGINS: &'static [&'static str] = S::ORIGINS;
-    const SECTIONS: &'static [(&'static str, &'static str, &'static str)] = S::SECTIONS;
-    const FEATURES: &'static [Feature] = &[HTML_ROWS];
-    const RESOLVERS: &'static [Resolver] = S::RESOLVERS;
-    const ROUTE_EXTRACTORS: bool = !S::RESOLVERS.is_empty();
-
-    fn browse(section: &str, page: u32) -> Result<BookPage> {
-        let url = S::PROFILE.browse_url(S::ORIGINS[0], section, page);
-        let body = get(&url)?;
-        cards(S::PROFILE, S::ORIGINS[0], &body, page)
-    }
-
-    fn search(query: &str, page: u32) -> Result<BookPage> {
-        let root = S::ORIGINS[0];
-        let url = S::PROFILE.search_url(root, query, page)?;
-        let body = get(&url)?;
-        match S::PROFILE {
-            Profile::Drive | Profile::Vega => hits(root, &body, page),
-            Profile::Mod | Profile::Bolly => cards(S::PROFILE, root, &body, page),
-        }
-    }
-
-    fn validate(path: &str) -> Result<()> {
-        if article(path) {
-            Ok(())
-        } else {
-            Err(Fail::Permission)
-        }
-    }
-
-    fn load(path: &str) -> Result<ListingDetails> {
-        let url = format!("{}/{path}", S::ORIGINS[0]);
-        let body = get(&url)?;
-        details::load::<S>(&url, &body)
-    }
-
-    fn load_playback(
-        path: &str,
-        routing: bool,
-    ) -> Result<(ListingDetails, Option<video_listings::Offers>)> {
-        playback::index::<S>(path, routing)
-    }
-}
 
 impl Profile {
     fn browse_url(self, origin: &str, path: &str, page: u32) -> String {

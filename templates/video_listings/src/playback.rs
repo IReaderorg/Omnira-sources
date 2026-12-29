@@ -46,6 +46,26 @@ pub struct Resolver {
     pub load: fn(Selection<'_>, &mut Links) -> Result<()>,
 }
 
+pub(super) struct Routes<'a> {
+    pub sites: &'a [Resolver],
+    pub exchange: bool,
+    pub stepped: &'a [&'a str],
+    pub steps: bool,
+}
+
+impl Routes<'_> {
+    fn binding(&self, key: &str) -> Option<(&Resolver, bool)> {
+        let resolver = site(self.sites, key, self.exchange)?;
+        let stepped = self.stepped.contains(&key);
+        // A public stepped lookup and a host exchange have different budgets.
+        // Never downgrade a stepped-only resolver to an ordinary request.
+        if stepped && (!self.steps || resolver.exchange.is_some()) {
+            return None;
+        }
+        Some((resolver, stepped))
+    }
+}
+
 // The host caps a page at 4096 tracks. Never truncate a list of sites and
 // silently bind a repeated name to the first one.
 fn site<'a>(sites: &'a [Resolver], key: &str, exchange: bool) -> Option<&'a Resolver> {
@@ -79,7 +99,14 @@ impl Selection<'_> {
         }
     }
 
-    fn handle(self, resolver: &Resolver) -> Option<String> {
+    pub fn direct(self, request: &Request, resolver: &Resolver) -> Result<Page> {
+        load_links(request, self.edition(), resolver.label, |_, _, links| {
+            (resolver.load)(self, links)?;
+            Ok(None)
+        })
+    }
+
+    fn handle(self, resolver: &Resolver, stepped: bool) -> Option<String> {
         // Article paths use slash-separated slugs, never literal dots. Keep
         // the trailing slash significant and skip unrepresentable identities.
         if !identifier(self.part_key)
@@ -97,20 +124,20 @@ impl Selection<'_> {
         }
         let kind = if self.episode { "s" } else { "m" };
         let path = self.work_key.replace('/', ".");
-        let handle = format!("builtin.{}.{kind}.{}.{path}", resolver.key, self.part_key);
+        let prefix = if stepped { "steps." } else { "" };
+        let handle = format!("builtin.{}.{prefix}{kind}.{}.{path}", resolver.key, self.part_key);
         ("links.v1.".len() + handle.len() <= 246).then_some(handle)
     }
 }
 
 pub(super) fn choices(
     work: &mut Work,
-    sites: &[Resolver],
-    exchange: bool,
+    routes: Routes<'_>,
     mut offers: Option<Offers>,
 ) -> Result<()> {
-    let eligible: Vec<_> = sites
+    let eligible: Vec<_> = routes.sites
         .iter()
-        .filter_map(|r| site(sites, r.key, exchange))
+        .filter_map(|r| routes.binding(r.key))
         .collect();
     for part in &mut work.parts {
         let mut available = match &mut offers {
@@ -126,14 +153,14 @@ pub(super) fn choices(
             episode: part.kind == "episode",
         };
         let mut tracks = Vec::new();
-        for resolver in &eligible {
+        for &(resolver, stepped) in &eligible {
             if available
                 .as_ref()
                 .is_some_and(|o| !o.providers.contains(resolver.key))
             {
                 continue;
             }
-            let Some(handle) = item.handle(resolver) else {
+            let Some(handle) = item.handle(resolver, stepped) else {
                 continue;
             };
             let mut track = Track::playback_server(
@@ -180,10 +207,10 @@ pub(super) fn choices(
 pub(super) fn selected(
     request: &Request,
     handle: &str,
-    sites: &[Resolver],
+    routes: Routes<'_>,
     approved: Option<&str>,
     validate: fn(&str) -> Result<()>,
-    exchange: bool,
+    resolve: fn(&Request, &Resolver, Selection<'_>) -> Result<Page>,
 ) -> Result<Page> {
     let (key, rest) = handle
         .strip_prefix("builtin.")
@@ -192,7 +219,12 @@ pub(super) fn selected(
     if request.cursor.is_some() || approved != Some(key) {
         return Err(Fail::Permission);
     }
-    let resolver = site(sites, key, exchange).ok_or(Fail::Permission)?;
+    let (resolver, stepped) = routes.binding(key).ok_or(Fail::Permission)?;
+    let rest = if stepped {
+        rest.strip_prefix("steps.").ok_or(Fail::Permission)?
+    } else {
+        rest
+    };
     let (kind, rest) = rest.split_once('.').ok_or(Fail::Permission)?;
     let (part_key, path) = rest.split_once('.').ok_or(Fail::Permission)?;
     let work = path.replace('.', "/");
@@ -202,13 +234,10 @@ pub(super) fn selected(
         part_key,
         episode: kind == "s",
     };
-    if item.handle(resolver).as_deref() != Some(handle) {
+    if item.handle(resolver, stepped).as_deref() != Some(handle) {
         return Err(Fail::Permission);
     }
-    load_links(request, item.edition(), resolver.label, |_, _, links| {
-        (resolver.load)(item, links)?;
-        Ok(None)
-    })
+    resolve(request, resolver, item)
 }
 
 #[cfg(test)]

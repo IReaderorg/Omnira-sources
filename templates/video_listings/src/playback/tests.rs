@@ -32,18 +32,51 @@ const SITE: Resolver = Resolver {
     },
 };
 
+fn choices(work: &mut Work, sites: &[Resolver], exchange: bool, offers: Option<Offers>) -> Result<()> {
+    super::choices(work, Routes { sites, exchange, stepped: &[], steps: false }, offers)
+}
+
 fn select(request: &Request, approved: Option<&str>, sites: &[Resolver]) -> Result<Page> {
     selected(
         request,
         request.playback_links()?.expect("server handle"),
-        sites,
+        Routes { sites, exchange: false, stepped: &[], steps: false },
         approved,
         |path| match path {
             "shows/field/" | "field" => Ok(()),
             _ => Err(Fail::Permission),
         },
-        false,
+        |request, site, item| item.direct(request, site),
     )
+}
+
+#[test]
+fn stepped_selection_is_negotiated_and_the_prefix_cannot_be_swapped() {
+    let sites = [SITE];
+    let routes = |steps| Routes { sites: &sites, exchange: false, stepped: &["public"], steps };
+    let series = Edition::series();
+    let mut work = series.work("shows/field/", "Show", vec![
+        series.part("S02E01", "Episode", vec![])
+    ]);
+    super::choices(&mut work, routes(false), None).expect("no stepped support");
+    assert!(work.parts[0].segments.is_empty());
+    super::choices(&mut work, routes(true), None).expect("supported");
+    let key = work.parts[0].segments[0].tracks[0].deferred_key.as_ref().expect("handle");
+    assert_eq!(key, "links.v1.builtin.public.steps.s.S02E01.shows.field.");
+    let replay = |key: &str, supported| {
+        let request = Request { work_key: key.into(), ..Request::default() };
+        selected(
+            &request,
+            request.playback_links()?.expect("server handle"),
+            routes(supported),
+            Some("public"),
+            |_| Ok(()),
+            |req, site, item| item.direct(req, site),
+        )
+    };
+    assert!(matches!(replay(key, false), Err(Fail::Permission)));
+    assert!(matches!(replay(&key.replace(".steps.", "."), true), Err(Fail::Permission)));
+    assert!(replay(key, true).is_ok());
 }
 
 #[test]

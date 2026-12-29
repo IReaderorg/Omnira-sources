@@ -17,6 +17,7 @@ use omnira_source_sdk::{
 pub use playback::{Exchange, Offers, PartOffers, Resolver, Selection};
 use std::{collections::BTreeSet, marker::PhantomData};
 
+const STEPS: Feature = Feature::new("host.playback_steps", 1);
 const ROUTING: Feature = Feature::new("host.extractor_routing", 1);
 const SERVICES: Feature = Feature::new("source.playback_services", 1);
 const PROVIDERS: Feature = Feature::new("source.playback_providers", 1);
@@ -56,6 +57,17 @@ pub trait Catalog {
     const FEATURES: &'static [Feature] = &[];
     const RESOLVERS: &'static [Resolver] = &[];
     const ROUTE_EXTRACTORS: bool = false;
+    /// Additional negotiated abilities for a selected resolver. Neither a
+    /// declaration nor the presence of another resolver authorizes a call.
+    const PLAYBACK_FEATURES: &'static [Feature] = &[];
+    const STEPPED_RESOLVERS: &'static [&'static str] = &[];
+
+    /// Invoked only after the provider, work, part and route all match.
+    /// Override for mixed offers or multiple cuts. Direct callbacks keep
+    /// their original interface and require no new host capability.
+    fn resolve_selected(request: &Request, site: &Resolver, item: Selection<'_>) -> Result<Page> {
+        item.direct(request, site)
+    }
 
     fn browse(section: &str, page: u32) -> Result<BookPage>;
     fn search(query: &str, page: u32) -> Result<BookPage>;
@@ -180,6 +192,10 @@ impl<T: Catalog> ExtendedSource for Listings<T> {
         }
         if !T::RESOLVERS.is_empty() {
             features.push(PROVIDERS.optional());
+            features.extend(T::PLAYBACK_FEATURES.iter().map(|feature| feature.optional()));
+            if !T::STEPPED_RESOLVERS.is_empty() {
+                features.push(STEPS.optional());
+            }
             if T::RESOLVERS.iter().any(|site| site.exchange.is_some()) {
                 features.extend(EXCHANGE_FEATURES.map(Feature::optional));
             }
@@ -217,6 +233,12 @@ impl<T: Catalog> ExtendedSource for Listings<T> {
         let exchange = enabled
             && T::RESOLVERS.iter().any(|site| site.exchange.is_some())
             && EXCHANGE_FEATURES.into_iter().all(Feature::supported);
+        let routes = playback::Routes {
+            sites: if enabled { T::RESOLVERS } else { &[] },
+            exchange,
+            stepped: T::STEPPED_RESOLVERS,
+            steps: !T::STEPPED_RESOLVERS.is_empty() && STEPS.supported(),
+        };
         if let Some(handle) = handle {
             if !enabled {
                 return Err(Fail::Unavailable);
@@ -225,10 +247,10 @@ impl<T: Catalog> ExtendedSource for Listings<T> {
             return playback::selected(
                 request,
                 handle,
-                T::RESOLVERS,
+                routes,
                 approved.as_deref(),
                 T::validate,
-                exchange,
+                T::resolve_selected,
             );
         }
         if request.part_key.is_some() || request.asset_key.is_some() {
@@ -246,8 +268,7 @@ impl<T: Catalog> ExtendedSource for Listings<T> {
         }
         let mut result = page(request, T::NAME, listing)?;
         if enabled || routing {
-            let sites = if enabled { T::RESOLVERS } else { &[] };
-            playback::choices(&mut result.work, sites, exchange, offers)?;
+            playback::choices(&mut result.work, routes, offers)?;
         }
         Ok(result)
     }

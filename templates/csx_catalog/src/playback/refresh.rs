@@ -1,36 +1,26 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-use super::{KEY, PAGES, Site, Targets, article, read};
-use europe_video::{Fail, Result, identifier};
-use omnira_cloud_video::{
-    factory::{self, Choices, Extractor, Selected, PLAYBACK_EDITIONS},
-    identity::Kind,
-};
+use super::{KEY, PAGES, Site, Targets, read};
+use europe_video::{Fail, Result};
+use omnira_cloud_video::factory::{self, Choices, Extractor, PLAYBACK_EDITIONS};
 use omnira_source_sdk::content::{Page, Request};
 use std::collections::BTreeSet;
-use video_listings::Selection;
+use video_listings::{Resolver, Selection};
 
-pub(crate) fn refresh<S: Site>(request: &Request, choice: &Selected<'_>) -> Result<Page> {
-    let (part_key, encoded) = choice.payload.split_once('.').ok_or(Fail::Permission)?;
-    let path = encoded.replace('.', "/");
-    let item = Selection {
-        work_key: &path,
-        part_key,
-        episode: choice.kind == Kind::Series,
-    };
-    let steps = choice.provider == PAGES;
-    let mut registrations = S::RESOLVERS.iter().filter(|r| r.key == choice.provider);
-    let site = registrations.next().ok_or(Fail::Permission)?;
-    if !matches!(choice.provider, KEY | PAGES) || registrations.next().is_some()
-        || site.origin != S::ORIGINS[0] || site.exchange.is_some()
-        || !article(&path) || !identifier(part_key) || !(site.supports)(item)
-    {
+pub(crate) fn refresh<S: Site>(
+    request: &Request,
+    site: &Resolver,
+    item: Selection<'_>,
+) -> Result<Page> {
+    if !matches!(site.key, KEY | PAGES) || site.origin != S::ORIGINS[0] || site.exchange.is_some() {
         return Err(Fail::Permission);
     }
-    let mut choices = Choices::new(request, choice)?;
+    let steps = site.key == PAGES;
+    let choice = factory::selected_listing(request, steps)?;
+    let mut choices = Choices::new(request, &choice)?;
     let mixed = factory::mixed_supported();
     let routing = mixed || factory::EXTRACTOR_ROUTING.supported();
-    let (_, mut targets) = read::<S>(&path, Some(part_key), routing, steps)?;
-    let mut target = targets.remove(part_key).ok_or(Fail::Stale)?;
+    let (_, mut targets) = read::<S>(item.work_key, Some(item.part_key), routing, steps)?;
+    let mut target = targets.remove(item.part_key).ok_or(Fail::Stale)?;
     if target.overflow {
         return Err(Fail::InvalidResponse);
     }

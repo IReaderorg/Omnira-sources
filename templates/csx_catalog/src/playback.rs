@@ -18,7 +18,7 @@ use std::collections::BTreeMap;
 use video_listings::{Entries, ListingDetails, Offers};
 
 const KEY: &str = "article";
-const PAGES: &str = "article-pages";
+pub(super) const PAGES: &str = "article-pages";
 const MAX_LINKS: usize = 512;
 const MAX_PER_PART: usize = 16;
 
@@ -34,7 +34,7 @@ pub const fn binding<S: Site>() -> Resolver {
 }
 
 /// Only exposed when a single part actually spans several public index
-/// pages. The guest adds the negotiated steps prefix before publication.
+/// pages. Listings marks the negotiated lookup before exposing the handle.
 pub const fn pages_binding<S: Site>() -> Resolver {
     Resolver {
         key: PAGES,
