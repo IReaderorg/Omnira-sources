@@ -86,6 +86,72 @@
           }
         ]
       }
+    },
+    {
+      "name": "simplified-index",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://mycomic.com/cn/comics?sort=-views",
+          "contentType": "text/html",
+          "body": "<div class=\"grid\"><div class=\"group\"><a href=\"/cn/comics/cloud\"><img alt=\"云\"></a></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://mycomic.com/cn/comics/cloud",
+              "title": "云"
+            }
+          ],
+          "has_next_page": false
+        }
+      },
+      "preferences": [
+        {
+          "key": "pref_key_lang",
+          "values": [
+            "cn"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "grouped-upload-date",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://mycomic.com/comics/cloud",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://mycomic.com/comics/cloud",
+          "contentType": "text/html",
+          "body": "<div data-flux-card><div data-flux-heading>冬</div><time datetime=\"2024-01-01\">2024-01-01</time></div><div><div x-data='{chapters: [{\"title\":\"雲\",\"id\":9},{\"title\":\"雨\",\"id\":8}] }'><div><div>北</div></div></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "title": "雲",
+              "date_upload": 1704067200000
+            },
+            {
+              "title": "雨",
+              "date_upload": 1704067200000
+            }
+          ]
+        }
+      }
     }
   ]
 }

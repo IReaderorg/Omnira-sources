@@ -102,6 +102,29 @@ const END: Select<'static> = Select { id: "end", label: "目前进度", options:
     ("已完結", "1"),
 ] };
 
+#[derive(Default)]
+pub struct Preferences;
+
+impl Profile for Preferences {
+    fn fields() -> Vec<Field> {
+        vec![choices("pref_key_lang", "language", "語言", Some("zh-hant"), &[
+            ("zh-hant", "繁體中文"), ("cn", "简体中文"),
+        ])]
+    }
+
+    fn language(path: &str) -> &'static str {
+        if path.starts_with("cn/") { "zh-Hans" } else { "zh-Hant" }
+    }
+}
+
+fn saved_locale() -> ResultOf<&'static str> {
+    match settings::get("pref_key_lang").as_deref() {
+        None | Some("" | "zh-hant") => Ok(""),
+        Some("cn" | "zh-hans") => Ok("cn/"),
+        _ => Err(UNSUPPORTED.into()),
+    }
+}
+
 pub fn filters() -> Vec<FilterDef> {
     vec![LANGUAGE.definition(), SORT.definition(), COUNTRY.definition(), TAG.definition(), AUDIENCE.definition(), YEAR.definition(), END.definition()]
 }
@@ -124,7 +147,7 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
         validate(&path)?;
         return Ok(one_book(details(&path)?));
     }
-    let locale = LANGUAGE.selected(filters)?.unwrap_or("");
+    let locale = LANGUAGE.selected(filters)?.unwrap_or(saved_locale()?);
     let order = match mode {
         "popular" => "-views",
         "latest" => "-update",
@@ -189,22 +212,32 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     Ok(BookDetails { key, title, author, genres, status, description, cover_url: cover(img.as_deref()) })
 }
 
-pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
+pub fn chapters(path: &str, n: u32) -> ResultOf<Index> {
+    let mut publication = Publication::default();
     let mut chapters = vec![];
     if n == 1 {
         let doc = document(&format!("{SITE}/{path}"))?;
+        publication.title = field(&doc, "div[data-flux-card] div[data-flux-heading]")?;
+        let date = field(&doc, "time[datetime]")?;
         for group in doc.select("div[data-flux-card] + div div[x-data]")? {
+            let note = field(&group, ":scope > div:first-child > div:first-child")?;
             let data = group.attr("x-data").ok_or(BAD)?;
             let Some((_, list)) = data.split_once("chapters: ") else { continue };
             let mut stream = serde_json::Deserializer::from_str(list).into_iter::<Value>();
             let records = stream.next().ok_or(BAD)?.map_err(|_| BAD)?;
             for row in array(&records)? {
                 let id = row["id"].as_u64().ok_or(BAD)?.to_string();
-                chapters.push(chapter(path, &id, required(&row["title"])?, None)?);
+                let item = chapter(path, &id, required(&row["title"])?, None)?;
+                publication.credit(&item, note.as_deref());
+                chapters.push(item);
             }
         }
+        if let (Some(label), Some((first, rest))) = (date, chapters.split_first_mut()) {
+            upload_dates(std::slice::from_mut(first), &[label]);
+            for item in rest { item.date_upload = first.date_upload; }
+        }
     }
-    Ok(ChapterPage { chapters, has_next_page: false })
+    Ok(Index { page: ChapterPage { chapters, has_next_page: false }, publication })
 }
 
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {

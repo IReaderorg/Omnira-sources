@@ -13,4 +13,4 @@ const LATEST: bool = true;
 pub mod reader;
 mod provider;
 
-omnira_source_sdk::export_extended_source!(reader::Reader);
+omnira_source_sdk::export_extended_source!(reader::Reader<provider::Preferences>);

@@ -91,6 +91,78 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "payment-status-changed",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://tomilo-lib.ru/rain/work/episode/first"
+      },
+      "responses": [
+        {
+          "url": "https://tomilo-lib.ru/api/titles/work",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"slug\": \"rain\", \"_id\": \"work\", \"name\": \"Rain\", \"isAdult\": false}}"
+        },
+        {
+          "url": "https://tomilo-lib.ru/api/chapters?titleId=work&page=1&limit=200",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"chapters\": [{\"_id\": \"skip\", \"isPaid\": true}, {\"_id\": \"first\", \"chapterNumber\": 1}]}}"
+        },
+        {
+          "url": "https://tomilo-lib.ru/api/chapters/first",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"isPaid\":true,\"pages\":[\"/private\"]}}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "saved-link-hidden-by-default",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://tomilo-lib.ru/rain/work/episode/first"
+      },
+      "responses": [
+        {
+          "url": "https://tomilo-lib.ru/api/titles/work",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"slug\": \"rain\", \"_id\": \"work\", \"name\": \"Rain\", \"isAdult\": true}}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-guessed-chapter-number",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://tomilo-lib.ru/rain/work",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://tomilo-lib.ru/api/titles/work",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"slug\": \"rain\", \"_id\": \"work\", \"name\": \"Rain\", \"isAdult\": false}}"
+        },
+        {
+          "url": "https://tomilo-lib.ru/api/chapters?titleId=work&page=1&limit=200",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"chapters\":[{\"_id\":\"first\",\"name\":\"Winter\",\"releaseDate\":\"2024-01-01T00:00:00Z\"},{\"_id\":\"paid\",\"isPaid\":true}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "title": "Winter",
+              "number": null,
+              "date_upload": 1704067200000
+            }
+          ]
+        }
+      }
     }
   ]
 }
