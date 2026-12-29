@@ -1,0 +1,11 @@
+id = "org.omnira.pt.mangotoons"
+name = "Mango Toons"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://mangotoons.com", "https://api.mangotoons.com", "https://cdn.mangotoons.com"]
+cover_origins = ["https://mangotoons.com", "https://api.mangotoons.com", "https://cdn.mangotoons.com"]
+description = "Illustrated series from Mango Toons."
