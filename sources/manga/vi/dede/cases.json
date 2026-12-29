@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.dede",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.vi.dede",
+          "lang": "vi",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.dede.city/category?type=trending&page=1",
+          "contentType": "text/html",
+          "body": "<div class=list-comic><div class=comic-item><a class=comic-item__title href=\"/story/rain\">Rain</a></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.dede.city/story/rain",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.dede.city/story/rain/episode/read/1"
+      },
+      "responses": [
+        {
+          "url": "https://www.dede.city/story/rain",
+          "contentType": "text/html",
+          "body": "<div class=story-chapter__item><a class=story-chapter__link href=\"/read/1\" title=\"First\"></a></div>"
+        },
+        {
+          "url": "https://www.dede.city/read/1",
+          "contentType": "text/html",
+          "body": "<div class=chapter-content><img data-src=\"/b\"><img src=\"/a\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.dede.city/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.dede.city/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "story/rain",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
