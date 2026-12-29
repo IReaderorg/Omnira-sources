@@ -19,7 +19,10 @@ impl Reader for YiiManga {
     }
 
     fn filters(&self, _: &Site) -> Vec<FilterDef> {
-        vec![if self.spanish { GENRES.definition() } else { input("genre", "Genre slug") }]
+        if self.spanish {return vec![GENRES.definition()];}
+        let mut fields=vec![input("genre","Genre slug or @name")];
+        GenreMenu::YiiManga.fields(&mut fields);
+        fields
     }
 
     fn browse(&self, s: &Site, listing: &str, page: u32, q: &str, f: &[FilterValue]) -> ResultOf<BookPage> {
@@ -34,15 +37,16 @@ impl Reader for YiiManga {
         } else if listing == "popular" && !self.popular.is_empty() {
             format!("{base}/{}/page/{page}/?order=views", self.popular)
         } else {
-            let genre = if self.spanish { GENRES.selected(f)?.unwrap_or("") } else { field(f, "genre") };
+            let genre=if self.spanish {GENRES.selected(f)?.unwrap_or("").to_owned()} else {GenreMenu::YiiManga.selected(s,f)?};
             if genre.is_empty() { format!("{base}/page/{page}/") }
             else {
                 let prefix = if self.spanish { "genero" } else { "genre" };
                 let segment = if self.short_genre { "" } else { "page/" };
-                format!("{base}/{prefix}/{}/{segment}{page}/", slug(genre)?)
+                format!("{base}/{prefix}/{}/{segment}{page}/", slug(&genre)?)
             }
         };
         let doc = s.get(&url)?;
+        if page==1 && !self.spanish {GenreMenu::YiiManga.observe(s,&doc);}
         let books = cards(s, &doc, &url, ".latest-list .latest-item, .list .list-item",
             ".latest-right a:has(h3, h4), .item-title a", ".latest-left img, .item-img img")?;
         Ok(BookPage { books, has_next_page: doc.select_first("#pagination li.next a")?.is_some() })

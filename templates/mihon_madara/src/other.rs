@@ -112,6 +112,42 @@ pub const UK_ORDER: Select<'static> = Select {
     ],
 };
 
+type UkrainianMenus=std::collections::BTreeMap<&'static str,Vec<(String,String)>>;
+
+fn ukrainian_menus(doc:&Node) -> ResultOf<UkrainianMenus> {
+    let mut menus=UkrainianMenus::new();
+    for node in doc.select(".mcf-genre-scroll .mcf-genre-item")?.into_iter().take(512) {
+        if let (Some(name),Some(code))=(text(&node,"span")?,attr(&node,"input","value")?) {
+            menus.entry("genre").or_default().push((name,code));
+        }
+    }
+    for item in doc.select(".mcf-team-select option")?.into_iter().take(512) {
+        if let Some(id)=item.attr("value").filter(|s|!s.is_empty()) {
+            menus.entry("translator").or_default().push((item.text().trim().into(),id));
+        }
+    }
+    for section in doc.select(".mcf-section")?.into_iter().take(32) {
+        let headings=section.text();
+        let field=if headings.contains("Тип") {"type"} else if headings.contains("Статус") {"status"} else {continue};
+        for option in section.select(".mcf-check")?.into_iter().take(64) {
+            if let (Some(name),Some(code))=(text(&option,"span")?,attr(&option,"input","value")?) {
+                menus.entry(field).or_default().push((name,code));
+            }
+        }
+    }
+    for (id,entries) in &menus {taxonomy::remember(id,entries);}
+    Ok(menus)
+}
+
+fn ukrainian_value<'a>(menus:&'a UkrainianMenus,id:&str,raw:&'a str) -> ResultOf<&'a str> {
+    let Some(name)=raw.strip_prefix('@') else {return slug(raw);};
+    let key=if id=="exclude" {"genre"} else {id};
+    let mut found=menus.get(key).ok_or(INVALID)?.iter().filter(|(label,_)|label.to_lowercase()==name.to_lowercase());
+    let (_,code)=found.next().ok_or(INVALID)?;
+    if found.any(|(_,candidate)|candidate!=code) {return Err(INVALID.into());}
+    slug(code)
+}
+
 pub fn ukrainian(s: &Site, listing: &str, q: &str, f: &[FilterValue]) -> ResultOf<BookPage> {
     let mut args = Form::default();
     args.add("mcf_sort", match listing {
@@ -120,17 +156,44 @@ pub fn ukrainian(s: &Site, listing: &str, q: &str, f: &[FilterValue]) -> ResultO
     // The module is registered SAFE. Never expose its adult filter branch.
     args.add("mcf_age", "sfw");
     if listing.is_empty() {
+        let merged=taxonomy::merge(f)?;
+        let f=merged.as_slice();
+        let mut menus=UkrainianMenus::new();
+        let mut year=None;
+        if f.iter().any(|v|v.value.split(',').any(|s|s.trim().starts_with('@'))) ||
+            !field(f,"mcf_year_from").is_empty() || !field(f,"mcf_year_to").is_empty() {
+            let response=s.request(HostHttpRequest::get(format!("{}/manga/?mcf_age=sfw",s.base)))?;
+            year=dates::reference(&response).and_then(|date|date.split_whitespace().nth(3)?.parse::<u32>().ok())
+                .filter(|n|*n>=2018);
+            menus=ukrainian_menus(&document(&response.body)?)?;
+        }
+        let mut genres=std::collections::BTreeSet::new();
         for (id, param) in [("genre", "mcf_genre[]"), ("exclude", "mcf_genre_exclude[]"),
             ("type", "mcf_type[]"), ("status", "mcf_status[]")] {
-            for v in field(f, id).split(',').map(str::trim).filter(|v| !v.is_empty()) { args.add(param, slug(v)?); }
+            let mut seen=std::collections::BTreeSet::new();
+            for v in field(f,id).split(',').map(str::trim).filter(|v|!v.is_empty()) {
+                let code=ukrainian_value(&menus,id,v)?;
+                if !seen.insert(code) {continue;}
+                if id=="genre" {genres.insert(code);}
+                if id=="exclude" && genres.contains(code) {return Err(INVALID.into());}
+                if seen.len()>24 {return Err(LIMIT.into());}
+                args.add(param,code);
+            }
         }
-        for param in ["translator", "mcf_year_from", "mcf_year_to"] {
-            if !field(f, param).is_empty() { args.add(param, field(f, param)); }
+        if !field(f,"translator").is_empty() {args.add("translator",ukrainian_value(&menus,"translator",field(f,"translator"))?);}
+        for param in ["mcf_year_from","mcf_year_to"] {
+            let raw=field(f,param);
+            if raw.is_empty() {continue;}
+            let value=raw.parse::<u32>().map_err(|_|INVALID)?.max(2018);
+            let value=year.map_or(value,|upper|value.min(upper));
+            args.add(param,&value.to_string());
         }
         if !q.is_empty() { args.add("mcf_search", q); }
     }
     let url = args.url(&format!("{}/manga/", s.base));
-    let books = cards(s, &s.get(&url)?, &url, Madara::default().rows, ".post-title a", "img")?;
+    let doc=s.get(&url)?;
+    ukrainian_menus(&doc)?;
+    let books=cards(s,&doc,&url,Madara::default().rows,".post-title a","img")?;
     Ok(BookPage { books, has_next_page: false })
 }
 
@@ -186,4 +249,19 @@ pub fn tyrant(s: &Site, key: &str, layout: &ChapterRows<'_>, id: fn(&Node) -> Re
     rows.retain(|row| seen.insert(row.key.trim_end_matches('/').to_owned()));
     rows.reverse();
     Ok(rows)
+}
+
+#[cfg(test)]
+mod ukrainian_filter_cases {
+    use super::*;
+    #[test]
+    fn team_and_type_labels_are_isolated() {
+        let menus=UkrainianMenus::from([
+            ("translator",vec![("Sky".to_owned(),"11".to_owned())]),
+            ("type",vec![("Sky".to_owned(),"22".to_owned())]),
+        ]);
+        assert_eq!(ukrainian_value(&menus,"translator","@Sky").unwrap(),"11");
+        assert_eq!(ukrainian_value(&menus,"type","@Sky").unwrap(),"22");
+        assert!(ukrainian_value(&menus,"genre","@Sky").is_err());
+    }
 }

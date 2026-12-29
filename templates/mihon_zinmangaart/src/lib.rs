@@ -22,7 +22,19 @@ fn work<'a>(s: &Site, key: &'a str) -> ResultOf<&'a str> {
     slug(s.path(key)?.strip_prefix("manga/").ok_or(DENIED)?)
 }
 
+fn related(s:&Site,key:&str) -> ResultOf<Vec<BookItem>> {
+    work(s,key)?;
+    let doc=s.get(key)?;
+    let mut results=cards(s,&doc,key,".related-manga .related-reading-wrap",".post-title a, .widget-title a","img")?;
+    for row in &mut results {
+        let name=work(s,&row.key)?;
+        row.key=format!("{}/manga/{name}",s.base);
+    }
+    Ok(results)
+}
+
 impl Reader for ZinMangaArt {
+    fn recommendations(&self)->Option<RelatedHandler> {Some(related)}
     fn direct_directory(&self) -> Option<&'static str> { Some("manga") }
 
     fn illustrated_index(&self,s:&Site,key:&str,info:&mut EditionInfo) -> ResultOf<Vec<ChapterItem>> {
@@ -45,13 +57,14 @@ impl Reader for ZinMangaArt {
 
     fn filters(&self, _: &Site) -> Vec<FilterDef> {
         let mut filters = vec![
-            SORT.definition(), input("genre", "Genre slugs, comma separated"),
+            SORT.definition(), input("genre", "Genre slugs or @names, comma separated"),
             FilterDef::Toggle { id: "all_genres".into(), label: "Match every genre".into(), default: false },
             input("author", "Author"), input("artist", "Artist"), input("release", "Year"), ADULT.definition(),
         ];
         for &(label, id) in STATES {
             filters.push(FilterDef::Toggle { id: id.into(), label: label.into(), default: false });
         }
+        GenreMenu::Zin {home:self.home}.fields(&mut filters);
         filters
     }
 
@@ -61,7 +74,8 @@ impl Reader for ZinMangaArt {
         let mut form = Form::default();
         form.add("s", q);
         form.add("post_type", "wp-manga");
-        for genre in field(f, "genre").split(',').map(str::trim).filter(|g| !g.is_empty()) {
+        let menu=GenreMenu::Zin {home:self.home};
+        for genre in menu.selected(s,f)?.split(',').map(str::trim).filter(|g| !g.is_empty()) {
             form.add("genre[]", slug(genre)?);
         }
         form.add("op", if field(f, "all_genres") == "true" { "1" } else { "" });
@@ -75,6 +89,7 @@ impl Reader for ZinMangaArt {
         });
         let url = form.url(&url);
         let doc = s.get(&url)?;
+        if page==1 {menu.observe(s,&doc);}
         let mut books = cards(s, &doc, &url, "div.page-item-detail, div.c-tabs-item__content",
             ".post-title a, .widget-title a", "img")?;
         for book in &mut books {

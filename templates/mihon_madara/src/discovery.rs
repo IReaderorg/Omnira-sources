@@ -41,7 +41,7 @@ pub(super) fn direct(reader:&dyn Reader,s:&Site,url:&str) -> ResultOf<BookItem> 
 pub(super) fn dispatch(reader: &dyn Reader, s: &Site, req: &d::Request) -> Result<d::Response, Failure> {
     let madara=reader.madara_discovery();
     let links=reader.direct_directory().is_some() || madara.is_some_and(|c|routes::series_links(c,s));
-    let related_enabled=madara.is_some_and(|c|offers_related(c,s));
+    let related_enabled=reader.recommendations().is_some() || madara.is_some_and(|c|offers_related(c,s));
     if !links && !related_enabled {return Err(Failure::Unsupported);}
     let query = match req {
         d::Request::Schema => {
@@ -71,9 +71,11 @@ pub(super) fn dispatch(reader: &dyn Reader, s: &Site, req: &d::Request) -> Resul
             routes::linked(c, s, url, 1).map_err(failure)?.ok_or(Failure::Unsupported)?.books
         }
         "related" if related_enabled => {
-            let c=madara.ok_or(Failure::Unsupported)?;
-            let key = query.book_url.as_deref().ok_or(Failure::Permission)?;
-            related(c, s, key).map_err(failure)?
+            let key=query.book_url.as_deref().ok_or(Failure::Permission)?;
+            s.path(key).map_err(failure)?;
+            if let Some(handler)=reader.recommendations() {
+                handler(s,key).map_err(failure)?
+            } else {related(madara.ok_or(Failure::Unsupported)?,s,key).map_err(failure)?}
         }
         _ => return Err(Failure::Unsupported),
     };

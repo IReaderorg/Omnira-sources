@@ -36,10 +36,10 @@ impl YiiMadara {
 
     fn directory_url(&self, s: &Site, listing: &str, page: u32, f: &[FilterValue]) -> ResultOf<(String, bool)> {
         let base = s.base;
-        let genre = if self.static_genres { GENRES.selected(f)?.unwrap_or("") } else { field(f, "genre") };
+        let genre=if self.static_genres {GENRES.selected(f)?.unwrap_or("").to_string()} else {GenreMenu::YiiMadara.selected(s,f)?};
         let category = self.categories().selected(f)?.unwrap_or("");
         let dir = if s.language == "ko" { self.raw } else { self.directory };
-        let path = if !genre.is_empty() { format!("genre/{}", slug(genre)?) }
+        let path = if !genre.is_empty() { format!("genre/{}", slug(&genre)?) }
             else if !category.is_empty() { category.into() } else { dir.into() };
         if path.is_empty() {
             let url = if listing == "popular" { format!("{base}/hot-manga?page={page}") }
@@ -59,7 +59,28 @@ impl YiiMadara {
     }
 }
 
+fn related(s:&Site,key:&str,show_raw:bool) -> ResultOf<Vec<BookItem>> {
+    let doc=s.get(key)?;
+    let mut books=vec![];
+    let mut seen=std::collections::BTreeSet::new();
+    for anchor in doc.select(".related-manga a:has(img), .relations-box a:has(img), .relation-content a:has(img)")? {
+        let Some(href)=anchor.attr("href") else {continue;};
+        let Ok(url)=absolute(key,&href) else {continue;};
+        let Ok(path)=s.path(&url) else {continue;};
+        if !seen.insert(path.to_owned()) {continue;}
+        let Some(title)=anchor.attr("title").filter(|t|!t.trim().is_empty()).or(attr(&anchor,"img","alt")?) else {continue;};
+        let raw=path.ends_with("-raw") || title.to_lowercase().ends_with(" raw");
+        if !show_raw && s.language!="multi" && (s.language=="ko")!=raw {continue;}
+        books.push(BookItem {key:url,title,author:None,cover_url:cover(s,&anchor,"img",key)?});
+        if books.len()==128 {break;}
+    }
+    Ok(books)
+}
+
 impl Reader for YiiMadara {
+    fn recommendations(&self) -> Option<RelatedHandler> {
+        if self.show_raw {Some(|s,key|related(s,key,true))} else {Some(|s,key|related(s,key,false))}
+    }
     fn direct_directory(&self) -> Option<&'static str> { Some(self.path) }
 
     fn illustrated_index(&self, s:&Site, key:&str, info:&mut EditionInfo) -> ResultOf<Vec<ChapterItem>> {
@@ -69,11 +90,13 @@ impl Reader for YiiMadara {
     fn trailing_slash(&self) -> bool { self.slash }
 
     fn filters(&self, _: &Site) -> Vec<FilterDef> {
-        vec![
-            if self.static_genres { GENRES.definition() } else { input("genre", "Genre slug") },
+        let mut fields=vec![
+            if self.static_genres { GENRES.definition() } else { input("genre", "Genre slug or @name") },
             self.categories().definition(),
             if self.directory.is_empty() { HOT.definition() } else { ORDER.definition() },
-        ]
+        ];
+        if !self.static_genres {GenreMenu::YiiMadara.fields(&mut fields);}
+        fields
     }
 
     fn browse(&self, s: &Site, listing: &str, page: u32, q: &str, f: &[FilterValue]) -> ResultOf<BookPage> {
@@ -83,6 +106,7 @@ impl Reader for YiiMadara {
             (format!("{}/search{slash}?{}={value}&page={page}", s.base, self.search), false)
         };
         let doc = s.get(&url)?;
+        if page==1 && !self.static_genres {GenreMenu::YiiMadara.observe(s,&doc);}
         let mut books = cards(s, &doc, &url, "div.page-item, div.page-item-detail, div.home-item, div.manga-item", "h3 a", "img")?;
         books.retain(|b| {
             let untranslated = b.key.trim_end_matches('/').ends_with("-raw") || b.title.to_lowercase().ends_with(" raw");

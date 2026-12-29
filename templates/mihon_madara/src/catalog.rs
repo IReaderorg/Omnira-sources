@@ -44,9 +44,12 @@ const STATES: &[(&str, &str)] = &[
 
 pub fn filters(c: &Madara, s: &Site) -> Vec<FilterDef> {
     if c.route == "mangarama" {
-        return vec![other::UK_ORDER.definition(), input("genre", "Жанри"), input("exclude", "Виключити жанри"),
-            input("type", "Тип"), input("status", "Статус"), input("translator", "Команда перекладу"),
-            input("mcf_year_from", "Рік від"), input("mcf_year_to", "Рік до")];
+        let mut fields=vec![other::UK_ORDER.definition(),input("genre","Жанри (ID або @назва)"),input("exclude","Виключити жанри (ID або @назва)"),
+            input("type","Тип (ID або @назва)"),input("status","Статус (ID або @назва)"),input("translator","Команда перекладу (ID або @назва)"),
+            input("mcf_year_from","Рік від"),input("mcf_year_to","Рік до")];
+        taxonomy::catalog_choices(&mut fields,&[("genre","Жанр"),("exclude","Виключити жанр"),("type","Тип"),
+            ("status","Статус"),("translator","Команда перекладу")]);
+        return fields;
     }
     if matches!(c.route,"noindexscan"|"goodtoon") {
         let mut fields=if c.route=="noindexscan" {other::portuguese_filters()}
@@ -248,7 +251,10 @@ pub fn browse(c: &Madara, s: &Site, listing: &str, page: u32, q: &str, f: &[Filt
         return Ok(BookPage { books, has_next_page: false });
     }
     if let Some(page) = routes::linked(c, s, q, page)? { return Ok(page); }
-    if c.route == "mangarama" { return other::ukrainian(s, listing, q, f); }
+    if c.route == "mangarama" {
+        if page>1 {return Ok(BookPage {books:vec![],has_next_page:false});}
+        return other::ukrainian(s, listing, q, f);
+    }
     if !q.is_empty() && matches!(c.route, "manhwadashraw" | "ero18x") { return Err(UNSUPPORTED.into()); }
     let normalized;
     let q = if c.route == "hentaicube" {
