@@ -3,6 +3,7 @@
 //! Supports ABI 1 discovery/details plus Content v1 playback index
 //! (`source.content`, `source.resolve`, `source.playback_index`).
 mod captions;
+mod episodes;
 
 use omnira_source_sdk::{
     ExtendedSource, Source,
@@ -303,7 +304,13 @@ fn unique_group_name(file_name: &str) -> String {
     let stem = cleaned
         .rsplit_once('.')
         .map_or(cleaned.as_str(), |(s, _)| s);
-    stem.replace("512kb", "").trim().to_owned()
+    // A dotted episode coordinate names a part rather than a file variant.
+    let name = if episodes::numbers(&cleaned) != episodes::numbers(stem) {
+        cleaned.as_str()
+    } else {
+        stem
+    };
+    name.replace("512kb", "").trim().to_owned()
 }
 
 fn sanitize_key(raw: &str, fallback: &str) -> String {
@@ -489,6 +496,7 @@ fn build_playback_page(
 
     let mut parts = Vec::new();
     let mut part_keys = HashSet::new();
+    let mut seasons = BTreeMap::new();
     let is_single = groups.len() == 1;
 
     for (idx, (group_name, mut files)) in groups.into_iter().enumerate() {
@@ -543,8 +551,17 @@ fn build_playback_page(
         };
 
         let segment = edition.segment("main", tracks);
+        let numbers = (!is_single).then(|| episodes::numbers(&part_title)).flatten();
+        let collection_key = numbers.and_then(|(s, _)| s).map(|n| {
+            let season = seasons.entry(n).or_insert_with(|| {
+                media::season(&format!("s{n}"), &format!("Season {n}"), Some(n))
+            });
+            season.key.clone()
+        });
         parts.push(Part {
             key: part_key,
+            collection_key,
+            number: numbers.map(|(_, e)| e.to_string()),
             kind: if is_single {
                 "movie".into()
             } else {
@@ -560,7 +577,9 @@ fn build_playback_page(
         return Err(Failure::Removed);
     }
 
-    Ok(edition.work(&request.work_key, &work_title, parts).into())
+    let mut work = edition.work(&request.work_key, &work_title, parts);
+    work.collections = seasons.into_values().collect();
+    Ok(work.into())
 }
 
 fn map_failure(err: String) -> Failure {
@@ -799,6 +818,24 @@ mod tests {
             let env = serde_json::from_value(json!({"metadata":metadata, "files":[{"name":"film.mp4"}]})).unwrap();
             assert!(matches!(build_playback_page(&req, "film", &env), Err(err) if err == error));
         }
+    }
+
+    #[test]
+    fn dotted_episode_numbers_stay_separate_from_quality_variants() {
+        let env = serde_json::from_value(json!({
+            "files":[
+                {"name":"Rain.S01E03.mp4"}, {"name":"Rain.S02E03.mp4"},
+                {"name":"Rain.S02E03_512kb.mp4","original":"Rain.S02E03.mp4"}
+            ]
+        })).unwrap();
+        let request = Request { work_key:"details/rain".into(), ..Default::default() };
+        let work = build_playback_page(&request, "rain", &env).unwrap().work;
+        assert_eq!(work.parts.len(), 2);
+        assert_eq!(work.collections.len(), 2);
+        assert_eq!(work.parts[0].collection_key.as_deref(), Some("s1"));
+        assert_eq!(work.parts[1].collection_key.as_deref(), Some("s2"));
+        assert_eq!(work.parts[1].number.as_deref(), Some("3"));
+        assert_eq!(work.parts[1].segments[0].tracks.len(), 2);
     }
 
     #[test]
