@@ -9,7 +9,7 @@ mod page;
 pub mod services;
 mod list;
 
-use omnira_regional_video::{players::cloud_worker as site, routing, web::Result};
+use omnira_regional_video::{players::cloud_worker as site, routing, web::Result as WebResult};
 use omnira_source_sdk::{
     ExtendedSource, Source,
     capabilities::{Capability, Failure, RESOLVE},
@@ -45,7 +45,7 @@ impl ExtendedSource for CloudWorker {
         features
     }
 
-    fn resolve(&self, request: &Request) -> Result<Page> {
+    fn resolve(&self, request: &Request) -> WebResult<Page> {
         let (asset, cursor) = request.extraction()?;
         if cursor.is_some() {
             return Err(Failure::Unsupported);

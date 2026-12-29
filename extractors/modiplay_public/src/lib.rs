@@ -8,7 +8,7 @@ mod page;
 #[path = "../../sendnow_public/src/routes.rs"]
 pub mod services;
 
-use omnira_regional_video::{players::MODIPLAY as SITE, routing, web::Result};
+use omnira_regional_video::{players::MODIPLAY as SITE, routing, web::Result as WebResult};
 use omnira_source_sdk::{
     ExtendedSource, Source,
     capabilities::{Capability, Failure, HTML_ROWS, RESOLVE, UTILITIES},
@@ -47,7 +47,7 @@ impl ExtendedSource for Modiplay {
         features
     }
 
-    fn resolve(&self, request: &Request) -> Result<Page> {
+    fn resolve(&self, request: &Request) -> WebResult<Page> {
         let (asset, cursor) = request.extraction()?;
         if cursor.is_some() {
             return Err(Failure::Unsupported);

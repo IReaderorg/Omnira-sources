@@ -2,7 +2,7 @@
 //! A selected public item, plus at most one approved same-origin metadata
 //! request. A returned Location never grants another navigation.
 use crate::{SITE, page::request_page};
-use omnira_regional_video::{players, routing, web::Result};
+use omnira_regional_video::{players, routing, web::Result as WebResult};
 use omnira_source_sdk::{
     ExtendedSource, Source,
     capabilities::{Capability, Failure, HTML_ROWS, RESOLVE, UTILITIES},
@@ -52,7 +52,7 @@ impl ExtendedSource for VisiblePlayer {
         capabilities
     }
 
-    fn resolve(&self, request: &Request) -> Result<Page> {
+    fn resolve(&self, request: &Request) -> WebResult<Page> {
         let (item, cursor) = request.extraction()?;
         if cursor.is_some() {
             return Err(Failure::Unsupported);

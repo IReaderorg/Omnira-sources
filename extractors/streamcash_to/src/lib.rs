@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 //! The registered Streamcash service has a fixed HLS path for an
 //! already selected public item. Only the player can review or fetch it.
-use omnira_regional_video::{media, players::STREAMCASH as SITE, routing, web::Result};
+use omnira_regional_video::{
+    media, players::STREAMCASH as SITE, routing, web::Result as WebResult,
+};
 use omnira_source_sdk::{
     ExtendedSource, Source,
     capabilities::{Capability, Failure, RESOLVE},
@@ -30,7 +32,7 @@ impl Source for Streamcash {
     }
 }
 
-fn manifest_track(asset: &str) -> Result<Track> {
+fn manifest_track(asset: &str) -> WebResult<Track> {
     let page = SITE.page(asset)?;
     // Preserve the last segment exactly as the registered getUrl does.
     // The public page grammar already excludes arbitrary paths and queries.
@@ -52,7 +54,7 @@ impl ExtendedSource for Streamcash {
         features
     }
 
-    fn resolve(&self, request: &Request) -> Result<Page> {
+    fn resolve(&self, request: &Request) -> WebResult<Page> {
         let (asset, cursor) = request.extraction()?;
         if cursor.is_some() {
             return Err(Failure::Unsupported);
