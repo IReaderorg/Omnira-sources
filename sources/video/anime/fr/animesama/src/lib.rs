@@ -12,6 +12,7 @@ use omnira_source_sdk::{
 use std::collections::BTreeSet;
 
 mod players;
+mod search;
 
 struct AnimeSama;
 struct Catalog;
@@ -54,6 +55,20 @@ fn query(s:&str)->String{
     }).collect()
 }
 
+fn recent_section(rows: &[web::Row]) -> &[web::Row] {
+    let heading = |row: &web::Row| web::field(row, 0).is_none();
+    let Some(start) = rows.iter().position(|row| {
+        heading(row) && web::field(row, 3).is_some_and(|s| query(s).contains("derniersepisodes"))
+    }) else {
+        return rows;
+    };
+    let after = &rows[start + 1..];
+    match after.iter().position(heading).unwrap_or(after.len()) {
+        0 => rows,
+        end => &after[..end],
+    }
+}
+
 fn cards(n:u32, recent:bool)->Result<BookPage>{
     let suffix=match (n,recent) {
         (1,true)=>"/".to_owned(),
@@ -64,12 +79,15 @@ fn cards(n:u32, recent:bool)->Result<BookPage>{
     let html=web::fetch::<AnimeSama>(&format!("{}{suffix}",AnimeSama::BASE))?;
     let mut page=web::empty();
     let mut seen=BTreeSet::new();
-    for row in web::rows(&html,"a[href*='/catalogue/']",&[
+    let selector = if recent { "h2, a[href*='/catalogue/']" } else { "a[href*='/catalogue/']" };
+    let rows = web::rows(&html, selector, &[
         ("","href"),("h2,h3,h4,.titre,.title",""),("img","alt"),("",""),("img","data-src"),("img","src"),
-    ],1024)? {
-        let Some((root,_))=web::field(&row,0).and_then(web::path::<AnimeSama>).and_then(anchor) else {continue};
-        let Some(name)=(1..=3).find_map(|i|web::field(&row,i)) else {continue};
-        if let Some(item)=web::item::<AnimeSama>(root,name,web::field(&row,4).or_else(||web::field(&row,5)))
+    ],1024)?;
+    let visible = if recent { recent_section(&rows) } else { &rows };
+    for row in visible {
+        let Some((root,_))=web::field(row,0).and_then(web::path::<AnimeSama>).and_then(anchor) else {continue};
+        let Some(name)=(1..=3).find_map(|i|web::field(row,i)) else {continue};
+        if let Some(item)=web::item::<AnimeSama>(root,name,web::field(row,4).or_else(||web::field(row,5)))
             && seen.insert(root.to_string())
         {page.books.push(item);}
         if recent && page.books.len()==16 {break;}
@@ -79,35 +97,6 @@ fn cards(n:u32, recent:bool)->Result<BookPage>{
         &html,&format!("a[rel=next], a[href*='page={}'], a[href*='p={}']",n+1,n+1),&[("","href")],32
     )?.is_empty());
     Ok(page)
-}
-
-fn term_page(term:&str,n:u32)->Result<BookPage>{
-    let needle=query(term);
-    if needle.is_empty(){return Ok(web::empty());}
-    let mut page=web::empty();
-    let mut seen=BTreeSet::new();
-    let mut skip=(n as usize-1)*48;
-    for location in ["sitemap.xml","sitemap_index.xml"] {
-        let xml=match web::fetch::<AnimeSama>(&format!("{}/{location}",AnimeSama::BASE)) {
-            Ok(value)=>value, Err(Failure::Removed)=>continue, Err(e)=>return Err(e),
-        };
-        for loc in xml.split("<loc>").skip(1).take(20_000) {
-            let Some((url,_))=loc.split_once("</loc>") else {continue};
-            let Some((root,None))=web::path::<AnimeSama>(url).and_then(anchor) else {continue};
-            let slug=&root["catalogue/".len()..];
-            if !query(slug).contains(&needle) || !seen.insert(root.to_owned()) {continue;}
-            if skip>0 {skip-=1;continue;}
-            if page.books.len()==48 {page.has_next_page=true;break;}
-            if let Some(item)=web::item::<AnimeSama>(root, &slug.replace(['-','_']," "),None) {
-                page.books.push(item);
-            }
-        }
-        if !seen.is_empty() {return Ok(page);}
-    }
-    let mut catalog=cards(n,false)?;
-    catalog.books.retain(|b|query(&b.title).contains(&needle));
-    catalog.has_next_page&=!catalog.books.is_empty();
-    Ok(catalog)
 }
 
 fn panel(call:&str)->Option<&str>{
@@ -173,7 +162,7 @@ impl Web for AnimeSama {
     fn kind(path:&str)->Result<&'static str>{
         anchor(path).map(|_|"anime").ok_or(Failure::InvalidResponse)
     }
-    fn search(q:&str,n:u32)->Result<BookPage>{term_page(q,n)}
+    fn search(q:&str,n:u32)->Result<BookPage>{search::search(q,n)}
     fn list(id:&str,n:u32)->Result<BookPage>{
         match id {
             "catalogue"=>cards(n,false),
