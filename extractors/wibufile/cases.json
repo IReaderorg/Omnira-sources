@@ -1,0 +1,295 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.wibufile",
+  "cases": [
+    {
+      "name": "listed-public-item-qualities-and-caption",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.item.p.River09"
+      },
+      "grants": [
+        "https://wibufile.com"
+      ],
+      "responses": [
+        {
+          "url": "https://wibufile.com/River09",
+          "contentType": "text/html",
+          "body": "<title>River S1E02</title><script>const player = {sources:[{src:\"https://cdn.example.org/river.S1E02.720p.mp4\",lang:\"hi\"},{src:\"https://alt.example.org/river.S1E02.m3u8\",res:1080},{src:\"https://alt.example.org/wrong.S1E03.mp4\"},{src:\"https://cdn.example.org/other.mp4\",drm:true}],tracks:[{kind:\"captions\",file:\"/clear.vtt\",label:\"English\"}]};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.item.p.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "server": "Wibufile",
+                      "label": "720p",
+                      "seekable": true,
+                      "language": "hi"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "1080p",
+                      "adaptive": true,
+                      "seekable": true
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "en"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "single-quoted-static-src",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.item.p.River09"
+      },
+      "grants": [
+        "https://wibufile.com"
+      ],
+      "responses": [
+        {
+          "url": "https://wibufile.com/River09",
+          "contentType": "text/html",
+          "body": "<script>var player={src: 'https://media.example.org/river.720p.mp4', type:'video/mp4'};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.item.p.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "server": "Wibufile",
+                      "label": "720p",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-computed-src",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.item.p.River09"
+      },
+      "grants": [
+        "https://wibufile.com"
+      ],
+      "responses": [
+        {
+          "url": "https://wibufile.com/River09",
+          "contentType": "text/html",
+          "body": "<script>var player={src: selectSource()};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "never-merge-unrelated-players",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.item.p.River09"
+      },
+      "grants": [
+        "https://wibufile.com"
+      ],
+      "responses": [
+        {
+          "url": "https://wibufile.com/River09",
+          "contentType": "text/html",
+          "body": "<title>River S1E02</title><script>const player = {sources:[{src:\"https://cdn.example.org/river.S1E02.720p.mp4\",lang:\"hi\"},{src:\"https://alt.example.org/river.S1E02.m3u8\",res:1080},{src:\"https://alt.example.org/wrong.S1E03.mp4\"},{src:\"https://cdn.example.org/other.mp4\",drm:true}],tracks:[{kind:\"captions\",file:\"/clear.vtt\",label:\"English\"}]};</script><title>River S1E02</title><script>const player = {sources:[{src:\"https://cdn.example.org/river.S1E02.720p.mp4\",lang:\"hi\"},{src:\"https://alt.example.org/river.S1E02.m3u8\",res:1080},{src:\"https://alt.example.org/wrong.S1E03.mp4\"},{src:\"https://cdn.example.org/other.mp4\",drm:true}],tracks:[{kind:\"captions\",file:\"/clear.vtt\",label:\"English\"}]};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "no-hidden-settings",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.item.p.River09"
+      },
+      "grants": [
+        "https://wibufile.com"
+      ],
+      "responses": [
+        {
+          "url": "https://wibufile.com/River09",
+          "contentType": "text/html",
+          "body": "<script>var player={src:'https://cdn.example.org/video.mp4', headers:{}};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-unapproved-site-redirect",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.item.p.River09"
+      },
+      "grants": [
+        "https://wibufile.com"
+      ],
+      "responses": [
+        {
+          "url": "https://wibufile.com/River09",
+          "contentType": "text/html",
+          "body": "",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 302,
+          "headers": {
+            "location": "https://unknown.example.org/video"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-alternate-after-denial",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.item.p.River09"
+      },
+      "grants": [
+        "https://wibufile.com"
+      ],
+      "responses": [
+        {
+          "url": "https://wibufile.com/River09",
+          "contentType": "text/html",
+          "body": "<title>River S1E02</title><script>const player = {sources:[{src:\"https://cdn.example.org/river.S1E02.720p.mp4\",lang:\"hi\"},{src:\"https://alt.example.org/river.S1E02.m3u8\",res:1080},{src:\"https://alt.example.org/wrong.S1E03.mp4\"},{src:\"https://cdn.example.org/other.mp4\",drm:true}],tracks:[{kind:\"captions\",file:\"/clear.vtt\",label:\"English\"}]};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 403
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "challenge-blocks-visible-results",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.item.p.River09"
+      },
+      "grants": [
+        "https://wibufile.com"
+      ],
+      "responses": [
+        {
+          "url": "https://wibufile.com/River09",
+          "contentType": "text/html",
+          "body": "<title>River S1E02</title><script>const player = {sources:[{src:\"https://cdn.example.org/river.S1E02.720p.mp4\",lang:\"hi\"},{src:\"https://alt.example.org/river.S1E02.m3u8\",res:1080},{src:\"https://alt.example.org/wrong.S1E03.mp4\"},{src:\"https://cdn.example.org/other.mp4\",drm:true}],tracks:[{kind:\"captions\",file:\"/clear.vtt\",label:\"English\"}]};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "headers": {
+            "cf-mitigated": "challenge"
+          }
+        }
+      ],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "no-credential-bearing-item",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.item.p.session"
+      },
+      "grants": [
+        "https://wibufile.com"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-paid-override",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.item.p.River09"
+      },
+      "grants": [
+        "https://wibufile.com"
+      ],
+      "responses": [
+        {
+          "url": "https://wibufile.com/River09",
+          "contentType": "text/html",
+          "body": "<div class=\"paywall\">restricted</div><title>River S1E02</title><script>const player = {sources:[{src:\"https://cdn.example.org/river.S1E02.720p.mp4\",lang:\"hi\"},{src:\"https://alt.example.org/river.S1E02.m3u8\",res:1080},{src:\"https://alt.example.org/wrong.S1E03.mp4\"},{src:\"https://cdn.example.org/other.mp4\",drm:true}],tracks:[{kind:\"captions\",file:\"/clear.vtt\",label:\"English\"}]};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

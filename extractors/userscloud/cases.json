@@ -1,0 +1,341 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.userscloud",
+  "cases": [
+    {
+      "name": "listed-public-item-qualities-and-caption",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.item.p.River09"
+      },
+      "grants": [
+        "https://userscloud.com"
+      ],
+      "responses": [
+        {
+          "url": "https://userscloud.com/River09",
+          "contentType": "text/html",
+          "body": "<title>River S1E02</title><video id=\"vjsplayer\"><source src=\"https://cdn.example.org/river.S1E02.720p.mp4\" lang=\"hi\"><source src=\"https://alt.example.org/river.S1E02.m3u8\" res=\"1080\"><source src=\"/wrong.S1E03.mp4\"><source src=\"/other.mp4\" data-headers=\"true\"><track kind=\"captions\" srclang=\"en\" src=\"/clear.vtt\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.item.p.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "server": "Userscloud",
+                      "label": "720p",
+                      "seekable": true,
+                      "language": "hi"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "1080p",
+                      "adaptive": true,
+                      "seekable": true
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "en"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-merge-of-different-players",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.item.p.River09"
+      },
+      "grants": [
+        "https://userscloud.com"
+      ],
+      "responses": [
+        {
+          "url": "https://userscloud.com/River09",
+          "contentType": "text/html",
+          "body": "<title>River S1E02</title><video id=\"vjsplayer\"><source src=\"https://cdn.example.org/river.S1E02.720p.mp4\" lang=\"hi\"><source src=\"https://alt.example.org/river.S1E02.m3u8\" res=\"1080\"><source src=\"/wrong.S1E03.mp4\"><source src=\"/other.mp4\" data-headers=\"true\"><track kind=\"captions\" srclang=\"en\" src=\"/clear.vtt\"></video><title>River S1E02</title><video id=\"vjsplayer\"><source src=\"https://cdn.example.org/river.S1E02.720p.mp4\" lang=\"hi\"><source src=\"https://alt.example.org/river.S1E02.m3u8\" res=\"1080\"><source src=\"/wrong.S1E03.mp4\"><source src=\"/other.mp4\" data-headers=\"true\"><track kind=\"captions\" srclang=\"en\" src=\"/clear.vtt\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "password-is-terminal",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.item.p.River09"
+      },
+      "grants": [
+        "https://userscloud.com"
+      ],
+      "responses": [
+        {
+          "url": "https://userscloud.com/River09",
+          "contentType": "text/html",
+          "body": "<form><input type=\"password\"></form><title>River S1E02</title><video id=\"vjsplayer\"><source src=\"https://cdn.example.org/river.S1E02.720p.mp4\" lang=\"hi\"><source src=\"https://alt.example.org/river.S1E02.m3u8\" res=\"1080\"><source src=\"/wrong.S1E03.mp4\"><source src=\"/other.mp4\" data-headers=\"true\"><track kind=\"captions\" srclang=\"en\" src=\"/clear.vtt\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "media-under-a-hidden-player-is-not-a-public-option",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.item.p.River09"
+      },
+      "grants": [
+        "https://userscloud.com"
+      ],
+      "responses": [
+        {
+          "url": "https://userscloud.com/River09",
+          "contentType": "text/html",
+          "body": "<video id=\"vjsplayer\" hidden><source src=\"/clip.mp4\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "quality-inherited-from-selected-filename",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.item.p.River09"
+      },
+      "grants": [
+        "https://userscloud.com"
+      ],
+      "responses": [
+        {
+          "url": "https://userscloud.com/River09",
+          "contentType": "text/html",
+          "body": "<div class=\"innerTB\"><h2><b>River S01E02 720p</b></h2></div><video id=\"vjsplayer\"><source src=\"/film.mp4\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.item.p.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "server": "Userscloud",
+                      "label": "720p",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "wrong-video-id-not-used",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.item.p.River09"
+      },
+      "grants": [
+        "https://userscloud.com"
+      ],
+      "responses": [
+        {
+          "url": "https://userscloud.com/River09",
+          "contentType": "text/html",
+          "body": "<video id=\"advertising\"><source src=\"/film.mp4\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "two-heading-episodes-cannot-mix",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.item.p.River09"
+      },
+      "grants": [
+        "https://userscloud.com"
+      ],
+      "responses": [
+        {
+          "url": "https://userscloud.com/River09",
+          "contentType": "text/html",
+          "body": "<div class=\"innerTB\"><h2><b>River S01E03 720p</b></h2></div><title>River S1E02</title><video id=\"vjsplayer\"><source src=\"https://cdn.example.org/river.S1E02.720p.mp4\" lang=\"hi\"><source src=\"https://alt.example.org/river.S1E02.m3u8\" res=\"1080\"><source src=\"/wrong.S1E03.mp4\"><source src=\"/other.mp4\" data-headers=\"true\"><track kind=\"captions\" srclang=\"en\" src=\"/clear.vtt\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "no-unapproved-site-redirect",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.item.p.River09"
+      },
+      "grants": [
+        "https://userscloud.com"
+      ],
+      "responses": [
+        {
+          "url": "https://userscloud.com/River09",
+          "contentType": "text/html",
+          "body": "",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 302,
+          "headers": {
+            "location": "https://unknown.example.org/video"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-alternate-after-denial",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.item.p.River09"
+      },
+      "grants": [
+        "https://userscloud.com"
+      ],
+      "responses": [
+        {
+          "url": "https://userscloud.com/River09",
+          "contentType": "text/html",
+          "body": "<title>River S1E02</title><video id=\"vjsplayer\"><source src=\"https://cdn.example.org/river.S1E02.720p.mp4\" lang=\"hi\"><source src=\"https://alt.example.org/river.S1E02.m3u8\" res=\"1080\"><source src=\"/wrong.S1E03.mp4\"><source src=\"/other.mp4\" data-headers=\"true\"><track kind=\"captions\" srclang=\"en\" src=\"/clear.vtt\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 403
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "challenge-blocks-visible-results",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.item.p.River09"
+      },
+      "grants": [
+        "https://userscloud.com"
+      ],
+      "responses": [
+        {
+          "url": "https://userscloud.com/River09",
+          "contentType": "text/html",
+          "body": "<title>River S1E02</title><video id=\"vjsplayer\"><source src=\"https://cdn.example.org/river.S1E02.720p.mp4\" lang=\"hi\"><source src=\"https://alt.example.org/river.S1E02.m3u8\" res=\"1080\"><source src=\"/wrong.S1E03.mp4\"><source src=\"/other.mp4\" data-headers=\"true\"><track kind=\"captions\" srclang=\"en\" src=\"/clear.vtt\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "headers": {
+            "cf-mitigated": "challenge"
+          }
+        }
+      ],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "no-credential-bearing-item",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.item.p.session"
+      },
+      "grants": [
+        "https://userscloud.com"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-paid-override",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.item.p.River09"
+      },
+      "grants": [
+        "https://userscloud.com"
+      ],
+      "responses": [
+        {
+          "url": "https://userscloud.com/River09",
+          "contentType": "text/html",
+          "body": "<div class=\"paywall\">restricted</div><title>River S1E02</title><video id=\"vjsplayer\"><source src=\"https://cdn.example.org/river.S1E02.720p.mp4\" lang=\"hi\"><source src=\"https://alt.example.org/river.S1E02.m3u8\" res=\"1080\"><source src=\"/wrong.S1E03.mp4\"><source src=\"/other.mp4\" data-headers=\"true\"><track kind=\"captions\" srclang=\"en\" src=\"/clear.vtt\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

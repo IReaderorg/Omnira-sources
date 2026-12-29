@@ -2,6 +2,7 @@
 //! Public, exact player identities. Called only for a literal link from
 //! the already selected item. No navigation or permission is performed here.
 pub mod cloud_worker;
+mod html;
 mod literal;
 mod renditions;
 pub use literal::Layout;
@@ -43,6 +44,9 @@ players! {
     BIGWARP_ART, "bigwarp.art", "bigwarpart", "Bigwarp Art";
     BGWP, "bgwp.cc", "bgwpcc", "Bigwarp CC";
     GOODSTREAM_UNO, "goodstream.uno", "goodstreamuno", "Goodstream UNO";
+    KRAKENFILES, "krakenfiles.com", "krakenfiles", "Krakenfiles";
+    USERSCLOUD, "userscloud.com", "userscloud", "Userscloud";
+    WIBUFILE, "wibufile.com", "wibufile", "Wibufile";
 }
 
 impl Player {
@@ -55,6 +59,9 @@ impl Player {
                 "desudrive" => Some("desudrive"),
                 _ => None,
             };
+        }
+        if self == KRAKENFILES {
+            return (value == "embed-video").then_some("embed-video");
         }
         match value {
             "item" => Some(""),
@@ -70,6 +77,19 @@ impl Player {
         let path = url.strip_prefix(self.origin)?.strip_prefix('/')?;
         if path.len() > 126 {
             return None;
+        }
+        if self == KRAKENFILES {
+            // Krakenfiles.getUrl explicitly resolves both the selected
+            // view and embed-video controls to the same item's embed.
+            let id = if let Some(id) = path.strip_prefix("view/") {
+                id.strip_suffix("/file.html").unwrap_or(id)
+            } else {
+                path.strip_prefix("embed-video/")?
+            };
+            if !routing::public_id(id) || !id.bytes().all(|c| c.is_ascii_alphanumeric()) {
+                return None;
+            }
+            return Some(format!("player1.embed-video.p.{id}"));
         }
         let (folder, tail) = match path.trim_end_matches('/').split_once('/') {
             Some((prefix, _)) => {
@@ -107,6 +127,12 @@ impl Player {
     /// must use the same named branch as the selected embed.
     pub fn listed(self, url: &str, body: &str) -> Result<Vec<Track>> {
         let key = self.asset(url).ok_or(Failure::Permission)?;
+        if self == KRAKENFILES || self == USERSCLOUD {
+            if self.page(&key)? != url {
+                return Err(Failure::Permission);
+            }
+            return html::listed(self, url, body);
+        }
         let base = if self == DESUSTREAM {
             let folder = key.split('.').nth(1).and_then(|folder| self.prefix(folder))
                 .ok_or(Failure::Permission)?;
@@ -114,7 +140,13 @@ impl Player {
         } else {
             self.origin.to_owned()
         };
-        let layout = if self == GOODSTREAM_UNO { Layout::Goodstream } else { Layout::Jw };
+        let layout = if self == GOODSTREAM_UNO {
+            Layout::Goodstream
+        } else if self == WIBUFILE {
+            Layout::Wibu
+        } else {
+            Layout::Jw
+        };
         tracks(&base, self.name, layout, page_scope(body)?, body)
     }
 
@@ -156,7 +188,11 @@ mod tests {
     fn literal_public_players_keep_their_item_and_edition() {
         for site in PUBLIC {
             let folder = if *site == DESUSTREAM { "arcg" } else { "embed" };
-            let url = format!("{}/{folder}/First_09.html", site.origin);
+            let url = if *site == KRAKENFILES {
+                format!("{}/embed-video/First09", site.origin)
+            } else {
+                format!("{}/{folder}/First_09.html", site.origin)
+            };
             let control = site.proposed(&url).expect("listed service");
             let key = site.asset(&url).expect("opaque id");
             assert_eq!(site.page(&key).expect("same page"), url);
@@ -165,11 +201,26 @@ mod tests {
             assert!(control.url.is_none() && !control.cast && !control.download);
             for bad in [
                 format!("{url}?q=1"), format!("{url}#more"), format!("{url}/next"),
-                url.replace("https:", "http:"), url.replace("First_09", "premium"),
-                url.replace("First_09", "a%2fb"), url.replace("/First_09", "/../First_09"),
+                url.replace("https:", "http:"), url.replace("First_09", "premium").replace("First09", "premium"),
+                url.replace("First", "a%2fb"), url.replace("/First", "/../First"),
             ] {
                 assert!(site.proposed(&bad).is_err());
             }
+        }
+    }
+
+    #[test]
+    fn krakenfiles_view_and_embed_preserve_same_visible_id_only() {
+        let page = "https://krakenfiles.com/embed-video/River09";
+        for path in ["view/River09", "view/River09/file.html", "embed-video/River09"] {
+            let url = format!("{}/{path}", KRAKENFILES.origin);
+            let key = KRAKENFILES.asset(&url).expect("listed file");
+            assert_eq!(KRAKENFILES.page(&key).as_deref().ok(), Some(page));
+        }
+        for path in ["view/Other/extra", "watch/River09", "view/login", "view/River09/download",
+            "embed-video/River09?token", "view/River09#part", "view/River09/share.html"]
+        {
+            assert!(KRAKENFILES.asset(&format!("{}/{path}", KRAKENFILES.origin)).is_none());
         }
     }
 

@@ -6,7 +6,7 @@ use crate::{episode, media, web::{self, Result}};
 use omnira_source_sdk::{capabilities::Failure, content::Track};
 use std::{collections::BTreeSet, hash::{DefaultHasher, Hasher}};
 
-fn blocked(raw: &str) -> bool {
+pub(super) fn blocked(raw: &str) -> bool {
     raw.contains("18+") || raw.to_ascii_lowercase()
         .split(|c: char| !c.is_ascii_alphanumeric())
         .any(|s| matches!(s, "adult" | "xxx" | "nsfw" | "explicit" | "private" | "login"
@@ -76,19 +76,20 @@ fn expiry(row: &Entry<'_>) -> Option<Option<u64>> {
     (1..=253_402_300_799).contains(&value).then_some(Some(value))
 }
 
-struct Player<'a> {
-    origin: &'a str,
-    name: &'a str,
-    layout: Layout,
-    scope: episode::Coordinates,
+pub(super) struct Player<'a> {
+    pub(super) origin: &'a str,
+    pub(super) name: &'a str,
+    pub(super) layout: Layout,
+    pub(super) scope: episode::Coordinates,
 }
 
 impl Player<'_> {
-    fn track(&self, row: &Entry<'_>, caption: bool) -> Option<Track> {
+    pub(super) fn track(&self, row: &Entry<'_>, caption: bool) -> Option<Track> {
         let file = match (row.text("file"), row.text("src")) {
             (Some(file), None) if caption || self.layout == Layout::Jw => file,
             (Some(file), None) if self.layout == Layout::Goodstream && file.starts_with("https://") => file,
             (None, Some(src)) if !caption && self.layout == Layout::Vidoza => src,
+            (None, Some(src)) if !caption && self.layout == Layout::Wibu && src.starts_with("https://") => src,
             _ => return None,
         };
         let file = url(self.origin, file)?;
