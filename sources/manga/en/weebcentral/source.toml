@@ -1,0 +1,11 @@
+id = "org.omnira.en.weebcentral"
+name = "Weeb Central"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://weebcentral.com"]
+cover_origins = ["https://weebcentral.com"]
+description = "Weeb Central · en · manga"

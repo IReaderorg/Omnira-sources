@@ -39,7 +39,7 @@ fn href(root:&Node,selector:&str,base:&str) -> Reply<String> {
 
 fn route(template:&str,n:u32,q:&str,f:&[FilterValue]) -> String {
     let mut route=template.replace("{n}",&n.to_string())
-        .replace("{q}",&encode(q)).replace("{slug}",&encode(&q.split_whitespace().collect::<Vec<_>>().join("-")))
+        .replace("{offset}",&((n-1)*32).to_string()).replace("{q}",&encode(q)).replace("{slug}",&encode(&q.split_whitespace().collect::<Vec<_>>().join("-")))
         .replace("{next}",&(n+1).to_string()).replace("{page}",if n>1 {"{num}"} else {""}).replace("{num}",&format!("&page={n}"));
     for &(key,_,values) in CHOICES {
         let selected=field(f,key);
@@ -71,7 +71,7 @@ pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue]) -> Reply<BookPage> {
         let Ok(key)=href(&row,anchor,&url) else {continue};
         books.push(BookItem {key,title,author:None,cover_url:cover(&url,text(&row,poster)?)});
     }
-    let has_next_page=if SLUG=="manhwa210" {doc.select_first(&format!("a.page-link[href*='page={}']",n+1))?.is_some()} else if let Some((selector,word))=next.split_once('|') {
+    let has_next_page=if SLUG=="mangamob" && index!=1 {!books.is_empty()} else if SLUG=="manhwa210" {doc.select_first(&format!("a.page-link[href*='page={}']",n+1))?.is_some()} else if let Some((selector,word))=next.split_once('|') {
         doc.select(selector)?.iter().any(|n|n.text().contains(word))
     } else {node(&doc,next)?.is_some()};
     Ok(BookPage {books,has_next_page})
@@ -96,7 +96,10 @@ fn series(key:&str) -> Reply<Node> {
 
 pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
     let [selector,anchor,caption,when]=INDEX;
-    let mut doc=series(key)?;
+    let mut doc=if SLUG=="weebcentral" {
+        let id=path(key)?.strip_prefix("series/").and_then(|p|p.split('/').next()).ok_or(DENIED)?;
+        document(&format!("{BASE}/series/{id}/full-chapter-list"))?
+    } else {series(key)?};
     let mut rows=vec![];
     if selector=="$one" {
         rows.push(chapter(key.into(),text(&doc,caption)?.ok_or(INVALID)?)?);
@@ -111,10 +114,17 @@ pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
             if let Some(sub)=text(&row,".text-gray-500")? {name.push_str(&format!(": {sub}"));}
         }
         if SLUG=="mangastash" && let Some(sub)=text(&row,".chapter-title")? {name.push_str(&format!(" - {sub}"));}
+        if SLUG=="keroscans" {name=format!("Chapter {name}");}
         let mut entry=chapter(href(&row,anchor,key)?,name)?;
         if SLUG=="mangastash" {entry.number=row.attr("data-num").and_then(|s|s.parse().ok());}
         entry.date_upload=text(&row,when)?.and_then(|s|upload_date(&s,None,DAY_FIRST));
         rows.push(entry);
+    }
+    if SLUG=="keroscans" {
+        if doc.select_first("#chapter-list div[data-chapter-more-wrap]")?.is_none() {break;}
+        if index==7 {return Err(LIMIT.into());}
+        doc=document(&format!("{key}?page={}&partial=chapters",index+2))?;
+        continue;
     }
     if SLUG!="comichubfree" {break;}
     let Some(a)=doc.select_first("ul.pagination a[rel=next]:not(hidden)")? else {break};
@@ -126,7 +136,7 @@ pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
 }
 
 pub fn pages(key:&str) -> Reply<Vec<String>> {
-    let doc=if SLUG=="comichubfree" {document(&format!("{}/all",key.trim_end_matches('/')))?} else {document(key)?};
+    let doc=if SLUG=="weebcentral" {document(&format!("{}/images?is_prev=False&reading_style=long_strip",key.trim_end_matches('/')))?} else if SLUG=="comichubfree" {document(&format!("{}/all",key.trim_end_matches('/')))?} else {document(key)?};
     if node(&doc,LOCKED)?.is_some() {return Err(DENIED.into());}
     doc.select(PICTURES)?.iter().map(|node|{
         let src=attr(node,ATTRIBUTES).ok_or(INVALID)?;
