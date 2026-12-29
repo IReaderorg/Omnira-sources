@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "source": "org.omnira.es.zonatmoorgunoriginal",
+  "cases": [
+    {
+      "name": "deny-two-canonical-matches",
+      "request": {"op":"chapters","book_key":"https://zonatmo.org/biblioteca?title=nube&type=manga","page":1},
+      "responses": [
+        {"url":"https://zonatmo.org/api/search/suggest?q=nube","contentType":"application/json","body":"[{\"url\":\"/library/manga/uno\",\"title\":\"Nube\",\"type\":\"manga\"},{\"url\":\"/library/manga/dos\",\"title\":\"Nube\",\"type\":\"manga\"}]"}
+      ],
+      "expect": {"kind":"error","message":"source.invalid_response"}
+    },
+    {
+      "name": "select-one-upload-for-the-matching-type",
+      "request": {"op":"chapter_content","chapter_key":"https://zonatmo.org/biblioteca?title=nube&type=manga/episode/view_uploads/dos"},
+      "responses": [
+        {"url":"https://zonatmo.org/api/search/suggest?q=nube","contentType":"application/json","body":"[{\"url\":\"/library/comic/otro\",\"title\":\"Nube\",\"type\":\"comic\"},{\"url\":\"/library/manga/uno\",\"title\":\"Nube\",\"type\":\"manga\"}]"},
+        {"url":"https://zonatmo.org/library/manga/uno","contentType":"text/html","body":"<h1 class='zt-hd__title'>Nube</h1><li class='upload-link' data-chapter-number='5'><div class='chapter-detail'><div><a href='/groups/a'>A</a><a href='/view_uploads/uno'>Leer</a></div><div><a href='/groups/b'>B</a><a href='/view_uploads/dos'>Leer</a></div></div></li>"},
+        {"url":"https://zonatmo.org/view_uploads/dos","contentType":"text/html","body":"<div id='reader-wrap'><img class='reader-image' src='/dos.jpg'><img class='reader-image' src='/uno.jpg'></div>"}
+      ],
+      "expect": {"kind":"chapter_content","pages":[
+        {"kind":"image_url","url":"https://zonatmo.org/dos.jpg"},
+        {"kind":"image_url","url":"https://zonatmo.org/uno.jpg"}
+      ]}
+    }
+  ]
+}

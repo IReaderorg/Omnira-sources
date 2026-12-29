@@ -5,6 +5,8 @@ use std::collections::BTreeSet;
 
 #[path = "islands.rs"]
 mod islands;
+#[path = "zona_org.rs"]
+mod zona;
 #[path = "lectorxd.rs"]
 mod lectorxd;
 #[path = "leermangaesp.rs"]
@@ -29,6 +31,7 @@ pub struct Layout {
 }
 
 pub fn filters() -> Vec<FilterDef> {
+    if MODULE=="zonatmoorgunoriginal" {return zona::filters();}
     if MODULE=="leermangaesp" {return leer::filters();}
     if MODULE=="lectorxd" {return lectorxd::filters();}
     if MODULE == "fenixproject" { return fenix::filters(); }
@@ -55,6 +58,7 @@ fn reference(base: &str, raw: &str) -> ResultOf<String> {
 }
 
 pub fn validate(path: &str) -> ResultOf<()> {
+    if MODULE=="zonatmoorgunoriginal" && path.starts_with("biblioteca?") {return zona::identity(path).map(|_|());}
     if MODULE=="leermangaesp" {leer::work(path)?;}
     if MODULE=="lectorxd" {lectorxd::series(path)?;}
     if path.contains("/episode/") || !path.starts_with(CONFIG.prefix) || path == CONFIG.prefix ||
@@ -355,6 +359,10 @@ pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookP
         | "submanhwa" | "tmohentaiunoriginal" | "zonatmoorgunoriginal") {
         return linked_title(q,n);
     }
+    if MODULE=="zonatmoorgunoriginal" {
+        if mode=="latest" {return zona::latest(n);}
+        return zona::library(q,n,if mode=="popular" {&[]} else {f});
+    }
     if MODULE=="lectorxd" {return lectorxd::catalog(mode,q,n,f);}
     if matches!(MODULE,"leermangaesp"|"lectorjpg") { return mixed::catalog(mode,q,n,f); }
     let tpl = CONFIG.routes[match mode { "popular" => 0, "latest" => 1, _ => 2 }];
@@ -363,11 +371,6 @@ pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookP
         return Ok(BookPage { books: vec![], has_next_page: false });
     }
     let mut url = format!("{SITE}{}",params(tpl,n,q)).replace("{offset15}",&((n-1)*15).to_string());
-    if MODULE=="zonatmoorgunoriginal" {
-        for (key,value) in [("filter_by","title"),("order_item","likes_count"),("order_dir","desc")] {
-            if mode=="popular" || filter_text(f,key).is_empty() {parameter(&mut url,key,value);}
-        }
-    }
     if MODULE=="mangakawaii" && mode=="search" && q.is_empty() {url=format!("{SITE}/mangas?page={n}");}
     if MODULE=="animebbg" && mode=="search" && filter_text(f,"order").is_empty() { parameter(&mut url,"order","follows"); }
     if MODULE=="plottwistnofansub" && mode=="search" && q.is_empty() { url=format!("{SITE}{}",params("/biblioteca3/{paged}?m_orderby=views3",n,q)); }
@@ -509,9 +512,6 @@ pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookP
             }
         }
         public(form_document(&url,body.trim_start_matches('?'))?)?
-    } else if MODULE=="zonatmoorgunoriginal" {
-        let data=xhr_json(&url)?;
-        public(Node::parse(required(&data["html"])?)?)?
     } else { page(&url)? };
     catalog_cards(mode,q,n,f,tpl,&url,doc)
 }
@@ -740,7 +740,9 @@ fn posts(mut url: String, q: &str, filters: &[FilterValue], n: u32) -> ResultOf<
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {
     let url = format!("{SITE}/{path}");
-    let doc = page(&url)?;
+    let doc = if MODULE=="zonatmoorgunoriginal" && path.starts_with("biblioteca?") {
+        zona::document_for(path)?
+    } else {page(&url)?};
     if MODULE == "comics18" && doc.select_first(".entry-content p > img")?.is_none() { return Err(BAD.into()); }
     if MODULE == "melapelacomics" && doc.select_first(".c-blog-post")?.is_none() { return Err(BAD.into()); }
     let [title, poster, description, author, status, genre] = CONFIG.info;
@@ -784,6 +786,10 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
 }
 
 pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
+    if MODULE=="zonatmoorgunoriginal" && path.starts_with("biblioteca?") {
+        if n!=1 {return Err("source.removed".into());}
+        return islands::parts(path,&zona::document_for(path)?);
+    }
     if MODULE=="leermangaesp" {return leer::index(path,n);}
     if matches!(MODULE,"mhscans"|"submanhwa"|"animebbg"|"orckumangas"|"plottwistnofansub"|"teamx") { return complete_index(path, n, index_page); }
     index_page(path, n)

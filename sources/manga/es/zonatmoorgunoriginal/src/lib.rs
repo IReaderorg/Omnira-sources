@@ -13,13 +13,13 @@ const LANGUAGE: &str = "es";
 const SITE: &str = "https://zonatmo.org";
 const ORIGINS: &[&str] = &["https://zonatmo.org"];
 const MATURE: bool = true;
-const LATEST: bool = false;
+const LATEST: bool = true;
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Illustrated series from ZonaTMO.org (unoriginal).";
 const MODULE: &str = "zonatmoorgunoriginal";
 
 const CONFIG: provider::Layout = provider::Layout {
-    routes: ["/biblioteca?title=&_pg=1&page={page}", "", "/biblioteca?title={query}&_pg=1&page={page}"],
+    routes: ["/biblioteca?title=&_pg=1&page={page}", "/ultimas-subidas?page={page}", "/biblioteca?title={query}&_pg=1&page={page}"],
     cards: ["#library-grid .element", "a[href*='/library/']@href", ".thumbnail-title h4@title", "img.cover-bg-img@src"],
     next: "a[rel=next]",
     prefix: "library/",

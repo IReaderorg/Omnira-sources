@@ -27,15 +27,32 @@ pub(super) fn parts(path:&str,doc:&Node)->ResultOf<ChapterPage> {
         for row in doc.select(selector)? {
             if !shown(&row)? {continue;}
             let number=need(&row,name)?;
-            let team=field(&row,"a[href*='/groups/']")?;
+            let mut groups=std::collections::BTreeMap::new();
+            let mut unavailable=BTreeSet::new();
+            for entry in row.select(".chapter-detail:has(> a[href*='/view_uploads/']), .chapter-detail *:has(> a[href*='/view_uploads/'])")? {
+                let uploads=entry.select("a[href*='/view_uploads/']")?;
+                if uploads.len()!=1 {continue;}
+                let href=need(&uploads[0],"@href")?;
+                if !shown(&entry)? {unavailable.insert(href);continue;}
+                let names=terms(&entry,"a[href*='/groups/']")?;
+                if names.len()==1 {groups.insert(href,names[0].clone());}
+            }
+            let stamp=field(&row,date)?.and_then(|v| {
+                let mut parts=v.split_whitespace().last()?.split('/');
+                let (d,m,y)=(parts.next()?,parts.next()?,parts.next()?);
+                if parts.next().is_some() || y.len()!=4 || d.len()!=2 || m.len()!=2 {return None;}
+                Some(format!("{y}-{m}-{d}"))
+            }).unwrap_or_default();
             for item in row.select(link)? {
                 if !shown(&item)? {continue;}
-                let id=reference(SITE,&need(&item,"@href")?)?;
+                let href=need(&item,"@href")?;
+                if unavailable.contains(&href) {continue;}
+                let id=reference(SITE,&href)?;
                 if !seen.insert(id.clone()) {continue;}
                 let mut label=format!("Capítulo {number}");
-                if let Some(group)=&team {label.push_str(&format!(" ({group})"));}
+                if let Some(group)=groups.get(&href) {label.push_str(&format!(" ({group})"));}
                 chapters.push(chapter(path,&id,&label,number.parse().ok())?);
-                dates.push(field(&row,date)?.unwrap_or_default());
+                dates.push(stamp.clone());
             }
         }
     }
