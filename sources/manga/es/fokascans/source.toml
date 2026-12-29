@@ -1,0 +1,11 @@
+id = "org.omnira.es.fokascans"
+name = "FokaScans"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://fokascans.pages.dev", "https://fokascans-api.themadrefoka.workers.dev"]
+cover_origins = ["https://fokascans.pages.dev", "https://fokascans-api.themadrefoka.workers.dev"]
+description = "Illustrated series from FokaScans."

@@ -1,0 +1,11 @@
+id = "org.omnira.es.spicyscan"
+name = "Spicy Scan"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://spicyseries.com", "https://back.spicyseries.com"]
+cover_origins = ["https://spicyseries.com", "https://back.spicyseries.com"]
+description = "Illustrated series from Spicy Scan."
