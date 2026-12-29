@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.daomeoden",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.vi.daomeoden",
+          "lang": "vi",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.daomeoden.net/api/search/advanced?page=1&limit=24&sort=views",
+          "contentType": "application/json",
+          "body": "{\"data\": [{\"name\": \"Rain\", \"url\": \"/truyen-tranh/rain-8\"}], \"pagination\": {\"has_next\": false}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://daomeoden.net/truyen-tranh/rain-8",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://daomeoden.net/truyen-tranh/rain-8/episode/doc-truyen-tranh/rain-8/chuong-2-4"
+      },
+      "responses": [
+        {
+          "url": "https://api.daomeoden.net/api/manga/8/chapters",
+          "contentType": "application/json",
+          "body": "{\"data\": [{\"url\": \"/doc-truyen-tranh/rain-8/chuong-2-4\", \"id\": 4, \"manga_id\": 8, \"number\": 2}]}"
+        },
+        {
+          "url": "https://api.daomeoden.net/api/chapters/4",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"id\": 4, \"images\": [\"/b\", \"/a\"]}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://daomeoden.net/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://daomeoden.net/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen-tranh/rain-8",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
