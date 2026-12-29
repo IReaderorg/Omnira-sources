@@ -392,6 +392,174 @@
           ]
         }
       }
+    },
+    {
+      "name": "mixed-same-episode-grant-and-two-distinct-same-site-servers",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.pencurimovie.series.d.e2-3.watch.river-season-2-episode-3"
+      },
+      "playbackProvider": "pencurimovie",
+      "grants": [
+        "https://ww11.pencurimovie.sbs"
+      ],
+      "responses": [
+        {
+          "url": "https://ww11.pencurimovie.sbs/watch/river-season-2-episode-3/",
+          "body": "<div class=\"les-content\"><a class=\"active\">Season 2 Episode 3</a></div><div class=\"movieplay\"><video data-expires-at=\"2100000000\"><source label=\"720p\" src=\"https://media.example.org/s2e3.m3u8\" type=\"application/x-mpegURL\"><source src=\"https://vidoza.net/embed-Wrong098.mp4\"><source src=\"https://media.example.org/bad.mp4\" data-drm=\"1\"><track kind=\"captions\" src=\"/cc/river.vtt\" srclang=\"id\"></video><iframe data-src=\"https://sendvid.com/embed/River456\" title=\"Indonesia 1080p\" data-expires=\"2100000000\"></iframe><iframe data-src=\"https://vidoza.net/embed-Quiet001.html\"></iframe><iframe data-src=\"https://vidoza.net/embed-Quiet002.html\"></iframe><iframe data-src=\"https://vidoza.net/embed-Quiet001.html\"></iframe><iframe data-src=\"https://csst.online/embed/River07\"></iframe><iframe data-src=\"https://vidoza.net/embed-Quiet009.html\" data-drm=\"1\"></iframe><iframe data-src=\"https://elsewhere.example.org/movie.mp4\"></iframe></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "720p",
+                      "server": "Pencurimovie",
+                      "expires_at": 2100000000,
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "id",
+                      "expires_at": 2100000000
+                    },
+                    {
+                      "kind": "video",
+                      "key": "sendvid-e-River456",
+                      "server": "Sendvid",
+                      "label": "Sendvid 1080p",
+                      "deferred_key": "extract/org.omnira.es.sendvid/e.River456",
+                      "cast": false,
+                      "download": false,
+                      "expires_at": 2100000000
+                    },
+                    {
+                      "kind": "video",
+                      "key": "vidoza-Quiet001",
+                      "label": "Vidoza",
+                      "server": "Vidoza",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Quiet001",
+                      "download": false,
+                      "cast": false
+                    },
+                    {
+                      "kind": "video",
+                      "key": "vidoza-Quiet002",
+                      "label": "Vidoza",
+                      "server": "Vidoza",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Quiet002",
+                      "download": false,
+                      "cast": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "restricted-expiry-and-foreign-kind-are-not-files",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.pencurimovie.series.d.e2-3.watch.river-season-2-episode-3"
+      },
+      "playbackProvider": "pencurimovie",
+      "grants": [
+        "https://ww11.pencurimovie.sbs"
+      ],
+      "responses": [
+        {
+          "url": "https://ww11.pencurimovie.sbs/watch/river-season-2-episode-3/",
+          "body": "<div class=\"les-content\"><a class=\"active\">Season 2 Episode 3</a></div><div class=\"movieplay\"><iframe data-src=\"https://csst.online/embed/River07\"></iframe><iframe data-src=\"https://vidoza.net/embed-Quiet009.html\" data-drm=\"1\"></iframe><iframe data-src=\"https://elsewhere.example.org/movie.mp4\"></iframe><iframe data-src=\"https://sendvid.com/embed/River456\" data-expiry=\"later\"></iframe><video src=\"https://media.example.org/hidden.mp4\" data-headers=\"required\"></video></div><div class=\"movieplay\" data-locked=\"1\"><video data-expires-at=\"2100000000\"><source label=\"720p\" src=\"https://media.example.org/s2e3.m3u8\" type=\"application/x-mpegURL\"><source src=\"https://vidoza.net/embed-Wrong098.mp4\"><source src=\"https://media.example.org/bad.mp4\" data-drm=\"1\"><track kind=\"captions\" src=\"/cc/river.vtt\" srclang=\"id\"></video><iframe data-src=\"https://sendvid.com/embed/River456\" title=\"Indonesia 1080p\" data-expires=\"2100000000\"></iframe></div><div class=\"movieplay\" data-expires-at=\"0\"><iframe data-src=\"https://vidoza.net/embed-Quiet001.html\"></iframe></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "movie-does-not-inherit-series-or-anime-servers",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.pencurimovie.movie.d.film.movies.river"
+      },
+      "playbackProvider": "pencurimovie",
+      "grants": [
+        "https://ww11.pencurimovie.sbs"
+      ],
+      "responses": [
+        {
+          "url": "https://ww11.pencurimovie.sbs/movies/river/",
+          "body": "<div class=\"mvic-desc\"><h3>River</h3></div><div class=\"movieplay\"><video data-expires-at=\"2100000000\"><source label=\"720p\" src=\"https://media.example.org/s2e3.m3u8\" type=\"application/x-mpegURL\"><source src=\"https://vidoza.net/embed-Wrong098.mp4\"><source src=\"https://media.example.org/bad.mp4\" data-drm=\"1\"><track kind=\"captions\" src=\"/cc/river.vtt\" srclang=\"id\"></video><iframe data-src=\"https://vidoza.net/embed-Quiet001.html\"></iframe><iframe data-src=\"https://sendvid.com/embed/River456\" title=\"Indonesia 1080p\" data-expires=\"2100000000\"></iframe><iframe data-src=\"https://csst.online/embed/River07\"></iframe><iframe data-src=\"https://vidoza.net/embed-Quiet009.html\" data-drm=\"1\"></iframe><iframe data-src=\"https://elsewhere.example.org/movie.mp4\"></iframe></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "720p",
+                      "server": "Pencurimovie",
+                      "expires_at": 2100000000,
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "id",
+                      "expires_at": 2100000000
+                    },
+                    {
+                      "kind": "video",
+                      "key": "vidoza-Quiet001",
+                      "label": "Vidoza",
+                      "server": "Vidoza",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Quiet001",
+                      "download": false,
+                      "cast": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

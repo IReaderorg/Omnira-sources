@@ -307,6 +307,264 @@
           ]
         }
       }
+    },
+    {
+      "name": "mixed-same-episode-grant-and-two-distinct-same-site-servers",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.indomax.series.d.episode.quiet-river-season-2-episode-3"
+      },
+      "grants": [
+        "https://idmxl.ink"
+      ],
+      "playbackProvider": "indomax",
+      "responses": [
+        {
+          "url": "https://idmxl.ink/episode/quiet-river-season-2-episode-3/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"entry-title\">Quiet River Season 2 Episode 3</h1><div class=\"gmr-embed-responsive\"><video data-expires-at=\"2100000000\"><source label=\"720p\" src=\"https://media.example.org/s2e3.m3u8\" type=\"application/x-mpegURL\"><source src=\"https://vidoza.net/embed-Wrong098.mp4\"><source src=\"https://media.example.org/bad.mp4\" data-drm=\"1\"><track kind=\"captions\" src=\"/cc/river.vtt\" srclang=\"id\"></video><iframe src=\"https://sendvid.com/embed/River456\" title=\"Indonesia 1080p\" data-expires=\"2100000000\"></iframe><iframe src=\"https://vidoza.net/embed-Quiet001.html\"></iframe><iframe src=\"https://vidoza.net/embed-Quiet002.html\"></iframe><iframe src=\"https://vidoza.net/embed-Quiet001.html\"></iframe><iframe src=\"https://csst.online/embed/River07\"></iframe><iframe src=\"https://vidoza.net/embed-Quiet009.html\" data-drm=\"1\"></iframe><iframe src=\"https://elsewhere.example.org/movie.mp4\"></iframe></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.indomax.series.d.episode.quiet-river-season-2-episode-3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "720p",
+                      "server": "Indomax",
+                      "expires_at": 2100000000,
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "id",
+                      "expires_at": 2100000000
+                    },
+                    {
+                      "kind": "video",
+                      "key": "sendvid-e-River456",
+                      "server": "Sendvid",
+                      "label": "Sendvid 1080p",
+                      "deferred_key": "extract/org.omnira.es.sendvid/e.River456",
+                      "cast": false,
+                      "download": false,
+                      "expires_at": 2100000000
+                    },
+                    {
+                      "kind": "video",
+                      "key": "vidoza-Quiet001",
+                      "label": "Vidoza",
+                      "server": "Vidoza",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Quiet001",
+                      "download": false,
+                      "cast": false
+                    },
+                    {
+                      "kind": "video",
+                      "key": "vidoza-Quiet002",
+                      "label": "Vidoza",
+                      "server": "Vidoza",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Quiet002",
+                      "download": false,
+                      "cast": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "restricted-expiry-and-foreign-kind-are-not-files",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.indomax.series.d.episode.quiet-river-season-2-episode-3"
+      },
+      "grants": [
+        "https://idmxl.ink"
+      ],
+      "playbackProvider": "indomax",
+      "responses": [
+        {
+          "url": "https://idmxl.ink/episode/quiet-river-season-2-episode-3/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"entry-title\">Quiet River Season 2 Episode 3</h1><div class=\"gmr-embed-responsive\"><iframe src=\"https://csst.online/embed/River07\"></iframe><iframe src=\"https://vidoza.net/embed-Quiet009.html\" data-drm=\"1\"></iframe><iframe src=\"https://elsewhere.example.org/movie.mp4\"></iframe><iframe src=\"https://sendvid.com/embed/River456\" data-expiry=\"later\"></iframe><video src=\"https://media.example.org/hidden.mp4\" data-headers=\"required\"></video></div><div class=\"gmr-embed-responsive\" data-locked=\"1\"><video data-expires-at=\"2100000000\"><source label=\"720p\" src=\"https://media.example.org/s2e3.m3u8\" type=\"application/x-mpegURL\"><source src=\"https://vidoza.net/embed-Wrong098.mp4\"><source src=\"https://media.example.org/bad.mp4\" data-drm=\"1\"><track kind=\"captions\" src=\"/cc/river.vtt\" srclang=\"id\"></video><iframe src=\"https://sendvid.com/embed/River456\" title=\"Indonesia 1080p\" data-expires=\"2100000000\"></iframe></div><div class=\"gmr-embed-responsive\" data-expires-at=\"0\"><iframe src=\"https://vidoza.net/embed-Quiet001.html\"></iframe></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "two-request-merge-keeps-direct",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.indomax.series.d.episode.quiet-river-season-2-episode-3"
+      },
+      "grants": [
+        "https://idmxl.ink"
+      ],
+      "playbackProvider": "indomax",
+      "responses": [
+        {
+          "url": "https://idmxl.ink/episode/quiet-river-season-2-episode-3/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"entry-title\">Quiet River Season 2 Episode 3</h1><ul class=\"muvipro-player-tabs\"><li><a href=\"/episode/quiet-river-season-2-episode-4/?server=1\">Other</a></li><li><a href=\"/episode/quiet-river-season-2-episode-3/?player=2\">Two</a></li></ul><div class=\"gmr-embed-responsive\"><video data-expires-at=\"2100000000\"><source label=\"720p\" src=\"https://media.example.org/s2e3.m3u8\" type=\"application/x-mpegURL\"><source src=\"https://vidoza.net/embed-Wrong098.mp4\"><source src=\"https://media.example.org/bad.mp4\" data-drm=\"1\"><track kind=\"captions\" src=\"/cc/river.vtt\" srclang=\"id\"></video></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://idmxl.ink/episode/quiet-river-season-2-episode-3/?player=2",
+          "contentType": "text/html",
+          "body": "<h1 class=\"entry-title\">Quiet River Season 2 Episode 3</h1><div class=\"gmr-embed-responsive\"><iframe src=\"https://sendvid.com/embed/River456\" title=\"Indonesia 1080p\" data-expires=\"2100000000\"></iframe></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.indomax.series.d.episode.quiet-river-season-2-episode-3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "720p",
+                      "server": "Indomax",
+                      "expires_at": 2100000000,
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "id",
+                      "expires_at": 2100000000
+                    },
+                    {
+                      "kind": "video",
+                      "key": "sendvid-e-River456",
+                      "server": "Sendvid",
+                      "label": "Sendvid 1080p",
+                      "deferred_key": "extract/org.omnira.es.sendvid/e.River456",
+                      "cast": false,
+                      "download": false,
+                      "expires_at": 2100000000
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "other-episode-tab-keeps-only-the-verified-primary",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.indomax.series.d.episode.quiet-river-season-2-episode-3"
+      },
+      "grants": [
+        "https://idmxl.ink"
+      ],
+      "playbackProvider": "indomax",
+      "responses": [
+        {
+          "url": "https://idmxl.ink/episode/quiet-river-season-2-episode-3/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"entry-title\">Quiet River Season 2 Episode 3</h1><ul class=\"muvipro-player-tabs\"><li><a href=\"/episode/quiet-river-season-2-episode-4/?server=1\">Other</a></li><li><a href=\"/episode/quiet-river-season-2-episode-3/?player=2\">Two</a></li></ul><div class=\"gmr-embed-responsive\"><video data-expires-at=\"2100000000\"><source label=\"720p\" src=\"https://media.example.org/s2e3.m3u8\" type=\"application/x-mpegURL\"><source src=\"https://vidoza.net/embed-Wrong098.mp4\"><source src=\"https://media.example.org/bad.mp4\" data-drm=\"1\"><track kind=\"captions\" src=\"/cc/river.vtt\" srclang=\"id\"></video></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://idmxl.ink/episode/quiet-river-season-2-episode-3/?player=2",
+          "contentType": "text/html",
+          "body": "<h1 class=\"entry-title\">Quiet River Season 2 Episode 7</h1><div class=\"gmr-embed-responsive\"><iframe src=\"https://sendvid.com/embed/River456\" title=\"Indonesia 1080p\" data-expires=\"2100000000\"></iframe></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.indomax.series.d.episode.quiet-river-season-2-episode-3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "720p",
+                      "server": "Indomax",
+                      "expires_at": 2100000000,
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "id",
+                      "expires_at": 2100000000
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selection-still-needs-explicit-approval",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.indomax.series.d.episode.quiet-river-season-2-episode-3"
+      },
+      "responses": [],
+      "expectError": "source.permission"
     }
   ]
 }

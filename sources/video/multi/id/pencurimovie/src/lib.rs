@@ -3,6 +3,8 @@
 //! remains usable without a second origin request or an automatic redirect.
 #[path = "../../indomax/src/player_reference.rs"]
 pub mod reference;
+#[path = "../../indomax/src/controls.rs"]
+mod controls;
 
 use omnira_regional_video::{
     Guest, routing,
@@ -55,23 +57,15 @@ fn cards(body: &str, more: bool) -> Result<BookPage> {
     Ok(page)
 }
 
-fn offers(html: &str) -> Result<Vec<Track>> {
-    if !routing::ROUTING.supported() { return Err(Failure::Unsupported); }
-    let frames = web::rows(html, concat!(
-        "div.movieplay iframe[data-src]:not([hidden]):not([onclick]):not([srcdoc])",
-        ":not([data-headers]):not([data-referer]):not([data-cookie]):not([data-key])",
-        ":not([data-license]):not([data-drm]):not([data-encrypted]):not(.trailer)"
-    ), &[("", "data-src"), ("", "title"), ("", "class")], 32)?;
-    let mut tracks: Vec<Track> = Vec::new();
-    for row in frames {
-        if (0..3).any(|i| web::field(&row, i).is_some_and(excluded)) { continue; }
-        if let Some(track) = web::field(&row, 0).and_then(reference::frame)
-            && tracks.iter().all(|candidate| candidate.key != track.key)
-        {
-            tracks.push(track);
-        }
+fn offers(html: &str, path: &str, edition: Edition<'_>) -> Result<Vec<Track>> {
+    let mut tracks = Vec::new();
+    controls::collect(
+        html, &format!("{}/{path}", Registration::BASE), Registration::NAME,
+        edition, "div.movieplay", &["data-src"], &mut tracks,
+    )?;
+    if tracks.is_empty() {
+        return Err(if routing::ROUTING.supported() { Failure::Unavailable } else { Failure::Unsupported });
     }
-    if tracks.is_empty() { return Err(Failure::Unavailable); }
     Ok(tracks)
 }
 
@@ -204,7 +198,7 @@ impl Web for Registration {
         if !web::rows(body, "div.tvseason", &[("","class")], 1)?.is_empty() {
             return Err(Failure::Stale);
         }
-        offers(body)?;
+        offers(body, path, Edition::movie())?;
         web::film::<Self>(&format!("film/{path}"), &meta.title)
     }
 
@@ -232,7 +226,7 @@ impl Web for Registration {
                 return Err(Failure::Stale);
             }
         }
-        routing::selected(req, edition, Self::NAME, offers(&body)?)
+        routing::selected(req, edition, Self::NAME, offers(&body, path, edition)?)
     }
 }
 
