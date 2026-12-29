@@ -1,0 +1,11 @@
+id = "org.omnira.multi.mayotune"
+name = "MayoTune"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://mayochuu.xyz"]
+cover_origins = ["https://mayochuu.xyz"]
+description = "English and Japanese editions of Masakuni Igarashi’s series."

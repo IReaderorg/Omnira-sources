@@ -1,0 +1,11 @@
+id = "org.omnira.multi.onepiecefans"
+name = "One Piece Fans"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://one-piece-fans2.com"]
+cover_origins = ["https://one-piece-fans2.com"]
+description = "English and Spanish editions grouped by translation team."
