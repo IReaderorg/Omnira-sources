@@ -10,7 +10,21 @@ include!("../mihon_mangathemesia/images.rs");
 pub fn filters() -> Vec<FilterDef> { vec![] }
 
 fn find(key: &str) -> Reply<(&'static str, &'static str)> {
-    TITLES.iter().find(|(_, route)| key == format!("{BASE}{route}")).copied().ok_or_else(|| DENIED.into())
+    let input=path(key)?.trim_end_matches('/');
+    let slug=match input.rsplit('/').next().ok_or(DENIED)? {
+        "solo-leveling-novel" if SLUG=="readsololevelingmangamanhwaonline"=>"solo-leveling-light-novel",
+        value=>value,
+    };
+    TITLES.iter().find(|(_,route)| {
+        let current=route.trim_matches('/');
+        input==current || (current.rsplit('/').next()==Some(slug)
+            && (input==slug || input.strip_prefix("manga/")==Some(slug) || input.strip_prefix("series/")==Some(slug)))
+    }).copied().ok_or_else(|| DENIED.into())
+}
+
+fn current_url(route:&str) -> String {
+    if SLUG=="towerofgodmangaonline" && route=="/manga/tower-of-god/" {format!("{BASE}/")}
+    else {format!("{BASE}{route}")}
 }
 
 pub fn browse(_: &str, query: &str, page: u32, _: &[FilterValue]) -> Reply<BookPage> {
@@ -36,20 +50,20 @@ pub fn details(key: &str) -> Reply<BookDetails> {
         description: None, genres: vec![], status: None,
     };
     if route == "/chapter/black-clover-chapter-one-shot/" { return Ok(row); }
-    let home = format!("{BASE}/");
-    let doc = document(if SLUG == "towerofgodmangaonline" && key.ends_with("/manga/tower-of-god/") { &home } else { key })?;
+    let url=current_url(route);
+    let doc=document(&url)?;
     if SLUG == "towerofgodmangaonline" {
         row.description = doc.select_first("meta[property='og:description']")?.and_then(|n| n.attr("content"));
-        row.cover_url = cover(key, doc.select_first("meta[property='og:image']")?.and_then(|n| n.attr("content")));
+        row.cover_url = cover(&url, doc.select_first("meta[property='og:image']")?.and_then(|n| n.attr("content")));
     } else if table() {
         row.title = first(&doc, "h2 > span")?.text().trim_start_matches("Manga: ").to_owned();
         row.description = label(&doc, "div.card-body > p")?;
-        row.cover_url = cover(key, doc.select_first(".card-img-right")?.and_then(|n| n.attr("src")));
+        row.cover_url = cover(&url, doc.select_first(".card-img-right")?.and_then(|n| n.attr("src")));
     } else if let Some(section) = doc.select_first("section.series-overview")? {
         row.title = first(&section, "h1")?.text();
         row.genres = labels(&section, ".genre-list a")?;
         row.description = label(&section, ".series-description")?;
-        row.cover_url = cover(key, section.select_first(".series-cover img")?.and_then(|n| n.attr("src")));
+        row.cover_url = cover(&url, section.select_first(".series-cover img")?.and_then(|n| n.attr("src")));
         for pair in labels(&section, ".series-facts dd")? {
             match pair.as_str() {
                 "publishing" => row.status = Some("Ongoing".into()),
@@ -61,15 +75,15 @@ pub fn details(key: &str) -> Reply<BookDetails> {
         row.title = first(&doc, "div.container > h1")?.text();
         row.description = label(&doc, "div.bg-bg-secondary > div.px-6 > div.flex-col")?
             .map(|s| s.split_once("Description").map_or(s.as_str(), |(_, text)| text).trim().to_owned());
-        row.cover_url = cover(key, doc.select_first("div.flex > img")?.and_then(|n| n.attr("src")));
+        row.cover_url = cover(&url, doc.select_first("div.flex > img")?.and_then(|n| n.attr("src")));
     }
     Ok(row)
 }
 
 pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
     let (_, route) = find(key)?;
-    let home = format!("{BASE}/");
-    let doc = document(if SLUG == "towerofgodmangaonline" && key.ends_with("/manga/tower-of-god/") { &home } else { key })?;
+    let url=current_url(route);
+    let doc=document(&url)?;
     let dropdown = route == "/chapter/black-clover-chapter-one-shot/";
     let tower = SLUG == "towerofgodmangaonline";
     let rows = if dropdown { first(&doc, "select")?.select("option[value*='/chapter/']")? }
@@ -95,7 +109,7 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
             if let Some(sub) = label(&n, ".text-xs:not(a)")? { name.push_str(&format!(" - {sub}")); }
             (a.attr("href").ok_or(INVALID)?, name)
         };
-        let mut row = chapter(link(key, &href)?, title)?;
+        let mut row = chapter(link(&url, &href)?, title)?;
         let date = n.select_first("time")?.and_then(|t| t.attr("datetime"))
             .or(label(&n, "td:nth-child(2)")?);
         row.date_upload = date.and_then(|s| utilities::date(&s).ok());
@@ -105,8 +119,8 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
 }
 
 pub fn pages(key: &str) -> Reply<Vec<String>> {
-    let home = format!("{BASE}/");
-    let doc = document(if SLUG == "towerofgodmangaonline" && key.ends_with("/manga/tower-of-god/") { &home } else { key })?;
+    let url=current_url(route);
+    let doc=document(&url)?;
     match SLUG {
         "towerofgodmangaonline" => {
             let mut urls = images(&doc, key, "img[src*='blogger.googleusercontent.com'], img[src*='bp.blogspot.com']", &["src"])?;

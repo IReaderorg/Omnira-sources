@@ -195,9 +195,19 @@ fn work(req: &Request) -> Result<String, Failure> {
     Ok(key)
 }
 
+include!("source_preferences.rs");
+
 impl ExtendedSource for Reader {
     fn capabilities(&self) -> Vec<Capability> {
-        vec![CONTENT.optional(), RESOLVE.optional(), ILLUSTRATED.optional()]
+        let mut features = vec![CONTENT.optional(), RESOLVE.optional(), ILLUSTRATED.optional()];
+        if preference_schema().is_some() {
+            features.push(omnira_source_sdk::capabilities::PREFERENCES.optional());
+        }
+        features
+    }
+
+    fn preferences(&self) -> Result<omnira_source_sdk::preferences::Schema, Failure> {
+        preference_schema().ok_or(Failure::Unsupported)
     }
 
     fn content(&self, req: &Request) -> Result<Page, Failure> {

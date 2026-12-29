@@ -78,11 +78,20 @@ pub fn browse(listing: &str, q: &str, n: u32, f: &[FilterValue]) -> Reply<BookPa
         args.push(format!("{name}={}",encode(&value)));
     }
     let include=selections(f,"genres");
-    let exclude=selections(f,"exclude");
+    let mut exclude=selections(f,"exclude");
+    if let Some(saved)=omnira_source_sdk::host::settings::get("pref_blacklist") {
+        let values=serde_json::from_str::<Vec<String>>(&saved).unwrap_or_else(|_| {
+            saved.split(',').map(str::trim).filter(|s|!s.is_empty()).map(str::to_owned).collect()
+        });
+        exclude.extend(values);
+    }
     if !include.is_empty() || !exclude.is_empty() {
         let options=public_genres()?;
-        for (key,values) in [("genres",include),("exclude",exclude)] {
-            if !values.is_empty() {args.push(format!("{key}={}",encode(&wire_values(&values,&options)?.join(","))));}
+        let included=wire_values(&include,&options)?;
+        let mut excluded=wire_values(&exclude,&options)?;
+        excluded.retain(|v| !included.contains(v));
+        for (key,values) in [("genres",included),("exclude",excluded)] {
+            if !values.is_empty() {args.push(format!("{key}={}",encode(&values.join(","))));}
         }
     }
     let data=api(&format!("search?{}",args.join("&")))?;
@@ -111,8 +120,17 @@ pub fn details(key: &str) -> Reply<BookDetails> {
     let doc=document(key)?;
     let item=initial(&doc,"initialManga")?;
     if component(&item["slug"])?!=work_slug(key)? { return Err(DENIED.into()); }
-    let mut genres=names(&item["genres"]);
-    for name in ["demographics","formats"] { genres.extend(names(&item[name])); }
+    let mut genres=vec![];
+    if let Some(kind)=item["type"]["name"].as_str().filter(|s|!matches!(*s,"other"|"")) {
+        let mut letters=kind.chars();
+        if let Some(first)=letters.next() {genres.push(format!("{}{}",first.to_uppercase(),letters.as_str()));}
+    }
+    for name in ["demographics","formats","genres"] { genres.extend(names(&item[name])); }
+    if omnira_source_sdk::host::settings::get("pref_include_tags").as_deref()==Some("true") {
+        genres.extend(names(&item["tags"]));
+    }
+    let mut seen=std::collections::BTreeSet::new();
+    genres.retain(|g|seen.insert(g.to_lowercase()));
     if genres.is_empty() && SLUG=="toonilyme" { genres=labels(&doc,"a[href^='/genres/']")?; }
     let author=names(&item["authors"]).join(", ");
     Ok(BookDetails {key:key.into(),title:string(&item["name"])?.into(),author:(!author.is_empty()).then_some(author),genres,

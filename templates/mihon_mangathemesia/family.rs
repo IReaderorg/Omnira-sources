@@ -163,6 +163,10 @@ fn url(listing: &str, q: &str, n: u32, f: &[FilterValue]) -> Reply<String> {
     Ok(format!("{base}?{}", args.join("&")))
 }
 
+fn auto_links() -> bool {
+    DYNAMIC && omnira_source_sdk::host::settings::get("pref_auto_random_url").as_deref()!=Some("false")
+}
+
 fn permanent(key: &str) -> String {
     if !DYNAMIC { return key.to_owned(); }
     let slug = key.trim_end_matches('/').rsplit('/').next().unwrap_or_default();
@@ -171,12 +175,13 @@ fn permanent(key: &str) -> String {
 }
 
 fn series(key: &str) -> Reply<Node> {
-    if DYNAMIC {
+    if auto_links() {
+        let target=permanent(key);
         let base = format!("{BASE}{DIRECTORY}/list-mode/");
         for a in document(&base)?.select("div#content div.soralist ul li a.series")? {
             let Some(href) = a.attr("href") else { continue };
             let Ok(current) = link(&base, &href) else { continue };
-            if permanent(&current) == key { return document(&current); }
+            if permanent(&current) == target { return document(&current); }
         }
     }
     document(key)
@@ -233,7 +238,7 @@ pub fn browse(listing: &str, q: &str, n: u32, f: &[FilterValue]) -> Reply<BookPa
             else if SLUG == "comicasura" { img.as_ref().and_then(|i| i.attr("title")) }
             else { label(&row, ".bigor .tt, h3 a")?.or(row.select_first("a")?.and_then(|a| a.attr("title"))) };
         if let Some(title) = title {
-            books.push(BookItem { title:clean_title(title), key: permanent(&key), author:None, cover_url:cover(&url,img.and_then(|i|attr(&i,IMG))) });
+            books.push(BookItem { title:clean_title(title), key: if auto_links() {permanent(&key)} else {key}, author:None, cover_url:cover(&url,img.and_then(|i|attr(&i,IMG))) });
         }
     }
     let next = if SLUG=="goonscans" {".next-btn"} else if SLUG == "comicasura" { "a img[alt=Next]" } else { "div.pagination .next, div.hpage .r" };
