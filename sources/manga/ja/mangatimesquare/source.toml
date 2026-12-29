@@ -1,0 +1,11 @@
+id = "org.omnira.ja.mangatimesquare"
+name = "Manga Time Square"
+lang = "ja"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://mangatime-square.com"]
+cover_origins = ["https://mangatime-square.com"]
+description = "Manga Time Square · ja · manga"

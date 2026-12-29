@@ -1,0 +1,11 @@
+id = "org.omnira.ja.sundaywebevery"
+name = "Sunday Web Every"
+lang = "ja"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.sunday-webry.com"]
+cover_origins = ["https://www.sunday-webry.com"]
+description = "Sunday Web Every · ja · manga"

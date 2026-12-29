@@ -257,7 +257,7 @@ impl ExtendedSource for Reader {
         let mut edition = if KIND == "manhwa" { Edition::manhwa() } else { Edition::manga() };
         edition.language = Some(if LANG == "multi" { req.work_key.split('/').next().ok_or(Failure::Permission)? } else { LANG });
         let rows = index(&key).map_err(failure)?;
-        let part_key = |c: &ChapterItem| c.key[SITE.len()+1..].to_owned();
+        let part_key = |c: &ChapterItem| c.key[SITE.len()+1..].split("?work=").next().unwrap_or_default().to_owned();
         if let Some(wanted) = &req.part_key {
             if req.cursor.is_some() { return Err(Failure::Unsupported); }
             // Recheck public chapter membership before requesting any image plan.

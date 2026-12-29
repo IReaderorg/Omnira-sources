@@ -1,0 +1,11 @@
+id = "org.omnira.ja.tonarinoyoungjump"
+name = "Tonari no Young Jump"
+lang = "ja"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://tonarinoyj.jp"]
+cover_origins = ["https://tonarinoyj.jp"]
+description = "Tonari no Young Jump · ja · manga"
