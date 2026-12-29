@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "source": "org.omnira.de.tele5",
+  "cases": [
+    {
+      "name":"matched-film-does-not-inherit-trailer-video-id",
+      "request":{"op":"resolve","version":1,"work_key":"mediathek/feldtest"},
+      "responses":[{
+        "url":"https://public.aurora.enhanced.live/site/page/feldtest/?filter[environment]=tele5&parent_slug=mediathek&v=2",
+        "contentType":"application/json",
+        "body":"{\"title\":\"Feldtest\",\"slug\":\"feldtest\",\"blocks\":[{\"title\":\"Feldtest\",\"type\":\"trailer\",\"videoId\":\"71009\"},{\"title\":\"Feldtest\",\"videoId\":\"71001\"}]}"
+      }],
+      "expect":{
+        "kind":"content","version":1,
+        "work":{
+          "key":"mediathek/feldtest","kind":"mixed",
+          "parts":[{"key":"film-71001","kind":"movie","segments":[
+            {"key":"video","tracks":[{"kind":"video","deferred_key":"links.v1.builtin.tele5.m.film-71001.mediathek.feldtest"}]}
+          ]}]
+        }
+      }
+    },
+    {
+      "name":"two-matching-films-are-ambiguous",
+      "request":{"op":"resolve","version":1,"work_key":"mediathek/feldtest"},
+      "responses":[{
+        "url":"https://public.aurora.enhanced.live/site/page/feldtest/?filter[environment]=tele5&parent_slug=mediathek&v=2",
+        "contentType":"application/json",
+        "body":"{\"title\":\"Feldtest\",\"slug\":\"feldtest\",\"blocks\":[{\"title\":\"Feldtest\",\"videoId\":\"71001\"},{\"title\":\"Feldtest\",\"videoId\":\"71002\"}]}"
+      }],
+      "expectError":"source.stale"
+    }
+  ]
+}
