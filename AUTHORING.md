@@ -99,6 +99,10 @@ Keep video resolutions together under the selected video descriptor. Use a separ
 
 The new examples and `source.playback_links` are provisional until combined native, WASM and app verification. The frozen novel API is unchanged. Keep provisional ports out of publication until their real workflows pass.
 
+### Illustrated membership on later pages
+
+With `source.illustrated`, request `Feature::new("host.illustrated_index_hint", 1).optional()` to receive a temporary numeric hint through `host::settings::get("omnira.illustrated.index_cursor.v1")` during a selected chapter or asset lookup. Accept only your own bounded page format. Recheck current membership of the requested chapter on that page before loading an image. Rows may shift. Use the original bounded lookup if the page changed or the host supplies no hint. See the [regional reader](templates/mihon_regional/reader.rs). Keep network and offline permissions independent.
+
 ### Multi-step server lookups
 
 The optional `host.playback_switches` v1 contract depends on `source.playback_services` v1. A reviewed playback index may read a default-off, unconditional `switch` whose key begins with `catalog.`. Only an explicit edit of that key at the current preference schema version enables it. Declare it with `Feature::new("host.playback_switches", 1).optional()`. Check support and read the value through `host::settings::get` in the index. Earlier hosts keep the switch off. Never use a switch to grant an origin. A selected server receives none of these preferences. For offline CLI replay use `"playbackSwitches":["catalog.anime_ids"]` only on a `resolve` request with `"role":"playback_index"`. Keep this list on the case beside `request`, with synthetic responses only.
@@ -277,6 +281,10 @@ omnira-source extractor catalog.wasm --modules plan.json --chain
 Put the extractor beside the plan. Supply the real catalog work key for `--chain`. Omit both to inspect selection only. The temporary registry checks each artifact, role, grant and dependency. An offline chain stops at a terminal choice or the first network review. Use only synthetic inputs with `--trace`. For [built-in replay](sources/video/multi/en/cinestream/playback-cases.json), match `playbackProvider` to the handle and give it one exact origin in `grants`. A [service exchange](sources/video/multi/de/dmax/playback-cases.json) also declares `playbackExchange` and `approveWrite`. These fixtures never approve live writes.
 
 **Multiple mirrors, provisional.** In [the shared video factory](templates/cloud_video/src/factory/routing.rs), negotiate both routing and choices. The [regional adapter](templates/regional_video/src/routing.rs) also supports direct files alongside reviewed references. SDK 0.1.1 guests can construct the existing work, part, segment and track types directly. The SDK helper `templates::extractor::choices` is in development. Avoid a new SDK pin until it ships. Direct-only and single-handoff guests need no changes.
+
+A negotiated choices menu may show more than one eligible installation for one endpoint. The host binds each choice to the original selection, the guest service key, expiry and that installation’s grants. When an installation changes, refresh the choices. Without the negotiated menu, an ambiguous automatic match fails. Direct files and distinct mirrors stay independently selectable.
+
+A separately installed extractor using the selected resolution contract can request `Feature::new("host.extractor_context", 1).optional()` in addition to `source.extractor_only` and `source.resolve`. Each selection begins anonymously. A successful same-origin page can provide the referrer for subsequent requests. Temporary cookies require the extractor’s HTTP v2 and cookie capabilities and its own approved grant. A provider login or another extractor’s cookie jar never enters that session.
 
 With a CLI supporting the new contract, `extractor --chain` reports separate counts for direct qualities and installed choices. To exercise one child, add a `"route": [{"module": 0, "label": "Mirror A"}]` entry to the plan. The index refers to the local module list, never to the ordering of a provider response. Use an exact label when the module serves multiple candidates. Ambiguous matches stop. The offline command stops before each network request.
 
