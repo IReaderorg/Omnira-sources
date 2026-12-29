@@ -13,7 +13,7 @@ use omnira_source_sdk::{
 use serde_json::{Value, json};
 
 const REANIME: &str = "https://reanime.to";
-const ANIDB: &str = "https://anidb.app";
+pub(super) const ANIDB: &str = "https://anidb.app";
 const TOSHO: &str = "https://animetosho.xyz";
 
 struct Selection<'a> {
@@ -62,7 +62,7 @@ impl<'a> Selection<'a> {
     }
 }
 
-fn document(url: &str) -> Result<Value, Failure> {
+pub(super) fn document(url: &str) -> Result<Value, Failure> {
     let text = get(url)?;
     if text.len() > 256 * 1024 {
         return Err(Failure::InvalidResponse);
@@ -129,9 +129,30 @@ fn anidb_language(selection: &Selection<'_>, body: &Value) -> Result<String, Fai
     selected.map(|path| format!("{ANIDB}{path}")).ok_or(Failure::Unavailable)
 }
 
+pub(super) fn anidb_episode(
+    episode: u32,
+    mapped: u32,
+    language: Option<&str>,
+    links: &mut Links,
+) -> Result<(), Failure> {
+    anidb(&Selection { episode, mapped, language }, links)
+}
+
+// For an unqualified choice prefer original Japanese audio, then English,
+// then an explicitly coded alternative. Never try another after a denial.
+fn voice(body: &Value) -> Option<&str> {
+    body["languages"].as_array().filter(|rows| rows.len() <= 48)?.iter()
+        .filter(|row| direct::clear(row) && row["embed_url"].is_string())
+        .filter_map(|row| row["code"].as_str())
+        .filter(|code| (2..=3).contains(&code.len()) && code.bytes().all(|b| b.is_ascii_lowercase()))
+        .min_by_key(|&code| (match code { "jpn" | "ja" => 0, "eng" | "en" => 1, _ => 2 }, code))
+}
+
 fn anidb(selection: &Selection<'_>, links: &mut Links) -> Result<(), Failure> {
     let body = document(&format!("{ANIDB}/api/frontend/episode/{}/languages", selection.mapped))?;
-    let page = anidb_language(selection, &body)?;
+    let language = selection.language.or_else(||voice(&body)).ok_or(Failure::Unavailable)?;
+    let chosen = Selection { episode: selection.episode, mapped: selection.mapped, language: Some(language) };
+    let page = anidb_language(&chosen, &body)?;
     let html = get(&page)?;
     if html.len() > 256 * 1024 { return Err(Failure::InvalidResponse); }
     let lower = html.to_ascii_lowercase();
@@ -148,8 +169,7 @@ fn anidb(selection: &Selection<'_>, links: &mut Links) -> Result<(), Failure> {
         .map_err(|_| Failure::InvalidResponse)?;
     let [url] = paths.as_slice() else { return Err(Failure::Unavailable) };
     let id = selection.accepts(url).ok_or(Failure::Unavailable)?;
-    let language = selection.language.ok_or(Failure::InvalidResponse)?;
-    let edition = if language == "eng" { "dub" } else { "sub" };
+    let edition = if matches!(language, "eng" | "en") { "dub" } else { "sub" };
     collect(&[json!({"id":id,"url":url,"server":"Anidb","edition":edition,
         "lang":language,"format":"hls"})], &[], links)
 }
@@ -260,6 +280,7 @@ mod tests {
             {"code":"jpn","embed_url":"/view/8"},
             {"code":"eng","embed_url":"/view/9"}
         ]});
+        assert_eq!(voice(&rows), Some("jpn"));
         assert_eq!(anidb_language(&selection, &rows).unwrap(), format!("{ANIDB}/view/9"));
         for bad in ["//other.example.org/frame", "/../view/8", "https://anidb.app.other.example.org/"] {
             let doc = json!({"languages":[{"code":"eng","embed_url":bad}]});
