@@ -55,12 +55,7 @@
         {
           "url": "https://saficizgi.com/seri/rain",
           "contentType": "text/html",
-          "body": "<script id=\"__NEXT_DATA__\">{\"slug\": \"rain\", \"chapters\": [{\"collectionId\": \"volume\", \"id\": \"first\", \"number\": 1, \"pages\": [\"b\", \"a\"]}]}</script>"
-        },
-        {
-          "url": "https://saficizgi.com/seri/rain",
-          "contentType": "text/html",
-          "body": "<script id=\"__NEXT_DATA__\">{\"slug\": \"rain\", \"chapters\": [{\"collectionId\": \"volume\", \"id\": \"first\", \"number\": 1, \"pages\": [\"b\", \"a\"]}]}</script>"
+          "body": "<script id=\"__NEXT_DATA__\">{\"slug\": \"rain\", \"title_turkish\":\"Rain\", \"metadata\":{\"team_name\":\"Cloud\"}, \"chapters\": [{\"collectionId\": \"volume\", \"id\": \"first\", \"number\": 1, \"pages\": [\"b\", \"a\"]}]}</script>"
         }
       ],
       "expect": {
@@ -86,6 +81,21 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "machine-only-session-not-opened",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://saficizgi.com/seri/rain/episode/first"
+      },
+      "responses": [
+        {
+          "url": "https://saficizgi.com/seri/rain",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\">{\"slug\":\"rain\",\"chapters\":[{\"id\":\"first\",\"number\":1,\"pages_machine\":[\"p\"]}]}</script>"
+        }
+      ],
+      "expectError": "source.unsupported"
     }
   ]
 }

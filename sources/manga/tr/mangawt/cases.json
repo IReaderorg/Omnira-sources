@@ -71,6 +71,65 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "selected-open-chapter",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/rain",
+        "part_key": "manga/rain/episode/new",
+        "asset_key": "image-2"
+      },
+      "responses": [
+        {
+          "url": "https://mangawt.com/api/mangas/slug/rain",
+          "contentType": "application/json",
+          "body": "{\"_id\":\"a\",\"slug\":\"rain\",\"title\":\"Rain\",\"chapters\":[{\"_id\":\"new\",\"title\":\"First\",\"number\":1.5,\"locked\":false}]}"
+        },
+        {
+          "url": "https://mangawt.com/api/mangas/a/chapters/1.5/pages",
+          "contentType": "application/json",
+          "body": "{\"pages\":[{\"pageNumber\":2,\"signedUrl\":\"/b\"},{\"pageNumber\":1,\"signedUrl\":\"/a\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "title": "Rain",
+          "parts": [
+            {
+              "title": "First",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "url": "https://mangawt.com/b"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "ambiguous-locked-route",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/rain",
+        "part_key": "manga/rain/episode/new"
+      },
+      "responses": [
+        {
+          "url": "https://mangawt.com/api/mangas/slug/rain",
+          "contentType": "application/json",
+          "body": "{\"_id\":\"a\",\"slug\":\"rain\",\"title\":\"Rain\",\"chapters\":[{\"_id\":\"new\",\"number\":1,\"title\":\"First\",\"locked\":false},{\"_id\":\"locked\",\"number\":1,\"locked\":true}]}"
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }

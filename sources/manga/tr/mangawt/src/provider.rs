@@ -106,7 +106,7 @@ fn open(row: &Value) -> bool {
     row.get("locked").is_none_or(|flag| flag == false)
 }
 
-pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
+pub fn chapters(path: &str, _: u32) -> ResultOf<Index> {
     let data = series(path)?;
     let mut chapters = vec![];
     let mut dates = vec![];
@@ -117,16 +117,30 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
     }
     upload_dates(&mut chapters, &dates);
     chapters.sort_by(|a, b| b.number.partial_cmp(&a.number).unwrap_or(std::cmp::Ordering::Equal));
-    Ok(ChapterPage { chapters, has_next_page: false })
+    let publication = Publication {
+        title: Some(required(&data["title"])?.to_owned()),
+        current_index: Some(data),
+        ..Publication::default()
+    };
+    Ok(Index { page: ChapterPage { chapters, has_next_page: false }, publication })
 }
 
-pub fn images(path: &str, id: &str) -> ResultOf<Images> {
-    let data = series(path)?;
+pub fn images(selected: &Selection<'_>, id: &str) -> ResultOf<Images> {
+    let data = selected.index()?;
     let manga = required(&data["_id"])?;
     work_path(manga, "")?;
-    let ch = array(&data["chapters"])?.iter().find(|v| v["_id"] == id && open(v)).ok_or(DENIED)?;
+    let rows = array(&data["chapters"])?;
+    let mut matching = rows.iter().filter(|v| v["_id"] == id);
+    let ch = matching.next().filter(|v| open(v)).ok_or(DENIED)?;
+    if matching.next().is_some() { return Err(DENIED.into()); }
     let num = ch["number"].as_f64().ok_or(BAD)?;
+    // The route uses the published number, while the reader key is the ID.
+    // A locked row sharing that route makes the selection ambiguous.
+    if rows.iter().filter(|v| v["number"].as_f64() == Some(num)).count() != 1 {
+        return Err(DENIED.into());
+    }
     let v = json(&format!("{SITE}/api/mangas/{manga}/chapters/{num}/pages"))?;
+    if !open(&v) { return Err(DENIED.into()); }
     let mut pages = vec![];
     for row in array(&v["pages"])? {
         let url = image(SITE, required(&row["signedUrl"])?)?;
@@ -134,5 +148,6 @@ pub fn images(path: &str, id: &str) -> ResultOf<Images> {
         pages.push((row["pageNumber"].as_u64().ok_or(BAD)?, url));
     }
     pages.sort_by_key(|(num, _)| *num);
+    if pages.windows(2).any(|rows| rows[0].0 == rows[1].0) { return Err(BAD.into()); }
     Ok(Images::Temporary(pages.into_iter().map(|(_, url)| url).collect()))
 }
