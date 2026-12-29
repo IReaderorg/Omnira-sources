@@ -1,0 +1,11 @@
+id = "org.omnira.ar.larozatv"
+name = "LarozaTv"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie","series"]
+nsfw = false
+origins = ["https://laroza1.skin"]
+cover_origins = []
+description = "ابحث عن الأفلام والمسلسلات وتصفّح المواسم والحلقات واختر خادمًا عامًا متاحًا."

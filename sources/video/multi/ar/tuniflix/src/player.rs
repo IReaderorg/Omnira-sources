@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-use crate::{Registration, arabic, sites};
+use crate::{Registration, arabic, sites::{self, routes::Service}};
 use omnira_regional_video::web::{self, Result, Row, Web};
 use omnira_source_sdk::{
     capabilities::Failure,
@@ -7,15 +7,6 @@ use omnira_source_sdk::{
     templates::media::Edition,
 };
 use std::collections::BTreeSet;
-
-fn coordinate(prefix: &str) -> Result<(u32, u32)> {
-    let (season, episode) = prefix.strip_prefix('e').and_then(|s| s.split_once('-'))
-        .ok_or(Failure::Permission)?;
-    let s = arabic::digits(season).ok_or(Failure::Permission)?;
-    let n = arabic::digits(episode).ok_or(Failure::Permission)?;
-    if format!("e{s}-{n}") != prefix { return Err(Failure::Permission); }
-    Ok((s, n))
-}
 
 fn visible_frames(body: &str) -> Result<Vec<Row>> {
     let selector = format!("iframe:not([srcdoc]):not([data-premium]){}", arabic::PUBLIC);
@@ -57,22 +48,12 @@ fn candidates(body: &str, files: &mut Vec<Row>) -> Result<BTreeSet<String>> {
 
 pub(super) fn open(req: &Request, edition: Edition<'_>, key: &str) -> Result<Page> {
     if req.extraction()?.1.is_some() { return Err(Failure::Permission); }
-    let (tag, path) = key.split_once('/').ok_or(Failure::Permission)?;
-    let path = arabic::expand(path)?;
-    let expected = match (edition.work_kind, tag) {
-        ("movie", "film") if Registration::kind(&path)? == "movie" => None,
-        ("series", code) => Some(coordinate(code)?),
-        _ => return Err(Failure::Permission),
-    };
-    let url = arabic::url(&path).ok_or(Failure::Permission)?;
-    let html = web::fetch::<Registration>(&url)?;
+    let choice = crate::coordinates::Selected::from_key(key, edition.work_kind)?;
+    let url = &choice.url;
+    let html = web::fetch::<Registration>(url)?;
     for row in web::rows(&html, "h1.Title, .Tags a", &[("", "")], 64)? {
         let Some(text) = web::field(&row, 0) else { continue };
-        if arabic::blocked(text) { return Err(Failure::Permission); }
-        if let Some((s, n)) = expected {
-            arabic::compatible(Some(n), arabic::episode(text))?;
-            arabic::compatible(Some(s), arabic::season(text))?;
-        }
+        choice.confirm(text)?;
     }
     if !web::rows(&html, ".SeasonBx", &[("", "id")], 32)?.is_empty() {
         return Err(Failure::Stale);
@@ -82,22 +63,9 @@ pub(super) fn open(req: &Request, edition: Edition<'_>, key: &str) -> Result<Pag
     let nested = candidates(&html, &mut files)?;
     // One explicitly linked, same-site wrapper at most. Never turn a
     // fragment, smart-player id or third-party frame into a request.
-    if nested.len() == 1 && let Some(link) = nested.first() && link != &url {
+    if nested.len() == 1 && let Some(link) = nested.first() && link != url {
         let body = web::fetch::<Registration>(link)?;
         let _ = candidates(&body, &mut files)?;
     }
-    sites::registered(req, edition, &url, files)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn no_inferred_first_season_or_compound_episode() {
-        assert_eq!(coordinate("e2-19"), Ok((2, 19)));
-        for raw in ["e0-19", "e2-0", "e2-19-20", "e2-19.5", "e2-019"] {
-            assert!(coordinate(raw).is_err());
-        }
-    }
+    sites::choose(req, edition, &url, files, &[Service::Vidoza, Service::Videzz])
 }

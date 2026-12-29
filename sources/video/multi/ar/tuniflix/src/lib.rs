@@ -7,6 +7,7 @@ pub mod arabic;
 pub mod sites;
 mod seasons;
 mod player;
+mod coordinates;
 
 use omnira_regional_video::{
     Guest, Site,

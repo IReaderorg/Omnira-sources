@@ -1,16 +1,18 @@
 // SPDX-License-Identifier: Apache-2.0
 use omnira_regional_video::{
-    Guest, Site, media,
+    Guest, Site, media, routing,
     web::{self, Episode, Hosted, Result, Web},
 };
 use omnira_source_sdk::{
     capabilities::Failure,
     content::{Page, Request},
     protocol::{BookDetails, BookPage},
-    templates::playback::Links,
+    templates::media::Edition,
 };
 use std::collections::BTreeSet;
 
+#[path = "../../../../../../extractors/sendnow_public/src/routes.rs"]
+pub mod routes;
 mod players;
 mod search;
 mod player_origin;
@@ -190,12 +192,16 @@ impl Web for AnimeSama {
         Ok(rows)
     }
     fn playable(handle:&str)->bool {selected(handle).is_some()}
-    fn load(handle:&str,links:&mut Links)->Result<()> {
-        let (path,index,number)=selected(handle).ok_or(Failure::Permission)?;
-        let language=anchor(&path).and_then(|a|a.1).ok_or(Failure::Permission)?;
-        let mut budget=2;
-        let document=players::document(&path,&mut budget)?;
-        players::table(&document)?.deliver(index,number,language,links)
+    fn selection(req: &Request, edition: Edition<'_>, handle: &str) -> Result<Page> {
+        if req.extraction()?.1.is_some() || edition.work_kind != "anime" {
+            return Err(Failure::Permission);
+        }
+        let (path, index, number) = selected(handle).ok_or(Failure::Permission)?;
+        let language = anchor(&path).and_then(|a| a.1).ok_or(Failure::Permission)?;
+        let mut budget = 2;
+        let document = players::document(&path, &mut budget)?;
+        let tracks = players::table(&document)?.deliver(index, number, language)?;
+        routing::selected(req, edition, Self::NAME, tracks)
     }
 }
 
@@ -207,6 +213,8 @@ impl Site for Catalog {
     const INFO:&'static str=AnimeSama::INFO;
     const LISTS:&'static [(&'static str,&'static str)]=AnimeSama::LISTS;
     const HTML:bool=true;
+    const EXTRACTOR_ROUTING: bool = true;
+    const EXTRACTOR_CHOICES: bool = true;
     fn list(id:&str,n:u32)->Result<BookPage>{AnimeSama::list(id,n)}
     fn search(q:&str,n:u32)->Result<BookPage>{AnimeSama::search(q,n)}
     fn kind(path:&str)->Result<&'static str>{AnimeSama::kind(path)}
