@@ -1,11 +1,78 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! One selected article, no child requests. HTML landing pages, encrypted
 //! wrappers and combined season downloads cannot stand in for an episode.
-use super::{BOLLY, Row, Scope, Site, coordinate, pair, preview};
+use super::{BOLLY, MLS, Row, Scope, Site, coordinate, pair, preview};
 use crate::renditions;
 use omnira_source_sdk::{capabilities::Failure, templates::playback::Links};
 use serde_json::json;
 use std::hash::{DefaultHasher, Hasher};
+
+// Only fixed, public delivery labels. Never infer an audio language from
+// the film's name or a CDN's filename.
+fn language(word: &str) -> Option<&'static str> {
+    Some(match word {
+        "hindi" => "hi",
+        "bengali" | "bangla" => "bn",
+        "english" => "en",
+        "tamil" => "ta",
+        "telugu" => "te",
+        "kannada" => "kn",
+        "malayalam" => "ml",
+        "punjabi" => "pa",
+        "marathi" => "mr",
+        "gujarati" => "gu",
+        "urdu" => "ur",
+        "korean" => "ko",
+        "japanese" => "ja",
+        _ => return None,
+    })
+}
+
+pub(super) fn delivery_word(word: &str) -> bool {
+    let word = word.trim_matches(['(', ')', '[', ']', ',', '+']);
+    language(word).is_some() || matches!(
+        word,
+        "4k" | "hd" | "360p" | "480p" | "720p" | "1080p" | "2160p" | "web-dl"
+            | "webrip" | "hdrip" | "bluray" | "dvdrip" | "dual" | "multi" | "audio" | "dubbed"
+    )
+}
+
+pub(super) fn excluded(text: &str) -> bool {
+    text.contains("18+") || text.split(|c: char| !c.is_ascii_alphanumeric()).any(|token| {
+        matches!(token.to_ascii_lowercase().as_str(), "adult" | "nsfw" | "xxx")
+    })
+}
+
+fn audio(label: &str) -> (Option<&'static str>, Option<&'static str>) {
+    let text = label.to_ascii_lowercase();
+    let mut languages = text.split(|c: char| !c.is_ascii_alphabetic()).filter_map(language);
+    let first = languages.next();
+    if text.contains("dual audio") {
+        return (None, Some("Dual audio"));
+    }
+    if text.contains("multi audio") {
+        return (None, Some("Multi audio"));
+    }
+    let single = first.filter(|&code| languages.all(|other| other == code));
+    if text.contains("dubbed") {
+        (single, Some("Dubbed"))
+    } else if text.contains("audio") {
+        (single, None)
+    } else {
+        (None, None)
+    }
+}
+
+fn subtitle_language(label: &str) -> Option<&'static str> {
+    let text = label.to_ascii_lowercase();
+    let words = text.split(|c: char| !c.is_ascii_alphabetic());
+    if !words.clone().any(|word| matches!(word, "cc" | "sdh" | "subtitles" | "captions")) {
+        return None;
+    }
+    let mut languages = words.filter_map(language);
+    let first = languages.next()?;
+    languages.all(|other| other == first).then_some(first)
+}
 
 fn numbered(word: &str, prefix: &str) -> bool {
     word.strip_prefix(prefix)
@@ -20,7 +87,7 @@ impl Scope {
         };
         let mut selected = !matches!(self, Self::Season(..));
         for value in [label, path] {
-            if preview(value) {
+            if preview(value) || excluded(value) {
                 return false;
             }
             let lower = value.to_ascii_lowercase();
@@ -67,7 +134,7 @@ impl Scope {
                     || episode.is_some_and(|n| n != e)
                     || words
                         .peek()
-                        .is_some_and(|v| v.bytes().all(|c| c.is_ascii_digit()))
+                        .is_some_and(|v| matches!(*v, "to" | "through") || v.bytes().all(|c| c.is_ascii_digit()))
                 {
                     return false;
                 }
@@ -123,6 +190,7 @@ pub(super) fn emit(
     let mut streams = Vec::new();
     let mut captions = Vec::new();
     let mut heading = None;
+    let mut in_section = site != MLS;
     for row in rows {
         let [href, Some(label), language, mime] = row.as_slice() else {
             continue;
@@ -130,10 +198,12 @@ pub(super) fn emit(
         let Some(href) = href else {
             if site == BOLLY {
                 heading = bolly_quality(label);
+            } else if site == MLS {
+                in_section = label.eq_ignore_ascii_case("Download Now");
             }
             continue;
         };
-        if site == BOLLY && heading.is_none() || label.len() > 512 {
+        if !in_section || site == BOLLY && heading.is_none() || label.len() > 512 {
             continue;
         }
         let Some((url, start)) = direct(site, href) else {
@@ -168,11 +238,14 @@ pub(super) fn emit(
                 // from this hint, never an arbitrary row label or file name.
                 item["title"] = json!(heading.unwrap_or(label));
                 item["description"] = json!(path.rsplit('/').next());
+                let (lang, edition) = audio(label);
+                item["lang"] = json!(lang);
+                item["edition"] = json!(edition);
                 item["server"] = json!(site.name);
                 streams.push(item);
             }
             "srt" | "vtt" => {
-                let Some(lang) = language.as_deref() else {
+                let Some(lang) = language.as_deref().or_else(|| subtitle_language(label)) else {
                     continue;
                 };
                 if !(2..=35).contains(&lang.len())
@@ -187,6 +260,7 @@ pub(super) fn emit(
                     continue;
                 }
                 item["lang"] = json!(lang);
+                item["label"] = json!(renditions::caption_label(label));
                 captions.push(item);
             }
             _ => {}

@@ -224,3 +224,48 @@ fn only_a_quality_heading_can_offer_a_bollyflix_movie_file() {
     assert_eq!(tracks[0].label, "480p");
     assert!(!tracks[0].download && !tracks[0].cast);
 }
+
+#[test]
+fn labelled_media_keep_their_audio_and_caption_variants() {
+    let mut links = Links::default();
+    let rows = [
+        link("/hi.mp4", "Episode 03 Hindi Dubbed 720p", None),
+        link("/en.mp4", "Episode 03 English Audio 720p", None),
+        link("/dual.m3u8", "Episode 03 Hindi English Dual Audio", None),
+        link("/hi.vtt", "Hindi CC Episode 03", None),
+        link("/en.vtt", "English SDH Episode 03", Some("en")),
+        link("/other.mp4", "Episode 03 to 05", None),
+        link("/adult.mp4", "Episode 03 18+", None),
+    ];
+    emit(SKY, Scope::Season(2, 3), &rows, &mut links).unwrap();
+    let tracks = links.segment(Edition::series(), "selection").unwrap().tracks;
+    assert_eq!(tracks.len(), 5);
+    assert_eq!(tracks[0].language.as_deref(), Some("hi"));
+    assert_eq!(tracks[0].edition.as_deref(), Some("Dubbed"));
+    assert_eq!(tracks[1].language.as_deref(), Some("en"));
+    assert_eq!(tracks[2].edition.as_deref(), Some("Dual audio"));
+    assert!(tracks[2].language.is_none());
+    assert_eq!(tracks[3].language.as_deref(), Some("hi"));
+    assert_eq!(tracks[4].label, "English SDH Episode 03");
+    assert_eq!(heading(TITLE, "Quiet River (2021) Hindi Dubbed 360p HDRip", None), Some(Scope::Film));
+    assert_eq!(heading(TITLE, "Quiet River (2021) Redux Hindi Dubbed", None), None);
+    assert_eq!(heading(TITLE, "Quiet River (2021) || 18+", None), None);
+}
+
+#[test]
+fn download_links_stop_at_the_next_section_and_ids_must_be_canonical() {
+    let mut links = Links::default();
+    let section = |name: &str| vec![None, Some(name.into()), None, None];
+    let rows = [
+        link("/unrelated.mp4", "720p", None),
+        section("Download Now"),
+        link("/film.webm", "720p Bengali Audio", None),
+        section("Related"),
+        link("/advert.mp4", "1080p", None),
+    ];
+    emit(MLS, Scope::Film, &rows, &mut links).unwrap();
+    let tracks = links.segment(Edition::movie(), "selection").unwrap().tracks;
+    assert_eq!(tracks.len(), 1);
+    assert_eq!(tracks[0].language.as_deref(), Some("bn"));
+    assert_eq!(imdb("tt9100101", &[vec![Some("https://www.imdb.com/title/tt9100101/../tt9100199".into())]]), Err(Failure::Stale));
+}
