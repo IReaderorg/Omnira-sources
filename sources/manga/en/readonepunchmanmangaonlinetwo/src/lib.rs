@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/en/readonepunchmanmangaonlinetwo and lib-multisrc/mangacatalog.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.en.readonepunchmanmangaonlinetwo";
 const NAME: &str = "Read One-Punch Man Manga Online";
@@ -9,6 +8,7 @@ const LANG: &str = "en";
 const SITE: &str = "https://ww7.readopm.com";
 const BASE: &str = "https://ww7.readopm.com";
 const SLUG: &str = "readonepunchmanmangaonlinetwo";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Read One-Punch Man Manga Online · en · manga";
 const MATURE: bool = false;

@@ -1,0 +1,11 @@
+id = "org.omnira.en.athreascans"
+name = "Athrea Scans"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://athreascans.com"]
+cover_origins = ["https://athreascans.com"]
+description = "Athrea Scans · en · manga"

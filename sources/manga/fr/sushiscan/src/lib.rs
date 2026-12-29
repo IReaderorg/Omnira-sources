@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/fr/sushiscan and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.fr.sushiscan";
 const NAME: &str = "Sushi-Scan";
@@ -9,6 +8,7 @@ const LANG: &str = "fr";
 const SITE: &str = "https://sushiscan.net";
 const BASE: &str = "https://sushiscan.net";
 const SLUG: &str = "sushiscan";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Sushi-Scan · fr · manga";
 const MATURE: bool = true;

@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.hentainame",
+  "cases": [
+    {
+      "name": "public-sequence",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.hentai.name/g/13/"
+      },
+      "responses": [
+        {
+          "url": "https://www.hentai.name/g/13/",
+          "contentType": "text/html",
+          "body": "<div id='bigcontainer'><div id='cover'><img src='https://www.hentai.name/fixture/cover.webp'></div><div id='info'><div>2 pages</div></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.hentai.name/fixture/1.webp"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.hentai.name/fixture/2.webp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "requires-sign-in",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.hentai.name/g/14/"
+      },
+      "responses": [
+        {
+          "url": "https://www.hentai.name/g/14/",
+          "contentType": "text/html",
+          "body": "<input value='Login'>"
+        }
+      ],
+      "expectError": "source.authentication"
+    }
+  ]
+}

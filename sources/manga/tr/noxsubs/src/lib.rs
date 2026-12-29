@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/tr/noxsubs and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.tr.noxsubs";
 const NAME: &str = "Nox Subs";
@@ -9,6 +8,7 @@ const LANG: &str = "tr";
 const SITE: &str = "https://noxsubs.net";
 const BASE: &str = "https://noxsubs.net";
 const SLUG: &str = "noxsubs";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Nox Subs · tr · manga";
 const MATURE: bool = true;

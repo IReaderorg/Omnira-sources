@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Keiyoushi GigaViewer.kt, Queries.kt and Dto.kt. Plain, explicitly readable products only.
 use super::*;
+include!("../mihon_mangathemesia/html.rs");
+include!("../mihon_mangathemesia/controls.rs");
 use base64::Engine;
 use serde_json::{Value, json};
 
@@ -55,7 +57,8 @@ fn collection(ids:&[&str]) -> Reply<Vec<Value>> {
             types.push(format!("${key}:ID!"));
             fields.push(format!("{key}:node(id:${key}){{...SeriesList}}"));
         }
-        let query=format!("query({}){{ {} }} fragment SeriesList on Node {{ ... on SerialGroup {{series{{edges{{node{{...Item}}}}}}}} ... on Genre {{series{{edges{{node{{...Item}}}}}}}} }} fragment Item on Series {{ {NODE} }}",types.join(","),fields.join(" "));
+        let query="query(PARAMS) { ALIASES } fragment SeriesList on Node { ... on SerialGroup {series{edges{node{...Item}}}} ... on Genre {series{edges{node{...Item}}}} } fragment Item on Series { FIELDS }"
+            .replace("PARAMS",&types.join(",")).replace("ALIASES",&fields.join(" ")).replace("FIELDS",NODE);
         let mut data=graphql(&query,vars)?;
         for i in 0..chunk.len() {
             let key=format!("id{i}");
@@ -87,7 +90,7 @@ fn website(group:&str) -> Reply<BookPage> {
 
 pub fn browse(listing:&str, q:&str, _:u32, f:&[FilterValue]) -> Reply<BookPage> {
     let mut entries=if !q.is_empty() {
-        let query=format!("query Search($keyword:String!){{searchSeries(keyword:$keyword){{edges{{node{{{NODE}}}}}}}}}");
+        let query="query Search($keyword:String!){searchSeries(keyword:$keyword){edges{node{FIELDS}}}}".replace("FIELDS",NODE);
         let mut data=graphql(&query,json!({"keyword":q}))?;
         let mut rows=nodes(&mut data["searchSeries"])?;
         rows.sort_by_key(|item|item["firstEpisode"].is_null());

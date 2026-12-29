@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "source": "org.omnira.it.mangaworld",
+  "cases": [
+    {
+      "name": "reader-list",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.mangaworld.me/manga/1/sample/2"
+      },
+      "responses": [
+        {
+          "url": "https://www.mangaworld.me/manga/1/sample/2?style=list",
+          "contentType": "text/html",
+          "body": "<img class='reader-page' src='/sample.png'>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.mangaworld.me/sample.png"
+          }
+        ]
+      }
+    }
+  ]
+}

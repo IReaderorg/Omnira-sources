@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/en/rokaricomics and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.en.rokaricomics";
 const NAME: &str = "RokariComics";
@@ -9,6 +8,7 @@ const LANG: &str = "en";
 const SITE: &str = "https://rokaricomics.com";
 const BASE: &str = "https://rokaricomics.com";
 const SLUG: &str = "rokaricomics";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "RokariComics · en · manga";
 const MATURE: bool = false;

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/en/violetscans and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.en.violetscans";
 const NAME: &str = "Violet Scans";
@@ -9,6 +8,7 @@ const LANG: &str = "en";
 const SITE: &str = "https://violetmanga.com";
 const BASE: &str = "https://violetmanga.com";
 const SLUG: &str = "violetscans";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Violet Scans · en · manga";
 const MATURE: bool = false;

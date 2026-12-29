@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/th/goddoujin and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.th.goddoujin";
 const NAME: &str = "God-Doujin";
@@ -9,6 +8,7 @@ const LANG: &str = "th";
 const SITE: &str = "https://god-doujin.com";
 const BASE: &str = "https://god-doujin.com";
 const SLUG: &str = "goddoujin";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "God-Doujin · th · manga";
 const MATURE: bool = true;

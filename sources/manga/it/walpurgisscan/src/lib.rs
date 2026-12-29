@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/it/walpurgisscan and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.it.walpurgisscan";
 const NAME: &str = "Walpurgi Scan";
@@ -9,6 +8,7 @@ const LANG: &str = "it";
 const SITE: &str = "https://www.walpurgiscan.it";
 const BASE: &str = "https://www.walpurgiscan.it";
 const SLUG: &str = "walpurgisscan";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Walpurgi Scan · it · manga";
 const MATURE: bool = false;

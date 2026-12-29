@@ -5,9 +5,8 @@ use omnira_source_sdk::{
     ExtendedSource, Source,
     capabilities::{Capability, Failure, CONTENT, RESOLVE, ILLUSTRATED},
     content::{Page, Request, Work},
-    host::{html::Node, http, utilities},
+    host::{http, utilities},
     protocol::*,
-    simple::encode_query_component as encode,
     templates::media::{Edition, illustrated::review_origin},
 };
 
@@ -17,15 +16,6 @@ const DENIED: &str = "source.permission";
 const LIMIT: &str = "source.limit";
 const UNSUPPORTED: &str = "source.unsupported";
 const WINDOW: usize = 200;
-
-fn family_origin() -> Option<&'static str> {
-    match ID {
-        "org.omnira.en.comizy" => Some("https://api.comizy.io"),
-        "org.omnira.en.mangabuddy" => Some("https://api.mangak.io"),
-        "org.omnira.en.toonilyme" => Some("https://api.toontop.io"),
-        _ => None,
-    }
-}
 
 fn origin(url: &str) -> Reply<&str> {
     let (host, path) = url.strip_prefix("https://").and_then(|s| s.split_once('/')).ok_or(DENIED)?;
@@ -84,6 +74,7 @@ fn response_from(res: HostHttpResponse, approved: &str) -> Reply<String> {
     }
     if origin(&res.final_url)? != approved { return Err(DENIED.into()); }
     if res.body.len() > 3 * 1024 * 1024 { return Err(LIMIT.into()); }
+    if res.final_url.starts_with(&format!("{approved}/Account/Login")) { return Err("source.authentication".into()); }
     Ok(res.body)
 }
 
@@ -91,46 +82,8 @@ fn get(url: &str) -> Reply<String> {
     response(http::get(local(url)?)?)
 }
 
-fn document(url: &str) -> Reply<Node> {
-    Node::parse(&get(url)?)
-}
-
-fn first(node: &Node, selector: &str) -> Reply<Node> {
-    node.select_first(selector)?.ok_or_else(|| INVALID.into())
-}
-
-fn label(node: &Node, selector: &str) -> Reply<Option<String>> {
-    Ok(node.select_first(selector)?.map(|n| n.text().trim().to_owned()).filter(|s| !s.is_empty()))
-}
-
-fn labels(node: &Node, selector: &str) -> Reply<Vec<String>> {
-    Ok(node.select(selector)?.into_iter().map(|n| n.text().trim().to_owned()).filter(|s| !s.is_empty()).collect())
-}
-
-fn attr(node: &Node, names: &[&str]) -> Option<String> {
-    names.iter().filter_map(|a| node.attr(a)).find(|v| !v.trim().is_empty() && !v.starts_with("data:"))
-}
-
 fn cover(base: &str, value: Option<String>) -> Option<String> {
     value.and_then(|v| link(base, &v).ok())
-}
-
-fn images(doc: &Node, url: &str, selector: &str, attrs: &[&str]) -> Reply<Vec<String>> {
-    doc.select(selector)?.iter().map(|n| absolute(url, &attr(n, attrs).ok_or(INVALID)?)).collect()
-}
-
-fn field<'a>(filters: &'a [FilterValue], id: &str) -> &'a str {
-    filters.iter().find(|v| v.id == id).map(|v| v.value.trim()).unwrap_or("")
-}
-
-fn choice(id: &str, label: &str, values: &[&str]) -> FilterDef {
-    FilterDef::Select {
-        id: id.into(), label: label.into(), options: values.iter().map(|s| s.to_string()).collect(),
-    }
-}
-
-fn input(id: &str, label: &str) -> FilterDef {
-    FilterDef::Text { id: id.into(), label: label.into() }
 }
 
 fn chapter(key: String, title: String) -> Reply<ChapterItem> {
@@ -173,13 +126,11 @@ omnira_source_sdk::export_extended_source!(Reader);
 
 impl Source for Reader {
     fn manifest(&self) -> SourceManifest {
-        let mut manifest = SourceManifest {
+        SourceManifest {
             id: ID.into(), name: NAME.into(), lang: LANG.into(), version: 1,
-            base_urls: vec![SITE.into()], nsfw: MATURE, supports_latest: LATEST,
+            base_urls: ORIGINS.iter().map(|s|s.to_string()).collect(), nsfw: MATURE, supports_latest: LATEST,
             description: DESCRIPTION.into(),
-        };
-        if let Some(api) = family_origin() { manifest.base_urls.push(api.into()); }
-        manifest
+        }
     }
 
     fn listings(&self) -> Vec<Listing> {

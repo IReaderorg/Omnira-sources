@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 // Keiyoushi MangaKSource.kt, Dto.kt, Filters.kt and ToonTop.kt.
 use super::*;
+use omnira_source_sdk::simple::encode_query_component as encode;
+include!("../mihon_mangathemesia/html.rs");
+include!("../mihon_mangathemesia/labels.rs");
+include!("../mihon_mangathemesia/controls.rs");
+include!("../mihon_mangathemesia/input.rs");
 use serde_json::Value;
 
 pub fn filters() -> Vec<FilterDef> {
@@ -29,6 +34,15 @@ fn component(value: &Value) -> Reply<&str> {
     let s=string(value)?;
     if s.contains(['/',':','?','#','\\']) || matches!(s,"."|"..") { return Err(INVALID.into()); }
     Ok(s)
+}
+
+fn work_slug(key:&str) -> Reply<&str> {
+    let route=path(key)?.trim_end_matches('/');
+    match route.strip_prefix("titles/") {
+        Some(slug)=>slug.split_once('-').map(|(_,s)|s).filter(|s|!s.is_empty() && !s.contains('/')).ok_or_else(||DENIED.into()),
+        None if !route.is_empty() && !route.contains('/')=>Ok(route),
+        _=>Err(DENIED.into()),
+    }
 }
 
 fn series_key(item: &Value) -> Reply<String> { Ok(format!("{BASE}/{}",component(&item["slug"])?)) }
@@ -75,7 +89,7 @@ fn names(row: &Value) -> Vec<String> {
 pub fn details(key: &str) -> Reply<BookDetails> {
     let doc=document(key)?;
     let item=initial(&doc,"initialManga")?;
-    if series_key(&item)?!=key { return Err(DENIED.into()); }
+    if component(&item["slug"])?!=work_slug(key)? { return Err(DENIED.into()); }
     let mut genres=names(&item["genres"]);
     for name in ["demographics","formats"] { genres.extend(names(&item[name])); }
     if genres.is_empty() && SLUG=="toonilyme" { genres=labels(&doc,"a[href^='/genres/']")?; }
@@ -87,12 +101,12 @@ pub fn details(key: &str) -> Reply<BookDetails> {
 
 pub fn chapters(key: &str) -> Reply<Vec<ChapterItem>> {
     let item=initial(&document(key)?,"initialManga")?;
-    if series_key(&item)?!=key { return Err(DENIED.into()); }
+    if component(&item["slug"])?!=work_slug(key)? { return Err(DENIED.into()); }
     let id=component(&item["id"])?;
     // The Android implementation adds a wall-clock cache buster. Use the provider's cached response.
     let data=api(&format!("{id}/chapters"))?;
     data["chapters"].as_array().ok_or(INVALID)?.iter().rev().map(|row| {
-        let mut c=chapter(format!("{key}/{}",component(&row["slug"])?),string(&row["name"])?.into())?;
+        let mut c=chapter(format!("{BASE}/{}/{}",work_slug(key)?,component(&row["slug"])?),string(&row["name"])?.into())?;
         c.date_upload=row["updated_at"].as_str().and_then(|v|utilities::date(v).ok());
         Ok(c)
     }).collect()

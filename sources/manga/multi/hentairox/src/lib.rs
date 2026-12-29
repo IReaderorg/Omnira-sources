@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/all/hentairox and lib-multisrc/galleryadults.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.multi.hentairox";
 const NAME: &str = "HentaiRox";
@@ -9,6 +8,7 @@ const LANG: &str = "multi";
 const SITE: &str = "https://hentairox.com";
 const BASE: &str = "https://hentairox.com";
 const SLUG: &str = "hentairox";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "HentaiRox · multi · manga";
 const MATURE: bool = true;

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/th/ntrmanga and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.th.ntrmanga";
 const NAME: &str = "NTR-Manga";
@@ -9,6 +8,7 @@ const LANG: &str = "th";
 const SITE: &str = "https://www.ntr-manga.net";
 const BASE: &str = "https://www.ntr-manga.net";
 const SLUG: &str = "ntrmanga";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "NTR-Manga · th · manga";
 const MATURE: bool = true;

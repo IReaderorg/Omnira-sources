@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/ja/rawotaku and lib-multisrc/mangareader.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.ja.rawotaku";
 const NAME: &str = "Raw Otaku";
@@ -9,6 +8,7 @@ const LANG: &str = "ja";
 const SITE: &str = "https://rawotaku.com";
 const BASE: &str = "https://rawotaku.com";
 const SLUG: &str = "rawotaku";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Raw Otaku · ja · manga";
 const MATURE: bool = true;

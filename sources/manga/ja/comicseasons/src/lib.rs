@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/ja/comicseasons and lib-multisrc/gigaviewer.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.ja.comicseasons";
 const NAME: &str = "Comic Seasons";
@@ -9,6 +8,7 @@ const LANG: &str = "ja";
 const SITE: &str = "https://comic-seasons.com";
 const BASE: &str = "https://comic-seasons.com";
 const SLUG: &str = "comicseasons";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Comic Seasons · ja · manga";
 const MATURE: bool = false;

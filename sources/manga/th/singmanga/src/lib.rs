@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/th/singmanga and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.th.singmanga";
 const NAME: &str = "Singmanga";
@@ -9,6 +8,7 @@ const LANG: &str = "th";
 const SITE: &str = "https://www.sing-manga.com";
 const BASE: &str = "https://www.sing-manga.com";
 const SLUG: &str = "singmanga";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Singmanga · th · manga";
 const MATURE: bool = false;

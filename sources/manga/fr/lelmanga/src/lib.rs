@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/fr/lelmanga and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.fr.lelmanga";
 const NAME: &str = "Lelmanga";
@@ -9,6 +8,7 @@ const LANG: &str = "fr";
 const SITE: &str = "https://www.lelmanga.com";
 const BASE: &str = "https://www.lelmanga.com";
 const SLUG: &str = "lelmanga";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Lelmanga · fr · manga";
 const MATURE: bool = false;

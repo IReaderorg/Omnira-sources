@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "source": "org.omnira.ja.comicborder",
+  "cases": [
+    {
+      "name": "series-on-home",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://comicborder.com/",
+          "contentType": "text/html",
+          "body": "<section class='top-series'><h3>Example</h3><ul><li class='first-episode'><a href='/episode/44'>Sample</a></li></ul></section>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "has_next_page": false,
+          "books": [
+            {
+              "key": "https://comicborder.com/episode/44",
+              "title": "Example"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

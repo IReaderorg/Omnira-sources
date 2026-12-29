@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/id/ngomik and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.id.ngomik";
 const NAME: &str = "Ngomik (unoriginal)";
@@ -9,6 +8,7 @@ const LANG: &str = "id";
 const SITE: &str = "https://02.ngomik.cc";
 const BASE: &str = "https://02.ngomik.cc";
 const SLUG: &str = "ngomik";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Ngomik (unoriginal) · id · manga";
 const MATURE: bool = false;

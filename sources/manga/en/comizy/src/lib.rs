@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/en/comizy and lib-multisrc/mangak.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.en.comizy";
 const NAME: &str = "Comizy";
@@ -9,6 +8,7 @@ const LANG: &str = "en";
 const SITE: &str = "https://comizy.io";
 const BASE: &str = "https://comizy.io";
 const SLUG: &str = "comizy";
+const ORIGINS: &[&str] = &[SITE, API];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Comizy · en · manga";
 const MATURE: bool = true;

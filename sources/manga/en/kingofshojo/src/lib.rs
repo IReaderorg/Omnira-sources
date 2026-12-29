@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/en/kingofshojo and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.en.kingofshojo";
 const NAME: &str = "King of Shojo";
@@ -9,6 +8,7 @@ const LANG: &str = "en";
 const SITE: &str = "https://kingofshojo.com";
 const BASE: &str = "https://kingofshojo.com";
 const SLUG: &str = "kingofshojo";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "King of Shojo · en · manga";
 const MATURE: bool = true;

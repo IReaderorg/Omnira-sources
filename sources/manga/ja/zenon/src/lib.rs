@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/ja/zenon and lib-multisrc/gigaviewer.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.ja.zenon";
 const NAME: &str = "Zenon";
@@ -9,6 +8,7 @@ const LANG: &str = "ja";
 const SITE: &str = "https://comic-zenon.com";
 const BASE: &str = "https://comic-zenon.com";
 const SLUG: &str = "zenon";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Zenon · ja · manga";
 const MATURE: bool = false;

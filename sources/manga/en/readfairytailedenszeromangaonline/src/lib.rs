@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/en/readfairytailedenszeromangaonline and lib-multisrc/mangacatalog.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.en.readfairytailedenszeromangaonline";
 const NAME: &str = "Read Fairy Tail & Edens Zero Manga Online";
@@ -9,6 +8,7 @@ const LANG: &str = "en";
 const SITE: &str = "https://ww9.readfairytail.com";
 const BASE: &str = "https://ww9.readfairytail.com";
 const SLUG: &str = "readfairytailedenszeromangaonline";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Read Fairy Tail & Edens Zero Manga Online · en · manga";
 const MATURE: bool = false;

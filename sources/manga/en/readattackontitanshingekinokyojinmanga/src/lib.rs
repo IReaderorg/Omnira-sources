@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/en/readattackontitanshingekinokyojinmanga and lib-multisrc/mangacatalog.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.en.readattackontitanshingekinokyojinmanga";
 const NAME: &str = "Read Attack on Titan Shingeki no Kyojin Manga";
@@ -9,6 +8,7 @@ const LANG: &str = "en";
 const SITE: &str = "https://ww13.readsnk.com";
 const BASE: &str = "https://ww13.readsnk.com";
 const SLUG: &str = "readattackontitanshingekinokyojinmanga";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Read Attack on Titan Shingeki no Kyojin Manga · en · manga";
 const MATURE: bool = false;

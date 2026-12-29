@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/es/asialotus and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.es.asialotus";
 const NAME: &str = "Asia Lotus";
@@ -9,6 +8,7 @@ const LANG: &str = "es";
 const SITE: &str = "https://asialotuss.com";
 const BASE: &str = "https://asialotuss.com";
 const SLUG: &str = "asialotus";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Asia Lotus · es · manga";
 const MATURE: bool = true;

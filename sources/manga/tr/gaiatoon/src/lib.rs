@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/tr/gaiatoon and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.tr.gaiatoon";
 const NAME: &str = "Gaiatoon";
@@ -9,6 +8,7 @@ const LANG: &str = "tr";
 const SITE: &str = "https://gaiatoon.com";
 const BASE: &str = "https://gaiatoon.com";
 const SLUG: &str = "gaiatoon";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Gaiatoon · tr · manga";
 const MATURE: bool = false;

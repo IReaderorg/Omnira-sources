@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/vi/doctruyen3q and lib-multisrc/wpcomics.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.vi.doctruyen3q";
 const NAME: &str = "DocTruyen3Q";
@@ -9,6 +8,7 @@ const LANG: &str = "vi";
 const SITE: &str = "https://doctruyen3qhub.co";
 const BASE: &str = "https://doctruyen3qhub.co";
 const SLUG: &str = "doctruyen3q";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "DocTruyen3Q · vi · manga";
 const MATURE: bool = true;

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/es/nekoscans and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.es.nekoscans";
 const NAME: &str = "NekoScans";
@@ -9,6 +8,7 @@ const LANG: &str = "es";
 const SITE: &str = "https://nekoproject.org";
 const BASE: &str = "https://nekoproject.org";
 const SLUG: &str = "nekoscans";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "NekoScans · es · manga";
 const MATURE: bool = true;

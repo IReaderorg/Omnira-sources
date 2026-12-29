@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/all/hentaiclap and lib-multisrc/galleryadults.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.multi.hentaiclap";
 const NAME: &str = "HentaiClap";
@@ -9,6 +8,7 @@ const LANG: &str = "multi";
 const SITE: &str = "https://hentaiclap.com";
 const BASE: &str = "https://hentaiclap.com";
 const SLUG: &str = "hentaiclap";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "HentaiClap · multi · manga";
 const MATURE: bool = true;

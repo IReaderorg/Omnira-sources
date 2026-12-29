@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/ja/raw18 and lib-multisrc/wpcomics.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.ja.raw18";
 const NAME: &str = "Raw18";
@@ -9,6 +8,7 @@ const LANG: &str = "ja";
 const SITE: &str = "https://raw18.moe";
 const BASE: &str = "https://raw18.moe";
 const SLUG: &str = "raw18";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Raw18 · ja · manga";
 const MATURE: bool = true;

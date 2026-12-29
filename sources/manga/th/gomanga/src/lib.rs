@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/th/gomanga and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.th.gomanga";
 const NAME: &str = "Go Manga";
@@ -9,6 +8,7 @@ const LANG: &str = "th";
 const SITE: &str = "https://www.go-mangax.com";
 const BASE: &str = "https://www.go-mangax.com";
 const SLUG: &str = "gomanga";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Go Manga · th · manga";
 const MATURE: bool = true;

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/tr/koreliscans and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.tr.koreliscans";
 const NAME: &str = "Koreli Scans";
@@ -9,6 +8,7 @@ const LANG: &str = "tr";
 const SITE: &str = "https://www.nabicix.com";
 const BASE: &str = "https://www.nabicix.com";
 const SLUG: &str = "koreliscans";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Koreli Scans · tr · manga";
 const MATURE: bool = false;

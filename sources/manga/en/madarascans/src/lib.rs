@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/en/madarascans and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.en.madarascans";
 const NAME: &str = "Madara Scans";
@@ -9,6 +8,7 @@ const LANG: &str = "en";
 const SITE: &str = "https://madarascans.net";
 const BASE: &str = "https://madarascans.net";
 const SLUG: &str = "madarascans";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Madara Scans · en · manga";
 const MATURE: bool = false;

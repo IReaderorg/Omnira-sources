@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/ja/comicborder and lib-multisrc/gigaviewer.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.ja.comicborder";
 const NAME: &str = "Comic Border";
@@ -9,6 +8,7 @@ const LANG: &str = "ja";
 const SITE: &str = "https://comicborder.com";
 const BASE: &str = "https://comicborder.com";
 const SLUG: &str = "comicborder";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Comic Border · ja · manga";
 const MATURE: bool = false;

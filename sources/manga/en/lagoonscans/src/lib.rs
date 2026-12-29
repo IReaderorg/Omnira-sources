@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/en/lagoonscans and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.en.lagoonscans";
 const NAME: &str = "Lagoon Scans";
@@ -9,6 +8,7 @@ const LANG: &str = "en";
 const SITE: &str = "https://lagoonscans.net";
 const BASE: &str = "https://lagoonscans.net";
 const SLUG: &str = "lagoonscans";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Lagoon Scans · en · manga";
 const MATURE: bool = false;

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/tr/amangaplanet and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.tr.amangaplanet";
 const NAME: &str = "Amanga Planet";
@@ -9,6 +8,7 @@ const LANG: &str = "tr";
 const SITE: &str = "https://www.amangaplanet.com.tr";
 const BASE: &str = "https://www.amangaplanet.com.tr";
 const SLUG: &str = "amangaplanet";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Amanga Planet · tr · manga";
 const MATURE: bool = true;

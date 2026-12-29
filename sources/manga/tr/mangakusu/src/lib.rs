@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/tr/mangakusu and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.tr.mangakusu";
 const NAME: &str = "Manga Kusu";
@@ -9,6 +8,7 @@ const LANG: &str = "tr";
 const SITE: &str = "https://mangakusu.com";
 const BASE: &str = "https://mangakusu.com";
 const SLUG: &str = "mangakusu";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Manga Kusu · tr · manga";
 const MATURE: bool = false;

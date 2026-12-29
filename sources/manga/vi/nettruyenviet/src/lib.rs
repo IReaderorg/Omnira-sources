@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/vi/nettruyenviet and lib-multisrc/wpcomics.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.vi.nettruyenviet";
 const NAME: &str = "NetTruyenViet (unoriginal)";
@@ -9,6 +8,7 @@ const LANG: &str = "vi";
 const SITE: &str = "https://nettruyenviet10.com";
 const BASE: &str = "https://nettruyenviet10.com";
 const SLUG: &str = "nettruyenviet";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "NetTruyenViet (unoriginal) · vi · manga";
 const MATURE: bool = false;

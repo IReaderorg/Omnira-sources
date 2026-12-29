@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/id/manhwalandbaby and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.id.manhwalandbaby";
 const NAME: &str = "ManhwaLand.baby (unoriginal)";
@@ -9,6 +8,7 @@ const LANG: &str = "id";
 const SITE: &str = "https://www.manhwaland.baby";
 const BASE: &str = "https://www.manhwaland.baby";
 const SLUG: &str = "manhwalandbaby";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "ManhwaLand.baby (unoriginal) · id · manga";
 const MATURE: bool = true;

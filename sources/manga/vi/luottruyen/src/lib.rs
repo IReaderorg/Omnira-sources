@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/vi/luottruyen and lib-multisrc/wpcomics.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.vi.luottruyen";
 const NAME: &str = "LuotTruyen";
@@ -9,6 +8,7 @@ const LANG: &str = "vi";
 const SITE: &str = "https://luottruyen999.com";
 const BASE: &str = "https://luottruyen999.com";
 const SLUG: &str = "luottruyen";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "LuotTruyen · vi · manga";
 const MATURE: bool = true;

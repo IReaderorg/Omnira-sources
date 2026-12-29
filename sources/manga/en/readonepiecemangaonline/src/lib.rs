@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/en/readonepiecemangaonline and lib-multisrc/mangacatalog.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.en.readonepiecemangaonline";
 const NAME: &str = "Read One Piece Manga Online";
@@ -9,6 +8,7 @@ const LANG: &str = "en";
 const SITE: &str = "https://ww13.readonepiece.com";
 const BASE: &str = "https://ww13.readonepiece.com";
 const SLUG: &str = "readonepiecemangaonline";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Read One Piece Manga Online · en · manga";
 const MATURE: bool = false;

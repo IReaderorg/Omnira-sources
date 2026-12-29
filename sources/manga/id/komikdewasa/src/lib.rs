@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/id/komikdewasa and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.id.komikdewasa";
 const NAME: &str = "Komik Dewasa";
@@ -9,6 +8,7 @@ const LANG: &str = "id";
 const SITE: &str = "https://komikdewasa.mom";
 const BASE: &str = "https://komikdewasa.mom";
 const SLUG: &str = "komikdewasa";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Komik Dewasa · id · manga";
 const MATURE: bool = true;

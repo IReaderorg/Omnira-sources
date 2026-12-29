@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/tr/patimanga and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.tr.patimanga";
 const NAME: &str = "Pati Manga";
@@ -9,6 +8,7 @@ const LANG: &str = "tr";
 const SITE: &str = "https://www.patimanga.com";
 const BASE: &str = "https://www.patimanga.com";
 const SLUG: &str = "patimanga";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Pati Manga · tr · manga";
 const MATURE: bool = false;

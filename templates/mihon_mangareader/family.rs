@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 // Keiyoushi MangaReader.kt with MangaNow, RawOtaku and Jmanga overrides.
 use super::*;
+use omnira_source_sdk::simple::encode_query_component as encode;
+include!("../mihon_mangathemesia/html.rs");
+include!("../mihon_mangathemesia/label.rs");
+include!("../mihon_mangathemesia/labels.rs");
+include!("../mihon_mangathemesia/attr.rs");
+include!("../mihon_mangathemesia/controls.rs");
+include!("../mihon_mangathemesia/input.rs");
 
 const IMG: &[&str] = &["data-lazy-src","data-src","data-url","src"];
 

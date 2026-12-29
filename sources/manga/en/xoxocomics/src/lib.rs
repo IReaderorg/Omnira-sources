@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/en/xoxocomics and lib-multisrc/wpcomics.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.en.xoxocomics";
 const NAME: &str = "XOXO Comics";
@@ -9,6 +8,7 @@ const LANG: &str = "en";
 const SITE: &str = "https://xoxocomic.com";
 const BASE: &str = "https://xoxocomic.com";
 const SLUG: &str = "xoxocomics";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "XOXO Comics · en · manga";
 const MATURE: bool = false;

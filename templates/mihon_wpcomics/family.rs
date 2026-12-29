@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 // Adapted from WPComics.kt, Dto.kt and the registered site overrides.
 use super::*;
+use omnira_source_sdk::simple::encode_query_component as encode;
+include!("../mihon_mangathemesia/html.rs");
+include!("../mihon_mangathemesia/label.rs");
+include!("../mihon_mangathemesia/labels.rs");
+include!("../mihon_mangathemesia/attr.rs");
+include!("../mihon_mangathemesia/images.rs");
+include!("../mihon_mangathemesia/controls.rs");
+include!("../mihon_mangathemesia/input.rs");
 use serde_json::Value;
 
 const ATTRS:&[&str]=&["data-original","data-src","src"];
@@ -81,15 +89,9 @@ fn route(listing:&str,q:&str,n:u32,f:&[FilterValue]) -> String {
     format!("{url}?{}",args.join("&"))
 }
 
-fn fetch(url:&str) -> Reply<String> {
-    let res=http::get(local(url)?)?;
-    if res.final_url.starts_with(&format!("{BASE}/Account/Login")) {return Err("source.authentication".into());}
-    response(res)
-}
-
 pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue]) -> Reply<BookPage> {
     let url=route(listing,q,n,f);
-    let doc=Node::parse(&fetch(&url)?)?;
+    let doc=document(&url)?;
     let selector=if SLUG=="xoxocomics" && listing=="latest" {"li.row"} else {CARDS};
     let mut books=vec![];
     for row in doc.select(selector)? {
@@ -101,7 +103,7 @@ pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue]) -> Reply<BookPage> {
 }
 
 pub fn details(key:&str) -> Reply<BookDetails> {
-    let doc=Node::parse(&fetch(key)?)?;
+    let doc=document(key)?;
     let (title,author,description,status,genres,poster)=if regional() {
         ("h1.title-manga","li.author p.col-sm-8","p.detail-summary","li.status p.detail-info span","li.category p.detail-info a","img.image-comic")
     } else {
@@ -155,7 +157,7 @@ pub fn chapters(key:&str) -> Reply<Vec<ChapterItem>> {
         let html=if SLUG=="luottruyen" {
             let id=path(key)?.rsplit_once('-').ok_or(INVALID)?.1;
             form(format!("{BASE}/Story/ListChapterByStoryID"),format!("StoryID={}",encode(id)))?
-        } else {fetch(&url)?};
+        } else {get(&url)?};
         let doc=Node::parse(&html)?;
         let selector=if SLUG=="luottruyen" {"li.row:not(.heading)"} else if regional() {
             "div.list-chapter li.row:not(.heading):not([style])"
@@ -178,7 +180,7 @@ pub fn chapters(key:&str) -> Reply<Vec<ChapterItem>> {
 
 pub fn pages(key:&str) -> Reply<Vec<String>> {
     let url=if SLUG=="xoxocomics" {format!("{key}/all")} else {key.to_owned()};
-    let html=fetch(&url)?;
+    let html=get(&url)?;
     let doc=Node::parse(&html)?;
     let attrs:&[&str]=match SLUG {"doctruyen3q"=>&["src","data-src"],"toptruyen"|"luottruyen"=>&["src"],_=>ATTRS};
     let mut urls=images(&doc,&url,PAGES,attrs)?;

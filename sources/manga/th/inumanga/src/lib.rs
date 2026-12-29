@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/th/inumanga and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.th.inumanga";
 const NAME: &str = "Inu Manga";
@@ -9,6 +8,7 @@ const LANG: &str = "th";
 const SITE: &str = "https://www.inu-manga.net";
 const BASE: &str = "https://www.inu-manga.net";
 const SLUG: &str = "inumanga";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Inu Manga · th · manga";
 const MATURE: bool = true;

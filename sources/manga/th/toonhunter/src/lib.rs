@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/th/toonhunter and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.th.toonhunter";
 const NAME: &str = "ToonHunter";
@@ -9,6 +8,7 @@ const LANG: &str = "th";
 const SITE: &str = "https://toonhunter.com";
 const BASE: &str = "https://toonhunter.com";
 const SLUG: &str = "toonhunter";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "ToonHunter · th · manga";
 const MATURE: bool = true;

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/all/asmhentai and lib-multisrc/galleryadults.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.multi.asmhentai";
 const NAME: &str = "AsmHentai";
@@ -9,6 +8,7 @@ const LANG: &str = "multi";
 const SITE: &str = "https://asmhentai.com";
 const BASE: &str = "https://asmhentai.com";
 const SLUG: &str = "asmhentai";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "AsmHentai · multi · manga";
 const MATURE: bool = true;

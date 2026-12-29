@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/tr/arcurafansub and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.tr.arcurafansub";
 const NAME: &str = "Arcura Fansub";
@@ -9,6 +8,7 @@ const LANG: &str = "tr";
 const SITE: &str = "https://arcurafansub.com";
 const BASE: &str = "https://arcurafansub.com";
 const SLUG: &str = "arcurafansub";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Arcura Fansub · tr · manga";
 const MATURE: bool = true;

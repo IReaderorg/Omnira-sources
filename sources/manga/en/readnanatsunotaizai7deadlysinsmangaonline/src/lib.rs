@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/en/readnanatsunotaizai7deadlysinsmangaonline and lib-multisrc/mangacatalog.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.en.readnanatsunotaizai7deadlysinsmangaonline";
 const NAME: &str = "Read Nanatsu no Taizai 7 Deadly Sins Manga Online";
@@ -9,6 +8,7 @@ const LANG: &str = "en";
 const SITE: &str = "https://ww8.read7deadlysins.com";
 const BASE: &str = "https://ww8.read7deadlysins.com";
 const SLUG: &str = "readnanatsunotaizai7deadlysinsmangaonline";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Read Nanatsu no Taizai 7 Deadly Sins Manga Online · en · manga";
 const MATURE: bool = false;

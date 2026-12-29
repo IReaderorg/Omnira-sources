@@ -1,9 +1,29 @@
 // SPDX-License-Identifier: Apache-2.0
 // Keiyoushi Mangaverse.kt. Language is part of each public series path.
 use super::*;
+use omnira_source_sdk::simple::encode_query_component as encode;
+include!("../mihon_mangathemesia/html.rs");
+include!("../mihon_mangathemesia/label.rs");
+include!("../mihon_mangathemesia/attr.rs");
+include!("../mihon_mangathemesia/images.rs");
+include!("../mihon_mangathemesia/controls.rs");
 use serde_json::Value;
 
 pub fn filters() -> Vec<FilterDef> { vec![choice("lang","Language",LANGUAGES)] }
+
+fn original(image:String) -> String {
+    if let Some((stem,ext))=image.rsplit_once('.') {
+        if let Some((prefix,size))=stem.rsplit_once('-') {
+            if let Some((width,height))=size.split_once('x') {
+                if width.parse::<u32>().is_ok() && height.parse::<u32>().is_ok()
+                    && ext.bytes().all(|b|b.is_ascii_alphanumeric()) {
+                    return format!("{prefix}.{ext}");
+                }
+            }
+        }
+    }
+    image
+}
 
 fn language(value: &str) -> String {
     if SLUG == "mangamulti" { value.split('-').next().unwrap_or("").to_owned() } else { value.to_lowercase() }
@@ -19,7 +39,7 @@ fn check(key: &str, series: bool) -> Reply<&str> {
 // Public WordPress pagination state stays local to this one operation.
 fn more(doc: &Node, lang: &str, page: u32, category: Option<&str>) -> Reply<(Node,bool)> {
     let script = first(doc,"script#mangaverse-load-more-js-extra")?.outer_html();
-    let data = script.split_once('=').and_then(|(_,s)|s.split_once('>')).and_then(|(_,s)|s.split_once('=')).ok_or(INVALID)?.1;
+    let data = script.split_once('>').and_then(|(_,s)|s.split_once('=')).ok_or(INVALID)?.1;
     let config = serde_json::Deserializer::from_str(data).into_iter::<Value>().next().ok_or(INVALID)?.map_err(|_|INVALID)?;
     let nonce = config["nonce"].as_str().filter(|v|v.len()<=128).ok_or(INVALID)?;
     let kind = if category.is_some() { "series" } else { "series_grid" };
@@ -50,7 +70,7 @@ pub fn browse(_: &str, q: &str, n: u32, f: &[FilterValue]) -> Reply<BookPage> {
         if check(&key,true)? != lang { continue; }
         let image = a.select_first(".series-card-thumb")?.and_then(|node|node.attr("style"))
             .and_then(|s|Some(s.split_once("url('")?.1.split_once("')")?.0.to_string()));
-        books.push(BookItem { key,title:first(&a,".series-card-title")?.text(),author:None,cover_url:cover(&home,image) });
+        books.push(BookItem { key,title:first(&a,".series-card-title")?.text(),author:None,cover_url:cover(&home,image.map(original)) });
     }
     Ok(BookPage { books,has_next_page })
 }
@@ -60,7 +80,7 @@ pub fn details(key: &str) -> Reply<BookDetails> {
     let doc = document(key)?;
     Ok(BookDetails { key:key.into(),title:first(&doc,"h1.series-title")?.text(),
         description:label(&doc,".series-description")?,author:None,status:None,genres:vec![],
-        cover_url:cover(key,doc.select_first(".series-header-thumbnail img")?.and_then(|n|n.attr("src"))) })
+        cover_url:cover(key,doc.select_first(".series-header-thumbnail img")?.and_then(|n|n.attr("src")).map(original)) })
 }
 
 fn entries(doc: &Node, key: &str, lang: &str) -> Reply<Vec<ChapterItem>> {

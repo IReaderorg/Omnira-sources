@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/ja/comicyours and lib-multisrc/gigaviewer.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.ja.comicyours";
 const NAME: &str = "Comic Y-OURs";
@@ -9,6 +8,7 @@ const LANG: &str = "ja";
 const SITE: &str = "https://comic-y-ours.com";
 const BASE: &str = "https://comic-y-ours.com";
 const SLUG: &str = "comicyours";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Comic Y-OURs · ja · manga";
 const MATURE: bool = false;

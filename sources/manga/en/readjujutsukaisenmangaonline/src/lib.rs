@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/en/readjujutsukaisenmangaonline and lib-multisrc/mangacatalog.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.en.readjujutsukaisenmangaonline";
 const NAME: &str = "Read Jujutsu Kaisen Manga Online";
@@ -9,6 +8,7 @@ const LANG: &str = "en";
 const SITE: &str = "https://ww7.readjujutsukaisen.com";
 const BASE: &str = "https://ww7.readjujutsukaisen.com";
 const SLUG: &str = "readjujutsukaisenmangaonline";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Read Jujutsu Kaisen Manga Online · en · manga";
 const MATURE: bool = false;

@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // Adapted from Keiyoushi MangAdventure.kt, MangAdventureFilters.kt and MangAdventureAPI.kt.
 use super::*;
+use omnira_source_sdk::simple::encode_query_component as encode;
+include!("../mihon_mangathemesia/controls.rs");
+include!("../mihon_mangathemesia/input.rs");
 use serde_json::Value;
 
 pub fn filters() -> Vec<FilterDef> {

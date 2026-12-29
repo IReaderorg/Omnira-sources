@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/tr/sereinscan and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.tr.sereinscan";
 const NAME: &str = "Serein Scan";
@@ -9,6 +8,7 @@ const LANG: &str = "tr";
 const SITE: &str = "https://sereinscan.com";
 const BASE: &str = "https://sereinscan.com";
 const SLUG: &str = "sereinscan";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Serein Scan · tr · manga";
 const MATURE: bool = false;

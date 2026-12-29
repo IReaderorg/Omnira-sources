@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.mangaclub",
+  "cases": [
+    {
+      "name": "language-in-key",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.mangaclub.net/es/sample/p1.html"
+      },
+      "responses": [
+        {
+          "url": "https://www.mangaclub.net/es/sample/p1.html",
+          "contentType": "text/html",
+          "body": "<div class='entry-content'><figure><img data-src='/uno.jpg'></figure></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.mangaclub.net/uno.jpg"
+          }
+        ]
+      }
+    }
+  ]
+}

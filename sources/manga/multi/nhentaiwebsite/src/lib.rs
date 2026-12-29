@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/all/nhentaiwebsite and lib-multisrc/galleryadults.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.multi.nhentaiwebsite";
 const NAME: &str = "NHentai.website";
@@ -9,6 +8,7 @@ const LANG: &str = "multi";
 const SITE: &str = "https://nhentai.website";
 const BASE: &str = "https://nhentai.website";
 const SLUG: &str = "nhentaiwebsite";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "NHentai.website · multi · manga";
 const MATURE: bool = true;

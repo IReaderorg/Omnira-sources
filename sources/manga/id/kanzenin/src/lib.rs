@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/id/kanzenin and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.id.kanzenin";
 const NAME: &str = "Kanzenin";
@@ -9,6 +8,7 @@ const LANG: &str = "id";
 const SITE: &str = "https://kanzenin.info";
 const BASE: &str = "https://kanzenin.info";
 const SLUG: &str = "kanzenin";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Kanzenin · id · manga";
 const MATURE: bool = true;

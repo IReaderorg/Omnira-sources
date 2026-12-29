@@ -2,6 +2,13 @@
 // Public portions of Keiyoushi GalleryAdults.kt and its registered overrides.
 // No authentication, favourites, age confirmation, tracking or guessed page counts.
 use super::*;
+use omnira_source_sdk::simple::encode_query_component as encode;
+include!("../mihon_mangathemesia/html.rs");
+include!("../mihon_mangathemesia/label.rs");
+include!("../mihon_mangathemesia/labels.rs");
+include!("../mihon_mangathemesia/attr.rs");
+include!("../mihon_mangathemesia/controls.rs");
+include!("../mihon_mangathemesia/input.rs");
 use serde_json::Value;
 
 const IMG:&[&str]=&["data-cfsrc","data-src","data-lazy-src","srcset","src"];

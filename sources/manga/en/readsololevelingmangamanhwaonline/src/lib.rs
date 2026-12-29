@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/en/readsololevelingmangamanhwaonline and lib-multisrc/mangacatalog.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.en.readsololevelingmangamanhwaonline";
 const NAME: &str = "Read Solo Leveling Manga Manhwa Online";
@@ -9,6 +8,7 @@ const LANG: &str = "en";
 const SITE: &str = "https://ww5.readsololeveling.org";
 const BASE: &str = "https://ww5.readsololeveling.org";
 const SLUG: &str = "readsololevelingmangamanhwaonline";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manhwa";
 const DESCRIPTION: &str = "Read Solo Leveling Manga Manhwa Online · en · manhwa";
 const MATURE: bool = false;

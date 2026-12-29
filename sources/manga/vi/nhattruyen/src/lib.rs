@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/vi/nhattruyen and lib-multisrc/wpcomics.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.vi.nhattruyen";
 const NAME: &str = "NhatTruyen";
@@ -9,6 +8,7 @@ const LANG: &str = "vi";
 const SITE: &str = "https://nhattruyenqq.com";
 const BASE: &str = "https://nhattruyenqq.com";
 const SLUG: &str = "nhattruyen";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "NhatTruyen · vi · manga";
 const MATURE: bool = false;

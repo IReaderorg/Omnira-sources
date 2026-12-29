@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/ja/kuragebunch and lib-multisrc/gigaviewer.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.ja.kuragebunch";
 const NAME: &str = "Kurage Bunch";
@@ -9,6 +8,7 @@ const LANG: &str = "ja";
 const SITE: &str = "https://kuragebunch.com";
 const BASE: &str = "https://kuragebunch.com";
 const SLUG: &str = "kuragebunch";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Kurage Bunch · ja · manga";
 const MATURE: bool = true;

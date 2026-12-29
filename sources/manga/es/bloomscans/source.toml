@@ -1,0 +1,11 @@
+id = "org.omnira.es.bloomscans"
+name = "Bloom Scans"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://bloomscans.com"]
+cover_origins = ["https://bloomscans.com"]
+description = "Bloom Scans · es · manga"

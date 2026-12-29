@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rust adaptation of Keiyoushi src/id/rosyscans and lib-multisrc/mangathemesia.
 // See NOTICE for the upstream revision and changes.
-#![allow(dead_code)]
 
 const ID: &str = "org.omnira.id.rosyscans";
 const NAME: &str = "Rosyscans";
@@ -9,6 +8,7 @@ const LANG: &str = "id";
 const SITE: &str = "https://rosyscans.com";
 const BASE: &str = "https://rosyscans.com";
 const SLUG: &str = "rosyscans";
+const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Rosyscans · id · manga";
 const MATURE: bool = true;
