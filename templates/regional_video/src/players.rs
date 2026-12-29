@@ -2,12 +2,22 @@
 //! Public, exact player identities. Called only for a literal link from
 //! the already selected item. No navigation or permission is performed here.
 pub mod cloud_worker;
+pub mod uservideo;
+mod yourupload;
 mod gupload;
 mod html;
 mod literal;
 mod renditions;
 pub use literal::Layout;
 pub use renditions::{page_scope, tracks};
+
+fn declarations(body: &str) -> Result<Vec<crate::web::Row>> {
+    let selector = concat!(
+        "script:not([src]):not([nonce]):not([hidden]):not([data-drm]):not([data-key])",
+        ":not([data-headers]):not([data-cookie]):not([data-token]):not([data-license])"
+    );
+    crate::web::rows(body, selector, &[("", "")], 64)
+}
 
 /// Visible text may supply episode, quality and audio hints. Never forward
 /// control text as a URL, an identifier or an access instruction.
@@ -55,6 +65,8 @@ players! {
     USERSCLOUD, "userscloud.com", "userscloud", "Userscloud";
     HUBU, "hubu.cloud", "hubucloud", "Hubu";
     GUPLOAD, "gupload.xyz", "gupload", "GUpload";
+    USERVIDEO, "uservideo.xyz", "uservideo", "Uservideo";
+    YOURUPLOAD, "www.yourupload.com", "yourupload", "Yourupload";
     WIBUFILE, "wibufile.com", "wibufile", "Wibufile";
     SECVIDEO, "secvideo1.online", "secvideo1", "Secvideo1";
     FSST, "fsst.online", "fsstonline", "FsstOnline";
@@ -148,7 +160,7 @@ impl Player {
     /// must use the same named branch as the selected embed.
     pub fn listed(self, url: &str, body: &str) -> Result<Vec<Track>> {
         let key = self.asset(url).ok_or(Failure::Permission)?;
-        if self == MODIPLAY {
+        if self == MODIPLAY || self == USERVIDEO {
             return Err(Failure::Unsupported);
         }
         if [KRAKENFILES, USERSCLOUD, HUBU].contains(&self) {
@@ -159,6 +171,9 @@ impl Player {
         }
         if self == GUPLOAD {
             return gupload::listed(&key, body);
+        }
+        if self == YOURUPLOAD {
+            return yourupload::listed(body);
         }
         let base = if self == DESUSTREAM {
             let folder = key.split('.').nth(1).and_then(|folder| self.prefix(folder))

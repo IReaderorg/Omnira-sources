@@ -46,7 +46,7 @@ fn config(key: &str, raw: &str, scope: episode::Coordinates) -> Result<Track> {
         return Err(Failure::Permission);
     }
     let player = renditions::Player {
-        origin: GUPLOAD.origin, name: GUPLOAD.name, layout: Layout::Jw, scope,
+        origin: GUPLOAD.origin, name: GUPLOAD.name, layout: Layout::Jw, scope, fallback_height: None,
     };
     let row = Entry::listed(&[("file", Some(data.video_url.as_str()))]);
     player.track(&row, false).ok_or(Failure::Unavailable)
@@ -54,11 +54,7 @@ fn config(key: &str, raw: &str, scope: episode::Coordinates) -> Result<Track> {
 
 pub(super) fn listed(key: &str, body: &str) -> Result<Vec<Track>> {
     let scope = page_scope(body)?;
-    let selector = concat!(
-        "script:not([src]):not([nonce]):not([hidden]):not([data-drm]):not([data-key])",
-        ":not([data-headers]):not([data-cookie]):not([data-token]):not([data-license])"
-    );
-    let scripts = web::rows(body, selector, &[("", "")], 64)?;
+    let scripts = super::declarations(body)?;
     let mut options = scripts.iter().filter_map(|r| web::field(r, 0))
         .filter(|text| text.starts_with("const config") && text.contains("\"videoUrl\""));
     let script = options.next().ok_or(Failure::Unavailable)?;

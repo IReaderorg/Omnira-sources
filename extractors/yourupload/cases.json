@@ -1,0 +1,340 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.yourupload",
+  "cases": [
+    {
+      "name": "selected-file-with-title-quality-and-sidecar",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://www.yourupload.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.yourupload.com/e/River09",
+          "contentType": "text/html",
+          "body": "<title>River S02E03 720p</title><script>var jwplayerOptions = {file:'https://cdn.example.org/River.S02E03.mp4',tracks:[{file:'/River.S02E03.vtt',kind:'captions',label:'English'}]};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.e.p.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Yourupload",
+                      "seekable": true,
+                      "format": "mp4",
+                      "label": "720p"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "en"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "file-quality-overrides-title",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://www.yourupload.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.yourupload.com/e/River09",
+          "contentType": "text/html",
+          "body": "<title>River S02E03 720p</title><script>var jwplayerOptions = {file:'https://cdn.example.org/River.S02E03.1080p.mp4',tracks:[{file:'/River.S02E03.vtt',kind:'captions',label:'English'}]};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.e.p.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Yourupload",
+                      "seekable": true,
+                      "format": "mp4",
+                      "label": "1080p"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "en"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "exact-embed-id-and-file",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.p.River09"
+      },
+      "grants": [
+        "https://www.yourupload.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.yourupload.com/embed/River09",
+          "contentType": "text/html",
+          "body": "<title>River S02E03 720p</title><script>var jwplayerOptions = {file:'https://cdn.example.org/River.S02E03.mp4',tracks:[{file:'/River.S02E03.vtt',kind:'captions',label:'English'}]};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.embed.p.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Yourupload",
+                      "seekable": true,
+                      "format": "mp4",
+                      "label": "720p"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "en"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "unrelated-player-variable-not-consumed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://www.yourupload.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.yourupload.com/e/River09",
+          "contentType": "text/html",
+          "body": "<title>River S02E03 720p</title><script>var otherConfig = {file:'https://cdn.example.org/River.S02E03.mp4',tracks:[{file:'/River.S02E03.vtt',kind:'captions',label:'English'}]};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-other-episode-file",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://www.yourupload.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.yourupload.com/e/River09",
+          "contentType": "text/html",
+          "body": "<title>River S02E03 720p</title><script>var jwplayerOptions = {file:'https://cdn.example.org/River.S02E04.mp4',tracks:[{file:'/River.S02E03.vtt',kind:'captions',label:'English'}]};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "conflicting-option-lists-not-combined",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://www.yourupload.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.yourupload.com/e/River09",
+          "contentType": "text/html",
+          "body": "<title>River S02E03 720p</title><script>var jwplayerOptions = {file:'https://cdn.example.org/River.S02E03.mp4',tracks:[{file:'/River.S02E03.vtt',kind:'captions',label:'English'}]};</script><script>var jwplayerOptions = {file:'https://cdn.example.org/River.S02E03.mp4',tracks:[{file:'/River.S02E03.vtt',kind:'captions',label:'English'}]};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "no-nonce-or-script-gates",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://www.yourupload.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.yourupload.com/e/River09",
+          "contentType": "text/html",
+          "body": "<title>River S02E03 720p</title><script hidden>var jwplayerOptions = {file:'https://cdn.example.org/River.S02E03.mp4',tracks:[{file:'/River.S02E03.vtt',kind:'captions',label:'English'}]};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-private-url-query",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://www.yourupload.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.yourupload.com/e/River09",
+          "contentType": "text/html",
+          "body": "<title>River S02E03 720p</title><script>var jwplayerOptions = {file:'https://cdn.example.org/River.S02E03.mp4?x=1',tracks:[{file:'/River.S02E03.vtt',kind:'captions',label:'English'}]};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-selector-on-paywall",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://www.yourupload.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.yourupload.com/e/River09",
+          "contentType": "text/html",
+          "body": "<div class=\"paywall\"></div><title>River S02E03 720p</title><script>var jwplayerOptions = {file:'https://cdn.example.org/River.S02E03.mp4',tracks:[{file:'/River.S02E03.vtt',kind:'captions',label:'English'}]};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-redirect-follow",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://www.yourupload.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.yourupload.com/e/River09",
+          "contentType": "text/html",
+          "body": "",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 302,
+          "headers": {
+            "location": "https://other.example.org/e/River09"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-private-item-request",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.item.p.login"
+      },
+      "grants": [
+        "https://www.yourupload.com"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}

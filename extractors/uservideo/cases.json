@@ -1,0 +1,450 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.uservideo",
+  "cases": [
+    {
+      "name": "matching-public-list-with-subtitles-and-alternatives",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://uservideo.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://uservideo.xyz/e/River09",
+          "contentType": "text/html",
+          "body": "<title>River S02E03</title><script>var hosts = [\"https://uservideo.xyz\"]; var servers = \"River09\";</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://uservideo.xyz/s/River09",
+          "contentType": "application/json",
+          "body": "{\"sources\":[{\"src\":\"https://cdn.example.org/River.S02E03.720p.mp4\",\"type\":\"video/mp4\",\"label\":\"720p\"},{\"src\":\"https://cdn.example.org/River.S02E04.480p.mp4\"},{\"src\":\"https://cdn.example.org/River.S02E03.1080p.m3u8\",\"language\":\"ja\"},{\"src\":\"https://cdn.example.org/blocked.mp4\",\"protected\":true}],\"tracks\":[{\"file\":\"https://cc.example.org/River.S02E03.vtt\",\"kind\":\"captions\",\"label\":\"English\"},{\"file\":\"https://cc.example.org/River.S02E04.vtt\",\"kind\":\"subtitles\",\"label\":\"Spanish\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.e.p.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Uservideo",
+                      "seekable": true,
+                      "format": "mp4",
+                      "label": "720p"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Uservideo",
+                      "seekable": true,
+                      "format": "hls",
+                      "label": "1080p",
+                      "adaptive": true,
+                      "language": "ja"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "en"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "page-height-when-rendition-omits-it",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09_720p"
+      },
+      "grants": [
+        "https://uservideo.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://uservideo.xyz/e/River09_720p",
+          "contentType": "text/html",
+          "body": "<script>var hosts = [\"https://uservideo.xyz\"]; var servers = \"River09_720p\";</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://uservideo.xyz/s/River09_720p",
+          "contentType": "application/json",
+          "body": "{\"sources\":[{\"src\":\"https://media.example.org/River.mp4\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.e.p.River09_720p",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Uservideo",
+                      "seekable": true,
+                      "format": "mp4",
+                      "label": "720p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-foreign-service-request",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://uservideo.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://uservideo.xyz/e/River09",
+          "contentType": "text/html",
+          "body": "<script>var hosts = [\"https://uservideo.xyz.example.org\"]; var servers = \"River09\";</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-ambiguous-host-list",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://uservideo.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://uservideo.xyz/e/River09",
+          "contentType": "text/html",
+          "body": "<script>var hosts = [\"https://uservideo.xyz\",\"https://video.example.org\"]; var servers = \"River09\";</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "different-server-id-never-requested",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://uservideo.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://uservideo.xyz/e/River09",
+          "contentType": "text/html",
+          "body": "<script>var hosts = [\"https://uservideo.xyz\"]; var servers = \"River10\";</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "two-competing-declarations-are-not-a-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://uservideo.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://uservideo.xyz/e/River09",
+          "contentType": "text/html",
+          "body": "<script>var hosts = [\"https://uservideo.xyz\"]; var servers = \"River09\";</script><script>var hosts = [\"https://uservideo.xyz\"]; var servers = \"River09\";</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "no-dynamic-player-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://uservideo.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://uservideo.xyz/e/River09",
+          "contentType": "text/html",
+          "body": "<script>var hosts = [\"https://uservideo.xyz\"]; var servers = server();</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "blocked-item-never-requests-list",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://uservideo.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://uservideo.xyz/e/River09",
+          "contentType": "text/html",
+          "body": "<form data-premium></form><script>var hosts = [\"https://uservideo.xyz\"]; var servers = \"River09\";</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "empty-source-list",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://uservideo.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://uservideo.xyz/e/River09",
+          "contentType": "text/html",
+          "body": "<title>River S02E03</title><script>var hosts = [\"https://uservideo.xyz\"]; var servers = \"River09\";</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://uservideo.xyz/s/River09",
+          "contentType": "application/json",
+          "body": "{\"sources\":[]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-single-root-url-in-place-of-list",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://uservideo.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://uservideo.xyz/e/River09",
+          "contentType": "text/html",
+          "body": "<title>River S02E03</title><script>var hosts = [\"https://uservideo.xyz\"]; var servers = \"River09\";</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://uservideo.xyz/s/River09",
+          "contentType": "application/json",
+          "body": "{\"src\":\"https://media.example.org/River.mp4\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "no-cross-origin-navigation",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://uservideo.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://uservideo.xyz/e/River09",
+          "contentType": "text/html",
+          "body": "<title>River S02E03</title><script>var hosts = [\"https://uservideo.xyz\"]; var servers = \"River09\";</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://uservideo.xyz/s/River09",
+          "contentType": "application/json",
+          "body": "",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 302,
+          "headers": {
+            "location": "https://mirror.example.org/file/River09"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-response-under-challenge",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://uservideo.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://uservideo.xyz/e/River09",
+          "contentType": "text/html",
+          "body": "<title>River S02E03</title><script>var hosts = [\"https://uservideo.xyz\"]; var servers = \"River09\";</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://uservideo.xyz/s/River09",
+          "contentType": "application/json",
+          "body": "{\"sources\":[{\"src\":\"https://cdn.example.org/River.S02E03.720p.mp4\",\"type\":\"video/mp4\",\"label\":\"720p\"},{\"src\":\"https://cdn.example.org/River.S02E04.480p.mp4\"},{\"src\":\"https://cdn.example.org/River.S02E03.1080p.m3u8\",\"language\":\"ja\"},{\"src\":\"https://cdn.example.org/blocked.mp4\",\"protected\":true}],\"tracks\":[{\"file\":\"https://cc.example.org/River.S02E03.vtt\",\"kind\":\"captions\",\"label\":\"English\"},{\"file\":\"https://cc.example.org/River.S02E04.vtt\",\"kind\":\"subtitles\",\"label\":\"Spanish\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "headers": {
+            "cf-mitigated": "challenge"
+          }
+        }
+      ],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "unknown-authorization-state-is-not-public",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://uservideo.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://uservideo.xyz/e/River09",
+          "contentType": "text/html",
+          "body": "<title>River S02E03</title><script>var hosts = [\"https://uservideo.xyz\"]; var servers = \"River09\";</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://uservideo.xyz/s/River09",
+          "contentType": "application/json",
+          "body": "{\"sources\":[],\"private\":true}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "login-asset-never-fetches",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.login"
+      },
+      "grants": [
+        "https://uservideo.xyz"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}

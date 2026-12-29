@@ -59,6 +59,7 @@ pub struct List<'a> {
     pub video: Vec<Entry<'a>>,
     pub captions: Vec<Entry<'a>>,
     pub title: Option<&'a str>,
+    pub fallback_height: Option<u32>,
 }
 
 struct Cursor<'a>(&'a str);

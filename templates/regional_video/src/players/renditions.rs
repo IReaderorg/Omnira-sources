@@ -61,6 +61,7 @@ pub(super) struct Player<'a> {
     pub(super) name: &'a str,
     pub(super) layout: Layout,
     pub(super) scope: episode::Coordinates,
+    pub(super) fallback_height: Option<u32>,
 }
 
 impl Player<'_> {
@@ -98,7 +99,7 @@ impl Player<'_> {
             }
             let heights = [row.get("res"), row.get("height"), Some(label), Some(name)];
             let mut available = heights.into_iter().flatten().filter_map(height);
-            let quality = available.next();
+            let quality = available.next().or(self.fallback_height);
             if available.any(|n| Some(n) != quality) {
                 return None;
             }
@@ -133,7 +134,7 @@ pub(super) fn same_item(
     Ok(true)
 }
 
-fn collect(
+pub(super) fn collect(
     origin: &str,
     name: &str,
     layout: Layout,
@@ -145,7 +146,7 @@ fn collect(
         return Err(Failure::Permission);
     }
     let scope = episode::include(scope, title).ok_or(Failure::Stale)?;
-    let player = Player { origin, name, layout, scope };
+    let player = Player { origin, name, layout, scope, fallback_height: options.fallback_height };
     let mut selected = scope;
     let mut keys = BTreeSet::new();
     let mut files = Vec::new();
@@ -200,11 +201,7 @@ pub fn tracks(
         return Ok(Vec::new());
     }
     let mut chosen = None;
-    let selector = concat!(
-        "script:not([src]):not([nonce]):not([hidden]):not([data-drm]):not([data-key])",
-        ":not([data-headers]):not([data-cookie]):not([data-token]):not([data-license])"
-    );
-    let rows = web::rows(document, selector, &[("", "")], 64)?;
+    let rows = super::declarations(document)?;
     for row in &rows {
         let Some(raw) = web::field(row, 0).filter(|s| s.contains(layout.field())) else { continue };
         let options = match literal::parse(raw, layout) {
