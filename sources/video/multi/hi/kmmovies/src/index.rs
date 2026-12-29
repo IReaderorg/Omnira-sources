@@ -8,6 +8,7 @@ use super::{
 };
 use omnira_regional_video::{
     Site,
+    episode::{self, number},
     web::{Result, Row, field, rows},
 };
 use omnira_source_sdk::{
@@ -28,58 +29,15 @@ const SAFE: &str = concat!(
 
 type Directories = BTreeMap<Route, (u32, String)>;
 
-fn number(word: &str) -> Option<u32> {
-    word.parse().ok().filter(|n| (1..=999_999).contains(n))
-}
-
-// Accept "Season 2", "S02E03", "Ep. 3" and a numeric ep-name, never
-// infer an episode from a resolution, a year or an arbitrary row index.
 fn coordinates(label: &str) -> (Option<u32>, Option<u32>) {
-    let mut season = None;
-    let mut episode = None;
-    let mut expect = None;
-    for word in label.split(|c: char| !c.is_ascii_alphanumeric()).filter(|v| !v.is_empty()) {
-        let w = word.to_ascii_lowercase();
-        match w.as_str() {
-            "season" | "s" => { expect = Some('s'); continue; }
-            "episode" | "ep" | "e" => { expect = Some('e'); continue; }
-            _ => {}
-        }
-        let (s, e) = if let Some(v) = w.strip_prefix("season") {
-            (number(v), None)
-        } else if let Some(v) = w.strip_prefix('s') {
-            match v.split_once('e') {
-                Some((s, e)) => (number(s), number(e)),
-                None => (number(v), None),
-            }
-        } else if let Some(v) = w.strip_prefix("episode")
-            .or_else(|| w.strip_prefix("ep")).or_else(|| w.strip_prefix('e'))
-        {
-            (None, number(v))
-        } else {
-            match expect {
-                Some('s') => (number(&w), None),
-                Some('e') => (None, number(&w)),
-                _ => (None, None),
-            }
-        };
-        expect = None;
-        if s.is_some() && season.is_some() && s != season
-            || e.is_some() && episode.is_some() && e != episode
-        {
-            return (None, None);
-        }
-        season = season.or(s);
-        episode = episode.or(e);
-    }
-    (season, episode)
+    episode::explicit(label).unwrap_or_default()
 }
 
 fn row_number(season: u32, raw: &str) -> Option<Position> {
     if protected(raw) || raw.contains(['+', '&', ',']) {
         return None;
     }
-    let (seen, n) = coordinates(raw);
+    let (seen, n) = episode::explicit(raw)?;
     if seen.is_some_and(|s| s != season) {
         return None;
     }
@@ -114,7 +72,7 @@ fn anchors(sheet: &mut Sheet, body: &str, selector: &str, title: &str, series: b
         let text = field(&row, 4).unwrap_or_default();
         let label = format!("{group} {} {} {text}",
             field(&row, 2).unwrap_or_default(), field(&row, 3).unwrap_or_default());
-        let (s, e) = coordinates(&label);
+        let Some((s, e)) = episode::explicit(&label) else { continue };
         let pos = if series {
             let (Some(s), Some(e)) = (s.or_else(|| coordinates(title).0), e) else { continue };
             Position::Episode(s, e)
@@ -186,12 +144,6 @@ pub fn post(route: Route, body: &str, title: &str) -> Result<(Sheet, Directories
 fn add_row(sheet: &mut Sheet, pos: Position, row: &Row, inherited: &str) -> Result<()> {
     let Some(href) = field(row, 0) else { return Ok(()) };
     let text = field(row, 2).unwrap_or_default();
-    let (s, e) = coordinates(text);
-    if let Position::Episode(season, episode) = pos
-        && (s.is_some_and(|v| v != season) || e.is_some_and(|v| v != episode))
-    {
-        return Ok(());
-    }
     sheet.add(pos, href, &format!("{inherited} {text}"), field(row, 3), field(row, 4))
 }
 
@@ -205,7 +157,7 @@ pub fn directory(route: Route, body: &str, season: u32, label: &str) -> Result<S
             if protected(text) {
                 return Err(Failure::Permission);
             }
-            if coordinates(text).0.is_some_and(|v| v != season) {
+            if !episode::agrees((Some(season), None), &[text]) {
                 return Err(Failure::Stale);
             }
         }

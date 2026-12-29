@@ -211,6 +211,29 @@
           ]
         }
       }
+    },
+    {
+      "name": "contradictory-file-cannot-become-a-quality",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://send.now"
+      ],
+      "responses": [
+        {
+          "url": "https://send.now/River09",
+          "contentType": "text/html",
+          "body": "<title>Quiet.S02E07</title><a href=\"https://cdn.example.org/River.S02E08.mp4\">1080p</a><a href=\"https://cdn.example.org/film.mp4\">Episode 7 + Episode 8</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
     }
   ]
 }

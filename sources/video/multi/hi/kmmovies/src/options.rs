@@ -3,7 +3,7 @@
 //! the exact selected page before the reader reviews its media origin.
 use super::{Catalog, EPISODES, article, details, index, page, protected, public_path, routes};
 use omnira_regional_video::{
-    Site, media, routing,
+    Site, episode, media, routing,
     web::{self, Result},
 };
 use omnira_source_sdk::{
@@ -169,6 +169,15 @@ impl Sheet {
             return Ok(());
         }
         let Some(url) = web::direct_url(&self.route.url(), href) else { return Ok(()) };
+        let scope = match pos {
+            Position::Movie => (None, None),
+            Position::Episode(s, e) => (Some(s), Some(e)),
+        };
+        if !episode::agrees(scope, &[label])
+            || pos == Position::Movie && episode::explicit(label) != Some((None, None))
+        {
+            return Ok(());
+        }
         let (lang, multi) = media::audio_hint(label);
         let q = media::quality(label).or_else(|| media::quality(&url));
         let id = identity(&url);
@@ -188,6 +197,12 @@ impl Sheet {
         } else {
             return Ok(());
         };
+        if let Some(url) = track.url.as_deref()
+            && (!episode::agrees(scope, &[label, episode::filename(url)])
+                || pos == Position::Movie && episode::explicit(episode::filename(url)) != Some((None, None)))
+        {
+            return Ok(());
+        }
         if track.deferred_key.is_some() {
             media::describe_choice(&mut track, label, "बहुभाषी");
         } else if track.kind == "video" && multi {
@@ -228,6 +243,22 @@ pub fn selected(request: &Request, handle: &str, provider: &str) -> Result<Page>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_row_cannot_inherit_another_episode_by_an_ambiguous_label_or_filename() {
+        let route = Route::article("quiet/").expect("article");
+        let mut sheet = Sheet::new(route);
+        let pos = Position::Episode(1, 2);
+        let add = |items: &mut Sheet, file: &str, label: &str| {
+            let url = format!("https://files.example.org/{file}");
+            items.add(pos, &url, label, None, None).expect("read control");
+        };
+        add(&mut sheet, "quiet.S01E03.mp4", "Hindi 1080p");
+        add(&mut sheet, "other.mp4", "Episode 2 + Episode 3");
+        assert!(sheet.tracks.is_empty());
+        add(&mut sheet, "quiet.S01E02.mp4", "Hindi 720p");
+        assert_eq!(sheet.tracks[&pos].len(), 1);
+    }
 
     #[test]
     fn keys_do_not_switch_site_kind_or_coordinate() {

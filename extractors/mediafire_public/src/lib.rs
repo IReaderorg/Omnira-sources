@@ -5,7 +5,7 @@ mod page;
 mod reference;
 
 use omnira_regional_video::{
-    media,
+    episode, media,
     web::{self, Result, field},
 };
 use omnira_source_sdk::{
@@ -52,7 +52,9 @@ fn direct(file: &PublicFile<'_>, href: &str, label: &str) -> Result<Track> {
     }
     let mut parts = path.rsplit('/');
     let name = parts.next().ok_or(Failure::InvalidResponse)?;
-    if parts.next() != Some(file.id) || file.name.is_some_and(|expected| expected != name) {
+    if parts.next() != Some(file.id) || file.name.is_some_and(|expected| expected != name)
+        || !episode::agrees((None, None), &[name, label])
+    {
         return Err(Failure::Stale);
     }
     if !reference::permitted_name(name) {
@@ -125,6 +127,9 @@ mod tests {
         let item = reference::selected("mf1f.River09.example_720p.webm").unwrap();
         let url = "https://download9.mediafire.com/public/River09/example_720p.webm";
         let track = direct(&item, url, "").unwrap();
+        let anon = reference::selected("mf1.River09").unwrap();
+        let stale = url.replace("example_720p", "Quiet.S01E08");
+        assert!(matches!(direct(&anon, &stale, "Quiet S1E7"), Err(Failure::Stale)));
         assert_eq!(track.format.as_deref(), Some("webm"));
         assert_eq!(track.label, "720p");
         assert!(!track.download && !track.cast);
