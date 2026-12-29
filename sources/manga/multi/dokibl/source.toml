@@ -1,0 +1,11 @@
+id = "org.omnira.multi.dokibl"
+name = "DokiBL"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://dokibl.com"]
+cover_origins = ["https://dokibl.com"]
+description = "English and Indonesian editions with local search and genre controls."

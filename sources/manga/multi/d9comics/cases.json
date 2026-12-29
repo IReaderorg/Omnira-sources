@@ -1,0 +1,174 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.d9comics",
+  "cases": [
+    {
+      "name": "public-en",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "en/series/demo/chapter/comics-online-en/sample.html"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://d9comics.com/a.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://d9comics.com/api/series",
+          "body": "{\"series\": [{\"id\": \"demo\", \"titles\": {\"es\": \"Sample\"}}]}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://d9comics.com/api/comics",
+          "body": "{\"comics\": [{\"url\": \"/comics-online-en/sample.html\", \"title\": \"Sample\", \"seriesId\": \"demo\", \"lang\": \"en\", \"issueNumber\": 1}, {\"url\": \"/private/hidden\", \"title\": \"Sample\", \"seriesId\": \"demo\", \"lang\": \"en\", \"issueNumber\": 1, \"private\": true}]}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://d9comics.com/comics-online-en/sample.html",
+          "body": "<script>window.DB={Comic:{\"pages\":[\"a.png\"]}};</script>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "private-en",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "en/series/demo/chapter/private/hidden"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://d9comics.com/api/series",
+          "body": "{\"series\": [{\"id\": \"demo\", \"titles\": {\"es\": \"Sample\"}}]}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://d9comics.com/api/comics",
+          "body": "{\"comics\": [{\"url\": \"/comics-online-en/sample.html\", \"title\": \"Sample\", \"seriesId\": \"demo\", \"lang\": \"en\", \"issueNumber\": 1}, {\"url\": \"/private/hidden\", \"title\": \"Sample\", \"seriesId\": \"demo\", \"lang\": \"en\", \"issueNumber\": 1, \"private\": true}]}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "public-es",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "es/series/demo/chapter/comics-online-es/sample.html"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://d9comics.com/a.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://d9comics.com/api/series",
+          "body": "{\"series\": [{\"id\": \"demo\", \"titles\": {\"es\": \"Sample\"}}]}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://d9comics.com/api/comics",
+          "body": "{\"comics\": [{\"url\": \"/comics-online-es/sample.html\", \"title\": \"Sample\", \"seriesId\": \"demo\", \"lang\": \"es\", \"issueNumber\": 1}, {\"url\": \"/private/hidden\", \"title\": \"Sample\", \"seriesId\": \"demo\", \"lang\": \"es\", \"issueNumber\": 1, \"private\": true}]}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://d9comics.com/comics-online-es/sample.html",
+          "body": "<script>window.DB={Comic:{\"pages\":[\"a.png\"]}};</script>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "private-es",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "es/series/demo/chapter/private/hidden"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://d9comics.com/api/series",
+          "body": "{\"series\": [{\"id\": \"demo\", \"titles\": {\"es\": \"Sample\"}}]}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://d9comics.com/api/comics",
+          "body": "{\"comics\": [{\"url\": \"/comics-online-es/sample.html\", \"title\": \"Sample\", \"seriesId\": \"demo\", \"lang\": \"es\", \"issueNumber\": 1}, {\"url\": \"/private/hidden\", \"title\": \"Sample\", \"seriesId\": \"demo\", \"lang\": \"es\", \"issueNumber\": 1, \"private\": true}]}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "public-pt",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "pt/series/demo/chapter/comics-online-pt/sample.html"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://d9comics.com/a.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://d9comics.com/api/series",
+          "body": "{\"series\": [{\"id\": \"demo\", \"titles\": {\"es\": \"Sample\"}}]}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://d9comics.com/api/comics",
+          "body": "{\"comics\": [{\"url\": \"/comics-online-pt/sample.html\", \"title\": \"Sample\", \"seriesId\": \"demo\", \"lang\": \"pt\", \"issueNumber\": 1}, {\"url\": \"/private/hidden\", \"title\": \"Sample\", \"seriesId\": \"demo\", \"lang\": \"pt\", \"issueNumber\": 1, \"private\": true}]}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://d9comics.com/comics-online-pt/sample.html",
+          "body": "<script>window.DB={Comic:{\"pages\":[\"a.png\"]}};</script>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "private-pt",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "pt/series/demo/chapter/private/hidden"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://d9comics.com/api/series",
+          "body": "{\"series\": [{\"id\": \"demo\", \"titles\": {\"es\": \"Sample\"}}]}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://d9comics.com/api/comics",
+          "body": "{\"comics\": [{\"url\": \"/comics-online-pt/sample.html\", \"title\": \"Sample\", \"seriesId\": \"demo\", \"lang\": \"pt\", \"issueNumber\": 1}, {\"url\": \"/private/hidden\", \"title\": \"Sample\", \"seriesId\": \"demo\", \"lang\": \"pt\", \"issueNumber\": 1, \"private\": true}]}",
+          "contentType": "application/json"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.dokibl",
+  "cases": [
+    {
+      "name": "en",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "en/sample/chapter/ch-1"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://dokibl.com/sample.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://dokibl.com/manga-sample",
+          "body": "<ul class=\"ch-list\"><li><a href=\"/manga-sample/ch-1\"><span class=\"ch-name\">Sample</span></a></li></ul>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://dokibl.com/manga-sample/ch-1",
+          "body": "<div class=\"page-chapter\"><img src=\"/sample.png\"></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "id",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "id/sample/chapter/ch-1"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://dokibl.com/sample.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://dokibl.com/id/komik-sample",
+          "body": "<ul class=\"ch-list\"><li><a href=\"/id/komik-sample/ch-1\"><span class=\"ch-name\">Sample</span></a></li></ul>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://dokibl.com/id/komik-sample/ch-1",
+          "body": "<div class=\"page-chapter\"><img src=\"/sample.png\"></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "en/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      },
+      "responses": [
+        {
+          "url": "https://dokibl.com/search?sort=views_day",
+          "body": "<div class=\"wrap\"><div class=\"grid\"><div class=\"card\"><div class=\"card-title\"><a href=\"/manga-sample\">Sample</a></div></div></div></div>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}
