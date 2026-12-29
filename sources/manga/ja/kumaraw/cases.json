@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.ja.kumaraw",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ja.kumaraw",
+          "lang": "ja",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://kumaraw.com/",
+          "contentType": "text/html",
+          "body": "<div id=\"top_day\"><div class=\"story_item\"><div class=\"mg_name\"><a href=\"/manga/ao\">青</a></div></div></div><div id=\"top_all\"><div class=\"story_item\"><div class=\"mg_name\"><a href=\"/manga/ao\">青</a></div></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://kumaraw.com/manga/ao",
+              "title": "青"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://kumaraw.com/manga/ao/episode/manga/ao/2"
+      },
+      "responses": [
+        {
+          "url": "https://kumaraw.com/manga/ao",
+          "contentType": "text/html",
+          "body": "<div class=\"chapter_box\"><div class=\"item\"><a class=\"chapter_num\" href=\"/manga/ao/2\"># 2</a></div></div>"
+        },
+        {
+          "url": "https://kumaraw.com/manga/ao/2",
+          "contentType": "text/html",
+          "body": "<script>var slides_p_path = [\"aHR0cHM6Ly9rdW1hcmF3LmNvbS9i\",\"aHR0cHM6Ly9rdW1hcmF3LmNvbS9h\",];</script>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://kumaraw.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://kumaraw.com/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/ao",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+id = "org.omnira.zh.mh160"
+name = "漫画160"
+lang = "zh"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhua"]
+nsfw = false
+origins = ["https://www.mh160mh.com", "https://m.mh160mh.com", "https://mhpic6.tgmhfc.uk", "https://mhpic5er.tgmhfc.uk", "https://mhpic789-5.tgmhfc.uk", "https://mhpic7fr.tgmhfc.uk", "https://mhpicwt.tgmhfc.uk", "https://mhpicwx.tgmhfc.uk"]
+cover_origins = ["https://www.mh160mh.com", "https://m.mh160mh.com", "https://mhpic6.tgmhfc.uk", "https://mhpic5er.tgmhfc.uk", "https://mhpic789-5.tgmhfc.uk", "https://mhpic7fr.tgmhfc.uk", "https://mhpicwt.tgmhfc.uk", "https://mhpicwx.tgmhfc.uk"]
+description = "漫画160 · zh manhua"
