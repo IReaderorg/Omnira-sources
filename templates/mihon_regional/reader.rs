@@ -4,12 +4,13 @@
 use crate::{DESCRIPTION, ID, KIND, LANGUAGE, LATEST, MATURE, NAME, ORIGINS, SITE, provider};
 use omnira_source_sdk::{
     ExtendedSource, Source,
-    capabilities::{CONTENT, Capability, Failure, Feature, ILLUSTRATED, RESOLVE},
+    capabilities::{CONTENT, Capability, DATES, Failure, Feature, ILLUSTRATED, PREFERENCES, RESOLVE},
     content::{Page, Request, Track, Work},
     host::http,
     templates::media::{Edition, illustrated},
 };
 pub use omnira_source_sdk::{host::html::Node, protocol::*};
+pub use omnira_source_sdk::{host::settings, preferences::{Choice, Field, Schema, VERSION as PREF_VERSION}};
 pub use serde_json::Value;
 
 pub type ResultOf<T> = Result<T, String>;
@@ -152,19 +153,81 @@ pub enum Images {
     Deferred(usize, fn(&str, &str, usize) -> ResultOf<String>),
 }
 
+pub trait Profile: Default {
+    fn fields() -> Vec<Field> { vec![] }
+
+    fn language(_path: &str) -> &'static str { LANGUAGE }
+}
+
+impl Profile for () {}
+
+pub fn choices(key: &str, kind: &str, label: &str, default: Option<&str>, options: &[(&str, &str)]) -> Field {
+    Field {
+        key: key.into(), kind: kind.into(), label: label.into(),
+        choices: options.iter().map(|&(key, label)| Choice { key: key.into(), label: label.into() }).collect(),
+        defaults: default.into_iter().map(str::to_owned).collect(),
+        ..Field::default()
+    }
+}
+
 #[derive(Default)]
-pub struct Reader;
+pub struct Reader<P = ()>(std::marker::PhantomData<P>);
 
 fn relative(key: &str) -> ResultOf<&str> {
     key.strip_prefix(SITE).and_then(|s| s.strip_prefix('/')).ok_or_else(|| DENIED.into())
 }
 
-fn checked_index(path: &str, n: u32) -> ResultOf<ChapterPage> {
+/// Public metadata observed alongside this exact index response. A single
+/// selection owns this value and drops it before the next request.
+#[derive(Default)]
+pub struct Publication {
+    pub title: Option<String>,
+    pub scanlators: std::collections::BTreeMap<String, String>,
+}
+
+impl Publication {
+    pub fn titled(title: &str) -> Self {
+        Self { title: Some(title.trim().to_owned()), ..Self::default() }
+    }
+
+    pub fn credit(&mut self, item: &ChapterItem, label: Option<&str>) {
+        if let Some(value) = label.map(str::trim).filter(|s| !s.is_empty() && s.len() <= 256) {
+            self.scanlators.insert(item.key.clone(), value.into());
+        }
+    }
+
+    fn apply(&self, work: &mut Work, row: &ChapterItem, mut part: omnira_source_sdk::content::Part) {
+        if let Some(title) = self.title.as_deref().filter(|s| !s.trim().is_empty()) {
+            work.title = title.to_owned();
+        }
+        part.scanlator = self.scanlators.get(&row.key).cloned();
+        part.number = row.number.filter(|n| n.is_finite()).map(|n| n.to_string());
+        work.parts.push(part);
+    }
+}
+
+pub struct Index {
+    pub page: ChapterPage,
+    pub publication: Publication,
+}
+
+impl From<ChapterPage> for Index {
+    fn from(page: ChapterPage) -> Self {
+        Self { page, publication: Publication::default() }
+    }
+}
+
+fn checked_index(path: &str, n: u32) -> ResultOf<Index> {
     provider::validate(path)?;
     if !(1..=100).contains(&n) {
         return Err(LIMIT.into());
     }
-    let page = provider::chapters(path, n)?;
+    check_rows(path, provider::chapters(path, n)?)
+}
+
+fn check_rows(path: &str, index: impl Into<Index>) -> ResultOf<Index> {
+    let index = index.into();
+    let page = &index.page;
     let prefix = format!("{SITE}/{path}/episode/");
     let mut keys = std::collections::BTreeSet::new();
     for row in &page.chapters {
@@ -176,7 +239,7 @@ fn checked_index(path: &str, n: u32) -> ResultOf<ChapterPage> {
     if page.chapters.len() > 4096 || page.chapters.iter().any(|row| !keys.insert(&row.key)) {
         return Err(BAD.into());
     }
-    Ok(page)
+    Ok(index)
 }
 
 // Avoid accepting arbitrary chapter routes in either ABI. Paging is bounded
@@ -213,17 +276,17 @@ fn selected_index() -> Option<u32> {
 fn find_member(
     key: &str,
     hint: Option<u32>,
-    mut load: impl FnMut(u32) -> ResultOf<ChapterPage>,
-) -> ResultOf<ChapterItem> {
+    mut load: impl FnMut(u32) -> ResultOf<Index>,
+) -> ResultOf<(ChapterItem, Publication)> {
     let mut terminal = None;
     let first = hint.filter(|n| (2..=MAX_INDEX_REQUESTS).contains(n));
     for n in first.into_iter().chain((1..=MAX_INDEX_REQUESTS).filter(|n| Some(*n) != first)) {
         if terminal.is_some_and(|last| n > last) {
             break;
         }
-        let page = load(n)?;
+        let Index { page, publication } = load(n)?;
         if let Some(item) = page.chapters.into_iter().find(|item| item.key == key) {
-            return Ok(item);
+            return Ok((item, publication));
         }
         if !page.has_next_page {
             terminal = Some(n);
@@ -238,7 +301,7 @@ fn find_member(
     Err(LIMIT.into())
 }
 
-fn member(path: &str, id: &str, hint: Option<u32>) -> ResultOf<ChapterItem> {
+fn member(path: &str, id: &str, hint: Option<u32>) -> ResultOf<(ChapterItem, Publication)> {
     if id.is_empty() || id.len() > 512 || id.contains("/episode/") {
         return Err(DENIED.into());
     }
@@ -263,7 +326,7 @@ fn browse(mode: &str, q: &str, page: u32, filters: &[FilterValue]) -> ResultOf<B
     provider::catalog(mode, q, page, filters)
 }
 
-impl Source for Reader {
+impl<P: Profile> Source for Reader<P> {
     fn manifest(&self) -> SourceManifest {
         SourceManifest {
             id: ID.into(), name: NAME.into(), lang: LANGUAGE.into(), version: 1,
@@ -306,7 +369,7 @@ impl Source for Reader {
     }
 
     fn get_chapters(&self, key: &str, page: Option<u32>) -> ResultOf<ChapterPage> {
-        checked_index(relative(key)?, page.unwrap_or(1))
+        checked_index(relative(key)?, page.unwrap_or(1)).map(|index| index.page)
     }
 
     fn get_chapter_content(&self, key: &str) -> ResultOf<Vec<ChapterPageContent>> {
@@ -340,9 +403,22 @@ fn failure(s: String) -> Failure {
     }
 }
 
-impl ExtendedSource for Reader {
+impl<P: Profile> ExtendedSource for Reader<P> {
     fn capabilities(&self) -> Vec<Capability> {
-        vec![CONTENT.optional(), RESOLVE.optional(), ILLUSTRATED.optional(), INDEX_HINT.optional()]
+        let mut features = vec![
+            CONTENT.optional(), RESOLVE.optional(), ILLUSTRATED.optional(),
+            INDEX_HINT.optional(), DATES.optional(),
+        ];
+        if !P::fields().is_empty() {
+            features.push(PREFERENCES.optional());
+        }
+        features
+    }
+
+    fn preferences(&self) -> Result<Schema, Failure> {
+        let items = P::fields();
+        if items.is_empty() { return Err(Failure::Unsupported); }
+        Ok(Schema { version: PREF_VERSION, items })
     }
 
     fn content(&self, req: &Request) -> Result<Page, Failure> {
@@ -350,7 +426,9 @@ impl ExtendedSource for Reader {
         if req.part_key.is_some() || req.asset_key.is_some() || req.cursor.is_some() {
             return Err(Failure::Unsupported);
         }
-        Ok(Work::illustrated_catalog(&req.work_key, KIND, NAME).into())
+        let mut work = Work::illustrated_catalog(&req.work_key, KIND, NAME);
+        work.language = Some(P::language(&req.work_key).to_owned());
+        Ok(work.into())
     }
 
     fn resolve(&self, req: &Request) -> Result<Page, Failure> {
@@ -361,7 +439,7 @@ impl ExtendedSource for Reader {
             "manhua" => Edition::manhua(),
             _ => Edition::manga(),
         };
-        edition.language = Some(LANGUAGE);
+        edition.language = Some(P::language(path));
         let mut work = edition.work(path, NAME, vec![]);
         let Some(part) = &req.part_key else {
             if req.asset_key.is_some() {
@@ -369,7 +447,7 @@ impl ExtendedSource for Reader {
             }
             let cursor = req.cursor.as_deref().unwrap_or("1");
             let (n, offset) = index_cursor(cursor).ok_or(Failure::Permission)?;
-            let page = checked_index(path, n).map_err(failure)?;
+            let Index { page, publication } = checked_index(path, n).map_err(failure)?;
             if offset > 0 && offset >= page.chapters.len() {
                 return Err(Failure::Removed);
             }
@@ -386,7 +464,7 @@ impl ExtendedSource for Reader {
             };
             for row in &page.chapters[offset..end] {
                 let key = relative(&row.key).map_err(failure)?;
-                work.parts.push(edition.part(key, &row.title, vec![]));
+                publication.apply(&mut work, row, edition.part(key, &row.title, vec![]));
             }
             return Ok(Page { work, next_cursor });
         };
@@ -397,7 +475,7 @@ impl ExtendedSource for Reader {
         if parent != path {
             return Err(Failure::Permission);
         }
-        let row = member(path, id, selected_index()).map_err(failure)?;
+        let (row, publication) = member(path, id, selected_index()).map_err(failure)?;
         let mut review = None;
         let segments = match provider::images(path, id).map_err(failure)? {
             Images::Direct(urls) => {
@@ -454,7 +532,7 @@ impl ExtendedSource for Reader {
                 pages
             }
         };
-        work.parts.push(edition.part(part, &row.title, segments));
+        publication.apply(&mut work, &row, edition.part(part, &row.title, segments));
         match review {
             Some(site) => illustrated::review_origin(req, work.into(), &site),
             None => Ok(work.into()),
@@ -721,20 +799,20 @@ pub fn upload_dates(items: &mut [ChapterItem], texts: &[String]) {
 mod index_selection {
     use super::*;
 
-    fn index(n: u32, selected: u32, more: bool) -> ResultOf<ChapterPage> {
+    fn index(n: u32, selected: u32, more: bool) -> ResultOf<Index> {
         let chapters = if n == selected {
             vec![chapter("series", "winter", "Snow", None)?]
         } else {
             vec![chapter("series", "spring", "Rain", None)?]
         };
-        Ok(ChapterPage { chapters, has_next_page: more })
+        Ok(ChapterPage { chapters, has_next_page: more }.into())
     }
 
     #[test]
     fn absent_hint_scans_from_first_page() -> ResultOf<()> {
         let mut seen = vec![];
         let key = format!("{SITE}/series/episode/winter");
-        let row = find_member(&key, None, |n| {
+        let (row, _) = find_member(&key, None, |n| {
             seen.push(n);
             index(n, 3, n < 3)
         })?;
@@ -748,7 +826,7 @@ mod index_selection {
         let mut seen = vec![];
         let key = format!("{SITE}/series/episode/winter");
         let (page, _) = index_cursor("3.256").ok_or(BAD)?;
-        let row = find_member(&key, Some(page), |n| {
+        let (row, _) = find_member(&key, Some(page), |n| {
             seen.push(n);
             index(n, 4, n < 5)
         })?;

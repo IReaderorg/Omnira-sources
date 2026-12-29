@@ -12,6 +12,22 @@ const DIRECTION: Select<'static> = Select { id: "direction", label: "Thứ tự"
     ("Tăng dần", "asc"),
 ] };
 
+const QUALITY: &[(&str, &str)] = &[
+    ("s0-rw", "Gốc WebP (Khuyên dùng - Nhanh & Nhẹ)"),
+    ("s0", "Gốc nguyên bản (Original PNG/JPG)"),
+    ("s1600-rw", "Tiết kiệm dữ liệu (1600px WebP)"),
+    ("s1200-rw", "Tiết kiệm dữ liệu (1200px WebP)"),
+];
+
+#[derive(Default)]
+pub struct Preferences;
+
+impl Profile for Preferences {
+    fn fields() -> Vec<Field> {
+        vec![choices("mangavault_image_quality", "quality", "Chất lượng ảnh chương", Some("s0"), QUALITY)]
+    }
+}
+
 pub fn filters() -> Vec<FilterDef> {
     vec![SORT.definition(), DIRECTION.definition(),
         FilterDef::Text { id: "status".into(), label: "Trạng thái".into() },
@@ -114,13 +130,18 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
-pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
+pub fn chapters(path: &str, _: u32) -> ResultOf<Index> {
+    let parent = path.strip_prefix("manga/").ok_or(DENIED)?;
+    let mut publication = Publication::default();
     let v = json(&format!("{SITE}/{path}/feed?limit=500&order%5Bchapter%5D=desc"))?;
     let mut chapters = vec![];
     let mut dates = vec![];
     for row in array(&v["data"])? {
         let id = required(&row["id"])?;
         work_path(id, "")?;
+        if relations(row).any(|rel| rel["type"] == "manga" && rel["id"] != parent) {
+            return Err(DENIED.into());
+        }
         let attrs = &row["attributes"];
         let num = required(&attrs["chapter"]).ok().filter(|s| *s != "null");
         let title = required(&attrs["title"]).ok().filter(|s| *s != "null");
@@ -129,11 +150,19 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
             (Some(n), None) => format!("Chương {n}"),
             (None, t) => t.unwrap_or("Chương").to_string(),
         };
-        dates.push(row["publishAt"].as_str().unwrap_or_default().to_owned());
-        chapters.push(chapter(path, id, &name, num.and_then(|n| n.parse().ok()))?);
+        dates.push(attrs["publishAt"].as_str().unwrap_or_default().to_owned());
+        let item = chapter(path, id, &name, num.and_then(|n| n.parse().ok()))?;
+        let group = relations(row).find(|r| r["type"] == "scanlation_group")
+            .and_then(|r| r["attributes"]["name"].as_str())
+            .or_else(|| relations(row).find(|r| r["type"] == "user")
+                .and_then(|r| r["attributes"]["username"].as_str()))
+            .filter(|s| !s.trim().is_empty())
+            .or_else(|| attrs["uploaderName"].as_str());
+        publication.credit(&item, group);
+        chapters.push(item);
     }
     upload_dates(&mut chapters, &dates);
-    Ok(ChapterPage { chapters, has_next_page: false })
+    Ok(Index { page: ChapterPage { chapters, has_next_page: false }, publication })
 }
 
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {
@@ -141,11 +170,14 @@ pub fn images(_: &str, id: &str) -> ResultOf<Images> {
     let base = v["baseUrl"].as_str().map(str::to_owned).unwrap_or_else(|| format!("{SITE}/media"));
     let hash = required(&v["chapter"]["hash"])?;
     work_path(hash, "")?;
+    let saved = settings::get("mangavault_image_quality");
+    let quality = saved.as_deref().unwrap_or("s0");
+    if !QUALITY.iter().any(|&(value, _)| value == quality) { return Err(DENIED.into()); }
     let mut urls = vec![];
     for row in array(&v["chapter"]["data"])? {
         let file = required(row)?;
         work_path(file, "")?;
-        urls.push(image(SITE, &format!("{base}/s0/{hash}/{file}"))?);
+        urls.push(image(SITE, &format!("{base}/{quality}/{hash}/{file}"))?);
     }
     Ok(Images::Direct(urls))
 }
