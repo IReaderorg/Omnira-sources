@@ -4,7 +4,7 @@ use super::*;
 include!("../mihon_mangathemesia/calendar.rs");
 include!("../mihon_mangathemesia/dated_html.rs");
 include!("genres.rs");
-include!("../mihon_mangathemesia/genre_choices.rs");
+include!("../mihon_mangathemesia/tri_genres.rs");
 use omnira_source_sdk::simple::encode_query_component as encode;
 include!("../mihon_mangathemesia/html.rs");
 include!("../mihon_mangathemesia/label.rs");
@@ -31,31 +31,32 @@ fn from_link(url:&str)->Reply<BookDetails> {
 pub fn filters() -> Vec<FilterDef> {
     let mut defs = vec![input("author","Author"),input("group","Group"),choice("m_status","Status",&["All","Ongoing","Completed"]),
         choice("sort","Order",&["views","name","last_update"]),FilterDef::Toggle{id:"asc".into(),label:"Ascending".into(),default:false}];
-    genre_fields(&mut defs, GENRES, "genre", "Include genre", 4);
-    genre_fields(&mut defs, GENRES, "ungenre", "Exclude genre", 4);
+    tri_fields(&mut defs,GENRES);
     defs
 }
 
-fn route(listing:&str,q:&str,n:u32,f:&[FilterValue]) -> String {
+fn route(listing:&str,q:&str,n:u32,f:&[FilterValue]) -> Reply<String> {
     let base=format!("{BASE}/manga-list.html");
     if listing=="search" {
         let mut url=format!("{base}?name={}&page={n}",encode(q));
-        for param in ["author","group","m_status","genre","ungenre","sort"] {
-            let selection;
-            let mut value=if matches!(param,"genre"|"ungenre") {
-                selection=selected_genres(f,GENRES,param);
-                selection.as_str()
-            } else {field(f,param)};
-            if param=="m_status" {value=match value {"Ongoing"=>"1","Completed"=>"2",_=>""};}
-            if !value.is_empty() {url.push_str(&format!("&{param}={}",encode(value)));}
+        let (included,excluded)=tri_genres(f,GENRES,"genre","ungenre")?;
+        let status=match field(f,"m_status") {
+            "Ongoing"|"1"=>"1","Completed"|"2"=>"2","All"|""=>"",_=>return Err(INVALID.into()),
+        };
+        let sort=match field(f,"sort") {
+            ""|"views"=>"views","name"=>"name","last_update"=>"last_update",_=>return Err(INVALID.into()),
+        };
+        for (param,value) in [("author",field(f,"author")),("group",field(f,"group")),
+            ("m_status",status),("sort",sort),("genre",included.as_str()),("ungenre",excluded.as_str())] {
+            url.push_str(&format!("&{param}={}",encode(value)));
         }
         if field(f,"asc")=="true" {url.push_str("&sort_type=ASC");}
-        return url;
+        return Ok(url);
     }
-    if listing=="latest" && SLUG=="welovemangaone" {return format!("{base}?page={n}&sort=last_update");}
+    if listing=="latest" && SLUG=="welovemangaone" {return Ok(format!("{base}?page={n}&sort=last_update"));}
     let sort=if listing=="popular" {"views"} else {"last_update"};
     let fields=if SLUG=="nihonkuni" {"artist=&author=&group=&m_status=&name=&genre=&ungenre=&magazine=&"} else {""};
-    format!("{base}?listType=pagination&page={n}&{fields}sort={sort}&sort_type=DESC")
+    Ok(format!("{base}?listType=pagination&page={n}&{fields}sort={sort}&sort_type=DESC"))
 }
 
 fn photo(node:&Node) -> Option<String> {
@@ -70,7 +71,7 @@ fn decode(s:&str) -> Reply<String> {
 }
 
 pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue]) -> Reply<BookPage> {
-    let url=route(listing,q,n,f);
+    let url=route(listing,q,n,f)?;
     let doc=document(&url)?;
     let special=SLUG=="nihonkuni";
     let mut books=vec![];

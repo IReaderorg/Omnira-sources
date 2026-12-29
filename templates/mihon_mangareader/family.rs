@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Keiyoushi MangaReader.kt with MangaNow, RawOtaku and Jmanga overrides.
 use super::*;
-include!("../mihon_mangathemesia/genre_choices.rs");
+include!("../mihon_mangathemesia/multi_genres.rs");
 use omnira_source_sdk::simple::encode_query_component as encode;
 include!("../mihon_mangathemesia/html.rs");
 include!("../mihon_mangathemesia/label.rs");
@@ -29,7 +29,7 @@ pub fn filters() -> Vec<FilterDef> {
     let mut defs = vec![];
     for (id,options) in OPTIONS {
         if matches!(*id,"genre[]"|"genres") {
-            genre_fields(&mut defs,options,id,if LANG=="ja" {"ジャンル"} else {"Genres"},4);
+            multi_fields(&mut defs,options,id,if LANG=="ja" {"ジャンル"} else {"Genres"});
             continue;
         }
         let values: Vec<_> = options.iter().map(|v|v.0).collect();
@@ -50,11 +50,11 @@ pub fn browse(listing: &str, q: &str, n: u32, f: &[FilterValue]) -> Reply<BookPa
         } else {
             for (id,options) in OPTIONS {
                 if matches!(*id,"genre[]"|"genres") {
-                    let selected=selected_genres(f,options,id);
+                    let selected=multi_values(f,options,id)?;
                     if *id=="genres" {
-                        if !selected.is_empty() {args.push(format!("genres={}",encode(&selected)));}
+                        if !selected.is_empty() {args.push(format!("genres={}",encode(&selected.join(","))));}
                     } else {
-                        args.extend(selected.split(',').filter(|s|!s.is_empty()).map(|v|format!("genre%5B%5D={}",encode(v))));
+                        args.extend(selected.into_iter().map(|v|format!("genre%5B%5D={}",encode(v))));
                     }
                     continue;
                 }
