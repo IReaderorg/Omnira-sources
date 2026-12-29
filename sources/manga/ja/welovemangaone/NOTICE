@@ -1,0 +1,9 @@
+Derived from Keiyoushi extensions-source contributors, Apache License 2.0.
+Revision 79b9d048914d49008d943dbc4aacd8e6dea07af5
+src/ja/welovemangaone/build.gradle.kts and the Kotlin source under src/ja/welovemangaone/src/
+lib-multisrc/fmreader/
+contentWarning = ContentWarning.MIXED
+id = 1647179844716143786L
+Modified for Omnira as an external Rust/WASM guest. Reader grants are
+separate from listing access. No rights to works or offline copies implied.
+License in templates/mihon_mangathemesia/LICENSE.

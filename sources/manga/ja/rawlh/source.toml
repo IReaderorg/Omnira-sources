@@ -1,0 +1,11 @@
+id = "org.omnira.ja.rawlh"
+name = "WeLoveManga"
+lang = "ja"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://weloma.net"]
+cover_origins = ["https://weloma.net"]
+description = "WeLoveManga · ja · manga"

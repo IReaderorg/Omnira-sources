@@ -1,0 +1,11 @@
+id = "org.omnira.vi.nettruyenviet"
+name = "NetTruyenViet (unoriginal)"
+lang = "vi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://nettruyenviet10.com"]
+cover_origins = ["https://nettruyenviet10.com"]
+description = "NetTruyenViet (unoriginal) · vi · manga"

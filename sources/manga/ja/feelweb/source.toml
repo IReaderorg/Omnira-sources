@@ -1,0 +1,11 @@
+id = "org.omnira.ja.feelweb"
+name = "Feel Web"
+lang = "ja"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://feelweb.jp"]
+cover_origins = ["https://feelweb.jp"]
+description = "Feel Web · ja · manga"

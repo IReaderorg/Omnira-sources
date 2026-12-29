@@ -1,0 +1,11 @@
+id = "org.omnira.ja.comicearthstar"
+name = "Comic Earth Star"
+lang = "ja"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://comic-earthstar.com"]
+cover_origins = ["https://comic-earthstar.com"]
+description = "Comic Earth Star · ja · manga"

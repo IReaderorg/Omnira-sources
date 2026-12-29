@@ -1,0 +1,11 @@
+id = "org.omnira.ja.comicgardo"
+name = "Comic Gardo"
+lang = "ja"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://comic-gardo.com"]
+cover_origins = ["https://comic-gardo.com"]
+description = "Comic Gardo · ja · manga"

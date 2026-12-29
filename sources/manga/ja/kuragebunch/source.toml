@@ -1,0 +1,11 @@
+id = "org.omnira.ja.kuragebunch"
+name = "Kurage Bunch"
+lang = "ja"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://kuragebunch.com"]
+cover_origins = ["https://kuragebunch.com"]
+description = "Kurage Bunch · ja · manga"

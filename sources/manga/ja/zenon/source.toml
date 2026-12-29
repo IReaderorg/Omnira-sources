@@ -1,0 +1,11 @@
+id = "org.omnira.ja.zenon"
+name = "Zenon"
+lang = "ja"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://comic-zenon.com"]
+cover_origins = ["https://comic-zenon.com"]
+description = "Zenon · ja · manga"
