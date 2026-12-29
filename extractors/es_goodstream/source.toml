@@ -1,0 +1,11 @@
+id = "org.omnira.es.goodstream"
+name = "Goodstream"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series", "anime"]
+nsfw = false
+origins = ["https://goodstream.one"]
+cover_origins = []
+description = "Listas HLS declaradas en el reproductor público. Sin ejecutar scripts."

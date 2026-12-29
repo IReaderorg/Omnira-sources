@@ -1,0 +1,161 @@
+{
+  "version": 1,
+  "source": "org.omnira.es.sendvid",
+  "cases": [
+    {
+      "name": "secure-hls",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "e.Sample_4"
+      },
+      "responses": [
+        {
+          "url": "https://sendvid.com/embed/Sample_4",
+          "contentType": "text/html",
+          "body": "<html><head><meta property=\"og:video:secure_url\" content=\"https://sendvid.com/stream/test.m3u8\"></head></html>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "e.Sample_4",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "adaptive": true,
+                      "format": "hls"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "file-without-playlist",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "e.Sample_4"
+      },
+      "responses": [
+        {
+          "url": "https://sendvid.com/embed/Sample_4",
+          "contentType": "text/html",
+          "body": "<html><head><meta property=\"og:video:secure_url\" content=\"https://sendvid.com/public/example.mp4\"></head></html>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "e.Sample_4",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "refuse-offsite",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "e.Sample_4"
+      },
+      "responses": [
+        {
+          "url": "https://sendvid.com/embed/Sample_4",
+          "contentType": "text/html",
+          "body": "<html><head><meta property=\"og:video:secure_url\" content=\"https://other.example.org/sample.mp4\"></head></html>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "refuse-preview",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "e.Sample_4"
+      },
+      "responses": [
+        {
+          "url": "https://sendvid.com/embed/Sample_4",
+          "contentType": "text/html",
+          "body": "<html><head><meta property=\"og:video:secure_url\" content=\"https://sendvid.com/preview.mp4\"></head></html><div data-preview=\"true\"></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-script-fallback",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "e.Sample_4"
+      },
+      "responses": [
+        {
+          "url": "https://sendvid.com/embed/Sample_4",
+          "contentType": "text/html",
+          "body": "<head><meta property=\"og:video\" content=\"http://example.org/unsafe.mp4\"></head>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-arbitrary-path",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "e.a.b"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}
