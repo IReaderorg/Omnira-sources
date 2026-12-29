@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "source": "org.omnira.zh.mh1234",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.zh.mh1234",
+          "lang": "zh",
+          "nsfw": false,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://m.wmh1234.com/category/order/hits",
+          "contentType": "text/html",
+          "body": "<div class=\"comic-card\"><a class=\"comic-card__link\" href=\"/comic/7.html\"><b class=\"comic-card__title\">花</b></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://m.wmh1234.com/comic/7.html",
+              "title": "花"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://m.wmh1234.com/comic/7.html/episode/chapter/7"
+      },
+      "responses": [
+        {
+          "url": "https://m.wmh1234.com/comic/7.html",
+          "contentType": "text/html",
+          "body": "<div class=\"mint-chapter-grid\"><a href=\"/chapter/8\">APP</a><a href=\"/chapter/7\">一</a></div>"
+        },
+        {
+          "url": "https://m.wmh1234.com/chapter/7",
+          "contentType": "text/html",
+          "body": "<script>location.replace(\"https://m.wmh1234.com/view/7\")</script>"
+        },
+        {
+          "url": "https://m.wmh1234.com/view/7",
+          "contentType": "text/html",
+          "body": "<img class=\"reader-image\" data-src=\"/z\"><img class=\"reader-image\" data-src=\"/b\">"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://m.wmh1234.com/z"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://m.wmh1234.com/b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "app-only",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://m.wmh1234.com/comic/7.html/episode/chapter/8"
+      },
+      "responses": [
+        {
+          "url": "https://m.wmh1234.com/comic/7.html",
+          "contentType": "text/html",
+          "body": "<div class=\"mint-chapter-grid\"><a href=\"/chapter/8\">APP</a><a href=\"/chapter/7\">一</a></div>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/7.html",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

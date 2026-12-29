@@ -1,0 +1,11 @@
+id = "org.omnira.zh.dingmanhua"
+name = "顶漫画"
+lang = "zh"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhua"]
+nsfw = true
+origins = ["https://www.dingmanhua.com"]
+cover_origins = ["https://www.dingmanhua.com"]
+description = "顶漫画 · zh manhua"
