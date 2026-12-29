@@ -74,6 +74,20 @@ impl<'a> Choices<'a> {
     /// Import a completed SDK collector. Failure leaves prior results
     /// intact and cannot append half a rendition or caption group.
     pub fn links(&mut self, group: &str, links: Links) -> Result<usize, Failure> {
+        self.import(group, links, false)
+    }
+
+    /// Independent SDK collectors may use the same local caption or
+    /// quality keys. Scope those keys by a stable, provider-defined cut
+    /// without changing labels, times, language, track order or URLs.
+    pub fn edition_links(&mut self, group: &str, links: Links) -> Result<usize, Failure> {
+        self.import(group, links, true)
+    }
+
+    fn import(&mut self, group: &str, links: Links, scoped: bool) -> Result<usize, Failure> {
+        if !opaque(group) {
+            return Err(Failure::InvalidResponse);
+        }
         let segment = links.segment(self.kind.edition(), group)?;
         if segment.tracks.len() > MAX_TRACKS {
             return Err(Failure::InvalidResponse);
@@ -85,7 +99,10 @@ impl<'a> Choices<'a> {
             count: self.count,
             deferred: self.deferred,
         };
-        for track in segment.tracks {
+        for mut track in segment.tracks {
+            if scoped {
+                track.key = format!("{group}.{}", track.key);
+            }
             pending.direct(group, track)?;
         }
         let added = pending.count - self.count;
@@ -104,6 +121,9 @@ impl<'a> Choices<'a> {
         file: &str,
         expires_at: Option<u64>,
     ) -> Result<bool, Failure> {
+        if !opaque(key) || !label_valid(label) {
+            return Err(Failure::InvalidResponse);
+        }
         let mut track = Track::deferred(key, "video", label, target.reference(file)?);
         track.expires_at = expires_at;
         self.insert(group, track)
@@ -197,3 +217,7 @@ fn equivalent(a: &Track, b: &Track) -> Result<bool, Failure> {
     let wire = |track: &Track| serde_json::to_vec(track).map_err(|_| Failure::InvalidResponse);
     Ok(wire(a)? == wire(b)?)
 }
+
+#[cfg(test)]
+#[path = "choice_cases.rs"]
+mod cases;

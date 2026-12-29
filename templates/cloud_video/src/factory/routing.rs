@@ -11,6 +11,9 @@ use omnira_source_sdk::{
 /// declaration, routing decision or returned track conveys an origin grant.
 pub const EXTRACTOR_ROUTING: Feature = Feature::new("host.extractor_routing", 1);
 
+/// Limited public multi-request lookup. Does not confer an origin grant.
+pub const PLAYBACK_STEPS: Feature = Feature::new("host.playback_steps", 1);
+
 pub(super) fn opaque(s: &str) -> bool {
     !matches!(s, "" | "." | "..") && s.len() <= 246
         && s.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.'))
@@ -42,36 +45,67 @@ pub struct Selected<'a> {
     pub payload: &'a str,
     pub cursor: Option<&'a str>,
     handle: &'a str,
+    stepped: bool,
 }
 
 fn parse<'a>(request: &'a Request, approved: Option<&str>) -> Result<Selected<'a>, Failure> {
+    let selected = parse_handle(request, approved)?;
+    if selected.stepped {
+        return Err(Failure::Unsupported);
+    }
+    Ok(selected)
+}
+
+fn parse_handle<'a>(request: &'a Request, approved: Option<&str>) -> Result<Selected<'a>, Failure> {
     let handle = request.playback_links()?.ok_or(Failure::Unsupported)?;
-    let mut fields = handle.strip_prefix("builtin.").ok_or(Failure::Permission)?.splitn(3, '.');
-    let provider = fields.next().ok_or(Failure::Permission)?;
+    let (provider, target) = handle.strip_prefix("builtin.")
+        .and_then(|tail| tail.split_once('.')).ok_or(Failure::Permission)?;
     if !provider_key(provider) || approved != Some(provider) {
         return Err(Failure::Permission);
     }
-    let kind = match fields.next() {
-        Some("movie") => Kind::Movie,
-        Some("series") => Kind::Series,
-        Some("anime") => Kind::Anime,
+    let stepped = target.strip_prefix("steps.");
+    let (kind, payload) = stepped.unwrap_or(target)
+        .split_once('.').ok_or(Failure::InvalidResponse)?;
+    let kind = match kind {
+        "movie" => Kind::Movie,
+        "series" => Kind::Series,
+        "anime" => Kind::Anime,
         _ => return Err(Failure::Unsupported),
     };
-    let payload = fields.next().filter(|s| opaque(s)).ok_or(Failure::InvalidResponse)?;
+    if !opaque(payload) {
+        return Err(Failure::InvalidResponse);
+    }
     let cursor = request.cursor.as_deref();
     if cursor.is_some_and(|v| !opaque(v)) {
         return Err(Failure::Stale);
     }
-    Ok(Selected { provider, kind, payload, cursor, handle })
+    Ok(Selected { provider, kind, payload, cursor, handle, stepped: stepped.is_some() })
 }
 
 pub fn selected(request: &Request) -> Result<Selected<'_>, Failure> {
     parse(request, settings::get("playback.provider").as_deref())
 }
 
+/// Apply the same provider-specific rule as Index::push_with_steps. A
+/// forged steps prefix, a missing required prefix, or an older host must
+/// never silently select a different path.
+pub fn selected_for(
+    request: &Request,
+    requires_steps: impl FnOnce(&str, Kind, &str) -> bool,
+) -> Result<Selected<'_>, Failure> {
+    let choice = parse_handle(request, settings::get("playback.provider").as_deref())?;
+    if choice.stepped != requires_steps(choice.provider, choice.kind, choice.payload)
+        || (choice.stepped && !PLAYBACK_STEPS.supported())
+    {
+        return Err(Failure::Unsupported);
+    }
+    Ok(choice)
+}
+
 pub(super) fn same_selection(request: &Request, selection: &Selected<'_>) -> Result<(), Failure> {
-    let expected = parse(request, Some(selection.provider))?;
+    let expected = parse_handle(request, Some(selection.provider))?;
     if selection.handle != expected.handle || selection.kind != expected.kind
+        || selection.stepped != expected.stepped
         || selection.payload != expected.payload || selection.cursor != expected.cursor
     {
         return Err(Failure::Permission);
@@ -88,13 +122,19 @@ pub fn collect(
     load: impl FnOnce(&mut Links) -> Result<Option<String>, Failure>,
 ) -> Result<Page, Failure> {
     same_selection(request, selection)?;
-    load_links(request, selection.kind.edition(), title, |_, _, links| {
+    let page = load_links(request, selection.kind.edition(), title, |_, _, links| {
         let cursor = load(links)?;
         if cursor.as_deref().is_some_and(|s| !opaque(s)) {
             return Err(Failure::InvalidResponse);
         }
         Ok(cursor)
-    })
+    })?;
+    if page.work.parts.iter().flat_map(|p| &p.segments).flat_map(|s| &s.tracks)
+        .any(|track| track.cast || track.download)
+    {
+        return Err(Failure::Permission);
+    }
+    Ok(page)
 }
 
 /// Use a reviewed installed source ID, or the exact lowercase DNS host of a
