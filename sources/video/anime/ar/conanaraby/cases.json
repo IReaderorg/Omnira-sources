@@ -40,6 +40,268 @@
         {"url":"https://conanaraby.com/anime/example/","body":"<a href='/watch/ep-1/'>Episode 1</a><a class=next href='/anime/other/page/2/'>Next</a>"}
       ],
       "expectError": "source.stale"
+    },
+    {
+      "name": "file-captions-local-iframe-and-compatible-extractors",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.conanaraby.anime.d.watch.ep-2"
+      },
+      "playbackProvider": "conanaraby",
+      "grants": [
+        "https://conanaraby.com"
+      ],
+      "responses": [
+        {
+          "url": "https://conanaraby.com/watch/ep-2/",
+          "body": "<h1>Episode 2</h1><video src=\"https://media.example.org/river-e2.mp4\" data-quality=\"1080p\"><track kind=\"captions\" src=\"https://media.example.org/river-e2.vtt\" srclang=\"ar\"></video><iframe src=\"/player?video_url=https%3A%2F%2Fmedia.example.org%2Friver-e2.m3u8&amp;autoplay=1\" title=\"720p\"></iframe><iframe src=\"https://vidoza.net/embed-River001.html\" ></iframe><iframe src=\"https://csst.online/embed/River07\" ></iframe><iframe src=\"https://sendvid.com/embed/River888\" ></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "1080p",
+                      "server": "كونان بالعربي",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "ar"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "720p",
+                      "server": "كونان بالعربي",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Vidoza",
+                      "key": "vidoza-River001",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.River001",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "video",
+                      "key": "csst-River07",
+                      "server": "CSST",
+                      "deferred_key": "extract/org.omnira.uk.csst/csst.River07",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "empty-html-player-does-not-hide-public-local-frame",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.conanaraby.anime.d.watch.ep-2"
+      },
+      "playbackProvider": "conanaraby",
+      "grants": [
+        "https://conanaraby.com"
+      ],
+      "responses": [
+        {
+          "url": "https://conanaraby.com/watch/ep-2/",
+          "body": "<h1>Episode 2</h1><video></video><iframe src=\"/player?video_url=https%3A%2F%2Fmedia.example.org%2Friver-e2.m3u8&amp;autoplay=1\" title=\"720p\"></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "720p",
+                      "server": "كونان بالعربي",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "unrelated-and-credential-shaped-frames-excluded",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.conanaraby.anime.d.watch.ep-2"
+      },
+      "playbackProvider": "conanaraby",
+      "grants": [
+        "https://conanaraby.com"
+      ],
+      "responses": [
+        {
+          "url": "https://conanaraby.com/watch/ep-2/",
+          "body": "<h1>Episode 2</h1><iframe src=\"https://other.example.org/player?video_url=https%3A%2F%2Fmedia.example.org%2Friver-e2.m3u8&amp;autoplay=1\" ></iframe><iframe src=\"https://vidoza.net/embed-River001.html\" data-password=\"required\"></iframe><iframe src=\"https://sendvid.com/embed/River888\" ></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "player-for-another-episode-refused",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.conanaraby.anime.d.watch.ep-2"
+      },
+      "playbackProvider": "conanaraby",
+      "grants": [
+        "https://conanaraby.com"
+      ],
+      "responses": [
+        {
+          "url": "https://conanaraby.com/watch/ep-2/",
+          "body": "<h1>Episode 2</h1><iframe src=\"/player?video_url=https%3A%2F%2Fmedia.example.org%2Friver-e3.m3u8&amp;autoplay=1\" title=\"720p\"></iframe><iframe src=\"https://videzz.net/embed-River002.html\" title=\"Episode 3\"></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "released-and-protected-players-remain-separate",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.conanaraby.anime.d.watch.ep-2"
+      },
+      "playbackProvider": "conanaraby",
+      "grants": [
+        "https://conanaraby.com"
+      ],
+      "responses": [
+        {
+          "url": "https://conanaraby.com/watch/ep-2/",
+          "body": "<h1>Episode 2</h1><iframe src=\"https://vidoza.net/embed-River001.html\" data-protected=\"1\"></iframe><iframe src=\"/player?video_url=https%3A%2F%2Fmedia.example.org%2Friver-e2.m3u8&amp;autoplay=1\" title=\"720p\"></iframe><iframe src=\"https://videzz.net/embed-River002.html\" data-expires=\"1900000000\"></iframe><iframe src=\"https://videzz.net/embed-River002.html\" ></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "720p",
+                      "server": "كونان بالعربي",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Videzz",
+                      "key": "videzz-River002",
+                      "deferred_key": "extract/org.omnira.en.videzzpublic/public1.River002",
+                      "cast": false,
+                      "download": false,
+                      "expires_at": 1900000000
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "stale-heading-stops-selected-lookup",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.conanaraby.anime.d.watch.ep-2"
+      },
+      "playbackProvider": "conanaraby",
+      "grants": [
+        "https://conanaraby.com"
+      ],
+      "responses": [
+        {
+          "url": "https://conanaraby.com/watch/ep-2/",
+          "body": "<h1>Episode 3</h1><video src=\"https://media.example.org/river-e2.mp4\" data-quality=\"1080p\"><track kind=\"captions\" src=\"https://media.example.org/river-e2.vtt\" srclang=\"ar\"></video><iframe src=\"/player?video_url=https%3A%2F%2Fmedia.example.org%2Friver-e2.m3u8&amp;autoplay=1\" title=\"720p\"></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "refuse-incorrect-work-kind",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.conanaraby.series.d.watch.ep-2"
+      },
+      "playbackProvider": "conanaraby",
+      "grants": [
+        "https://conanaraby.com"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
     }
   ]
 }

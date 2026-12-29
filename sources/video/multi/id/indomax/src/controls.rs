@@ -8,7 +8,7 @@ use omnira_source_sdk::{
 };
 use std::hash::{DefaultHasher, Hasher};
 
-const CLEAR: &str = concat!(
+pub(crate) const CLEAR: &str = concat!(
     ":not([hidden]):not([srcdoc]):not([onclick]):not([aria-hidden=true])",
     ":not([data-drm]):not([data-headers]):not([data-referer]):not([data-license])",
     ":not([data-cookie]):not([data-encrypted]):not([data-key]):not([data-password])",

@@ -1,20 +1,25 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Independent public-page implementation for cartoonyrepo/ConanAraby.
 //! Upstream attribution and scope are recorded in MIGRATIONS.md#regional-video-drafts.
-use omnira_regional_video::media;
+#[path = "../../../../multi/ar/arabictoons/src/players.rs"]
+pub mod players;
+
 use omnira_regional_video::{
-    Guest,
+    Guest, routing,
     web::{self, Episode, Hosted, Result, Web},
 };
-use omnira_source_sdk::templates::playback::Links;
 use omnira_source_sdk::{
     capabilities::Failure,
+    content::{Page, Request},
     protocol::{BookDetails, BookPage},
+    templates::media::Edition,
 };
 use std::collections::BTreeSet;
 
 struct Registration;
 impl Web for Registration {
+    const EXTRACTOR_ROUTING: bool = true;
+    const EXTRACTOR_CHOICES: bool = true;
     const ID: &'static str = "org.omnira.ar.conanaraby";
     const KEY: &'static str = "conanaraby";
     const NAME: &'static str = "كونان بالعربي";
@@ -185,32 +190,13 @@ impl Web for Registration {
         episodes.sort_by_key(|ep| ep.number.unwrap_or(u32::MAX));
         Ok(episodes)
     }
-    fn resolve(page: &str, html: &str, links: &mut Links) -> Result<()> {
-        if !web::rows(html, "video", &[("", "id")], 8)?.is_empty() {
-            return web::html5(page, html, Self::NAME, Self::PLAYER, links);
+    fn selection(req: &Request, edition: Edition<'_>, target: &str) -> Result<Page> {
+        if edition.work_kind != "anime" {
+            return Err(Failure::Permission);
         }
-        let rows = web::rows(
-            html,
-            "iframe[src*='video_url=']:not([hidden]):not([data-drm]):not([data-license]):not([data-encrypted]):not(.ad):not(.trailer)",
-            &[("", "src"), ("", "title")],
-            32,
-        )?;
-        let mut seen = BTreeSet::new();
-        for row in rows {
-            let Some(url) = web::field(&row, 0).and_then(video_url) else {
-                continue;
-            };
-            let quality = web::field(&row, 1).and_then(media::quality);
-            if let Some(video) = media::video(&url, None, Self::NAME, quality, None, None, "")
-                && seen.insert(url)
-            {
-                links.add(video)?;
-            }
-        }
-        if seen.is_empty() {
-            return Err(Failure::Unavailable);
-        }
-        Ok(())
+        let page = web::fetch::<Self>(&format!("{}/{target}", Self::BASE))?;
+        let tracks = players::offers(target, &page, edition, video_url)?;
+        routing::selected(req, edition, Self::NAME, tracks)
     }
 }
 fn watch_rows(html: &str) -> Result<Vec<web::Row>> {

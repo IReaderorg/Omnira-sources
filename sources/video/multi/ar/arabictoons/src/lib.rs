@@ -1,19 +1,25 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Independent public-page implementation for cartoonyrepo/ArabicToons.
 //! Upstream attribution and scope are recorded in MIGRATIONS.md#regional-video-drafts.
+pub mod players;
+
 use omnira_regional_video::{
-    Guest,
+    Guest, routing,
     web::{self, Episode, Hosted, Result, Web},
 };
 use omnira_source_sdk::{
     capabilities::Failure,
+    content::{Page, Request},
     protocol::{BookDetails, BookPage},
+    templates::media::Edition,
 };
-use serde_json::Value;
 use std::collections::BTreeSet;
+use serde_json::Value;
 
 struct Registration;
 impl Web for Registration {
+    const EXTRACTOR_ROUTING: bool = true;
+    const EXTRACTOR_CHOICES: bool = true;
     const ID: &'static str = "org.omnira.ar.arabictoons";
     const KEY: &'static str = "arabictoons";
     const NAME: &'static str = "ArabicToons";
@@ -104,13 +110,22 @@ impl Web for Registration {
             if let Some(episode) = choices.first_mut() {
                 episode.title = title;
                 episode.number = None;
-            } else if !web::rows(html, "video[src], video source[src]", &[("", "src")], 64)?
-                .is_empty()
-            {
+            } else {
+                players::offers(path, html, Edition::movie(), |_| None)?;
                 return web::film::<Self>(path, &title);
             }
         }
         Ok(choices)
+    }
+    fn selection(req: &Request, edition: Edition<'_>, target: &str) -> Result<Page> {
+        if !matches!(edition.work_kind, "movie" | "series")
+            || work(target).is_some() && edition.work_kind != "movie"
+        {
+            return Err(Failure::Permission);
+        }
+        let page = web::fetch::<Self>(&format!("{}/{target}", Self::BASE))?;
+        let tracks = players::offers(target, &page, edition, |_| None)?;
+        routing::selected(req, edition, Self::NAME, tracks)
     }
 }
 const SERIES: &str = "a[href*='-anime-streaming']";

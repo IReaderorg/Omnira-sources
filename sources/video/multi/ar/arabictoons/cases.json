@@ -31,6 +31,229 @@
         {"url":"https://www.arabic-toons.com/example-123456-anime-streaming.html","body":"<title>Just a moment...</title><a href='other-987654-984.html'>Other</a><a href='/example-123456-010.html'>Episode 1</a>"}
       ],
       "expectError": "source.verification"
+    },
+    {
+      "name": "film-public-frame-is-indexed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "river-12234-movies-streaming.html"
+      },
+      "responses": [
+        {
+          "url": "https://www.arabic-toons.com/river-12234-movies-streaming.html",
+          "body": "<h1>River</h1><iframe src=\"https://vidoza.net/embed-River001.html\" ></iframe><iframe src=\"https://sendvid.com/embed/River888\" ></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "river-12234-movies-streaming.html",
+          "kind": "movie",
+          "metadata": {
+            "omnira.playback.provider.arabictoons": {
+              "values": {
+                "origin": "https://www.arabic-toons.com"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "h.river-12234-movies-streaming",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "arabictoons",
+                      "server": "ArabicToons",
+                      "deferred_key": "links.v1.builtin.arabictoons.movie.h.river-12234-movies-streaming"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "film-uses-registered-movie-compatible-service",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.arabictoons.movie.h.river-12234-movies-streaming"
+      },
+      "playbackProvider": "arabictoons",
+      "grants": [
+        "https://www.arabic-toons.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.arabic-toons.com/river-12234-movies-streaming.html",
+          "body": "<h1>River</h1><iframe src=\"https://vidoza.net/embed-River001.html\" ></iframe><iframe src=\"https://sendvid.com/embed/River888\" ></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Vidoza",
+                      "key": "vidoza-River001",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.River001",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "episode-keeps-file-caption-and-two-selected-players",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.arabictoons.series.h.example-123456-010"
+      },
+      "playbackProvider": "arabictoons",
+      "grants": [
+        "https://www.arabic-toons.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.arabic-toons.com/example-123456-010.html",
+          "body": "<h1>Episode 1</h1><video><source src=\"https://media.example.org/river-e1.mp4\" label=\"1080p\"><track src=\"https://media.example.org/river-e1.vtt\" srclang=\"ar\" kind=\"captions\"></video><iframe src=\"https://videzz.net/embed-River002.html\" title=\"Episode 2\"></iframe><iframe src=\"https://vidoza.net/embed-River001.html\" ></iframe><iframe src=\"https://sendvid.com/embed/River888\" ></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "1080p",
+                      "server": "ArabicToons",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "ar"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Vidoza",
+                      "key": "vidoza-River001",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.River001",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Sendvid",
+                      "key": "sendvid-e-River888",
+                      "deferred_key": "extract/org.omnira.es.sendvid/e.River888",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "protected-and-script-only-choices-are-unavailable",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.arabictoons.series.h.example-123456-010"
+      },
+      "playbackProvider": "arabictoons",
+      "grants": [
+        "https://www.arabic-toons.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.arabic-toons.com/example-123456-010.html",
+          "body": "<iframe data-drm=\"1\" src=\"https://vidoza.net/embed-River001.html\"></iframe><iframe src=\"https://videzz.net/embed-River002.html\" data-expires=\"invalid\"></iframe><script>let file=\"https://media.example.org/trailer.mp4\"</script>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "conflicting-selected-label-excluded",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.arabictoons.series.h.example-123456-010"
+      },
+      "playbackProvider": "arabictoons",
+      "grants": [
+        "https://www.arabic-toons.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.arabic-toons.com/example-123456-010.html",
+          "body": "<h1>الحلقة ١</h1><iframe src=\"https://videzz.net/embed-River002.html\" title=\"Episode 2\"></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-unapproved-selected-source",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.arabictoons.series.h.example-123456-010"
+      },
+      "responses": [],
+      "expectError": "source.permission"
     }
   ]
 }
