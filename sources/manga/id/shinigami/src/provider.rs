@@ -111,6 +111,9 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
 pub fn details(path: &str) -> ResultOf<BookDetails> {
     let v = json(&format!("{API}/manga/detail/{}", path.strip_prefix("series/").ok_or(BAD)?))?;
     let row = &v["data"];
+    if row.get("manga_id").is_some_and(|value| value.as_str() != path.strip_prefix("series/")) {
+        return Err(DENIED.into());
+    }
     let labels = |names: &[&str]| names.iter().flat_map(|name| row["taxonomy"][*name].as_array().into_iter().flatten())
         .filter_map(|tag| tag["name"].as_str().map(str::to_owned)).collect::<Vec<_>>();
     let people = labels(&["Author", "Artist"]);
@@ -139,28 +142,43 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
             let num = row["chapter_number"].as_f64().ok_or(BAD)?;
             let name = row["chapter_title"].as_str().unwrap_or_default();
             dates.push(row["release_date"].as_str().unwrap_or_default().to_owned());
-        chapters.push(chapter(path, id, &format!("Chapter {num} {name}"), Some(num as f32))?);
+            if row.get("manga_id").is_some_and(|v| v.as_str() != path.strip_prefix("series/")) {
+                return Err(DENIED.into());
+            }
+            chapters.push(chapter(path, id, &format!("Chapter {num} {name}"), Some(num as f32))?);
             if chapters.len() > 4096 { return Err(LIMIT.into()); }
         }
         let meta = &v["meta"];
-        let Some(cursor) = meta["next_cursor"].as_str().filter(|s| !s.is_empty() && meta["has_next"] == true) else {
-    upload_dates(&mut chapters, &dates);
+        if !meta["has_next"].as_bool().ok_or(BAD)? {
+            upload_dates(&mut chapters, &dates);
             return Ok(ChapterPage { chapters, has_next_page: false });
-        };
+        }
+        let cursor = required(&meta["next_cursor"])?;
         if cursor.len() > 512 || !cursors.insert(cursor.to_owned()) { return Err(BAD.into()); }
         url = format!("{base}?cursor={}", encode(cursor));
     }
     Err(LIMIT.into())
 }
 
-pub fn images(_: &str, id: &str) -> ResultOf<Images> {
+pub fn images(path: &str, id: &str) -> ResultOf<Images> {
     let v = json(&format!("{API}/chapter/detail/{id}"))?;
     let data = &v["data"];
+    let parent = path.strip_prefix("series/").ok_or(DENIED)?;
+    for row in [data, &data["chapter"]] {
+        if row.get("chapter_id").is_some_and(|v| v != id)
+            || row.get("manga_id").is_some_and(|v| v != parent)
+        {
+            return Err(DENIED.into());
+        }
+    }
     let base = required(&data["base_url"])?;
+    let base_origin = origin(&format!("{base}/"))?.to_owned();
     let dir = data["chapter"]["path"].as_str().ok_or(BAD)?;
     let mut urls = vec![];
     for filename in array(&data["chapter"]["data"])? {
-        urls.push(image(SITE, &format!("{base}{dir}{}", required(filename)?))?);
+        let url = image(SITE, &format!("{base}{dir}{}", required(filename)?))?;
+        if origin(&url)? != base_origin { return Err(DENIED.into()); }
+        urls.push(url);
     }
     Ok(Images::Direct(urls))
 }

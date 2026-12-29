@@ -41,7 +41,7 @@ pub fn filters() -> Vec<FilterDef> {
     ]
 }
 
-use crate::next::flight;
+use crate::next::{Models, flight};
 
 fn item(row: &Value) -> ResultOf<BookItem> {
     let data = &row["data"];
@@ -101,7 +101,8 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
 }
 
 fn series(path: &str) -> ResultOf<Value> {
-    let data = flight(&component_data(&format!("{SITE}/{path}"))?, |v| v["series"].is_array() && v["chapters"].is_array())?;
+    let body = component_data(&format!("{SITE}/{path}"))?;
+    let data = Models::parse(&body)?.select(|v| v.get("series").is_some() && v.get("chapters").is_some())?.ok_or(BAD)?;
     let first = &data["series"][0];
     if item(first)?.key != format!("{SITE}/{path}") && first["id"].as_u64().is_none_or(|id| path != format!("series/{id}")) {
         return Err(DENIED.into());
@@ -120,10 +121,12 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
-pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
+pub fn chapters(path: &str, _: u32) -> ResultOf<Index> {
+    let data = series(path)?;
+    let publication = Publication::titled(required(&data["series"][0]["data"]["title"])?);
     let mut chapters = vec![];
     let mut dates = vec![];
-    for row in array(&series(path)?["chapters"])? {
+    for row in array(&data["chapters"])? {
         let num = row["data"]["index"].as_f64().or_else(|| row["chapterIndex"].as_f64()).ok_or(BAD)? as f32;
         if !num.is_finite() { return Err(BAD.into()); }
         let mut name = format!("Chapter {num}");
@@ -132,12 +135,19 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
         chapters.push(chapter(path, &num.to_string(), &name, Some(num))?);
     }
     upload_dates(&mut chapters, &dates);
-    Ok(ChapterPage { chapters, has_next_page: false })
+    Ok(Index { page: ChapterPage { chapters, has_next_page: false }, publication })
 }
 
 pub fn images(path: &str, id: &str) -> ResultOf<Images> {
     let body = component_data(&format!("{SITE}/{path}/chapter/{id}"))?;
-    let v = flight(&body, |row| row["chapter"]["data"]["images"].is_array()).map_err(|_| UNSUPPORTED)?;
+    let v = Models::parse(&body)?.select(|row| row.get("chapter").is_some())?.ok_or(UNSUPPORTED)?;
+    let chapter = &v["chapter"];
+    if let Some(number) = chapter["data"]["index"].as_f64().or_else(|| chapter["chapterIndex"].as_f64())
+        && (number as f32).to_string() != id
+    {
+        return Err(DENIED.into());
+    }
+    if chapter["data"]["images"].is_null() { return Err(UNSUPPORTED.into()); }
     let pages = array(&v["chapter"]["data"]["images"])?;
     if pages.is_empty() { return Err(UNSUPPORTED.into()); }
     Ok(Images::Direct(pages.iter().map(|url| image(SITE, required(url)?)).collect::<ResultOf<_>>()?))

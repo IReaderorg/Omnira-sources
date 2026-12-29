@@ -86,6 +86,58 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "outlined-serial",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://voratoon.co/series/rain/episode/1.5"
+      },
+      "responses": [
+        {
+          "url": "https://voratoon.co/series/rain",
+          "contentType": "text/html",
+          "body": "8:{\"series\":[{\"id\":7,\"data\":{\"slug\":\"rain\",\"title\":\"Rain\"}}],\"chapters\":\"$@1\"}\n1:[{\"data\":{\"index\":1.5},\"createdAt\":\"$D2024-01-01T00:00:00Z\"}]\n"
+        },
+        {
+          "url": "https://voratoon.co/series/rain/chapter/1.5",
+          "contentType": "text/html",
+          "body": "0:{\"chapter\":\"$1\"}\n1:{\"data\":{\"index\":1.5,\"images\":\"$2\"}}\n2:[\"/b\",\"/a\"]\n"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://voratoon.co/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://voratoon.co/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "changed-episode-index",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://voratoon.co/series/rain/episode/1.5"
+      },
+      "responses": [
+        {
+          "url": "https://voratoon.co/series/rain",
+          "contentType": "text/html",
+          "body": "8:{\"series\": [{\"id\": 7, \"data\": {\"slug\": \"rain\", \"title\": \"Rain\"}}], \"chapters\": [{\"data\": {}, \"chapterIndex\": 1.5}]}"
+        },
+        {
+          "url": "https://voratoon.co/series/rain/chapter/1.5",
+          "contentType": "text/html",
+          "body": "0:{\"chapter\":{\"data\":{\"index\":2,\"images\":[\"/b\"]}}}"
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }
