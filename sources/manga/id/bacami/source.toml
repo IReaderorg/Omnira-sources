@@ -1,0 +1,11 @@
+id = "org.omnira.id.bacami"
+name = "Bacami"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://v1.bacami.site"]
+cover_origins = ["https://v1.bacami.site"]
+description = "Bacami · id manga"
