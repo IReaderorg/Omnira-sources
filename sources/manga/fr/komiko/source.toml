@@ -1,0 +1,11 @@
+id = "org.omnira.fr.komiko"
+name = "Komiko"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://www.komiko.io", "https://api.komiko.io"]
+cover_origins = ["https://www.komiko.io", "https://api.komiko.io"]
+description = "Catalogue et extraits gratuits de www.komiko.io."
