@@ -61,6 +61,8 @@ impl Manhuarm {
 }
 
 impl Reader for Manhuarm {
+    fn direct_directory(&self) -> Option<&'static str> { Some("manga") }
+
     fn filters(&self, _: &Site) -> Vec<FilterDef> {
         let mut f = vec![self.sort().definition(), input("genre", "Include genres, comma separated"),
             input("exclude", "Exclude genres, comma separated")];

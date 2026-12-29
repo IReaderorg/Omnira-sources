@@ -19,6 +19,25 @@ const STATUS: Select<'static> = Select { id: "status", label: "Status", options:
 ]};
 
 impl ZManga {
+    fn index(&self, s:&Site, key:&str, info:Option<&mut EditionInfo>) -> ResultOf<Vec<ChapterItem>> {
+        let layout = if self.shiro {
+            ChapterRows { row: "ul[data-chapter-list] li a:not(.series-download)", link: "", title: "strong", date: "span" }
+        } else {
+            ChapterRows { row: "ul.series-chapterlist div.flexch-infoz a", link: "", title: "span", date: "span.date" }
+        };
+        let reply=s.request(HostHttpRequest::get(key))?;
+        let doc=document(&reply.body)?;
+        if let Some(info)=info {
+            let title=if self.shiro {".series-main-title"} else if self.ranker {"div.series-titlex h2"} else {".series-title h2"};
+            let alternate=if self.shiro {".series-native-title"} else {".series-title span"};
+            if let Some(name)=text(&doc,title)? {info.set_titles(name,text(&doc,alternate)?);}
+        }
+        let mut rows = layout.parse_response(s, &doc, key, &reply)?;
+        if rows.is_empty() { return Err(INVALID.into()); }
+        rows.reverse();
+        Ok(rows)
+    }
+
     fn types(&self) -> Select<'static> {
         let options: &'static [(&str, &str)] = if self.shiro {
             &[("All", ""), ("Manhwa", "Manhwa"), ("Doujinshi", "Doujinshi")]
@@ -118,16 +137,12 @@ impl Reader for ZManga {
         })
     }
 
-    fn chapters(&self, s: &Site, key: &str) -> ResultOf<Vec<ChapterItem>> {
-        let layout = if self.shiro {
-            ChapterRows { row: "ul[data-chapter-list] li a:not(.series-download)", link: "", title: "strong", date: "span" }
-        } else {
-            ChapterRows { row: "ul.series-chapterlist div.flexch-infoz a", link: "", title: "span", date: "span.date" }
-        };
-        let mut rows = layout.parse(s, &s.get(key)?, key)?;
-        if rows.is_empty() { return Err(INVALID.into()); }
-        rows.reverse();
-        Ok(rows)
+    fn chapters(&self,s:&Site,key:&str) -> ResultOf<Vec<ChapterItem>> {
+        self.index(s,key,None)
+    }
+
+    fn illustrated_index(&self,s:&Site,key:&str,info:&mut EditionInfo) -> ResultOf<Vec<ChapterItem>> {
+        self.index(s,key,Some(info))
     }
 
     fn images(&self, s: &Site, key: &str) -> ResultOf<Vec<String>> {

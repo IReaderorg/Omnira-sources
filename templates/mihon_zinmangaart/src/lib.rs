@@ -23,6 +23,24 @@ fn work<'a>(s: &Site, key: &'a str) -> ResultOf<&'a str> {
 }
 
 impl Reader for ZinMangaArt {
+    fn direct_directory(&self) -> Option<&'static str> { Some("manga") }
+
+    fn illustrated_index(&self,s:&Site,key:&str,info:&mut EditionInfo) -> ResultOf<Vec<ChapterItem>> {
+        work(s,key)?;
+        let doc=s.get(key)?;
+        if let Some(title)=text(&doc,"div.post-title h1")? {
+            let mut alternate=String::new();
+            for row in doc.select(".tab-summary .post-content_item")? {
+                if text(&row,".summary-heading h5")?.is_some_and(|h|h.contains("Alternative")) {
+                    alternate=text(&row,".summary-content")?.unwrap_or_default();
+                    break;
+                }
+            }
+            info.set_titles(title,alternate.split([',',';','/']).map(str::to_owned));
+        }
+        self.chapters(s,key)
+    }
+
     fn trailing_slash(&self) -> bool { false }
 
     fn filters(&self, _: &Site) -> Vec<FilterDef> {

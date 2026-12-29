@@ -12,6 +12,12 @@ pub struct YiiManga {
 }
 
 impl Reader for YiiManga {
+    fn direct_directory(&self) -> Option<&'static str> { Some(self.path) }
+
+    fn illustrated_index(&self,s:&Site,key:&str,info:&mut EditionInfo) -> ResultOf<Vec<ChapterItem>> {
+        mihon_yiimadara::indexed_rows(s,key,true,Some(info))
+    }
+
     fn filters(&self, _: &Site) -> Vec<FilterDef> {
         vec![if self.spanish { GENRES.definition() } else { input("genre", "Genre slug") }]
     }

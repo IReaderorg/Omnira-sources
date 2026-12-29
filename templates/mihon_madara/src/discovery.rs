@@ -17,18 +17,39 @@ fn offers_related(c: &Madara, site: &Site) -> bool {
 }
 
 pub(super) fn available(c: &Madara, s: &Site) -> bool {
-    routes::linked_search(s) || offers_related(c, s)
+    routes::series_links(c,s) || offers_related(c, s)
 }
 
-pub(super) fn dispatch(c: &Madara, s: &Site, req: &d::Request) -> Result<d::Response, Failure> {
-    if !available(c, s) { return Err(Failure::Unsupported); }
+// YiiMadara, YiiManga, Manhuarm and ZinMangaArt take the first two
+// path components of a series or chapter link and discard query data.
+fn parent(s:&Site, raw:&str, directory:&str, slash:bool) -> ResultOf<String> {
+    let clean=raw.split(['?', '#']).next().ok_or(DENIED)?;
+    let mut components=path_key(s.base,clean)?.split('/');
+    if components.next()!=Some(directory) {return Err(DENIED.into());}
+    let name=slug(components.next().ok_or(DENIED)?)?;
+    let link=format!("{}/{directory}/{name}{}",s.base,if slash {"/"} else {""});
+    s.path(&link)?;
+    Ok(link)
+}
+
+pub(super) fn direct(reader:&dyn Reader,s:&Site,url:&str) -> ResultOf<BookItem> {
+    let key=parent(s,url,reader.direct_directory().ok_or(UNSUPPORTED)?,reader.trailing_slash())?;
+    let book=reader.details(s,&key)?;
+    Ok(BookItem {key,title:book.title,author:book.author,cover_url:book.cover_url})
+}
+
+pub(super) fn dispatch(reader: &dyn Reader, s: &Site, req: &d::Request) -> Result<d::Response, Failure> {
+    let madara=reader.madara_discovery();
+    let links=reader.direct_directory().is_some() || madara.is_some_and(|c|routes::series_links(c,s));
+    let related_enabled=madara.is_some_and(|c|offers_related(c,s));
+    if !links && !related_enabled {return Err(Failure::Unsupported);}
     let query = match req {
         d::Request::Schema => {
             let mut sections = Vec::new();
-            if routes::linked_search(s) {
+            if links {
                 sections.push(d::Choice::new("series", "directLink", "Open series link"));
             }
-            if offers_related(c, s) {
+            if related_enabled {
                 sections.push(d::Choice::new("related", "related", "Related titles"));
             }
             return Ok(d::Response::Schema(d::Schema { sections, ..Default::default() }));
@@ -37,14 +58,20 @@ pub(super) fn dispatch(c: &Madara, s: &Site, req: &d::Request) -> Result<d::Resp
     };
     if query.cursor.is_some() { return Err(Failure::Unsupported); }
     let books = match query.section.as_str() {
-        "series" if routes::linked_search(s) && query.book_url.is_none() => {
+        "series" if reader.direct_directory().is_some() && query.book_url.is_none() => {
+            let raw=query.query.as_deref().ok_or(Failure::Permission)?;
+            vec![direct(reader,s,raw).map_err(failure)?]
+        }
+        "series" if links && query.book_url.is_none() => {
+            let c=madara.ok_or(Failure::Unsupported)?;
             let url = query.query.as_deref().ok_or(Failure::Permission)?;
             let path = path_key(s.base, url.split(['?', '#']).next().unwrap_or("")).map_err(failure)?;
             let folder = if c.route == "noindexscan" { "manga" } else { c.directory };
             if path.split('/').next() != Some(folder) { return Err(Failure::Permission); }
             routes::linked(c, s, url, 1).map_err(failure)?.ok_or(Failure::Unsupported)?.books
         }
-        "related" if offers_related(c, s) => {
+        "related" if related_enabled => {
+            let c=madara.ok_or(Failure::Unsupported)?;
             let key = query.book_url.as_deref().ok_or(Failure::Permission)?;
             related(c, s, key).map_err(failure)?
         }
@@ -209,5 +236,21 @@ mod tests {
         assert!(body.contains("vars%5Bpost__not_in%5D%5B0%5D=32"));
         assert!(body.contains("%5Bterms%5D%5B2%5D=rain"));
         assert!(!body.contains("=Manga") && !body.contains("=fog"));
+    }
+}
+
+#[cfg(test)]
+mod parent_links {
+    use super::*;
+
+    #[test]
+    fn chapter_import_uses_only_registered_directory_and_series() {
+        let site=Site { id:"org.omnira.en.example",name:"Sample",language:"en",
+            origin:"https://fixture.example",base:"https://fixture.example",
+            nsfw:false,latest:false };
+        let source="https://fixture.example/manga/birds/chapter-4/?page=7#top";
+        assert_eq!(parent(&site,source,"manga",false).as_deref(),Ok("https://fixture.example/manga/birds"));
+        assert!(parent(&site,source,"title",true).is_err());
+        assert!(parent(&site,"https://foreign.example/manga/birds","manga",true).is_err());
     }
 }

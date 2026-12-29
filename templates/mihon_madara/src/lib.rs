@@ -52,6 +52,7 @@ pub trait Profile {
 }
 
 pub trait Reader {
+    fn direct_directory(&self) -> Option<&'static str> { None }
     fn madara_discovery(&self) -> Option<&Madara> { None }
     fn filters(&self, site: &Site) -> Vec<FilterDef>;
     fn browse(&self, site: &Site, listing: &str, page: u32, query: &str, filters: &[FilterValue]) -> ResultOf<BookPage>;
@@ -150,6 +151,7 @@ fn failure(message: String) -> Failure {
         "source.verification" => Failure::Verification,
         "source.subscription" => Failure::Subscription,
         "source.removed" => Failure::Removed,
+        "source.stale" => Failure::Stale,
         "source.rate_limited" => Failure::RateLimited,
         "source.unavailable" => Failure::Unavailable,
         "source.network" => Failure::Network,
@@ -170,7 +172,13 @@ impl<P: Profile> Guest<P> {
         if f.iter().enumerate().any(|(i, field)| f[..i].iter().any(|prior| prior.id == field.id)) {
             return Err(INVALID.into());
         }
-        P::reader().browse(&P::SITE, listing, page, q.trim(), f)
+        let reader=P::reader();
+        if listing.is_empty() && q.trim().starts_with("https://") && reader.direct_directory().is_some() {
+            let mut books=vec![];
+            if page==1 {books.push(discovery::direct(&reader,&P::SITE,q.trim())?);}
+            return Ok(BookPage {books,has_next_page:false});
+        }
+        reader.browse(&P::SITE, listing, page, q.trim(), f)
     }
 }
 
@@ -231,7 +239,8 @@ impl<P: Profile> Source for Guest<P> {
 impl<P: Profile> ExtendedSource for Guest<P> {
     fn capabilities(&self) -> Vec<Capability> {
         let mut features = vec![CONTENT.optional(), RESOLVE.optional(), ILLUSTRATED.optional()];
-        if P::reader().madara_discovery().is_some_and(|c| discovery::available(c, &P::SITE)) {
+        let reader=P::reader();
+        if reader.direct_directory().is_some() || reader.madara_discovery().is_some_and(|c| discovery::available(c, &P::SITE)) {
             features.push(omnira_source_sdk::capabilities::DISCOVERY.optional());
         }
         if preferences::schema(&P::SITE).is_some() {
@@ -243,8 +252,7 @@ impl<P: Profile> ExtendedSource for Guest<P> {
     fn discovery(&self, r: &omnira_source_sdk::discovery::Request)
         -> Result<omnira_source_sdk::discovery::Response, Failure> {
         let reader = P::reader();
-        let c = reader.madara_discovery().ok_or(Failure::Unsupported)?;
-        discovery::dispatch(c, &P::SITE, r)
+        discovery::dispatch(&reader, &P::SITE, r)
     }
 
     fn preferences(&self) -> Result<omnira_source_sdk::preferences::Schema, Failure> {

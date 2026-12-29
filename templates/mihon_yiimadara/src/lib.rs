@@ -60,6 +60,12 @@ impl YiiMadara {
 }
 
 impl Reader for YiiMadara {
+    fn direct_directory(&self) -> Option<&'static str> { Some(self.path) }
+
+    fn illustrated_index(&self, s:&Site, key:&str, info:&mut EditionInfo) -> ResultOf<Vec<ChapterItem>> {
+        indexed_rows(s,key,false,Some(info))
+    }
+
     fn trailing_slash(&self) -> bool { self.slash }
 
     fn filters(&self, _: &Site) -> Vec<FilterDef> {
@@ -100,13 +106,33 @@ impl Reader for YiiMadara {
 }
 
 pub fn chapter_rows(s: &Site, key: &str, manga: bool) -> ResultOf<Vec<ChapterItem>> {
+    indexed_rows(s,key,manga,None)
+}
+
+pub fn indexed_rows(s:&Site,key:&str,manga:bool,info:Option<&mut EditionInfo>) -> ResultOf<Vec<ChapterItem>> {
+    let response=s.request(HostHttpRequest::get(key))?;
+    let doc=document(&response.body)?;
+    if let Some(info)=info {
+        let heading=if manga {"h1.main-info-title, .post-title h1, .manga-detail .info h1"} else {".post-title h1"};
+        if let Some(title)=text(&doc,heading)? {
+            let mut other=None;
+            for row in doc.select(".main-info-list li, .post-content_item, .info-item")? {
+                if text(&row,".summary-heading, b, h5, span.sh")?.is_some_and(|label|label.to_lowercase().starts_with("alternative")) {
+                    other=text(&row,".summary-content, h4, span:not(.sh), i")?;
+                    break;
+                }
+            }
+            if other.is_none() && manga {other=text(&doc,".main-info-list li > h4, .manga-detail .info h6")?;}
+            info.set_titles(title,other.filter(|v|!matches!(v.as_str(),"Updating"|"N/A")));
+        }
+    }
     let schema = if manga {
         ChapterRows { row: "ul.chapter-list li, ul.row-content-chapter li, .list-items li.item", link: "a[href]",
             title: ".chapter-name, .item a > span:first-child", date: ".ct-update, .chapter-time, .item a > span:nth-child(2)" }
     } else {
         ChapterRows { row: "ul.row-content-chapter li", link: "a", title: "", date: ".chapter-time" }
     };
-    let mut result = schema.parse(s, &s.get(key)?, key)?;
+    let mut result = schema.parse_response(s, &doc, key, &response)?;
     if result.is_empty() { return Err(INVALID.into()); }
     result.reverse();
     Ok(result)
