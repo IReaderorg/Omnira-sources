@@ -1,0 +1,11 @@
+id = "org.omnira.tr.koreanturk"
+name = "KoreanTurk"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["series"]
+nsfw = false
+origins = ["https://koreanturk.tv"]
+cover_origins = []
+description = "Kore dizileri, yayınlanan bölüm oynatıcıları ve altyazılar."
