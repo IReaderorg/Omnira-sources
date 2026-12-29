@@ -1,0 +1,11 @@
+id = "org.omnira.ja.momonga"
+name = "momon:GA"
+lang = "ja"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://momon-ga.la"]
+cover_origins = ["https://momon-ga.la"]
+description = "momon:GA · ja manga"
