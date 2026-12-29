@@ -1,0 +1,287 @@
+{
+  "version": 1,
+  "source": "org.omnira.fr.purstream",
+  "cases": [
+    {
+      "name": "selected-public-search",
+      "request": {
+        "op": "search",
+        "query": "River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.purstream.now/api/v1/search-bar/search/River",
+          "body": "{\"type\":\"success\",\"data\":{\"items\":{\"movies\":{\"items\":[{\"id\":508,\"type\":\"tv\",\"title\":\"River\",\"published\":true},{\"type\":\"people\",\"title\":\"River\",\"id\":9},{\"id\":9,\"type\":\"movie\",\"title\":\"River\",\"adult\":true}]}}}}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://api.purstream.now/serie/508",
+              "title": "River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "passive-preview",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "serie/508"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "serie/508",
+          "kind": "series",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "review-public-choices",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "serie/508"
+      },
+      "responses": [
+        {
+          "url": "https://api.purstream.now/api/v1/media/508/sheet",
+          "body": "{\"type\":\"success\",\"data\":{\"items\":{\"id\":508,\"type\":\"tv\",\"title\":\"River\",\"published\":true}}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://api.purstream.now/api/v1/media/508/seasons",
+          "body": "{\"type\":\"success\",\"data\":{\"items\":[{\"season\":1,\"episodes\":[{\"episode\":2,\"name\":\"Clear\"},{\"episode\":1,\"name\":\"Spring\"}]}]}}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "serie/508",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.purstream": {
+              "values": {
+                "origin": "https://api.purstream.now"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "p.serie.508.1.1",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "purstream",
+                      "server": "Purstream",
+                      "deferred_key": "links.v1.builtin.purstream.series.p.serie.508.1.1"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "key": "p.serie.508.1.2",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "purstream",
+                      "server": "Purstream",
+                      "deferred_key": "links.v1.builtin.purstream.series.p.serie.508.1.2"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "requires-reviewed-provider",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.purstream.series.p.serie.508.1.2"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "selected-public-file",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.purstream.series.p.serie.508.1.2"
+      },
+      "playbackProvider": "purstream",
+      "grants": [
+        "https://api.purstream.now"
+      ],
+      "responses": [
+        {
+          "url": "https://api.purstream.now/api/v1/stream/508/episode?season=1&episode=2",
+          "body": "{\"type\":\"success\",\"data\":{\"items\":{\"season\":1,\"episode\":2,\"sources\":[{\"source_name\":\"Pulse | 720p | VF\",\"stream_url\":\"https://media.example.org/r.mp4\",\"format\":\"mp4\"},{\"source_name\":\"Pulse | 1080p | VOSTFR\",\"stream_url\":\"https://media.example.org/v.m3u8\",\"format\":\"hls\"},{\"source_name\":\"Other\",\"stream_url\":\"https://media.example.org/preview.mov\",\"drm\":true}]}}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p · VF",
+                      "language": "fr",
+                      "server": "Pulse",
+                      "format": "mp4"
+                    },
+                    {
+                      "kind": "video",
+                      "label": "1080p · VOSTFR",
+                      "server": "Pulse",
+                      "format": "hls",
+                      "adaptive": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "series-coordinate-mismatch",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.purstream.series.p.serie.508.1.2"
+      },
+      "playbackProvider": "purstream",
+      "grants": [
+        "https://api.purstream.now"
+      ],
+      "responses": [
+        {
+          "url": "https://api.purstream.now/api/v1/stream/508/episode?season=1&episode=2",
+          "body": "{\"type\":\"success\",\"data\":{\"items\":{\"season\":2,\"episode\":2,\"sources\":[{\"source_name\":\"Pulse | 720p | VF\",\"stream_url\":\"https://media.example.org/r.mp4\",\"format\":\"mp4\"},{\"source_name\":\"Pulse | 1080p | VOSTFR\",\"stream_url\":\"https://media.example.org/v.m3u8\",\"format\":\"hls\"},{\"source_name\":\"Other\",\"stream_url\":\"https://media.example.org/preview.mov\",\"drm\":true}]}}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "no-header-dependent-players",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.purstream.movie.p.movie.96"
+      },
+      "playbackProvider": "purstream",
+      "grants": [
+        "https://api.purstream.now"
+      ],
+      "responses": [
+        {
+          "url": "https://api.purstream.now/api/v1/stream/96",
+          "body": "{\"type\":\"success\",\"data\":{\"items\":{\"sources\":[{\"stream_url\":\"https://media.example.org/example.mpd\",\"format\":\"dash\",\"headers\":{\"required\":true}}]}}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "movie-id-direct",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.purstream.movie.p.movie.58"
+      },
+      "playbackProvider": "purstream",
+      "grants": [
+        "https://api.purstream.now"
+      ],
+      "responses": [
+        {
+          "url": "https://api.purstream.now/api/v1/stream/58",
+          "body": "{\"type\":\"success\",\"data\":{\"items\":{\"movie_id\":58,\"sources\":[{\"stream_url\":\"https://media.example.org/r.mp4\",\"format\":\"mp4\"}]}}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "MP4",
+                      "server": "Purstream"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
