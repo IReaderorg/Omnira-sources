@@ -229,12 +229,31 @@ fn live_search(q:&str) -> Reply<BookPage> {
 
 pub fn browse(listing: &str, q: &str, n: u32, f: &[FilterValue]) -> Reply<BookPage> {
     if SLUG=="goonscans" && !q.is_empty() {return live_search(q);}
-    let url = url(listing,q,n,f)?;
-    let doc = document(&url)?;
+    let mut url = url(listing,q,n,f)?;
+    let mut doc = document(&url)?;
+    if SLUG=="mangacan" && q.is_empty() {
+        // Category pages can use different permalink schemes. Only use a
+        // next link returned by the previous page of this selected category.
+        if n>8 {return Err(LIMIT.into());}
+        let mut seen=std::collections::BTreeSet::from([url.clone()]);
+        for number in 1..=n {
+            let next=match doc.select_first("div.pagination .next, div.hpage .r")? {
+                Some(node)=>node.attr("href").or(node.select_first("a[href]")?.and_then(|a|a.attr("href"))),
+                None=>None,
+            };
+            let target=next.map(|href|link(&url,&href)).transpose()?.filter(|v|seen.insert(v.clone()));
+            if number==n {
+                if number==1 && let Ok(options)=categories(&doc) {remember(&options);}
+                return Ok(BookPage {books:cards(&doc,&url)?,has_next_page:n<8 && target.is_some()});
+            }
+            url=target.ok_or("source.removed")?;
+            doc=document(&url)?;
+        }
+    }
     if n==1 && let Ok(options)=categories(&doc) { remember(&options); }
     let books=cards(&doc,&url)?;
     let next = if SLUG=="goonscans" {".next-btn"} else if SLUG == "comicasura" { "a img[alt=Next]" } else { "div.pagination .next, div.hpage .r" };
-    Ok(BookPage { books, has_next_page: doc.select_first(next)?.is_some() && !(SLUG == "mangacan" && q.is_empty()) })
+    Ok(BookPage { books, has_next_page: doc.select_first(next)?.is_some() })
 }
 
 fn status_name(raw:String) -> String {
@@ -290,6 +309,14 @@ pub fn details(key: &str) -> Reply<BookDetails> {
         else if SLUG == "manhwadesu" { label(&info, ".md-sh-by strong")? }
         else { fact(&info, &["author","auteur","autor","المؤلف","mangaka","seniman","pengarang","yazar","ผู้แต่ง","นักเขียน","ผู้เขียน"])? };
     let mut genres=labels(&info,GENRES)?;
+    if SLUG=="athreascans" && let Some(kind)=label(&info,".asv-type")? && !genres.contains(&kind) {genres.insert(0,kind);}
+    if SLUG=="raindropfansub" {
+        for field in info.select(".tsinfo .imptdt")? {
+            if field.text().contains("Tür") && let Some(kind)=label(&field,"a")? && !genres.contains(&kind) {
+                genres.insert(0,kind);
+            }
+        }
+    }
     let mut description=label(&info,SUMMARY)?;
     if SLUG=="kombatch" {
         description=description.map(|s|s.split("Download Batch").next().unwrap_or("").trim().to_owned());
@@ -309,6 +336,13 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
     let (doc, reference) = series(key)?;
     let day_first = matches!(SLUG,"miauscan"|"komikdewasaart"|"komikmu"|"luvyaa"|"tsundokutraducoes"|"amangaplanet"|"noxsubs");
     let mut out = vec![];
+    let edition_language=if SLUG=="miauscan" {
+        let marked=label(&doc,TITLE)?.is_some_and(|s|clean_title(s.clone())!=s);
+        let genres=labels(&doc,".mgen a")?;
+        if marked || genres.iter().any(|s|s.contains("Português")) {Some("pt-BR")}
+        else if genres.iter().any(|s|s.contains("Español")) {Some("es")}
+        else {None}
+    } else {None};
     for row in doc.select(CHAPTERS)? {
         if row.attr("data-athlc-amount").is_some() || row.attr("class").is_some_and(|c| c.split_whitespace().any(|v| matches!(v,"locked"|"chapter-is-locked")))
             || row.select_first(LOCKS)?.is_some() || (SLUG == "violetscans" && row.select_first("svg")?.is_some()) { continue; }
@@ -321,6 +355,7 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
             if let Some(sub)=label(&row,".lm4-chapter-subtitle")?.filter(|s|s!=&name) {name.push_str(&format!(" - {sub}"));}
         }
         let mut item = chapter(url,name)?;
+        item.language=edition_language.map(str::to_owned);
         if let Some(date) = row.select_first(".chapterdate, .ch-date, .chap-date, .lm4-chapter-date, .chapter-date")? {
             item.date_upload = upload_date(&date.attr("datetime").unwrap_or_else(||date.text()),reference.as_deref(),day_first);
         }
