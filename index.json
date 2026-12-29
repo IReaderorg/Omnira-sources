@@ -8838,5 +8838,22 @@
       "sha256": "64dda9dae9e1e9da8c7609d5a84d9e109a1380269ec1a0740de8c33f7c4a3a03",
       "size": 1635
     }
+  ],
+  "source_indexes": [
+    {
+      "path": "manga-en/index.min.json",
+      "sha256": "d583ce39256d7d615ff767167580f6f9b9a00e12e730c8a3de3a19602c4d0fc1",
+      "size": 198015
+    },
+    {
+      "path": "manga-asia/index.min.json",
+      "sha256": "6cdfd321b344707ce09b0b1059f9ab8971f2d74f3c99c410d4be97caa32aeb21",
+      "size": 228522
+    },
+    {
+      "path": "manga-world/index.min.json",
+      "sha256": "9056245f3ac1f730bfe572e09183d48ce9a3920f070b845fdde5a5c4235a7382",
+      "size": 233991
+    }
   ]
 }
