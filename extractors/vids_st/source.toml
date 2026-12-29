@@ -1,0 +1,11 @@
+id = "org.omnira.en.vidsst"
+name = "Vids"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime", "movie", "series"]
+nsfw = false
+origins = ["https://vids.st"]
+cover_origins = []
+description = "Review the file on one selected public Vids player."

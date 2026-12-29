@@ -7,16 +7,19 @@ mod yourupload;
 mod gupload;
 mod html;
 mod literal;
+mod single;
 mod renditions;
 pub use literal::Layout;
 pub use renditions::{page_scope, tracks};
 
+const PUBLIC_SCRIPT: &str = concat!(
+    "script:not([src]):not([nonce]):not([hidden]):not([data-drm]):not([data-key])",
+    ":not([data-headers]):not([data-cookie]):not([data-token]):not([data-license])",
+    ":not([data-locked]):not([data-premium]):not([data-protected]):not([data-private])"
+);
+
 fn declarations(body: &str) -> Result<Vec<crate::web::Row>> {
-    let selector = concat!(
-        "script:not([src]):not([nonce]):not([hidden]):not([data-drm]):not([data-key])",
-        ":not([data-headers]):not([data-cookie]):not([data-token]):not([data-license])"
-    );
-    crate::web::rows(body, selector, &[("", "")], 64)
+    crate::web::rows(body, PUBLIC_SCRIPT, &[("", "")], 64)
 }
 
 /// Visible text may supply episode, quality and audio hints. Never forward
@@ -67,6 +70,8 @@ players! {
     GUPLOAD, "gupload.xyz", "gupload", "GUpload";
     USERVIDEO, "uservideo.xyz", "uservideo", "Uservideo";
     YOURUPLOAD, "www.yourupload.com", "yourupload", "Yourupload";
+    SEEN, "seen.st", "seenst", "Seen";
+    VIDS, "vids.st", "vidsst", "Vids";
     WIBUFILE, "wibufile.com", "wibufile", "Wibufile";
     SECVIDEO, "secvideo1.online", "secvideo1", "Secvideo1";
     FSST, "fsst.online", "fsstonline", "FsstOnline";
@@ -209,6 +214,9 @@ impl Player {
         }
         if self == YOURUPLOAD {
             return yourupload::listed(body);
+        }
+        if self == SEEN || self == VIDS {
+            return single::listed(self, &key, body);
         }
         let base = if self == DESUSTREAM {
             let folder = key.split('.').nth(1).and_then(|folder| self.prefix(folder))

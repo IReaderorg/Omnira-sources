@@ -1,0 +1,302 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.vidsst",
+  "cases": [
+    {
+      "name": "single-listed-file",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://vids.st"
+      ],
+      "responses": [
+        {
+          "url": "https://vids.st/e/River09",
+          "contentType": "text/html",
+          "body": "<script>const url = \"https://media.example.org/River.S02E03.720p.mp4\";</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.e.p.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Vids",
+                      "seekable": true,
+                      "label": "720p",
+                      "format": "mp4"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "plain-escaped-url-slashes",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://vids.st"
+      ],
+      "responses": [
+        {
+          "url": "https://vids.st/e/River09",
+          "contentType": "text/html",
+          "body": "<script>const url = \"https:\\/\\/media.example.org\\/River.S02E03.1080p.m3u8\";</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.e.p.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Vids",
+                      "seekable": true,
+                      "label": "1080p",
+                      "format": "hls",
+                      "adaptive": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "wrong-variable-is-not-a-stream",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://vids.st"
+      ],
+      "responses": [
+        {
+          "url": "https://vids.st/e/River09",
+          "contentType": "text/html",
+          "body": "<script>const other = \"https://media.example.org/River.S02E03.720p.mp4\";</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-expression-evaluation",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://vids.st"
+      ],
+      "responses": [
+        {
+          "url": "https://vids.st/e/River09",
+          "contentType": "text/html",
+          "body": "<script>const url = \"https://media.example.org/River.S02E03.720p.mp4\" + suffix;</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "two-matching-variables-are-ambiguous",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://vids.st"
+      ],
+      "responses": [
+        {
+          "url": "https://vids.st/e/River09",
+          "contentType": "text/html",
+          "body": "<script>const url = \"https://media.example.org/River.S02E03.720p.mp4\";</script><script>const url = \"https://media.example.org/River.S02E03.720p.mp4\";</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "inconsistent-episode-on-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://vids.st"
+      ],
+      "responses": [
+        {
+          "url": "https://vids.st/e/River09",
+          "contentType": "text/html",
+          "body": "<title>River S02E10</title><script>const url = \"https://media.example.org/River.S02E03.720p.mp4\";</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-session-query",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://vids.st"
+      ],
+      "responses": [
+        {
+          "url": "https://vids.st/e/River09",
+          "contentType": "text/html",
+          "body": "<script>const url = \"https://media.example.org/River.S02E03.720p.mp4?part=1\";</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "media-must-be-https",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://vids.st"
+      ],
+      "responses": [
+        {
+          "url": "https://vids.st/e/River09",
+          "contentType": "text/html",
+          "body": "<script>const url = \"http://media.example.org/River.S02E03.720p.mp4\";</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "login-required",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://vids.st"
+      ],
+      "responses": [
+        {
+          "url": "https://vids.st/e/River09",
+          "contentType": "text/html",
+          "body": "<form><input type=\"password\"></form><script>const url = \"https://media.example.org/River.S02E03.720p.mp4\";</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-silent-redirect",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://vids.st"
+      ],
+      "responses": [
+        {
+          "url": "https://vids.st/e/River09",
+          "contentType": "text/html",
+          "body": "",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 302,
+          "headers": {
+            "location": "https://other.example.org/e/River09"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "private-item-never-requested",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.item.p.login"
+      },
+      "grants": [
+        "https://vids.st"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}
