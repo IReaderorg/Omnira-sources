@@ -1,0 +1,242 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Optional Cloudstream-style source factory. Keep provider parsing and
+//! access rules in the guest. Existing direct SDK sources can call individual
+//! helpers without wrapping their source or changing their entry point.
+
+mod catalog;
+mod index;
+mod routing;
+
+pub use catalog::{discover, discovery_schema, list, paged, search};
+pub use index::{Index, Server, catalog_work};
+pub use routing::{
+    EXTRACTOR_ROUTING, Extractor, Selected, collect, handoff, selected,
+};
+
+use crate::{PROVIDERS, SERVICES};
+use omnira_source_sdk::{
+    ExtendedSource, Source,
+    capabilities::{
+        CONTENT, Capability, DISCOVERY, Failure, PLAYBACK_INDEX, PLAYBACK_LINKS,
+        PREFERENCES, RESOLVE,
+    },
+    content::{Page, Request, Work},
+    discovery,
+    preferences::Schema,
+    protocol::{
+        BookDetails, BookPage, ChapterPage, ChapterPageContent, FilterDef,
+        FilterValue, Listing, SourceManifest,
+    },
+    templates::playback::Links,
+};
+
+/// The implementation owns all IDs, public origins, settings, age gates,
+/// service declarations and the set of eligible built-in providers.
+pub trait Cloudstream: Default {
+    fn manifest(&self) -> SourceManifest;
+    fn listings(&self) -> Vec<Listing>;
+
+    fn filters(&self) -> Vec<FilterDef> {
+        Vec::new()
+    }
+
+    fn home(
+        &self,
+        section: &str,
+        page: u32,
+        filters: &[FilterValue],
+    ) -> Result<BookPage, Failure>;
+
+    fn search(
+        &self,
+        query: &str,
+        page: u32,
+        filters: &[FilterValue],
+    ) -> Result<BookPage, Failure>;
+
+    fn details(&self, book_url: &str) -> Result<BookDetails, Failure>;
+
+    /// Offline. Parse a stable, relative work key. Use catalog_work or the
+    /// SDK directly. This callback may also be used for discovery items.
+    fn work(&self, key: &str) -> Result<Work, Failure>;
+
+    /// Online, only after index review. Include each supported server for
+    /// this exact movie or episode. Do not resolve media while indexing.
+    fn episodes(&self, request: &Request) -> Result<Page, Failure>;
+
+    /// Direct callbacks for this selected built-in only. Re-read its scoped
+    /// public response, match the exact file/edition and add primary media,
+    /// audio and captions. Return only an opaque next cursor, if any.
+    fn load_links(
+        &self,
+        _selection: &Selected<'_>,
+        _links: &mut Links,
+    ) -> Result<Option<String>, Failure> {
+        Err(Failure::Unsupported)
+    }
+
+    /// Override for a negotiated extractor handoff. Use collect for direct
+    /// branches. The two response shapes cannot share one selection.
+    fn resolve_selected(
+        &self,
+        request: &Request,
+        selection: &Selected<'_>,
+    ) -> Result<Page, Failure> {
+        collect(request, selection, &self.manifest().name, |links| {
+            self.load_links(selection, links)
+        })
+    }
+
+    /// Override for service handles, provider-specific formats, or a custom
+    /// index. Delegate remaining built-in paths explicitly with resolve.
+    fn resolve(&self, request: &Request) -> Result<Page, Failure> {
+        resolve(self, request)
+    }
+
+    fn content(&self, request: &Request) -> Result<Page, Failure> {
+        content(self, request)
+    }
+
+    fn discovery_schema(&self) -> discovery::Schema {
+        discovery_schema(&self.listings())
+    }
+
+    fn discover(&self, query: &discovery::Query) -> Result<discovery::Page, Failure> {
+        discover(self, query)
+    }
+
+    fn preferences(&self) -> Result<Schema, Failure> {
+        Ok(Schema { version: 1, items: vec![] })
+    }
+
+    fn capabilities(&self) -> Vec<Capability> {
+        capabilities()
+    }
+}
+
+/// Defaults for a built-in playback catalog. Add PAGINATION when using
+/// paged, and UTILITIES when using host HTML/JSON projections.
+pub fn capabilities() -> Vec<Capability> {
+    vec![
+        CONTENT.required(),
+        RESOLVE.required(),
+        PLAYBACK_INDEX.required(),
+        PLAYBACK_LINKS.required(),
+        PREFERENCES.required(),
+        PROVIDERS.required(),
+        SERVICES.required(),
+        DISCOVERY.optional(),
+        EXTRACTOR_ROUTING.optional(),
+    ]
+}
+
+/// Offline only, with no attempt to enumerate servers or look up a link.
+pub fn content<S: Cloudstream>(site: &S, request: &Request) -> Result<Page, Failure> {
+    if request.cursor.is_some() || request.part_key.is_some() || request.asset_key.is_some()
+        || request.playback_links()?.is_some()
+    {
+        return Err(Failure::Unsupported);
+    }
+    catalog::relative_key(&request.work_key)?;
+    let work = site.work(&request.work_key)?;
+    if work.key != request.work_key || work.title.trim().is_empty()
+        || !work.parts.is_empty()
+        || !matches!(work.kind.as_str(), "movie" | "series" | "anime")
+    {
+        return Err(Failure::InvalidResponse);
+    }
+    Ok(work.into())
+}
+
+pub fn resolve<S: Cloudstream>(site: &S, request: &Request) -> Result<Page, Failure> {
+    if request.playback_links()?.is_some() {
+        let choice = selected(request)?;
+        return site.resolve_selected(request, &choice);
+    }
+    if request.part_key.is_some() || request.asset_key.is_some() {
+        return Err(Failure::Unsupported);
+    }
+    catalog::relative_key(&request.work_key)?;
+    let page = site.episodes(request)?;
+    index::validate(request, &page)?;
+    Ok(page)
+}
+
+#[derive(Default)]
+pub struct Factory<S>(pub S);
+
+impl<S: Cloudstream> Source for Factory<S> {
+    fn manifest(&self) -> SourceManifest {
+        self.0.manifest()
+    }
+
+    fn listings(&self) -> Vec<Listing> {
+        self.0.listings()
+    }
+
+    fn filters(&self) -> Vec<FilterDef> {
+        self.0.filters()
+    }
+
+    fn get_book_list(
+        &self,
+        section: &str,
+        page: u32,
+        filters: &[FilterValue],
+    ) -> Result<BookPage, String> {
+        list(&self.0, section, page, filters).map_err(String::from)
+    }
+
+    fn search(
+        &self,
+        query: &str,
+        page: u32,
+        filters: &[FilterValue],
+    ) -> Result<BookPage, String> {
+        search(&self.0, query, page, filters).map_err(String::from)
+    }
+
+    fn get_book_details(&self, key: &str) -> Result<BookDetails, String> {
+        catalog::book_key(&self.0.manifest(), key)?;
+        let details = self.0.details(key)?;
+        if details.key != key || details.title.trim().is_empty() {
+            return Err(Failure::InvalidResponse.into());
+        }
+        Ok(details)
+    }
+
+    fn get_chapters(&self, key: &str, _: Option<u32>) -> Result<ChapterPage, String> {
+        catalog::book_key(&self.0.manifest(), key)?;
+        // Video episodes travel through the reviewed playback index only.
+        Ok(ChapterPage { chapters: vec![], has_next_page: false })
+    }
+
+    fn get_chapter_content(&self, _: &str) -> Result<Vec<ChapterPageContent>, String> {
+        Err(Failure::Unsupported.into())
+    }
+}
+
+impl<S: Cloudstream> ExtendedSource for Factory<S> {
+    fn capabilities(&self) -> Vec<Capability> {
+        self.0.capabilities()
+    }
+
+    fn preferences(&self) -> Result<Schema, Failure> {
+        self.0.preferences()
+    }
+
+    fn content(&self, request: &Request) -> Result<Page, Failure> {
+        self.0.content(request)
+    }
+
+    fn resolve(&self, request: &Request) -> Result<Page, Failure> {
+        self.0.resolve(request)
+    }
+
+    fn discovery(&self, request: &discovery::Request) -> Result<discovery::Response, Failure> {
+        match request {
+            discovery::Request::Schema => Ok(discovery::Response::Schema(self.0.discovery_schema())),
+            discovery::Request::Query(query) => self.0.discover(query).map(discovery::Response::Page),
+        }
+    }
+}
