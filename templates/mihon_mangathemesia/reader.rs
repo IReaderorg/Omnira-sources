@@ -87,6 +87,13 @@ fn response_from(res: HostHttpResponse, approved: &str) -> Reply<String> {
     }
     if origin(&res.final_url)? != approved { return Err(DENIED.into()); }
     if res.body.len() > 3 * 1024 * 1024 { return Err(LIMIT.into()); }
+    if SLUG=="raindropfansub" && approved==SITE {
+        let head=res.body.as_bytes();
+        let prefix=String::from_utf8_lossy(&head[..head.len().min(4096)]);
+        if prefix.contains("/.lsrecap/recaptcha") || prefix.contains("<title>One moment, please...</title>") {
+            return Err("source.verification".into());
+        }
+    }
     if res.final_url.starts_with(&format!("{approved}/Account/Login")) { return Err("source.authentication".into()); }
     Ok(res.body)
 }

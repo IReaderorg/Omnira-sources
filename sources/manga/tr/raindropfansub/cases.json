@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.raindropfansub",
+  "cases": [
+    {
+      "name": "published-chapter-order",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://www.raindropteamfan.com/manga/sample/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://www.raindropteamfan.com/manga/sample/",
+          "contentType": "text/html",
+          "body": "<a href='/one/'><i class='epcurlast'></i></a><div id='chapterlist'><ul><li><a href='/one/'>One</a></li><li><a href='/two/'>Two</a></li></ul></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {"key": "https://www.raindropteamfan.com/two/", "title": "Two"},
+            {"key": "https://www.raindropteamfan.com/one/", "title": "One"}
+          ],
+          "has_next_page": false
+        }
+      }
+    }
+  ]
+}
