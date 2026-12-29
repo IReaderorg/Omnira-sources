@@ -1,0 +1,11 @@
+id = "org.omnira.ja.hachiraw"
+name = "Hachiraw"
+lang = "ja"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://hachiraw.net", "https://cdn.hachiraw.net"]
+cover_origins = ["https://hachiraw.net", "https://cdn.hachiraw.net"]
+description = "Hachiraw · ja manga"
