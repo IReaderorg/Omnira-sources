@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Public media controls inside a selected CloudX player. Neither a tab
 //! nor an iframe is permission to fetch the next site.
-use super::{excluded, reference};
+use super::{excluded, reference::{self, expiry}};
 use omnira_regional_video::{media, routing, web::{self, Result}};
 use omnira_source_sdk::{
     capabilities::Failure, content::Track, host::html::Node, templates::media::Edition,
@@ -28,22 +28,6 @@ pub fn add(out: &mut Vec<Track>, track: Track) {
     } else if out.iter().filter(|t| t.deferred_key.is_none()).count() < 64 {
         out.push(track);
     }
-}
-
-// A server may shorten the containing player's lifetime, never extend it.
-// Accept only absolute Unix seconds. The host checks the clock.
-fn expiry(node: &Node, parent: Option<u64>) -> Option<Option<u64>> {
-    let mut end = parent;
-    for attr in ["expires", "data-expiry", "data-expires", "data-expires-at"] {
-        if let Some(value) = node.attr(attr) {
-            let seconds = value.parse::<u64>().ok()?;
-            if !(1..=253_402_300_799).contains(&seconds) || seconds.to_string() != value {
-                return None;
-            }
-            end = Some(end.map_or(seconds, |outer| outer.min(seconds)));
-        }
-    }
-    Some(end)
 }
 
 fn clear(node: &Node) -> bool {
