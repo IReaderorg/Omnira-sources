@@ -18,6 +18,9 @@ use omnira_source_sdk::{
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
+#[path = "anime_index.rs"]
+mod anime_index;
+
 const CATALOG_ORIGINS: &[&str] = &[catalog::META, catalog::HOME, catalog::ANIME, catalog::KITSU];
 const MAX_ROWS: usize = 4096;
 const COMPACT_BATCH: usize = 512;
@@ -60,19 +63,31 @@ fn work_id(item: Title<'_>) -> String {
 // Use only episode coordinates from the selected work. A separate IMDb
 // identifier on a Kitsu episode is not an implicit season translation.
 fn coordinates(item: Title<'_>, row: &Value) -> Option<(u32, u32)> {
-    let season = match &row["season"] {
+    episode_coordinates(
+        item,
+        &row["id"],
+        &row["season"],
+        &row["episode"],
+        &row["number"],
+    )
+}
+
+fn episode_coordinates(
+    item: Title<'_>,
+    id: &Value,
+    season: &Value,
+    episode: &Value,
+    fallback: &Value,
+) -> Option<(u32, u32)> {
+    let season = match season {
         Value::Null if item.kind == "anime" => 1,
         value => number(value)?,
     };
-    let n = number(
-        row.get("episode")
-            .filter(|v| !v.is_null())
-            .unwrap_or(&row["number"]),
-    )?;
+    let n = number(if episode.is_null() { fallback } else { episode })?;
     // A provider can give a video its own opaque ID as well. If the ID
     // uses this protocol's namespace it must agree with the parent and
     // coordinates. Never substitute an ordinal or match by translated name.
-    if let Some(raw) = catalog::field(&row["id"]) {
+    if let Some(raw) = catalog::field(id) {
         let decoded;
         let raw = if raw.contains('%') {
             decoded = raw.replace("%3A", ":").replace("%3a", ":");
@@ -86,7 +101,7 @@ fn coordinates(item: Title<'_>, row: &Value) -> Option<(u32, u32)> {
             return None;
         }
     }
-    if item.kind == "anime" && season > 1 && row.get("id").is_none_or(Value::is_null) {
+    if item.kind == "anime" && season > 1 && id.is_null() {
         return None;
     }
     Some((season, n))
@@ -209,18 +224,17 @@ pub fn index(request: &Request, online: bool) -> Result<Page, Failure> {
     if !PLAYBACK_LINKS.supported() {
         return Err(Failure::Unavailable);
     }
-    let meta = item.load(catalog::INDEX_FIELDS)?;
     let services = SERVICES.supported();
     let providers =
         services && PROVIDERS.supported() && (item.kind != "anime" || UTILITIES.supported());
-    let mut page = index_page(
-        item,
-        &meta,
-        &servers(),
-        services,
-        providers,
-        request.cursor.as_deref(),
-    )?;
+    let cursor = request.cursor.as_deref();
+    let mut page = if item.kind == "anime" && services {
+        let text = item.fetch(&anime_index::fields())?;
+        anime_index::page(item, &text, &servers(), providers, cursor)?
+    } else {
+        let meta = item.load(catalog::INDEX_FIELDS)?;
+        index_page(item, &meta, &servers(), services, providers, cursor)?
+    };
     if providers && crate::CONTEXT.supported() {
         builtin::request_context(&mut page.work);
     }
