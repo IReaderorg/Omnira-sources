@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.zh.mangaxiaosi",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.zh.mangaxiaosi",
+          "lang": "zh",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.jjmhw2.top/rank",
+          "contentType": "text/html",
+          "body": "<ul class=\"mh-list col3 top-cat\"><li><h2 class=\"title\">总榜</h2><article class=\"mh-item\"><h2 class=\"title\"><a href=\"/book/3\">山</a></h2></article></li></ul>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.jjmhw2.top/book/3",
+              "title": "山"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "book/3",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.jjmhw2.top/book/3/episode/chapter/6"
+      },
+      "responses": [
+        {
+          "url": "https://www.jjmhw2.top/book/3",
+          "contentType": "text/html",
+          "body": "<ul id=\"detail-list-select\"><li><a href=\"/chapter/6\">一</a></li></ul>"
+        },
+        {
+          "url": "https://www.jjmhw2.top/chapter/6",
+          "contentType": "text/html",
+          "body": "<section class=\"comicpage\"><img data-original=\"/b\"><img src=\"/a\"></section>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.jjmhw2.top/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.jjmhw2.top/a"
+          }
+        ]
+      }
+    }
+  ]
+}
