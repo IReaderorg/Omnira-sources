@@ -12,7 +12,7 @@ use omnira_regional_video::{
 };
 use omnira_source_sdk::{
     ExtendedSource, Source,
-    capabilities::{Capability, Failure, HTML_ROWS, RESOLVE, UTILITIES},
+    capabilities::{Capability, Failure, Feature, HTML_ROWS, RESOLVE, UTILITIES},
     content::{Page, Request, Track},
     protocol::SourceManifest,
     templates::{extractor, media::Edition},
@@ -185,7 +185,9 @@ impl Listing {
     fn append(&mut self, child: Listing) -> Result<()> {
         self.binding = episode::merge(self.binding, child.binding).ok_or(Failure::Stale)?;
         for track in child.tracks {
-            if !self.tracks.iter().any(|v| v.key == track.key) {
+            if !self.tracks.iter().any(|v| v.key == track.key
+                || v.kind == track.kind && v.url == track.url && v.language == track.language)
+            {
                 self.tracks.push(track);
             }
         }
@@ -355,11 +357,29 @@ fn gather(
 fn km_page(
     page: &str, html: &str, id: &str, title: &str, scope: episode::Coordinates,
 ) -> Result<(Listing, Option<Watch>)> {
-    let (mut listing, conflicting_media) = match load_files(page, html, title, scope) {
+    let (mut listing, mut conflicting_media) = match load_files(page, html, title, scope) {
         Ok(listing) => (listing, false),
         Err(Failure::Stale) => (Listing { binding: scope, ..Listing::default() }, true),
         Err(other) => return Err(other),
     };
+    if !conflicting_media {
+        match players::kmcloud_tracks(SITE.origin(), listing.binding, title, html) {
+            Ok((tracks, binding)) => {
+                // Two independent players must not be combined merely
+                // because the page displays them side by side.
+                if !tracks.is_empty() && (!listing.has_video() || tracks.iter().any(|item| {
+                    item.kind == "video" && listing.tracks.iter().any(|visible| {
+                        visible.kind == "video" && visible.url == item.url
+                    })
+                })) {
+                    listing.append(Listing { tracks, binding, ..Listing::default() })?;
+                }
+            }
+            Err(Failure::Unavailable) => {}
+            Err(Failure::Stale) => conflicting_media = !listing.has_video(),
+            Err(other) => return Err(other),
+        }
+    }
     if listing.has_video() && !(ROUTING.supported() && CHOICES.supported()) {
         return Ok((listing, None));
     }
@@ -441,7 +461,13 @@ impl ExtendedSource for PublicService {
         let mut features = extractor::required();
         features.extend([RESOLVE.required(), UTILITIES.required(), HTML_ROWS.required()]);
         if SITE == Service::KmCloud {
-            features.extend([ROUTING.optional(), CHOICES.optional()]);
+            // KMCloudExtractor.handleKMCloudHop refers the visible watch
+            // page back to its actual item. Only the host owns navigation
+            // context. Both GETs remain cookie-free and refuse redirects.
+            features.extend([
+                ROUTING.optional(), CHOICES.optional(),
+                Feature::new("host.extractor_context", 1).optional(),
+            ]);
         }
         features
     }

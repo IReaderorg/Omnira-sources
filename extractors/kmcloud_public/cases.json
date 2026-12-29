@@ -1452,6 +1452,369 @@
           ]
         }
       }
+    },
+    {
+      "name": "scoped-jw-options-with-media-and-separate-installed-service",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "contentType": "text/html",
+          "body": "<h1 class=\"download-title\">River S2E3 720p</h1><script>jwplayer(\"watch\").setup({sources:[{file:\"https://cdn.example.org/River.S02E03.720p.mp4\"},{file:\"https://cdn.example.org/River.S02E04.480p.mp4\"},{file:\"https://cdn.example.org/River.S02E03.1080p.m3u8\"}],tracks:[{file:\"/cc/River.S2E3.vtt\",kind:\"captions\",label:\"English\"}]});</script><a href=\"https://send.now/River09\">SendNow</a><a href=\"/d/River09/watch_online\">Watch S2E3</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "public1.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "seekable": true
+                    },
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "1080p",
+                      "adaptive": true,
+                      "seekable": true
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "en"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "SendNow",
+                      "key": "sendnow-River09",
+                      "deferred_key": "extract/org.omnira.en.sendnowpublic/public1.River09",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "listed-watch-page-literal-only-fallback-quality",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "contentType": "text/html",
+          "body": "<h1 class=\"download-title\">River S2E3 720p</h1><a href=\"/d/River09/watch_online\">Watch S2E3</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://one.kmcloud.lol/d/River09/watch_online",
+          "contentType": "text/html",
+          "body": "<script>var jwplayerOptions = {file:'https://cdn.example.org/quiet.mp4'};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "public1.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "page-declarations-cannot-replace-known-visible-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "contentType": "text/html",
+          "body": "<h1 class=\"download-title\">River S2E3 720p</h1><video src=\"https://cdn.example.org/River.S02E03.720p.mp4\"></video><script>var jwplayerOptions = {file:'https://cdn.example.org/quiet.mp4'};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "public1.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "overlapping-html-and-literal-files-merged-once",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "contentType": "text/html",
+          "body": "<h1 class=\"download-title\">River S2E3 720p</h1><video src=\"https://cdn.example.org/River.S02E03.720p.mp4\"></video><script>jwplayer(\"watch\").setup({sources:[{file:\"https://cdn.example.org/River.S02E03.720p.mp4\"},{file:\"https://cdn.example.org/River.S02E04.480p.mp4\"},{file:\"https://cdn.example.org/River.S02E03.1080p.m3u8\"}],tracks:[{file:\"/cc/River.S2E3.vtt\",kind:\"captions\",label:\"English\"}]});</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "public1.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "seekable": true
+                    },
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "1080p",
+                      "adaptive": true,
+                      "seekable": true
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "en"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "ambiguous-player-configs-leave-registered-public-service",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "contentType": "text/html",
+          "body": "<script>var jwplayerOptions = {file:'https://cdn.example.org/quiet.mp4'};</script><script>jwplayer(\"watch\").setup({sources:[{file:\"https://cdn.example.org/River.S02E03.720p.mp4\"},{file:\"https://cdn.example.org/River.S02E04.480p.mp4\"},{file:\"https://cdn.example.org/River.S02E03.1080p.m3u8\"}],tracks:[{file:\"/cc/River.S2E3.vtt\",kind:\"captions\",label:\"English\"}]});</script><a href=\"https://send.now/River09\">SendNow</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "public1.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "SendNow",
+                      "key": "sendnow-River09",
+                      "deferred_key": "extract/org.omnira.en.sendnowpublic/public1.River09",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "ordinary-analytics-file-is-not-a-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "contentType": "text/html",
+          "body": "<script>var analytics = {file:\"https://cdn.example.org/River.S02E03.720p.mp4\"};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "blocked-jw-configuration-cannot-use-mirror",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "contentType": "text/html",
+          "body": "<script>var jwplayerOptions = {drm:true,file:'https://cdn.example.org/quiet.mp4'};</script><a href=\"https://send.now/River09\">SendNow</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "computed-jw-declaration-cannot-expose-an-item",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "contentType": "text/html",
+          "body": "<script>var jwplayerOptions = {file:choose()};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "external-script-attribute-cannot-publish-media",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "contentType": "text/html",
+          "body": "<script src=\"/player.js\">var jwplayerOptions = {file:'https://cdn.example.org/quiet.mp4'};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
     }
   ]
 }

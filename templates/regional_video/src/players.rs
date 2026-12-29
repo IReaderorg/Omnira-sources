@@ -73,6 +73,41 @@ players! {
     DSST, "dsst.online", "dsstonline", "DsstOnline";
 }
 
+/// KMCloud's selected file page may expose an ordinary single JWPlayer
+/// declaration in place of HTML5 media. Accept only complete literal options,
+/// never scan HTML for URLs or execute surrounding statements.
+pub fn kmcloud_tracks(
+    origin: &str, scope: crate::episode::Coordinates, title: &str, body: &str,
+) -> Result<(Vec<Track>, crate::episode::Coordinates)> {
+    use crate::{episode, media, web};
+
+    if !body.contains("jwplayer(") && !body.contains("var jwplayerOptions") {
+        return Ok((Vec::new(), scope));
+    }
+    let selected = episode::merge(scope, page_scope(body)?).ok_or(Failure::Stale)?;
+    let mut found = None;
+    let scripts = declarations(body)?;
+    for row in &scripts {
+        let Some(script) = web::field(row, 0).filter(|s| {
+            s.starts_with("jwplayer(") || s.split_once('=')
+                .is_some_and(|(name, _)| name.trim() == "var jwplayerOptions")
+        }) else { continue };
+        let mut options = match literal::parse(script, Layout::Goodstream) {
+            Err(Failure::Unavailable) => continue,
+            other => other?,
+        };
+        options.fallback_height = media::quality(title);
+        options.captions.retain(|row| row.text("file").is_some_and(|link| {
+            link.starts_with("https://") || link.starts_with('/')
+        }));
+        if found.replace(options).is_some() {
+            return Err(Failure::Unavailable);
+        }
+    }
+    let Some(options) = found else { return Ok((Vec::new(), scope)) };
+    renditions::collect_scoped(origin, "KMCloud", Layout::Goodstream, selected, options)
+}
+
 /// CineStream and MovieFox explicitly register this relay. It is not
 /// a generic player. Use MODIPLAY.proposed(url) only at that named handoff.
 pub const MODIPLAY: Player = Player {

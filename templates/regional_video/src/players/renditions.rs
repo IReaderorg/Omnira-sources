@@ -141,6 +141,16 @@ pub(super) fn collect(
     scope: episode::Coordinates,
     options: List<'_>,
 ) -> Result<Vec<Track>> {
+    collect_scoped(origin, name, layout, scope, options).map(|(tracks, _)| tracks)
+}
+
+pub(super) fn collect_scoped(
+    origin: &str,
+    name: &str,
+    layout: Layout,
+    scope: episode::Coordinates,
+    options: List<'_>,
+) -> Result<(Vec<Track>, episode::Coordinates)> {
     let title = options.title.unwrap_or_default();
     if title.len() > 512 || blocked(title) {
         return Err(Failure::Permission);
@@ -162,7 +172,7 @@ pub(super) fn collect(
             }
         }
     }
-    Ok(files)
+    Ok((files, selected))
 }
 
 /// Reject private, paid or non-playable pages before consulting options.
