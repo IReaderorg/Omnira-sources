@@ -1,0 +1,11 @@
+id = "org.omnira.es.lectorasteria"
+name = "Lector Asteria"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://visor.chifa-tong.online"]
+cover_origins = ["https://visor.chifa-tong.online"]
+description = "Lector Asteria · es manga"
