@@ -1,0 +1,11 @@
+id = "org.omnira.th.nekohentai"
+name = "Neko Hentai"
+lang = "th"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://neko-hentai.net"]
+cover_origins = ["https://neko-hentai.net"]
+description = "Neko Hentai · th manga"

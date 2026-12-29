@@ -1,0 +1,11 @@
+id = "org.omnira.th.mangablackcat"
+name = "MangaBlackCat"
+lang = "th"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://mangablackcat.com"]
+cover_origins = ["https://mangablackcat.com"]
+description = "MangaBlackCat · th manga"

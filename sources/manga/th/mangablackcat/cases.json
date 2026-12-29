@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "source": "org.omnira.th.mangablackcat",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.th.mangablackcat",
+          "lang": "th",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://mangablackcat.com/manga?sort=popular&page=1",
+          "contentType": "text/html",
+          "body": "<article class=\"manga-card\"><a href=\"/manga/sky\"><img alt=\"Sky\"></a></article><a rel=\"next\"></a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://mangablackcat.com/manga/sky",
+              "title": "Sky"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://mangablackcat.com/manga/sky/episode/manga/sky/two"
+      },
+      "responses": [
+        {
+          "url": "https://mangablackcat.com/manga/sky",
+          "contentType": "text/html",
+          "body": "<a href=\"/manga/sky?page=2\">2</a><a class=\"chapter-card-link\" href=\"/manga/sky/one\" data-chapter-number=\"1\"><h4>One</h4></a>"
+        },
+        {
+          "url": "https://mangablackcat.com/manga/sky?page=2",
+          "contentType": "text/html",
+          "body": "<a class=\"chapter-card-link\" href=\"/manga/sky/two\" data-chapter-number=\"2\"><h4>Two</h4></a>"
+        },
+        {
+          "url": "https://mangablackcat.com/manga/sky/two",
+          "contentType": "text/html",
+          "body": "<div class=\"reader-protected\"><img src=\"/b\"><img src=\"/a\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://mangablackcat.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://mangablackcat.com/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sky",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
