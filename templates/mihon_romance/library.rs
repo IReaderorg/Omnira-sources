@@ -80,6 +80,23 @@ fn info(row:&Value)->ResultOf<BookDetails> {
 }
 pub fn catalog(mode:&str,q:&str,n:u32,f:&[FilterValue])->ResultOf<BookPage> {
     if n!=1 {return Err("source.removed".into());}
+    if mode == "search" && q.starts_with("https://") && matches!(MODULE, "celestialmoon" | "lanortrad") {
+        let aliases: &[&str] = if MODULE == "celestialmoon" {
+            &["palegoldenrod-mallard-636284.hostingersite.com", "mediumaquamarine-cheetah-476183.hostingersite.com"]
+        } else { &[] };
+        let tail = public_link(q, aliases)?;
+        let parts = tail.split('?').next().ok_or(BAD)?.trim_end_matches('/').split('/').collect::<Vec<_>>();
+        let rows = load()?;
+        let id = match (MODULE, parts.as_slice()) {
+            ("celestialmoon", ["obra" | "leer", id, ..]) => clean(id)?,
+            ("lanortrad", ["manga", slug, ..]) => array(&rows)?.iter().filter_map(|v| v["id"].as_str())
+                .find(|id| latin_slug(id) == *slug).ok_or("source.removed")?,
+            ("lanortrad", ["manga.html"]) => query_arg(tail, "id").ok_or(BAD)?,
+            ("lanortrad", ["reader.html"]) => query_arg(tail, "manga").ok_or(BAD)?,
+            _ => return Err(DENIED.into()),
+        };
+        return Ok(one_book(info(work(&rows, id)?)?));
+    }
     let mut order=BTreeMap::new();
     let mut newest=BTreeMap::new();
     let data=if MODULE=="shonensemanal" && mode=="latest" {

@@ -8,6 +8,26 @@ fn work(path:&str)->ResultOf<&str> {
 }
 pub fn validate(path:&str)->ResultOf<()> {work(path).map(|_|())}
 pub fn catalog(mode:&str,q:&str,n:u32,_:&[FilterValue])->ResultOf<BookPage> {
+    if mode == "search" && q.starts_with("https://") {
+        if n != 1 { return Ok(BookPage { books: vec![], has_next_page: false }); }
+        let path = public_link(q, &[])?.split('?').next().ok_or(DENIED)?.trim_end_matches('/');
+        let parts = path.split('/').collect::<Vec<_>>();
+        let key = match parts.as_slice() {
+            ["ver", "manga", _, _] => path.to_owned(),
+            ["ver", "manga", slug, _, _] => {
+                let doc = page(&format!("{SITE}/{path}"))?;
+                let id = doc.select("script")?.into_iter().find_map(|script| {
+                    let text = script.outer_html();
+                    let id = text.split_once("var mid = '")?.1.split_once('\'')?.0;
+                    clean(id).ok().map(str::to_owned)
+                }).ok_or(BAD)?;
+                format!("ver/manga/{slug}/{id}")
+            }
+            _ => return Err(DENIED.into()),
+        };
+        validate(&key)?;
+        return Ok(one_book(details(&key)?));
+    }
     let mut body=String::new();
     for (key,value) in [("filter[generes][]","-1"),("filter[queryString]",q),("filter[take]","10"),
         ("filter[sortby]",if mode=="latest" {"3"} else {"1"}),("filter[broadcastStatus]","0"),("filter[onlyFavorites]","false"),("d","")] {

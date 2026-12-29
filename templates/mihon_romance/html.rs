@@ -114,7 +114,112 @@ fn suggestions(q:&str) -> ResultOf<BookPage> {
     Ok(BookPage {books,has_next_page:false})
 }
 
+fn linked_title(input: &str) -> ResultOf<BookPage> {
+    let path = public_link(input, if MODULE == "yureiscan" { &["www.yurei-scan.fr"] } else { &[] })?;
+    let parts: Vec<_> = path.split('?').next().ok_or(DENIED)?.trim_end_matches('/').split('/').collect();
+    let key = match (MODULE, parts.as_slice()) {
+        ("mangabab" | "mangadar", ["manga", name]) if *name != "page" => path.split('?').next().ok_or(BAD)?.to_owned(),
+        ("teamx", ["series", name, ..]) => format!("series/{name}"),
+        ("visormangaunoriginal", ["manga", name, ..]) => format!("manga/{name}"),
+        ("scantradunion", ["manga" | "projets", _, ..]) => path.split('?').next().ok_or(BAD)?.to_owned(),
+        ("scantradunion", ["read", name, ..] | [name]) => format!("manga/{name}/"),
+        ("yureiscan", ["manga.php" | "manga" | "chapter.php" | "chapter"]) => {
+            let id = if let Some(id) = query_arg(path, "id") { id.to_owned() } else {
+                let local = reference(SITE, &format!("{SITE}/{path}"))?;
+                let doc = page(&format!("{SITE}/{local}"))?;
+                let canonical = need(&doc, "meta[property='og:url']@content")?;
+                let target = public_link(&canonical, &["www.yurei-scan.fr"])?;
+                query_arg(target, "id").ok_or(BAD)?.to_owned()
+            };
+            format!("manga.php?id={id}")
+        }
+        _ => return Err(DENIED.into()),
+    };
+    validate(&key)?;
+    Ok(one_book(details(&key)?))
+}
+
+fn named_fields(doc: &Node, info: &mut BookDetails) -> ResultOf<()> {
+    let mut credits = Vec::new();
+    match MODULE {
+        "mangadar" => {
+            if info.description.is_none() { info.description = field(doc, "p.text-neutral-400")?; }
+            let text = doc.text();
+            info.status = if text.contains("مستمر") { Some("Ongoing".into()) }
+                else if text.contains("مكتمل") { Some("Completed".into()) } else { None };
+            for row in doc.select("aside div:has(> span)")? {
+                let values = row.select("span")?;
+                if let [label, value, ..] = values.as_slice()
+                    && (label.text().contains("المؤلف") || label.text().contains("الرسام")) {
+                    credits.push(value.text().trim().to_string());
+                }
+            }
+        }
+        "mangabab" => {
+            if info.cover_url.is_none() {
+                info.cover_url = cover(select(doc, "meta[property='og:image']@content")?.as_deref());
+            }
+            for row in doc.select("p")? {
+                let label = row.text();
+                if label.contains("المؤلف") { credits.extend(field(&row, "span[class]")?); }
+                if label.contains("الحالة") && let Some(status) = field(&row, "span[class]")? {
+                    info.status = if status.contains("مستمر") { Some("Ongoing".into()) }
+                        else if status.contains("مكتمل") || status.contains("النهاية") { Some("Completed".into()) }
+                        else if status.contains("متوقف") { Some("Hiatus".into()) } else { None };
+                }
+            }
+        }
+        "teamx" => {
+            for row in doc.select(".full-list-info")? {
+                let Some(label) = field(&row, "small:first-child")? else { continue; };
+                let Some(value) = field(&row, "small:first-child + small")? else { continue; };
+                if label.contains("الحالة") {
+                    info.status = match value.as_str() {
+                        "مستمرة" => Some("Ongoing".into()), "مكتمل" => Some("Completed".into()),
+                        "قادم قريبًا" => Some("Upcoming".into()), "متوقف" => Some("Hiatus".into()), _ => None,
+                    };
+                } else if label.contains("الرسام") && value != "غير معروف" { credits.push(value); }
+            }
+        }
+        "yureiscan" => {
+            if info.genres.iter().any(|v| v == "Adulte") && !crate::MATURE { return Err(DENIED.into()); }
+            for row in doc.select(".manga-info-list li")? {
+                let Some(label) = field(&row, "strong")? else { continue; };
+                let text = row.text();
+                let value = text.trim().strip_prefix(&label).unwrap_or("").trim();
+                match label.trim_end_matches(':').trim() {
+                    "Auteur" | "Artiste" if value != "Inconnu" => credits.push(value.to_owned()),
+                    "Statut" => info.status = match value.to_lowercase().as_str() {
+                        "en cours" => Some("Ongoing".into()), "terminé" => Some("Completed".into()),
+                        "abandonné" => Some("Dropped".into()), "en pause" => Some("Hiatus".into()), _ => None,
+                    },
+                    _ => {}
+                }
+            }
+        }
+        "visormangaunoriginal" => {
+            if let Some(desc) = &info.description {
+                info.description = Some(omnira_source_sdk::host::utilities::entities(desc)?);
+            }
+            info.genres = terms(doc, ".genres-manga-content .genre-entrada")?;
+            if let Some(label) = field(doc, ".front-page-image .type-manga")? {
+                info.genres.insert(0, label);
+            }
+        }
+        _ => {}
+    }
+    let mut seen = BTreeSet::new();
+    credits.retain(|v| !v.is_empty() && seen.insert(v.clone()));
+    if !credits.is_empty() { info.author = Some(credits.join(", ")); }
+    Ok(())
+}
+
 pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookPage> {
+    if mode == "search" && q.starts_with("https://") && matches!(MODULE,
+        "mangabab" | "mangadar" | "teamx" | "visormangaunoriginal" | "scantradunion" | "yureiscan") {
+        if n > 1 { return Ok(BookPage { books: vec![], has_next_page: false }); }
+        return linked_title(q);
+    }
     if matches!(MODULE,"leermangaesp"|"lectorjpg") { return mixed::catalog(mode,q,n,f); }
     let tpl = CONFIG.routes[match mode { "popular" => 0, "latest" => 1, _ => 2 }];
     if tpl.is_empty() { return Err(UNSUPPORTED.into()); }
@@ -530,9 +635,11 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
         Some("Em pausa" | "Hiato") => Some("Hiatus".into()),
         _ => state,
     };
-    Ok(BookDetails { key: url, title: need(&doc, title)?, author: select(&doc, author)?,
+    let mut info = BookDetails { key: url, title: need(&doc, title)?, author: select(&doc, author)?,
         cover_url: cover(art.as_deref()), description: select(&doc, description)?,
-        genres: terms(&doc, genre)?, status })
+        genres: terms(&doc, genre)?, status };
+    named_fields(&doc, &mut info)?;
+    Ok(info)
 }
 
 pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
@@ -674,6 +781,13 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
                     let secondary=if MODULE=="animebbg" { ".abbgChRow-title" } else { ".mn-detail-chapter-extend" };
                     if let Some(text)=field(&node,secondary)? {
                         title=Some(format!("{} - {text}",title.unwrap_or_default()));
+                    }
+                }
+                "visormangaunoriginal" => {
+                    if let Some((_, n)) = id.trim_end_matches('/').rsplit_once('-')
+                        && n.split('.').count() <= 2
+                        && n.split('.').all(|v| !v.is_empty() && v.bytes().all(|c| c.is_ascii_digit())) {
+                        number = n.parse::<f32>().ok().filter(|v| v.is_finite());
                     }
                 }
                 "spectralx" => number=href.parse().ok(),

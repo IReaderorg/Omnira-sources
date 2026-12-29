@@ -16,6 +16,42 @@ pub fn public(doc: Node) -> ResultOf<Node> {
 
 pub fn page(url: &str) -> ResultOf<Node> { public(document(url)?) }
 
+/// Public links are input only. Keep navigation on the granted site and
+/// obtain series identifiers from the paths named by each source.
+pub fn public_link<'a>(input: &'a str, aliases: &[&str]) -> ResultOf<&'a str> {
+    let input = input.split('#').next().ok_or(DENIED)?;
+    let (host, tail) = input.strip_prefix("https://").and_then(|v| v.split_once('/')).ok_or(DENIED)?;
+    if SITE.strip_prefix("https://") != Some(host) && !aliases.contains(&host) { return Err(DENIED.into()); }
+    let path = tail.split('?').next().ok_or(DENIED)?;
+    local_path(&format!("{SITE}/{path}"))?;
+    Ok(tail)
+}
+
+pub fn query_arg<'a>(path: &'a str, name: &str) -> Option<&'a str> {
+    let mut args = path.split_once('?')?.1.split('&').filter_map(|p| p.split_once('='))
+        .filter(|(key, _)| *key == name);
+    let (_, value) = args.next()?;
+    if args.next().is_some() { return None; }
+    clean(value).ok()
+}
+
+// Keiyoushi BanchanScan.toSlug and LanorTrad.slugify use Latin letters,
+// digit runs, stripped accents and a single dash between words.
+pub fn fold_latin(text: &str) -> String {
+    text.to_lowercase().chars().filter(|c| !matches!(*c, '\u{300}'..='\u{36f}')).map(|c| match c {
+        'à'|'á'|'â'|'ã'|'ä'|'å' => 'a',
+        'ç' => 'c', 'è'|'é'|'ê'|'ë' => 'e',
+        'ì'|'í'|'î'|'ï' => 'i', 'ñ' => 'n',
+        'ò'|'ó'|'ô'|'õ'|'ö' => 'o', 'ù'|'ú'|'û'|'ü' => 'u',
+        'ý'|'ÿ' => 'y', _ => c,
+    }).collect()
+}
+
+pub fn latin_slug(text: &str) -> String {
+    fold_latin(text).split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|part| !part.is_empty()).collect::<Vec<_>>().join("-")
+}
+
 pub fn clean(raw: &str) -> ResultOf<&str> {
     if raw.is_empty() || raw.len() > 384 || raw.starts_with('.') ||
         raw.chars().any(|c| !(c.is_alphanumeric() || "-_.".contains(c))) { return Err(DENIED.into()); }

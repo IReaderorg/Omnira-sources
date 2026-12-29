@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "source": "org.omnira.fr.banchanscan",
+  "cases": [
+    {
+      "name": "chapter-link-matches-published-accented-title",
+      "request": {
+        "op": "search",
+        "query": "https://banchanscan.fr/webtoon/le-the/chapitre_4",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://banchanscan.fr/api/home-data",
+          "contentType": "application/json",
+          "body": "{\"webtoons\":[{\"id\":\"teapot\",\"title\":\"Le Thé\"}],\"publishedWebtoonIds\":[\"teapot\"]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [{"key":"https://banchanscan.fr/teapot","title":"Le Thé"}],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "overlapping-seasons-and-published-title-flags",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://banchanscan.fr/teapot",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://banchanscan.fr/api/data/chapters?select=id,webtoon_id,chapter_number,season,chapter_title,published_at,created_at,uploader_name&webtoon_id=eq.teapot&status=eq.published",
+          "contentType": "application/json",
+          "body": "[{\"id\":\"two\",\"webtoon_id\":\"teapot\",\"chapter_number\":\"1\",\"season\":\"2\",\"chapter_title\":\"Tasse\"},{\"id\":\"one\",\"webtoon_id\":\"teapot\",\"chapter_number\":\"2\",\"season\":\"1\",\"chapter_title\":\"Infusion\u2063banchan:%7B%22kind%22%3A%22bonus%22%2C%22ending%22%3A%22season_end%22%7D\"}]"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {"key":"https://banchanscan.fr/teapot/episode/one","title":"Saison 1 · Chapitre 2 : Infusion · Chapitre bonus · Fin de la saison 1","number":2},
+            {"key":"https://banchanscan.fr/teapot/episode/two","title":"Saison 2 · Chapitre 1 : Tasse","number":1}
+          ],
+          "has_next_page": false
+        }
+      }
+    }
+  ]
+}
