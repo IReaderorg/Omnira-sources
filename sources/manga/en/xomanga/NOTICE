@@ -1,0 +1,6 @@
+Derived from Keiyoushi extensions-source contributors, Apache License 2.0.
+Revision 79b9d048914d49008d943dbc4aacd8e6dea07af5
+src/en/xomanga/build.gradle.kts and Kotlin sources under src/en/xomanga/src/
+contentWarning = ContentWarning.MIXED
+Adapted to Rust/WASM for Omnira. No grant to content, other origins or offline copies.
+License in templates/mihon_mangathemesia/LICENSE.
