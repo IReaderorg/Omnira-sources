@@ -1,0 +1,214 @@
+{
+  "version": 1,
+  "source": "org.omnira.es.latanime",
+  "cases": [
+    {
+      "name": "public-search",
+      "request": {
+        "op": "search",
+        "query": "Quiet River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://latanime.org/buscar?q=Quiet+River",
+          "contentType": "text/html",
+          "body": "<div class=\"col-6\"><a href=\"/ver/quiet-river-episodio-3\"><h2>Quiet River</h2></a></div><div class=\"col-6\"><a href=\"/anime/quiet-river\"><h2>Quiet River</h2></a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://latanime.org/anime/quiet-river",
+              "title": "Quiet River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "passive-catalog",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "anime/quiet-river"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "anime/quiet-river",
+          "kind": "anime",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "selected-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "anime/quiet-river"
+      },
+      "responses": [
+        {
+          "url": "https://latanime.org/anime/quiet-river",
+          "contentType": "text/html",
+          "body": "<div class=\"col-lg-9\"><h2>Quiet River</h2></div><div style=\"overflow-y: auto\"><a href=\"/ver/quiet-river-episodio-3\">Capítulo 3</a><a href=\"/ver/quiet-river-extended-episodio-3\">Capítulo 3</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "anime/quiet-river",
+          "kind": "anime",
+          "metadata": {
+            "omnira.playback.provider.latanime": {
+              "values": {
+                "origin": "https://latanime.org"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "p.ver.quiet-river-episodio-3",
+              "number": "3",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "latanime",
+                      "server": "Latanime",
+                      "deferred_key": "links.v1.builtin.latanime.anime.p.ver.quiet-river-episodio-3"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selected-tracks",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.latanime.anime.p.ver.quiet-river-episodio-3"
+      },
+      "grants": [
+        "https://latanime.org"
+      ],
+      "playbackProvider": "latanime",
+      "responses": [
+        {
+          "url": "https://latanime.org/ver/quiet-river-episodio-3",
+          "contentType": "text/html",
+          "body": "<div class=\"descarga2\"><div><a href=\"https://one.example.org/ep3.mp4\">Latino 720p</a><a href=\"https://two.example.org/ep3.webm\">Castellano 1080p</a><a href=\"https://else.example.org/redirect\">otro</a></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.latanime.anime.p.ver.quiet-river-episodio-3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "language": "es-419",
+                      "format": "mp4"
+                    },
+                    {
+                      "kind": "video",
+                      "label": "1080p",
+                      "language": "es-ES",
+                      "format": "webm"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "refuse-unavailable-match",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "anime/quiet-river"
+      },
+      "responses": [
+        {
+          "url": "https://latanime.org/anime/quiet-river",
+          "contentType": "text/html",
+          "body": "<div class=\"col-lg-9\"><h2>Quiet River</h2></div><div style=\"overflow-y: auto\"><a href=\"/ver/quiet-river-episodio-30\">Capítulo 3</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "player-code-is-not-a-video",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.latanime.anime.p.ver.quiet-river-episodio-3"
+      },
+      "grants": [
+        "https://latanime.org"
+      ],
+      "playbackProvider": "latanime",
+      "responses": [
+        {
+          "url": "https://latanime.org/ver/quiet-river-episodio-3",
+          "contentType": "text/html",
+          "body": "<ul class=\"cap_repro\"><li><a data-player=\"demo\">720p</a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    }
+  ]
+}
