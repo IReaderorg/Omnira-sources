@@ -1,0 +1,11 @@
+id = "org.omnira.en.reallifecomics"
+name = "Real Life Comics"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://reallifecomics.com"]
+cover_origins = ["https://reallifecomics.com"]
+description = "Annual webcomic archives and individual strips."
