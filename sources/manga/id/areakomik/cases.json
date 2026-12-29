@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.id.areakomik",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.id.areakomik",
+          "lang": "id",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://areakomik.com/komik-terpopuler/",
+          "contentType": "text/html",
+          "body": "<article class=\"komik-card\"><h3 class=\"card-title\"><a href=\"/series/pagi/\">Pagi</a></h3></article>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://areakomik.com/series/pagi/",
+              "title": "Pagi"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://areakomik.com/series/pagi//episode/chapter/pagi-1/"
+      },
+      "responses": [
+        {
+          "url": "https://areakomik.com/series/pagi/",
+          "contentType": "text/html",
+          "body": "<div id=\"chapter-grid-container\"><div class=\"chapter-row\" data-num=\"1\"><a class=\"chapter-link\" href=\"/chapter/pagi-1/\"><span class=\"chap-num\">Satu</span></a></div></div>"
+        },
+        {
+          "url": "https://areakomik.com/chapter/pagi-1/",
+          "contentType": "text/html",
+          "body": "<div class=\"chapter-content\"><img class=\"chapter-img\" src=\"/z\"><img class=\"chapter-img\" src=\"/b\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://areakomik.com/z"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://areakomik.com/b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/pagi/",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
