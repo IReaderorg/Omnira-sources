@@ -1,0 +1,10 @@
+Topcima — independent Omnira guest, ABI 1
+SPDX-License-Identifier: Apache-2.0
+
+Upstream behavior from med1245/cartoonyrepo bfdd47754748d398a9ba208aa2a5b74611207ffb,
+Topcima/src/main/kotlin/com/topcima/Topcima.kt.
+The upstream README credits med1245 and states public-domain reuse.
+Cloudstream reference e873fe0c2ea4023d0acf24634a44720ed6fe7de4.
+Public season and episode controls, selected watch page and clear media descriptors only.
+No AJAX replay, encrypted players, WebView capture, downloading or cross-site requests.
+Code attribution does not grant media rights. Use only authorized public material.

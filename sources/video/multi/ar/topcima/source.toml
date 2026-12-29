@@ -1,0 +1,11 @@
+id = "org.omnira.ar.topcima"
+name = "Topcima"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie","series","anime"]
+nsfw = false
+origins = ["https://web.topcinema.io"]
+cover_origins = []
+description = "الأفلام والمسلسلات والأنمي بحسب المواسم والحلقات المتاحة على صفحات الموقع."
