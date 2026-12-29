@@ -415,6 +415,128 @@
         }
       ],
       "expectError": "source.unavailable"
+    },
+    {
+      "name": "one-public-season-availability-lookup",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "cloudstream/tv/7"
+      },
+      "responses": [
+        {
+          "url": "https://frembed.blog/api/public/v1/tv/7",
+          "body": "{\"status\":200,\"result\":{\"items\":[{\"tmdb\":7,\"title\":\"River\"}]}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://frembed.blog/tv-show/cloudstream/7",
+          "body": "<script>{\"initialSeasons\":[{\"sa\":1,\"episodes\":[{\"epi\":5,\"hasLinks\":true}]},{\"sa\":3,\"episodes\":[{\"epi\":4}]}]}</script>"
+        },
+        {
+          "url": "https://frembed.blog/api/public/tv-show/7/season/3",
+          "body": "[{\"sa\":3,\"tmdb\":7,\"epi\":4,\"hasLinks\":true},{\"sa\":3,\"tmdb\":7,\"epi\":5,\"hasVip\":true}]",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "cloudstream/tv/7",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.frembed": {
+              "values": {
+                "origin": "https://frembed.blog"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "p.cloudstream.tv.7.1.5",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "frembed",
+                      "server": "Frembed",
+                      "deferred_key": "links.v1.builtin.frembed.series.p.cloudstream.tv.7.1.5"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "key": "p.cloudstream.tv.7.3.4",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "frembed",
+                      "server": "Frembed",
+                      "deferred_key": "links.v1.builtin.frembed.series.p.cloudstream.tv.7.3.4"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "mismatched-season-stays-closed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "cloudstream/tv/7"
+      },
+      "responses": [
+        {
+          "url": "https://frembed.blog/api/public/v1/tv/7",
+          "body": "{\"status\":200,\"result\":{\"items\":[{\"tmdb\":7,\"title\":\"River\"}]}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://frembed.blog/tv-show/cloudstream/7",
+          "body": "<script>{\"initialSeasons\":[{\"sa\":3}]}</script>"
+        },
+        {
+          "url": "https://frembed.blog/api/public/tv-show/7/season/3",
+          "body": "[{\"sa\":2,\"tmdb\":7,\"epi\":4,\"hasLinks\":true}]",
+          "contentType": "application/json"
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "vip-only-no-season-lookup",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "cloudstream/tv/7"
+      },
+      "responses": [
+        {
+          "url": "https://frembed.blog/api/public/v1/tv/7",
+          "body": "{\"status\":200,\"result\":{\"items\":[{\"tmdb\":7,\"title\":\"River\"}]}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://frembed.blog/tv-show/cloudstream/7",
+          "body": "<script>{\"initialSeasons\":[{\"sa\":3,\"episodes\":[{\"epi\":4,\"hasVip\":true}]}]}</script>"
+        }
+      ],
+      "expectError": "source.unavailable"
     }
   ]
 }
