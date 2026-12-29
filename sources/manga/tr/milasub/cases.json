@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.milasub",
+  "cases": [
+    {
+      "name": "login-title",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://millascan.com/manga/sample/one/"
+      },
+      "responses": [
+        {
+          "url": "https://millascan.com/manga/sample/one/",
+          "body": "<title>GİRİŞ YAPIN</title>"
+        }
+      ],
+      "expect": {
+        "kind": "error",
+        "message": "source.authentication"
+      }
+    }
+  ]
+}

@@ -198,14 +198,20 @@ impl Reader for Madara {
     fn details(&self, s: &Site, key: &str) -> ResultOf<BookDetails> {
         let endpoint = s.reader_url(key)?;
         let doc = s.get(&endpoint)?;
-        let title = text(&doc, self.title)?.ok_or(INVALID)?;
+        let mut title = text(&doc, self.title)?.ok_or(INVALID)?;
+        if matches!(self.route, "manhwadashraw" | "ero18x")
+            && let Some((base, kind)) = title.rsplit_once(">>")
+            && !base.trim().is_empty() && kind.split_whitespace().count() <= 1 {
+            title = base.trim().to_owned();
+        }
         let title = if preferences::clean_titles(s, false) { preferences::strip_version(&title) } else { title };
         let mut people = values(&doc, self.author)?;
         for artist in values(&doc, self.artist)? {
             if !people.contains(&artist) { people.push(artist); }
         }
         let mut genres = values(&doc, self.genres)?;
-        let mut status = values(&doc, self.status)?.pop();
+        let mut status = if self.status.is_empty() { None }
+            else { doc.select(self.status)?.pop().map(|v| v.text().trim().to_owned()).filter(|v| !v.is_empty()) };
         if self.route == "noindexscan" {
             for row in doc.select(".mch-work__metadata div")? {
                 match text(&row, "dt")?.as_deref() {

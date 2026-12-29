@@ -12,7 +12,7 @@ pub fn document(body: &str) -> ResultOf<Node> {
     if doc.select_first("#chapter-protector-data, canvas.protected-chapter-canvas, .reading-content .chapter-locked, .mkjp-tool-warning, [data-reader-progressive]")?.is_some() {
         return Err(DENIED.into());
     }
-    if text(&doc, "title")?.is_some_and(|v| v.to_lowercase().contains("giriş yapın")) {
+    if text(&doc, "title")?.is_some_and(|v| v.replace('İ', "i").to_lowercase().contains("giriş yapın")) {
         return Err("source.authentication".into());
     }
     Ok(doc)
