@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Static player arrays published by the site. Never run scripts, turn
 //! availability flags into URLs or follow a player identifier.
-use super::{AnimeSama, Failure, Links, Result, Web, media, web};
+use super::{AnimeSama, Failure, Result, Web, media, routes, routing, web};
+use omnira_source_sdk::content::Track;
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Default)]
 pub(super) struct Table {
     readers: BTreeMap<u8, Vec<Option<String>>>,
+    routing: bool,
+    choices: bool,
     numbers: Option<Vec<u32>>,
     calls: Vec<(String, String)>,
 }
@@ -92,7 +95,13 @@ impl Table {
                     };
                     if url.is_empty() {continue;}
                     let url=url.replace("\\/","/");
-                    let offered = super::player_origin::published(&url) || rendition(&url,rank,"vo").is_some();
+                    // A registered player with a file-like suffix is still
+                    // a player. Never reinterpret it as a direct video.
+                    let offered = if routes::public_player_origin(&url) {
+                        self.routing && routes::public_player(&url).is_some()
+                    } else {
+                        super::player_origin::published(&url) || rendition(&url, rank, "vo").is_some()
+                    };
                     if let Some(old)=entry {
                         if offered && url!=*old{return Err(Failure::Stale);}
                     } else if offered {
@@ -142,36 +151,60 @@ impl Table {
         if count==0 {return Err(Failure::Unavailable);}
         let numbers=self.numbering(count)?;
         Ok(numbers.into_iter().enumerate().filter(|(pos,_)| {
-            self.readers.values().any(|list|list.get(*pos).is_some_and(Option::is_some))
+            self.slots(*pos).next().is_some()
         }).collect())
     }
 
     pub(super) fn slots(&self, index: usize) -> impl Iterator<Item = (u8, &str)> {
-        self.readers.iter().filter_map(move |(&rank, slots)| {
-            slots.get(index)?.as_deref().map(|url| (rank, url))
-        })
+        let candidates = self.readers.iter().filter_map(move |(&rank, entries)| {
+            entries.get(index)?.as_deref().map(|url| (rank, url))
+        });
+        // Legacy routing can expose one service only. Do not select one
+        // of several mirrors on the user's behalf. Keep direct options
+        // and the separately approved Sendvid/Ansembed entries.
+        let mut first = None;
+        let hide_mirrors = self.routing && !self.choices && candidates.clone().any(|(_, url)| {
+            routes::public_player_origin(url) && *first.get_or_insert(url) != url
+        });
+        candidates.filter(move |(_, url)| !hide_mirrors || !routes::public_player_origin(url))
     }
 
-    pub(super) fn deliver(&self, index:usize, number:u32, lang:&str, links:&mut Links)->Result<()> {
-        if !self.episodes()?.contains(&(index,number)){return Err(Failure::Stale);}
-        let mut fresh=BTreeSet::new();
+    pub(super) fn deliver(&self, index: usize, number: u32, lang: &str) -> Result<Vec<Track>> {
+        let count = self.readers.values().map(Vec::len).max().unwrap_or_default();
+        if count == 0 || self.numbering(count)?.get(index) != Some(&number) {
+            return Err(Failure::Stale);
+        }
+        let mut tracks = Vec::new();
+        let mut fresh = BTreeSet::new();
         for (rank, url) in self.slots(index) {
-            if !super::player_origin::published(url)
-                && let Some(track) = rendition(url, rank, lang)
-                && fresh.insert(url)
-            {
-                links.add(track)?;
+            if super::player_origin::published(url) || !fresh.insert(url) { continue; }
+            if routes::public_player_origin(url) {
+                let Some(mut track) = routes::public_player(url) else { continue };
+                let edition = lang.to_ascii_uppercase();
+                track.label.push_str(&format!(" · Lecteur {rank} · {edition}"));
+                track.edition = Some(edition);
+                if matches!(lang, "vf" | "vf1" | "vf2") {
+                    track.language = Some("fr".to_owned());
+                }
+                tracks.push(track);
+            } else if let Some(track) = rendition(url, rank, lang) {
+                tracks.push(track);
             }
         }
-        if fresh.is_empty() { return Err(Failure::Stale); }
-        Ok(())
+        if tracks.is_empty() { return Err(Failure::Stale); }
+        Ok(tracks)
     }
 }
 
 // One public document and at most one explicit, same-edition data script.
 // Never scan guessed file names or evaluate downloaded programs.
 pub(super) fn table(html:&str)->Result<Table>{
-    let mut table=Table::default();
+    let routing = routing::ROUTING.supported();
+    let mut table = Table {
+        routing,
+        choices: routing && routing::CHOICES.supported(),
+        ..Table::default()
+    };
     for block in code(html){table.read(block)?;}
     Ok(table)
 }
@@ -213,9 +246,28 @@ mod tests {
         t.read("const __EPISODE_NUMBERS = [11,12,13,14]; var eps1=['',1,'lien:1','https://media.example.org/end.mp4'];").expect("array");
         t.read("window.eps2=['https://media.example.org/start.m3u8','','',''];").expect("rank");
         assert_eq!(t.episodes().expect("indices"),vec![(0,11),(3,14)]);
-        let mut links=Links::default();
-        assert_eq!(t.deliver(3,13,"vf",&mut links),Err(Failure::Stale));
-        assert_eq!(t.deliver(3,14,"vf",&mut links),Ok(()));
+        assert!(matches!(t.deliver(3, 13, "vf"), Err(Failure::Stale)));
+        let tracks = t.deliver(3, 14, "vf").expect("same original slot");
+        assert_eq!(tracks.len(), 1);
+        assert_eq!(tracks[0].server.as_deref(), Some("Lecteur 1"));
+        assert_eq!(tracks[0].language.as_deref(), Some("fr"));
+    }
+
+    #[test]
+    fn the_same_selected_slot_has_reviewed_mirrors_without_a_language_guess() {
+        let source = "eps1=['https://vidoza.net/River092'];eps2=['https://videzz.net/embed-River009.html'];";
+        let mut legacy = Table { routing: true, ..Table::default() };
+        legacy.read(source).unwrap();
+        assert!(legacy.episodes().unwrap().is_empty());
+        let mut on = Table { routing: true, choices: true, ..Table::default() };
+        on.read(source).unwrap();
+        let choices = on.deliver(0, 1, "vostfr").unwrap();
+        assert_eq!(choices.len(), 2);
+        assert!(choices.iter().all(|track| track.language.is_none() && track.url.is_none()
+            && track.edition.as_deref() == Some("VOSTFR") && !track.cast && !track.download));
+        assert_ne!(choices[0].key, choices[1].key);
+        assert_eq!(choices[0].deferred_key.as_deref(),
+            Some("extract/org.omnira.en.vidozapublic/relay1.p.River092"));
     }
 
     #[test]

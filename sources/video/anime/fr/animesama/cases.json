@@ -666,6 +666,171 @@
           ]
         }
       }
+    },
+    {
+      "name": "ranked-public-mirrors-preserve-direct-audio",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.animesama.anime.p.catalogue.river.saison1.vf.slot.2.13"
+      },
+      "playbackProvider": "animesama",
+      "grants": [
+        "https://animes-sama.fr"
+      ],
+      "responses": [
+        {
+          "url": "https://animes-sama.fr/catalogue/river/saison1/vf",
+          "body": "<script>var __EPISODE_NUMBERS = [11,12,13]; var eps1=['',1,'https://media.example.org/river.720p.mp4']; var eps2=['lien:12','','https://media.example.org/river.1080p.m3u8'];var eps3=['','','https://videzz.net/embed-River004.html'];var eps4=['https://vidoza.net/embed-Wrong999.html','','https://desustream.me/odchan/River005'];var eps5=['','','https://videzz.net/embed-River004.html'];</script>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p · VF",
+                      "language": "fr",
+                      "server": "Lecteur 1",
+                      "format": "mp4"
+                    },
+                    {
+                      "kind": "video",
+                      "label": "1080p · VF",
+                      "language": "fr",
+                      "server": "Lecteur 2",
+                      "format": "hls",
+                      "adaptive": true
+                    },
+                    {
+                      "kind": "video",
+                      "label": "Videzz · Lecteur 3 · VF",
+                      "language": "fr",
+                      "server": "Videzz",
+                      "deferred_key": "extract/org.omnira.en.videzzpublic/public1.River004",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "video",
+                      "label": "Desu Odchan · Lecteur 4 · VF",
+                      "language": "fr",
+                      "server": "Desu Odchan",
+                      "deferred_key": "extract/org.omnira.en.desustreamme/player1.odchan.p.River005",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "renumbered-public-mirror-slot",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.animesama.anime.p.catalogue.river.saison1.vf.slot.2.13"
+      },
+      "playbackProvider": "animesama",
+      "grants": [
+        "https://animes-sama.fr"
+      ],
+      "responses": [
+        {
+          "url": "https://animes-sama.fr/catalogue/river/saison1/vf",
+          "body": "<script>var __EPISODE_NUMBERS=[11,12,14];var eps3=['','','https://videzz.net/embed-River004.html'];var eps4=['https://vidoza.net/embed-Wrong999.html','','https://desustream.me/odchan/River005'];var eps5=['','','https://videzz.net/embed-River004.html'];</script>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "player-html-never-becomes-a-direct-file",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.animesama.anime.p.catalogue.river.saison1.vf.slot.2.13"
+      },
+      "playbackProvider": "animesama",
+      "grants": [
+        "https://animes-sama.fr"
+      ],
+      "responses": [
+        {
+          "url": "https://animes-sama.fr/catalogue/river/saison1/vf",
+          "body": "<script>var __EPISODE_NUMBERS=[11,12,13];eps1=['','','https://desustream.me/unknown/main.mp4'];eps2=['','','https://videzz.net/embed-River009.html?q=1'];</script>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "single-authorized-frame-retains-original-page",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.animesama.anime.p.catalogue.river.saison1.vf.slot.2.13"
+      },
+      "playbackProvider": "animesama",
+      "grants": [
+        "https://animes-sama.fr"
+      ],
+      "responses": [
+        {
+          "url": "https://animes-sama.fr/catalogue/river/saison1/vf",
+          "body": "<script>var __EPISODE_NUMBERS=[11,12,13];eps1=['','','https://vidoza.net/River001'];</script>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "language": "fr",
+                      "server": "Vidoza",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/relay1.p.River001",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }
