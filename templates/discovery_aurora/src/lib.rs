@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Public Aurora listings. A selected video requires a separate host exchange.
+mod guest;
 mod playback;
 mod transport;
 use europe_video::{Fail, Result, decode, identifier, text};
@@ -12,7 +13,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     marker::PhantomData,
 };
-use video_listings::{Catalog, Entries, Episode, ListingDetails, Listings, MAX_EPISODES, Resolver};
+use video_listings::{Catalog, Entries, Episode, ListingDetails, MAX_EPISODES, Resolver};
 
 const SITE: &str = "https://public.aurora.enhanced.live";
 
@@ -25,7 +26,7 @@ pub trait Channel {
 }
 
 pub struct Aurora<C>(PhantomData<C>);
-pub type Guest<C> = Listings<Aurora<C>>;
+pub use guest::Guest;
 
 impl<C: Channel> Catalog for Aurora<C> {
     const ID: &'static str = C::ID;
