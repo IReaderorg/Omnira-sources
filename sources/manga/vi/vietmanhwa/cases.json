@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.vietmanhwa",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.vi.vietmanhwa",
+          "lang": "vi",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://vietmanhwa.org/danh-sach.data?_routes=routes%2Fdanh-sach&page=1&sort=views",
+          "contentType": "text/html",
+          "body": "[{\"_1\": 2}, \"routes/danh-sach\", {\"_3\": 4}, \"data\", {\"_5\": 6, \"_12\": 13, \"_14\": 15}, \"manga\", [7], {\"_8\": 9, \"_10\": 11}, \"slug\", \"rain\", \"title\", \"Rain\", \"currentPage\", 1, \"totalPages\", 1]"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://vietmanhwa.org/manhwa-18/rain",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://vietmanhwa.org/manhwa-18/rain/episode/first"
+      },
+      "responses": [
+        {
+          "url": "https://vietmanhwa.org/manhwa-18/rain.data?_routes=routes%2Fmanhwa-18.%24slug",
+          "contentType": "text/html",
+          "body": "[{\"_1\": 2}, \"routes/manhwa-18.$slug\", {\"_3\": 4}, \"data\", {\"_5\": 6}, \"chapters\", [7], {\"_8\": 9, \"_10\": 11}, \"slug\", \"first\", \"title\", \"First\"]"
+        },
+        {
+          "url": "https://vietmanhwa.org/manhwa-18/rain/first.data?_routes=routes%2Fmanhwa-18.%24mangaSlug.%24chapterSlug",
+          "contentType": "text/html",
+          "body": "[{\"_1\": 2}, \"routes/manhwa-18.$mangaSlug.$chapterSlug\", {\"_3\": 4}, \"data\", {\"_5\": 6}, \"chapter\", {\"_7\": 8}, \"contentUrls\", [9, 10], \"/b\", \"/a\"]"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://vietmanhwa.org/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://vietmanhwa.org/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manhwa-18/rain",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
