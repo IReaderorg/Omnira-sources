@@ -1,0 +1,11 @@
+id = "org.omnira.fr.dassouscan"
+name = "Dassou Scan"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://dassouscan.com"]
+cover_origins = ["https://dassouscan.com"]
+description = "Illustrated series from Dassou Scan."

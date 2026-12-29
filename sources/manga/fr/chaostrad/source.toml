@@ -1,0 +1,11 @@
+id = "org.omnira.fr.chaostrad"
+name = "ChaosTrad"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://chaostrad.fr"]
+cover_origins = ["https://chaostrad.fr"]
+description = "Illustrated series from ChaosTrad."
