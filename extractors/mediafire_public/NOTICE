@@ -1,0 +1,11 @@
+Independent Rust implementation for the public anchor branch.
+mehdigm-stream@4608767a466ce6d883eebd8ffaeb44ca4fcdef6c
+- Anime4Up/src/main/kotlin/com/anime4up/Anime4UpExtractors.kt (Anime4UpMediaFireExtractor)
+- AnimeSlayer/src/main/kotlin/com/animeslayer/AnimeSlayerMediafire.kt
+- EgyDead/src/main/kotlin/com/egydead/EgyDeadExtractors.kt (EgyDeadMediaFireExtractor)
+- WitAnime/src/main/kotlin/com/witanime/WitAnimeExtractors.kt (WitAnimeMediaFireExtractor)
+cs-ar@e45dfcd84bda7ffde0e5f74381417fa6578d812a (mo7AmMeD64)
+- AnimeSlayer and WitAnime public page controls
+No upstream code, client emulation or protected-link handling included.
+No license to the site or any media is inferred. Obtain operator approval
+for the public route before any access. Independent grants are mandatory.
