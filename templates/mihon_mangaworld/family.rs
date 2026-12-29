@@ -13,6 +13,10 @@ include!("../mihon_mangathemesia/images.rs");
 include!("../mihon_mangathemesia/controls.rs");
 include!("../mihon_mangathemesia/input.rs");
 
+pub const RELATED: Option<Related> = None;
+
+pub fn direct() -> Option<LinkHandler> { Some(from_link) }
+
 pub fn filters() -> Vec<FilterDef> {
     let mut defs = vec![input("year","Anno di uscita"),choice("sort","Ordina per",&["Rilevanza","most_read","less_read","top_rated","newest","oldest","a-z","z-a"]),
         choice("status","Stato",&["Tutti","ongoing","completed","dropped","paused","canceled"]),
@@ -80,4 +84,10 @@ pub fn pages(key: &str) -> Reply<Vec<String>> {
         None=>format!("{key}?style=list"),
     };
     images(&document(&url)?,&url,"img.reader-page",&["src"])
+}
+
+fn from_link(url:&str) -> Reply<BookDetails> {
+    let pieces:Vec<_>=path(url)?.trim_end_matches('/').split('/').collect();
+    let ["manga",id,slug,..]=pieces.as_slice() else {return Err(DENIED.into())};
+    details(&format!("{BASE}/manga/{id}/{slug}"))
 }

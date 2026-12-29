@@ -2,6 +2,8 @@
 // Public portions of Keiyoushi GalleryAdults.kt and its registered overrides.
 // No authentication, favourites, age confirmation, tracking or guessed page counts.
 use super::*;
+include!("../mihon_mangathemesia/calendar.rs");
+include!("../mihon_mangathemesia/dated_html.rs");
 use omnira_source_sdk::simple::encode_query_component as encode;
 include!("../mihon_mangathemesia/html.rs");
 include!("../mihon_mangathemesia/label.rs");
@@ -12,6 +14,10 @@ include!("../mihon_mangathemesia/input.rs");
 use serde_json::Value;
 
 const IMG:&[&str]=&["data-cfsrc","data-src","data-lazy-src","srcset","src"];
+
+pub const RELATED: Option<Related> = Some(related);
+
+pub fn direct() -> Option<LinkHandler> { Some(from_link) }
 
 pub fn filters() -> Vec<FilterDef> {
     let mut defs=vec![];
@@ -39,10 +45,14 @@ fn gallery(key:&str) -> Reply<&str> {
 }
 
 fn public(url:&str) -> Reply<Node> {
+    Ok(public_listing(url)?.0)
+}
+
+fn public_listing(url:&str) -> Reply<(Node,Option<String>)> {
     if !MATURE { return Err(DENIED.into()); }
-    let doc=document(url)?;
+    let (doc,reference)=dated_document(url)?;
     if doc.select_first("input[value=Login], button[name=go_login]")?.is_some() {return Err("source.authentication".into());}
-    Ok(doc)
+    Ok((doc,reference))
 }
 
 fn route(listing:&str,q:&str,n:u32,f:&[FilterValue],lang:&str) -> String {
@@ -126,17 +136,7 @@ pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue]) -> Reply<BookPage> {
     }
     let url=route(listing,q,n,f,lang);
     let doc=public(&url)?;
-    let mut books=vec![];
-    for row in doc.select(CARDS)? {
-        if !q.is_empty() && !matching(&row,lang)? {continue;}
-        let href=if LINK.is_empty() {row.attr("href")} else {row.select_first(LINK)?.and_then(|a|a.attr("href"))};
-        let Some(mut href)=href else {continue};
-        if SLUG=="nhentaiwebsite" {href=href.replace("/read/","/g/");}
-        let Ok(key)=link(&url,&href) else {continue};
-        if gallery(&key).is_err() {continue;}
-        let Some(title)=label(&row,TITLE)? else {continue};
-        books.push(BookItem {key,title,author:None,cover_url:cover(&url,row.select_first(THUMB)?.as_ref().and_then(image))});
-    }
+    let books=cards(&doc,&url,lang,!q.is_empty())?;
     Ok(BookPage {books,has_next_page:doc.select_first(NEXT)?.is_some()})
 }
 
@@ -160,8 +160,21 @@ pub fn details(key:&str) -> Reply<BookDetails> {
 
 pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
     gallery(key)?;
-    first(&public(key)?,DETAIL)?;
-    Ok(vec![chapter(key.into(),"Chapter".into())?])
+    let (doc,reference)=public_listing(key)?;
+    let node=first(&doc,DETAIL)?;
+    let groups=info(&node,"Groups")?.join(", ");
+    let mut row=chapter(key.into(),"Chapter".into())?;
+    row.scanlator=(!groups.is_empty()).then_some(groups);
+    let date=match SLUG {
+        "hentainame"=>label(&doc,"#info time")?,
+        "nhentaiwebsite"=>doc.select_first("#info time[datetime]")?.and_then(|n|n.attr("datetime")),
+        "nhentaito"=>doc.select_first(".tags time")?.and_then(|n|n.attr("datetime")),
+        "hentaiclap"=>label(&doc,".added")?.map(|s|s.trim_start_matches("Uploaded ").to_string()),
+        "hentaifox"=>labels(&doc,".pages")?.iter().find_map(|s|s.strip_prefix("Posted: ").map(str::to_owned)),
+        _=>label(&doc,".uploaded")?,
+    };
+    row.date_upload=date.and_then(|s|upload_date(&s,reference.as_deref(),false));
+    Ok(vec![row])
 }
 
 fn value(doc:&Node,name:&str) -> Reply<String> {
@@ -205,6 +218,30 @@ fn mapped(doc:&Node,key:&str,data:&str) -> Reply<Vec<String>> {
     Ok(pages.into_iter().map(|v|v.1).collect())
 }
 
+fn more_previews(doc:&Node, id:&str, loaded:usize, count:usize) -> Reply<Vec<Node>> {
+    // Only anonymous provider forms. A session-bound form needs separate support.
+    if doc.select_first("[name=csrf-token]")?.is_some() {return Err(DENIED.into());}
+    let gallery_id=value(doc,if SLUG=="asmhentai" {LOAD_ID} else {"gallery_id"})?;
+    if gallery_id!=id {return Err(DENIED.into());}
+    let group=encode(&value(doc,LOAD_ID)?);
+    let directory=encode(&value(doc,DIR)?);
+    let body=if SLUG=="asmhentai" {
+        format!("id={group}&dir={directory}&visible_pages={loaded}&t_pages={count}&type=2")
+    } else {
+        let mut body=format!("u_id={id}&g_id={group}&img_dir={directory}&visible_pages={loaded}&total_pages={count}&type=2");
+        if let Ok(server)=value(doc,SERVER) {
+            if !server.bytes().all(|v|v.is_ascii_digit()) {return Err(INVALID.into());}
+            body.push_str(&format!("&server={server}"));
+        }
+        body
+    };
+    let dir=if SLUG=="hentaifox" {"includes"} else {"inc"};
+    let mut req=HostHttpRequest::post(format!("{BASE}/{dir}/thumbs_loader.php"),body);
+    req.headers.insert("content-type".into(),"application/x-www-form-urlencoded".into());
+    let fragment=Node::parse(&response(http::request(&req)?)?)?;
+    fragment.select("a img")
+}
+
 pub fn pages(key:&str) -> Reply<Vec<String>> {
     let id=gallery(key)?;
     if matches!(SLUG,"hentaiclap"|"hentairox") {
@@ -236,8 +273,8 @@ pub fn pages(key:&str) -> Reply<Vec<String>> {
         let map=if SLUG=="nhentaixxx" {data.split_once("\"fl\":").ok_or(INVALID)?.1} else {data};
         return mapped(&doc,key,map);
     }
-    let count=page_count(&doc)?;
     if matches!(SLUG,"hentaienvy"|"hentaizap") {
+        let count=page_count(&doc)?;
         let gallery=first(&doc,"[data-gallery-id]")?.attr("data-gallery-id").ok_or(INVALID)?;
         if gallery!=id || count>8 {return Err(LIMIT.into());}
         return (1..=count).map(|n| {
@@ -246,7 +283,13 @@ pub fn pages(key:&str) -> Reply<Vec<String>> {
             absolute(&url,&image(&img).ok_or(INVALID)?)
         }).collect();
     }
-    let thumbs=doc.select(&format!("{PREVIEW} a img"))?;
+    let mut thumbs=doc.select(&format!("{PREVIEW} a img"))?;
+    let count=if SLUG=="asmhentai" && doc.select_first("input[id=t_pages]")?.is_none() && (1..=10).contains(&thumbs.len()) {
+        thumbs.len()
+    } else { page_count(&doc)? };
+    if thumbs.len()<count {
+        thumbs.extend(more_previews(&doc,id,thumbs.len(),count)?);
+    }
     // A partial gallery must not be presented as a complete chapter.
     if thumbs.len()!=count {return Err(UNSUPPORTED.into());}
     thumbs.iter().map(|n| {
@@ -255,4 +298,35 @@ pub fn pages(key:&str) -> Reply<Vec<String>> {
         let full=prefix.strip_suffix('t').ok_or(INVALID)?;
         absolute(key,&format!("{full}.{ext}"))
     }).collect()
+}
+
+fn from_link(url:&str) -> Reply<BookDetails> {
+    let id=path(url)?.split('/').nth(1).ok_or(DENIED)?;
+    details(&format!("{BASE}/{PREFIX}/{id}/"))
+}
+
+fn cards(doc:&Node,url:&str,lang:&str,filter_language:bool) -> Reply<Vec<BookItem>> {
+    let mut books=vec![];
+    for row in doc.select(CARDS)? {
+        if filter_language && !matching(&row,lang)? {continue;}
+        let href=if LINK.is_empty() {row.attr("href")} else {row.select_first(LINK)?.and_then(|a|a.attr("href"))};
+        let Some(mut href)=href else {continue};
+        if SLUG=="nhentaiwebsite" {href=href.replace("/read/","/g/");}
+        let Ok(key)=link(url,&href) else {continue};
+        if gallery(&key).is_err() {continue;}
+        let Some(title)=label(&row,TITLE)? else {continue};
+        books.push(BookItem {key,title,author:None,cover_url:cover(url,row.select_first(THUMB)?.as_ref().and_then(image))});
+    }
+    Ok(books)
+}
+
+fn related(key:&str) -> Reply<Vec<BookItem>> {
+    let id=gallery(key)?;
+    let doc=if SLUG=="hentairox" {
+        let data:Value=serde_json::from_str(&get(&format!("{BASE}/api/gallery/{id}/related"))?).map_err(|_|INVALID)?;
+        Node::parse(data["html"].as_str().ok_or(INVALID)?)?
+    } else {public(key)?};
+    let saved=preferred_language();
+    let lang=saved.as_ref().map_or(LANGUAGES[0],|f|f.value.as_str());
+    cards(&doc,key,lang,true)
 }

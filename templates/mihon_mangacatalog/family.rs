@@ -7,6 +7,10 @@ include!("../mihon_mangathemesia/labels.rs");
 include!("../mihon_mangathemesia/attr.rs");
 include!("../mihon_mangathemesia/images.rs");
 
+pub const RELATED: Option<Related> = None;
+
+pub fn direct() -> Option<LinkHandler> { Some(from_link) }
+
 pub fn filters() -> Vec<FilterDef> { vec![] }
 
 fn find(key: &str) -> Reply<(&'static str, &'static str)> {
@@ -131,4 +135,9 @@ pub fn pages(key: &str) -> Reply<Vec<String>> {
         "readberserkmanga" => images(&doc, key, "div.pages img.pages__img", &["src"]),
         _ => images(&doc, key, "img.js-page:not(noscript img), img.pages__img, figure.page-slot > img", &["data-src", "src"]),
     }
+}
+
+fn from_link(url:&str) -> Reply<BookDetails> {
+    let (_,route)=find(url)?;
+    details(&format!("{BASE}{route}"))
 }

@@ -8,6 +8,10 @@ include!("../mihon_mangathemesia/html.rs");
 include!("../mihon_mangathemesia/label.rs");
 include!("../mihon_mangathemesia/attr.rs");
 
+pub const RELATED: Option<Related> = None;
+
+pub fn direct() -> Option<LinkHandler> { if matches!(SLUG,"seinagi"|"seinagies"|"seinagiadulto"|"noranofansub") {Some(from_link)} else {None} }
+
 pub fn filters() -> Vec<FilterDef> { vec![] }
 
 fn directory(listing: &str, q: &str, n: u32) -> Reply<(Vec<(BookItem,i64)>,bool)> {
@@ -103,4 +107,12 @@ pub fn pages(key: &str) -> Reply<Vec<String>> {
     let list = serde_json::Deserializer::from_str(json).into_iter::<Vec<serde_json::Value>>()
         .next().ok_or(INVALID)?.map_err(|_|INVALID)?;
     list.iter().map(|v|absolute(key,v["url"].as_str().ok_or(INVALID)?)).collect()
+}
+
+fn from_link(url:&str) -> Reply<BookDetails> {
+    let route=path(url)?.strip_prefix(MODIFIER.trim_start_matches('/')).ok_or(DENIED)?.trim_start_matches('/');
+    let mut pieces=route.split('/');
+    if !matches!(pieces.next(),Some("series"|"read")) {return Err(DENIED.into());}
+    let slug=pieces.next().ok_or(DENIED)?;
+    details(&format!("{BASE}{MODIFIER}/series/{slug}/"))
 }

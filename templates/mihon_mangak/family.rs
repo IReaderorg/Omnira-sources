@@ -9,6 +9,10 @@ include!("../mihon_mangathemesia/controls.rs");
 include!("../mihon_mangathemesia/input.rs");
 use serde_json::Value;
 
+pub const RELATED: Option<Related> = Some(related);
+
+pub fn direct() -> Option<LinkHandler> { Some(from_link) }
+
 pub fn filters() -> Vec<FilterDef> {
     let mut defs = vec![choice("sort","Sort",&["Any","popular","latest","newest","rating","views_today","views_7days","views_30days","views","bookmarks","comments","reviews","chapters"]),
         choice("content_rating","Content rating",&["Any","safe","suggestive","erotica","pornographic"]),
@@ -79,12 +83,7 @@ pub fn browse(listing: &str, q: &str, n: u32, f: &[FilterValue]) -> Reply<BookPa
     }
     let include=selections(f,"genres");
     let mut exclude=selections(f,"exclude");
-    if let Some(saved)=omnira_source_sdk::host::settings::get("pref_blacklist") {
-        let values=serde_json::from_str::<Vec<String>>(&saved).unwrap_or_else(|_| {
-            saved.split(',').map(str::trim).filter(|s|!s.is_empty()).map(str::to_owned).collect()
-        });
-        exclude.extend(values);
-    }
+    exclude.extend(excluded());
     if !include.is_empty() || !exclude.is_empty() {
         let options=public_genres()?;
         let included=wire_values(&include,&options)?;
@@ -117,7 +116,7 @@ fn names(row: &Value) -> Vec<String> {
 }
 
 pub fn details(key: &str) -> Reply<BookDetails> {
-    let doc=document(key)?;
+    let doc=document(&format!("{BASE}/{}",work_slug(key)?))?;
     let item=initial(&doc,"initialManga")?;
     if component(&item["slug"])?!=work_slug(key)? { return Err(DENIED.into()); }
     let mut genres=vec![];
@@ -139,7 +138,7 @@ pub fn details(key: &str) -> Reply<BookDetails> {
 }
 
 pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
-    let item=initial(&document(key)?,"initialManga")?;
+    let item=initial(&document(&format!("{BASE}/{}",work_slug(key)?))?,"initialManga")?;
     if component(&item["slug"])?!=work_slug(key)? { return Err(DENIED.into()); }
     let id=component(&item["id"])?;
     // The Android implementation adds a wall-clock cache buster. Use the provider's cached response.
@@ -157,4 +156,45 @@ pub fn pages(key: &str) -> Reply<Vec<String>> {
         return images.iter().map(|v|absolute(key,string(v)?)).collect();
     }
     data["pages"].as_array().ok_or(INVALID)?.iter().map(|p|absolute(key,string(&p["url"])?)).collect()
+}
+
+fn from_link(url:&str) -> Reply<BookDetails> {
+    let mut pieces=path(url)?.split('/');
+    let head=pieces.next().ok_or(DENIED)?;
+    let slug=if head=="titles" {
+        pieces.next().and_then(|s|s.split_once('-')).map(|v|v.1).ok_or(DENIED)?
+    } else {head};
+    if slug.is_empty() {return Err(DENIED.into());}
+    details(&format!("{BASE}/{slug}"))
+}
+
+fn excluded() -> Vec<String> {
+    let mut exclude=vec![];
+    if let Some(saved)=omnira_source_sdk::host::settings::get("pref_blacklist") {
+        let values=serde_json::from_str::<Vec<String>>(&saved).unwrap_or_else(|_| {
+            saved.split(',').map(str::trim).filter(|s|!s.is_empty()).map(str::to_owned).collect()
+        });
+        exclude.extend(values);
+    }
+    exclude
+}
+
+fn related(key:&str) -> Reply<Vec<BookItem>> {
+    let slug=work_slug(key)?;
+    let doc=document(&format!("{BASE}/{slug}"))?;
+    let item=initial(&doc,"initialManga")?;
+    if component(&item["slug"])?!=slug {return Err(DENIED.into());}
+    let id=component(&item["id"])?;
+    let mut url=format!("{API}/recommendations/{}",encode(id));
+    let exclusions=excluded();
+    if !exclusions.is_empty() {
+        let ids=wire_values(&exclusions,&public_genres()?)?;
+        url.push_str(&format!("?exclude={}",encode(&ids.join(","))));
+    }
+    let body=response_from(http::get(url)?,API)?;
+    let data:Value=serde_json::from_str(&body).map_err(|_|INVALID)?;
+    data["data"].as_array().ok_or(INVALID)?.iter().map(|row|Ok(BookItem {
+        key:series_key(row)?,title:string(&row["name"])?.into(),author:None,
+        cover_url:cover(BASE,row["cover"].as_str().map(str::to_owned))
+    })).collect()
 }

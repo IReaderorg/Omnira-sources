@@ -12,6 +12,10 @@ include!("../mihon_mangathemesia/controls.rs");
 include!("../mihon_mangathemesia/input.rs");
 use base64::Engine;
 
+pub const RELATED: Option<Related> = None;
+
+pub fn direct() -> Option<LinkHandler> { Some(from_link) }
+
 pub fn filters() -> Vec<FilterDef> {
     if SLUG == "hanman18" { return vec![]; }
     let mut defs=catalog_fields("tag","Tag name",1);
@@ -91,4 +95,9 @@ pub fn pages(key: &str) -> Reply<Vec<String>> {
         let bytes = base64::engine::general_purpose::STANDARD.decode(s.trim().trim_matches('"')).map_err(|_|INVALID)?;
         absolute(key,std::str::from_utf8(&bytes).map_err(|_|INVALID)?)
     }).collect()
+}
+
+fn from_link(url:&str) -> Reply<BookDetails> {
+    if !path(url)?.starts_with("manhwa/") {return Err(DENIED.into());}
+    details(url)
 }

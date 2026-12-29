@@ -11,6 +11,19 @@ use omnira_source_sdk::{
 };
 
 type Reply<T> = Result<T, String>;
+type LinkHandler = fn(&str) -> Reply<BookDetails>;
+
+type Related = fn(&str) -> Reply<Vec<BookItem>>;
+
+fn direct_book(raw: &str) -> Reply<BookDetails> {
+    let handler=family::direct().ok_or(UNSUPPORTED)?;
+    let clean=raw.split(['?', '#']).next().ok_or(DENIED)?;
+    path(clean)?;
+    let item=handler(clean)?;
+    path(&item.key)?;
+    if item.title.trim().is_empty() {return Err(INVALID.into());}
+    Ok(item)
+}
 const INVALID: &str = "source.invalid_response";
 const DENIED: &str = "source.permission";
 const LIMIT: &str = "source.limit";
@@ -116,6 +129,13 @@ fn pages(key: &str) -> Reply<Vec<String>> {
 fn browse(listing: &str, query: &str, page: u32, filters: &[FilterValue]) -> Reply<BookPage> {
     if !(1..=100).contains(&page) || query.len() > 256 || filters.len() > 64
         || filters.iter().any(|f| f.value.len() > 256) { return Err(LIMIT.into()); }
+    let mut defaults=vec![];
+    let filters=if let Some(selected)=preferred_language()
+        && !filters.iter().any(|v|v.id==selected.id && !v.value.is_empty()) {
+        defaults.push(selected);
+        defaults.extend_from_slice(filters);
+        defaults.as_slice()
+    } else {filters};
     let mut result = family::browse(listing, query.trim(), page, filters)?;
     let mut keys = std::collections::BTreeSet::new();
     result.books.retain(|b| !b.title.trim().is_empty() && path(&b.key).is_ok() && keys.insert(b.key.clone()));
@@ -142,7 +162,18 @@ impl Source for Reader {
         rows
     }
 
-    fn filters(&self) -> Vec<FilterDef> { family::filters() }
+    fn filters(&self) -> Vec<FilterDef> {
+        let mut fields=family::filters();
+        if let Some(preferred)=preferred_language() {
+            for field in &mut fields {
+                if let FilterDef::Select {id,options,..}=field && *id==preferred.id
+                    && let Some(index)=options.iter().position(|s|s==&preferred.value) {
+                    options[..=index].rotate_right(1);
+                }
+            }
+        }
+        fields
+    }
 
     fn get_book_list(&self, id: &str, page: u32, filters: &[FilterValue]) -> Reply<BookPage> {
         if id != "popular" && !(LATEST && id == "latest") { return Err(UNSUPPORTED.into()); }
@@ -150,6 +181,14 @@ impl Source for Reader {
     }
 
     fn search(&self, query: &str, page: u32, filters: &[FilterValue]) -> Reply<BookPage> {
+        if query.trim().starts_with("https://") {
+            if page!=1 {return Err(LIMIT.into());}
+            let book=direct_book(query.trim())?;
+            return Ok(BookPage {
+                books: vec![BookItem {key:book.key, title:book.title, author:book.author, cover_url:book.cover_url}],
+                has_next_page:false,
+            });
+        }
         browse("search", query, page, filters)
     }
 
@@ -206,10 +245,57 @@ include!("source_preferences.rs");
 impl ExtendedSource for Reader {
     fn capabilities(&self) -> Vec<Capability> {
         let mut features = vec![CONTENT.optional(), RESOLVE.optional(), ILLUSTRATED.optional()];
+        if family::direct().is_some() || family::RELATED.is_some() {
+            features.push(omnira_source_sdk::capabilities::DISCOVERY.optional());
+        }
         if preference_schema().is_some() {
             features.push(omnira_source_sdk::capabilities::PREFERENCES.optional());
         }
         features
+    }
+
+    fn discovery(&self, request: &omnira_source_sdk::discovery::Request)
+        -> Result<omnira_source_sdk::discovery::Response, Failure> {
+        use omnira_source_sdk::discovery as d;
+        let direct=family::direct().is_some();
+        let related=family::RELATED;
+        if !direct && related.is_none() {return Err(Failure::Unsupported);}
+        match request {
+            d::Request::Schema => {
+                let mut sections=vec![];
+                if direct {sections.push(d::Choice::new("series", "directLink", "Open series link"));}
+                if related.is_some() {sections.push(d::Choice::new("related", "related", "Related titles"));}
+                Ok(d::Response::Schema(d::Schema {sections,..d::Schema::default()}))
+            }
+            d::Request::Query(query) => {
+                if query.cursor.is_some() {return Err(Failure::Unsupported);}
+                let books=match query.section.as_str() {
+                    "series" if direct && query.book_url.is_none()=>{
+                        let book=direct_book(query.query.as_deref().ok_or(Failure::Permission)?).map_err(failure)?;
+                        vec![BookItem {key:book.key,title:book.title,author:book.author,cover_url:book.cover_url}]
+                    }
+                    "related"=>{
+                        let key=query.book_url.as_deref().ok_or(Failure::Permission)?;
+                        path(key).map_err(failure)?;
+                        related.ok_or(Failure::Unsupported)?(key).map_err(failure)?
+                    }
+                    _=>return Err(Failure::Unsupported),
+                };
+                let mut seen=std::collections::BTreeSet::new();
+                let mut items=vec![];
+                for book in books {
+                    let key=path(&book.key).map_err(failure)?.to_owned();
+                    if query.book_url.as_ref()==Some(&book.key) || book.title.trim().is_empty() || !seen.insert(key.clone()) {continue;}
+                    items.push(d::Item {
+                        key, kind:KIND.into(), title:book.title, author:book.author,
+                        book_url:book.key, cover_url:book.cover_url.filter(|s|path(s).is_ok()),
+                        ..d::Item::default()
+                    });
+                    if items.len()==128 {break;}
+                }
+                Ok(d::Response::Page(d::Page {items, ..d::Page::default()}))
+            }
+        }
     }
 
     fn preferences(&self) -> Result<omnira_source_sdk::preferences::Schema, Failure> {
@@ -226,7 +312,9 @@ impl ExtendedSource for Reader {
         let key = work(req)?;
         let mut edition = if KIND == "manhwa" { Edition::manhwa() } else { Edition::manga() };
         edition.language = match (LANG, SLUG) {
-            ("multi", "mangaclub" | "mangamulti") => req.work_key.split('/').next(),
+            ("multi", "mangaclub" | "mangamulti") => req.work_key.split('/').next().map(|s|match s {
+                "pt"|"pt-br"=>"pt-BR", _=>s,
+            }),
             ("multi", _) => None,
             _ => Some(LANG),
         };
@@ -237,43 +325,7 @@ impl ExtendedSource for Reader {
             // Recheck public chapter membership before requesting any image plan.
             let row = rows.iter().find(|r| part_key(r) == *wanted).ok_or(Failure::Permission)?;
             let urls = pages(&row.key).map_err(failure)?;
-            let mut review = None;
-            for url in &urls {
-                let host = origin(url).map_err(failure)?;
-                if host != SITE && *review.get_or_insert(host) != host {
-                    return Err(Failure::Permission);
-                }
-            }
-            let review = review.map(str::to_owned);
-            let images = edition.numbered_images(0, urls)?;
-            let mut selected = edition.work(&req.work_key, NAME, vec![]);
-            let mut part = edition.part(wanted, &row.title, vec![]);
-            row.describe(&mut selected, &mut part);
-            let Some(host) = review else {
-                part.segments = images;
-                selected.parts.push(part);
-                return Ok(selected.into());
-            };
-
-            // SDK review accepts only the candidate host. Keep granted segments
-            // apart, then restore the original page order and positional keys.
-            let mut local_pages = Vec::new();
-            for (position, segment) in images.into_iter().enumerate() {
-                let url = segment.tracks.first().and_then(|t| t.url.as_deref()).ok_or(Failure::InvalidResponse)?;
-                if origin(url).map_err(failure)? == SITE {
-                    local_pages.push((position, segment));
-                } else {
-                    part.segments.push(segment);
-                }
-            }
-            selected.parts.push(part);
-            let mut result = review_origin(req, selected.into(), &host)?;
-            let part = result.work.parts.first_mut().ok_or(Failure::InvalidResponse)?;
-            for (position, segment) in local_pages {
-                if position > part.segments.len() { return Err(Failure::InvalidResponse); }
-                part.segments.insert(position, segment);
-            }
-            return Ok(result);
+            return selected_images(req,&edition,row,urls);
         }
         let n = match req.cursor.as_deref() {
             None => 0,
@@ -290,4 +342,46 @@ impl ExtendedSource for Reader {
             next_cursor: (rows.len() > (n+1)*WINDOW).then(|| (n+1).to_string()),
         })
     }
+}
+
+// Called only after the selector has matched a current public chapter row.
+fn selected_images(req:&Request, edition:&Edition<'_>, row:&ChapterRow, urls:Vec<String>) -> Result<Page, Failure> {
+    let wanted=req.part_key.as_deref().ok_or(Failure::Permission)?;
+    let mut review = None;
+    for url in &urls {
+        let host = origin(url).map_err(failure)?;
+        if host != SITE && *review.get_or_insert(host) != host {
+            return Err(Failure::Permission);
+        }
+    }
+    let review = review.map(str::to_owned);
+    let images = edition.numbered_images(0, urls)?;
+    let mut selected = edition.work(&req.work_key, NAME, vec![]);
+    let mut part = edition.part(wanted, &row.title, vec![]);
+    row.describe(&mut selected, &mut part);
+    let Some(host) = review else {
+        part.segments = images;
+        selected.parts.push(part);
+        return Ok(selected.into());
+    };
+
+    // SDK review accepts only the candidate host. Keep granted segments
+    // apart, then restore the original page order and positional keys.
+    let mut local_pages = Vec::new();
+    for (position, segment) in images.into_iter().enumerate() {
+        let url = segment.tracks.first().and_then(|t| t.url.as_deref()).ok_or(Failure::InvalidResponse)?;
+        if origin(url).map_err(failure)? == SITE {
+            local_pages.push((position, segment));
+        } else {
+            part.segments.push(segment);
+        }
+    }
+    selected.parts.push(part);
+    let mut result = review_origin(req, selected.into(), &host)?;
+    let part = result.work.parts.first_mut().ok_or(Failure::InvalidResponse)?;
+    for (position, segment) in local_pages {
+        if position > part.segments.len() { return Err(Failure::InvalidResponse); }
+        part.segments.insert(position, segment);
+    }
+    Ok(result)
 }

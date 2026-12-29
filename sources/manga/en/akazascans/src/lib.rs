@@ -29,3 +29,6 @@ const DYNAMIC: bool = false;
 mod family;
 
 include!("../../../../../templates/mihon_mangathemesia/reader.rs");
+
+#[cfg(test)]
+mod regression;

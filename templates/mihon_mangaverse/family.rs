@@ -9,6 +9,10 @@ include!("../mihon_mangathemesia/images.rs");
 include!("../mihon_mangathemesia/controls.rs");
 use serde_json::Value;
 
+pub const RELATED: Option<Related> = None;
+
+pub fn direct() -> Option<LinkHandler> { Some(from_link) }
+
 pub fn filters() -> Vec<FilterDef> { vec![choice("lang","Language",LANGUAGES)] }
 
 fn original(image:String) -> String {
@@ -117,4 +121,11 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
 pub fn pages(key: &str) -> Reply<Vec<String>> {
     check(key,false)?;
     images(&document(key)?,key,".entry-content figure > img",&["data-src"])
+}
+
+fn from_link(url:&str) -> Reply<BookDetails> {
+    let pieces:Vec<_>=path(url)?.trim_end_matches('/').split('/').collect();
+    let [language,series,file]=pieces.as_slice() else {return Err(DENIED.into())};
+    let name=if *series=="manga" {file.to_string()} else {format!("{series}.html")};
+    details(&format!("{BASE}/{language}/manga/{name}"))
 }

@@ -12,6 +12,10 @@ include!("../mihon_mangathemesia/input.rs");
 
 const IMG: &[&str] = &["data-lazy-src","data-src","data-url","src"];
 
+pub const RELATED: Option<Related> = None;
+
+pub fn direct() -> Option<LinkHandler> { Some(details) }
+
 pub fn filters() -> Vec<FilterDef> {
     let mut defs = vec![];
     for (id,options) in OPTIONS {

@@ -20,7 +20,33 @@ fn preference_schema() -> Option<omnira_source_sdk::preferences::Schema> {
                 ..Field::default()
             },
         ],
+        _ if LANG=="multi" => {
+            let (_, options)=language_field()?;
+            let default=options.first()?.clone();
+            let choices=options.into_iter().map(|label|omnira_source_sdk::preferences::Choice {
+                key:label.clone(), label
+            }).collect();
+            vec![Field { key:"catalog_language".into(), kind:"language".into(),
+                label:"Default catalog language".into(), choices, defaults:vec![default], ..Field::default() }]
+        }
         _ => return None,
     };
     Some(Schema { version: 1, items })
+}
+
+// Grouped registrations already own their exact upstream language list.
+// Preserve explicit filters and the saved language in an existing series URL.
+fn language_field() -> Option<(String,Vec<String>)> {
+    if LANG!="multi" {return None;}
+    family::filters().into_iter().find_map(|field| match field {
+        FilterDef::Select {id,options,..} if matches!(id.as_str(),"language"|"lang") && options.len()>1 =>Some((id,options)),
+        _=>None,
+    })
+}
+
+fn preferred_language() -> Option<FilterValue> {
+    if LANG!="multi" {return None;}
+    let value=omnira_source_sdk::host::settings::get("catalog_language")?;
+    let (id,options)=language_field()?;
+    options.contains(&value).then_some(FilterValue {id,value})
 }

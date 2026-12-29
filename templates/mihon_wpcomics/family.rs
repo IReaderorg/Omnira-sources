@@ -19,6 +19,10 @@ use serde_json::Value;
 const ATTRS:&[&str]=&["data-original","data-src","src"];
 fn regional() -> bool { matches!(SLUG,"doctruyen3q"|"toptruyen") }
 
+pub const RELATED: Option<Related> = None;
+
+pub fn direct() -> Option<LinkHandler> { if matches!(SLUG,"xoxocomics"|"toptruyen"|"doctruyen3q") {None} else {Some(from_link)} }
+
 pub fn filters() -> Vec<FilterDef> {
     if SLUG=="nettruyens" {
         let mut defs = vec![
@@ -251,4 +255,26 @@ pub fn pages(key:&str) -> Reply<Vec<String>> {
     let mut seen=std::collections::BTreeSet::new();
     urls.retain(|v|seen.insert(v.clone()));
     Ok(urls)
+}
+
+fn from_link(url:&str) -> Reply<BookDetails> {
+    let parts:Vec<_>=path(url)?.trim_end_matches('/').split('/').collect();
+    let [directory,name,tail @ ..]=parts.as_slice() else {return Err(DENIED.into())};
+    let expected=if matches!(SLUG,"raw18"|"nettruyens") {"manga"} else {"truyen-tranh"};
+    if *directory!=expected {return Err(DENIED.into());}
+    if SLUG=="luottruyen" {
+        let numbered=|s:&str|s.rsplit_once('-').is_some_and(|(_,id)|!id.is_empty() && id.bytes().all(|b|b.is_ascii_digit()));
+        if tail.is_empty() && numbered(name) {return details(url);}
+        if tail.len()!=2 || !tail[0].starts_with("chapter-") {return Err(DENIED.into());}
+        for a in document(url)?.select(".breadcrumb a[href]")? {
+            let Some(parent)=a.attr("href").and_then(|v|link(url,&v).ok()) else {continue};
+            if let Some(slug)=path(&parent)?.strip_prefix("truyen-tranh/")
+                && !slug.contains('/') && slug.starts_with(&format!("{name}-")) && numbered(slug) {
+                return details(&parent);
+            }
+        }
+        return Err(INVALID.into());
+    }
+    if tail.len()>1 {return Err(DENIED.into());}
+    details(&format!("{BASE}/{expected}/{name}"))
 }

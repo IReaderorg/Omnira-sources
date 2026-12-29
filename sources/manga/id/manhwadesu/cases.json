@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "source": "org.omnira.id.manhwadesu",
+  "cases": [
+    {
+      "name": "named-original-image",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://manhwadesu.email/sample/"
+      },
+      "responses": [
+        {
+          "url": "https://manhwadesu.email/sample/",
+          "contentType": "text/html",
+          "body": "<div id='readerarea'><img src='/preview.jpg' data-page-original-src='/original.jpg'></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://manhwadesu.email/original.jpg"
+          }
+        ]
+      }
+    }
+  ]
+}
