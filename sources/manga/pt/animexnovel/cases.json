@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "source": "org.omnira.pt.animexnovel",
+  "cases": [
+    {
+      "name": "stop-index-on-first-nonchapter-batch",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://www.animexnovel.com/manga/vento",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://www.animexnovel.com/manga/vento",
+          "contentType": "text/html",
+          "body": "<div data-categoria='42'></div>"
+        },
+        {
+          "url": "https://www.animexnovel.com/wp-json/axn/v1/chapters/42?page=1",
+          "contentType": "application/json",
+          "body": "[{\"id\":3,\"title\":\"Vento – Capítulo 1\",\"link\":\"/vento-1/\"}]"
+        },
+        {
+          "url": "https://www.animexnovel.com/wp-json/axn/v1/chapters/42?page=2",
+          "contentType": "application/json",
+          "body": "[{\"id\":4,\"title\":\"Vento – Capítulo 2\",\"link\":\"/vento-2/\"}]"
+        },
+        {
+          "url": "https://www.animexnovel.com/wp-json/axn/v1/chapters/42?page=3",
+          "contentType": "application/json",
+          "body": "[{\"id\":5,\"title\":\"Aviso\",\"link\":\"/aviso/\"}]"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {"key":"https://www.animexnovel.com/manga/vento/episode/vento-1/","title":"Capítulo 1"},
+            {"key":"https://www.animexnovel.com/manga/vento/episode/vento-2/","title":"Capítulo 2"}
+          ],
+          "has_next_page": false
+        }
+      }
+    }
+  ]
+}
