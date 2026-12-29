@@ -4,9 +4,23 @@
 type Catalog = Vec<(String, String)>;
 const FACETS: &str = "catalog.genre_labels.v1";
 
+fn displayed(options:&Catalog) -> Vec<String> {
+    let mut choices=std::collections::BTreeMap::<String,std::collections::BTreeSet<&str>>::new();
+    let names:Vec<_>=options.iter().map(|(name,code)| {
+        let label=name.trim().replace(',',"，");
+        choices.entry(label.to_lowercase()).or_default().insert(code);
+        label
+    }).collect();
+    names.into_iter().zip(options).map(|(name,(_,value))| {
+        if choices.get(&name.to_lowercase()).is_some_and(|ids|ids.len()>1) {
+            format!("{name} [{value}]")
+        } else {name}
+    }).collect()
+}
+
 fn remember(options: &Catalog) {
     let mut labels = Vec::new();
-    for (label, _) in options.iter().take(128) {
+    for label in displayed(options).into_iter().take(128) {
         if !label.is_empty() && label.len() <= 80 && !label.contains(['\r','\n']) && !labels.contains(&label) {
             labels.push(label);
         }
@@ -39,13 +53,28 @@ fn selections(f: &[FilterValue], id: &str) -> Vec<String> {
 fn wire_values(names: &[String], options: &Catalog) -> Reply<Vec<String>> {
     if names.len() > 32 { return Err(LIMIT.into()); }
     let mut selected = vec![];
+    let labels=displayed(options);
     for name in names {
         let lower = name.to_lowercase();
-        let (_, value) = options.iter().find(|(label, value)| {
-            label.to_lowercase() == lower || value == name
-        }).ok_or(UNSUPPORTED)?;
+        let mut found=options.iter().zip(&labels).filter_map(|(option,display)| {
+            let (label,value)=option;
+            (value==name || label.trim().to_lowercase()==lower || display.to_lowercase()==lower).then_some(option)
+        });
+        let (_,value)=found.next().ok_or(UNSUPPORTED)?;
+        if found.any(|(_,candidate)|candidate!=value) {return Err(INVALID.into());}
         if value.is_empty() || value.len() > 256 { return Err(INVALID.into()); }
         if !selected.contains(value) { selected.push(value.clone()); }
     }
     Ok(selected)
+}
+
+#[cfg(test)]
+mod genre_label_cases {
+    use super::*;
+    #[test]
+    fn duplicate_labels_require_distinct_choices() {
+        let source=vec![("Short".into(),"7".into()),("Short".into(),"8".into()),("A, B".into(),"3".into())];
+        assert!(wire_values(&["Short".into()],&source).is_err());
+        assert_eq!(wire_values(&["Short [8]".into(),"A， B".into()],&source).unwrap(),["8","3"]);
+    }
 }

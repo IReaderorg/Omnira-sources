@@ -32,7 +32,10 @@ pub fn filters() -> Vec<FilterDef> {
         choice("order", "Order", if SLUG == "comicasura" { &["Default","name_desc","latest","rating"] } else { ORDER }),
     ];
     defs.extend(catalog_fields("genres","Include genre",3));
-    if SLUG!="comicasura" { defs.extend(catalog_fields("exclude","Exclude genre",3)); }
+    if !matches!(SLUG,"comicasura"|"athreascans") { defs.extend(catalog_fields("exclude","Exclude genre",3)); }
+    if SLUG=="athreascans" {
+        defs[2]=choice("order","Order",&["popular","Default","title","titlereverse","update","latest"]);
+    }
     if SLUG=="mihentai" {
         defs[0]=choice("status","Status",&["All","publishing","finished","drop"]);
         defs[1]=choice("type","Type",&["Default","Manga","Manhwa","Manhua","webtoon","One-Shot","doujin"]);
@@ -96,9 +99,14 @@ fn selected(f:&[FilterValue]) -> Reply<Vec<String>> {
     let options=categories(&document(&format!("{BASE}{dir}"))?)?;
     remember(&options);
     let mut ids=wire_values(&include,&options)?;
-    if !matches!(SLUG,"comicasura"|"mangacan") {
-        ids.extend(wire_values(&exclude,&options)?.into_iter().map(|v|format!("-{v}")));
+    if !exclude.is_empty() && matches!(SLUG,"comicasura"|"mangacan"|"athreascans") {
+        return Err(UNSUPPORTED.into());
     }
+    for value in wire_values(&exclude,&options)? {
+        if ids.contains(&value) {return Err(INVALID.into());}
+        ids.push(format!("-{value}"));
+    }
+    if SLUG=="mangacan" && ids.len()>1 {return Err(INVALID.into());}
     Ok(ids)
 }
 
@@ -135,7 +143,7 @@ fn url(listing: &str, q: &str, n: u32, f: &[FilterValue]) -> Reply<String> {
             format!("{BASE}/cari/{}/{n}.html", encode(&q.split_whitespace().collect::<Vec<_>>().join("-").to_lowercase()))
         });
     }
-    if SLUG == "rokaricomics" && !q.is_empty() && f.iter().all(|v| matches!(v.value.as_str(), "" | "-" | "All" | "Default")) {
+    if SLUG == "rokaricomics" && !q.is_empty() && f.iter().all(|v| matches!(v.value.as_str(), "" | "-" | "All" | "Default" | "false")) {
         return Ok(format!("{BASE}/page/{n}/?s={}", encode(q)));
     }
     if SLUG == "sushiscan" && listing == "search" {
@@ -143,7 +151,7 @@ fn url(listing: &str, q: &str, n: u32, f: &[FilterValue]) -> Reply<String> {
         args.push(format!("s={}", encode(q)));
     } else {
         if special { base = format!("{BASE}/advanced-search/"); }
-        if !q.is_empty() { args.push(format!("{}={}", if special { "name" } else { "title" }, encode(q))); }
+        if special || !q.is_empty() { args.push(format!("{}={}", if special { "name" } else { "title" }, encode(q))); }
         args.push(format!("page={n}"));
     }
     if SLUG=="miauscan" && field(f,"language")=="pt-BR" { args.push("genre%5B%5D=307".into()); }
@@ -153,6 +161,7 @@ fn url(listing: &str, q: &str, n: u32, f: &[FilterValue]) -> Reply<String> {
             ("order", "latest", false) => "update",
             ("order", "popular", true) => "rating",
             ("order", "latest", true) => "latest",
+            ("order", "search", false) if SLUG=="athreascans" && field(f,key).is_empty() => "popular",
             _ => field(f, key),
         };
         if matches!(val, "" | "-" | "All" | "Default") { continue; }
@@ -184,11 +193,19 @@ fn series(key: &str) -> Reply<(Node, Option<String>)> {
     if auto_links() {
         let target=permanent(key);
         let base = format!("{BASE}{DIRECTORY}/list-mode/");
+        let mut current_match=None;
+        let mut ambiguous=false;
         for a in document(&base)?.select("div#content div.soralist ul li a.series")? {
             let Some(href) = a.attr("href") else { continue };
             let Ok(current) = link(&base, &href) else { continue };
-            if permanent(&current) == target { return dated_document(&current); }
+            if current.trim_end_matches('/')==key.trim_end_matches('/') {return dated_document(&current);}
+            if permanent(&current)==target {
+                if current_match.as_ref().is_some_and(|prior|prior!=&current) {ambiguous=true;}
+                current_match=Some(current);
+            }
         }
+        if ambiguous {return Err("source.stale".into());}
+        if let Some(current)=current_match {return dated_document(&current);}
     }
     dated_document(key)
 }
@@ -228,7 +245,9 @@ fn live_search(q:&str) -> Reply<BookPage> {
 }
 
 pub fn browse(listing: &str, q: &str, n: u32, f: &[FilterValue]) -> Reply<BookPage> {
-    if SLUG=="goonscans" && !q.is_empty() {return live_search(q);}
+    if SLUG=="goonscans" && !q.is_empty() {
+        return if n==1 {live_search(q)} else {Ok(BookPage {books:vec![],has_next_page:false})};
+    }
     let mut url = url(listing,q,n,f)?;
     let mut doc = document(&url)?;
     if SLUG=="mangacan" && q.is_empty() {
@@ -535,6 +554,14 @@ pub fn pages(key: &str) -> Reply<Vec<String>> {
 mod tests {
     use super::*;
     #[test]
+    fn colliding_permalinks_restore_original_edition_keys() {
+        let originals=vec![("manga/14-star/".into(),"Star".into()),("manga/22-star/".into(),"Star".into())];
+        let mut books:Vec<_>=(0..2).map(|_|BookItem {key:"manga/star/".into(),title:"Star".into(),author:None,cover_url:None}).collect();
+        separate_editions(&mut books,&originals,true);
+        assert_eq!(books[0].key,"manga/14-star/");
+        assert_eq!(books[1].key,"manga/22-star/");
+    }
+    #[test]
     fn plain_reader_json_preserves_page_order() {
         let list = script_pages(r#"ts_reader.run({"sources":[{"images":["/10.png","/2.png"]}]});"#).expect("plain list");
         assert_eq!(list, ["/10.png", "/2.png"]);
@@ -575,6 +602,8 @@ fn related(key:&str) -> Reply<Vec<BookItem>> {
 
 fn cards(doc:&Node,url:&str) -> Reply<Vec<BookItem>> {
     let mut books = vec![];
+    let mut originals=Vec::new();
+    let auto=auto_links();
     for row in doc.select(CARDS)? {
         if matches!(SLUG,"violetscans"|"moondaisyscans"|"tsundokutraducoes") && row.select_first(".novelabel")?.is_some() { continue; }
         if SLUG=="lethescans" && row.select_first(".type.Novel")?.is_some() {continue;}
@@ -586,8 +615,28 @@ fn cards(doc:&Node,url:&str) -> Reply<Vec<BookItem>> {
             else if SLUG == "comicasura" { img.as_ref().and_then(|i| i.attr("title")) }
             else { label(&row, ".bigor .tt, h3 a")?.or(row.select_first("a")?.and_then(|a| a.attr("title"))) };
         if let Some(title) = title {
-            books.push(BookItem { title:clean_title(title), key: if auto_links() {permanent(&key)} else {key}, author:None, cover_url:cover(url,img.and_then(|i|attr(&i,IMG))) });
+            let identifier=if auto {permanent(&key)} else {key.clone()};
+            originals.push((key,title.clone()));
+            books.push(BookItem { title:clean_title(title), key:identifier, author:None, cover_url:cover(url,img.and_then(|i|attr(&i,IMG))) });
         }
     }
+    if auto || SLUG=="miauscan" {
+        separate_editions(&mut books,&originals,auto);
+    }
     Ok(books)
+}
+
+// A random prefix can coincide with a real numeric edition prefix. Keep the
+// source path whenever normalization would merge two distinct cards.
+fn separate_editions(books:&mut [BookItem], originals:&[(String,String)], auto:bool) {
+    let mut routes=std::collections::BTreeMap::<String,std::collections::BTreeSet<&str>>::new();
+    let mut titles=std::collections::BTreeMap::<String,std::collections::BTreeSet<&str>>::new();
+    for (book,(route,title)) in books.iter().zip(originals) {
+        if auto {routes.entry(book.key.clone()).or_default().insert(route);}
+        if SLUG=="miauscan" {titles.entry(book.title.clone()).or_default().insert(title);}
+    }
+    for (book,(route,title)) in books.iter_mut().zip(originals) {
+        if routes.get(&book.key).is_some_and(|set|set.len()>1) {book.key.clone_from(route);}
+        if titles.get(&book.title).is_some_and(|set|set.len()>1) {book.title.clone_from(title);}
+    }
 }
