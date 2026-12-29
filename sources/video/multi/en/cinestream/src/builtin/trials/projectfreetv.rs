@@ -217,25 +217,66 @@ fn selected<'a>(
     identifier(&item["_id"]).ok_or(Failure::InvalidResponse)
 }
 
-fn rendition(row: &mut Value, target: &ImdbTarget<'_>) -> bool {
+// A nested subtitle can inherit its parent's coordinates but never override
+// them. In particular, don't attach a neighbouring episode's timed text.
+fn belongs(row: &Value, target: &ImdbTarget<'_>, nested: bool) -> bool {
     if !usable(row) || (!row["imdb_id"].is_null() && row["imdb_id"] != target.imdb) {
         return false;
     }
     let episode = &row["e"];
-    if !row["episode"].is_null()
-        && target
-            .episode
-            .is_none_or(|(_, e)| number(&row["episode"]) != Some(e))
-    {
+    match target.episode {
+        Some((s, e)) => {
+            (nested && episode.is_null() || number(episode) == Some(e))
+                && (row["episode"].is_null() || number(&row["episode"]) == Some(e))
+                && (row["season"].is_null() || number(&row["season"]) == Some(s))
+        }
+        None => {
+            row["season"].is_null()
+                && row["episode"].is_null()
+                && (episode.is_null() || episode == 0 || episode == "0")
+        }
+    }
+}
+
+// Use the service's immutable stream ID when available. If omitted, two
+// servers on the same CDN can still serve the same quality and language.
+// Bind their paths without exposing URLs or retaining rotating query strings.
+fn resource(row: &Value, origin: &str, path: &str) -> u64 {
+    let mut key = DefaultHasher::new();
+    key.write(origin.as_bytes());
+    if let Some(id) = identifier(&row["_id"]) {
+        key.write_u8(0);
+        key.write(id.as_bytes());
+    } else {
+        key.write_u8(1);
+        key.write(path.as_bytes());
+    }
+    key.finish()
+}
+
+fn caption(row: &mut Value, target: &ImdbTarget<'_>) -> bool {
+    if !belongs(row, target, true) {
         return false;
     }
-    match target.episode {
-        Some((s, e))
-            if number(episode) == Some(e)
-                && (row["season"].is_null() || number(&row["season"]) == Some(s)) => {}
-        None if row["season"].is_null()
-            && (episode.is_null() || episode == 0 || episode == "0") => {}
-        _ => return false,
+    let Some(url) = row["url"].as_str() else {
+        return false;
+    };
+    let Some(origin) = renditions::candidate(url) else {
+        return false;
+    };
+    let path = url[origin.len()..].split('?').next().unwrap_or_default();
+    if super::anizone::preview(path) {
+        return false;
+    }
+    if row["id"].is_null() {
+        row["id"] = Value::from(resource(row, origin, path));
+    }
+    true
+}
+
+fn rendition(row: &mut Value, target: &ImdbTarget<'_>) -> bool {
+    if !belongs(row, target, false) {
+        return false;
     }
     let source = row["stream"].take();
     let Some(url) = source.as_str() else {
@@ -255,21 +296,14 @@ fn rendition(row: &mut Value, target: &ImdbTarget<'_>) -> bool {
     {
         return false;
     }
-    // The resource ID is server-local. Neither its path nor rotating query
-    // parameters are a stable track identity.
-    let mut key = DefaultHasher::new();
-    key.write(origin.as_bytes());
-    if let Some(id) = identifier(&row["_id"]) {
-        key.write_u8(0);
-        key.write(id.as_bytes());
-    }
-    row["id"] = Value::from(key.finish());
+    row["id"] = Value::from(resource(row, origin, path));
     row["name"] = Value::from(filename);
     row["server"] = Value::from(LABEL);
     row["url"] = source;
     if let Some(subtitles) = row.get_mut("subtitles").and_then(Value::as_array_mut) {
+        subtitles.truncate(128);
+        subtitles.retain_mut(|sub| caption(sub, target));
         subtitles.truncate(32);
-        subtitles.retain(usable);
     }
     true
 }
@@ -440,6 +474,42 @@ mod tests {
             tracks[0].key,
             project("https://media.example.org/1080p.m3u8?rev=2")[0].key
         );
+    }
+
+    #[test]
+    fn distinct_mirrors_and_subtitle_editions_survive_rotation_and_reordering() {
+        let (id, stamp) = target("series", "tt9001:2:3:y2022").unwrap();
+        let project = |rev: u8, reverse: bool| {
+            let mut rows = vec![
+                json!({"e":3, "stream":format!("https://movie.example.org/primary/720p.mp4?r={rev}"),
+                       "lang":"it", "subtitles":[
+                           {"lang":"it", "label":"Italian", "url":"https://cc.example.org/it.vtt"},
+                           {"lang":"it", "label":"Italian CC", "url":"https://cc.example.org/cc.vtt"},
+                           {"lang":"es", "e":4, "url":"https://cc.example.org/other.vtt"},
+                           {"lang":"fr", "season":1, "url":"https://cc.example.org/old.vtt"}
+                       ]}),
+                json!({"e":"3", "stream":"https://movie.example.org/alternate/720p.mp4", "lang":"it"}),
+                json!({"e":3, "stream":"https://movie.example.org/primary/720p.mp4", "lang":"de"}),
+            ];
+            if reverse {
+                rows.reverse();
+            }
+            let mut links = Links::default();
+            collect(json!({"streams":rows}), "id", &id, "Title", stamp, &mut links).unwrap();
+            links.segment(Edition::series(), "selection").unwrap().tracks
+        };
+        let first = project(1, false);
+        let next = project(2, true);
+        assert_eq!(first.len(), 5);
+        assert_eq!(first[0].language.as_deref(), Some("it"));
+        assert_eq!(first[2].language.as_deref(), Some("de"));
+        assert_eq!(first[3].label, "Italian");
+        assert_eq!(first[4].label, "Italian CC");
+        assert_eq!(first[0].key, next[2].key);
+        assert_eq!(first[1].key, next[1].key);
+        assert_ne!(first[0].key, first[1].key);
+        assert_eq!(first[3].key, next[3].key);
+        assert!(first.iter().all(|track| !track.key.contains("example.org")));
     }
 
     #[test]
