@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Read only static public data, including Next's JSON framing. No execution.
-use super::{Episode, Failure, Result, Value, number, public};
-use std::{borrow::Cow, collections::BTreeMap};
+use super::{Episode, Failure, Kind, Result, Value, get, identity, number, public};
+use std::{borrow::Cow, collections::{BTreeMap, BTreeSet}};
 
 fn published(raw: &str) -> Option<Cow<'_, str>> {
     let line = raw.trim().trim_end_matches(';');
@@ -30,7 +30,7 @@ fn sections(body: &str) -> Result<Value> {
                     .into_iter::<Value>().next().transpose().map_err(|_| Failure::InvalidResponse)?;
                 if let Some(rows) = rows
                     && rows.as_array().is_some_and(|entries| entries.iter().any(|v| {
-                        v.get("sa").is_some() && v["episodes"].is_array()
+                        v.get("sa").is_some() && (v["episodes"].is_array() || v["episodes"].is_null())
                     }))
                 { return Ok(rows); }
             }
@@ -40,24 +40,71 @@ fn sections(body: &str) -> Result<Value> {
 }
 
 pub(super) fn episodes(path: &str, body: &str) -> Result<Vec<Episode>> {
+    let (Kind::Show, id) = identity(path).ok_or(Failure::Permission)? else {
+        return Err(Failure::Permission);
+    };
     let data = sections(body)?;
+    availability(path, id, &data, |season| {
+        let raw = get(&format!("/api/public/tv-show/{id}/season/{season}"))?;
+        serde_json::from_str(&raw).map_err(|_| Failure::InvalidResponse)
+    })
+}
+
+fn matches(row: &Value, id: u32, season: u32) -> bool {
+    [("tmdb", id), ("sa", season)].iter().all(|&(field, expected)| {
+        row.get(field).is_none_or(|v| number(v) == Some(expected))
+    })
+}
+
+fn has_flags(entry: &Value) -> bool {
+    entry.get("hasLinks").is_some() || entry.get("hasVip").is_some()
+}
+
+fn availability(
+    path: &str, id: u32, data: &Value, fetch_season: impl FnOnce(u32) -> Result<Value>,
+) -> Result<Vec<Episode>> {
     let seasons = data.as_array().ok_or(Failure::InvalidResponse)?;
     if seasons.len() > 128 { return Err(Failure::InvalidResponse); }
     let mut availability = BTreeMap::new();
+    let mut pending = None;
     let mut count = 0;
+    let mut seen = BTreeSet::new();
     for row in seasons {
         let n = number(&row["sa"]).filter(|&n| n <= 999_999).ok_or(Failure::InvalidResponse)?;
-        let entries = row["episodes"].as_array().ok_or(Failure::InvalidResponse)?;
-        count += entries.len();
-        if count > 4096 { return Err(Failure::InvalidResponse); }
-        for entry in entries {
-            let number = number(&entry["epi"]).filter(|n| (1..=999_999).contains(n))
-                .ok_or(Failure::InvalidResponse)?;
-            let free = public(row) && public(entry) && entry["hasLinks"] == true;
-            if availability.insert((n,number),free).is_some_and(|previous| previous != free) {
-                return Err(Failure::Stale);
-            }
+        if !matches(row, id, n) || !seen.insert(n) {
+            return Err(Failure::Stale);
         }
+        if !public(row) || row.get("hasLinks").is_some_and(|v| v != true) {
+            continue;
+        }
+        let entries = match &row["episodes"] {
+            Value::Array(entries) => Some(entries),
+            Value::Null => None,
+            _ => return Err(Failure::InvalidResponse),
+        };
+        count += entries.map_or(0, Vec::len);
+        if count > 4096 { return Err(Failure::InvalidResponse); }
+        // This public route is a fallback for a missing season map only.
+        // An explicit empty list, denial, or any reported player flag wins.
+        if entries.is_none_or(|items| !items.is_empty() && items.iter().all(|e|
+            number(&e["epi"]).is_some_and(|k| (1..=999_999).contains(&k))
+                && public(e) && !has_flags(e) && matches(e, id, n)
+        )) {
+            if row["hasVip"] == true && row["hasLinks"] != true {
+                continue;
+            }
+            // Never fan out across seasons or silently return a partial map.
+            if pending.replace(n).is_some() { return Err(Failure::Unavailable); }
+            continue;
+        }
+        let entries = entries.ok_or(Failure::InvalidResponse)?;
+        include(&mut availability, id, n, entries)?;
+    }
+    if let Some(n) = pending {
+        let response = fetch_season(n)?;
+        let entries = response.as_array().ok_or(Failure::InvalidResponse)?;
+        if count + entries.len() > 4096 { return Err(Failure::InvalidResponse); }
+        include(&mut availability, id, n, entries)?;
     }
     let mut out = Vec::new();
     for ((s,e), allowed) in availability {
@@ -71,6 +118,21 @@ pub(super) fn episodes(path: &str, body: &str) -> Result<Vec<Episode>> {
     }
     if out.is_empty() { return Err(Failure::Unavailable); }
     Ok(out)
+}
+
+fn include(
+    availability: &mut BTreeMap<(u32, u32), bool>, id: u32, season: u32, entries: &[Value],
+) -> Result<()> {
+    for entry in entries {
+        if !matches(entry, id, season) { return Err(Failure::Stale); }
+        let episode = number(&entry["epi"]).filter(|n| (1..=999_999).contains(n))
+            .ok_or(Failure::InvalidResponse)?;
+        let free = public(entry) && entry["hasLinks"] == true;
+        if availability.insert((season,episode),free).is_some_and(|previous| previous != free) {
+            return Err(Failure::Stale);
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -90,5 +152,35 @@ mod tests {
     fn conflicting_public_flags_are_stale() {
         let html = r#"<script>{"seasons":[{"sa":1,"episodes":[{"epi":2,"hasLinks":true},{"epi":2,"hasLinks":false}]}]}</script>"#;
         assert!(matches!(episodes("cloudstream/tv/7",html),Err(Failure::Stale)));
+    }
+
+    #[test]
+    fn one_unreported_season_uses_its_published_number() {
+        let rows = serde_json::json!([
+            {"sa": 1, "episodes": [{"epi": 4, "hasLinks": true}]},
+            {"sa": 3, "episodes": [{"epi": 2}]}
+        ]);
+        let entries = availability("cloudstream/tv/7", 7, &rows, |season| {
+            assert_eq!(season, 3);
+            Ok(serde_json::json!([
+                {"sa":3,"epi":2,"hasLinks":true},
+                {"sa":3,"epi":4,"hasVip":true}
+            ]))
+        }).unwrap();
+        assert_eq!(entries.len(), 2);
+        assert_eq!(entries[1].target, "cloudstream/tv/7/3/2");
+    }
+
+    #[test]
+    fn no_season_probe_for_denials_or_ambiguous_missing_maps() {
+        for data in [
+            serde_json::json!([{"sa":2,"episodes":[{"epi":1,"hasLinks":false}]}]),
+            serde_json::json!([{"sa":2,"episodes":[{"epi":1,"hasVip":true}]}]),
+            serde_json::json!([{"sa":2,"episodes":[]}]),
+            serde_json::json!([{"sa":1},{"sa":2}]),
+        ] {
+            let result = availability("cloudstream/tv/7", 7, &data, |_| panic!("unexpected request"));
+            assert!(matches!(result, Err(Failure::Unavailable)));
+        }
     }
 }
