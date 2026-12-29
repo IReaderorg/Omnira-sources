@@ -1,0 +1,11 @@
+id = "org.omnira.id.kawanfilm"
+name = "Kawanfilm"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://tv2.kawanfilm21.co"]
+cover_origins = []
+description = "Telusuri film dan serial di Kawanfilm. Hanya tautan video langsung yang dapat dipilih."

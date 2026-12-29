@@ -1,0 +1,219 @@
+{
+  "version": 1,
+  "source": "org.omnira.id.savefilm",
+  "cases": [
+    {
+      "name": "public-search",
+      "request": {
+        "op": "search",
+        "query": "Quiet River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://new13.savefilm21info.com/?s=Quiet+River&post_type%5B%5D=post&post_type%5B%5D=tv",
+          "contentType": "text/html",
+          "body": "<article class=\"item-infinite\"><h2 class=\"entry-title\"><a href=\"/tv/quiet-river/\">Quiet River</a></h2></article><article class=\"item-infinite\"><h2 class=\"entry-title\"><a href=\"https://outside.example.org/film/\">Wrong origin</a></h2></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://new13.savefilm21info.com/tv/quiet-river/",
+              "title": "Quiet River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "passive-catalog",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "tv/quiet-river/"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "tv/quiet-river/",
+          "kind": "series",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "selected-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "tv/quiet-river/"
+      },
+      "responses": [
+        {
+          "url": "https://new13.savefilm21info.com/tv/quiet-river/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"entry-title\">Quiet River</h1><div class=\"vid-episodes\"><a href=\"/episode/quiet-river-extended-season-2-episode-3/\" title=\"Season 2 Episode 3\">Other work</a><a href=\"/episode/quiet-river-season-2-episode-3/\" title=\"Permalink to Quiet River Season 2 Episode 3\">Episode 3</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "tv/quiet-river/",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.savefilm": {
+              "values": {
+                "origin": "https://new13.savefilm21info.com"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "d.episode.quiet-river-season-2-episode-3",
+              "number": "3",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "savefilm",
+                      "server": "Savefilm",
+                      "deferred_key": "links.v1.builtin.savefilm.series.d.episode.quiet-river-season-2-episode-3"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selected-tracks",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.savefilm.series.d.episode.quiet-river-season-2-episode-3"
+      },
+      "grants": [
+        "https://new13.savefilm21info.com"
+      ],
+      "playbackProvider": "savefilm",
+      "responses": [
+        {
+          "url": "https://new13.savefilm21info.com/episode/quiet-river-season-2-episode-3/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"entry-title\">Quiet River Season 2 Episode 3</h1><ul class=\"gmr-download-list\"><li><a href=\"https://media.example.org/one.mp4\">720p</a></li><li><a href=\"https://media.example.org/two.webm\">1080p</a></li><li><a href=\"/subtitles/id.vtt\" hreflang=\"id\">Indonesia</a></li><li><a href=\"/no-direct-link/\">Same host wrapper</a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.savefilm.series.d.episode.quiet-river-season-2-episode-3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "server": "Savefilm"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "webm",
+                      "label": "1080p",
+                      "server": "Savefilm"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "id"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "refuse-unavailable-match",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "tv/quiet-river/"
+      },
+      "responses": [
+        {
+          "url": "https://new13.savefilm21info.com/tv/quiet-river/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"entry-title\">Quiet River 18+</h1><ul class=\"gmr-download-list\"><li><a href=\"https://media.example.org/one.mp4\">720p</a></li><li><a href=\"https://media.example.org/two.webm\">1080p</a></li><li><a href=\"/subtitles/id.vtt\" hreflang=\"id\">Indonesia</a></li><li><a href=\"/no-direct-link/\">Same host wrapper</a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "protected-and-embed-only",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.savefilm.series.d.episode.quiet-river-season-2-episode-3"
+      },
+      "grants": [
+        "https://new13.savefilm21info.com"
+      ],
+      "playbackProvider": "savefilm",
+      "responses": [
+        {
+          "url": "https://new13.savefilm21info.com/episode/quiet-river-season-2-episode-3/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"entry-title\">Quiet River</h1><div class=\"gmr-embed-responsive\"><iframe src=\"https://outside.example.org/embed/7\"></iframe></div><ul class=\"gmr-download-list\"><li><a data-drm=\"1\" href=\"https://media.example.org/blocked.mp4\">720p</a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    }
+  ]
+}

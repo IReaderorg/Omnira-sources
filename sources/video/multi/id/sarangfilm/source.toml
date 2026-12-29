@@ -1,0 +1,11 @@
+id = "org.omnira.id.sarangfilm"
+name = "Sarangfilm"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://sarangfilm.diy"]
+cover_origins = []
+description = "Telusuri film dan serial di Sarangfilm. Hanya tautan video langsung yang dapat dipilih."
