@@ -2,6 +2,7 @@
 resolver = "3"
 members = [
     "templates/arte_emac",
+    "templates/bigbull_public",
     "templates/blogger",
     "templates/cartoony_public",
     "templates/cloud_video",
