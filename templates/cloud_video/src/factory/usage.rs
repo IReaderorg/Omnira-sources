@@ -23,8 +23,8 @@ const SERIES: &str = "series/tt0000011";
 const DIRECT: &str = r#"window.player = {
     id: 'tt0000011:2:3', cut: 'sub', file: 'v3',
     videos: [
-        {height: 720, src: 'https://video.example/v3-720.mp4'},
-        {height: 1080, src: 'https://video.example/v3-1080.mp4'},
+        {width: 1280, height: 720, src: 'https://video.example/v3-720.mp4'},
+        {width: 1920, height: 1080, src: 'https://video.example/v3-1080.mp4'},
     ],
     en: 'https://video.example/v3-en.vtt',
     mirrors: [
@@ -102,6 +102,7 @@ fn direct_response(
         let mut track = Track::file(
             &format!("v{height}"), "video", &format!("{height}p"), src.into(),
         );
+        track.width = video["width"].as_u64().and_then(|n| u32::try_from(n).ok());
         track.height = Some(height);
         track.edition = Some("sub".into());
         links.add(track)?;

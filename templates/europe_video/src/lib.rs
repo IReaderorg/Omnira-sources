@@ -1,24 +1,30 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Public, anonymous on-demand video. Services own the catalog and response
 //! parsers. This adapter only binds the SDK and the host-reviewed selection.
+// Share the SDK-only track rules without depending on a second guest or
+// changing the version of the standalone published SDK.
+#[path = "../../cloud_video/src/factory/clear.rs"]
+mod clear;
+mod servers;
+pub use servers::{Server, direct};
 pub use omnira_source_sdk::capabilities::Failure as Fail;
 use omnira_source_sdk::{
     ExtendedSource, Source,
     capabilities::{
         CONTENT, Capability, Feature, PLAYBACK_INDEX, PLAYBACK_LINKS, PREFERENCES, RESOLVE,
     },
-    content::{MetadataValue, Page, Request, Track, Work},
+    content::{Page, Request, Track, Work},
     host::{http, settings, utilities},
     preferences::Schema,
     protocol::*,
     simple::encode_query_component,
     templates::{
         media::{self, Edition},
-        playback::{self, Links},
+        playback::Links,
     },
 };
 use std::{
-    collections::{BTreeMap, BTreeSet},
+    collections::BTreeSet,
     marker::PhantomData,
 };
 
@@ -38,6 +44,24 @@ pub trait Service {
     const ORIGINS: &'static [&'static str];
     const PROVIDER: &'static str;
     const RESOLVER: &'static str;
+
+    /// Alternative servers must be registered separately, even if they
+    /// share a resolver origin. A declaration does not approve a request.
+    const ADDITIONAL_SERVERS: &'static [Server] = &[];
+    const OPTIONAL_FEATURES: &'static [Feature] = &[];
+
+    fn supports(_id: &str, _series: bool) -> bool {
+        true
+    }
+
+    fn selected_response(
+        request: &Request,
+        server: Server,
+        id: &str,
+        series: bool,
+    ) -> Result<Page> {
+        direct(request, server, id, series)
+    }
 
     fn browse(section: &str, page: u32) -> Result<BookPage>;
     fn search(encoded: &str, page: u32) -> Result<BookPage>;
@@ -149,6 +173,11 @@ impl<T: Service> ExtendedSource for Video<T> {
         if !T::HOME_FIELDS.is_empty() {
             capabilities.push(JSON_PROJECTION.optional());
         }
+        for feature in T::OPTIONAL_FEATURES {
+            if !capabilities.iter().any(|item| item.id == feature.id && item.version == feature.version) {
+                capabilities.push(feature.optional());
+            }
+        }
         capabilities
     }
 
@@ -168,32 +197,18 @@ impl<T: Service> ExtendedSource for Video<T> {
     }
 
     fn resolve(&self, request: &Request) -> Result<Page> {
-        let Some(handle) = request.playback_links()? else {
+        if request.playback_links()?.is_none() {
             if request.part_key.is_some() || request.asset_key.is_some() {
                 return Err(Fail::Unsupported);
             }
             let edition = T::edition(&request.work_key)?;
             return index::<T>(request, edition, T::programmes(&request.work_key)?);
         };
-        let (kind, id) = handle
-            .strip_prefix(&format!("builtin.{}.", T::PROVIDER))
-            .and_then(|s| s.split_once('.'))
-            .ok_or(Fail::Permission)?;
-        let edition = match kind {
-            "m" => Edition::movie(),
-            "s" => Edition::series(),
-            _ => return Err(Fail::Permission),
-        };
-        if !identifier(id) || settings::get("playback.provider").as_deref() != Some(T::PROVIDER) {
-            return Err(Fail::Permission);
-        }
-        playback::load_links(request, edition, T::NAME, |_, cursor, links| {
-            if cursor.is_some() {
-                return Err(Fail::Stale);
-            }
-            T::selected(id, kind == "s", links)?;
-            Ok(None)
-        })
+        servers::Registry::for_service::<T>()?.resolve(
+            request,
+            settings::get("playback.provider").as_deref(),
+            T::selected_response,
+        )
     }
 }
 
@@ -226,8 +241,21 @@ pub fn index<T: Service>(
         return Err(Fail::Unavailable);
     }
     let movie = edition.work_kind == "movie";
-    if rows.len() > 1024 || (movie && rows.len() != 1) {
+    if request.part_key.is_some() || request.asset_key.is_some()
+        || edition.primary != "video"
+        || !matches!((edition.work_kind, edition.part_kind), ("movie", "movie") | ("series", "episode"))
+        || rows.len() > 1024 || (movie && rows.len() != 1)
+    {
         return Err(Fail::InvalidResponse);
+    }
+    let registry = servers::Registry::for_service::<T>()?;
+    // Reject a reused ID anywhere in the bounded index, including on the
+    // far side of a page boundary. Never bind a server by row position.
+    let mut seen = BTreeSet::new();
+    for item in &rows {
+        if !identifier(&item.id) || !seen.insert(&item.id) || text(&item.title, 256).is_none() {
+            return Err(Fail::InvalidResponse);
+        }
     }
     let start = match request.cursor.as_deref() {
         None => 0,
@@ -241,12 +269,8 @@ pub fn index<T: Service>(
         }
     };
     let mut work = edition.work(&request.work_key, T::NAME, vec![]);
-    let mut seen = BTreeSet::new();
     let mut seasons = BTreeSet::new();
     for (pos, item) in rows.iter().enumerate() {
-        if !identifier(&item.id) || !seen.insert(&item.id) || text(&item.title, 256).is_none() {
-            return Err(Fail::InvalidResponse);
-        }
         if pos < start {
             continue;
         }
@@ -255,16 +279,13 @@ pub fn index<T: Service>(
         {
             break;
         }
-        let kind = if movie { "m" } else { "s" };
-        let mut track = Track::playback_server(
-            T::PROVIDER,
-            "video",
-            T::NAME,
-            &format!("builtin.{}.{kind}.{}", T::PROVIDER, item.id),
-        )?;
-        track.seekable = true;
-        let segment = edition.segment("video", vec![track]);
-        let mut part = edition.part(&format!("item-{}", item.id), &item.title, vec![segment]);
+        let tracks = registry.offers(&mut work, &item.id, !movie)?;
+        let segments = if tracks.is_empty() {
+            Vec::new()
+        } else {
+            vec![edition.segment("video", tracks)]
+        };
+        let mut part = edition.part(&format!("item-{}", item.id), &item.title, segments);
         part.number = item.number.map(|n| n.to_string());
         if let Some(n) = item.season {
             let key = format!("season-{n}");
@@ -276,13 +297,6 @@ pub fn index<T: Service>(
         }
         work.parts.push(part);
     }
-    work.metadata.insert(
-        format!("omnira.playback.provider.{}", T::PROVIDER),
-        MetadataValue {
-            version: 1,
-            values: BTreeMap::from([("origin".to_string(), T::RESOLVER.to_string())]),
-        },
-    );
     let end = start + work.parts.len();
     let next_cursor = (end < rows.len()).then(|| format!("{end}.{}", rows[end - 1].id));
     Ok(Page { work, next_cursor })
@@ -445,7 +459,7 @@ pub fn video(key: &str, label: &str, url: &str, format: &str) -> Result<Track> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::cell::Cell;
+    use std::{cell::Cell, collections::BTreeMap};
 
     const URL: &str = "https://catalog.example.org/home";
 
