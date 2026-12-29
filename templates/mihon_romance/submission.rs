@@ -66,7 +66,41 @@ fn more(data:&Value,n:u32)->bool {
 fn portuguese(row:&Value)->bool {
     row["language"].as_str().unwrap_or("pt_br").eq_ignore_ascii_case("pt_br") && row["isExternal"]!=true
 }
+fn ko_parent(reader:&Value)->ResultOf<&str> {
+    if reader["lock"]["locked"]!=false { return Err(DENIED.into()); }
+    let link=required(&reader["title"]["titleLink"])?;
+    decimal(link.strip_prefix("/title/").ok_or(BAD)?.split('/').next().ok_or(BAD)?)
+}
+
+fn ko_link(input:&str,n:u32)->ResultOf<BookPage> {
+    let tail=public_link(input,&["www.mangako.xyz"])?;
+    let parts:Vec<_>=tail.split('?').next().ok_or(BAD)?.trim_end_matches('/').split('/').collect();
+    match parts.as_slice() {
+        ["searcher","type","popular",..]=>catalog("popular","",n,&[]),
+        ["searcher","type","chapters",..]=>catalog("latest","",n,&[]),
+        ["searcher"]|["searcher","type",..]=>catalog("search","",n,&[]),
+        ["searcher",term,..]=>catalog("search",&link_text(term)?,n,&[]),
+        _ if n!=1=>Ok(BookPage {books:vec![],has_next_page:false}),
+        ["title",id,..]=>Ok(one_book(details(decimal(id)?)?)),
+        ["chapter",id,..]=>{
+            let reader=form("chapter",&[("dataId",decimal(id)?)])?;
+            Ok(one_book(details(ko_parent(&reader)?)?))
+        }
+        ["scan",id,..]=>{
+            let data=form("scan/public",&[("scanId",decimal(id)?)])?;
+            let mut books=vec![];
+            for entry in array(&data["titles"])? {
+                let key=scalar(&entry["titleDataId"])?;
+                books.push(book(decimal(&key)?,required(&entry["title"])?,entry["photo"].as_str())?);
+            }
+            Ok(BookPage {books,has_next_page:false})
+        }
+        _=>Err(DENIED.into()),
+    }
+}
+
 pub fn catalog(mode:&str,q:&str,n:u32,f:&[FilterValue])->ResultOf<BookPage> {
+    if MODULE=="mangako" && mode=="search" && q.starts_with("https://") {return ko_link(q,n);}
     let latest=mode=="latest";
     let popular=mode=="popular";
     let (rows,more,id,title,cover)=match MODULE {
@@ -144,8 +178,13 @@ pub fn details(path:&str)->ResultOf<BookDetails> {
         let data=form("title",&[("dataId",path)])?;
         let row=&data["datas"]["infoTitle"];
         let text=|key:&str|string(&row[key]).filter(|v|v!="no_tiene");
-        return Ok(BookDetails {key,title:scalar(&row["title"])?,author:text("author"),genres:list(&row["genres"],""),
-            status:text("status"),description:text("description"),cover_url:cover(text("cover").as_deref())});
+        let mut description=text("description");
+        detail_line(&mut description,"Otros títulos",&list(&row["names"],"name").join(", "));
+        detail_line(&mut description,"Scans",&list(&row["scans"],"scan").join(", "));
+        let mut genres=list(&row["genres"],"");
+        genres.extend(text("type"));
+        return Ok(BookDetails {key,title:scalar(&row["title"])?,author:text("author"),genres,
+            status:text("status"),description,cover_url:cover(text("cover").as_deref())});
     }
     let data=xhr_json(&format!("{TAIYO}/medias/{path}"))?;
     let row=&data["data"];
@@ -158,6 +197,10 @@ pub fn details(path:&str)->ResultOf<BookDetails> {
 }
 
 pub fn chapters(path:&str,n:u32)->ResultOf<ChapterPage> {
+    if MODULE=="mangako" {return complete_index(path,n,index_page);}
+    index_page(path,n)
+}
+fn index_page(path:&str,n:u32)->ResultOf<ChapterPage> {
     let (entries,next)=match MODULE {
         "hqnow"=>{
             if n!=1 {return Err("source.removed".into());}
@@ -200,7 +243,7 @@ pub fn chapters(path:&str,n:u32)->ResultOf<ChapterPage> {
     chapters.sort_by(|a,b|a.number.unwrap_or_default().total_cmp(&b.number.unwrap_or_default()));
     Ok(ChapterPage {chapters,has_next_page:next})
 }
-pub fn images(_:&str,id:&str)->ResultOf<Images> {
+pub fn images(path:&str,id:&str)->ResultOf<Images> {
     clean(id)?;
     let (rows,key)=match MODULE {
         "hqnow"=>{
@@ -209,7 +252,7 @@ pub fn images(_:&str,id:&str)->ResultOf<Images> {
         }
         "mangako"=>{
             let mut data=form("chapter",&[("dataId",decimal(id)?)])?;
-            if data["lock"]["locked"]!=false {return Err(DENIED.into());}
+            if ko_parent(&data)?!=path {return Err(DENIED.into());}
             (data["images"].take(),"")
         }
         _=>(xhr_json(&format!("{TAIYO}/chapters/{id}"))?["data"]["pages"].take(),"url"),

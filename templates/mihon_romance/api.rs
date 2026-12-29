@@ -610,6 +610,7 @@ fn describe_api(path: &str, data: &Value) -> ResultOf<BookDetails> {
         "fokascans" => list(&data["altTitles"], "").join(", "),
         "mangashiina" => value(data, "titulo_original").unwrap_or_default(),
         "manhwaweb" => value(data, "_name").unwrap_or_default(),
+        "yuriisland" => value(data, "original").unwrap_or_default(),
         _ => String::new(),
     };
     detail_line(&mut description, "Otros títulos", &other);

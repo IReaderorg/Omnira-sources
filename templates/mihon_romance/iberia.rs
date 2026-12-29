@@ -11,6 +11,17 @@ fn slug(path:&str)->ResultOf<&str> {
 pub fn validate(path:&str)->ResultOf<()> { slug(path).map(|_|()) }
 
 pub fn catalog(mode:&str,q:&str,n:u32,f:&[FilterValue])->ResultOf<BookPage> {
+    if mode=="search" && q.starts_with("https://") {
+        if n!=1 {return Ok(BookPage {books:vec![],has_next_page:false});}
+        let tail=public_link(q,&[])?.strip_prefix("series/comic-").ok_or(DENIED)?;
+        let name=clean(tail.split(['/','?']).next().ok_or(BAD)?)?;
+        let data=xhr_json(&format!("{SITE}/api/series/{name}?type=comic"))?;
+        let row=&data["data"];
+        let id=scalar(&row["id"])?;
+        let canonical=clean(required(&row["slug"])?)?;
+        let path=format!("{}/{canonical}",decimal(&id)?);
+        return Ok(one_book(series(&path,row)?));
+    }
     let local=mode=="search" && !q.is_empty();
     let mut url=match mode {
         "popular"=>format!("{SITE}/api/rankings?page={n}&period=total_ranking"),
@@ -48,7 +59,10 @@ pub fn catalog(mode:&str,q:&str,n:u32,f:&[FilterValue])->ResultOf<BookPage> {
 
 pub fn details(path:&str)->ResultOf<BookDetails> {
     let response=xhr_json(&format!("{SITE}/api/series/{}?type=comic",slug(path)?))?;
-    let item=&response["data"];
+    series(path,&response["data"])
+}
+
+fn series(path:&str,item:&Value)->ResultOf<BookDetails> {
     if scalar(&item["id"])?!=path.split('/').next().ok_or(BAD)? { return Err(DENIED.into()); }
     let status=match item["status"]["id"].as_u64() {
         Some(1)=>Some("Ongoing"),Some(3)=>Some("Hiatus"),Some(4)=>Some("Completed"),Some(5)=>Some("Cancelled"),_=>None,
@@ -60,25 +74,35 @@ pub fn details(path:&str)->ResultOf<BookDetails> {
 }
 
 pub fn chapters(path:&str,n:u32)->ResultOf<ChapterPage> {
-    let data=xhr_json(&format!("{SITE}/api/series/{}/chapters?page={n}&direction=desc&type=comic",slug(path)?))?;
-    let rows=array(&data["data"])?;
+    if n!=1 {return Err("source.removed".into());}
+    let mut seen=std::collections::BTreeSet::new();
     let mut dates=vec![];
     let mut chapters=vec![];
-    for item in rows.iter().rev() {
-        if item["locked"]==true || item["premium"]==true { continue; }
-        let id=scalar(&item["id"])?;
-        let name=required(&item["name"])?;
-        chapters.push(chapter(path,decimal(&id)?,name,name.parse().ok())?);
-        dates.push(string(&item["published_at"]).unwrap_or_default());
+    let mut expected=None;
+    for page in 1..=10 {
+        let data=xhr_json(&format!("{SITE}/api/series/{}/chapters?page={page}&direction=desc&type=comic",slug(path)?))?;
+        let total=data["meta"]["total"].as_u64().ok_or(BAD)?;
+        if total>4096 {return Err(LIMIT.into());}
+        if expected.replace(total).is_some_and(|old| old!=total) {return Err(BAD.into());}
+        let previous=seen.len();
+        for item in array(&data["data"])? {
+            let id=scalar(&item["id"])?;
+            decimal(&id)?;
+            if !seen.insert(id.clone()) {continue;}
+            if item["locked"]==true || item["premium"]==true {continue;}
+            let name=required(&item["name"])?;
+            chapters.push(chapter(path,&id,&format!("Capitulo {name}"),name.parse().ok())?);
+            dates.push(string(&item["published_at"]).unwrap_or_default());
+        }
+        if seen.len() as u64>total {return Err(BAD.into());}
+        if seen.len() as u64==total {
+            times(&mut chapters,&dates,None)?;
+            chapters.reverse();
+            return Ok(ChapterPage {chapters,has_next_page:false});
+        }
+        if previous==seen.len() {return Err(BAD.into());}
     }
-    times(&mut chapters,&dates,None)?;
-    let total=data["meta"]["total"].as_u64().ok_or(BAD)?;
-    let size=if n==1 { rows.len() } else {
-        let first=xhr_json(&format!("{SITE}/api/series/{}/chapters?page=1&direction=desc&type=comic",slug(path)?))?;
-        array(&first["data"])?.len()
-    };
-    let has_next_page=!rows.is_empty() && size as u64*u64::from(n)<total;
-    Ok(ChapterPage {chapters,has_next_page})
+    Err(LIMIT.into())
 }
 
 pub fn images(path:&str,id:&str)->ResultOf<Images> {

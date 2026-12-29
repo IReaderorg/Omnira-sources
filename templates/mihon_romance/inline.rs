@@ -89,6 +89,28 @@ fn choices(url:&mut String,f:&[FilterValue],keys:&[&str]) {
 }
 pub fn catalog(mode:&str,q:&str,n:u32,f:&[FilterValue])->ResultOf<BookPage> {
     let mut books=vec![];
+    if mode=="search" && q.starts_with("https://") && MODULE!="akaitomangas" {
+        if n!=1 {return Ok(BookPage {books,has_next_page:false});}
+        let tail=public_link(q,if MODULE=="ranoa" {&["ranoa.lat"]} else {&[]})?;
+        let parts:Vec<_>=tail.split('?').next().ok_or(BAD)?.trim_end_matches('/').split('/').collect();
+        let key=match (MODULE,parts.as_slice()) {
+            ("lectormonline",["comics",slug,..])=>format!("comics/{}",clean(slug)?),
+            ("lmtoonline",["manga",slug,..])=>clean(slug)?.to_owned(),
+            ("ranoa",["manga",..])=>{
+                if let Some(key)=query_arg(tail,"obra") {key.to_owned()}
+                else if let Some(slug)=parts.get(1).filter(|v| !matches!(**v,"tomo"|"leer")) {clean(slug)?.to_owned()}
+                else {
+                    let catalog=payload(&page(&format!("{SITE}/manga"))?,&["/obras"])?;
+                    let works=array(&catalog["obras"])?;
+                    if works.len()!=1 {return Err(BAD.into());}
+                    clean(required(&works[0]["key"])?)?.to_owned()
+                }
+            }
+            _=>return Err(DENIED.into()),
+        };
+        validate(&key)?;
+        return Ok(one_book(details(&key)?));
+    }
     let mut more=false;
     let search=mode=="search";
     let latest=mode=="latest";
@@ -221,7 +243,10 @@ pub fn details(path:&str)->ResultOf<BookDetails> {
     }
     let status=string(&row["status"]).or_else(||pick(row,"data-publication-status").and_then(string));
     let art=string(&row[poster]).and_then(|raw|image_path(&raw).ok());
-    Ok(BookDetails {key:format!("{SITE}/{path}"),title:scalar(&row[name])?,genres,status,description:string(&row[text]),
+    let mut description=string(&row[text]);
+    if MODULE=="lectormonline" {detail_line(&mut description,"Otros títulos",row["titleAlternative"].as_str().unwrap_or_default());}
+    if MODULE=="lmtoonline" {detail_line(&mut description,"Otros títulos",&list(&row["alternativeTitles"],"").join(", "));}
+    Ok(BookDetails {key:format!("{SITE}/{path}"),title:scalar(&row[name])?,genres,status,description,
         author:(!authors.is_empty()).then(||authors.join(", ")),cover_url:cover(art.as_deref())})
 }
 fn volumes<'a>(v:&'a Value,out:&mut Vec<&'a Value>) {

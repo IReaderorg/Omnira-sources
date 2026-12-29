@@ -80,6 +80,11 @@ fn info(row:&Value)->ResultOf<BookDetails> {
 }
 pub fn catalog(mode:&str,q:&str,n:u32,f:&[FilterValue])->ResultOf<BookPage> {
     if n!=1 {return Err("source.removed".into());}
+    if MODULE=="shonensemanal" && mode=="search" && q.starts_with("https://") {
+        let tail=public_link(q,&[])?.strip_prefix("manga/").ok_or(DENIED)?;
+        let slug=clean(tail.split(['/','?']).next().ok_or(BAD)?)?;
+        return Ok(one_book(details(slug)?));
+    }
     if mode == "search" && q.starts_with("https://") && matches!(MODULE, "celestialmoon" | "lanortrad") {
         let aliases: &[&str] = if MODULE == "celestialmoon" {
             &["palegoldenrod-mallard-636284.hostingersite.com", "mediumaquamarine-cheetah-476183.hostingersite.com"]

@@ -9,6 +9,24 @@ pub fn validate(path: &str) -> ResultOf<()> {
 
 pub fn catalog(_: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookPage> {
     let mut books = vec![];
+    if q.starts_with("https://") && n == 1 {
+        let tail = public_link(q,&["www.gcomics.online"])?;
+        let raw = tail.split('?').next().ok_or(BAD)?.trim_end_matches('/');
+        let parts: Vec<_> = raw.split('/').collect();
+        let path = match parts.as_slice() {
+            ["webtoon", _] => {
+                let doc = page(&format!("{SITE}/{raw}/"))?;
+                let home = need(&doc,"main .index-ep a@href")?;
+                let path = local_path(&home)?;
+                if !path.starts_with("serie/") { return Err(DENIED.into()); }
+                format!("{}/",path.trim_end_matches('/'))
+            }
+            ["serie"|"comic", _] | [_] => format!("{raw}/"),
+            _ => return Err(DENIED.into()),
+        };
+        validate(&path)?;
+        return Ok(one_book(details(&path)?));
+    }
     let choice = filter_text(f,"tipo").to_lowercase();
     for (skip,section,selector) in [
         ("comics",""," .biblio a[href*='/serie/']"),
