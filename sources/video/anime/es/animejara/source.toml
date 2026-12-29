@@ -1,0 +1,11 @@
+id = "org.omnira.es.animejara"
+name = "Animejara"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime"]
+nsfw = true
+origins = ["https://animejara.com"]
+cover_origins = []
+description = "Series y episodios subtitulados. Selecciona un servidor para el episodio elegido."

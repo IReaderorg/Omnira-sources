@@ -1,0 +1,5 @@
+Independently implemented from public layout and navigation behavior. No upstream Kotlin code, assets, credentials or scripts included.
+Cs-Karma @ db9ac15d03dc645742e0dbba872d42f7a31b8a43
+DoramasLatinoX/src/main/kotlin/com/byayzen/{DoramasLatinoX,DoramasLatinoXPlugin}.kt
+Service references use the Omnira public file registry (GPL-3.0-or-later).
+No title or media rights are implied. Use only for authorized content. No downloads or third-party grants included.

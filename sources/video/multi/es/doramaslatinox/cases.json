@@ -1,0 +1,356 @@
+{
+  "version": 1,
+  "source": "org.omnira.es.doramaslatinox",
+  "cases": [
+    {
+      "name": "korea-catalog",
+      "request": {
+        "op": "book_list",
+        "listing_id": "corea-del-sur",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://doramafox.es/pais/corea-del-sur/page/2/",
+          "contentType": "text/html",
+          "body": "<article class=\"item\"><div class=\"poster\"><a href=\"/series/river/\"></a></div><div class=\"data\"><h3><a>Río</a></h3></div></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://doramafox.es/series/river/",
+              "title": "Río"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://doramafox.es/?s=River",
+          "contentType": "text/html",
+          "body": "<div class=\"result-item\"><article><div class=\"details\"><div class=\"title\"><a href=\"/series/river/\">Río</a></div></div></article></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://doramafox.es/series/river/",
+              "title": "Río"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "numbered-only",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/river/"
+      },
+      "responses": [
+        {
+          "url": "https://doramafox.es/series/river/",
+          "contentType": "text/html",
+          "body": "<h1>Río</h1><ul class=\"episodios\"><li><a href=\"/episodes/river-2x3/\"><div class=\"numerando\">2 - 3</div><div class=\"episodiotitle\">Puente</div></a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "series/river/",
+          "kind": "series",
+          "parts": [
+            {
+              "key": "d.2-3.episodes.river-2x3",
+              "title": "Puente",
+              "number": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-movie-reclassification",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/river/"
+      },
+      "responses": [
+        {
+          "url": "https://doramafox.es/series/river/",
+          "contentType": "text/html",
+          "body": "<h1>Río</h1>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "one-reviewed-embed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.doramaslatinox.series.d.2-3.episodes.river-2x3"
+      },
+      "playbackProvider": "doramaslatinox",
+      "grants": [
+        "https://doramafox.es"
+      ],
+      "responses": [
+        {
+          "url": "https://doramafox.es/episodes/river-2x3/",
+          "contentType": "text/html",
+          "body": "<li class=\"dooplay_player_option\" data-post=\"803\" data-type=\"tv\" data-nume=\"trailer\">Latino 720p</li><li class=\"dooplay_player_option\" data-post=\"803\" data-type=\"tv\" data-nume=\"1\">Latino 720p</li>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://doramafox.es/wp-json/dooplayer/v2/803/tv/1",
+          "contentType": "application/json",
+          "body": "{\"embed_url\":\"https://goodstream.one/embed/Bridge03\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.doramaslatinox.series.d.2-3.episodes.river-2x3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.es.goodstream/e.Bridge03",
+                      "seekable": true,
+                      "label": "Goodstream 720p",
+                      "language": "es-419",
+                      "edition": "Latino"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "protected-response",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.doramaslatinox.series.d.2-3.episodes.river-2x3"
+      },
+      "playbackProvider": "doramaslatinox",
+      "grants": [
+        "https://doramafox.es"
+      ],
+      "responses": [
+        {
+          "url": "https://doramafox.es/episodes/river-2x3/",
+          "contentType": "text/html",
+          "body": "<li class=\"dooplay_player_option\" data-post=\"803\" data-type=\"tv\" data-nume=\"trailer\">Latino 720p</li><li class=\"dooplay_player_option\" data-post=\"803\" data-type=\"tv\" data-nume=\"1\">Latino 720p</li>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://doramafox.es/wp-json/dooplayer/v2/803/tv/1",
+          "contentType": "application/json",
+          "body": "{\"embed_url\":\"https://goodstream.one/embed/Bridge03\",\"drm\":true}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "conflicting-post",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.doramaslatinox.series.d.2-3.episodes.river-2x3"
+      },
+      "playbackProvider": "doramaslatinox",
+      "grants": [
+        "https://doramafox.es"
+      ],
+      "responses": [
+        {
+          "url": "https://doramafox.es/episodes/river-2x3/",
+          "contentType": "text/html",
+          "body": "<li class=\"dooplay_player_option\" data-post=\"803\" data-type=\"tv\" data-nume=\"1\">Latino 720p</li><li class=\"dooplay_player_option\" data-post=\"804\" data-type=\"tv\" data-nume=\"2\">Latino 720p</li>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "refuse-unrelated",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.doramaslatinox.series.d.2-3.episodes.river-2x3"
+      },
+      "playbackProvider": "doramaslatinox",
+      "grants": [
+        "https://doramafox.es"
+      ],
+      "responses": [
+        {
+          "url": "https://doramafox.es/episodes/river-2x3/",
+          "contentType": "text/html",
+          "body": "<li class=\"dooplay_player_option\" data-post=\"803\" data-type=\"tv\" data-nume=\"trailer\">Latino 720p</li><li class=\"dooplay_player_option\" data-post=\"803\" data-type=\"tv\" data-nume=\"1\">Latino 720p</li>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://doramafox.es/wp-json/dooplayer/v2/803/tv/1",
+          "contentType": "application/json",
+          "body": "{\"embed_url\":\"https://third.invalid/embed/Unknown\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "skip-trailer",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.doramaslatinox.series.d.2-3.episodes.river-2x3"
+      },
+      "playbackProvider": "doramaslatinox",
+      "grants": [
+        "https://doramafox.es"
+      ],
+      "responses": [
+        {
+          "url": "https://doramafox.es/episodes/river-2x3/",
+          "contentType": "text/html",
+          "body": "<li class=\"dooplay_player_option\" data-post=\"803\" data-type=\"tv\" data-nume=\"trailer\">Latino 720p</li>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "single-film",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.doramaslatinox.movie.d.film.movies.river"
+      },
+      "playbackProvider": "doramaslatinox",
+      "grants": [
+        "https://doramafox.es"
+      ],
+      "responses": [
+        {
+          "url": "https://doramafox.es/movies/river/",
+          "contentType": "text/html",
+          "body": "<li class=\"dooplay_player_option\" data-post=\"373\" data-type=\"movie\" data-nume=\"1\">Latino 720p</li>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://doramafox.es/wp-json/dooplayer/v2/373/movie/1",
+          "contentType": "application/json",
+          "body": "{\"embed_url\":\"https://vidoza.net/embed-Riverfilm.html\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.doramaslatinox.movie.d.film.movies.river",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Riverfilm",
+                      "seekable": true,
+                      "label": "Vidoza 720p",
+                      "language": "es-419",
+                      "edition": "Latino"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

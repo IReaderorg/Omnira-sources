@@ -57,11 +57,13 @@ impl Frames {
         }
         media::describe_choice(&mut track, hint, "Multi Audio");
         let words = hint.to_ascii_lowercase();
-        if words.split(|c: char| !c.is_alphabetic()).any(|s| matches!(s, "latino" | "castellano")) {
-            track.language = Some("es".to_owned());
-            track.edition = Some(if words.contains("latino") { "Latino" } else { "Castellano" }.into());
-        } else if words.contains("subtitulado") {
+        let words = words.split(|c: char| !c.is_alphabetic());
+        let dub = (words.clone().any(|s| s == "latino"), words.clone().any(|s| s == "castellano"));
+        if words.clone().any(|s| matches!(s, "subtitulado" | "sub")) {
             track.edition = Some("Subtitulado".into());
+        } else if !words.clone().any(|s| matches!(s, "dual" | "multi")) && dub.0 != dub.1 {
+            track.language = Some(if dub.0 { "es-419" } else { "es-ES" }.into());
+            track.edition = Some(if dub.0 { "Latino" } else { "Castellano" }.into());
         }
         let label = track.label.clone();
         let mut n = 1;
@@ -82,6 +84,10 @@ impl Frames {
             }
         }
         Ok(())
+    }
+
+    pub fn into_tracks(self) -> Vec<Track> {
+        self.0
     }
 
     pub fn selected(self, req: &Request, edition: Edition<'_>, title: &str) -> Result<Page> {

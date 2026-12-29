@@ -1,0 +1,11 @@
+id = "org.omnira.es.doramaslatinox"
+name = "DoramasLatinoX"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://doramafox.es"]
+cover_origins = []
+description = "Elige una película o un episodio y revisa el servidor antes de reproducirlo."
