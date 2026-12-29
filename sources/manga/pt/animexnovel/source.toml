@@ -1,0 +1,11 @@
+id = "org.omnira.pt.animexnovel"
+name = "AnimeXNovel"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://www.animexnovel.com"]
+cover_origins = ["https://www.animexnovel.com"]
+description = "Illustrated series from AnimeXNovel."

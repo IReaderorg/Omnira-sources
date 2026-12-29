@@ -1,0 +1,11 @@
+id = "org.omnira.pt.taosect"
+name = "Tao Sect"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://taosect.com"]
+cover_origins = ["https://taosect.com"]
+description = "Illustrated series from Tao Sect."

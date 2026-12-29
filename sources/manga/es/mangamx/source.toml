@@ -1,0 +1,11 @@
+id = "org.omnira.es.mangamx"
+name = "MangaOni"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://manga-oni.com"]
+cover_origins = ["https://manga-oni.com"]
+description = "Illustrated series from MangaOni."
