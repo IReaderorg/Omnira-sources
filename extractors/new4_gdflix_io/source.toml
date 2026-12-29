@@ -1,0 +1,11 @@
+id = "org.omnira.en.new4gdflixio"
+name = "GDFlix 4 IO"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime", "movie", "series"]
+nsfw = false
+origins = ["https://new4.gdflix.io"]
+cover_origins = []
+description = "Resolve a selected public GDFlix 4 IO item under a separate site grant."

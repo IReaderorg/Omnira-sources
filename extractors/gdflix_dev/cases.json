@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.gdflixdev",
+  "cases": [
+    {
+      "name": "direct-qualities-and-caption-skip-protected-sibling",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.file.River_09"
+      },
+      "grants": [
+        "https://gdflix.dev"
+      ],
+      "responses": [
+        {
+          "url": "https://gdflix.dev/file/River_09",
+          "contentType": "text/html",
+          "body": "<ul><li class=\"list-group-item\">Name : Quiet.River.Hindi.720p.mp4</li></ul><div class=\"text-center\"><a class=\"btn\" href=\"https://one.example.org/river.720p.mp4\" >DIRECT SERVER</a><a class=\"btn\" href=\"https://two.example.org/river.1080p.m3u8\" >DIRECT SERVER</a><a class=\"btn\" href=\"https://caption.example.org/river.vtt\" hreflang=\"en\">English</a><a class=\"btn\" href=\"https://three.example.org/river.480p.mp4\" data-key=\"protected\">DIRECT SERVER</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "csx1.file.River_09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "format": "mp4",
+                      "seekable": true,
+                      "language": "hi"
+                    },
+                    {
+                      "kind": "video",
+                      "label": "1080p",
+                      "format": "hls",
+                      "seekable": true,
+                      "language": "hi",
+                      "adaptive": true
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "en",
+                      "format": "vtt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "unknown-service-not-media",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.file.River_09"
+      },
+      "grants": [
+        "https://gdflix.dev"
+      ],
+      "responses": [
+        {
+          "url": "https://gdflix.dev/file/River_09",
+          "contentType": "text/html",
+          "body": "<ul><li class=\"list-group-item\">Name : Quiet.River.Hindi.720p.mp4</li></ul><div class=\"text-center\"><a class=\"btn\" href=\"https://outer.example.org/play.html\" >DIRECT SERVER</a><a class=\"btn\" href=\"https://three.example.org/river.480p.mp4\" data-key=\"protected\">DIRECT SERVER</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "malformed-or-private-key-never-requests",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.file.account"
+      },
+      "grants": [
+        "https://gdflix.dev"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "expired-file-has-no-silent-mirror",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.file.River_09"
+      },
+      "grants": [
+        "https://gdflix.dev"
+      ],
+      "responses": [
+        {
+          "url": "https://gdflix.dev/file/River_09",
+          "contentType": "text/html",
+          "body": "gone",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 410
+        }
+      ],
+      "expectError": "source.removed"
+    }
+  ]
+}

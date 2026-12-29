@@ -1,0 +1,11 @@
+id = "org.omnira.en.gdflixvip"
+name = "GDFlix VIP"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime", "movie", "series"]
+nsfw = false
+origins = ["https://gdflix.vip"]
+cover_origins = []
+description = "Resolve a selected public GDFlix VIP item under a separate site grant."
