@@ -3,8 +3,10 @@
 // shortlink, remote configuration or download-button request.
 mod details;
 mod episodes;
+mod guest;
 mod playback;
 
+pub use guest::Guest;
 pub use playback::binding;
 
 // Share the public ID codec with the independent extractor, without
@@ -21,7 +23,7 @@ use omnira_source_sdk::{
 };
 use serde::Deserialize;
 use std::{collections::BTreeSet, marker::PhantomData};
-use video_listings::{Catalog, ListingDetails, Listings};
+use video_listings::{Catalog, ListingDetails};
 pub use video_listings::{Resolver, Selection};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -45,7 +47,6 @@ pub trait Site {
 }
 
 pub struct Articles<S>(PhantomData<S>);
-pub type Guest<S> = Listings<Articles<S>>;
 
 impl<S: Site> Catalog for Articles<S> {
     const ID: &'static str = S::ID;

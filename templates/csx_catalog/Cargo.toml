@@ -7,6 +7,7 @@ license = "GPL-3.0-or-later"
 
 [dependencies]
 omnira_source_sdk = "=0.1.1"
+omnira_cloud_video = { path = "../cloud_video" }
 europe_video = { path = "../europe_video" }
 video_listings = { path = "../video_listings" }
 serde = { version = "1", features = ["derive"] }

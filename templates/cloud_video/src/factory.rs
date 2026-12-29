@@ -13,6 +13,7 @@ pub use choices::{Choices, EXTRACTOR_CHOICES, PLAYBACK_EDITIONS, mixed_supported
 pub use index::{Index, Server, catalog_work};
 pub use routing::{
     EXTRACTOR_ROUTING, Extractor, PLAYBACK_STEPS, Selected, collect, handoff, selected, selected_for,
+    selected_listing,
 };
 
 use crate::{PROVIDERS, SERVICES};
