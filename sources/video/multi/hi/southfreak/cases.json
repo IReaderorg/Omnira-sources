@@ -1,0 +1,362 @@
+{
+  "version": 1,
+  "source": "org.omnira.hi.southfreak",
+  "cases": [
+    {
+      "name": "public-category-page",
+      "request": {
+        "op": "book_list",
+        "listing_id": "tv-movie",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://southfreak.app/category/tv-movie/page/2/",
+          "contentType": "text/html",
+          "body": "<div class=\"thumb\"><figure><figcaption><a href=\"/quiet-river-s02/\">Quiet River S02</a></figcaption></figure></div><div class=\"thumb\"><figure><figcaption><a href=\"/adult-mirror/\">Adult</a></figcaption></figure></div><div class=\"thumb\"><figure><figcaption><a href=\"https://lookalike.invalid/film/\">Other Film</a></figcaption></figure></div><div class=\"thumb\"><figure><figcaption><a href=\"/quiet-river-s02/\">Quiet River S02</a></figcaption></figure></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://southfreak.app/quiet-river-s02/",
+              "title": "Quiet River S02"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search-spaces",
+      "request": {
+        "op": "search",
+        "query": "Quiet River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://southfreak.app/?s=Quiet+River",
+          "contentType": "text/html",
+          "body": "<div class=\"thumb\"><figure><figcaption><a href=\"/quiet-river-s02/\">Quiet River S02</a></figcaption></figure></div><div class=\"thumb\"><figure><figcaption><a href=\"/adult-mirror/\">Adult</a></figcaption></figure></div><div class=\"thumb\"><figure><figcaption><a href=\"https://lookalike.invalid/film/\">Other Film</a></figcaption></figure></div><div class=\"thumb\"><figure><figcaption><a href=\"/quiet-river-s02/\">Quiet River S02</a></figcaption></figure></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://southfreak.app/quiet-river-s02/",
+              "title": "Quiet River S02"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "no-next-search",
+      "request": {
+        "op": "search",
+        "query": "Quiet River",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "article",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://southfreak.app/quiet-river-s02/"
+      },
+      "responses": [
+        {
+          "url": "https://southfreak.app/quiet-river-s02/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"page-title\"><span class=\"material-text\">Quiet River S02</span></h1><main class=\"page-body\"><h3>Episode 3</h3><a href=\"https://hubcloud.mov/drive/River_03\">Hindi 720p</a><a href=\"https://external.invalid/view/Other\">Other</a><a href=\"/view/River_03/\">1080p</a><h3>Ep-04</h3><a href=\"https://hubcloud.mov/video/River_04\">HD</a></main>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://southfreak.app/quiet-river-s02/",
+          "title": "Quiet River S02"
+        }
+      }
+    },
+    {
+      "name": "explicit-season",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "quiet-river-s02/"
+      },
+      "responses": [
+        {
+          "url": "https://southfreak.app/quiet-river-s02/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"page-title\"><span class=\"material-text\">Quiet River S02</span></h1><main class=\"page-body\"><h3>Episode 3</h3><a href=\"https://hubcloud.mov/drive/River_03\">Hindi 720p</a><a href=\"https://external.invalid/view/Other\">Other</a><a href=\"/view/River_03/\">1080p</a><h3>Ep-04</h3><a href=\"https://hubcloud.mov/video/River_04\">HD</a></main>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "quiet-river-s02/",
+          "kind": "series",
+          "parts": [
+            {
+              "key": "d.s2e3.quiet-river-s02",
+              "number": "3"
+            },
+            {
+              "key": "d.s2e4.quiet-river-s02",
+              "number": "4"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "distinct-extractors-no-cross-fetch",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.southfreak.series.d.s2e3.quiet-river-s02"
+      },
+      "playbackProvider": "southfreak",
+      "grants": [
+        "https://southfreak.app"
+      ],
+      "responses": [
+        {
+          "url": "https://southfreak.app/quiet-river-s02/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"page-title\"><span class=\"material-text\">Quiet River S02</span></h1><main class=\"page-body\"><h3>Episode 3</h3><a href=\"https://hubcloud.mov/drive/River_03\">Hindi 720p</a><a href=\"https://external.invalid/view/Other\">Other</a><a href=\"/view/River_03/\">1080p</a><h3>Ep-04</h3><a href=\"https://hubcloud.mov/video/River_04\">HD</a></main>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://southfreak.app/view/River_03/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://hubcloud.ist/video/River_03\">Hindi</a><a href=\"https://hubcloud.ink/file/River_04\">Episode 4</a><a href=\"https://gdflix.io/file/River_03\">Unrelated</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.southfreak.series.d.s2e3.quiet-river-s02",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "HubCloud 720p",
+                      "deferred_key": "extract/host/hubcloud.mov/csx1.drive.River_03",
+                      "seekable": true,
+                      "language": "hi"
+                    },
+                    {
+                      "kind": "video",
+                      "label": "HubCloud 1080p",
+                      "deferred_key": "extract/host/hubcloud.ist/csx1.video.River_03",
+                      "seekable": true,
+                      "language": "hi"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "stale-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.southfreak.series.d.s2e3.quiet-river-s02"
+      },
+      "playbackProvider": "southfreak",
+      "grants": [
+        "https://southfreak.app"
+      ],
+      "responses": [
+        {
+          "url": "https://southfreak.app/quiet-river-s02/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"page-title\"><span class=\"material-text\">Quiet River S02</span></h1><main class=\"page-body\"><a href=\"https://hubcloud.mov/drive/River_03\">Episode 4</a></main>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "wrong-season",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.southfreak.series.d.s3e3.quiet-river-s02"
+      },
+      "playbackProvider": "southfreak",
+      "grants": [
+        "https://southfreak.app"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unsupported-pack",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "quiet-river-s02/"
+      },
+      "responses": [
+        {
+          "url": "https://southfreak.app/quiet-river-s02/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"page-title\"><span class=\"material-text\">Quiet River S02</span></h1><main class=\"page-body\"><a href=\"https://hubcloud.mov/drive/River_03\">Episodes 03 to 04 complete pack</a></main>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "reused-mirror",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "quiet-river-s02/"
+      },
+      "responses": [
+        {
+          "url": "https://southfreak.app/quiet-river-s02/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"page-title\"><span class=\"material-text\">Quiet River S02</span></h1><main class=\"page-body\"><a href=\"https://hubcloud.mov/drive/River_03\">E03</a><a href=\"https://hubcloud.mov/drive/River_03\">E04</a></main>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "screen-untrusted-control",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.southfreak.movie.d.quiet-river-2025"
+      },
+      "playbackProvider": "southfreak",
+      "grants": [
+        "https://southfreak.app"
+      ],
+      "responses": [
+        {
+          "url": "https://southfreak.app/quiet-river-2025/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"page-title\"><span class=\"material-text\">Quiet River 2025</span></h1><main class=\"page-body\"><a href=\"https://hubcloud.mov/drive/River_03?other=1\">File</a><a href=\"https://hubcloud.mov.evil.invalid/file/River\">720p</a><a href=\"https://hubcloud.mov/drive/River_03\" onclick=\"return false\">File</a></main>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "single-movie",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.southfreak.movie.d.quiet-river-2025"
+      },
+      "playbackProvider": "southfreak",
+      "grants": [
+        "https://southfreak.app"
+      ],
+      "responses": [
+        {
+          "url": "https://southfreak.app/quiet-river-2025/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"page-title\"><span class=\"material-text\">Quiet River 2025</span></h1><main class=\"page-body\"><a href=\"https://hubcloud.mov/drive/River_03\">Full film</a></main>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.southfreak.movie.d.quiet-river-2025",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/host/hubcloud.mov/csx1.drive.River_03"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

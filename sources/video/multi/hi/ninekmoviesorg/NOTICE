@@ -1,0 +1,6 @@
+Independently implemented from public layout and navigation behavior. No upstream Kotlin code, assets, credentials or scripts included.
+Redowan-CloudStream @ c9d14515cf4cba26c1843a8b0e5cd22f3da289b6
+9kMovies/src/main/kotlin/com/redowan/{NineKMoviesProvider,NineKMoviesOrgProvider,NineKMoviesPlugin}.kt
+Equivalent registrations in BDIX-ftp-server-CloudStream @ c250079a779337f32af31525cf8a00eca5d880ac. Each origin is its own guest.
+Service references use the Omnira public file registry (GPL-3.0-or-later).
+No title or media rights are implied. Use only for authorized content. No downloads or third-party grants included.
