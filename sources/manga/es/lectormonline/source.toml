@@ -1,0 +1,11 @@
+id = "org.omnira.es.lectormonline"
+name = "MangoLibreria"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://lectorfenix.com", "https://img.imolbl1.site"]
+cover_origins = ["https://lectorfenix.com", "https://img.imolbl1.site"]
+description = "Illustrated series from MangoLibreria."
