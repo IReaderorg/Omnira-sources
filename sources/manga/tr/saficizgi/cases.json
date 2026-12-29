@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.saficizgi",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.tr.saficizgi",
+          "lang": "tr",
+          "nsfw": false,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://saficizgi.com/api/pb/api/collections/manga/records?page=1&perPage=60&filter=is_active%20%3D%20true&sort=-metadata.popularity",
+          "contentType": "application/json",
+          "body": "{\"items\": [{\"slug\": \"rain\", \"title_turkish\": \"Rain\"}], \"page\": 1, \"totalPages\": 1}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://saficizgi.com/seri/rain",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://saficizgi.com/seri/rain/episode/first"
+      },
+      "responses": [
+        {
+          "url": "https://saficizgi.com/seri/rain",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\">{\"slug\": \"rain\", \"chapters\": [{\"collectionId\": \"volume\", \"id\": \"first\", \"number\": 1, \"pages\": [\"b\", \"a\"]}]}</script>"
+        },
+        {
+          "url": "https://saficizgi.com/seri/rain",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\">{\"slug\": \"rain\", \"chapters\": [{\"collectionId\": \"volume\", \"id\": \"first\", \"number\": 1, \"pages\": [\"b\", \"a\"]}]}</script>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://saficizgi.com/api/pb/api/files/volume/first/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://saficizgi.com/api/pb/api/files/volume/first/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "seri/rain",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
