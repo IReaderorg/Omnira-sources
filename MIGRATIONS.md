@@ -188,7 +188,13 @@ CineStream v7 added the public [Internet Archive Movies & Shows](https://archive
 
 The v8 coding checkpoint is unverified. The normal guest and the trial guest have distinct package bytes. The first v8 normal build reached HTTP 206 on the same two public examples using the CLI. No v8 player result is recorded. The long anime catalog still returned source.limit after a successful response. TokyoInsider paths contain literal parentheses. Recheck these paths with the updated host. Preserve the encoded-separator, origin, and redirect restrictions.
 
-The [CineStream guest](sources/video/multi/en/cinestream/) keeps seven unverified resolvers in an opt-in `csx-trials` author build. Use `cargo build --locked --offline --release --target wasm32-unknown-unknown --features csx-trials` in that guest’s directory, then run `omnira-source test <compiled.wasm> --source org.omnira.local.cinestream --cases trial-playback-cases.json --trace`. Keep that build outside the catalog. Test the normal guest with `cases.json` and `playback-cases.json` independently. Require approved access and advancing playback before enabling each trial. A row below remains blocked unless explicitly identified as included or a trial.
+The [CineStream guest](sources/video/multi/en/cinestream/) has 16 additional conditional callbacks in its opt-in `csx-trials` author build. Each is a restricted implementation. A visible server means that a lookup is possible, never that the provider returned playable media. The ordinary build keeps its original resolver and origin set. Internet Archive, optional add-ons and standalone catalog guests do not count towards the 63 registry keys.
+
+[Trial dispatch](sources/video/multi/en/cinestream/src/builtin/trials.rs) requests `host.playback_steps` v1 only for a selected multistep handle. Keep the two-request default for ordinary playback. The extended route allows at most four distinct anonymous same-origin GETs. A server must identify the requested film or episode before handing tracks to the host. Unknown player origins still require review.
+
+[Anime identity](sources/video/multi/en/cinestream/src/crosswalk.rs) follows `CineStreamProvider.kt` (`getExternalIds`), `ApiConstants.kt` (24), `CineStreamUtils.kt` (850) and `CineStreamExtractors.kt` (1606). The two default-off preferences `catalog.anime_ids` and `catalog.anime_episodes` request ARM title IDs and optional MAL to AniZip episode metadata respectively. Both need explicit opt-in and origin grants. Never infer a title from a matching number in another service. Keep native identities first. The optional host retains only bounded mapping hints for subsequent index pages. Older hosts and failed lookups retain native choices.
+
+For the final gate, build with `cargo build --locked --offline --release --target wasm32-unknown-unknown --features csx-trials` in the guest directory. Run `omnira-source test <compiled.wasm> --source org.omnira.local.cinestream --cases trial-playback-cases.json --trace` and repeat for `trial-anime-cases.json` and `trial-servers-cases.json`. Exercise the ordinary guest with `cases.json` and `playback-cases.json` separately. Require rights, reviewed origins and advancing playback in an isolated Omnira profile before enabling a trial. A row below remains blocked unless explicitly identified as included or a trial.
 
 | Registry key | Registry / extractor lines | Omnira status or requirement to continue |
 | --- | --- | --- |
@@ -215,13 +221,13 @@ The [CineStream guest](sources/video/multi/en/cinestream/) keeps seven unverifie
 | `p_vidcore` | 117 / 3222–3292 | Player bootstrap and protected server/stream POST sequence. Needs clear provider results within two GETs. |
 | `p_av1encodes` | 121 / 3498–3641 | Anime-only registry handler. Episode page and download-token request exceed two GETs. Needs explicit anime episode mapping and authorized streaming rights. |
 | `p_castle` | 125 / 452–591 | The mobile service requires client credentials and a device-bound request. The “Castle Auto (USE VLC)” label appears after resolution. Require a sanctioned player integration and an authorized title. |
-| `p_reanime` | 130 / 3702–3730 | AniList lookup uses a challenge-aware client, then an extractor with a protected POST flow. Need an authorized direct public response and verified mapping. |
-| `p_just4anime` | 134 / 4543–4619 | Resolver trial only. Requires a reviewed Kitsu to AniList mapping and a permitted direct response. No choice is offered from a Kitsu ID alone. |
+| `p_reanime` | 130 / 3702–3730 | Trial. Requires the selected AniList work, exact Kitsu episode and a public direct server reply. A protected exchange or an embedded player cannot be used as a file. |
+| `p_just4anime` | 134 / 4543–4619 | Trial. Verified title mapping, exact episode and a declared server and language pair are required. Reopen if the site offers permitted clear media through a different flow. |
 | `p_zinkmovies` | 138 / 2019 | Search and post consume both requests. Season page and U1187/1307 link generation need an authorized direct response with stable file and episode IDs. |
 | `p_bollywood` | 143 / 2549 | GramCinema requires a bearer credential before search and link generation. Needs an authorized account integration or a separate anonymous API. |
-| `p_vegamovies` | 148 / 2075 | IMDb result and article precede another button page and V-Cloud. Require direct media on the matched article or a separately approved extractor. |
-| `p_rogmovies` | 153 / 2075 | Same handler with different origin and regional eligibility. Require the distinct approved binding and direct delivery for the selected work. |
-| `p_bollyflix` | 157 / 1701 | Trial for the unwrapped film branch only. Require the exact IMDb, quality heading and clear sibling link. A direct link is unconfirmed. FastDLServer, GDFlix, token links and season intermediaries require an approved direct provider response. No challenge handling. |
+| `p_vegamovies` | 148 / 2075 | Trial. Match the production region and IMDb item before following sibling landing pages. V-Cloud and other wrapped transfers require a separately approved extractor. |
+| `p_rogmovies` | 153 / 2075 | Trial. Separate regional registration, approved origin, matching production country and direct playback only. Shared links cannot substitute for the selected title. |
+| `p_bollyflix` | 157 / 1701 | Trial. Match the IMDb article, quality heading and clear sibling link. Series additionally require explicit episode coordinates. FastDLServer, GDFlix and protected links are unsupported. |
 | `p_topmovies` | 162 / 2237 | Search, article and server page lead to a protected redirect chain. Require clear approved files without that chain. |
 | `p_vidup` | 166 / 4435–4534 | Bootstrap and external processing precede protected server/stream POSTs. Needs provider-issued direct tracks. |
 | `p_meowtv` | 170 / 3732–3782 | A protected reply is sent to an external service. Needs public clear renditions with explicit TMDB mapping. |
@@ -229,17 +235,17 @@ The [CineStream guest](sources/video/multi/en/cinestream/) keeps seven unverifie
 | `p_movies4u` | 179 / 1484 | Upstream supplies a synthetic cookie and browser identity, then loads another download or season page. Need anonymous official access and one exact media response. |
 | `p_dudefilms` | 184 / 3072 | Search and article expose additional button or episode pages. Need explicit episode media within two requests. |
 | `p_uhdmovies` | 189 / 2187 | Search and article lead to DriveSeed or DriveLeech, script redirects or protected wrappers. Need an authorized direct file endpoint. |
-| `p_moviesdrive` | 194 / 2122 | Matched IMDb item needs U466 or a separate episode list and HubCloud, GDFlix or GDLink. Need an approved independently bound resolver. |
+| `p_moviesdrive` | 194 / 2122 | Trial. Select the numbered episode and explicit direct result. Film and intermediary-only results need a reviewed resolver for U466, HubCloud, GDFlix or GDLink. |
 | `p_hindmoviez` | 199 / 1133 | Third page and signed HShare flow precede U690. Require an operator-issued playback integration with exact episode coordinates. |
 | `p_4khdhub` | 204 / 1931 | Detail rows delegate to HubCloud or HubDrive or U1030 redirect logic. Need clear file evidence, approved root and immutable work match. |
-| `p_primesrc` | 209 / 2383–2410 | The second request is challenge-aware and hands off to another extractor. Needs a permitted direct reply without challenge handling. |
+| `p_primesrc` | 209 / 2383–2410 | Trial. IMDb lookup followed by the public server identifier on the same origin. Keep individual direct successes. Challenges and external players require an approved alternative. |
 | `p_projectfreetv` | 214 / 2415–2460 | Trial. Requires an exact IMDb identity, film or episode year, season evidence and permitted direct media. Embed-only streams need a separately authorized extractor. |
 | `p_mlsbd` | 218 / 1743 | Trial for films. Uses public search and the selected article's Download Now section with direct `a.Dbtn` links. Confirm current root and matching identity. CSX's combined shows lack episode identity. Wrapper, player and external unlock pages need a different authorized delivery path. |
 | `p_levidia` | 222 / 361–446 | Cookie challenge before detail, followed by redirect and embed lookup. Needs an authorized direct path without challenge state or redirects. |
 | `p_animesalt` | 226 / 3647–3700 | Hashed iframe to a different player site, then a header-dependent POST. Need public direct media from the selected site. |
 | `p_m4ufree` | 231 / 3298–3400 | Dynamic origin, session and form state precede POST and delegated extraction. Needs a reviewed fixed origin and direct anonymous result. |
 | `p_multimovies` | 235 / 1787 | Page needs a player POST followed by external embeds. Need a supported authorized exchange returning direct media with confirmed work identity. |
-| `p_akwam` | 240 / 276 | Search and IMDb article precede several download hops. Even the alternative watch flow needs a third request. Require direct HTTPS playback on the matched page. |
+| `p_akwam` | 240 / 276 | Trial. Match IMDb and explicit Arabic or English season and episode. Same-origin watch result or unwrapped film download chain only. Series downloads exceed the bounded flow. |
 | `p_rtally` | 244 / 601–649 and ApiConstants.kt 61–75, 93 | Film-only title slug, remote origin configuration and delegated links. Needs a pinned approved origin, unambiguous work binding and evidence of direct media. |
 | `p_asiaflix` | 248 / 1003 | Challenge-aware search uses a separate API origin and web-client header, then another site and extractor. Need a permitted public endpoint with exact work and episode mapping. |
 | `p_skymovies` | 252 / 1405 | Trial for films and explicit series coordinates. Search, article title and `div.Bolly > a` must agree. Confirm the fixed SkyMoviesHD root and a permitted IMDb-linked article with actual clear links. No combined fallback or season-one inference. |
@@ -248,10 +254,10 @@ The [CineStream guest](sources/video/multi/en/cinestream/) keeps seven unverifie
 | `p_toonstream` | 264 / 940–966 | Runtime-configured origin and an iframe extractor after lookup. Need an approved fixed service and direct authorized files. |
 | `p_anineko` | 269 / 3985–4022 | Trial. Search must select the exact Kitsu episode. Only direct media and matched sidecars are accepted. The reference also delegates embeds. |
 | `p_animedao` | 273 / 4024–4085 | Runtime origin, challenge-aware search, watch step and external extractor. Need exact public work identity, reviewed origin and direct episode result. |
-| `p_anikoto` | 277 / 4621–4683 | Filter, episode list, server list, server query and embed exceed the budget and use client headers. Need a public abbreviated direct route. |
-| `p_anikage` | 281 / 3912–3983 | Adult-inclusive search, AniList mapping, server and source queries, then proxy or embed. Need an mapping that honors content restrictions and direct route. |
-| `p_anidb` | 285 / 3866–3910 | First-result match, ordinal episode, language and embed requests. Need stable exact coordinates and direct media in at most two requests. |
-| `p_animetoshohttp` | 289 / 1606–1640 | Separate MAL episode mapping service, release page and file-host extractors. Need a reviewed stable episode ID and a permitted direct video response without intermediaries. |
+| `p_anikoto` | 277 / 4621–4683 | Trial. Filter by title and year, select numeric episode, then match public server and language to a direct rendition. Stop on a required client header, verification or extra embed. |
+| `p_anikage` | 281 / 3912–3983 | Adult-inclusive search, AniList mapping, server and source queries, then proxy or embed. Need a permitted content-filtered direct route. |
+| `p_anidb` | 285 / 3866–3910 | Trial. Exact title, year and numbered episode or prebound service episode. Prefer the selected voice. Only a same-origin public player with a literal direct file is supported. |
+| `p_animetoshohttp` | 289 / 1606–1640 | Trial. A reviewed AniZip mapping must identify the actual episode. Accept authorized direct HTTPS video only. No file-host extraction or peer transport. |
 | `p_tokyoinsider` | 293 / 1375–1403 | Trial. An exact Kitsu movie or episode, an unambiguous labeled link and a permitted direct file are required. |
 | `p_anizone` | 297 / 2350–2382 | Included. Exact normalized public title and episode identity, separate subtitle labels. Retest with permitted media. |
 | `p_animekizz` | 301 / 2944–3025 | AniList-based server lookup followed by POST and proxy or special headers. Need an approved anonymous direct GET route. |
