@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! CSX 13903aa1, invokeJust4Anime (4543–4619). Use only a crosswalk
 //! reviewed with the selected Kitsu work. No fallback to its numeric ID.
-use super::anime_direct;
+use super::anime_direct::{self, clear, code, number, positive};
 use crate::renditions;
 use omnira_source_sdk::{capabilities::Failure, templates::playback::Links};
 use serde_json::{Value, json};
 
 pub(super) const ORIGIN: &str = "https://api.just4anime.online";
 
-struct Selection {
+struct Selection<'a> {
+    server: Option<(&'a str, &'static str)>,
     anilist: u32,
     episode: u32,
 }
@@ -17,50 +18,6 @@ struct Server {
     code: String,
     kind: &'static str,
     episode_id: Option<String>,
-}
-
-fn positive(raw: &str) -> Option<u32> {
-    if !(1..=10).contains(&raw.len())
-        || raw.starts_with('0')
-        || !raw.bytes().all(|b| b.is_ascii_digit())
-    {
-        return None;
-    }
-    raw.parse::<u32>().ok().filter(|v| *v <= i32::MAX as u32)
-}
-
-fn number(v: &Value) -> Option<u32> {
-    v.as_str()
-        .and_then(positive)
-        .or_else(|| u32::try_from(v.as_u64()?).ok())
-}
-
-fn code(v: &Value) -> Option<&str> {
-    v.as_str().filter(|s| {
-        (1..=40).contains(&s.len())
-            && s.bytes()
-                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
-    })
-}
-
-fn clear(row: &Value) -> bool {
-    row.is_object()
-        && renditions::direct(row)
-        && [
-            "proxy",
-            "proxied",
-            "isProxied",
-            "isEncrypted",
-            "drmProtected",
-            "requiresAuth",
-            "isPremium",
-            "subscriptionRequired",
-            "loginRequired",
-            "isLocked",
-            "error",
-        ]
-        .iter()
-        .all(|k| matches!(row[*k], Value::Null | Value::Bool(false)))
 }
 
 fn data(doc: &Value) -> Result<&Value, Failure> {
@@ -82,10 +39,22 @@ fn kind(raw: &str) -> Option<&'static str> {
     }
 }
 
-impl Selection {
-    fn parse(id: &str) -> Result<Self, Failure> {
+impl<'a> Selection<'a> {
+    fn parse(id: &'a str) -> Result<Self, Failure> {
         let (kitsu, mapped) = id.split_once(":anilist:").ok_or(Failure::Unsupported)?;
+        // A server choice can only narrow what the availability reply
+        // offers. Never forward a user-provided server code without that reply.
+        let (mapped, server) = match mapped.split_once(":server:") {
+            Some((work, pair)) => {
+                let (name, tag) = pair.split_once(':').ok_or(Failure::InvalidResponse)?;
+                let name = code(name).ok_or(Failure::InvalidResponse)?;
+                let tag = kind(tag).ok_or(Failure::InvalidResponse)?;
+                (work, Some((name, tag)))
+            }
+            None => (mapped, None),
+        };
         Ok(Self {
+            server,
             episode: anime_direct::episode(kitsu)?.ok_or(Failure::Unsupported)?,
             anilist: positive(mapped).ok_or(Failure::InvalidResponse)?,
         })
@@ -109,7 +78,7 @@ impl Selection {
         // never a fabricated default, and never retry another on denial.
         let mut available = std::collections::BTreeMap::new();
         for row in servers {
-            let Some(provider) = code(&row["code"]) else {
+            let Some(provider) = row["code"].as_str().and_then(code) else {
                 continue;
             };
             if !clear(row)
@@ -122,12 +91,15 @@ impl Selection {
             }
             let episode_id = match &row["episodeId"] {
                 Value::Null => None,
-                id => Some(code(id).ok_or(Failure::InvalidResponse)?),
+                id => Some(id.as_str().and_then(code).ok_or(Failure::InvalidResponse)?),
             };
             let Some(types) = row["types"].as_array().filter(|v| v.len() <= 16) else {
                 continue;
             };
             for tag in types.iter().filter_map(|v| kind(v.as_str()?)) {
+                if self.server.is_some_and(|selected| selected != (provider, tag)) {
+                    continue;
+                }
                 let rank = match tag {
                     "sub" => 0,
                     "hsub" => 1,
@@ -140,7 +112,9 @@ impl Selection {
                 }
             }
         }
-        let ((_, provider, kind), id) = available.into_iter().next().ok_or(Failure::Unavailable)?;
+        let ((_, provider, kind), id) = available.into_iter().next().ok_or(
+            if self.server.is_some() { Failure::Stale } else { Failure::Unavailable }
+        )?;
         Ok(Server {
             code: provider.into(),
             kind,
@@ -213,8 +187,12 @@ impl Selection {
             };
             // Restrictions were checked on the original row. Forward expiry
             // without inheriting any embedded player, headers or proxy.
+            let variant = row["server"].as_str().and_then(code)
+                .filter(|s| s.len() + server.code.len() <= 60 && !s.eq_ignore_ascii_case(&server.code))
+                .map(|s| format!("{} / {s}", server.code));
+            let name = variant.as_deref().unwrap_or(&server.code);
             let mut stream = json!({"url":url,"id":id,"quality":row["quality"],
-                "server":server.code,"edition":server.kind,"format":format});
+                "server":name,"edition":server.kind,"format":format});
             if let Some(expiry) = row.get("expiresAt").or_else(|| row.get("expires_at")) {
                 stream["expiresAt"] = expiry.clone();
             }
@@ -229,9 +207,12 @@ impl Selection {
             .filter_map(|row| {
                 let url = row["url"].as_str()?;
                 let id = anime_direct::media_id(url)?;
-                let mut cue = row.clone();
-                cue["id"] = json!(id);
-                Some(cue)
+                let label = row["language"].as_str().and_then(renditions::caption_label);
+                let lang = row["lang"].as_str().and_then(anime_direct::language)
+                    .or_else(|| label.and_then(anime_direct::language)).unwrap_or("und");
+                let expires = row.get("expiresAt").or_else(||row.get("expires_at"));
+                Some(json!({"url":url, "id":id, "lang":lang, "label":label,
+                    "format":row["format"],"expiresAt":expires}))
             })
             .collect::<Vec<_>>();
         super::collect(&streams, &captions, links)
@@ -295,6 +276,32 @@ mod tests {
         assert!(matches!(chosen.choose(&first), Err(Failure::Stale)));
         let bad = json!({"success":true,"data":{"servers":[{"code":"x&num=4","hasEpisode":true,"types":["sub"]}]}});
         assert!(matches!(chosen.choose(&bad), Err(Failure::Unavailable)));
+    }
+
+    #[test]
+    fn edition_and_server_are_bound_to_the_reviewed_availability() {
+        let chosen = Selection::parse("kitsu:42:2:anilist:7300:server:dub:dub").unwrap();
+        let server = chosen.choose(&sample()).unwrap();
+        assert_eq!(server.code, "dub");
+        assert_eq!(server.kind, "dub");
+        for changed in ["missing:sub", "dub:sub", "alpha:dub"] {
+            let id = format!("kitsu:42:2:anilist:7300:server:{changed}");
+            let request = Selection::parse(&id).unwrap();
+            assert!(matches!(request.choose(&sample()), Err(Failure::Stale)));
+        }
+        assert!(Selection::parse("kitsu:42:2:anilist:7300:server:x&num=4:sub").is_err());
+        let mut links = Links::default();
+        let doc = json!({"data":{"episode":{"number":2},"type":"dub","isDub":true,
+            "sources":[{"url":"https://a.example.org/ep2.mp4","quality":"720p","server":"north"},
+                       {"url":"https://b.example.org/ep2.mp4","quality":"1080p","server":"west"}],
+            "subtitles":[{"url":"https://cc.example.org/fr.vtt","language":"French"}]}});
+        chosen.collect(&server, &doc, &mut links).unwrap();
+        let tracks = links.segment(Edition::anime(), "video").unwrap().tracks;
+        assert_eq!(tracks.len(), 3);
+        assert_eq!(tracks[0].server.as_deref(), Some("dub / north"));
+        assert_eq!(tracks[1].server.as_deref(), Some("dub / west"));
+        assert_eq!(tracks[0].edition.as_deref(), Some("dub"));
+        assert_eq!(tracks[2].language.as_deref(), Some("fr"));
     }
 
     #[test]

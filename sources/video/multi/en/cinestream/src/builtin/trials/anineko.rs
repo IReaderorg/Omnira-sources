@@ -59,34 +59,62 @@ fn episode_page(name: &str, episode: u32, body: &Value) -> Result<String, Failur
 
 // Only a literal public VTT and its own paired language are recognized.
 // Do not unwrap a player, decode a nested stream or rewrite a signed URL.
-fn cue(query: &str) -> Option<Value> {
-    let mut vtt = None;
-    let mut label = None;
+fn cues(query: &str) -> Option<Vec<Value>> {
+    // Pair numbered cN_file with its own cN_label. Never infer a language
+    // from a different entry or from the video's sub/dub badge.
+    let mut files = [None; 9];
+    let mut labels = [None; 9];
     for pair in query.split('&') {
         let (field, value) = pair.split_once('=')?;
-        match field {
-            "sub" | "c1_file" if vtt.is_none() => vtt = Some((field, value)),
-            "sub_1" | "c1_label" if label.is_none() => label = Some((field, value)),
-            _ => return None,
+        let slot = match field {
+            "sub" => &mut files[0],
+            "sub_1" => &mut labels[0],
+            _ => {
+                let (number, attr) = field.strip_prefix('c')?.split_once('_')?;
+                let n = match number.as_bytes() {
+                    [digit @ b'1'..=b'8'] => usize::from(*digit - b'0'),
+                    _ => return None,
+                };
+                match attr {
+                    "file" => &mut files[n],
+                    "label" => &mut labels[n],
+                    _ => return None,
+                }
+            }
+        };
+        if slot.replace(value).is_some() {
+            return None;
         }
     }
-    let (field, url) = vtt?;
-    if !url.ends_with(".vtt") || url.contains('?') {
-        return None;
-    }
-    let id = anime_direct::media_id(url)?;
-    let lang = match label {
-        Some((key, value))
-            if matches!((field, key), ("sub", "sub_1") | ("c1_file", "c1_label"))
-                && (2..=32).contains(&value.len())
-                && value.bytes().all(|b| b.is_ascii_alphabetic() || b == b'-') =>
-        {
-            value
+    let mut out = Vec::new();
+    for (file, label) in files.into_iter().zip(labels) {
+        let Some(url) = file else {
+            if label.is_some() { return None; }
+            continue;
+        };
+        if !url.ends_with(".vtt") || url.contains('?') {
+            return None;
         }
-        Some(_) => return None,
-        None => "und",
-    };
-    Some(json!({"url":url, "lang":lang,"id":id}))
+        let id = anime_direct::media_id(url)?;
+        let lang = match label {
+            Some(value) => anime_direct::language(value)?,
+            None => "und",
+        };
+        out.push(json!({"url":url,"lang":lang,"id":id}));
+    }
+    (!out.is_empty()).then_some(out)
+}
+
+fn button_name(label: Option<&str>, tag: Option<&str>) -> String {
+    let Some(label) = label else { return NAME.into() };
+    let text = tag.and_then(|badge| label.strip_suffix(badge)).unwrap_or(label).trim();
+    let Some(code) = anime_direct::code(text) else { return NAME.into() };
+    if code.len() > 24 || !code.starts_with(|c: char| c.is_ascii_alphabetic())
+        || anime_direct::edition(code).is_some() || code.eq_ignore_ascii_case(NAME)
+    {
+        return NAME.into();
+    }
+    format!("{NAME} / {code}")
 }
 
 fn files(episode: u32, rows: &[Row], links: &mut Links) -> Result<(), Failure> {
@@ -121,7 +149,7 @@ fn files(episode: u32, rows: &[Row], links: &mut Links) -> Result<(), Failure> {
         let Some(origin) = renditions::candidate(raw) else {
             continue;
         };
-        let caption = raw.split_once('?').and_then(|(_, query)| cue(query));
+        let caption = raw.split_once('?').and_then(|(_, query)| cues(query));
         let identity = if caption.is_some() {
             raw.split('?').next().unwrap_or_default()
         } else {
@@ -140,26 +168,28 @@ fn files(episode: u32, rows: &[Row], links: &mut Links) -> Result<(), Failure> {
             continue;
         }
         let edition = match tag.as_deref().map(str::trim) {
-            Some(s) if s.eq_ignore_ascii_case("sub") => Some("sub"),
-            Some(s) if s.eq_ignore_ascii_case("dub") => Some("dub"),
+            Some(s) => match anime_direct::edition(s) {
+                Some(edition) => Some(edition),
+                None => continue,
+            },
             None => None,
-            _ => continue,
         };
-        let stream = json!({"id":id,"url":raw,"name":label,"server":NAME,"edition":edition});
+        let name = button_name(label.as_deref(), tag.as_deref());
+        let stream = json!({"id":id,"url":raw,"name":label,"server":name,"edition":edition});
         if !renditions::offered(std::slice::from_ref(&stream), &[origin]) {
             continue;
         }
         streams.push(stream);
-        captions.push(caption);
+        captions.push(caption.unwrap_or_default());
     }
     // A segment's captions apply to all renditions. Never transfer a
     // different button's subtitle (including an embed's) to another file.
-    let common = captions
-        .first()
-        .and_then(Option::as_ref)
-        .filter(|c| captions.iter().all(|v| v.as_ref() == Some(*c)));
-    let cues: &[Value] = common.map(std::slice::from_ref).unwrap_or_default();
-    super::collect(&streams, cues, links)
+    let mut sets = captions.into_iter();
+    let mut common = sets.next().unwrap_or_default();
+    for other in sets {
+        common.retain(|value| other.contains(value));
+    }
+    super::collect(&streams, &common, links)
 }
 
 pub(super) fn resolve(title: &str, id: &str, links: &mut Links) -> Result<(), Failure> {
@@ -232,7 +262,7 @@ mod tests {
             "sub=http://cc.example.org/file.vtt",
             "sub=https://127.0.0.1/file.vtt",
         ] {
-            assert!(cue(bad).is_none());
+            assert!(cues(bad).is_none());
         }
         let rows = [
             button(
@@ -261,6 +291,24 @@ mod tests {
             None,
             None,
         ]
+    }
+
+    #[test]
+    fn a_shared_caption_keeps_its_own_language_across_servers() {
+        let mut first = button("https://video.example.org/ep7.mp4?c1_file=https://cc.example.org/a.vtt&c1_label=English&c2_file=https://cc.example.org/b.vtt&c2_label=es");
+        first[3] = Some("NorthSUB".into());
+        let mut second = button("https://backup.example.org/ep7.mp4?c1_file=https://cc.example.org/b.vtt&c1_label=es");
+        second[1] = Some("DUB".into());
+        second[3] = Some("West DUB".into());
+        let mut links = Links::default();
+        files(7, &[first, second], &mut links).unwrap();
+        let tracks = links.segment(Edition::anime(), "video").unwrap().tracks;
+        assert_eq!(tracks.len(), 3);
+        assert_eq!(tracks[0].server.as_deref(), Some("Anineko / North"));
+        assert_eq!(tracks[1].server.as_deref(), Some("Anineko / West"));
+        assert_eq!(tracks[1].edition.as_deref(), Some("dub"));
+        assert_eq!(tracks[2].language.as_deref(), Some("es"));
+        assert_eq!(tracks[2].url.as_deref(), Some("https://cc.example.org/b.vtt"));
     }
 
     #[test]
