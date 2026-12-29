@@ -1,0 +1,400 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.dizipod",
+  "cases": [
+    {
+      "name": "listing",
+      "request": {
+        "op": "book_list",
+        "listing_id": "series",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://dizipod.com/diziler/page/1/",
+          "contentType": "text/html",
+          "body": "<ul class=\"list\"><li><a href=\"/diziler/nehir/\"><img src=\"/resim.png\"><div class=\"title\">Nehir</div></a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://dizipod.com/diziler/nehir/"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "Nehir",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://dizipod.com/?s=Nehir",
+          "contentType": "text/html",
+          "body": "<ul class=\"list\"><li><a href=\"/diziler/nehir/\"><img src=\"/resim.png\"><div class=\"title\">Nehir</div></a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://dizipod.com/diziler/nehir/"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "typed-work",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "diziler/nehir/"
+      },
+      "responses": [
+        {
+          "url": "https://dizipod.com/diziler/nehir/",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1><a href=\"/nehir-2-sezon-3-bolum/\">3. Bölüm</a><a href=\"/nehirler-2-sezon-3-bolum/\">3. Bölüm</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "diziler/nehir/",
+          "kind": "series",
+          "parts": [
+            {
+              "key": "d.ep.nehir-2-sezon-3-bolum",
+              "number": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "licensed-controls",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.dizipod.series.d.ep.nehir-2-sezon-3-bolum"
+      },
+      "playbackProvider": "dizipod",
+      "grants": [
+        "https://dizipod.com"
+      ],
+      "responses": [
+        {
+          "url": "https://dizipod.com/nehir-2-sezon-3-bolum/",
+          "contentType": "text/html",
+          "body": "<video><source src=\"/watch/public.m3u8\" type=\"application/x-mpegURL\"><track kind=\"subtitles\" src=\"/watch/tr.vtt\" srclang=\"tr\"></video><iframe src=\"https://vidoza.net/embed-Example3.html\"></iframe><iframe data-src=\"https://goodstream.one/embed/BlueRiver\"></iframe><iframe src=\"https://vidoza.net/embed-Example3.html\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.dizipod.series.d.ep.nehir-2-sezon-3-bolum",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "adaptive": true
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "tr",
+                      "format": "vtt"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Example3",
+                      "seekable": true,
+                      "label": "Vidoza"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.es.goodstream/e.BlueRiver",
+                      "seekable": true,
+                      "label": "Goodstream"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "refuse-foreign-wrapper",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.dizipod.series.d.ep.nehir-2-sezon-3-bolum"
+      },
+      "playbackProvider": "dizipod",
+      "grants": [
+        "https://dizipod.com"
+      ],
+      "responses": [
+        {
+          "url": "https://dizipod.com/nehir-2-sezon-3-bolum/",
+          "contentType": "text/html",
+          "body": "<iframe src=\"https://example.invalid/not-a-service\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-credentials",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.dizipod.series.d.ep.nehir-2-sezon-3-bolum"
+      },
+      "playbackProvider": "dizipod",
+      "grants": [
+        "https://dizipod.com"
+      ],
+      "responses": [
+        {
+          "url": "https://dizipod.com/nehir-2-sezon-3-bolum/",
+          "contentType": "text/html",
+          "body": "<video data-headers=\"required\"><source src=\"/file.mp4\"></video><iframe data-cookie=\"required\" src=\"https://vidoza.net/embed-Example3.html\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "different-kind",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.dizipod.movie.d.ep.nehir-2-sezon-3-bolum"
+      },
+      "playbackProvider": "dizipod",
+      "grants": [
+        "https://dizipod.com"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-unknown-season",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "diziler/nehir/"
+      },
+      "responses": [
+        {
+          "url": "https://dizipod.com/diziler/nehir/",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1><a href=\"/nehirler-2-sezon-3-bolum/\">3. Bölüm</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "film-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "film/nehir"
+      },
+      "responses": [
+        {
+          "url": "https://dizipod.com/film/nehir",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "kind": "movie",
+          "parts": [
+            {
+              "title": "Nehir"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selected-post",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.dizipod.series.d.ep.nehir-2-sezon-3-bolum"
+      },
+      "playbackProvider": "dizipod",
+      "grants": [
+        "https://dizipod.com"
+      ],
+      "responses": [
+        {
+          "url": "https://dizipod.com/nehir-2-sezon-3-bolum/",
+          "contentType": "text/html",
+          "body": "<div id=\"episode-player-container\" data-post-id=\"425\"></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://dizipod.com/wp/wp-admin/admin-ajax.php?action=get_episode_player&post_id=425",
+          "contentType": "application/json",
+          "body": "{\"success\":true,\"data\":\"<iframe src=\\\"//vidoza.net/embed-Example3.html\\\"></iframe><iframe src=\\\"https://goodstream.one/embed/BlueRiver\\\"></iframe>\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.dizipod.series.d.ep.nehir-2-sezon-3-bolum",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Example3",
+                      "seekable": true,
+                      "label": "Vidoza"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.es.goodstream/e.BlueRiver",
+                      "seekable": true,
+                      "label": "Goodstream"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "failed-post",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.dizipod.series.d.ep.nehir-2-sezon-3-bolum"
+      },
+      "playbackProvider": "dizipod",
+      "grants": [
+        "https://dizipod.com"
+      ],
+      "responses": [
+        {
+          "url": "https://dizipod.com/nehir-2-sezon-3-bolum/",
+          "contentType": "text/html",
+          "body": "<div id=\"episode-player-container\" data-post-id=\"425\"></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://dizipod.com/wp/wp-admin/admin-ajax.php?action=get_episode_player&post_id=425",
+          "contentType": "application/json",
+          "body": "{\"success\":false,\"data\":\"<iframe src=\\\"https://vidoza.net/embed-Example3.html\\\"></iframe>\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "conflicting-posts",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.dizipod.series.d.ep.nehir-2-sezon-3-bolum"
+      },
+      "playbackProvider": "dizipod",
+      "grants": [
+        "https://dizipod.com"
+      ],
+      "responses": [
+        {
+          "url": "https://dizipod.com/nehir-2-sezon-3-bolum/",
+          "contentType": "text/html",
+          "body": "<div id=\"episode-player-container\" data-post-id=\"425\"></div><div id=\"episode-player-container\" data-post-id=\"426\"></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    }
+  ]
+}
