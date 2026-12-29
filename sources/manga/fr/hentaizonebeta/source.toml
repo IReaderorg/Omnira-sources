@@ -1,0 +1,11 @@
+id = "org.omnira.fr.hentaizonebeta"
+name = "HentaiZone (Beta)"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://beta.hentaizone.xyz"]
+cover_origins = ["https://beta.hentaizone.xyz"]
+description = "Illustrated series from HentaiZone (Beta)."
