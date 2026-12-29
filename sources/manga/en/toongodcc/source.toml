@@ -1,0 +1,11 @@
+id = "org.omnira.en.toongodcc"
+name = "ToonGod (Unoriginal)"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://toongod.cc"]
+cover_origins = ["https://toongod.cc"]
+description = "Illustrated series from ToonGod (Unoriginal)."

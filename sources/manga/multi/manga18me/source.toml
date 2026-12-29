@@ -1,0 +1,24 @@
+id = "org.omnira.multi.manga18me"
+name = "Manga18.me"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://manga18.me"]
+cover_origins = ["https://manga18.me"]
+description = "Illustrated series from Manga18.me."
+
+[[variants]]
+id = "org.omnira.en.manga18me"
+name = "Manga18.me"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://manga18.me"]
+cover_origins = ["https://manga18.me"]
+description = "Illustrated series from Manga18.me."
