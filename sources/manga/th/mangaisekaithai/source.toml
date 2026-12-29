@@ -1,0 +1,11 @@
+id = "org.omnira.th.mangaisekaithai"
+name = "MangaIsekaiThai"
+lang = "th"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.mangaisekaithai.net"]
+cover_origins = ["https://www.mangaisekaithai.net"]
+description = "Illustrated series from MangaIsekaiThai."

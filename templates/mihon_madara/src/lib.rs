@@ -13,6 +13,7 @@ pub use omnira_source_sdk::{
 };
 
 mod catalog;
+mod other;
 mod wordpress;
 mod html;
 pub use html::*;

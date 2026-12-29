@@ -1,0 +1,11 @@
+id = "org.omnira.fr.mangahubfr"
+name = "MangaHub.fr"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://mangahub.fr"]
+cover_origins = ["https://mangahub.fr"]
+description = "Illustrated series from MangaHub.fr."

@@ -1,0 +1,11 @@
+id = "org.omnira.pt.littletyrant"
+name = "Little Tyrant"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://tiraninha.world"]
+cover_origins = ["https://tiraninha.world"]
+description = "Illustrated series from Little Tyrant."

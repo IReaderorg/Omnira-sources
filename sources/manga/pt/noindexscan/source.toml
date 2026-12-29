@@ -1,0 +1,11 @@
+id = "org.omnira.pt.noindexscan"
+name = "Hanami Heaven"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://hanamiheaven.org"]
+cover_origins = ["https://hanamiheaven.org"]
+description = "Illustrated series from Hanami Heaven."

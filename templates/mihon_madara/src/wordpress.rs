@@ -130,6 +130,15 @@ impl Reader for Madara {
         }
         let mut genres = values(&doc, self.genres)?;
         let mut status = values(&doc, self.status)?.pop();
+        if self.route == "noindexscan" {
+            for row in doc.select(".mch-work__metadata div")? {
+                match text(&row, "dt")?.as_deref() {
+                    Some("Autor" | "Artista") => people.extend(values(&row, "a")?),
+                    Some("Gêneros" | "Tags") => genres.extend(values(&row, "a")?),
+                    _ => {}
+                }
+            }
+        }
         if self.route == "goodtoon" {
             status = text(&doc, self.status)?;
             if let Some(raw) = text(&doc, "div.manga-summary-genres")? {
@@ -157,7 +166,15 @@ impl Reader for Madara {
     }
 
     fn chapters(&self, s: &Site, key: &str) -> ResultOf<Vec<ChapterItem>> {
+        if self.route == "dragontranslationorg" { return other::dragon_index(s, key); }
+        if self.route == "cartoonporn" { return other::cartoon_index(s, key); }
         let rows = ChapterRows { row: self.chapters, link: self.chapter_link, title: self.chapter_title, date: self.chapter_date };
+        match self.route {
+            "littletyrant" => return other::tyrant(s, key, &rows, post_id),
+            "mangarama" => return other::ukrainian_chapters(s, key, &rows),
+            "mangasnosekai" => return Err(UNSUPPORTED.into()),
+            _ => {}
+        }
         let mut chapters = Vec::new();
         let mut seen = BTreeSet::new();
         let mut last = None;
@@ -200,7 +217,16 @@ impl Reader for Madara {
     }
 
     fn images(&self, s: &Site, key: &str) -> ResultOf<Vec<String>> {
+        // Upstream requires a protected renderer, a session-bound exchange
+        // or a verification step. Do not send those requests from the guest.
+        if matches!(self.route, "littletyrant" | "mangarama" | "madaradex" | "mangasnosekai" |
+            "ero18x" | "manhwadashraw" | "mangatilkisi" | "hentaicube" | "mangahubfr") {
+            return Err(DENIED.into());
+        }
         let mut doc = s.get(key)?;
+        if s.id.ends_with(".barmanga") && doc.select_first(".manga-reader-container + script")?.is_some() {
+            return Err(DENIED.into());
+        }
         if self.route == "indimanga" && text(&doc, ".reading-content")?.is_some_and(|v| v.contains("Chapter Locked")) {
             return Err("source.subscription".into());
         }
@@ -210,8 +236,26 @@ impl Reader for Madara {
         if doc.select_first(".reading-content div.displayImage + script")?.is_some() {
             return Err(UNSUPPORTED.into());
         }
+        if self.route == "doodmanga" {
+            if doc.select_first("div.text-center > script")?.is_some() { return Err(DENIED.into()); }
+            return images(&doc, key, self.pages, &["src"]);
+        }
+        if matches!(self.route, "manhuabug" | "manhuathai") {
+            return images(&doc, key, self.pages, &["data-srcset", "data-src", "data-lazy-src", "src"]);
+        }
         if self.route == "jellycomics" {
             return images(&doc, key, self.pages, &["data-bg", "data-src", "data-lazy-src", "src"]);
+        }
+        if self.route == "hentai4free" { return other::oneshot(&doc, key); }
+        if self.route == "cartoonporn" {
+            let mut urls = images(&doc, key, "img.manga-img", LAZY)?;
+            let mut seen = BTreeSet::new();
+            urls.retain(|url| url.contains("/WP-manga/data/") && seen.insert(url.clone()));
+            if urls.is_empty() { return Err(INVALID.into()); }
+            return Ok(urls);
+        }
+        if self.route == "mangadistrict" {
+            return images(&doc, key, self.pages, &["data-wpfc-original-src", "data-src", "data-lazy-src", "src"]);
         }
         images(&doc, key, self.pages, LAZY)
     }

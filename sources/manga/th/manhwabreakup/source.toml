@@ -1,0 +1,11 @@
+id = "org.omnira.th.manhwabreakup"
+name = "ManhwaBreakup"
+lang = "th"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://www.manhwabreakup.com"]
+cover_origins = ["https://www.manhwabreakup.com"]
+description = "Illustrated series from ManhwaBreakup."

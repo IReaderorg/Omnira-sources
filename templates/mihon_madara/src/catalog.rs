@@ -21,17 +21,24 @@ const STATES: &[(&str, &str)] = &[
 ];
 
 pub fn filters(c: &Madara, s: &Site) -> Vec<FilterDef> {
+    if c.route == "mangarama" {
+        return vec![other::UK_ORDER.definition(), input("genre", "Жанри"), input("exclude", "Виключити жанри"),
+            input("type", "Тип"), input("status", "Статус"), input("translator", "Команда перекладу"),
+            input("mcf_year_from", "Рік від"), input("mcf_year_to", "Рік до")];
+    }
+    if c.route == "noindexscan" { return other::portuguese_filters(); }
     if c.route == "goodtoon" { return vec![input("genre", "Genre slug")]; }
     if c.route == "frierenonline" { return vec![]; }
     let order = if c.route == "aquamanga" { AQUA } else { ORDER };
     let mut fields = vec![order.definition(), input("genre", if c.html { "Genre slug" } else { "Genre slugs, comma separated" })];
+    if c.route == "nhentaiyaoi" { fields.push(input("language", "Language slug for browsing or name for search")); }
     if c.route == "allporncomic" { fields.push(input("genre_id", "Genre ID for text searches")); }
-    if !c.html || matches!(c.route, "kensscan" | "bakamh" | "zazamanga" | "lgbtics") {
+    if !c.html || matches!(c.route, "hentaitecanet" | "kensscan" | "bakamh" | "zazamanga" | "lgbtics") {
         fields.extend([input("author", "Author"), input("artist", "Artist"), input("release", "Year")]);
         for &(label, id) in STATES.iter().chain([("Match every genre", "all_genres")].iter()) {
             fields.push(FilterDef::Toggle { id: id.into(), label: label.into(), default: false });
         }
-        if s.nsfw && !matches!(c.route, "lgbtics" | "kensscan" | "bakamh") { fields.push(ADULT.definition()); }
+        if s.nsfw && !matches!(c.route, "hentaitecanet" | "lgbtics" | "kensscan" | "bakamh") { fields.push(ADULT.definition()); }
         if c.route == "lgbtics" { fields.push(input("parody", "Parody slug")); }
         if c.route == "bakamh" {
             fields.push(input("tags", "Tags, comma separated"));
@@ -185,14 +192,26 @@ fn archive_url(c: &Madara, s: &Site, listing: &str, page: u32, q: &str, f: &[Fil
         if aqua && !genre.is_empty() { params.add("genre", slug(genre)?); }
         if !q.is_empty() { params.add(c.search_param, q); }
     }
+    if c.route == "nhentaiyaoi" && !field(f, "language").is_empty() { params.add("wp-manga-author", slug(field(f, "language"))?); }
     Ok(params.url(&url))
 }
 
 pub fn browse(c: &Madara, s: &Site, listing: &str, page: u32, q: &str, f: &[FilterValue]) -> ResultOf<BookPage> {
     if !s.nsfw && !field(f, "adult").is_empty() { return Err(DENIED.into()); }
+    if c.route == "mangarama" { return other::ukrainian(s, listing, q, f); }
+    if !q.is_empty() && matches!(c.route, "manhwadashraw" | "ero18x") { return Err(UNSUPPORTED.into()); }
+    let normalized;
+    let q = if c.route == "hentaicube" {
+        normalized = q.replace('–', "-").replace('’', "'").replace(['“', '”'], "\"");
+        normalized.as_str()
+    } else { q };
+    if c.route == "noindexscan" { return other::portuguese(c, s, listing, page, q, f); }
+    if (c.route == "cartoonporn" && listing == "popular") || (c.route == "dragontranslationorg" && listing == "latest") {
+        return other::alternate_archive(c, s, page);
+    }
     if matches!(c.route, "goodtoon" | "zazamanga")
-        || (listing.is_empty() && matches!(c.route, "kensscan" | "mangahot" | "lgbtics" | "bakamh"))
-        || (!q.is_empty() && matches!(c.route, "allporncomic" | "topmanhuafan")) {
+        || (listing.is_empty() && matches!(c.route, "hentaitecanet" | "kensscan" | "mangahot" | "lgbtics" | "bakamh"))
+        || (!q.is_empty() && matches!(c.route, "nhentaiyaoi" | "allporncomic" | "topmanhuafan")) {
         return custom(c, s, listing, page, q, f);
     }
     if c.html {
@@ -289,7 +308,10 @@ fn custom(c: &Madara, s: &Site, listing: &str, page: u32, q: &str, f: &[FilterVa
         params.add("post_type", "wp-manga");
         if route != "topmanhuafan" {
             if !sort.is_empty() { params.add(if route == "zazamanga" { "orderby" } else { c.order_param }, sort); }
-            if route == "allporncomic" {
+            if route == "nhentaiyaoi" {
+                if !field(f, "language").is_empty() { params.add("author", field(f, "language")); }
+                else if !genre.is_empty() { params.add("genre[]", slug(genre)?); }
+            } else if route == "allporncomic" {
                 let id = field(f, "genre_id");
                 if !id.is_empty() {
                     if !id.bytes().all(|b| b.is_ascii_digit()) { return Err(INVALID.into()); }

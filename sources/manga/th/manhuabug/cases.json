@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "source": "org.omnira.th.manhuabug",
+  "cases": [
+    {
+      "name": "mixed-reader-no-partial-result",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.manhuabug.com/manga/test/arrival/"
+      },
+      "responses": [
+        {
+          "url": "https://www.manhuabug.com/manga/test/arrival/",
+          "body": "<div class='reading-content'><img src='/first.png'><div class='displayImage'></div><script type='application/json'>{}</script></div>"
+        }
+      ],
+      "expect": {
+        "kind": "error",
+        "message": "source.unsupported"
+      }
+    },
+    {
+      "name": "public-images",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.manhuabug.com/manga/test/arrival/"
+      },
+      "responses": [
+        {
+          "url": "https://www.manhuabug.com/manga/test/arrival/",
+          "body": "<div class='reading-content'><img data-srcset='/small.png 100w, /first.png 640w'><img src='/second.png'></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.manhuabug.com/first.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.manhuabug.com/second.png"
+          }
+        ]
+      }
+    }
+  ]
+}

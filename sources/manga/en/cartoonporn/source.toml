@@ -1,0 +1,11 @@
+id = "org.omnira.en.cartoonporn"
+name = "CartoonPorn"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://cartoonporn.to"]
+cover_origins = ["https://cartoonporn.to"]
+description = "Illustrated series from CartoonPorn."

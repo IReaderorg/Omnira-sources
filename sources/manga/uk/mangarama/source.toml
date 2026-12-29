@@ -1,0 +1,11 @@
+id = "org.omnira.uk.mangarama"
+name = "Mangarama"
+lang = "uk"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://mangarama.com.ua"]
+cover_origins = ["https://mangarama.com.ua"]
+description = "Illustrated series from Mangarama."

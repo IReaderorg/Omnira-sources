@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "source": "org.omnira.hi.indimanga",
+  "cases": [
+    {
+      "name": "coins-required",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://indimanga.in/manga/test/arrival/"
+      },
+      "responses": [
+        {
+          "url": "https://indimanga.in/manga/test/arrival/",
+          "body": "<div class='reading-content'>Chapter Locked</div>"
+        }
+      ],
+      "expect": {
+        "kind": "error",
+        "message": "source.subscription"
+      }
+    }
+  ]
+}
