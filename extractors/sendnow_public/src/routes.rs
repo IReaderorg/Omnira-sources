@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Translate only registered public link shapes. A file and a server are
 //! never exchanged for a similarly named service or another suffix.
+#[path = "../../multicloudlinks_com/src/reference.rs"]
+pub mod multicloud;
+
 use omnira_source_sdk::{capabilities::Failure, content::Track};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -106,6 +109,12 @@ pub fn km_route(url: &str) -> Option<Service> {
 /// never contacts the listed origin using the KMCloud or catalog grant.
 pub fn km_file(url: &str) -> Option<Track> {
     use omnira_regional_video::routing;
+    // Multi2 registers this specific origin. The other MultiCloud
+    // installations belong to different upstream plugins.
+    let site = multicloud::MULTICLOUD[0];
+    if let Some(asset) = multicloud::cloud_link(site, url) {
+        return routing::by_origin(&format!("multi-{asset}"), "MultiCloud", site, &asset).ok();
+    }
     let (origin, server, label, asset) = [
         ("https://hubcloud.mov", "hubmov", "HubCloud"),
         ("https://hubcloud.cx", "hubcx", "HubCloud"),

@@ -55,7 +55,8 @@ pub fn file_link(origin: &str, url: &str) -> Option<String> {
     Some(format!("csx1.{prefix}.{id}"))
 }
 
-fn public_id(id: &str) -> bool {
+/// Only an individual public file ID, never a URL, route or account selector.
+pub fn public_id(id: &str) -> bool {
     (3..=96).contains(&id.len())
         && id.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
         && id.bytes().any(|b| b.is_ascii_alphanumeric())

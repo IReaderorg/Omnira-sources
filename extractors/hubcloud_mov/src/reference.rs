@@ -15,6 +15,7 @@ pub enum Family {
     HbLinks,
     HowBlogs,
     GoFlix,
+    MultiCloud,
 }
 
 impl Family {
@@ -74,6 +75,8 @@ const RELAYS: &[(&str, &str)] = &[
     ("https://goflix.sbs", "GoFlix"),
 ];
 
+pub use crate::services::multicloud::{MULTICLOUD, cloud_link};
+
 pub fn identity(url: &str) -> String {
     let mut hasher = DefaultHasher::new();
     hasher.write(url.as_bytes());
@@ -82,6 +85,15 @@ pub fn identity(url: &str) -> String {
 
 impl Site {
     pub fn page(self, key: &str) -> Result<String> {
+        if self.family == Family::MultiCloud {
+            let (scope, id) = key.strip_prefix("cloud1.").and_then(|v| v.split_once('.'))
+                .ok_or(Failure::Permission)?;
+            let page = format!("{}/{scope}/{id}", self.origin);
+            if cloud_link(self.origin, &page).as_deref() != Some(key) {
+                return Err(Failure::Permission);
+            }
+            return Ok(page);
+        }
         if let Some(asset) = key.strip_prefix("relay1.") {
             if !self.family.relay() {
                 return Err(Failure::Permission);
@@ -116,6 +128,8 @@ pub fn proposed(url: &str) -> Option<Track> {
         Some((origin, label, routing::file_link(origin, url)?))
     }).or_else(|| RELAYS.iter().find_map(|&(origin, label)| {
         Some((origin, label, routing::relay_link(origin, url)?))
+    })).or_else(|| MULTICLOUD.iter().find_map(|&origin| {
+        Some((origin, "MultiCloud", cloud_link(origin, url)?))
     }))?;
     let key = format!("file-{}", identity(url));
     routing::by_origin(&key, label, origin, &asset).ok()
@@ -135,6 +149,21 @@ mod tests {
                 let track = proposed(&url).expect("exact installed service reference");
                 assert_eq!(track.deferred_key, Some(format!("extract/host/{}/{key}", &origin[8..])));
                 assert!(track.url.is_none() && track.seekable && !track.download && !track.cast);
+            }
+        }
+    }
+
+    #[test]
+    fn a_view_or_watch_link_cannot_open_another_cloud_endpoint() {
+        for &origin in MULTICLOUD {
+            let site = Site { family: Family::MultiCloud, origin, name: "Cloud", source: "test" };
+            assert_eq!(site.page("cloud1.view.River_09").expect("public item"),
+                format!("{origin}/view/River_09"));
+            assert_eq!(site.page("cloud1.watch.River_09").is_ok(), origin == MULTICLOUD[0]);
+            for key in ["cloud1.view.login", "cloud1.watch.River09?x", "cloud1.api.River09",
+                "cloud1.view.River09.more", "relay1.p.River09", "csx1.drive.River09"]
+            {
+                assert!(site.page(key).is_err());
             }
         }
     }
