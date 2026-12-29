@@ -1,0 +1,11 @@
+id = "org.omnira.pt.pinkrosa"
+name = "Pink Rosa"
+lang = "pt"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://scanpinkrosa.blogspot.com", "https://blogger.googleusercontent.com"]
+cover_origins = ["https://scanpinkrosa.blogspot.com", "https://blogger.googleusercontent.com"]
+description = "Pink Rosa · pt manga"

@@ -1,0 +1,11 @@
+id = "org.omnira.en.murimscan"
+name = "MurimScan"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.murimscans.site", "https://blogger.googleusercontent.com"]
+cover_origins = ["https://www.murimscans.site", "https://blogger.googleusercontent.com"]
+description = "MurimScan · en manga"

@@ -1,0 +1,11 @@
+id = "org.omnira.en.kaijimangaonline"
+name = "Kaiji Manga Online"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://w9.kaijimanga.com", "https://blogger.googleusercontent.com", "https://bp.blogspot.com"]
+cover_origins = ["https://w9.kaijimanga.com", "https://blogger.googleusercontent.com", "https://bp.blogspot.com"]
+description = "Kaiji Manga Online · en manga"

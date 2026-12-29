@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "source": "org.omnira.ar.murim",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ar.murim",
+          "lang": "ar",
+          "nsfw": false,
+          "supports_latest": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "2025/01/sample.html",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

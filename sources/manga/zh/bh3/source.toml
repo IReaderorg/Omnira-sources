@@ -1,0 +1,11 @@
+id = "org.omnira.zh.bh3"
+name = "《崩坏3》IP站"
+lang = "zh"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhua"]
+nsfw = false
+origins = ["https://comic.bh3.com"]
+cover_origins = ["https://comic.bh3.com"]
+description = "《崩坏3》IP站 · zh manhua"

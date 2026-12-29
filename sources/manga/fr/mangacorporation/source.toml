@@ -1,0 +1,11 @@
+id = "org.omnira.fr.mangacorporation"
+name = "Manga-Corporation"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://manga-corporation.com"]
+cover_origins = ["https://manga-corporation.com"]
+description = "Manga-Corporation · fr manga"

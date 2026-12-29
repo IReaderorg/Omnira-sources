@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.ja.rawuwu",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ja.rawuwu",
+          "lang": "ja",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://rawuwu.net/spa/genre/all?status=&sort=most_viewed&page=1",
+          "contentType": "application/json",
+          "body": "{\"manga_list\": [{\"manga_id\": 7, \"manga_name\": \"Sample\"}], \"pagi\": {\"button\": {\"next\": 2}}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://rawuwu.net/raw/7",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "raw/7",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://rawuwu.net/raw/7/episode/1.5"
+      },
+      "responses": [
+        {
+          "url": "https://rawuwu.net/spa/manga/7",
+          "contentType": "application/json",
+          "body": "{\"detail\": {\"manga_id\": 7, \"manga_name\": \"Sample\"}, \"chapters\": [{\"chapter_number\": 1.5}]}"
+        },
+        {
+          "url": "https://rawuwu.net/spa/manga/7/1.5",
+          "contentType": "application/json",
+          "body": "{\"chapter_detail\": {\"server\": \"https://rawuwu.net/\", \"chapter_content\": \"<img data-src=\\\"2.jpg\\\"><img data-src=\\\"/1.jpg\\\">\"}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://rawuwu.net/2.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://rawuwu.net/1.jpg"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+id = "org.omnira.pt.hanmokkuscan"
+name = "Hanmokku Scan"
+lang = "pt"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://hanmokkuscan.blogspot.com", "https://blogger.googleusercontent.com"]
+cover_origins = ["https://hanmokkuscan.blogspot.com", "https://blogger.googleusercontent.com"]
+description = "Hanmokku Scan · pt manga"

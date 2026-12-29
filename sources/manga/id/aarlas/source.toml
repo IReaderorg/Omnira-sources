@@ -1,0 +1,11 @@
+id = "org.omnira.id.aarlas"
+name = "Aarlas"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.arlas.online", "https://blogger.googleusercontent.com"]
+cover_origins = ["https://www.arlas.online", "https://blogger.googleusercontent.com"]
+description = "Aarlas · id manga"

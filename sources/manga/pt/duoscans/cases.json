@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "source": "org.omnira.pt.duoscans",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.pt.duoscans",
+          "lang": "pt",
+          "nsfw": false,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "2025/01/sample.html",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "chapter-label",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://duoscanlators.blogspot.com/2025/01/sample.html",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://duoscanlators.blogspot.com/2025/01/sample.html",
+          "body": "<div id=\"clwd\"><script>clwd.run(\"Test\")</script></div>"
+        },
+        {
+          "url": "https://duoscanlators.blogspot.com/feeds/posts/default/-/Chapter/Test?alt=json&start-index=1&max-results=150",
+          "contentType": "application/json",
+          "body": "{\"feed\": {\"entry\": [{\"category\": [{\"term\": \"Chapter\"}], \"link\": [{\"rel\": \"alternate\", \"href\": \"https://duoscanlators.blogspot.com/2025/01/1.html\"}], \"title\": {\"$t\": \"First\"}}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "title": "First"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    }
+  ]
+}
