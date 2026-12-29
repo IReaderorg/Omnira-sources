@@ -60,14 +60,44 @@ fn locator(url: &str) -> Option<String> {
         .then(|| format!("{code}.{id}"))
 }
 
-fn frame(code: &str) -> Result<Option<String>> {
-    if code.len() > 4096 || !code.trim().starts_with("<iframe") || code.contains("srcdoc") {
-        return Ok(None);
+// Keep the row-to-frame association while parsing a batch in one host call.
+// Each accepted fragment has exactly one empty iframe and no other markup.
+fn frame(code: &str) -> Option<&str> {
+    const ROOTS: [&str; 3] = [
+        "https://csst.online/embed/", "https://monstro.site/embed/", "https://monstro.online/embed/",
+    ];
+    let code = code.trim();
+    if code.len() > 4096 || !ROOTS.iter().any(|root| code.contains(root)) { return None; }
+    let attrs = code.strip_prefix("<iframe")?.strip_suffix("</iframe>")?.trim_end().strip_suffix('>')?;
+    if !attrs.starts_with(char::is_whitespace) || attrs.contains(['<', '>'])
+        || attrs.to_ascii_lowercase().contains("srcdoc") {
+        return None;
     }
-    let html = Node::parse(code).map_err(|_| Fail::InvalidResponse)?;
-    let nodes = html.select("iframe[src]").map_err(|_| Fail::InvalidResponse)?;
-    let [node] = nodes.as_slice() else { return Ok(None) };
-    Ok(node.attr("src").as_deref().and_then(locator))
+    Some(code)
+}
+
+fn frames(items: &[Row]) -> Result<Vec<(u32, &str, String)>> {
+    let mut result = Vec::new();
+    for batch in items.chunks(64) {
+        let mut labels = Vec::new();
+        let mut fragments = String::new();
+        for item in batch {
+            let Some(n) = coordinate(&item.name) else { continue };
+            if restricted(&item.name) { continue; }
+            let Some(code) = frame(&item.code) else { continue };
+            fragments.push_str(code);
+            labels.push((n, item.name.as_str()));
+        }
+        if labels.is_empty() { continue; }
+        let nodes = web::rows(&fragments, "iframe", &[("", "src")], 64)?;
+        if labels.len() != nodes.len() { return Err(Fail::InvalidResponse); }
+        for ((number, title), node) in labels.into_iter().zip(nodes) {
+            if let Some(key) = web::field(&node, 0).and_then(locator) {
+                result.push((number, title, key));
+            }
+        }
+    }
+    Ok(result)
 }
 
 #[derive(Default)]
@@ -94,19 +124,15 @@ fn tracks(html: &str) -> Result<BTreeMap<u32, Episode>> {
         let script = script.text();
         for (display, items) in arguments(&script)? {
             let label = voice(&display);
-            for row in items {
-                let Some(n) = coordinate(&row.name) else { continue };
-                if restricted(&row.name) || !["https://csst.online/embed/", "https://monstro.site/embed/", "https://monstro.online/embed/"]
-                    .iter().any(|root| row.code.contains(*root)) { continue; }
-                let Some(key) = frame(&row.code)? else { continue };
+            for (n, title, key) in frames(&items)? {
                 if owners.insert(key.clone(), n).is_some_and(|number| number != n) {
                     return Err(Fail::Stale);
                 }
                 let episode = result.entry(n).or_insert_with(Episode::default);
-                if !episode.title.is_empty() && episode.title != row.name {
+                if !episode.title.is_empty() && episode.title != title {
                     return Err(Fail::InvalidResponse);
                 }
-                episode.title = row.name;
+                episode.title = title.into();
                 let mut track = Track::extracted(&key, "video", &label, EXTRACTOR, &key)
                     .map_err(|_| Fail::InvalidResponse)?;
                 track.edition = Some(label.clone());
@@ -159,6 +185,15 @@ mod tests {
         for bad in ["Сезон 2 Серія 1", "Трейлер 1", "Серії 1-2"] {
             assert!(coordinate(bad).is_none());
         }
+    }
+
+    #[test]
+    fn reject_nested_markup_and_inline_documents_before_batching() {
+        let root = "<iframe src='https://csst.online/embed/aa'></iframe>";
+        assert_eq!(frame(root), Some(root));
+        assert!(frame(&format!("{root}{root}")).is_none());
+        assert!(frame(&root.replace(" src=", " SRCDOC='content' src=")).is_none());
+        assert!(frame(&root.replace("iframe ", "iframe-unknown ")).is_none());
     }
 
     #[test]
