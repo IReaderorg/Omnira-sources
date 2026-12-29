@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.teletruyen",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.vi.teletruyen",
+          "lang": "vi",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://teletruyen.com/danh-sach/xem-nhieu?page=1",
+          "contentType": "text/html",
+          "body": "<div class=\"comic-item\"><a href=\"/may\"><h3 class=\"comic-title\">Mây</h3></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://teletruyen.com/may",
+              "title": "Mây"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "may",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://teletruyen.com/may/episode/chuong-7"
+      },
+      "responses": [
+        {
+          "url": "https://teletruyen.com/may",
+          "contentType": "text/html",
+          "body": "<table><tr><td><a href=\"/may/chuong-7\">Chap 7</a></td></tr></table>"
+        },
+        {
+          "url": "https://teletruyen.com/may/chuong-7",
+          "contentType": "text/html",
+          "body": "<div id=\"view-chapter\"><img data-src=\"/b\"><img data-src=\"/a\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://teletruyen.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://teletruyen.com/a"
+          }
+        ]
+      }
+    }
+  ]
+}
