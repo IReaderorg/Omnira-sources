@@ -1,0 +1,11 @@
+id = "org.omnira.ja.jestful"
+name = "Jestful"
+lang = "ja"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://jestful.net"]
+cover_origins = ["https://jestful.net"]
+description = "Jestful · ja manga"
