@@ -1,0 +1,6 @@
+{"version":1,"source":"org.omnira.en.hypercomic","cases":[
+ {"name":"open","request":{"op":"chapter_content","chapter_key":"1/chapter/2"},
+ "responses":[{"url":"https://play.hypercomic.io/Webtoon/episode/1/1/","contentType":"text/html","body":"<script>function goPage(){let totalPage=1;}</script><div class='webtoon_list_type_06'><a onclick=\"webtoonpay('3')\"></a><a onclick=\"viewPage('2')\"><b class='title'>Intro</b></a></div>"},
+ {"url":"https://play.hypercomic.io/Webtoon/episodeview/1/2/1/1/asc","contentType":"text/html","body":"<div class='webtoon_view'><img src='/a'></div>"}],
+ "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://play.hypercomic.io/a"}]}}
+]}

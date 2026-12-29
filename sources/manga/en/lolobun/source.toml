@@ -1,0 +1,11 @@
+id = "org.omnira.en.lolobun"
+name = "LoLoBun"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://www.lolobun.com","https://osrs.sfacg.com"]
+cover_origins = ["https://www.lolobun.com","https://osrs.sfacg.com"]
+description = "LoLoBun comics and free chapters."
