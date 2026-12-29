@@ -1,0 +1,11 @@
+id = "org.omnira.es.eternalmangas"
+name = "EternalMangas"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://eternalmangas.org"]
+cover_origins = ["https://eternalmangas.org"]
+description = "Illustrated series from EternalMangas."
