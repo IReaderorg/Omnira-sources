@@ -1,0 +1,352 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.yesilcamtv",
+  "cases": [
+    {
+      "name": "catalog",
+      "request": {
+        "op": "book_list",
+        "listing_id": "dram",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://yesilcamtv.com.tr/category/dram/",
+          "contentType": "text/html",
+          "body": "<div class=\"poster\"><a title=\"Nehir\" href=\"/dizi/nehir\"><img alt=\"Nehir\"></a></div><div class=\"poster\"><a title=\"Köprü\" href=\"/kopru/\"><img alt=\"Köprü\"></a></div><div class=\"poster\"><a title=\"Other\" href=\"/category/korku/\"><img alt=\"Other\"></a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://yesilcamtv.com.tr/dizi/nehir",
+              "title": "Nehir"
+            },
+            {
+              "key": "https://yesilcamtv.com.tr/kopru/",
+              "title": "Köprü"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "single-page",
+      "request": {
+        "op": "book_list",
+        "listing_id": "dram",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "query",
+      "request": {
+        "op": "search",
+        "query": "River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://yesilcamtv.com.tr/?s=River",
+          "contentType": "text/html",
+          "body": "<div class=\"poster\"><a title=\"Nehir\" href=\"/dizi/nehir\"><img alt=\"Nehir\"></a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://yesilcamtv.com.tr/dizi/nehir",
+              "title": "Nehir"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "exact-slug",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "dizi/nehir"
+      },
+      "responses": [
+        {
+          "url": "https://yesilcamtv.com.tr/dizi/nehir",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1><a href=\"/dizi/nehir/sezon-2-bolum-3\">3. Bölüm</a><a href=\"/dizi/nehirler/sezon-2-bolum-3\">3. Bölüm</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "dizi/nehir",
+          "kind": "series",
+          "parts": [
+            {
+              "key": "p.ep.dizi.nehir.sezon-2-bolum-3",
+              "number": "3",
+              "title": "3. Bölüm"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "conflicting-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "dizi/nehir"
+      },
+      "responses": [
+        {
+          "url": "https://yesilcamtv.com.tr/dizi/nehir",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1><a href=\"/dizi/nehir/sezon-2-bolum-3\">3. Bölüm</a><a href=\"/dizi/nehir/sezon-2-bolum-03\">3. Bölüm</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "series-no-film-fallback",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "dizi/nehir"
+      },
+      "responses": [
+        {
+          "url": "https://yesilcamtv.com.tr/dizi/nehir",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "direct-plus-choices",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.yesilcamtv.series.p.ep.dizi.nehir.sezon-2-bolum-3"
+      },
+      "playbackProvider": "yesilcamtv",
+      "grants": [
+        "https://yesilcamtv.com.tr"
+      ],
+      "responses": [
+        {
+          "url": "https://yesilcamtv.com.tr/dizi/nehir/sezon-2-bolum-3",
+          "contentType": "text/html",
+          "body": "<video><source src=\"/show/demo.m3u8\" type=\"application/x-mpegURL\"><track kind=\"subtitles\" srclang=\"tr\" src=\"/demo.vtt\"></video><iframe src=\"https://vidoza.net/embed-Example3.html\"></iframe><iframe src=\"https://goodstream.one/embed/BlueRiver\"></iframe><iframe src=\"https://vidoza.net/embed-Example3.html\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.yesilcamtv.series.p.ep.dizi.nehir.sezon-2-bolum-3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "adaptive": true
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "tr",
+                      "format": "vtt"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Example3",
+                      "seekable": true,
+                      "label": "Vidoza"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.es.goodstream/e.BlueRiver",
+                      "seekable": true,
+                      "label": "Goodstream"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "movie-embed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.yesilcamtv.movie.d.film.kopru"
+      },
+      "playbackProvider": "yesilcamtv",
+      "grants": [
+        "https://yesilcamtv.com.tr"
+      ],
+      "responses": [
+        {
+          "url": "https://yesilcamtv.com.tr/kopru/",
+          "contentType": "text/html",
+          "body": "<script type=\"application/ld+json\">{\"@type\":\"VideoObject\",\"embedUrl\":\"https://yesilcamtv.com.tr/embed/identify/\"}</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://yesilcamtv.com.tr/embed/identify/",
+          "contentType": "text/html",
+          "body": "<video><source src=\"/show/demo.m3u8\" type=\"application/x-mpegURL\"><track kind=\"subtitles\" srclang=\"tr\" src=\"/demo.vtt\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.yesilcamtv.movie.d.film.kopru",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "adaptive": true
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "tr",
+                      "format": "vtt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "protected-video",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.yesilcamtv.movie.d.film.kopru"
+      },
+      "playbackProvider": "yesilcamtv",
+      "grants": [
+        "https://yesilcamtv.com.tr"
+      ],
+      "responses": [
+        {
+          "url": "https://yesilcamtv.com.tr/kopru/",
+          "contentType": "text/html",
+          "body": "<script type=\"application/ld+json\">{\"@type\":\"VideoObject\",\"isAccessibleForFree\":false,\"contentUrl\":\"https://yesilcamtv.com.tr/v.mp4\"}</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "unsupported-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.yesilcamtv.series.p.ep.dizi.nehir.sezon-2-bolum-3"
+      },
+      "playbackProvider": "yesilcamtv",
+      "grants": [
+        "https://yesilcamtv.com.tr"
+      ],
+      "responses": [
+        {
+          "url": "https://yesilcamtv.com.tr/dizi/nehir/sezon-2-bolum-3",
+          "contentType": "text/html",
+          "body": "<iframe src=\"https://other.invalid/embed/demo\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "deny-cross-kind",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.yesilcamtv.movie.p.ep.dizi.nehir.sezon-2-bolum-3"
+      },
+      "playbackProvider": "yesilcamtv",
+      "grants": [
+        "https://yesilcamtv.com.tr"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}
