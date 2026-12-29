@@ -6,7 +6,7 @@
 #[path = "../../cloud_video/src/factory/clear.rs"]
 mod clear;
 mod servers;
-pub use clear::Alternatives;
+pub use clear::{Alternatives, file_format as format_from_url, media_format};
 pub use servers::{Server, direct};
 pub use omnira_source_sdk::capabilities::Failure as Fail;
 use omnira_source_sdk::{
@@ -439,18 +439,6 @@ pub fn https(s: &str) -> Option<&str> {
         return None;
     }
     Some(s)
-}
-
-pub fn format_from_url(url: &str) -> Option<&'static str> {
-    let ext = url.split('?').next()?.rsplit_once('.')?.1;
-    match ext.to_ascii_lowercase().as_str() {
-        "m3u8" => Some("hls"),
-        "mp4" => Some("mp4"),
-        "webm" => Some("webm"),
-        "vtt" => Some("vtt"),
-        "srt" => Some("srt"),
-        _ => None,
-    }
 }
 
 pub fn video(key: &str, label: &str, url: &str, format: &str) -> Result<Track> {

@@ -10,6 +10,9 @@ use std::collections::BTreeSet;
 #[path = "alternatives.rs"]
 mod alternatives;
 pub use alternatives::Alternatives;
+#[path = "formats.rs"]
+mod formats;
+pub use formats::{file_format, media_format};
 
 const LIMIT: usize = 64;
 
@@ -43,6 +46,26 @@ pub fn normalize(track: &mut Track) -> Result<(), Failure> {
         })
     {
         return Err(Failure::InvalidResponse);
+    }
+    let url = track.url.as_deref().ok_or(Failure::InvalidResponse)?;
+    let declared = track.format.as_deref().unwrap_or_default();
+    if let Some(kind) = media_format(url, declared) {
+        if matches!(kind, "srt" | "vtt") != (track.kind == "subtitle") {
+            return Err(Failure::InvalidResponse);
+        }
+        track.format = Some(kind.into());
+    } else if file_format(url).is_some()
+        || matches!(declared, "mp4" | "webm" | "hls" | "srt" | "vtt")
+    {
+        return Err(Failure::InvalidResponse);
+    }
+    // The stream may be sound even when an optional metadata field is
+    // unusable. Retain its original URL, rights, edition and expiry.
+    if track.codec.as_deref().is_some_and(|codec| !valid_text(codec, 64)) {
+        track.codec = None;
+    }
+    if track.bitrate == Some(0) {
+        track.bitrate = None;
     }
     if !matches!((track.width, track.height),
         (Some(1..=65536), Some(1..=65536)) | (None, None))
