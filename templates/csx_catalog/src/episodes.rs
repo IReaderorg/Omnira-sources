@@ -6,6 +6,7 @@ use video_listings::{Episode, MAX_EPISODES};
 
 #[derive(Default)]
 pub(super) struct Numbers {
+    serial: bool,
     pub seasons: BTreeSet<u32>,
     episodes: BTreeSet<(Option<u32>, u32)>,
 }
@@ -24,53 +25,134 @@ fn coordinate<'a>(word: &'a str, prefixes: &[&str]) -> Option<(u32, &'a str)> {
     Some((rest[..n].parse().ok()?, &rest[n..]))
 }
 
-impl Numbers {
-    pub fn observe(&mut self, heading: &str) -> Result<()> {
+// An episode range is not a single media file. A resolution or size after
+// a separator is descriptive metadata, not an additional episode number.
+fn range_tail(rest: &str) -> bool {
+    let tail = rest.trim_start();
+    let Some(value) = ["-", "–", "—", "to ", "through ", "&", ",", "/", "+", ".", "and "]
+        .iter().find_map(|prefix| tail.strip_prefix(prefix)).map(str::trim_start)
+    else {
+        return false;
+    };
+    let digits = value.bytes().take_while(u8::is_ascii_digit).count();
+    if digits == 0 {
+        return false;
+    }
+    let suffix = &value[digits..];
+    !["p", "k", "mb", "gb", "bit", "fps", "hz", "ch"].iter().any(|unit| {
+        suffix.trim_start().strip_prefix(unit)
+            .is_some_and(|after| !after.starts_with(|c: char| c.is_ascii_alphanumeric()))
+    })
+}
+
+#[derive(Clone, Copy, Default)]
+pub(super) struct Marker {
+    pub season: Option<u32>,
+    pub episode: Option<u32>,
+    pub ambiguous: bool,
+    pub serial: bool,
+}
+
+impl Marker {
+    fn record(&mut self, season: bool, number: u32, rest: &str) {
+        self.serial = true;
+        let slot = if season { &mut self.season } else { &mut self.episode };
+        if slot.replace(number).is_some_and(|prior| prior != number) || range_tail(rest) {
+            self.ambiguous = true;
+        }
+    }
+
+    pub fn parse(heading: &str) -> Self {
+        let mut result = Self::default();
         if heading.len() > 1024 {
-            return Ok(());
+            result.ambiguous = true;
+            return result;
         }
         let text = heading.to_ascii_lowercase();
-        if text.contains("zip") {
-            return Ok(());
-        }
-        let mut season = None;
-        let mut episode = None;
-        let mut ambiguous = false;
         let bytes = text.as_bytes();
         for (i, &b) in bytes.iter().enumerate() {
-            if !matches!(b, b's' | b'e') || (i > 0 && bytes[i - 1].is_ascii_alphanumeric()) {
+            if !b.is_ascii_alphanumeric() || (i > 0 && bytes[i - 1].is_ascii_alphanumeric()) {
                 continue;
             }
             let mut word = &text[i..];
-            if let Some((number, rest)) = coordinate(word, &["season", "s"]) {
-                if rest.starts_with(|c: char| c.is_ascii_alphabetic()) && !rest.starts_with('e') {
+            if b.is_ascii_digit() {
+                // Explicit season x episode form, never image dimensions.
+                let width = word.bytes().take_while(u8::is_ascii_digit).count();
+                if width <= 2 && word[width..].starts_with('x')
+                    && let Some((episode, tail)) = coordinate(&word[width..], &["x"])
+                    && !tail.starts_with(|c: char| c.is_ascii_alphanumeric())
+                    && let Ok(season) = word[..width].parse()
+                {
+                    result.record(true, season, "");
+                    result.record(false, episode, tail);
+                }
+                continue;
+            }
+            if let Some((number, tail)) = coordinate(word, &["specials", "special", "ova", "sp"]) {
+                if !tail.starts_with(|c: char| c.is_ascii_alphanumeric()) {
+                    result.record(true, 0, "");
+                    result.record(false, number, tail);
+                }
+                continue;
+            }
+            if ["specials", "special", "ova"].iter().any(|prefix| {
+                word.strip_prefix(prefix).is_some_and(|s| s.trim_start().starts_with("ep"))
+            }) {
+                result.record(true, 0, "");
+            }
+            if let Some((number, rest)) = coordinate(word, &["seasons", "season", "s"]) {
+                if rest.starts_with(|c: char| c.is_ascii_alphabetic())
+                    && coordinate(rest, &["episode", "ep", "e"]).is_none()
+                {
                     continue;
                 }
-                if season.replace(number).is_some_and(|other| other != number) {
-                    ambiguous = true;
-                }
-                self.seasons.insert(number);
+                result.record(true, number, rest);
                 word = rest;
             }
-            if let Some((number, rest)) = coordinate(word, &["episode", "ep", "e"]) {
+            if let Some((number, rest)) = coordinate(word, &["episodes", "episode", "eps", "ep", "e"]) {
                 if rest.starts_with(|c: char| c.is_ascii_alphanumeric()) {
+                    if coordinate(rest, &["episode", "ep", "e"]).is_some() {
+                        result.serial = true;
+                        result.ambiguous = true;
+                    }
                     continue;
                 }
-                let tail = rest.trim_start();
-                if ["-", "–", "to ", "&", ","]
-                    .into_iter()
-                    .filter_map(|s| tail.strip_prefix(s))
-                    .any(|v| v.trim_start().starts_with(|c: char| c.is_ascii_digit()))
-                {
-                    ambiguous = true;
-                }
-                if episode.replace(number).is_some_and(|other| other != number) {
-                    ambiguous = true;
-                }
+                result.record(false, number, rest);
             }
         }
-        if !ambiguous && let Some(number) = episode {
-            self.episodes.insert((season, number));
+        result
+    }
+}
+
+impl Numbers {
+    pub fn observe(&mut self, heading: &str) -> Result<()> {
+        if heading.len() > 1024 || heading.to_ascii_lowercase().contains("zip") {
+            return Ok(());
+        }
+        let row = Marker::parse(heading);
+        self.serial |= row.serial;
+        if !row.ambiguous {
+            if let Some(season) = row.season {
+                self.seasons.insert(season);
+            }
+            if let Some(number) = row.episode {
+                self.episodes.insert((row.season, number));
+            }
+        }
+        if self.seasons.len() > 128 || self.episodes.len() > MAX_EPISODES {
+            return Err(Fail::InvalidResponse);
+        }
+        Ok(())
+    }
+
+    pub fn include(&mut self, rows: &[Episode]) -> Result<()> {
+        for row in rows {
+            if let Some(season) = row.season {
+                self.seasons.insert(season);
+            }
+            if let Some(number) = row.number {
+                self.episodes.insert((row.season, number));
+            }
         }
         if self.seasons.len() > 128 || self.episodes.len() > MAX_EPISODES {
             return Err(Fail::InvalidResponse);
@@ -79,7 +161,7 @@ impl Numbers {
     }
 
     pub fn is_serial(&self) -> bool {
-        !self.seasons.is_empty() || !self.episodes.is_empty()
+        self.serial
     }
 
     pub fn entries(self, meta: Option<&[Video]>) -> Result<Vec<Episode>> {
@@ -202,5 +284,37 @@ mod tests {
         index.observe("Season 10 720p").unwrap();
         assert!(index.is_serial());
         assert!(index.entries(None).unwrap().is_empty());
+    }
+}
+
+#[cfg(test)]
+mod marker_cases {
+    use super::*;
+
+    #[test]
+    fn bundles_and_fractional_numbers_never_resolve_as_a_single_episode_or_movie() {
+        for label in [
+            "Episodes 1-3", "S01E02–E03", "Season 1 to 2 Episode 3", "Ep 2.5",
+            "E01 & 02", "S02E03E04", "Episode 2 through 5", "2x03 + 4", "S01 Special 2",
+        ] {
+            let mut numbers = Numbers::default();
+            numbers.observe(label).unwrap();
+            assert!(numbers.is_serial(), "{label}");
+            assert!(numbers.entries(None).unwrap().is_empty(), "{label}");
+        }
+    }
+
+    #[test]
+    fn explicit_specials_and_quality_suffixes_preserve_coordinates() {
+        let mut numbers = Numbers::default();
+        for label in ["S00E01", "Special 2", "OVA 3", "02x10", "Season 2 Episode 11 - 720p"] {
+            numbers.observe(label).unwrap();
+        }
+        let episodes = numbers.entries(None).unwrap();
+        assert_eq!(
+            episodes.iter().map(|row| row.id.as_str()).collect::<Vec<_>>(),
+            ["S00E01", "S00E02", "S00E03", "S02E10", "S02E11"]
+        );
+        assert!(!Marker::parse("Special Edition 1920x1080").serial);
     }
 }
