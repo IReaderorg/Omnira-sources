@@ -1,0 +1,11 @@
+id = "org.omnira.en.komix"
+name = "Komix"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://komix.to"]
+cover_origins = ["https://komix.to"]
+description = "Komix editions and group-specific chapter lists."
