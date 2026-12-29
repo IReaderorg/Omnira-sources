@@ -1,0 +1,11 @@
+id = "org.omnira.tr.aftertoon"
+name = "AfterToon"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://aftertoon.com"]
+cover_origins = ["https://aftertoon.com"]
+description = "AfterToon · tr manga"
