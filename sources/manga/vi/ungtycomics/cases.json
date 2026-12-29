@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.ungtycomics",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.vi.ungtycomics",
+          "lang": "vi",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://ungtycomics.net/tim-truyen?sort=views&page=1",
+          "contentType": "text/html",
+          "body": "<div class=\"list-comics\"><div class=\"item-comics\"><h3 class=\"content-title\"><a href=\"/truyen/sample\">作品</a></h3></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://ungtycomics.net/truyen/sample",
+              "title": "作品"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen/sample",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://ungtycomics.net/truyen/sample/episode/read/1"
+      },
+      "responses": [
+        {
+          "url": "https://ungtycomics.net/truyen/sample",
+          "contentType": "text/html",
+          "body": "<div id=\"chapter_list\"><div class=\"item-chapter\"><div class=\"episode-title\"><a href=\"/read/1\">Một</a></div></div></div>"
+        },
+        {
+          "url": "https://ungtycomics.net/read/1",
+          "contentType": "text/html",
+          "body": "<div class=\"content-container\"><img class=\"chapter-img\" data-src=\"/two\"><img class=\"chapter-img\" src=\"/one\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://ungtycomics.net/two"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://ungtycomics.net/one"
+          }
+        ]
+      }
+    }
+  ]
+}

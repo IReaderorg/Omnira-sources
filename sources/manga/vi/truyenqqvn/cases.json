@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.truyenqqvn",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.vi.truyenqqvn",
+          "lang": "vi",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://truyenqq.com.vn/truyen-hot",
+          "contentType": "text/html",
+          "body": "<div class=\"inner\"><div class=\"item\"><div class=\"info\"><h3><a href=\"/nang\">Nắng</a></h3></div></div></div><div class=\"pagination\"><a href=\"?page=2\"></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://truyenqq.com.vn/nang",
+              "title": "Nắng"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://truyenqq.com.vn/nang/episode/nang/chapter-2"
+      },
+      "responses": [
+        {
+          "url": "https://truyenqq.com.vn/nang",
+          "contentType": "text/html",
+          "body": "<div class=\"reading-list\"><div class=\"item\"><a href=\"/nang/chapter-2\">Hai</a></div></div>"
+        },
+        {
+          "url": "https://truyenqq.com.vn/nang/chapter-2",
+          "contentType": "text/html",
+          "body": "<img class=\"lazy\" data-src=\"/z\"><img class=\"lazy\" data-src=\"/a\">"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://truyenqq.com.vn/z"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://truyenqq.com.vn/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "login-required",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://truyenqq.com.vn/nang/episode/nang/chapter-2"
+      },
+      "responses": [
+        {
+          "url": "https://truyenqq.com.vn/nang",
+          "contentType": "text/html",
+          "body": "<div class=\"reading-list\"><div class=\"item\"><a href=\"/nang/chapter-2\">Hai</a></div></div>"
+        },
+        {
+          "url": "https://truyenqq.com.vn/nang/chapter-2",
+          "contentType": "text/html",
+          "body": "<a href=\"/account/google\">Sign in</a>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "nang",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

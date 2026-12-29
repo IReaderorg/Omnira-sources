@@ -1,0 +1,11 @@
+id = "org.omnira.vi.ungtycomics"
+name = "Ưng Tỷ Comics"
+lang = "vi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://ungtycomics.net"]
+cover_origins = ["https://ungtycomics.net"]
+description = "Ưng Tỷ Comics · vi manga"
