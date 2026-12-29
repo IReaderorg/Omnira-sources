@@ -59,6 +59,7 @@ fn more(doc: &Node, lang: &str, page: u32, category: Option<&str>) -> Reply<(Nod
 pub fn browse(_: &str, q: &str, n: u32, f: &[FilterValue]) -> Reply<BookPage> {
     let selected = field(f,"lang");
     let lang = language(if selected.is_empty() { LANGUAGES[0] } else if LANGUAGES.contains(&selected) { selected } else { return Err(DENIED.into()) });
+    if !q.is_empty() && n != 1 { return Ok(BookPage { books:vec![], has_next_page:false }); }
     let home = format!("{BASE}/{lang}/");
     let (doc, has_next_page, selector) = if !q.is_empty() {
         (document(&format!("{home}?s={}&lang={lang}",encode(q)))?,false,".search-series-results .series-card a.series-card-link")
@@ -92,6 +93,7 @@ fn entries(doc: &Node, key: &str, lang: &str) -> Reply<Vec<ChapterRow>> {
         let url = link(key,&a.attr("href").ok_or(INVALID)?)?;
         if check(&url,false)? != lang { return Err(DENIED.into()); }
         let mut row = chapter(url,first(a,".chapter-title")?.text())?;
+        row.language = LANGUAGES.iter().find(|name| language(name)==lang).map(|name|name.to_string());
         let suffix = row.title.rsplit(", ").next().unwrap_or("");
         let num: String = suffix.chars().skip_while(|c|!c.is_ascii_digit()).take_while(|c|c.is_ascii_digit() || *c=='.').collect();
         row.number = num.parse::<f32>().ok().filter(|v|v.is_finite());
@@ -105,9 +107,13 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
     let mut rows = entries(&doc,key,lang)?;
     if let Some(button) = doc.select_first("#load-more-series")? {
         let id = button.attr("data-category").ok_or(INVALID)?;
+        if id.is_empty() || id.len()>48 {return Err(INVALID.into());}
+        let mut seen:std::collections::BTreeSet<_>=rows.iter().map(|v|v.key.clone()).collect();
         for page in 2..=8 {
             let (fragment,next) = more(&doc,lang,page,Some(&id))?;
-            let batch = entries(&fragment,key,lang)?;
+            let mut batch = entries(&fragment,key,lang)?;
+            batch.retain(|v|seen.insert(v.key.clone()));
+            if seen.len()>1600 {return Err(LIMIT.into());}
             if batch.is_empty() && next { return Err(INVALID.into()); }
             rows.extend(batch);
             if !next { break; }
@@ -126,6 +132,10 @@ pub fn pages(key: &str) -> Reply<Vec<String>> {
 fn from_link(url:&str) -> Reply<BookDetails> {
     let pieces:Vec<_>=path(url)?.trim_end_matches('/').split('/').collect();
     let [language,series,file]=pieces.as_slice() else {return Err(DENIED.into())};
+    if *series!="manga" {
+        let mut matches=chapters(&format!("{BASE}/{language}/manga/{series}.html"))?.into_iter();
+        if !matches.any(|v|v.key.trim_end_matches('/')==url.trim_end_matches('/')) {return Err(DENIED.into());}
+    }
     let name=if *series=="manga" {file.to_string()} else {format!("{series}.html")};
     details(&format!("{BASE}/{language}/manga/{name}"))
 }
