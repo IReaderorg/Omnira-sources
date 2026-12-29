@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-//! One anonymous GET of the selected public item. The guest never
-//! requests a manifest, video or caption, or adopts a redirected origin.
+//! One public item, with a second listed metadata GET only on Uservideo.
+//! Never request a manifest, video or caption, or adopt another origin.
 use crate::{SITE, page::request_page};
-use omnira_regional_video::{routing, web::Result};
+use omnira_regional_video::{players, routing, web::Result};
 use omnira_source_sdk::{
     ExtendedSource, Source,
     capabilities::{Capability, Failure, HTML_ROWS, RESOLVE, UTILITIES},
@@ -45,7 +45,11 @@ impl ExtendedSource for VisiblePlayer {
         }
         let url = SITE.page(item)?;
         let body = request_page(SITE.origin, &url)?;
-        let tracks = SITE.listed(&url, &body)?;
+        let tracks = if SITE == players::USERVIDEO {
+            players::uservideo::listed(&url, &body, request_page)?
+        } else {
+            SITE.listed(&url, &body)?
+        };
         routing::selected(request, Edition::video(), SITE.name, tracks)
     }
 }

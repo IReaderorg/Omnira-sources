@@ -1,0 +1,13 @@
+Omnira Yourupload public item extractor
+Independent Rust implementation under Apache-2.0.
+
+Cloudstream contributors, GPL-3.0, e873fe0c2ea4023d0acf24634a44720ed6fe7de4
+library/src/commonMain/kotlin/com/lagradost/cloudstream3/
+  utils/ExtractorApi.kt:1123 YourUpload
+  extractors/YourUpload.kt getUrl
+
+Only a public assignment of the exact player variable and clear file. No
+scripts executed, redirects, login, credentials or forged media Referer.
+No Kotlin or assets copied. A working browser embed is not permission or
+evidence of approved direct access. Keep this guest inactive until rights
+and header-free playback on the actual host are demonstrated.

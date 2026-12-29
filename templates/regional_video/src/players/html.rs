@@ -71,7 +71,7 @@ pub(super) fn listed(site: Player, page: &str, body: &str) -> Result<Vec<Track>>
     let parent = if wrapped { format!("{selector} ") } else { String::new() };
     let inherited = quality.map(|height| height.to_string());
     let model = renditions::Player {
-        origin: site.origin, name: site.name, layout: Layout::Jw, scope,
+        origin: site.origin, name: site.name, layout: Layout::Jw, scope, fallback_height: None,
     };
     let mut files = Vec::new();
     let mut ids = BTreeSet::new();

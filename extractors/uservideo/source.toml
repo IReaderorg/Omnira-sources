@@ -1,0 +1,11 @@
+id = "org.omnira.en.uservideo"
+name = "Uservideo"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime", "movie", "series"]
+nsfw = false
+origins = ["https://uservideo.xyz"]
+cover_origins = []
+description = "Read the selected public Uservideo file list and timed text."
