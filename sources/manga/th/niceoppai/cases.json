@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.th.niceoppai",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.th.niceoppai",
+          "lang": "th",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.niceoppai.net/manga_list/all/any/most-popular-monthly/1",
+          "contentType": "text/html",
+          "body": "<div class=\"fcard\"><a class=\"fcard__title\" href=\"/sample/\">เรื่อง</a></div><ul class=\"pgg\"><li><a>Next</a></li></ul>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.niceoppai.net/sample/",
+              "title": "เรื่อง"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "sample/",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.niceoppai.net/sample//episode/sample/4/"
+      },
+      "responses": [
+        {
+          "url": "https://www.niceoppai.net/sample/",
+          "contentType": "text/html",
+          "body": "<a class=\"chrow\" data-ch=\"4\" href=\"/sample/4/\"></a>"
+        },
+        {
+          "url": "https://www.niceoppai.net/sample/4/",
+          "contentType": "text/html",
+          "body": "<div id=\"image-container\"><center><img src=\"/z\"><img src=\"/b\"></center></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.niceoppai.net/z"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.niceoppai.net/b"
+          }
+        ]
+      }
+    }
+  ]
+}

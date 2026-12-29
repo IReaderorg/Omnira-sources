@@ -537,3 +537,17 @@ pub fn linked_series(q: &str, aliases: &[&str], prefix: &str, selector: &str) ->
     provider::validate(&path)?;
     Ok(Some(one_book(provider::details(&path)?)))
 }
+
+/// WordPress exposes pagination separately from its post array.
+pub fn wordpress_posts(url: &str) -> ResultOf<(Value, u32)> {
+    let mut req = HostHttpRequest::get(url);
+    req.allow_redirects = false;
+    req.use_cookies = false;
+    req.headers.insert("Accept".into(), "application/json".into());
+    let res = response(req)?;
+    let pages = res.headers.iter()
+        .find(|(key, _)| key.eq_ignore_ascii_case("x-wp-totalpages"))
+        .and_then(|(_, value)| value.parse().ok()).unwrap_or(1);
+    let data = serde_json::from_str(&res.body).map_err(|_| BAD)?;
+    Ok((data, pages))
+}
