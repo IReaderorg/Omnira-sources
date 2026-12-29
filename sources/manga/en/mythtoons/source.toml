@@ -1,0 +1,11 @@
+id = "org.omnira.en.mythtoons"
+name = "Myth Toons"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://mythtoons.org"]
+cover_origins = ["https://mythtoons.org"]
+description = "Myth Toons illustrated series and public chapters."

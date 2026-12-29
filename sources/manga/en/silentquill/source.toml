@@ -1,0 +1,11 @@
+id = "org.omnira.en.silentquill"
+name = "SilentQuill"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://silentquill.net"]
+cover_origins = ["https://silentquill.net"]
+description = "SilentQuill series and public chapter reader."

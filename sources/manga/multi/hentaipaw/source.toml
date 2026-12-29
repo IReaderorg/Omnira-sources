@@ -1,0 +1,11 @@
+id = "org.omnira.multi.hentaipaw"
+name = "HentaiPaw"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://hentaipaw.com"]
+cover_origins = ["https://hentaipaw.com"]
+description = "HentaiPaw article index and public gallery viewer."

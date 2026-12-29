@@ -269,3 +269,10 @@ impl<R: Reader> ExtendedSource for Guest<R> {
 
 pub mod links;
 pub mod time;
+
+// Next.js uses the RSC request header to negotiate a component stream.
+pub fn component_stream(url:&str)->ResultOf<String> {
+    let mut request=HostHttpRequest::get(url);
+    request.headers.insert("rsc".into(),"1".into());
+    Ok(anonymous(request)?.body)
+}
