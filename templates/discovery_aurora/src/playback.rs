@@ -42,14 +42,22 @@ fn requests(id: &str) -> Result<(Request, Request)> {
 }
 
 pub(super) fn resolve(item: Selection<'_>, links: &mut Links) -> Result<()> {
+    exchange(item, links, transport::send)
+}
+
+fn exchange(
+    item: Selection<'_>,
+    links: &mut Links,
+    mut send: impl FnMut(&Request, usize) -> Result<String>,
+) -> Result<()> {
     let id = video_id(item).ok_or(Fail::Permission)?;
     let (bootstrap, submit) = requests(id)?;
     // The host alone extracts and consumes the binding. An ordinary HTTP
     // response must never be parsed for credentials or used for a retry.
-    if transport::send(&bootstrap, 64)?.trim() != "{}" {
+    if send(&bootstrap, 64)?.trim() != "{}" {
         return Err(Fail::Permission);
     }
-    proposals(id, &transport::send(&submit, 512 * 1024)?, links)
+    proposals(id, &send(&submit, 512 * 1024)?, links)
 }
 
 #[derive(Deserialize)]
@@ -102,8 +110,13 @@ impl Protection {
 
 fn access(fields: &Value, id: &str) -> Result<()> {
     for (name, value) in fields.as_object().ok_or(Fail::InvalidResponse)? {
-        if name == "videoId" && value.as_str() != Some(id) {
+        if name.eq_ignore_ascii_case("videoId") && value.as_str() != Some(id) {
             return Err(Fail::Stale);
+        }
+        if matches!(name.to_ascii_lowercase().as_str(), "available" | "isavailable" | "playable" | "canplay")
+            && value == false
+        {
+            return Err(Fail::Unavailable);
         }
         if value.is_null() || value == false {
             continue;
@@ -116,6 +129,7 @@ fn access(fields: &Value, id: &str) -> Result<()> {
             | "ispremium"
             | "paid"
             | "paywall" => return Err(Fail::Subscription),
+            "geoblocked" | "regionblocked" | "isgeoblocked" => return Err(Fail::Region),
             "protection"
             | "protected"
             | "isprotected"
@@ -123,6 +137,12 @@ fn access(fields: &Value, id: &str) -> Result<()> {
             | "drmenabled"
             | "isencrypted"
             | "requiresauthentication"
+            | "authenticationrequired"
+            | "loginrequired"
+            | "isdrmprotected"
+            | "encrypted"
+            | "ispreview"
+            | "istrailer"
             | "locked"
             | "islocked" => return Err(Fail::Permission),
             "errors" if value.as_array().is_some_and(Vec::is_empty) => {}
