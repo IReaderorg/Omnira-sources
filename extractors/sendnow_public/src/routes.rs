@@ -100,6 +100,14 @@ impl Service {
             Self::VikingFile => format!("{origin}/f/{}", id()?),
             Self::KmCloud => format!("{origin}/s/{}", id()?),
             Self::FourShared => format!("{origin}/web/embed/file/{}", id()?),
+            Self::Vidoza | Self::Videzz if key.starts_with("relay1.") => {
+                let page = omnira_regional_video::routing::relay_page(origin, key)?;
+                self.code(&page).ok_or(Failure::Permission)?;
+                if page.starts_with(&format!("{origin}/embed-")) && page.ends_with(".html") {
+                    return Err(Failure::Permission);
+                }
+                page
+            }
             Self::Vidoza | Self::Videzz => format!("{origin}/embed-{}.html", id()?),
             Self::KoramaUp => {
                 let page = omnira_regional_video::routing::relay_page(origin, key)?;
@@ -126,6 +134,44 @@ impl Service {
         track.seekable = true;
         Ok(track)
     }
+}
+
+/// Standard Cloudstream loadExtractor routes from a visible player control.
+/// Keep provider-specific allowlists separate. This does not expand the
+/// KMMovies, KMCloud or named-only service registries.
+pub fn public_player_origin(url: &str) -> bool {
+    omnira_regional_video::players::registered(url).is_some()
+        || [Service::Vidoza, Service::Videzz].into_iter().any(|site| {
+            url.strip_prefix(site.origin()).is_some_and(|path| path.starts_with('/'))
+        })
+}
+
+/// No HTTP, no search by title and no fuzzy alias. The caller must already
+/// have selected this particular item. The host separately reviews the file.
+pub fn public_player(url: &str) -> Option<Track> {
+    use omnira_regional_video::{players, routing};
+    if let Some(site) = players::registered(url) {
+        return site.proposed(url).ok();
+    }
+    let site = [Service::Vidoza, Service::Videzz].into_iter().find(|s| s.code(url).is_some())?;
+    let offer = site.proposed(url).ok()?;
+    let asset = offer.deferred_key.as_deref()?.rsplit('/').next()?;
+    if site.page(asset).ok()? == url {
+        return Some(offer);
+    }
+    // EgyDead explicitly normalizes a Vidoza ID to its embed form. The
+    // general ExtractorApi instead consumes precisely the published URL.
+    let raw = routing::relay_link(site.origin(), url)?;
+    if site.page(&raw).ok()? != url {
+        return None;
+    }
+    let label = site.label();
+    let mut exact = Track::extracted(
+        &format!("{}-{raw}", label.to_ascii_lowercase()), "video", label, site.source(), &raw,
+    ).ok()?;
+    exact.server = Some(label.into());
+    exact.seekable = true;
+    Some(exact)
 }
 
 pub fn km_route(url: &str) -> Option<Service> {
@@ -158,6 +204,23 @@ pub fn km_file(url: &str) -> Option<Track> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn exact_cloudstream_frames_and_named_handoffs_do_not_rewrite_each_other() {
+        let url = "https://vidoza.net/River009";
+        let offer = public_player(url).expect("exact player");
+        assert_eq!(offer.deferred_key.as_deref(),
+            Some("extract/org.omnira.en.vidozapublic/relay1.p.River009"));
+        assert_eq!(Service::Vidoza.page("relay1.p.River009").expect("listed page"), url);
+        assert_eq!(Service::Vidoza.page("public1.River009").expect("named embed"),
+            "https://vidoza.net/embed-River009.html");
+        let alias = "https://desustream.me/odvip/Quiet09";
+        assert!(public_player_origin(alias));
+        assert!(public_player(alias).is_some());
+        assert!(km_route(alias).is_none() && km_file(alias).is_none());
+        assert!(public_player("https://bigwarp.io/login").is_none());
+        assert!(public_player("https://bigwarp.io.invalid/Quiet09").is_none());
+    }
 
     #[test]
     fn koramaup_handoff_preserves_the_literal_page_instead_of_inventing_an_embed() {
