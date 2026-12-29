@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.comicskingdom",
+  "cases": [
+    {
+      "name": "batch",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "en/batch/3/demo/chapter/1"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://wp.comicskingdom.com/1.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://wp.comicskingdom.com/2.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://wp.comicskingdom.com/wp-json/wp/v2/ck_feature/3?per_page=20&_fields=id%2Clink%2Ctitle%2Ccontent%2Cmeta%2Cyoast_head&ck_language=english&slug=demo",
+          "body": "{\"id\": 3, \"link\": \"https://wp.comicskingdom.com/demo\", \"title\": {\"rendered\": \"Sample\"}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://wp.comicskingdom.com/wp-json/wp/v2/ck_comic?per_page=100&_fields=id%2Cdate%2Cassets%2Clink&orderBy=date&order=asc&ck_feature=demo&page=1",
+          "body": "[{\"id\": 1, \"date\": \"2001-01-01T00:00:00\", \"assets\": {\"single\": {\"url\": \"https://wp.comicskingdom.com/1.png\"}}}, {\"id\": 2, \"date\": \"2001-01-02T00:00:00\", \"assets\": {\"single\": {\"url\": \"https://wp.comicskingdom.com/2.png\"}}}]",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "out-of-range",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "en/batch/3/demo/chapter/2"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://wp.comicskingdom.com/wp-json/wp/v2/ck_feature/3?per_page=20&_fields=id%2Clink%2Ctitle%2Ccontent%2Cmeta%2Cyoast_head&ck_language=english&slug=demo",
+          "body": "{\"id\": 3, \"link\": \"https://wp.comicskingdom.com/demo\", \"title\": {\"rendered\": \"Sample\"}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://wp.comicskingdom.com/wp-json/wp/v2/ck_comic?per_page=100&_fields=id%2Cdate%2Cassets%2Clink&orderBy=date&order=asc&ck_feature=demo&page=1",
+          "body": "[{\"id\": 1, \"date\": \"2001-01-01T00:00:00\", \"assets\": {\"single\": {\"url\": \"https://wp.comicskingdom.com/1.png\"}}}, {\"id\": 2, \"date\": \"2001-01-02T00:00:00\", \"assets\": {\"single\": {\"url\": \"https://wp.comicskingdom.com/2.png\"}}}]",
+          "contentType": "application/json"
+        }
+      ]
+    }
+  ]
+}
