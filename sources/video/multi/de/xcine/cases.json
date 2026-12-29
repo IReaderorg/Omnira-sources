@@ -383,6 +383,197 @@
         }
       ],
       "expectError": "source.unavailable"
+    },
+    {
+      "name": "same-host-and-direct-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.xcineru.s.episode-1.watch.ab"
+      },
+      "playbackProvider": "xcineru",
+      "grants": [
+        "https://xcine.ru"
+      ],
+      "responses": [
+        {
+          "url": "https://xcine.ru/data/watch/?_id=ab",
+          "contentType": "application/json",
+          "body": "{\"_id\":\"ab\",\"title\":\"Berge\",\"tv\":1,\"streams\":[{\"_id\":\"a\",\"e\":0,\"e_title\":\"Start\",\"stream\":\"https://vidoza.net/embed-Example3.html\",\"added\":\"2\",\"expiresAt\":4102444800},{\"_id\":\"b\",\"e\":0,\"stream\":\"https://vidoza.net/embed-Example4.html\",\"added\":\"1\"},{\"_id\":\"c\",\"e\":1,\"stream\":\"https://sendvid.com/embed/Example9\"},{\"_id\":\"z\",\"e\":0,\"stream\":\"https://vidoza.net/embed-Example5.html\",\"protected\":true},{\"_id\":\"d\",\"e\":0,\"stream\":\"https://cdn.example.org/data.mp4\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.xcineru.s.episode-1.watch.ab",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "adaptive": false
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Example3",
+                      "seekable": true,
+                      "label": "Vidoza",
+                      "expires_at": 4102444800
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Example4",
+                      "seekable": true,
+                      "label": "Vidoza 2"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "episodes-from-registered-players-only",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "watch/ab"
+      },
+      "responses": [
+        {
+          "url": "https://xcine.ru/data/watch/?_id=ab",
+          "contentType": "application/json",
+          "body": "{\"_id\":\"ab\",\"title\":\"Berge\",\"tv\":1,\"streams\":[{\"_id\":\"a\",\"e\":0,\"e_title\":\"Start\",\"stream\":\"https://vidoza.net/embed-Example3.html\",\"added\":\"2\",\"expiresAt\":4102444800},{\"_id\":\"b\",\"e\":0,\"stream\":\"https://vidoza.net/embed-Example4.html\",\"added\":\"1\"},{\"_id\":\"c\",\"e\":1,\"stream\":\"https://sendvid.com/embed/Example9\"},{\"_id\":\"z\",\"e\":0,\"stream\":\"https://vidoza.net/embed-Example5.html\",\"protected\":true}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "episode-1",
+              "title": "Start",
+              "number": "1"
+            },
+            {
+              "key": "episode-2",
+              "number": "2"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "out-of-scope-service",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.xcineru.s.episode-1.watch.ab"
+      },
+      "playbackProvider": "xcineru",
+      "grants": [
+        "https://xcine.ru"
+      ],
+      "responses": [
+        {
+          "url": "https://xcine.ru/data/watch/?_id=ab",
+          "contentType": "application/json",
+          "body": "{\"_id\":\"ab\",\"title\":\"Berge\",\"tv\":1,\"streams\":[{\"_id\":\"a\",\"e\":0,\"stream\":\"https://csst.online/embed/Example8\"},{\"_id\":\"z\",\"e\":0,\"stream\":\"https://sendvid.com/file.mp4\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "conflicting-row-id",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.xcineru.s.episode-1.watch.ab"
+      },
+      "playbackProvider": "xcineru",
+      "grants": [
+        "https://xcine.ru"
+      ],
+      "responses": [
+        {
+          "url": "https://xcine.ru/data/watch/?_id=ab",
+          "contentType": "application/json",
+          "body": "{\"_id\":\"ab\",\"title\":\"Berge\",\"tv\":1,\"streams\":[{\"_id\":\"a\",\"e\":0,\"e_title\":\"Start\",\"stream\":\"https://vidoza.net/embed-Example3.html\",\"added\":\"2\",\"expiresAt\":4102444800},{\"_id\":\"b\",\"e\":0,\"stream\":\"https://vidoza.net/embed-Example4.html\",\"added\":\"1\"},{\"_id\":\"c\",\"e\":1,\"stream\":\"https://sendvid.com/embed/Example9\"},{\"_id\":\"z\",\"e\":0,\"stream\":\"https://vidoza.net/embed-Example5.html\",\"protected\":true},{\"_id\":\"a\",\"e\":1,\"stream\":\"https://vidoza.net/embed-Example6.html\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "episode-service",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.xcineru.s.episode-1.watch.ab"
+      },
+      "playbackProvider": "xcineru",
+      "grants": [
+        "https://xcine.ru"
+      ],
+      "responses": [
+        {
+          "url": "https://xcine.ru/data/watch/?_id=ab",
+          "contentType": "application/json",
+          "body": "{\"_id\":\"ab\",\"title\":\"Berge\",\"tv\":1,\"streams\":[{\"_id\":\"a\",\"e\":0,\"stream\":\"https://sendvid.com/embed/Example9\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.xcineru.s.episode-1.watch.ab",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.es.sendvid/e.Example9",
+                      "seekable": true,
+                      "label": "Sendvid"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

@@ -1,0 +1,13 @@
+[package]
+name = "german_players"
+version = "1.0.0"
+edition = "2024"
+publish = false
+license = "GPL-3.0-or-later"
+
+[dependencies]
+omnira_source_sdk = "=0.1.1"
+film_controls = { path = "../film_controls" }
+omnira_cloud_video = { path = "../cloud_video" }
+omnira_regional_video = { path = "../regional_video" }
+serde_json = "1"

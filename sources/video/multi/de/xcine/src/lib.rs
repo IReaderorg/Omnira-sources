@@ -2,10 +2,13 @@
 //! Four separate operators with the same German XCine API shape.
 use europe_video::{Fail, Result, decode, format_from_url, get, https, identifier, text};
 use omnira_cloud_video::renditions;
+use omnira_regional_video::routing;
 use omnira_source_sdk::{
+    capabilities::Feature,
+    content::{Page, Request},
     protocol::{BookDetails, BookItem, BookPage},
     simple::encode_query_component,
-    templates::{Variant, Variants, playback::Links},
+    templates::{Variant, Variants, media::Edition, playback::Links},
 };
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -34,9 +37,11 @@ macro_rules! operator {
             const NAME: &'static str = $name;
             const LANGUAGE: &'static str = "de";
             const DESCRIPTION: &'static str =
-                "Filme und Serien nach Genre und Beliebtheit. Nur direkt verfügbare Streams.";
+                "Filme und Serien nach Genre und Beliebtheit mit separat wählbaren Wiedergabequellen.";
             const ORIGINS: &'static [&'static str] = &[$origin];
             const SECTIONS: &'static [(&'static str, &'static str, &'static str)] = BROWSE;
+            const ROUTE_EXTRACTORS: bool = true;
+            const PLAYBACK_FEATURES: &'static [Feature] = &[routing::CHOICES];
             const RESOLVERS: &'static [Resolver] = &[Resolver {
                 key: $key,
                 label: $name,
@@ -45,6 +50,15 @@ macro_rules! operator {
                 supports: |s| coordinate(s).is_ok(),
                 load: |s, links| playback($origin, s, links),
             }];
+
+            fn resolve_selected(req: &Request, site: &Resolver, item: Selection<'_>) -> Result<Page> {
+                item.require_selection(req, site, false)?;
+                if site.key != $key || site.origin != $origin {
+                    return Err(Fail::Permission);
+                }
+                let (rows, until) = selected_rows($origin, item, routing::ROUTING.supported())?;
+                german_players::selected(req, edition(item.episode), Self::NAME, rows, until)
+            }
 
             fn browse(section: &str, page: u32) -> Result<BookPage> {
                 let (kind, rest) = section.split_once(',').ok_or(Fail::Unsupported)?;
@@ -130,7 +144,9 @@ fn valid(id: &str) -> bool {
 }
 
 fn public(row: &Value) -> bool {
-    !["adult", "isAdult", "premium", "locked", "requiresLogin", "blocked", "protected"]
+    !["adult", "isAdult", "premium", "locked", "requiresLogin", "blocked", "protected",
+        "requiresAuth", "requiresSubscription", "geoBlocked", "paid", "isDrm", "isEncrypted",
+        "cookie", "requestHeaders", "referrer", "authorization"]
         .iter().any(|name| !row[*name].is_null() && row[*name] != false && row[*name] != 0)
         && !matches!(row["rating"].as_str(), Some("18" | "FSK 18" | "FSK18" | "X" | "XXX"))
 }
@@ -191,17 +207,22 @@ fn streams(raw: &Value) -> Result<&[Value]> {
         .map(Vec::as_slice).ok_or(Fail::Unavailable)
 }
 
-fn direct(row: &Value) -> Option<&str> {
+fn edition(episode: bool) -> Edition<'static> {
+    if episode { Edition::series() } else { Edition::movie() }
+}
+
+fn usable(row: &Value, episode: bool, allow: bool) -> Option<&str> {
     let tag = row["_id"].as_str()?;
     if !valid(tag) || tag.len() > 48 || !public(row) || !renditions::direct(row) {
         return None;
     }
+    german_players::expiry(row)?;
     let url = https(row["stream"].as_str()?)?;
-    if !matches!(format_from_url(url), Some("mp4" | "hls" | "webm")) {
-        return None;
-    }
     renditions::candidate(url)?;
-    Some(url)
+    if german_players::is_player(url) {
+        return german_players::supported(url, edition(episode), allow).then_some(url);
+    }
+    matches!(format_from_url(url), Some("mp4" | "hls" | "webm")).then_some(url)
 }
 
 fn number(row: &Value) -> Option<u32> {
@@ -211,9 +232,10 @@ fn number(row: &Value) -> Option<u32> {
 fn listing(origin: &str, raw: &Value) -> Result<ListingDetails> {
     let card = item(origin, raw).ok_or(Fail::Unavailable)?;
     let rows = streams(raw)?;
+    let routing = routing::ROUTING.supported();
     let entries = if series(raw)? {
         let mut episodes = BTreeMap::new();
-        for stream in rows.iter().filter(|r| direct(r).is_some()) {
+        for stream in rows.iter().filter(|r| usable(r, true, routing).is_some()) {
             let Some(n) = number(stream) else { continue };
             episodes.entry(n).or_insert_with(|| Episode {
                 id: format!("episode-{n}"),
@@ -227,7 +249,7 @@ fn listing(origin: &str, raw: &Value) -> Result<ListingDetails> {
             return Err(Fail::Unavailable);
         }
         Entries::Series(episodes.into_values().collect())
-    } else if rows.iter().any(|r| matches_part(r, None) && direct(r).is_some()) {
+    } else if rows.iter().any(|r| matches_part(r, None) && usable(r, false, routing).is_some()) {
         Entries::Film("film".into())
     } else {
         return Err(Fail::Unavailable);
@@ -268,23 +290,35 @@ fn matches_part(row: &Value, n: Option<u32>) -> bool {
     }
 }
 
-fn playback(origin: &str, s: Selection<'_>, links: &mut Links) -> Result<()> {
+fn selected_rows(origin: &str, s: Selection<'_>, allow: bool) -> Result<(Vec<Value>, Option<u64>)> {
     let n = coordinate(s)?;
     let raw = watch(origin, s.work_key)?;
     if series(&raw)? != s.episode {
         return Err(Fail::Stale);
     }
-    let streams = candidates(streams(&raw)?, n)?;
+    let until = german_players::expiry(&raw).ok_or(Fail::InvalidResponse)?;
+    Ok((candidates(streams(&raw)?, n, allow)?, until))
+}
+
+// Direct-only compatibility callback for Catalog callers outside resolve_selected.
+fn playback(origin: &str, s: Selection<'_>, links: &mut Links) -> Result<()> {
+    let (mut streams, until) = selected_rows(origin, s, false)?;
+    if let Some(limit) = until {
+        for row in &mut streams {
+            let end = german_players::expiry(row).ok_or(Fail::InvalidResponse)?.unwrap_or(limit);
+            row["expiresAt"] = end.min(limit).into();
+        }
+    }
     renditions::proposals(&streams, &[], links)
 }
 
-fn candidates(rows: &[Value], n: Option<u32>) -> Result<Vec<Value>> {
+fn candidates(rows: &[Value], n: Option<u32>, allow: bool) -> Result<Vec<Value>> {
     let mut groups: BTreeMap<_, Vec<_>> = BTreeMap::new();
     let mut parts = BTreeSet::new();
     let mut matching = false;
     for row in rows.iter().filter(|r| matches_part(r, n)) {
         matching = true;
-        let Some(url) = direct(row) else { continue };
+        let Some(url) = usable(row, n.is_some(), allow) else { continue };
         let id = row["_id"].as_str().ok_or(Fail::InvalidResponse)?;
         if !parts.insert(id) {
             return Err(Fail::Stale);
@@ -296,7 +330,14 @@ fn candidates(rows: &[Value], n: Option<u32>) -> Result<Vec<Value>> {
     if !matching {
         return Err(Fail::Stale);
     }
+    if rows.iter().any(|row| !matches_part(row, n)
+        && row["_id"].as_str().is_some_and(|id| parts.contains(id)))
+    {
+        return Err(Fail::Stale);
+    }
     let mut result = vec![];
+    let mut direct = 0;
+    let mut deferred = 0;
     let mut seen = BTreeSet::new();
     for group in groups.values_mut() {
         group.sort_by(|a, b| b.0.cmp(a.0).then(a.1.cmp(b.1)));
@@ -304,13 +345,18 @@ fn candidates(rows: &[Value], n: Option<u32>) -> Result<Vec<Value>> {
             if !seen.insert(url) {
                 continue;
             }
+            if german_players::is_player(url) {
+                if deferred >= 16 { continue; }
+                deferred += 1;
+            } else {
+                if direct >= 32 { continue; }
+                direct += 1;
+            }
             let mut row = raw.clone();
             row["url"] = url.into();
             row["id"] = id.into();
             result.push(row);
-            if result.len() == 32 {
-                return Ok(result);
-            }
+            if direct == 32 && deferred == 16 { return Ok(result); }
         }
     }
     if result.is_empty() {
@@ -333,20 +379,40 @@ mod tests {
         rows.push(json!({"_id":"other","e":0,"stream":"https://stream.example.org/one.m3u8"}));
         rows.push(json!({"_id":"two","e":1,"stream":"https://stream.example.org/two.m3u8"}));
         rows.push(json!({"_id":"locked","e":0,"drm":true,"stream":"https://cdn.example.org/e.mp4"}));
-        let sources = candidates(&rows, Some(1)).unwrap();
+        let sources = candidates(&rows, Some(1), true).unwrap();
         let ids: Vec<_> = sources.iter().map(|v| v["id"].as_str().unwrap()).collect();
         assert_eq!(ids, ["7", "6", "5", "4", "3", "other"]);
-        assert_eq!(candidates(&rows, Some(2)).unwrap()[0]["id"], "two");
-        assert!(matches!(candidates(&rows, Some(3)), Err(Fail::Stale)));
+        assert_eq!(candidates(&rows, Some(2), true).unwrap()[0]["id"], "two");
+        assert!(matches!(candidates(&rows, Some(3), true), Err(Fail::Stale)));
     }
 
     #[test]
     fn no_implicit_embedding_or_ambiguous_replacement() {
         let mut rows = vec![json!({"_id":"a","stream":"https://example.org/embed/film"})];
-        assert!(matches!(candidates(&rows, None), Err(Fail::Unavailable)));
+        assert!(matches!(candidates(&rows, None, true), Err(Fail::Unavailable)));
         rows[0]["stream"] = "https://example.org/a.mp4".into();
         rows.push(json!({"_id":"a","stream":"https://example.org/b.mp4"}));
-        assert!(matches!(candidates(&rows, None), Err(Fail::Stale)));
+        assert!(matches!(candidates(&rows, None, true), Err(Fail::Stale)));
+    }
+
+    #[test]
+    fn delegated_rows_follow_the_selected_part_and_the_same_five_per_host_bound() {
+        let mut rows: Vec<_> = (1..=7).map(|n| json!({
+            "_id":format!("v{n}"), "e":0, "added":n.to_string(),
+            "stream":format!("https://vidoza.net/embed-Example{n}.html")
+        })).collect();
+        rows.push(json!({"_id":"x","e":1,"stream":"https://sendvid.com/embed/Other03"}));
+        rows.push(json!({"_id":"public","e":0,"stream":"https://cdn.example.org/media.mp4"}));
+        rows.push(json!({"_id":"p","e":0,"requiresLogin":true,"stream":"https://vidoza.net/embed-Private7.html"}));
+        rows.push(json!({"_id":"bad","e":0,"expiresAt":0,"stream":"https://vidoza.net/embed-BadExpiry7.html"}));
+        let available = candidates(&rows, Some(1), true).unwrap();
+        assert_eq!(available.iter().map(|r| r["id"].as_str().unwrap()).collect::<Vec<_>>(),
+            ["public", "v7", "v6", "v5", "v4", "v3"]);
+        assert_eq!(candidates(&rows, Some(1), false).unwrap().len(), 1);
+        assert_eq!(candidates(&rows, Some(2), true).unwrap()[0]["id"], "x");
+        assert!(matches!(candidates(&rows, Some(2), false), Err(Fail::Unavailable)));
+        rows.push(json!({"_id":"x","e":0,"stream":"https://vidoza.net/embed-WrongKey.html"}));
+        assert!(matches!(candidates(&rows, Some(2), true), Err(Fail::Stale)));
     }
 
     #[test]

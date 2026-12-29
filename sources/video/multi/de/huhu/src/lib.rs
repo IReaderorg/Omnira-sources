@@ -2,12 +2,12 @@
 //! German HuhuTo VOD. Catalog and playback origins are intentionally separate.
 use europe_video::{Fail, Result, decode, get, https, identifier, language, text};
 use omnira_cloud_video::renditions;
-use omnira_regional_video::{Guest, Site};
+use omnira_regional_video::{Guest, Site, routing};
 use omnira_source_sdk::{
     content::{MetadataValue, Page, Request, Track},
     protocol::{BookDetails, BookItem, BookPage},
     simple::encode_query_component,
-    templates::{media::{Edition, season}, playback::load_links},
+    templates::media::{Edition, season},
 };
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -30,7 +30,8 @@ fn path(raw: &str) -> Result<(&str, &str)> {
 
 fn visible(row: &Value) -> bool {
     renditions::direct(row) && ["adult", "premium", "locked", "isAdult", "protected",
-        "requiresLogin", "requiresAuth", "paid", "geoBlocked", "isDrm"]
+        "requiresLogin", "requiresAuth", "paid", "geoBlocked", "isDrm", "cookie", "requestHeaders",
+        "isEncrypted", "proxyHeaders", "authorization", "referrer", "requiresSubscription"]
         .iter().all(|f| row[*f].is_null() || row[*f] == false)
 }
 
@@ -195,8 +196,7 @@ fn episodes(info: &Value, req: &Request) -> Result<Page> {
 // Never treat a multi-language label as a promise that each audio track
 // exists. Let the media player obtain individual tracks from the playlist.
 fn offers(json: &Value, expected: &str) -> Result<Vec<Value>> {
-    if let Some(actual) = json["id"].as_str()
-        && actual != expected
+    if !json["id"].is_null() && json["id"].as_str() != Some(expected)
     {
         return Err(Fail::Stale);
     }
@@ -215,6 +215,9 @@ fn offers(json: &Value, expected: &str) -> Result<Vec<Value>> {
             .filter(|s| s.chars().all(|c| c.is_alphanumeric() || " _-".contains(c))) else { continue };
         let mut src = row.clone();
         src["server"] = server.into();
+        if !row["languages"].is_null() {
+            for key in ["lang", "language", "lang_code"] { src[key] = Value::Null; }
+        }
         if let Some([v]) = row["languages"].as_array().map(Vec::as_slice)
             && let Some(tag) = v.as_str().and_then(language)
             && matches!(tag.split(['-', '_']).next().map(str::len), Some(2 | 3))
@@ -231,6 +234,8 @@ impl Site for Huhu {
     const NAME: &'static str = "Huhu";
     const LANG: &'static str = "de";
     const BASE: &'static str = API;
+    const EXTRACTOR_ROUTING: bool = true;
+    const EXTRACTOR_CHOICES: bool = true;
     const INFO: &'static str = "Filme und Serien auf Deutsch mit separat zu bestätigender Wiedergabe.";
     const LISTS: &'static [(&'static str, &'static str)] = &[("movie", "Filme"), ("series", "Serien")];
 
@@ -277,15 +282,17 @@ impl Site for Huhu {
     }
 
     fn links(req: &Request, handle: &str, provider: &str) -> Result<Page> {
-        if provider != "huhu" {
+        if provider != "huhu" || req.playback_links()? != Some(handle) || req.cursor.is_some() {
             return Err(Fail::Permission);
         }
         let (edition, id) = selected(handle)?;
-        load_links(req, edition, Self::NAME, |_, _, links| {
-            let result: Value = decode(&get(&format!("{PLAYER}/vod/source/video/{id}.json"))?)?;
-            renditions::proposals(&offers(&result, &id)?, &[], links)?;
-            Ok(None)
-        })
+        let result: Value = decode(&get(&format!("{PLAYER}/vod/source/video/{id}.json"))?)?;
+        let mut sources = offers(&result, &id)?;
+        let until = german_players::expiry(&result).ok_or(Fail::InvalidResponse)?;
+        let allow = routing::ROUTING.supported();
+        sources.retain(|source| source["url"].as_str()
+            .is_some_and(|s| german_players::supported(s, edition, allow)));
+        german_players::selected(req, edition, Self::NAME, sources, until)
     }
 }
 
@@ -305,6 +312,20 @@ mod tests {
         }
         assert!(selected("builtin.huhu.m.1.2").is_err());
         assert!(selected("builtin.other.m.2").is_err());
+    }
+
+    #[test]
+    fn player_rows_stay_bound_to_the_exact_selected_episode() {
+        let raw = json!({"id":"tmdb:12:2:3","sources":[
+            {"name":"Eins", "languages":["de"],"url":"https://vidoza.net/embed-Alpha001.html"},
+            {"name":"Zwei", "languages":["de","en"], "lang":"de", "url":"https://vidoza.net/embed-Alpha002.html"},
+            {"name":"Drei", "requiresLogin":true,"url":"https://vidoza.net/embed-Alpha003.html"}
+        ]});
+        assert!(matches!(offers(&raw, "tmdb:12:2:4"), Err(Fail::Stale)));
+        let available = offers(&raw, "tmdb:12:2:3").unwrap();
+        assert_eq!(available.len(), 2);
+        assert_eq!(available[0]["lang"], "de");
+        assert!(available[1]["lang"].is_null());
     }
 
     #[test]

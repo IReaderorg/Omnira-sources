@@ -4,5 +4,6 @@ Xcine/src/main/kotlin/com/bnyro/XCineBase.kt and XCinePlugin.kt, 2026-12-29.
 GPL-3.0-or-later. https://www.gnu.org/licenses/gpl-3.0.html
 The registered XcineRU, Movie4k, Streamcloud and KinoKisteClub variants
 have separate identities, catalog origins and playback review.
-Direct unprotected sources only. No third-party player emulation, file
+Direct public sources and separately installed players by exact public ID.
+No third-party player emulation, file
 downloads, redistribution permission or access to restricted titles.
