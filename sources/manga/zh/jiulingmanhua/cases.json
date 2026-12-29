@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "source": "org.omnira.zh.jiulingmanhua",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.zh.jiulingmanhua",
+          "lang": "zh",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.90mh.cc/list/click/?page=1",
+          "contentType": "text/html",
+          "body": "<ul id=\"contList\"><li><p><a href=\"/manhua/flower/\">花</a></p></li></ul>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.90mh.cc/manhua/flower/",
+              "title": "花"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manhua/flower/",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.90mh.cc/manhua/flower//episode/manhua/flower/12.html"
+      },
+      "responses": [
+        {
+          "url": "https://m.90mh.cc/manhua/flower/",
+          "contentType": "text/html",
+          "body": "<ul class=\"Drama\"><li><a href=\"/manhua/flower/12.html\">十二</a></li></ul>"
+        },
+        {
+          "url": "https://m.90mh.cc/manhua/flower/12.html",
+          "contentType": "text/html",
+          "body": "<b id=\"k_total\">1</b><div id=\"chapter-image\"><img src=\"https://www.90mh.cc/one\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.90mh.cc/one"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+id = "org.omnira.zh.manhuadui"
+name = "优酷漫画"
+lang = "zh"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhua"]
+nsfw = true
+origins = ["https://www.ykmh.net", "https://m.ykmh.net"]
+cover_origins = ["https://www.ykmh.net", "https://m.ykmh.net"]
+description = "优酷漫画 · zh manhua"
