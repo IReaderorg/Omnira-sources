@@ -1,0 +1,11 @@
+id = "org.omnira.en.mangabolt"
+name = "MangaBolt"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://mangabolt.com"]
+cover_origins = ["https://mangabolt.com"]
+description = "MangaBolt · en · manga"

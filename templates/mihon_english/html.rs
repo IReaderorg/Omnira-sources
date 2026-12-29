@@ -40,7 +40,7 @@ fn href(root:&Node,selector:&str,base:&str) -> Reply<String> {
 fn route(template:&str,n:u32,q:&str,f:&[FilterValue]) -> String {
     let mut route=template.replace("{n}",&n.to_string())
         .replace("{q}",&encode(q)).replace("{slug}",&encode(&q.split_whitespace().collect::<Vec<_>>().join("-")))
-        .replace("{page}",if n>1 {"{num}"} else {""}).replace("{num}",&format!("&page={n}"));
+        .replace("{next}",&(n+1).to_string()).replace("{page}",if n>1 {"{num}"} else {""}).replace("{num}",&format!("&page={n}"));
     for &(key,_,values) in CHOICES {
         let selected=field(f,key);
         if let Some((_,wire))=values.iter().find(|p|p.0==selected) {
@@ -71,14 +71,14 @@ pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue]) -> Reply<BookPage> {
         let Ok(key)=href(&row,anchor,&url) else {continue};
         books.push(BookItem {key,title,author:None,cover_url:cover(&url,text(&row,poster)?)});
     }
-    let has_next_page=if let Some((selector,word))=next.split_once('|') {
+    let has_next_page=if SLUG=="manhwa210" {doc.select_first(&format!("a.page-link[href*='page={}']",n+1))?.is_some()} else if let Some((selector,word))=next.split_once('|') {
         doc.select(selector)?.iter().any(|n|n.text().contains(word))
     } else {node(&doc,next)?.is_some()};
     Ok(BookPage {books,has_next_page})
 }
 
 pub fn details(key:&str) -> Reply<BookDetails> {
-    let doc=document(key)?;
+    let doc=series(key)?;
     let [title,poster,author,summary,status,genres]=INFO;
     let name=if title=="$slug" {
         path(key)?.trim_end_matches('/').rsplit('/').next().ok_or(INVALID)?.replace(['-','_']," ")
@@ -90,16 +90,21 @@ pub fn details(key:&str) -> Reply<BookDetails> {
         author:text(&doc,author)?,description:text(&doc,summary)?,status:text(&doc,status)?,genres})
 }
 
+fn series(key:&str) -> Reply<Node> {
+    if SLUG=="mangabolt" {document(&format!("{key}?chapters=all"))} else {document(key)}
+}
+
 pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
     let [selector,anchor,caption,when]=INDEX;
-    let doc=document(key)?;
+    let mut doc=series(key)?;
     let mut rows=vec![];
     if selector=="$one" {
         rows.push(chapter(key.into(),text(&doc,caption)?.ok_or(INVALID)?)?);
         return Ok(rows);
     }
+    for index in 0..8 {
     for row in doc.select(selector)? {
-        let Some(mut name)=text(&row,caption)? else {continue};
+        let Some(mut name)=text(&row,caption)?.or_else(||if SLUG=="manhwa18" {row.attr("title")} else {None}) else {continue};
         if SLUG=="tcbscans" {
             let number=name.split_whitespace().next_back().unwrap_or_default();
             if number.parse::<f32>().is_ok() { name=format!("Chapter {number}"); }
@@ -111,12 +116,17 @@ pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
         entry.date_upload=text(&row,when)?.and_then(|s|upload_date(&s,None,DAY_FIRST));
         rows.push(entry);
     }
+    if SLUG!="comichubfree" {break;}
+    let Some(a)=doc.select_first("ul.pagination a[rel=next]:not(hidden)")? else {break};
+    if index==7 {return Err(LIMIT.into());}
+    doc=document(&href(&a,".",key)?)?;
+    }
     if REVERSE {rows.reverse();}
     Ok(rows)
 }
 
 pub fn pages(key:&str) -> Reply<Vec<String>> {
-    let doc=document(key)?;
+    let doc=if SLUG=="comichubfree" {document(&format!("{}/all",key.trim_end_matches('/')))?} else {document(key)?};
     if node(&doc,LOCKED)?.is_some() {return Err(DENIED.into());}
     doc.select(PICTURES)?.iter().map(|node|{
         let src=attr(node,ATTRIBUTES).ok_or(INVALID)?;

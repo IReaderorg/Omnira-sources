@@ -1,0 +1,11 @@
+id = "org.omnira.en.manhwalike"
+name = "Manhwalike"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhwa"]
+nsfw = true
+origins = ["https://manhwato.com"]
+cover_origins = ["https://manhwato.com"]
+description = "Manhwalike · en · manhwa"
