@@ -1,0 +1,11 @@
+id = "org.omnira.pt.lycantoons"
+name = "Lycan Toons"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://lycantoons.com"]
+cover_origins = ["https://lycantoons.com"]
+description = "Illustrated series from Lycan Toons."
