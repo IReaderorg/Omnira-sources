@@ -583,6 +583,29 @@ pub fn local_path(raw: &str) -> ResultOf<String> {
     Ok(path.into())
 }
 
+/// Decode one form parameter before handing it back to the provider's
+/// normal query encoder. Never decode a complete route or an authority.
+pub fn decode_query_value(value: &str) -> ResultOf<std::borrow::Cow<'_, str>> {
+    if value.len() > 512 || value.chars().any(char::is_control) { return Err(DENIED.into()); }
+    if !value.contains(['%', '+']) { return Ok(value.into()); }
+    let mut decoded = vec![];
+    let mut bytes = value.bytes();
+    while let Some(byte) = bytes.next() {
+        decoded.push(match byte {
+            b'+' => b' ',
+            b'%' => {
+                let hi = char::from(bytes.next().ok_or(BAD)?).to_digit(16).ok_or(BAD)?;
+                let lo = char::from(bytes.next().ok_or(BAD)?).to_digit(16).ok_or(BAD)?;
+                (hi * 16 + lo) as u8
+            }
+            b => b,
+        });
+    }
+    let text = String::from_utf8(decoded).map_err(|_| BAD)?;
+    if text.chars().any(char::is_control) { return Err(DENIED.into()); }
+    Ok(text.into())
+}
+
 pub fn work_path(path: &str, prefix: &str) -> ResultOf<()> {
     let slug = path.strip_prefix(prefix).ok_or(DENIED)?.trim_end_matches('/');
     if slug.contains('/') || local_path(&format!("/{path}"))? != path {

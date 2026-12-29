@@ -101,13 +101,41 @@ pub fn validate(path: &str) -> ResultOf<()> {
     decimal(path.strip_prefix("manga/").ok_or(DENIED)?).map(|_| ())
 }
 
+fn list_link(query: &str, n: u32) -> ResultOf<Option<(String, &'static str)>> {
+    let Some(link) = query.strip_prefix(&format!("{SITE}/"))
+        .or_else(|| query.strip_prefix("https://www.otakuangel.com/"))
+    else { return Ok(None); };
+    let link = link.split('#').next().ok_or(BAD)?;
+    let (route, params) = link.split_once('?').unwrap_or((link, ""));
+    let key = match route {
+        "kesfet" => "chapters",
+        "populer" => "mangas",
+        _ => return Err(UNSUPPORTED.into()),
+    };
+    let mut url = format!("{route}/__data.json?sayfa={n}");
+    for input in params.split('&').filter(|s| !s.is_empty()) {
+        let (name, raw) = input.split_once('=').ok_or(BAD)?;
+        match name {
+            "sayfa" => continue,
+            "ara" | "kategori" | "durum" | "yil" => {
+                let value = decode_query_value(raw)?;
+                url.push_str(&format!("&{name}={}", encode(value.as_ref())));
+            }
+            _ => return Err(UNSUPPORTED.into()),
+        }
+    }
+    Ok(Some((url, key)))
+}
+
 pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
     if let Some(raw) = q.strip_prefix(&format!("{SITE}/manga/")).or_else(|| q.strip_prefix("https://www.otakuangel.com/manga/")) {
         let path = format!("manga/{}", raw.split(['/', '-', '?', '#']).next().ok_or(BAD)?);
         validate(&path)?;
         return Ok(one_book(details(&path)?));
     }
-    let (url, key, more) = match mode {
+    let (url, key, more) = if let Some((url, key)) = list_link(q, n)? {
+        (url, key, "hasNext")
+    } else { match mode {
         "popular" => (format!("populer/__data.json?sayfa={n}"), "mangas", "hasNext"),
         "latest" => (format!("__data.json?chaptersPage={n}"), "chapters", "hasMoreChapters"),
         _ => {
@@ -119,7 +147,7 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
             }
             (url, "chapters", "hasNext")
         }
-    };
+    }};
     let data = Route::load(&url)?;
     let root = data.root()?;
     let mut books = vec![];
@@ -153,8 +181,10 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
-pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
+pub fn chapters(path: &str, _: u32) -> ResultOf<Index> {
     let data = series(path)?;
+    let mut publication = Publication::titled(&data.root()?.get("manga")?.card()?.title);
+    let mut versions = serde_json::Map::new();
     let mut chapters = vec![];
     let mut dates = vec![];
     for ch in data.root()?.get("lazy")?.rows("chapters")? {
@@ -168,20 +198,31 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
             work_path(id, "")?;
             let route = if idx == 0 { base.clone() } else { format!("{base}?version={id}") };
             dates.push(ch.text("createdAt").unwrap_or_default().to_owned());
-        chapters.push(chapter(path, &route, &name, number.parse().ok())?);
+            let item = chapter(path, &route, &name, number.parse().ok())?;
+            publication.credit(&item, version.get("user").ok().and_then(|user| user.text("username")));
+            if versions.insert(route, Value::from(id)).is_some() { return Err(BAD.into()); }
+            chapters.push(item);
             if chapters.len() > 4096 { return Err(LIMIT.into()); }
         }
     }
     upload_dates(&mut chapters, &dates);
-    Ok(ChapterPage { chapters, has_next_page: false })
+    publication.current_index = Some(Value::Object(versions));
+    Ok(Index { page: ChapterPage { chapters, has_next_page: false }, publication })
 }
 
-pub fn images(path: &str, id: &str) -> ResultOf<Images> {
+pub fn images(selected: &Selection<'_>, id: &str) -> ResultOf<Images> {
+    let path: &str = selected;
+    let current = selected.index()?.get(id).and_then(Value::as_str).ok_or(DENIED)?;
     let (slug, version) = id.split_once("?version=").map_or((id, None), |(slug, id)| (slug, Some(id)));
     let suffix = version.map(|v| format!("?version={}", encode(v))).unwrap_or_default();
     let data = Route::load(&format!("{path}/{slug}/__data.json{suffix}"))?;
     let versions = data.root()?.get("chapter")?.rows("versions")?;
-    let choice = versions.into_iter().find(|v| version.is_none() || v.text("_id") == version).ok_or(DENIED)?;
+    if version.is_none() && versions.first().and_then(|v| v.text("_id")) != Some(current) {
+        return Err(DENIED.into());
+    }
+    let mut matches = versions.into_iter().filter(|v| v.text("_id") == Some(current));
+    let choice = matches.next().ok_or(DENIED)?;
+    if matches.next().is_some() { return Err(DENIED.into()); }
     let mut urls = vec![];
     for row in choice.rows("imageUrls")? {
         let src = image(CDN, required(row.data)?)?;

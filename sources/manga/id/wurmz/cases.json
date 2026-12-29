@@ -86,6 +86,64 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "outlined-chapter-and-page",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://wurmz.net/detail/manhwa/rain/episode/detail/rain/chapter/2.5"
+      },
+      "responses": [
+        {
+          "url": "https://wurmz.net/detail/manhwa/rain?_rsc=",
+          "contentType": "text/html",
+          "body": "1:{\"@type\":\"ComicSeries\",\"name\":\"Rain\"}\n2:{\"sourceSlug\":\"rain\",\"chapters\":\"$3\"}\n3:[{\"chapter_label\":\"2.5\",\"chapter_sort\":2.5}]\n4:[\"Diperbarui \",\"1 Jan 2024\"]\n"
+        },
+        {
+          "url": "https://wurmz.net/detail/rain/chapter/2.5?_rsc=",
+          "contentType": "text/html",
+          "body": "a:{\"images\":\"$b\"}\nb:[\"/b\",\"/a\"]\n"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://wurmz.net/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://wurmz.net/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "jakarta-first-update",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://wurmz.net/detail/manhwa/rain",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://wurmz.net/detail/manhwa/rain?_rsc=",
+          "contentType": "text/html",
+          "body": "1:{\"@type\":\"ComicSeries\",\"name\":\"Rain\"}\n2:{\"sourceSlug\":\"rain\",\"chapters\":\"$3\"}\n3:[{\"chapter_label\":\"2.5\",\"chapter_sort\":2.5}]\n4:[\"Diperbarui \",\"1 Jan 2024\"]\n"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "number": 2.5,
+              "date_upload": 1704042000000
+            }
+          ]
+        }
+      }
     }
   ]
 }

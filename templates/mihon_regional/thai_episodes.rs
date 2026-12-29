@@ -11,23 +11,7 @@ pub(crate) fn query<'a>(args: &'a str, key: &str) -> ResultOf<Option<std::borrow
         .filter_map(|(name, value)| (name == key).then_some(value));
     let Some(value) = values.next() else { return Ok(None); };
     if values.next().is_some() { return Err(DENIED.into()); }
-    if !value.contains(['%', '+']) { return Ok(Some(value.into())); }
-    let mut decoded = vec![];
-    let mut bytes = value.bytes();
-    while let Some(byte) = bytes.next() {
-        decoded.push(match byte {
-            b'+' => b' ',
-            b'%' => {
-                let hi = char::from(bytes.next().ok_or(BAD)?).to_digit(16).ok_or(BAD)?;
-                let lo = char::from(bytes.next().ok_or(BAD)?).to_digit(16).ok_or(BAD)?;
-                (hi * 16 + lo) as u8
-            }
-            b => b,
-        });
-    }
-    let text = String::from_utf8(decoded).map_err(|_| BAD)?;
-    if text.chars().any(char::is_control) { return Err(DENIED.into()); }
-    Ok(Some(text.into()))
+    decode_query_value(value).map(Some)
 }
 
 pub(crate) fn index(path: &str, episodes: &Value, vip: bool) -> ResultOf<ChapterPage> {
