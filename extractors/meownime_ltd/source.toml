@@ -1,0 +1,11 @@
+id = "org.omnira.en.meownimeltd"
+name = "Meownime"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime", "movie", "series"]
+nsfw = false
+origins = ["https://meownime.ltd"]
+cover_origins = []
+description = "Read the selected public Meownime file list and timed text."

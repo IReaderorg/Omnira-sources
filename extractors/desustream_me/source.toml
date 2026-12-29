@@ -1,0 +1,11 @@
+id = "org.omnira.en.desustreamme"
+name = "DesuStream"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime", "movie", "series"]
+nsfw = false
+origins = ["https://desustream.me"]
+cover_origins = []
+description = "Read the selected public DesuStream file list and timed text."

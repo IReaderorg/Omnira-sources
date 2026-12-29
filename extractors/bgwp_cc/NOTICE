@@ -1,0 +1,15 @@
+Omnira Bigwarp CC public player extractor
+Independent Rust implementation under Apache-2.0.
+
+Functional references from Cloudstream contributors, GPL-3.0,
+revision e873fe0c2ea4023d0acf24634a44720ed6fe7de4 under
+library/src/commonMain/kotlin/com/lagradost/cloudstream3/
+  utils/ExtractorApi.kt loadExtractor, BgwpCC at line 1271
+  extractors/JWPlayer.kt getUrl
+  extractors/helper/JwPlayerHelper.kt extractStreamLinks
+
+This draft reads one explicitly selected literal player list. It does not
+execute or decode scripts, obtain credentials, set client headers or fetch
+any listed media. No Kotlin has been copied. The upstream code license is
+not evidence of service access or media rights. Keep inactive pending
+authorization and end-to-end playback evidence.

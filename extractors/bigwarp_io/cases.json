@@ -1,0 +1,300 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.bigwarpio",
+  "cases": [
+    {
+      "name": "selected-player-keeps-quality-language-and-caption-scope",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.p.River09"
+      },
+      "grants": [
+        "https://bigwarp.io"
+      ],
+      "responses": [
+        {
+          "url": "https://bigwarp.io/embed/River09",
+          "contentType": "text/html",
+          "body": "<title>River S01E02</title><script>jwplayer(\"vplayer\").setup({sources:[{file:\"https://video.example.org/River.S01E02.720p.mp4\",label:\"720p\",language:\"de\"},{file:\"/River.S01E03.720p.mp4\"},{file:\"/River.S01E02.1080p.m3u8\",label:\"1080p\"},{file:\"/preview.mp4\"},{file:\"/alternate.mp4\",drm:true}],tracks:[{file:\"/River.S01E02.vtt\",kind:\"captions\",label:\"English\"},{file:\"/second.srt\",kind:\"subtitles\",language:\"ar\"},{file:\"/River.S01E03.vtt\",kind:\"captions\",language:\"de\"}]});</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.embed.p.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "format": "mp4",
+                      "server": "Bigwarp IO",
+                      "seekable": true,
+                      "language": "de"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "1080p",
+                      "adaptive": true,
+                      "server": "Bigwarp IO",
+                      "seekable": true
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "en"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "srt",
+                      "language": "ar"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "html-item-keeps-distinct-same-quality-mirrors",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.h.River09"
+      },
+      "grants": [
+        "https://bigwarp.io"
+      ],
+      "responses": [
+        {
+          "url": "https://bigwarp.io/embed/River09.html",
+          "contentType": "text/html",
+          "body": "<title>River S01E02</title><script>jwplayer(\"vplayer\").setup({sources:[{file:\"/first.mp4\",height:720},{file:\"/first.mp4\",height:720},{file:\"https://media.example.org/second.mp4\",height:720}]});</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.embed.h.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "format": "mp4",
+                      "server": "Bigwarp IO",
+                      "seekable": true
+                    },
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "format": "mp4",
+                      "server": "Bigwarp IO",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-captions-alone",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.p.River09"
+      },
+      "grants": [
+        "https://bigwarp.io"
+      ],
+      "responses": [
+        {
+          "url": "https://bigwarp.io/embed/River09",
+          "contentType": "text/html",
+          "body": "<title>River S01E02</title><script>jwplayer(\"vplayer\").setup({sources:[{file:\"/item.html\"},{file:\"/hold.mp4?value=1\"}],tracks:[{file:\"/en.vtt\",label:\"English\",kind:\"captions\"}]});</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-evaluation-or-derived-file",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.p.River09"
+      },
+      "grants": [
+        "https://bigwarp.io"
+      ],
+      "responses": [
+        {
+          "url": "https://bigwarp.io/embed/River09",
+          "contentType": "text/html",
+          "body": "<title>River S01E02</title><script>jwplayer(\"vplayer\").setup({sources:[{file:computed}]});</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "heading-conflicts-with-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.p.River09"
+      },
+      "grants": [
+        "https://bigwarp.io"
+      ],
+      "responses": [
+        {
+          "url": "https://bigwarp.io/embed/River09",
+          "contentType": "text/html",
+          "body": "<title>River S01E02</title><script>jwplayer(\"vplayer\").setup({title:\"River S01E03\",sources:[{file:\"https://video.example.org/River.S01E02.720p.mp4\",label:\"720p\",language:\"de\"},{file:\"/River.S01E03.720p.mp4\"},{file:\"/River.S01E02.1080p.m3u8\",label:\"1080p\"},{file:\"/preview.mp4\"},{file:\"/alternate.mp4\",drm:true}],tracks:[{file:\"/River.S01E02.vtt\",kind:\"captions\",label:\"English\"},{file:\"/second.srt\",kind:\"subtitles\",language:\"ar\"},{file:\"/River.S01E03.vtt\",kind:\"captions\",language:\"de\"}]});</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "ambiguous-player-does-not-merge-lists",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.p.River09"
+      },
+      "grants": [
+        "https://bigwarp.io"
+      ],
+      "responses": [
+        {
+          "url": "https://bigwarp.io/embed/River09",
+          "contentType": "text/html",
+          "body": "<title>River S01E02</title><script>jwplayer(\"vplayer\").setup({sources:[{file:\"https://video.example.org/River.S01E02.720p.mp4\",label:\"720p\",language:\"de\"},{file:\"/River.S01E03.720p.mp4\"},{file:\"/River.S01E02.1080p.m3u8\",label:\"1080p\"},{file:\"/preview.mp4\"},{file:\"/alternate.mp4\",drm:true}],tracks:[{file:\"/River.S01E02.vtt\",kind:\"captions\",label:\"English\"},{file:\"/second.srt\",kind:\"subtitles\",language:\"ar\"},{file:\"/River.S01E03.vtt\",kind:\"captions\",language:\"de\"}]});</script><title>River S01E02</title><script>jwplayer(\"vplayer\").setup({sources:[{file:\"https://video.example.org/River.S01E02.720p.mp4\",label:\"720p\",language:\"de\"},{file:\"/River.S01E03.720p.mp4\"},{file:\"/River.S01E02.1080p.m3u8\",label:\"1080p\"},{file:\"/preview.mp4\"},{file:\"/alternate.mp4\",drm:true}],tracks:[{file:\"/River.S01E02.vtt\",kind:\"captions\",label:\"English\"},{file:\"/second.srt\",kind:\"subtitles\",language:\"ar\"},{file:\"/River.S01E03.vtt\",kind:\"captions\",language:\"de\"}]});</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "protected-configuration-denied",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.p.River09"
+      },
+      "grants": [
+        "https://bigwarp.io"
+      ],
+      "responses": [
+        {
+          "url": "https://bigwarp.io/embed/River09",
+          "contentType": "text/html",
+          "body": "<title>River S01E02</title><script>jwplayer(\"vplayer\").setup({drm:true,sources:[{file:\"https://video.example.org/River.S01E02.720p.mp4\",label:\"720p\",language:\"de\"},{file:\"/River.S01E03.720p.mp4\"},{file:\"/River.S01E02.1080p.m3u8\",label:\"1080p\"},{file:\"/preview.mp4\"},{file:\"/alternate.mp4\",drm:true}],tracks:[{file:\"/River.S01E02.vtt\",kind:\"captions\",label:\"English\"},{file:\"/second.srt\",kind:\"subtitles\",language:\"ar\"},{file:\"/River.S01E03.vtt\",kind:\"captions\",language:\"de\"}]});</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "login-form-blocks-visible-options",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.p.River09"
+      },
+      "grants": [
+        "https://bigwarp.io"
+      ],
+      "responses": [
+        {
+          "url": "https://bigwarp.io/embed/River09",
+          "contentType": "text/html",
+          "body": "<form><input type=\"password\"></form><title>River S01E02</title><script>jwplayer(\"vplayer\").setup({sources:[{file:\"https://video.example.org/River.S01E02.720p.mp4\",label:\"720p\",language:\"de\"},{file:\"/River.S01E03.720p.mp4\"},{file:\"/River.S01E02.1080p.m3u8\",label:\"1080p\"},{file:\"/preview.mp4\"},{file:\"/alternate.mp4\",drm:true}],tracks:[{file:\"/River.S01E02.vtt\",kind:\"captions\",label:\"English\"},{file:\"/second.srt\",kind:\"subtitles\",language:\"ar\"},{file:\"/River.S01E03.vtt\",kind:\"captions\",language:\"de\"}]});</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "challenge-blocks-visible-options",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.p.River09"
+      },
+      "grants": [
+        "https://bigwarp.io"
+      ],
+      "responses": [
+        {
+          "url": "https://bigwarp.io/embed/River09",
+          "contentType": "text/html",
+          "body": "<title>Just a moment...</title><title>River S01E02</title><script>jwplayer(\"vplayer\").setup({sources:[{file:\"https://video.example.org/River.S01E02.720p.mp4\",label:\"720p\",language:\"de\"},{file:\"/River.S01E03.720p.mp4\"},{file:\"/River.S01E02.1080p.m3u8\",label:\"1080p\"},{file:\"/preview.mp4\"},{file:\"/alternate.mp4\",drm:true}],tracks:[{file:\"/River.S01E02.vtt\",kind:\"captions\",label:\"English\"},{file:\"/second.srt\",kind:\"subtitles\",language:\"ar\"},{file:\"/River.S01E03.vtt\",kind:\"captions\",language:\"de\"}]});</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "private-item-rejected-before-get",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.p.login"
+      },
+      "grants": [
+        "https://bigwarp.io"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}
