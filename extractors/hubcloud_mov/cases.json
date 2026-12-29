@@ -454,7 +454,38 @@
           }
         }
       ],
-      "expectError": "source.unavailable"
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "csx1.video.River_09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "GDFlix",
+                      "label": "GDFlix",
+                      "deferred_key": "extract/host/gdflix.io/csx1.file.Other_09",
+                      "seekable": true
+                    },
+                    {
+                      "kind": "video",
+                      "server": "GDLink",
+                      "label": "GDLink",
+                      "deferred_key": "extract/host/gdlink.dev/csx1.file.Other_09",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     },
     {
       "name": "malformed-or-private-key-never-requests",
@@ -492,6 +523,103 @@
         }
       ],
       "expectError": "source.removed"
+    },
+    {
+      "name": "direct-hls-caption-and-two-choices-never-follow-other-hosts",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.video.River_09"
+      },
+      "grants": [
+        "https://hubcloud.mov"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcloud.mov/video/River_09",
+          "contentType": "text/html",
+          "body": "<div class=\"card-header\">Quiet.River.Hindi.720p.mp4</div><h2><a class=\"btn\" href=\"https://one.example.org/river.720p.mp4\" >FSL Server</a><a class=\"btn\" href=\"https://two.example.org/river.1080p.m3u8\" >FSL Server</a><a class=\"btn\" href=\"https://caption.example.org/river.vtt\" hreflang=\"en\">English</a><a class=\"btn\" href=\"https://three.example.org/river.480p.mp4\" data-key=\"protected\">FSL Server</a></h2><div class=\"vd\"><center><a class=\"btn\" href=\"https://gdflix.io/file/Other_09\" >Servers</a></center></div><div class=\"vd\"><center><a class=\"btn\" href=\"https://gdlink.dev/file/Other_09\" >Servers</a></center></div><div class=\"vd\"><center><a class=\"btn\" href=\"https://gdflix.io/file/Other_09\" >Servers</a></center></div><div class=\"vd\"><center><a class=\"btn\" href=\"https://gdlink.dev/file/Other_09\" >Servers</a></center></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "csx1.video.River_09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "format": "mp4",
+                      "seekable": true,
+                      "language": "hi"
+                    },
+                    {
+                      "kind": "video",
+                      "label": "1080p",
+                      "format": "hls",
+                      "seekable": true,
+                      "language": "hi",
+                      "adaptive": true
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "en",
+                      "format": "vtt"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "GDFlix",
+                      "label": "GDFlix",
+                      "deferred_key": "extract/host/gdflix.io/csx1.file.Other_09",
+                      "seekable": true
+                    },
+                    {
+                      "kind": "video",
+                      "server": "GDLink",
+                      "label": "GDLink",
+                      "deferred_key": "extract/host/gdlink.dev/csx1.file.Other_09",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-choices-from-unrecognized-hosts",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.video.River_09"
+      },
+      "grants": [
+        "https://hubcloud.mov"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcloud.mov/video/River_09",
+          "contentType": "text/html",
+          "body": "<div class=\"vd\"><center><a class=\"btn\" href=\"https://gdflix.io.invalid/file/Other_09\" >Servers</a></center></div><div class=\"vd\"><center><a class=\"btn\" href=\"https://gdlink.dev.invalid/file/Other_09\" >Servers</a></center></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
     }
   ]
 }

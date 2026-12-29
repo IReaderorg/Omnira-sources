@@ -57,7 +57,7 @@ impl ExtendedSource for FileService {
         let mut features = extractor::required();
         features.extend([RESOLVE.required(), routing::ROUTING.optional()]);
         if SITE.family != Family::Redirect {
-            features.extend([UTILITIES.required(), HTML_ROWS.required()]);
+            features.extend([UTILITIES.required(), HTML_ROWS.required(), routing::CHOICES.optional()]);
         }
         features
     }
@@ -86,7 +86,7 @@ impl ExtendedSource for FileService {
                 }
                 // Keep a separately listed public mirror available when a
                 // local control was removed. Access failures are terminal.
-                Err(Failure::Removed | Failure::Unavailable) if result.single_service() => {}
+                Err(Failure::Removed | Failure::Unavailable) if result.has_alternative() => {}
                 Err(other) => return Err(other),
             }
         }
