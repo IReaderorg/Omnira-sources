@@ -526,6 +526,91 @@ class SourceLayoutTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "fresh"):
             repo.build_split_catalog(output, BASE, "Example", shards=files)
 
+    def test_split_discovery_pins_exact_compact_bytes_only_at_the_root(self):
+        files = self.split_guests()
+        output = self.root / "catalog"
+        repo.build_split_catalog(output, BASE + "/subdir/", "Manga \u2606", shards=files)
+        expected = []
+        for name in ("manga-en", "manga-asia", "manga-world"):
+            path = f"{name}/index.min.json"
+            data = (output / path).read_bytes()
+            expected.append({"path": path, "sha256": hashlib.sha256(data).hexdigest(), "size": len(data)})
+            for filename in ("index.json", "index.min.json"):
+                self.assertNotIn("source_indexes", json.loads((output / name / filename).read_bytes()))
+        for filename in ("index.json", "index.min.json"):
+            index = json.loads((output / filename).read_bytes())
+            self.assertEqual(index.get("source_indexes"), expected)
+
+    def test_single_catalog_has_no_discovery_metadata(self):
+        files = self.split_guests()
+        output = self.root / "single"
+        repo.build_repo(output, BASE, "Example", shards=files)
+        for filename in ("index.json", "index.min.json"):
+            index = json.loads((output / filename).read_bytes())
+            self.assertNotIn("source_indexes", index)
+            self.assertEqual(len(index["sources"]), 6)
+
+    def test_split_rejects_damaged_indexes_before_rename(self):
+        files = self.split_guests()
+        original = repo.write_package
+
+        def write_and_damage(target, *args, **kwargs):
+            count = original(target, *args, **kwargs)
+            if target.name == "manga-world":
+                compact = target.parent / "manga-en/index.min.json"
+                if damage == "missing":
+                    compact.unlink()
+                elif damage == "root":
+                    path = target.parent / "index.json"
+                    index = json.loads(path.read_bytes())
+                    index["sources"].clear()
+                    path.write_text(json.dumps(index), encoding="utf-8")
+                elif damage == "stale":
+                    # Equal JSON and byte count, different bytes.
+                    data = compact.read_bytes()
+                    compact.write_bytes(b" " + data[:-1])
+                else:
+                    for filename in ("index.json", "index.min.json"):
+                        path = target / filename
+                        index = json.loads(path.read_bytes())
+                        index["source_indexes"] = []
+                        path.write_text(json.dumps(index), encoding="utf-8")
+            return count
+
+        for damage in ("missing", "stale", "nested", "root"):
+            output = self.root / damage
+            with self.subTest(damage=damage), patch.object(repo, "write_package", write_and_damage):
+                with self.assertRaises(ValueError):
+                    repo.build_split_catalog(output, BASE, "Example", shards=files)
+                self.assertFalse(output.exists())
+                self.assertEqual(list(self.root.glob(".source-catalog-*")), [])
+
+    def test_split_counts_discovery_toward_root_byte_limit(self):
+        files = self.split_guests()
+        output = self.root / "catalog"
+        sizes = []
+        original = repo.write_package
+
+        def record_group_size(target, *args, **kwargs):
+            count = original(target, *args, **kwargs)
+            sizes.append((target / "index.json").stat().st_size)
+            return count
+
+        with patch.object(repo, "write_package", record_group_size):
+            repo.build_split_catalog(self.root / "reference", BASE, "Example", shards=files)
+        with patch.object(repo, "MAX_INDEX_BYTES", max(sizes)), self.assertRaisesRegex(ValueError, "size"):
+            repo.build_split_catalog(output, BASE, "Example", shards=files)
+        self.assertFalse(output.exists())
+
+    def test_split_failure_in_first_catalog_leaves_no_partial_repository(self):
+        files = self.split_guests()
+        files["test.book.wasm"] = self.root / "missing.wasm"
+        output = self.root / "catalog"
+        with self.assertRaises((OSError, ValueError)):
+            repo.build_split_catalog(output, BASE, "Example", shards=files)
+        self.assertFalse(output.exists())
+        self.assertEqual(list(self.root.glob(".source-catalog-*")), [])
+
     def test_split_rejects_extra_missing_oversized_and_cross_group_references(self):
         files = self.split_guests()
         output = self.root / "catalog"

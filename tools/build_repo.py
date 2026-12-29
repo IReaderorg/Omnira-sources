@@ -1196,6 +1196,11 @@ def write_package(out_dir: Path, base_url: str, repo_name: str, *, gzip_transfer
             for row in [*entries, *index.get("releases", [])]:
                 if any(dep not in local_ids for dep in row.get("dependencies", [])):
                     raise ValueError("Keep release plan dependencies in the selected catalog group")
+    write_indexes(out_dir, index)
+    return len(entries)
+
+
+def write_indexes(out_dir: Path, index: dict) -> None:
     (out_dir / "index.json").write_text(
         json.dumps(index, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
@@ -1203,7 +1208,6 @@ def write_package(out_dir: Path, base_url: str, repo_name: str, *, gzip_transfer
         json.dumps(index, separators=(",", ":"), ensure_ascii=False) + "\n",
         encoding="utf-8",
     )
-    return len(entries)
 
 
 # Keep the original manga identities at the primary URL, including variants.
@@ -1228,6 +1232,18 @@ def catalog_group(folder: Path, rows: list[dict]) -> str:
     return "manga-world"
 
 
+def child_index(folder: Path) -> dict:
+    """Pin the exact compact file served from a builder-selected group."""
+    if redirected(folder):
+        raise ValueError("Expected a local catalog directory")
+    data = bounded_file(folder / "index.min.json", MAX_INDEX_BYTES)
+    index = json.loads(data)
+    if "source_indexes" in index or index != json.loads(bounded_file(folder / "index.json", MAX_INDEX_BYTES)):
+        raise ValueError("Expected matching, non-nested child indexes")
+    return {"path": f"{folder.name}/index.min.json", "sha256": hashlib.sha256(data).hexdigest(),
+            "size": len(data)}
+
+
 def build_split_catalog(out_dir: Path, base_url: str, repo_name: str, *, gzip_transfer: bool = False,
                         shards: dict[str, Path] | None = None) -> None:
     """Build all groups in a fresh directory and expose them in one rename."""
@@ -1250,6 +1266,8 @@ def build_split_catalog(out_dir: Path, base_url: str, repo_name: str, *, gzip_tr
     out_dir.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".source-catalog-", dir=out_dir.parent) as scratch:
         staged = Path(scratch) / "repo"
+        root = {}
+        children = {}
         for name, group in groups.items():
             base = base_url.rstrip("/") + (f"/{name}" if name else "")
             files = None
@@ -1264,6 +1282,24 @@ def build_split_catalog(out_dir: Path, base_url: str, repo_name: str, *, gzip_tr
             index = json.loads(bounded_file(target / "index.json", MAX_INDEX_BYTES))
             if [row["id"] for row in index["sources"]] != [row["id"] for _, rows in group for row in rows]:
                 raise ValueError("Source identities changed during packaging")
+            if name:
+                children[name] = child_index(target)
+            else:
+                root = index
+
+        def check_root(expected: dict) -> None:
+            for filename in ("index.json", "index.min.json"):
+                if redirected(staged) or json.loads(bounded_file(staged / filename, MAX_INDEX_BYTES)) != expected:
+                    raise ValueError("Root catalog changed during packaging")
+
+        # Only the root advertises groups. Keep each child independently usable.
+        check_root(root)
+        root["source_indexes"] = list(children.values())
+        write_indexes(staged, root)
+        check_root(root)
+        for name, expected in children.items():
+            if child_index(staged / name) != expected:
+                raise ValueError(f"Child catalog changed during packaging: {name}")
         rename_package(staged, out_dir)
 
 

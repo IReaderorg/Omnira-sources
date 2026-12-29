@@ -16,8 +16,10 @@ URL into **Repository HTTPS URL (index.json)**.
 https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/index.min.json
 ```
 
-The main address keeps the original sources and plugins. For additional
-manga, use **Add repository** again with the addresses you want.
+The main address keeps the original sources and plugins. Readers that
+support catalog discovery can find all three manga collections from that
+address. To add a collection directly or use an older reader, choose
+**Add repository** with its address below.
 
 | Manga collection | Repository URL |
 | --- | --- |
