@@ -12,7 +12,7 @@ const ORIGINS: &[&str] = &[SITE];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Shonen Jump+ · ja · manga";
 const MATURE: bool = false;
-const LATEST: bool = false;
+const LATEST: bool = true;
 const DEFAULT: &[&str] = &[];
 const GROUPS: &[(&str, &[&str])] = &[
     ("ジャンプ＋連載一覧", &[""]),

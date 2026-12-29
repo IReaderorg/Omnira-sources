@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Keiyoushi GigaViewer.kt, Queries.kt and Dto.kt. Plain, explicitly readable products only.
 use super::*;
+include!("../mihon_mangathemesia/dated_html.rs");
 include!("../mihon_mangathemesia/html.rs");
 include!("../mihon_mangathemesia/controls.rs");
 use base64::Engine;
@@ -71,7 +72,14 @@ fn collection(ids:&[&str]) -> Reply<Vec<Value>> {
     Ok(out)
 }
 
-fn website(group:&str) -> Reply<BookPage> {
+fn tokyo_weekday(reference:&str) -> Reply<&'static str> {
+    let instant=utilities::dates(&[reference],None)?.into_iter().next().flatten().ok_or(UNSUPPORTED)?;
+    let days=(instant+9*3_600_000).div_euclid(86_400_000);
+    // 1970-01-01 was Thursday.
+    Ok(["thursday","friday","saturday","sunday","monday","tuesday","wednesday"][days.rem_euclid(7) as usize])
+}
+
+fn website(group:&str, latest:bool) -> Reply<BookPage> {
     let (url,selector,title,poster)=match SLUG {
         "comicborder" => (format!("{BASE}/"),"section.top-series","h3",".top-key-image"),
         "sundaywebevery" => (format!("{BASE}/series/yoru-sunday"),"ul.webry-series-list li a.webry-series-item-link","h4.series-title","div.thumb-wrapper img"),
@@ -79,7 +87,14 @@ fn website(group:&str) -> Reply<BookPage> {
         _=>return Err(UNSUPPORTED.into()),
     };
     let mut books=vec![];
-    for row in document(&url)?.select(selector)? {
+    let (doc,reference)=dated_document(&url)?;
+    let schedule;
+    let selector=if latest && SLUG=="shonenjumpplus" {
+        let day=tokyo_weekday(reference.as_deref().ok_or(UNSUPPORTED)?)?;
+        schedule=format!("h2.series-list-date-week.{day} + ul.series-list li a");
+        schedule.as_str()
+    } else {selector};
+    for row in doc.select(selector)? {
         let href=if SLUG=="comicborder" { first(&row,"li.first-episode a, li.this-episode a")?.attr("href") } else { row.attr("href") };
         let key=link(&url,&href.ok_or(INVALID)?)?;
         books.push(BookItem {key,title:first(&row,title)?.text(),author:None,
@@ -110,7 +125,7 @@ pub fn browse(listing:&str, q:&str, _:u32, f:&[FilterValue]) -> Reply<BookPage> 
             }
             return Ok(BookPage {books,has_next_page:false});
         }
-        if ids.is_empty() || matches!(SLUG,"comicborder"|"shonenjumpplus") {return website(ids.first().copied().unwrap_or("")); }
+        if ids.is_empty() || matches!(SLUG,"comicborder"|"shonenjumpplus") {return website(ids.first().copied().unwrap_or(""),listing=="latest"); }
         collection(ids)?
     };
     if listing=="popular" { entries.sort_by_key(|v|std::cmp::Reverse(v["likeCount"].as_u64().unwrap_or(0))); }
@@ -126,8 +141,11 @@ pub fn browse(listing:&str, q:&str, _:u32, f:&[FilterValue]) -> Reply<BookPage> 
 
 fn series(key:&str) -> Reply<Value> {
     let route=path(key)?;
-    if !route.starts_with("episode/") && !route.starts_with("volume/") { return Err(DENIED.into()); }
-    let number=first(&document(key)?,"script.js-valve")?.attr("data-giga_series").ok_or(INVALID)?;
+    // Older library keys store a series database ID. Never fetch the ID as a URL.
+    let number=if let Ok(saved)=id(route) {saved.to_owned()} else {
+        if !route.starts_with("episode/") && !route.starts_with("volume/") { return Err(DENIED.into()); }
+        first(&document(key)?,"script.js-valve")?.attr("data-giga_series").ok_or(INVALID)?
+    };
     let mut data=graphql(DETAILS,json!({"id":id(&number)?}))?;
     if data["series"]["databaseId"]!=number {return Err(DENIED.into());}
     Ok(data["series"].take())
@@ -195,10 +213,8 @@ pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
 }
 
 pub fn pages(key:&str) -> Reply<Vec<String>> {
-    let (url,work)=key.split_once("?work=").ok_or(DENIED)?;
-    let book=format!("{BASE}/{work}");
-    path(&book)?;
-    if !chapters(&book)?.iter().any(|row|row.key==key) {return Err(DENIED.into());}
+    // The shared reader rechecks public work membership before calling this.
+    let (url,_)=key.split_once("?work=").ok_or(DENIED)?;
     let doc=document(url)?;
     let raw=first(&doc,"script#episode-json")?.attr("data-value").ok_or(INVALID)?;
     let data:Value=serde_json::from_str(&raw).map_err(|_|INVALID)?;
@@ -213,6 +229,7 @@ pub fn pages(key:&str) -> Reply<Vec<String>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+include!("../mihon_mangathemesia/dated_html.rs");
     #[test]
     fn missing_closed_and_paid_products_are_excluded() {
         assert!(!readable(&json!({})));

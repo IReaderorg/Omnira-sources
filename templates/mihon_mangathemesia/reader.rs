@@ -172,6 +172,12 @@ impl Source for Reader {
     }
 
     fn get_chapter_content(&self, key: &str) -> Reply<Vec<ChapterPageContent>> {
+        // Public product keys carry their parent for ABI 1. The extended
+        // resolver has already checked the selected row against the index.
+        if let Some((_,work)) = key.split_once("?work=") {
+            let book=format!("{SITE}/{work}");
+            if !index(&book)?.iter().any(|row|row.key==key) {return Err(DENIED.into());}
+        }
         let urls = pages(key)?;
         if urls.len() > 128 { return Err(LIMIT.into()); }
         urls.into_iter().map(|url| {
