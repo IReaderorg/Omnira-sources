@@ -473,7 +473,42 @@ pub fn direct_url(page: &str, src: &str) -> Option<String> {
     utilities::join(page, src).ok()
 }
 
+// A Links collector deduplicates by track key. Keep the first key
+// unchanged and distinguish a second public origin for the same rendition.
+// Repeated controls, renewed query strings and a different path alone
+// never manufacture extra identities on the same server.
+fn add_control(tracks: &mut Vec<Track>, mut track: Track) {
+    use std::hash::{DefaultHasher, Hasher};
+
+    fn host(track: &Track) -> Option<&str> {
+        Some(track.url.as_deref()?.strip_prefix("https://")?.split_once('/')?.0)
+    }
+
+    if let Some(first) = tracks.iter().find(|v| v.key == track.key) {
+        let Some(site) = host(&track) else { return };
+        if host(first) == Some(site) {
+            return;
+        }
+        let mut hash = DefaultHasher::new();
+        hash.write(site.as_bytes());
+        track.key.push_str(&format!(":mirror-{:016x}", hash.finish()));
+        if track.key.len() > 256 || tracks.iter().any(|v| v.key == track.key) {
+            return;
+        }
+    }
+    tracks.push(track);
+}
+
 pub fn html5(page: &str, body: &str, name: &str, player: &str, links: &mut Links) -> Result<()> {
+    for track in html5_tracks(page, body, name, player)? {
+        links.add(track)?;
+    }
+    Ok(())
+}
+
+/// Use these same scoped rows with routing::selected when the selected
+/// episode also lists separately reviewed extractors. No extra GETs.
+pub fn html5_tracks(page: &str, body: &str, name: &str, player: &str) -> Result<Vec<Track>> {
     // Reject ambiguous players instead of attaching unrelated captions or a trailer.
     let safe = format!(
         "{player}:not([data-drm]):not([data-license]):not([data-encrypted]):not([hidden]):not(.trailer):not(.ad)"
@@ -501,6 +536,7 @@ pub fn html5(page: &str, body: &str, name: &str, player: &str, links: &mut Links
         ],
         64,
     )?;
+    let mut tracks = Vec::new();
     for row in sources {
         let Some(url) = field(&row, 0)
             .or_else(|| field(&row, 8))
@@ -520,24 +556,37 @@ pub fn html5(page: &str, body: &str, name: &str, player: &str, links: &mut Links
                         media::quality(raw)
                             .or_else(|| raw.parse::<u32>().ok().filter(|h| (1..=65536).contains(h)))
                     });
-                media::video(&url, mime, name, quality, None, None, "")
+                let (audio, multi) = media::audio_hint(field(&row, 3).unwrap_or_default());
+                let mut file = media::video(&url, mime, name, quality, None, audio, "");
+                if let Some(video) = file.as_mut() && multi {
+                    video.edition = Some("Multi Audio".into());
+                }
+                file
             }
             _ => None,
         };
         if let Some(track) = track {
-            links.add(track)?;
+            add_control(&mut tracks, track);
         }
     }
-    Ok(())
+    Ok(tracks)
 }
 
 /// Some sites render direct file options in player controls instead of
 /// <source> tags. Return descriptors only. Frames and server codes are
 /// intentionally left to separately approved extractors.
 pub fn option_files(page: &str, rows: &[Row], name: &str, links: &mut Links) -> Result<()> {
+    for track in option_tracks(page, rows, name)? {
+        links.add(track)?;
+    }
+    Ok(())
+}
+
+pub fn option_tracks(page: &str, rows: &[Row], name: &str) -> Result<Vec<Track>> {
     if rows.len() > 64 {
         return Err(Failure::InvalidResponse);
     }
+    let mut tracks = Vec::new();
     for row in rows {
         let Some(url) = field(row, 0).and_then(|v| direct_url(page, v)) else {
             continue;
@@ -546,11 +595,15 @@ pub fn option_files(page: &str, rows: &[Row], name: &str, links: &mut Links) -> 
         let quality = field(row, 2)
             .or_else(|| field(row, 1))
             .and_then(media::quality);
-        if let Some(video) = media::video(&url, None, label, quality, None, None, "") {
-            links.add(video)?;
+        let (audio, multi) = media::audio_hint(field(row, 1).unwrap_or_default());
+        if let Some(mut video) = media::video(&url, None, label, quality, None, audio, "") {
+            if multi {
+                video.edition = Some("Multi Audio".into());
+            }
+            add_control(&mut tracks, video);
         }
     }
-    Ok(())
+    Ok(tracks)
 }
 
 pub fn ordinal(title: &str, markers: &[&str]) -> Option<u32> {
