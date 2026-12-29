@@ -1,0 +1,249 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.dizilab",
+  "cases": [
+    {
+      "name": "listing",
+      "request": {
+        "op": "book_list",
+        "listing_id": "series",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://dizilab.cc/diziler",
+          "contentType": "text/html",
+          "body": "<article class=\"card\"><h3>Nehir</h3><a href=\"/dizi/nehir/\"><img src=\"/poster.jpg\"></a></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://dizilab.cc/dizi/nehir/"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "Nehir",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://dizilab.cc/?s=Nehir",
+          "contentType": "text/html",
+          "body": "<article class=\"card\"><h3>Nehir</h3><a href=\"/dizi/nehir/\"><img src=\"/poster.jpg\"></a></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://dizilab.cc/dizi/nehir/"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "typed-work",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "dizi/nehir/"
+      },
+      "responses": [
+        {
+          "url": "https://dizilab.cc/dizi/nehir/",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1><a href=\"/bolum/nehir-2-sezon-3-bolum/\">3. Bölüm</a><a href=\"/bolum/nehirler-2-sezon-3-bolum/\">3. Bölüm</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "dizi/nehir/",
+          "kind": "series",
+          "parts": [
+            {
+              "key": "d.ep.bolum.nehir-2-sezon-3-bolum",
+              "number": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "licensed-controls",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.dizilab.series.d.ep.bolum.nehir-2-sezon-3-bolum"
+      },
+      "playbackProvider": "dizilab",
+      "grants": [
+        "https://dizilab.cc"
+      ],
+      "responses": [
+        {
+          "url": "https://dizilab.cc/bolum/nehir-2-sezon-3-bolum/",
+          "contentType": "text/html",
+          "body": "<video><source src=\"/watch/public.m3u8\" type=\"application/x-mpegURL\"><track kind=\"subtitles\" src=\"/watch/tr.vtt\" srclang=\"tr\"></video><iframe src=\"https://vidoza.net/embed-Example3.html\"></iframe><iframe data-src=\"https://goodstream.one/embed/BlueRiver\"></iframe><iframe src=\"https://vidoza.net/embed-Example3.html\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.dizilab.series.d.ep.bolum.nehir-2-sezon-3-bolum",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "adaptive": true
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "tr",
+                      "format": "vtt"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Example3",
+                      "seekable": true,
+                      "label": "Vidoza"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.es.goodstream/e.BlueRiver",
+                      "seekable": true,
+                      "label": "Goodstream"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "refuse-foreign-wrapper",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.dizilab.series.d.ep.bolum.nehir-2-sezon-3-bolum"
+      },
+      "playbackProvider": "dizilab",
+      "grants": [
+        "https://dizilab.cc"
+      ],
+      "responses": [
+        {
+          "url": "https://dizilab.cc/bolum/nehir-2-sezon-3-bolum/",
+          "contentType": "text/html",
+          "body": "<iframe src=\"https://example.invalid/not-a-service\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-credentials",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.dizilab.series.d.ep.bolum.nehir-2-sezon-3-bolum"
+      },
+      "playbackProvider": "dizilab",
+      "grants": [
+        "https://dizilab.cc"
+      ],
+      "responses": [
+        {
+          "url": "https://dizilab.cc/bolum/nehir-2-sezon-3-bolum/",
+          "contentType": "text/html",
+          "body": "<video data-headers=\"required\"><source src=\"/file.mp4\"></video><iframe data-cookie=\"required\" src=\"https://vidoza.net/embed-Example3.html\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "different-kind",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.dizilab.movie.d.ep.bolum.nehir-2-sezon-3-bolum"
+      },
+      "playbackProvider": "dizilab",
+      "grants": [
+        "https://dizilab.cc"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-unknown-season",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "dizi/nehir/"
+      },
+      "responses": [
+        {
+          "url": "https://dizilab.cc/dizi/nehir/",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1><a href=\"/bolum/nehirler-2-sezon-3-bolum/\">3. Bölüm</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    }
+  ]
+}

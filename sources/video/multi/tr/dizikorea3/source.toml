@@ -1,0 +1,11 @@
+id = "org.omnira.tr.dizikorea3"
+name = "Dizikorea3"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://dizikorea3.com"]
+cover_origins = []
+description = "Dizi ve filmler, ülke listeleri ve bölüm seçenekleri."
