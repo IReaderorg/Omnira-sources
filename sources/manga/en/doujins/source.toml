@@ -1,0 +1,11 @@
+id = "org.omnira.en.doujins"
+name = "Doujins"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://doujins.com"]
+cover_origins = ["https://doujins.com"]
+description = "Doujins public folders, series and chronological releases."
