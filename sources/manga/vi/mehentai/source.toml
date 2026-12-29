@@ -1,0 +1,11 @@
+id = "org.omnira.vi.mehentai"
+name = "MeHentai"
+lang = "vi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhwa"]
+nsfw = true
+origins = ["https://mehentai.live"]
+cover_origins = ["https://mehentai.live"]
+description = "MeHentai · vi manhwa"
