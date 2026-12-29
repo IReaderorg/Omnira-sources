@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! CSX CineStream v487, 13903aa1, p_skymovies / p_mlsbd / p_bollyflix.
+//! CSX CineStream v487, 13903aa1. See the private regional registration list.
 //! Public, direct branches only. A search result identifies an article;
 //! neither an article nor a host wrapper is a playable rendition.
 mod akwam;
 mod direct;
+mod steps;
 #[cfg(test)]
 mod tests;
 
@@ -53,18 +54,68 @@ const AKWAM: Site = Site {
     name: "Akwam",
     origin: "https://ak.sv",
 };
-pub(super) const SITES: [Site; 4] = [SKY, MLS, BOLLY, AKWAM];
+const VEGA: Site = Site {
+    key: "vegamovies",
+    name: "VegaMovies",
+    origin: "https://vegamovies.mq",
+};
+const ROG: Site = Site {
+    key: "rogmovies",
+    name: "RogMovies",
+    origin: "https://rogmovies.vip",
+};
+const DRIVE: Site = Site {
+    key: "moviesdrive",
+    name: "MoviesDrive",
+    origin: "https://moviesdrive.forum",
+};
+pub(super) const SITES: [Site; 7] = [SKY, MLS, BOLLY, AKWAM, VEGA, ROG, DRIVE];
+
+/// Native CineStream chooses between VegaMovies and RogMovies from the
+/// production country, never a display language or the user's location.
+pub(super) fn indian_production(meta: &Value) -> Option<bool> {
+    let country = meta["country"].as_str()?.trim();
+    if country.is_empty() || country.len() > 512 || country.chars().any(char::is_control) {
+        return None;
+    }
+    if country.split([',', ';', '/', '|']).any(|s| s.trim().eq_ignore_ascii_case("India")) {
+        return Some(true);
+    }
+    if country.split([',', ';', '/', '|']).any(|s| {
+        let part = s.trim().to_ascii_lowercase();
+        part.len() < 3 || matches!(part.as_str(), "unknown" | "null" | "n/a")
+            || part.split_whitespace().any(|w| w == "india")
+    }) {
+        return None;
+    }
+    Some(false)
+}
 
 impl Site {
     pub(super) fn needs_title(self) -> bool {
-        self != BOLLY
+        matches!(self, SKY | MLS | AKWAM)
+    }
+
+    pub(super) fn eligible(self, kind: &str, india: Option<bool>) -> bool {
+        match self {
+            VEGA => kind == "anime" || india == Some(false),
+            ROG => kind != "anime" && india == Some(true),
+            _ => true,
+        }
+    }
+
+    pub(super) fn stepped(self, kind: &str) -> bool {
+        matches!(self, AKWAM | VEGA | ROG | DRIVE) || self == BOLLY && kind != "movie"
     }
 
     pub(super) fn supports(self, kind: &str) -> bool {
-        if self == AKWAM && !crate::STEPS.supported() {
-            return false;
-        }
-        kind == "movie" || matches!(self, SKY | AKWAM) && kind == "series"
+        let branch = match kind {
+            "movie" => self != DRIVE,
+            "series" => self != MLS,
+            "anime" => matches!(self, VEGA | BOLLY | DRIVE),
+            _ => false,
+        };
+        branch && (!self.stepped(kind) || crate::STEPS.supported())
     }
 }
 
@@ -323,6 +374,9 @@ pub(super) fn resolve(
     };
     if site == AKWAM {
         return akwam::resolve(&target, title.as_deref().ok_or(Failure::Permission)?, links);
+    }
+    if site.stepped(kind) && (site != BOLLY || target.episode.is_some()) {
+        return steps::resolve(site, &target, links);
     }
     let article = lookup(site, &target, title.as_deref())?;
     let html = super::get(&article)?;
