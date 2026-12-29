@@ -92,6 +92,7 @@ pub(crate) fn cover_for(site: &Site, doc: &Node, selector: &str, base: &str, arc
     let preferred = if archive && site.provider() == "gedecomix" { doc.select_first("img:not([data-eio])")? } else { None };
     let Some(node) = preferred.or(doc.select_first(selector)?) else { return Ok(None); };
     let attrs: &[&str] = if site.id.ends_with(".jellycomics") { &["data-bg", "data-src", "src"] }
+        else if matches!(site.provider(), "manhuarm" | "mangamtl") { &["data-src", "data-lazy-src", "src"] }
         else if site.id.ends_with(".zinmangaart") { &["data-backup", "data-src", "src"] }
         else { LAZY };
     Ok(routes::artwork(site, &node, base, attrs).ok().and_then(|u| routes::thumbnail(site, u, archive)))
@@ -141,6 +142,10 @@ pub struct ChapterRows<'a> {
 impl ChapterRows<'_> {
     pub fn parse(&self, site: &Site, doc: &Node, book: &str) -> ResultOf<Vec<ChapterItem>> {
         self.parse_at(site, doc, book, None)
+    }
+
+    pub fn parse_response(&self, site: &Site, doc: &Node, book: &str, response: &HostHttpResponse) -> ResultOf<Vec<ChapterItem>> {
+        self.parse_at(site, doc, book, dates::reference(response).as_deref())
     }
 
     pub(crate) fn parse_at(&self, site: &Site, doc: &Node, book: &str, reference: Option<&str>) -> ResultOf<Vec<ChapterItem>> {

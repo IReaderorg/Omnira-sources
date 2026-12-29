@@ -11,6 +11,25 @@ pub struct Manhuarm {
 const TYPES: &[(&str, &str)] = &[("Manga", "manga"), ("Manhwa", "manhwa"), ("Manhua", "manhua"), ("Other", "other")];
 
 impl Manhuarm {
+    fn index(&self, s: &Site, key: &str, info: Option<&mut EditionInfo>) -> ResultOf<Vec<ChapterItem>> {
+        slug(s.path(key)?.strip_prefix("manga/").ok_or(DENIED)?)?;
+        let response = s.request(HostHttpRequest::get(key))?;
+        let doc = document(&response.body)?;
+        if let Some(data) = info {
+            let primary = text(&doc, "h1.mrm-hero__title")?.ok_or(INVALID)?;
+            let names = text(&doc, "#mrm-hero-alt-text")?.unwrap_or_default();
+            data.set_titles(primary, names.split(" / ").flat_map(|v| v.split(" | ")).map(str::to_owned));
+        }
+        let layout = ChapterRows { row: "li.wp-manga-chapter", link: "a", title: "", date: ".chapter-release-date" };
+        let mut rows = layout.parse_response(s, &doc, key, &response)?;
+        if s.language != "en" {
+            rows.retain(|r| r.date_upload.is_some_and(|ms| ms > 1_757_376_000_000));
+        }
+        if rows.is_empty() { return Err("source.unavailable".into()); }
+        rows.reverse();
+        Ok(rows)
+    }
+
     fn sort(&self) -> Select<'static> {
         Select { id: "sort", label: "Sort by", options: if self.mtl { MTL_SORTS } else { SORTS } }
     }
@@ -90,6 +109,8 @@ impl Reader for Manhuarm {
                 _ => {}
             }
         }
+        let mut unique = std::collections::BTreeSet::new();
+        genres.retain(|label| unique.insert(label.to_lowercase()));
         let people = values(&doc, ".author-content a, .artist-content a")?;
         Ok(BookDetails {
             key: key.into(), title: text(&doc, "h1.mrm-hero__title")?.ok_or(INVALID)?,
@@ -100,15 +121,11 @@ impl Reader for Manhuarm {
     }
 
     fn chapters(&self, s: &Site, key: &str) -> ResultOf<Vec<ChapterItem>> {
-        slug(s.path(key)?.strip_prefix("manga/").ok_or(DENIED)?)?;
-        let layout = ChapterRows { row: "li.wp-manga-chapter", link: "a", title: "", date: ".chapter-release-date" };
-        let mut rows = layout.parse(s, &s.get(key)?, key)?;
-        if s.language != "en" {
-            rows.retain(|r| r.date_upload.is_some_and(|ms| ms > 1_757_376_000_000));
-        }
-        if rows.is_empty() { return Err("source.unavailable".into()); }
-        rows.reverse();
-        Ok(rows)
+        self.index(s, key, None)
+    }
+
+    fn illustrated_index(&self, s: &Site, key: &str, info: &mut EditionInfo) -> ResultOf<Vec<ChapterItem>> {
+        self.index(s, key, Some(info))
     }
 
     fn images(&self, _: &Site, _: &str) -> ResultOf<Vec<String>> {

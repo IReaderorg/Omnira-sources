@@ -53,12 +53,12 @@ pub fn alternate_archive(c: &Madara, s: &Site, page: u32) -> ResultOf<BookPage> 
     Ok(BookPage { books, has_next_page: doc.select_first(&next)?.is_some() })
 }
 
-pub fn cartoon_index(s: &Site, key: &str) -> ResultOf<Vec<ChapterItem>> {
+pub fn cartoon_index(s: &Site, key: &str, series: &Node) -> ResultOf<Vec<ChapterItem>> {
     let parent = format!("{}/", s.path(key)?);
     if !parent.starts_with("porncomic/") { return Err(DENIED.into()); }
     let mut chapters = vec![];
     let mut seen = std::collections::BTreeSet::new();
-    for link in s.get(key)?.select("a[href*='/porncomic/']")? {
+    for link in series.select("a[href*='/porncomic/']")? {
         let url = absolute(key, &link.attr("href").ok_or(INVALID)?)?;
         let Some(part) = s.path(&url)?.strip_prefix(&parent) else { continue; };
         if part.contains('/') || !seen.insert(part.to_string()) { continue; }
@@ -133,8 +133,7 @@ pub fn ukrainian(s: &Site, listing: &str, q: &str, f: &[FilterValue]) -> ResultO
     Ok(BookPage { books, has_next_page: false })
 }
 
-pub fn ukrainian_chapters(s: &Site, key: &str, layout: &ChapterRows<'_>) -> ResultOf<Vec<ChapterItem>> {
-    let series = s.get(key)?;
+pub fn ukrainian_chapters(s: &Site, key: &str, layout: &ChapterRows<'_>, series: &Node) -> ResultOf<Vec<ChapterItem>> {
     let mut access = None;
     for script in series.select("script")? {
         let body = script.text();
@@ -160,8 +159,7 @@ pub fn ukrainian_chapters(s: &Site, key: &str, layout: &ChapterRows<'_>) -> Resu
     Ok(rows)
 }
 
-pub fn tyrant(s: &Site, key: &str, layout: &ChapterRows<'_>, id: fn(&Node) -> ResultOf<String>) -> ResultOf<Vec<ChapterItem>> {
-    let doc = s.get(key)?;
+pub fn tyrant(s: &Site, key: &str, layout: &ChapterRows<'_>, id: fn(&Node) -> ResultOf<String>, doc: &Node) -> ResultOf<Vec<ChapterItem>> {
     let mut rows = layout.parse(s, &doc, key)?;
     if let Some(offset) = attr(&doc, "#btn-load-more-chapters", "data-offset")? {
         let first = offset.parse::<u32>().map_err(|_| INVALID)?;
@@ -174,12 +172,17 @@ pub fn tyrant(s: &Site, key: &str, layout: &ChapterRows<'_>, id: fn(&Node) -> Re
             let data: serde_json::Value = serde_json::from_str(&response.body).map_err(|_| INVALID)?;
             let html = data["data"]["html"].as_str().ok_or(INVALID)?;
             if html.trim().is_empty() { break; }
-            let more = layout.parse(s, &document(html)?, key)?;
-            if more.is_empty() || i == 31 { return Err(INVALID.into()); }
+            if data["success"].as_bool() == Some(false) { return Err(DENIED.into()); }
+            let page = document(html)?;
+            if page.select_first(layout.row)?.is_none() { return Err(INVALID.into()); }
+            let more = layout.parse_at(s, &page, key, dates::reference(&response).as_deref())?;
+            if i == 31 || rows.len() + more.len() > 10000 { return Err(LIMIT.into()); }
             rows.extend(more);
         }
     }
     if rows.is_empty() { return Err(INVALID.into()); }
+    let mut seen = std::collections::BTreeSet::new();
+    rows.retain(|row| seen.insert(row.key.trim_end_matches('/').to_owned()));
     rows.reverse();
     Ok(rows)
 }
