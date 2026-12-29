@@ -174,18 +174,21 @@ fn checked_index(path: &str, n: u32) -> ResultOf<ChapterPage> {
 
 // Avoid accepting arbitrary chapter routes in either ABI. Paging is bounded
 // independently of the site's continuation flag and of host request quotas.
+const MAX_INDEX_REQUESTS: u32 = 8;
+
 fn member(path: &str, id: &str) -> ResultOf<ChapterItem> {
     let key = format!("{SITE}/{path}/episode/{id}");
-    for n in 1..=4 {
+    for n in 1..=MAX_INDEX_REQUESTS {
         let page = checked_index(path, n)?;
         if let Some(item) = page.chapters.into_iter().find(|item| item.key == key) {
             return Ok(item);
         }
         if !page.has_next_page {
-            break;
+            return Err(DENIED.into());
         }
     }
-    Err(DENIED.into())
+    // Never turn a bounded, incomplete lookup into an authorization decision.
+    Err(LIMIT.into())
 }
 
 fn browse(mode: &str, q: &str, page: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
@@ -313,7 +316,7 @@ impl ExtendedSource for Reader {
             let (page_number, offset) = cursor.split_once('.').unwrap_or((cursor, "0"));
             let n = page_number.parse::<u32>().map_err(|_| Failure::Permission)?;
             let offset = offset.parse::<usize>().map_err(|_| Failure::Permission)?;
-            if !(1..=4).contains(&n) || offset >= 4096 || !offset.is_multiple_of(256) {
+            if !(1..=MAX_INDEX_REQUESTS).contains(&n) || offset >= 4096 || !offset.is_multiple_of(256) {
                 return Err(Failure::Permission);
             }
             let page = checked_index(path, n).map_err(failure)?;
@@ -324,7 +327,7 @@ impl ExtendedSource for Reader {
             let next_cursor = if end < page.chapters.len() {
                 Some(format!("{n}.{end}"))
             } else if page.has_next_page {
-                if n == 4 {
+                if n == MAX_INDEX_REQUESTS {
                     return Err(Failure::Unavailable);
                 }
                 Some((n + 1).to_string())
@@ -354,7 +357,12 @@ impl ExtendedSource for Reader {
                 for url in &urls {
                     let site = origin(url).map_err(failure)?;
                     if !ORIGINS.contains(&site) {
-                        review = Some(site.to_owned());
+                        // The SDK's origin review request is scoped to one
+                        // origin. A later page must not replace an earlier one.
+                        if review.as_deref().is_some_and(|previous| previous != site) {
+                            return Err(Failure::Permission);
+                        }
+                        review.get_or_insert_with(|| site.to_owned());
                     }
                 }
                 edition.numbered_images(0, urls)?
