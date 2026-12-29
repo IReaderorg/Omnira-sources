@@ -42,6 +42,31 @@ fn mixed(request: &Request) -> Choices<'_> {
 }
 
 #[test]
+fn exact_referrals_retain_language_and_cut_and_obey_the_common_deadline() {
+    let request = request();
+    let mut options = mixed(&request);
+    let target = Extractor::Host("player.example");
+    let mut track = Track::deferred("north", "video", "North", target.reference("n3").unwrap());
+    track.edition = Some("sub".into());
+    track.language = Some("de".into());
+    track.expires_at = Some(1_900_000_000);
+    assert!(options.referral("dub", target, "n3", &track).is_err());
+    assert!(options.referral("sub", target, "other", &track).is_err());
+    assert_eq!(options.referral("sub", target, "n3", &track), Ok(true));
+    assert_eq!(options.referral("sub", target, "n3", &track), Ok(false));
+    options.limit(Some(2_000_000_000)).unwrap();
+    let page = options.assemble("Episode", |_| true).unwrap();
+    let rows = &page.work.parts[0].segments[0].tracks;
+    assert_eq!(rows.len(), 5);
+    assert_eq!(rows[0].expires_at, Some(2_000_000_000));
+    assert_eq!(rows[1].expires_at, Some(2_000_000_000));
+    assert_eq!(rows[2].expires_at, Some(2_000_000_000));
+    assert_eq!(rows[4].expires_at, Some(1_900_000_000));
+    assert_eq!(rows[4].language.as_deref(), Some("de"));
+    assert_eq!(rows[4].edition.as_deref(), Some("sub"));
+}
+
+#[test]
 fn mixed_choices_preserve_direct_and_distinct_mirrors() {
     let request = request();
     for missing in [EXTRACTOR_ROUTING, EXTRACTOR_CHOICES] {
