@@ -22,6 +22,7 @@ pub fn validate(path: &str) -> ResultOf<()> { clean(path).map(|_| ()) }
 
 fn endpoint(route: &str, key: &str, id: &str, n: u32, q: &str) -> String {
     let path = params(route,n,q).replace("{work}",key).replace("{chapter}",id)
+        .replace("{offset30}",&((n-1)*30).to_string())
         .replace("{zero}",&(n-1).to_string()).replace("{offset24}",&((n-1)*24).to_string());
     if path.starts_with("https://") { path } else { format!("{SITE}{path}") }
 }
@@ -48,6 +49,9 @@ fn number(row: &Value, key: &str) -> Option<u64> {
 
 fn art(row: &Value, field: &str) -> Option<String> {
     let mut path = value(row,field)?;
+    if MODULE == "ariatoon" { path = format!("https://api.ariatoon.com/uploads/{}",path.trim_start_matches('/')); }
+    if MODULE == "toonbr" { path = format!("https://cdn2.toonbr.com/{}",path.trim_start_matches('/')); }
+    if MODULE == "arabtoons" { path = format!("{SITE}/storage/covers/lg/{}",clean(&path).ok()?); }
     if MODULE == "eshadow" {
         let mut url = format!("{SITE}/api/img");
         parameter(&mut url, "src", &path);
@@ -62,6 +66,8 @@ fn art(row: &Value, field: &str) -> Option<String> {
 fn more(data: &Value, n: u32, key: &str) -> bool {
     match key {
         "" => false,
+        "size20" => data["data"].as_array().is_some_and(|items| items.len() == 20),
+        "total/30" => data["total"].as_u64().is_some_and(|count| count > u64::from(n)*30),
         "total/24" => data["total"].as_u64().is_some_and(|count| count > u64::from(n)*24),
         _ => data.pointer(key).and_then(|v| string(v)?.parse::<u32>().ok()).is_some_and(|last| last > n)
             || data.pointer(key).and_then(Value::as_bool) == Some(true),
@@ -69,6 +75,9 @@ fn more(data: &Value, n: u32, key: &str) -> bool {
 }
 
 fn readable(row: &Value) -> bool {
+    if MODULE == "insanosscan" && row["is_unlocked"] != true { return false; }
+    if MODULE == "mangashiina" && row["is_paid"] != false { return false; }
+    if MODULE == "mangatuk" && !row["coinAccess"].is_null() && row["coinAccess"]["locked"] != false { return false; }
     if MODULE == "aralosbd" && row["chapter_released"] != 1 { return false; }
     if MODULE == "bigsolo" && (row["licensed"] == true || row["source"].is_null()) { return false; }
     !["locked","is_locked","isLocked","premium","isPremium","is_premium","paid","is_paid","requiresLogin"]
@@ -81,12 +90,22 @@ fn readable(row: &Value) -> bool {
 pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookPage> {
     let template = CONFIG.routes[match mode { "popular" => 0, "latest" => 1, _ => 2 }];
     if template.is_empty() { return Err(UNSUPPORTED.into()); }
-    if n > 1 && !["{page}","{zero}","{offset24}"].iter().any(|&k| template.contains(k)) {
+    if n > 1 && !["{page}","{zero}","{offset24}","{offset30}"].iter().any(|&k| template.contains(k)) {
         return Ok(BookPage { books: vec![], has_next_page: false });
     }
     let mut url = endpoint(template,"","",n,q);
+    if MODULE == "ariatoon" && mode == "search" && q.is_empty() {
+        let genre = filter_text(f,"_genre");
+        url = if genre.is_empty() {
+            format!("https://api.ariatoon.com/v1/mangas?page={n}&limit=20")
+        } else { format!("https://api.ariatoon.com/v1/mangas/filters/{}?page={n}&limit=20&language=ar",decimal(genre)?) };
+    }
+    if MODULE == "toonkr" && mode == "search" && q.is_empty() {
+        url = format!("{SITE}/api/public/browse?page={n}&sort={}",if filter_text(f,"sort").is_empty() { "popular" } else { clean(filter_text(f,"sort"))? });
+    }
     if mode == "search" {
         for entry in f.iter().filter(|v| !v.value.trim().is_empty() && !v.id.starts_with('_')) {
+            if MODULE == "toonkr" && (!q.is_empty() || entry.id == "sort") { continue; }
             parameter(&mut url,&entry.id,entry.value.trim());
         }
         if MODULE == "lectortmoonlineunoriginal" && filter_text(f,"order").is_empty() { parameter(&mut url,"order","views"); }
@@ -94,12 +113,27 @@ pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookP
     }
     let data = load(&url)?;
     let [array_path,id,title,poster,last] = CONFIG.catalog;
-    let mut items = if MODULE == "bigsolo" && mode == "popular" {
+    let mut items = if MODULE == "toonbr" && mode == "search" {
+        array(&data["data"])?.iter().collect()
+    } else if MODULE == "bigsolo" && mode == "popular" {
         array(&data["reco"])?.iter().collect::<Vec<_>>()
     } else { array(pointer(&data,array_path)?)?.iter().collect::<Vec<_>>() };
     if MODULE == "bigsolo" && mode != "popular" {
         items.extend(array(&data["os"])?);
         items.sort_by_key(|v| std::cmp::Reverse(number(v,"last_chapter/timestamp")));
+    }
+    if MODULE == "mangashiina" {
+        items.retain(|v| {
+            let t = filter_text(f, "_type");
+            let g = filter_text(f, "_genre");
+            (t.is_empty() || v["tipo"] == t) && (g.is_empty() || list(&v["genres"],"").iter().any(|n| n == g))
+        });
+        match if mode == "search" { filter_text(f,"_sort") } else { mode } {
+            "popular" => items.sort_by_key(|v| std::cmp::Reverse(number(v,"totalViews"))),
+            "latest" => items.sort_by_key(|v| std::cmp::Reverse(value(v,"latest_update_at"))),
+            "newest" => items.sort_by_key(|v| std::cmp::Reverse(value(v,"published_at"))),
+            _ => items.sort_by_key(|v| value(v,"titulo")),
+        }
     }
     if MODULE == "platinumlilyscan" {
         if mode == "popular" { items.sort_by_key(|v| std::cmp::Reverse(number(v,"_count/bookmarks"))); }
@@ -157,7 +191,13 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
 pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     let [route, object, id_field, title_field, numeral, date, last] = CONFIG.index;
     if n > 1 && !route.contains("{page}") { return Err("source.removed".into()); }
-    let data = load(&endpoint(route,path,"",n,""))?;
+    let mut work = path.to_owned();
+    if MODULE == "arabtoons" {
+        let detail = load(&endpoint(CONFIG.details[0],path,"",1,""))?;
+        work = scalar(&detail["data"]["mangaDetails"]["id"])?;
+        decimal(&work)?;
+    }
+    let data = load(&endpoint(route,&work,"",n,""))?;
     let rows = pointer(&data,object)?;
     let mut chapters = vec![];
     let mut seen = BTreeSet::new();
@@ -168,7 +208,7 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     for (item_key, row) in entries {
         if !readable(row) { continue; }
         let Some(mut id) = item_key.or_else(||value(row,id_field)) else { continue; };
-        if MODULE == "animy" { id = id.trim_end_matches(".0").to_owned(); }
+        if matches!(MODULE,"animy" | "geasscomics") { id = id.strip_suffix(".0").unwrap_or(&id).to_owned(); }
         clean(&id)?;
         if !seen.insert(id.clone()) { continue; }
         let raw = if MODULE == "bigsolo" { Some(id.clone()) } else { value(row,numeral) };
@@ -184,7 +224,7 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     let has_next_page = more(&data,n,last);
     if chapters.is_empty() && !has_next_page { return Err(DENIED.into()); }
     times(&mut chapters,&dates,None)?;
-    if MODULE == "bigsolo" { chapters.sort_by(|a,b| a.number.partial_cmp(&b.number).unwrap_or(std::cmp::Ordering::Equal)); }
+    if matches!(MODULE,"bigsolo" | "toonbr") { chapters.sort_by(|a,b| a.number.partial_cmp(&b.number).unwrap_or(std::cmp::Ordering::Equal)); }
     else if !CONFIG.ascending { chapters.reverse(); }
     Ok(ChapterPage { chapters, has_next_page })
 }
@@ -202,7 +242,15 @@ pub fn images(path: &str, id: &str) -> ResultOf<Images> {
     let mut urls = vec![];
     for row in ordered {
         let raw = value(row,field).ok_or(BAD)?;
-        let src = if MODULE == "scanhentaimenu" && !raw.starts_with("https://") {
+        let src = if MODULE == "ariatoon" {
+            image("https://api.ariatoon.com/uploads",raw.trim_start_matches('/'))?
+        } else if MODULE == "toonbr" {
+            image("https://cdn2.toonbr.com",&raw)?
+        } else if MODULE == "arabtoons" {
+            let series = clean(required(&data["data"]["mangaDir"])?)?;
+            let folder = clean(required(&data["data"]["chapterDir"])?)?;
+            format!("{SITE}/storage/mangas/{series}/{folder}/{}",clean(&raw)?)
+        } else if MODULE == "scanhentaimenu" && !raw.starts_with("https://") {
             image("https://reader.hentai.gifts",raw.trim_start_matches('/'))?
         } else { image(SITE,&raw)? };
         urls.push(src);
