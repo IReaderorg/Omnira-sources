@@ -20,7 +20,7 @@ pub struct Layout {
 
 pub fn filters() -> Vec<FilterDef> { option_fields(CONFIG.filters) }
 
-fn query_site() -> bool { matches!(MODULE, "yureiscan"|"duskoryvile"|"orckumangas"|"ragnascans"|"superecchi"|"shiraiscans") }
+fn query_site() -> bool { matches!(MODULE, "yureiscan"|"duskoryvile"|"orckumangas"|"ragnascans"|"superecchi"|"shiraiscans"|"pelateam") }
 
 fn reference(base: &str, raw: &str) -> ResultOf<String> {
     let raw = raw.split('#').next().ok_or(BAD)?;
@@ -120,6 +120,7 @@ pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookP
         return Ok(BookPage { books: vec![], has_next_page: false });
     }
     let mut url = format!("{SITE}{}",params(tpl,n,q)).replace("{offset15}",&((n-1)*15).to_string());
+    if MODULE=="mangakawaii" && mode=="search" && q.is_empty() {url=format!("{SITE}/mangas?page={n}");}
     if MODULE=="animebbg" && mode=="search" && filter_text(f,"order").is_empty() { parameter(&mut url,"order","follows"); }
     if MODULE=="plottwistnofansub" && mode=="search" && q.is_empty() { url=format!("{SITE}{}",params("/biblioteca3/{paged}?m_orderby=views3",n,q)); }
     if MODULE=="muitohentai" && mode!="search" && n==1 { url=format!("{SITE}/mangas/"); }
@@ -366,6 +367,7 @@ pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookP
         if MODULE == "bryaoi" && node.text().contains("(Novel)") { continue; }
         let title = match select(&node,title)? {
             Some(name) => name,
+            None if MODULE == "mangakawaii" => need(&node,"img@alt")?,
             None if MODULE == "plottwistnofansub" => need(&node,"figcaption")?,
             None if MODULE == "hentaifusion" => need(&node,"span.thumb-titulo")?,
             None if MODULE == "hentaicomics" => need(&node,"h2.link")?,
@@ -411,9 +413,12 @@ pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookP
                 at(&url,link).ok()
             } else { at(&url, &v).ok() }
         });
+        if MODULE=="pelateam" && !title.to_lowercase().contains(&q.trim().to_lowercase()) { continue; }
         books.push(book(&path, &title, art.as_deref())?);
     }
     let has_next_page = match MODULE {
+        "mangakawaii"=>doc.select(CONFIG.next)?.iter().filter_map(|item|item.attr("href"))
+            .any(|v|v.split(['?','&','#']).any(|part|part==format!("page={}",n+1))),
         "muitohentai" => mode!="search" && field(&doc,"#paginacao a:last-child")?.is_some_and(|s|s.contains('»')),
         "shiraiscans" => mode!="latest" && row_count==15,
         "leercapitulo" if mode != "search" => false,
@@ -522,7 +527,7 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     let [row, link, name, date] = CONFIG.chapters;
     let mut url = format!("{SITE}/{path}");
     if n > 1 {
-        if !matches!(MODULE,"leermangaesp"|"animebbg"|"submanhwa"|"plottwistnofansub"|"montetai" | "mhscans" | "teamx" | "astratoons" | "solarisscans" | "orckumangas") { return Err("source.removed".into()); }
+        if !matches!(MODULE,"mangakawaii"|"leermangaesp"|"animebbg"|"submanhwa"|"plottwistnofansub"|"montetai" | "mhscans" | "teamx" | "astratoons" | "solarisscans" | "orckumangas") { return Err("source.removed".into()); }
         if matches!(MODULE,"teamx"|"astratoons"|"orckumangas") { parameter(&mut url,"page",&n.to_string()); }
         if MODULE == "montetai" { parameter(&mut url, "mt_chapter_page", &n.to_string()); }
     }
@@ -867,6 +872,19 @@ pub fn images(_path: &str, id: &str) -> ResultOf<Images> {
             urls.push(at(&url,&raw)?);
         }
         return direct(urls);
+    }
+    if MODULE=="pelateam" {
+        let mut links=vec![];
+        for script in doc.select(CONFIG.images[0])? {
+            for piece in script.text().split(CONFIG.images[1]).skip(1) {
+                let Some((index,rest))=piece.split_once(']') else { continue; };
+                if decimal(index).is_err() { continue; }
+                let Some(value)=rest.trim_start().strip_prefix('=').and_then(|v|v.trim_start().strip_prefix('\'')).and_then(|v|v.split_once('\'')).map(|v|v.0) else {continue;};
+                links.push(at(&url,value)?);
+            }
+            if !links.is_empty() {break;}
+        }
+        return direct(links);
     }
     if MODULE=="lectorjpg" { return mixed::jpg(&doc); }
     if MODULE=="plottwistnofansub" && doc.select_first(CONFIG.images[0])?.is_none() {

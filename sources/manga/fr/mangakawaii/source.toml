@@ -1,0 +1,11 @@
+id = "org.omnira.fr.mangakawaii"
+name = "Mangakawaii"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://www.mangakawaii.fr"]
+cover_origins = ["https://www.mangakawaii.fr"]
+description = "Illustrated series from Mangakawaii."

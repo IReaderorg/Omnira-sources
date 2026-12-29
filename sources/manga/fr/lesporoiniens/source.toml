@@ -1,0 +1,11 @@
+id = "org.omnira.fr.lesporoiniens"
+name = "Les Poroiniens"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://lesporoiniens.org"]
+cover_origins = ["https://lesporoiniens.org"]
+description = "Illustrated series from Les Poroiniens."
