@@ -1,0 +1,11 @@
+id = "org.omnira.en.ruridragonmangaonline"
+name = "RuriDragon Manga Online"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://w2.ruridragon.com", "https://blogger.googleusercontent.com", "https://bp.blogspot.com"]
+cover_origins = ["https://w2.ruridragon.com", "https://blogger.googleusercontent.com", "https://bp.blogspot.com"]
+description = "RuriDragon Manga Online · en manga"

@@ -1,0 +1,11 @@
+id = "org.omnira.id.shiyurasub"
+name = "ShiyuraSub"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://shiyurasub.blogspot.com", "https://blogger.googleusercontent.com"]
+cover_origins = ["https://shiyurasub.blogspot.com", "https://blogger.googleusercontent.com"]
+description = "ShiyuraSub · id manga"

@@ -1,0 +1,11 @@
+id = "org.omnira.pt.apenasumafa"
+name = "Apenas Uma Fã"
+lang = "pt"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://apenasuma-fa.blogspot.com", "https://blogger.googleusercontent.com"]
+cover_origins = ["https://apenasuma-fa.blogspot.com", "https://blogger.googleusercontent.com"]
+description = "Apenas Uma Fã · pt manga"

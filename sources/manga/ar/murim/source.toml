@@ -1,0 +1,11 @@
+id = "org.omnira.ar.murim"
+name = "Murim"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://murim-manga.blogspot.com", "https://blogger.googleusercontent.com"]
+cover_origins = ["https://murim-manga.blogspot.com", "https://blogger.googleusercontent.com"]
+description = "Murim · ar manga"

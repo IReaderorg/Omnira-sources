@@ -1,0 +1,11 @@
+id = "org.omnira.pt.traducoesdolipe"
+name = "Traduções do Lipe"
+lang = "pt"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://traducoesdolipe.blogspot.com", "https://blogger.googleusercontent.com"]
+cover_origins = ["https://traducoesdolipe.blogspot.com", "https://blogger.googleusercontent.com"]
+description = "Traduções do Lipe · pt manga"

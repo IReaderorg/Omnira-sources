@@ -1,0 +1,11 @@
+id = "org.omnira.en.onepunchmanonline"
+name = "One Punch Man Online"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://w21.1punchman.com", "https://blogger.googleusercontent.com", "https://bp.blogspot.com", "https://images.mangafreak.me"]
+cover_origins = ["https://w21.1punchman.com", "https://blogger.googleusercontent.com", "https://bp.blogspot.com", "https://images.mangafreak.me"]
+description = "One Punch Man Online · en manga"

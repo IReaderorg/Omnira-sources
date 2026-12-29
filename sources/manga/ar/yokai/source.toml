@@ -1,0 +1,11 @@
+id = "org.omnira.ar.yokai"
+name = "Yokai"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://yokai-team.blogspot.com", "https://blogger.googleusercontent.com"]
+cover_origins = ["https://yokai-team.blogspot.com", "https://blogger.googleusercontent.com"]
+description = "Yokai · ar manga"

@@ -21,7 +21,7 @@ pub const UNSUPPORTED: &str = "source.unsupported";
 pub fn origin(url: &str) -> ResultOf<&str> {
     let (host, path) = url.strip_prefix("https://").and_then(|s| s.split_once('/')).ok_or(DENIED)?;
     if host.is_empty() || !host.bytes().all(|c| c.is_ascii_alphanumeric() || b".-".contains(&c))
-        || url.len() > 4096 || url.contains(['#', '\\']) || path.is_empty()
+        || url.len() > 4096 || url.contains(['#', '\\'])
         || url.chars().any(|c| c.is_control() || c.is_whitespace())
         || path.split('/').any(|p| matches!(p, "." | ".."))
     {
@@ -88,6 +88,9 @@ pub fn image(base: &str, src: &str) -> ResultOf<String> {
     } else {
         return Err(BAD.into());
     };
+    if url.ends_with('/') {
+        return Err(BAD.into());
+    }
     origin(&url)?;
     Ok(url)
 }

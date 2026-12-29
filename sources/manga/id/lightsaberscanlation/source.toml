@@ -1,0 +1,11 @@
+id = "org.omnira.id.lightsaberscanlation"
+name = "Lightsaber Scanlation"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://lsscanlation.blogspot.com", "https://blogger.googleusercontent.com"]
+cover_origins = ["https://lsscanlation.blogspot.com", "https://blogger.googleusercontent.com"]
+description = "Lightsaber Scanlation · id manga"

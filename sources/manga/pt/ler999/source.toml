@@ -1,0 +1,11 @@
+id = "org.omnira.pt.ler999"
+name = "Ler 999"
+lang = "pt"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://ler999.blogspot.com", "https://blogger.googleusercontent.com"]
+cover_origins = ["https://ler999.blogspot.com", "https://blogger.googleusercontent.com"]
+description = "Ler 999 · pt manga"

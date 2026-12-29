@@ -1,0 +1,11 @@
+id = "org.omnira.en.theexiledheavyknightmangaonline"
+name = "Read The Exiled Heavy Knight Manga Online"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://w4.theexiledheavyknight.com", "https://blogger.googleusercontent.com", "https://bp.blogspot.com", "https://pic.readkakegurui.com"]
+cover_origins = ["https://w4.theexiledheavyknight.com", "https://blogger.googleusercontent.com", "https://bp.blogspot.com", "https://pic.readkakegurui.com"]
+description = "Read The Exiled Heavy Knight Manga Online · en manga"

@@ -1,0 +1,11 @@
+id = "org.omnira.es.datgarscanlation"
+name = "Dat-Gar Scan"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://datgarscanlation.blogspot.com", "https://blogger.googleusercontent.com"]
+cover_origins = ["https://datgarscanlation.blogspot.com", "https://blogger.googleusercontent.com"]
+description = "Dat-Gar Scan · es manga"

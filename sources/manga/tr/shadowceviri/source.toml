@@ -1,0 +1,11 @@
+id = "org.omnira.tr.shadowceviri"
+name = "Shadow Çeviri"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://shadowceviri.blogspot.com", "https://blogger.googleusercontent.com"]
+cover_origins = ["https://shadowceviri.blogspot.com", "https://blogger.googleusercontent.com"]
+description = "Shadow Çeviri · tr manga"
