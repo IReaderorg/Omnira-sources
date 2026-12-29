@@ -120,21 +120,38 @@ pub fn playlist_endpoint(url: &str) -> bool {
                 .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
 }
 
+#[derive(Clone, Copy)]
+enum Origins<'a> {
+    Approved(&'a [&'a str]),
+    Proposed,
+}
+
 fn file<'a>(
     row: &'a Value,
-    origins: &[&str],
+    origins: Origins<'_>,
     caption: bool,
 ) -> Option<(&'a str, &'static str, Option<u64>)> {
     let url = row["url"].as_str()?;
-    if !safe_url(url) || !direct(row) {
+    if !direct(row) {
         return None;
     }
-    // Origins are canonical public HTTPS origins admitted by the host.
-    // Match the whole authority, never a hostname substring or URL prefix.
     let (authority, path) = url.strip_prefix("https://")?.split_once('/')?;
     let origin = &url[..url.len() - path.len() - 1];
-    if authority.is_empty() || authority.contains(['@', '?', '%']) || !origins.contains(&origin) {
-        return None;
+    // Check each accepted stream and sidecar independently. Proposed URLs
+    // still require host review and never contribute to an approved list.
+    match origins {
+        Origins::Approved(list) => {
+            if !safe_url(url)
+                || authority.is_empty()
+                || authority.contains(['@', '?', '%'])
+                || !list.contains(&origin)
+            {
+                return None;
+            }
+        }
+        Origins::Proposed => {
+            candidate(url)?;
+        }
     }
     let path = path.split('?').next()?;
     let name = path.rsplit('/').next()?;
@@ -255,7 +272,7 @@ pub fn offered(streams: &[Value], origins: &[&str]) -> bool {
     streams
         .iter()
         .take(MAX_ROWS)
-        .any(|row| file(row, origins, false).is_some())
+        .any(|row| file(row, Origins::Approved(origins), false).is_some())
 }
 
 pub fn collect(
@@ -264,10 +281,24 @@ pub fn collect(
     allowed_origins: &[&str],
     links: &mut Links,
 ) -> Result<(), Failure> {
+    collect_tracks(
+        streams,
+        subtitles,
+        Origins::Approved(allowed_origins),
+        links,
+    )
+}
+
+fn collect_tracks(
+    streams: &[Value],
+    subtitles: &[Value],
+    origins: Origins<'_>,
+    links: &mut Links,
+) -> Result<(), Failure> {
     let mut nested = Vec::new();
     let mut videos = 0;
     for row in streams.iter().take(MAX_ROWS) {
-        let Some((url, format, expires)) = file(row, allowed_origins, false) else {
+        let Some((url, format, expires)) = file(row, origins, false) else {
             continue;
         };
         let label = quality(row).unwrap_or_else(|| format.to_ascii_uppercase());
@@ -314,7 +345,7 @@ pub fn collect(
         .flat_map(|group| group.iter().take(MAX_TRACKS_PER_KIND));
     let mut count = 0;
     for row in subtitles.iter().take(MAX_ROWS).chain(embedded) {
-        let Some((url, format, expires)) = file(row, allowed_origins, true) else {
+        let Some((url, format, expires)) = file(row, origins, true) else {
             continue;
         };
         let lang = language(row).unwrap_or("und");
@@ -378,11 +409,5 @@ pub fn candidate(raw: &str) -> Option<&str> {
 }
 
 pub fn proposals(streams: &[Value], captions: &[Value], links: &mut Links) -> Result<(), Failure> {
-    let origins = streams
-        .iter()
-        .take(128)
-        .chain(captions.iter().take(128))
-        .filter_map(|row| candidate(row["url"].as_str()?))
-        .collect::<Vec<_>>();
-    collect(streams, captions, &origins, links)
+    collect_tracks(streams, captions, Origins::Proposed, links)
 }

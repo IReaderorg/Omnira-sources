@@ -88,6 +88,36 @@ fn display_only_captions_never_make_a_playable_option() {
 }
 
 #[test]
+fn nested_caption_origins_are_proposals_only_for_accepted_streams() {
+    let media = "https://media.example/keep.mp4";
+    let caption = "https://subs.example/keep.vtt";
+    let streams = [
+        json!({"url":media,"subtitles":[
+            {"url":caption,"lang":"en"},
+            {"url":"https://internal.local/secret.vtt","lang":"fr"},
+            {"url":"https://subs.example/malformed.vtt?x=%0d","lang":"de"}
+        ]}),
+        json!({"url":"https://media.example/paywall.mp4","drm":true,
+            "subtitles":[{"url":"https://subs.example/omit.vtt","lang":"es"}]}),
+    ];
+    let mut proposed = Links::default();
+    renditions::proposals(&streams, &[], &mut proposed).expect("public video");
+    let tracks = proposed.segment(Edition::movie(), "media").unwrap().tracks;
+    assert_eq!(tracks.len(), 2);
+    assert_eq!(tracks[1].url.as_deref(), Some(caption));
+
+    let mut restricted = Links::default();
+    renditions::collect(&streams, &[], &["https://media.example"], &mut restricted)
+        .expect("only the approved video");
+    let tracks = restricted
+        .segment(Edition::movie(), "media")
+        .unwrap()
+        .tracks;
+    assert_eq!(tracks.len(), 1);
+    assert_eq!(tracks[0].url.as_deref(), Some(media));
+}
+
+#[test]
 fn an_allowed_host_does_not_validate_unsafe_sibling_tracks() {
     let mut links = Links::default();
     let clean = "https://media.example/clean.mp4";
