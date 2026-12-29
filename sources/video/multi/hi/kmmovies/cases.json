@@ -576,6 +576,63 @@
         }
       ],
       "expectError": "source.verification"
+    },
+    {
+      "name": "matching-file-id-remains-separate-across-two-installed-hosts",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "quiet-river/"
+      },
+      "responses": [
+        {
+          "url": "https://kmmovies.casa/quiet-river/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"hero-title\">Quiet River</h1><div class=\"downloads-section\"><a href=\"https://hubcloud.mov/video/Quiet_09\" class=\"dl-btn\">1080p</a><a href=\"https://hubcloud.foo/video/Quiet_09\" class=\"dl-btn\">1080p</a><a href=\"https://gdflix.vip/file/Quiet_09\" class=\"dl-btn\">720p</a><a href=\"https://gdflix.vip.invalid/file/Quiet_09\" class=\"dl-btn\">1080p</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "quiet-river/",
+          "kind": "mixed",
+          "parts": [
+            {
+              "key": "film",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "HubCloud 1080p",
+                      "server": "HubCloud",
+                      "deferred_key": "extract/host/hubcloud.mov/csx1.video.Quiet_09"
+                    },
+                    {
+                      "kind": "video",
+                      "label": "HubCloud 1080p",
+                      "server": "HubCloud",
+                      "deferred_key": "extract/host/hubcloud.foo/csx1.video.Quiet_09"
+                    },
+                    {
+                      "kind": "video",
+                      "label": "GDFlix 720p",
+                      "server": "GDFlix",
+                      "deferred_key": "extract/host/gdflix.vip/csx1.file.Quiet_09"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

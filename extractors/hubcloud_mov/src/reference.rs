@@ -57,24 +57,6 @@ const HOSTS: &[(&str, &str)] = &[
     ("https://driveleech.pro", "DriveLeech"),
 ];
 
-fn allowed(id: &str) -> bool {
-    (3..=96).contains(&id.len())
-        && id.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
-        && id.bytes().any(|b| b.is_ascii_alphanumeric())
-        && !id.to_ascii_lowercase().split(['-', '_']).any(|part| matches!(
-            part,
-            "private" | "premium" | "locked" | "paid" | "login" | "logout" | "registration"
-                | "register" | "access" | "secret" | "session" | "account" | "auth" | "oauth"
-                | "user" | "admin" | "password" | "token" | "invite" | "billing" | "trial"
-                | "xxx" | "adult" | "explicit" | "nsfw" | "trailer" | "preview" | "teaser"
-                | "sample" | "drm" | "encrypted" | "license"
-        ))
-}
-
-fn file(prefix: &str, id: &str) -> bool {
-    matches!(prefix, "file" | "video" | "d" | "drive") && allowed(id)
-}
-
 pub fn identity(url: &str) -> String {
     let mut hasher = DefaultHasher::new();
     hasher.write(url.as_bytes());
@@ -84,23 +66,23 @@ pub fn identity(url: &str) -> String {
 impl Site {
     pub fn page(self, key: &str) -> Result<String> {
         let (prefix, id) = key.strip_prefix("csx1.").and_then(|v| v.split_once('.'))
-            .filter(|(prefix, id)| file(prefix, id)).ok_or(Failure::Permission)?;
-        Ok(format!("{}/{prefix}/{id}", self.origin))
+            .ok_or(Failure::Permission)?;
+        let page = format!("{}/{prefix}/{id}", self.origin);
+        if routing::file_link(self.origin, &page).as_deref() != Some(key) {
+            return Err(Failure::Permission);
+        }
+        Ok(page)
     }
 }
 
 /// Match an exact public page and preserve the entire file ID. The separate
 /// consumer must perform no HTTP here. Call only for one selected server.
 pub fn proposed(url: &str) -> Option<Track> {
-    let (origin, label, path) = HOSTS.iter().find_map(|&(origin, label)| {
-        Some((origin, label, url.strip_prefix(origin)?.strip_prefix('/')?))
+    let (origin, label, asset) = HOSTS.iter().find_map(|&(origin, label)| {
+        Some((origin, label, routing::file_link(origin, url)?))
     })?;
-    let (prefix, id) = path.split_once('/')?;
-    if !file(prefix, id) {
-        return None;
-    }
     let key = format!("file-{}", identity(url));
-    routing::by_origin(&key, label, origin, &format!("csx1.{prefix}.{id}")).ok()
+    routing::by_origin(&key, label, origin, &asset).ok()
 }
 
 #[cfg(test)]
