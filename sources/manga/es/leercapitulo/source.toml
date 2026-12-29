@@ -1,0 +1,11 @@
+id = "org.omnira.es.leercapitulo"
+name = "LeerCapitulo"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://www.leercapitulo.co"]
+cover_origins = ["https://www.leercapitulo.co"]
+description = "Illustrated series from LeerCapitulo."

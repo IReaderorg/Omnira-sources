@@ -1,0 +1,11 @@
+id = "org.omnira.es.tmohentaiunoriginal"
+name = "TMOHentai (unoriginal)"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://tmohentai.app"]
+cover_origins = ["https://tmohentai.app"]
+description = "Illustrated series from TMOHentai (unoriginal)."
