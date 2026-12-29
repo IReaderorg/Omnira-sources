@@ -48,6 +48,7 @@ SOURCE_CATEGORIES = (
 )
 SUPPORTED_TYPES = frozenset(("novel", "manga", "manhwa", "manhua", "movie", "series", "anime", "audio"))
 MAX_INDEX_BYTES = 2 * 1024 * 1024
+MAX_RELEASES = 500  # v1 host limit across current identities and archived versions
 MAX_WASM_BYTES = 8 * 1024 * 1024
 TYPES_SECTION = b"omnira.types.v1"
 MAX_TYPES_BYTES = 32 * 1024
@@ -785,11 +786,15 @@ def release_references(row: dict) -> None:
             raise ValueError(f"Invalid {key}")
 
 
-def apply_release_plan(folder: Path, index: dict, base: str, plan_file: Path) -> None:
-    """Prepare an optional v1 release index. No network, signing or publishing."""
-    plan = tomllib.loads(bounded_file(plan_file, MAX_INDEX_BYTES).decode("utf-8"))
-    if set(plan) - {"sequence", "expires_at", "head", "archive"}:
+def read_release_plan(path: Path) -> dict:
+    plan = tomllib.loads(bounded_file(path, MAX_INDEX_BYTES).decode("utf-8"))
+    if set(plan) - {"sequence", "expires_at", "head", "archive", "packages"}:
         raise ValueError("Unexpected release plan property")
+    return plan
+
+
+def apply_release_plan(folder: Path, index: dict, base: str, plan_file: Path, plan: dict) -> None:
+    """Prepare an optional v1 release index. No network, signing or publishing."""
     location = urlsplit(base)
     if (location.scheme != "https" or not location.hostname or location.username is not None
             or location.password is not None or location.query or location.fragment):
@@ -863,8 +868,6 @@ def apply_release_plan(folder: Path, index: dict, base: str, plan_file: Path) ->
     for sid, row in heads.items():
         annotate(row, edits.get(sid, {}), folder)
     archives = plan.get("archive", [])
-    if not isinstance(archives, list) or len(archives) + len(heads) > 500:
-        raise ValueError("At most 500 total releases are allowed")
     versions = {(sid, row["version"], "stable") for sid, row in heads.items()}
     assets = {row["wasm_url"]: row["sha256"] for row in heads.values()}
     for item in archives:
@@ -902,8 +905,9 @@ def build_repo(out_dir: Path, base_url: str, repo_name: str, *, gzip_transfer: b
     scratch = Path(tempfile.mkdtemp(prefix=".source-build-", dir=out_dir.parent))
     staged, previous = scratch / "new", scratch / "previous"
     try:
+        plan = read_release_plan(release_plan) if release_plan else {}
         count = write_package(staged, base_url, repo_name, gzip_transfer=gzip_transfer,
-                              **({"release_plan": release_plan} if release_plan else {}),
+                              **({"release_plan": release_plan, "plan": plan} if release_plan else {}),
                               **({"shards": shards} if shards is not None else {}))
         check_output(staged)
         replace = check_output(out_dir)
@@ -911,7 +915,12 @@ def build_repo(out_dir: Path, base_url: str, repo_name: str, *, gzip_transfer: b
         if previous_index is not None:
             validate_update(json.loads(bounded_file(previous_index, MAX_INDEX_BYTES)), proposed)
         if replace and (out_dir / "index.json").exists():
-            validate_update(json.loads(bounded_file(out_dir / "index.json", MAX_INDEX_BYTES)), proposed)
+            current = json.loads(bounded_file(out_dir / "index.json", MAX_INDEX_BYTES))
+            validate_update(current, proposed)
+            if "packages" in plan:
+                retained = {row["id"] for row in proposed["sources"]}
+                if current.get("plugins") or any(row["id"] not in retained for row in current["sources"]):
+                    raise ValueError("Choose a fresh directory for a different catalog group")
         if replace:
             rename_package(out_dir, previous)
         try:
@@ -1036,8 +1045,10 @@ def shard_files(root: Path, count: int) -> dict[str, Path]:
 
 def write_package(out_dir: Path, base_url: str, repo_name: str, *, gzip_transfer: bool,
                   release_plan: Path | None = None, source_dirs: list[Path] | None = None,
-                  shards: dict[str, Path] | None = None) -> int:
+                  shards: dict[str, Path] | None = None, plan: dict | None = None) -> int:
     base_url = base_url.rstrip("/")
+    if plan is None:
+        plan = read_release_plan(release_plan) if release_plan else {}
     discovered = author_packages()
     if not discovered:
         raise RuntimeError("No source manifests found under sources/")
@@ -1050,6 +1061,25 @@ def write_package(out_dir: Path, base_url: str, repo_name: str, *, gzip_transfer
         if len(selected) != len(source_dirs) or not selected.issubset(discovered):
             raise ValueError("Select distinct source directories from this checkout")
 
+    # Validate shipping identities globally, even for a single local group.
+    # A primary and its variants always share an artifact and stay together.
+    packages = release_packages(discovered, selected)
+    if "packages" in plan:
+        ids = plan["packages"]
+        if (source_dirs is not None or not isinstance(ids, list) or not ids
+                or any(not isinstance(sid, str) for sid in ids) or len(set(ids)) != len(ids)):
+            raise ValueError("Select distinct primary package IDs in the release plan")
+        chosen = set(ids)
+        packages = [(folder, rows) for folder, rows in packages if rows[0]["id"] in chosen]
+        if len(packages) != len(chosen):
+            raise ValueError("Only eligible primary package IDs can enter a release plan")
+        local_ids = {row["id"] for _, rows in packages for row in rows}
+        if any(dep not in local_ids for _, rows in packages for row in rows for dep in row.get("dependencies", [])):
+            raise ValueError("Select the primary packages for all dependencies in this catalog group")
+    archives = plan.get("archive", [])
+    if not isinstance(archives, list) or sum(len(rows) for _, rows in packages) + len(archives) > MAX_RELEASES:
+        raise ValueError(f"At most {MAX_RELEASES} total releases are allowed. Split packages across catalog plans.")
+
     wasm_out_dir = out_dir / "wasm"
     icons_out_dir = out_dir / "icons"
     wasm_out_dir.mkdir(parents=True, exist_ok=True)
@@ -1058,11 +1088,10 @@ def write_package(out_dir: Path, base_url: str, repo_name: str, *, gzip_transfer
     plugins = ROOT / "plugins"
     plugin_entries = (
         package_plugins(plugins, base_url, destination=out_dir / "plugins")
-        if selected is None and os.path.lexists(plugins) else []
+        if selected is None and "packages" not in plan and os.path.lexists(plugins) else []
     )
 
     entries: list[dict] = []
-    packages = release_packages(discovered, selected)
     if shards is not None:
         expected = {f"{rows[0]['id']}.wasm" for _, rows in packages}
         if set(shards) != expected:
@@ -1141,7 +1170,12 @@ def write_package(out_dir: Path, base_url: str, repo_name: str, *, gzip_transfer
         index["plugins"] = plugin_entries
 
     if release_plan is not None:
-        apply_release_plan(out_dir, index, base_url, release_plan)
+        apply_release_plan(out_dir, index, base_url, release_plan, plan)
+        if "packages" in plan:
+            # Plans may add dependencies to heads and archived releases.
+            for row in [*entries, *index.get("releases", [])]:
+                if any(dep not in local_ids for dep in row.get("dependencies", [])):
+                    raise ValueError("Keep release plan dependencies in the selected catalog group")
     (out_dir / "index.json").write_text(
         json.dumps(index, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )

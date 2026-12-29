@@ -411,6 +411,66 @@ class SourceLayoutTests(unittest.TestCase):
             compile_guest.assert_called_once_with(selected, release=True)
             self.assertEqual([p.name for p in (self.root / "chosen/wasm").iterdir()], ["test.show.wasm"])
 
+    def test_release_plan_groups_whole_primary_packages_with_all_variants(self):
+        both = self.guest("video/multi/en/both", "test.one")
+        with (both / "source.toml").open("a", encoding="utf-8") as meta:
+            meta.write('[[variants]]\nid="test.two"\nname="Second"\nlang="es"\n'
+                       f'version=3\norigins=["{BASE}"]\n')
+        self.guest("manga/en/other", "test.other")
+        self.guest("manga/en/draft", "test.draft", draft=True)
+        plan = self.root / "group.toml"
+        payload = self.root / "module.wasm"
+        payload.write_bytes(wasm(b"selected guests"))
+        out = self.root / "catalog"
+        with patch.object(repo, "compile_source", return_value=payload) as compile_guest, patch.object(
+            repo.shutil, "which", return_value=None
+        ):
+            for ids in ([], ["test.one", "test.one"], ["test.two"], ["test.draft"], ["unknown"]):
+                with self.subTest(ids=ids), self.assertRaisesRegex(ValueError, "primary"):
+                    plan.write_text(f"packages = {json.dumps(ids)}", encoding="utf-8")
+                    repo.build_repo(out, BASE, "Group", release_plan=plan)
+            plan.write_text('packages = ["test.one"]', encoding="utf-8")
+            with patch.object(repo, "MAX_RELEASES", 1), self.assertRaisesRegex(ValueError, "total releases"):
+                repo.build_repo(out, BASE, "Group", release_plan=plan)
+            compile_guest.assert_not_called()
+            repo.build_repo(out, BASE, "Group", release_plan=plan)
+            compile_guest.assert_called_once_with(both, release=True)
+            index = json.loads((out / "index.json").read_bytes())
+            self.assertEqual([it["id"] for it in index["sources"]], ["test.one", "test.two"])
+            self.assertEqual(len({it["wasm_url"] for it in index["sources"]}), 1)
+            self.assertTrue(repo.check_output(out))
+            plan.write_text('packages = ["test.other"]', encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "fresh"):
+                repo.build_repo(out, BASE, "Group", release_plan=plan)
+            self.assertEqual(json.loads((out / "index.json").read_bytes()), index)
+
+    def test_selected_catalog_never_orphans_a_dependency(self):
+        item = self.guest("video/multi/en/player", "test.player")
+        self.guest("video/multi/en/helper", "test.helper")
+        with (item / "source.toml").open("a", encoding="utf-8") as meta:
+            meta.write('dependencies=["test.helper"]\n')
+        plan = self.root / "group.toml"
+        plan.write_text('packages = ["test.player"]', encoding="utf-8")
+        with patch.object(repo, "compile_source") as compile_guest:
+            with self.assertRaisesRegex(ValueError, "dependencies"):
+                repo.build_repo(self.root / "output", BASE, "Group", release_plan=plan)
+            compile_guest.assert_not_called()
+
+    def test_unsplit_catalog_respects_host_limit_and_global_identity(self):
+        self.guest("manga/en/one", "test.one")
+        second = self.guest("manga/en/two", "test.two")
+        target = self.root / "catalog"
+        plan = self.root / "group.toml"
+        plan.write_text('packages = ["test.one"]', encoding="utf-8")
+        with patch.object(repo, "compile_source") as compile_guest, patch.object(repo, "MAX_RELEASES", 1):
+            with self.assertRaisesRegex(ValueError, "total releases"):
+                repo.build_repo(target, BASE, "All")
+            meta = second / "source.toml"
+            meta.write_text(meta.read_text(encoding="utf-8").replace("test.two", "TEST.ONE"), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Duplicate source id"):
+                repo.build_repo(target, BASE, "Subset", release_plan=plan)
+            compile_guest.assert_not_called()
+
     def test_local_package_passes_the_completed_bundle_to_the_pinned_cli(self):
         folder = self.guest("universal/en/sample", "a")
         with (folder / "source.toml").open("a", encoding="utf-8") as manifest:
