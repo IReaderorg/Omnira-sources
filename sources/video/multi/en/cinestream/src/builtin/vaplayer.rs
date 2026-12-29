@@ -8,40 +8,9 @@ use std::hash::{DefaultHasher, Hasher};
 
 pub(super) const ORIGIN: &str = "https://streamdata.vaplayer.ru";
 
-struct Target<'a> {
-    imdb: &'a str,
-    episode: Option<(u32, u32)>,
-}
+use super::{ImdbTarget as Target, coordinate};
 
-fn coordinate(raw: &str) -> Option<u32> {
-    if !(1..=6).contains(&raw.len()) || !raw.bytes().all(|c| c.is_ascii_digit()) {
-        return None;
-    }
-    raw.parse().ok().filter(|n| *n != 0)
-}
-
-impl<'a> Target<'a> {
-    fn parse(id: &'a str) -> Option<Self> {
-        if id.len() > 28 {
-            return None;
-        }
-        let mut fields = id.split(':');
-        let imdb = fields.next()?;
-        let digits = imdb.strip_prefix("tt")?;
-        if !(1..=12).contains(&digits.len())
-            || !digits.bytes().all(|b| b.is_ascii_digit())
-            || digits.bytes().all(|b| b == b'0')
-        {
-            return None;
-        }
-        let episode = match (fields.next(), fields.next(), fields.next()) {
-            (None, None, None) => None,
-            (Some(s), Some(e), None) => Some((coordinate(s)?, coordinate(e)?)),
-            _ => return None,
-        };
-        Some(Self { imdb, episode })
-    }
-
+impl Target<'_> {
     fn url(&self) -> String {
         let root = format!("{ORIGIN}/api.php?imdb={}", self.imdb);
         match self.episode {
@@ -175,17 +144,7 @@ fn normalize(target: &Target<'_>, body: &Value) -> Result<(Vec<Value>, Vec<Value
     Ok((streams, captions))
 }
 
-pub(super) fn supports(kind: &str, id: &str) -> bool {
-    Target::parse(id).is_some_and(|target| match kind {
-        "movie" => target.episode.is_none(),
-        "series" => target.episode.is_some(),
-        "anime" => true,
-        _ => false,
-    })
-}
-
-pub(super) fn resolve(imdb: &str, links: &mut Links) -> Result<(), Failure> {
-    let target = Target::parse(imdb).ok_or(Failure::InvalidResponse)?;
+pub(super) fn resolve(target: Target<'_>, links: &mut Links) -> Result<(), Failure> {
     let raw = super::get(&target.url())?;
     let body = serde_json::from_str(&raw).map_err(|_| Failure::InvalidResponse)?;
     let (streams, captions) = normalize(&target, &body)?;

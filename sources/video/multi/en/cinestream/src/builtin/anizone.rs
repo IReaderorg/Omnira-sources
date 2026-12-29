@@ -4,6 +4,7 @@
 //! fields see BingeCloud/AniZoneApi.kt at f5c0330c (NOTICE).
 use omnira_source_sdk::{capabilities::Failure, host::utilities, templates::playback::Links};
 use serde_json::{Value, json};
+use std::hash::{DefaultHasher, Hasher};
 
 pub(super) const ORIGIN: &str = "https://anizone.to";
 type Row = Vec<Option<String>>;
@@ -12,7 +13,21 @@ pub(super) fn normalized(title: &str) -> Option<String> {
     if title.len() > 512 || !title.chars().any(char::is_alphanumeric) {
         return None;
     }
-    // Preserve punctuation, edition qualifiers and season numbers.
+    // Fold typography only. Keep the words, numbers and edition qualifiers.
+    let title: String = title
+        .chars()
+        .map(|ch| match ch {
+            '‘' | '’' | 'ʼ' | '＇' => '\'',
+            '“' | '”' | '＂' => '"',
+            '‐' | '‑' | '‒' | '–' | '—' | '―' | '−' | '－' => '-',
+            '：' => ':',
+            '！' => '!',
+            '？' => '?',
+            '（' => '(',
+            '）' => ')',
+            _ => ch,
+        })
+        .collect();
     Some(
         title
             .split_whitespace()
@@ -57,19 +72,49 @@ fn work_slug(href: &str) -> Result<&str, Failure> {
     Ok(slug)
 }
 
+fn same_title(title: &str, name: &str) -> bool {
+    // Some aliases use a colon where the catalog uses a dash. Require
+    // complete, ordered words on both sides. No prefix or fuzzy match.
+    fn words(value: &str) -> impl Iterator<Item = &str> {
+        value.split([' ', ':', '-']).filter(|s| !s.is_empty())
+    }
+    title == name
+        || title.len() >= 6 && words(title).nth(1).is_some() && words(title).eq(words(name))
+}
+
+fn conflicting_edition(title: &str, other: &str) -> bool {
+    fn terms(value: &str) -> impl Iterator<Item = &str> {
+        value.split(|c: char| !c.is_alphanumeric())
+    }
+    // An exact translated alias cannot override explicit qualifiers on
+    // the work itself, e.g. "Moon" on "Moon Season 2" or "Moon (2024)".
+    preview(other)
+        || terms(other).any(|part| {
+            (part.bytes().any(|b| b.is_ascii_digit())
+                || matches!(
+                    part,
+                    "ii" | "iii" | "iv" | "vi" | "vii" | "viii" | "ix"
+                        | "season" | "cour" | "part" | "ova" | "ona" | "special"
+                        | "movie" | "dub" | "dubbed" | "remake" | "final"
+                ))
+                && !terms(title).any(|word| word == part)
+        })
+}
+
 fn matches_title(title: &str, text: Option<&str>, label: Option<&str>) -> bool {
+    let label = label.and_then(normalized);
     let Some(text) = text.map(str::trim).filter(|s| !s.is_empty()) else {
-        return label.and_then(normalized).as_deref() == Some(title);
+        return label.is_some_and(|name| same_title(title, &name));
     };
     let Some(name) = normalized(text) else {
         return false;
     };
-    if name == title {
-        return true;
+    if same_title(title, &name) {
+        return label.is_none_or(|s| !conflicting_edition(title, &s));
     }
     // html_rows joins adjacent child text nodes without a separator.
     // Accept joined or clipped text only with an exact full title attribute.
-    if label.and_then(normalized).as_deref() != Some(title) {
+    if !label.is_some_and(|s| same_title(title, &s)) || preview(&name) {
         return false;
     }
     name.strip_suffix('…')
@@ -182,6 +227,57 @@ fn player(page: &str, episode: u32, players: &[Row]) -> Result<(Value, String), 
     Ok((stream, scope))
 }
 
+fn caption_fields(
+    url: String,
+    language: Option<&str>,
+    label: Option<&str>,
+    mime: Option<&str>,
+    provider_id: Option<&Value>,
+) -> Value {
+    let label = label.and_then(crate::renditions::caption_label);
+    // Prefer an explicit language tag, including regional variants. Retain
+    // simple legacy names such as English when the operator omits the tag.
+    let lang = language
+        .into_iter()
+        .chain(label)
+        .map(str::trim)
+        .find(|s| {
+            let mut parts = s.split(['-', '_']);
+            let first = parts.next().unwrap_or_default();
+            s.len() <= 48
+                && (2..=8).contains(&first.len())
+                && first.bytes().all(|b| b.is_ascii_alphabetic())
+                && !["cc", "sdh", "forced"].iter().any(|v| s.eq_ignore_ascii_case(v))
+                && parts.all(|p| {
+                    (1..=8).contains(&p.len()) && p.bytes().all(|b| b.is_ascii_alphanumeric())
+                })
+        })
+        .unwrap_or("und");
+    // The shared key already includes language and format. Preserve simple
+    // existing IDs. For CC labels with punctuation, use a bounded numeric
+    // discriminator. Never use a callback ordinal or temporary URL.
+    let id = match provider_id {
+        Some(Value::Number(n)) if n.is_u64() => Value::Number(n.clone()),
+        Some(Value::String(id)) if !id.is_empty() && id.len() <= 48
+            && id.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_')) =>
+        {
+            Value::String(id.clone())
+        }
+        _ => match label {
+            Some(s) if s.len() <= 48 && s.chars().all(|c| c.is_alphanumeric() || " -_".contains(c)) => {
+                Value::from(s)
+            }
+            Some(s) => {
+                let mut key = DefaultHasher::new();
+                key.write(s.as_bytes());
+                Value::from(key.finish())
+            }
+            None => Value::Null,
+        },
+    };
+    json!({"url":url, "id":id, "lang":lang, "label":label, "format":mime})
+}
+
 fn caption(page: &str, row: &Row) -> Option<Value> {
     let [Some(src), kind, lang, label, mime] = row.as_slice() else {
         return None;
@@ -192,11 +288,13 @@ fn caption(page: &str, row: &Row) -> Option<Value> {
         return None;
     }
     let url = media_url(page, src)?;
-    let language = lang
-        .as_deref()
-        .filter(|s| !s.is_empty())
-        .or(label.as_deref());
-    Some(json!({"url": url, "id": label, "lang": language, "format": mime}))
+    Some(caption_fields(
+        url,
+        lang.as_deref(),
+        label.as_deref(),
+        mime.as_deref(),
+        None,
+    ))
 }
 
 // Public fields rendered by the site's Alpine templates. Decode a literal
@@ -214,8 +312,53 @@ fn literal(value: &str) -> Option<Value> {
     serde_json::from_str(&json).ok()
 }
 
+fn item_matches(name: &str, item: &Value) -> Result<bool, Failure> {
+    let aliases = &item["title_list"];
+    let count = aliases.as_object().map_or_else(
+        || aliases.as_array().map_or(0, Vec::len),
+        |titles| titles.len(),
+    );
+    if count > 32 {
+        // Truncation could make an ambiguous title appear unique.
+        return Err(Failure::InvalidResponse);
+    }
+    let primary = item["main_title"].as_str().and_then(normalized);
+    if primary.as_deref().is_some_and(|s| conflicting_edition(name, s)) {
+        return Ok(false);
+    }
+    let titles = aliases
+        .as_object()
+        .into_iter()
+        .flat_map(|titles| titles.values())
+        .chain(aliases.as_array().into_iter().flatten());
+    let matched = primary.as_deref().is_some_and(|s| same_title(name, s))
+        || titles
+            .filter_map(Value::as_str)
+            .filter_map(normalized)
+            .any(|s| same_title(name, &s));
+    if !matched {
+        return Ok(false);
+    }
+    let year = item["start_year"]
+        .as_u64()
+        .or_else(|| item["start_year"].as_str()?.parse().ok())
+        .filter(|y| (1900..=2199).contains(y));
+    if let Some(year) = year {
+        for token in name.split(|c: char| !c.is_ascii_digit()) {
+            if token.len() == 4
+                && let Ok(n @ 1900..=2199) = token.parse::<u64>()
+                && n != year
+            {
+                return Ok(false);
+            }
+        }
+    }
+    Ok(true)
+}
+
 fn search_rows(name: &str, hits: Vec<Row>) -> Result<Vec<Row>, Failure> {
     let mut rows = Vec::new();
+    let mut remaining = 128;
     for mut hit in hits {
         let Some(data) = hit
             .pop()
@@ -229,19 +372,11 @@ fn search_rows(name: &str, hits: Vec<Row>) -> Result<Vec<Row>, Failure> {
         let items = literal(value).ok_or(Failure::InvalidResponse)?;
         let items = items
             .as_array()
-            .filter(|a| a.len() <= 128)
+            .filter(|a| a.len() <= remaining)
             .ok_or(Failure::InvalidResponse)?;
+        remaining -= items.len();
         for item in items {
-            let titles = std::iter::once(&item["main_title"]).chain(
-                item["title_list"]
-                    .as_object()
-                    .into_iter()
-                    .flat_map(|titles| titles.values()),
-            );
-            if !titles
-                .filter_map(Value::as_str)
-                .any(|s| normalized(s).as_deref() == Some(name))
-            {
+            if !item_matches(name, item)? {
                 continue;
             }
             // The site's slug identifies the work independently of any
@@ -288,8 +423,13 @@ fn embedded(page: &str, episode: u32, config: &str) -> Result<(Value, Vec<Value>
         .filter(|s| crate::renditions::direct(s))
         .filter_map(|s| {
             let file = media_url(page, s["file"].as_str()?)?;
-            let label = crate::catalog::field(&s["title"])?;
-            Some(json!({"url":file, "id":label, "lang":label, "format":s["format"]}))
+            Some(caption_fields(
+                file,
+                crate::catalog::field(&s["language"]).or_else(|| crate::catalog::field(&s["lang"])),
+                crate::catalog::field(&s["title"]).or_else(|| crate::catalog::field(&s["label"])),
+                s["format"].as_str(),
+                s.get("id"),
+            ))
         })
         .collect();
     Ok((stream, captions))
@@ -392,6 +532,69 @@ mod tests {
             None,
             Some(format!("{{ items: JSON.parse('{literal}') }}")),
         ]
+    }
+
+    #[test]
+    fn formatted_titles_preserve_edition_and_exclude_ambiguous_aliases() {
+        let page = |title: &str, items: Value| {
+            let name = normalized(title).unwrap();
+            let rows = search_rows(&name, vec![catalog_data(items)])?;
+            episode_page(&name, 4, &rows)
+        };
+        let hit = json!({
+            "main_title":"The Moon", "title_list":{"en":"Moon’s End — Part 2"},
+            "slug":"moon-2", "start_year":2022
+        });
+        let name = "Moon's End: Part 2";
+        assert_eq!(
+            page(name, json!([hit])).unwrap(),
+            format!("{ORIGIN}/anime/moon-2/4")
+        );
+        for wrong in ["Moon's End", "Moon's End: Part 3", "Moon's End: Part 2 (2023)"] {
+            assert!(page(wrong, json!([hit])).is_err());
+        }
+        assert!(page(name, json!([hit, {"main_title": name, "slug":"repeat"}])).is_err());
+        for other in ["Moon Season 2", "Moon II", "Moon (2024)", "Moon Preview"] {
+            assert!(page("Moon", json!([{
+                "main_title":other, "slug":"other", "title_list":{"en":"Moon"}
+            }])).is_err());
+        }
+        assert!(page("Moon (2024)", json!([{
+            "main_title":"Moon (2024)", "start_year":2020, "slug":"other"
+        }])).is_err());
+    }
+
+    #[test]
+    fn caption_keys_follow_languages_and_labels_not_order_or_signed_queries() {
+        let tracks = |subtitles: Value| {
+            let data = json!({"src":"https://media.test/main.m3u8","subtitles":subtitles});
+            let raw = data.to_string().replace('"', r"\u0022");
+            let config = format!("vidstackPlayer(JSON.parse('{raw}'))");
+            let (stream, captions) = embedded("https://site.test/anime/moon/2", 2, &config).unwrap();
+            let mut links = Links::default();
+            super::super::collect(&[stream], &captions, &mut links).unwrap();
+            let edition = omnira_source_sdk::templates::media::Edition::anime();
+            links.segment(edition, "selection").unwrap().tracks
+        };
+        let mut rows = json!([
+            {"file":"https://cc.test/full.vtt?temp=first","language":"en","title":"English (CC)"},
+            {"file":"https://cc.test/forced.vtt","language":"en","title":"English [Forced]"},
+            {"file":"https://cc.test/latam.vtt","language":"es-419","title":"Español (CC)"},
+            {"file":"https://cc.test/other.vtt","language":"ja"},
+            {"file":"https://cc.test/locked.vtt","language":"de","headers":{"X":"Y"}}
+        ]);
+        let first = tracks(rows.clone());
+        assert_eq!(first.len(), 5);
+        assert_eq!(first[1].language.as_deref(), Some("en"));
+        assert_eq!(first[3].language.as_deref(), Some("es-419"));
+        assert_eq!(first[4].language.as_deref(), Some("ja"));
+        assert_ne!(first[1].key, first[2].key);
+        assert!(!first[1].key.contains("temp"));
+        rows[0]["file"] = json!("https://cc.test/full.vtt?temp=renewed");
+        rows.as_array_mut().unwrap().reverse();
+        let second = tracks(rows);
+        assert_eq!(first[1].key, second[4].key);
+        assert_eq!(first[3].key, second[2].key);
     }
 
     #[test]

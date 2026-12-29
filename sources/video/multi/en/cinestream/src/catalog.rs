@@ -96,7 +96,7 @@ impl<'a> Title<'a> {
     }
 
     pub fn load(self) -> Result<Value, Failure> {
-        let mut body = if self.kind == "anime" {
+        let body = if self.kind == "anime" {
             // Keep the original Kitsu key. Some feeds classify the work as a
             // series or film instead. Only a missing resource can try another
             // category, never an access denial, network error or rate limit.
@@ -112,6 +112,10 @@ impl<'a> Title<'a> {
         } else {
             metadata_get(self.url())?
         };
+        self.validated(body)
+    }
+
+    fn validated(self, mut body: Value) -> Result<Value, Failure> {
         let meta = body.get_mut("meta").ok_or(Failure::InvalidResponse)?.take();
         let current = identify(&meta["type"], &meta["id"], &meta["imdb_id"], self.kind)
             .ok_or(Failure::InvalidResponse)?;
@@ -203,10 +207,13 @@ fn decode(response: HostHttpResponse) -> Result<Value, Failure> {
 // Follow redirects only inside the initial public metadata namespace. Each
 // target goes back through host validation. Never relay a query to another site.
 fn metadata_get(url: String) -> Result<Value, Failure> {
-    decode(metadata_response(url)?)
+    decode(metadata_response(url, None)?)
 }
 
-fn metadata_response(mut url: String) -> Result<HostHttpResponse, Failure> {
+fn metadata_response(
+    mut url: String,
+    movie_search: Option<&str>,
+) -> Result<HostHttpResponse, Failure> {
     let (origin, prefix) = [
         (META, "/meta/"),
         (META, "/catalog/"),
@@ -244,6 +251,15 @@ fn metadata_response(mut url: String) -> Result<HostHttpResponse, Failure> {
         {
             return Err(Failure::Permission);
         }
+        // Cinemeta can redirect a series ID looked up as a movie to the
+        // live service. Never follow this off-origin URL. Only an exact
+        // category miss during ID search can try the approved series path.
+        if let Some(id) = movie_search
+            && response.status == 307
+            && location == &format!("https://cinemeta-live.strem.io/meta/movie/{id}.json")
+        {
+            return Err(Failure::Removed);
+        }
         url = utilities::join(&url, location).map_err(|_| Failure::Permission)?;
         if !url
             .strip_prefix(origin)
@@ -278,23 +294,47 @@ pub(super) fn endpoint_get(origin: &str, path: &str) -> Result<Value, Failure> {
     decode(anonymous_get(&format!("{origin}{path}"))?)
 }
 
-fn poster(value: &Value) -> Option<String> {
-    let url = value.as_str()?;
-    // No third-party image proxy, newly granted CDN or signed query in
-    // persistent metadata. An unavailable poster never hides the work.
-    if url.len() > 2048
-        || url.contains(['?', '#', '@', '\\'])
-        || url.chars().any(|c| c.is_control() || c.is_whitespace())
-    {
+// Hosts with cover-only support omit unapproved suggestions before returning
+// the page. Older hosts must receive no external URL at all. No guest GET.
+fn poster(work: Title<'_>, supplied: &Value, supported: bool) -> Option<String> {
+    if !supported {
         return None;
     }
-    [META, HOME, ANIME, KITSU]
-        .iter()
-        .any(|base| {
-            url.strip_prefix(*base)
-                .is_some_and(|tail| tail.starts_with('/'))
-        })
-        .then(|| url.to_owned())
+    if matches!(work.kind, "movie" | "series") {
+        // CSX CineStreamProvider.search uses this public IMDb poster route.
+        let id = work.id.strip_prefix("tt")?;
+        if id.len() < 7 || !digits(id) || id.bytes().all(|b| b == b'0') {
+            return None;
+        }
+        let url = format!("https://images.metahub.space/poster/medium/{}/img", work.id);
+        // A missing poster can use the canonical mapping. Never rebind a
+        // conflicting or private poster to another title.
+        return (supplied.is_null() || supplied.as_str() == Some(url.as_str())).then_some(url);
+    }
+    if work.kind != "anime" || !digits(work.id) {
+        return None;
+    }
+    // Kitsu supplies its own public file. Strip only a bare cache timestamp.
+    // Never retain a signed query, derive a file from a foreign URL, or
+    // substitute an IMDb mapping for the selected Kitsu identity.
+    let raw = supplied.as_str().filter(|url| url.len() <= 256)?;
+    let url = match raw.split_once('?') {
+        None => raw,
+        Some((path, stamp))
+            if stamp.len() == 10 && stamp.bytes().all(|b| b.is_ascii_digit()) =>
+        {
+            path
+        }
+        _ => return None,
+    };
+    let (id, file) = url
+        .strip_prefix("https://media.kitsu.app/anime/poster_images/")?
+        .split_once('/')?;
+    let (size, extension) = file.split_once('.')?;
+    (id == work.id
+        && matches!(size, "tiny" | "small" | "medium" | "large" | "original")
+        && matches!(extension, "jpg" | "jpeg" | "png" | "webp"))
+    .then(|| url.to_owned())
 }
 
 pub fn details(url: &str) -> Result<BookDetails, Failure> {
@@ -328,7 +368,7 @@ pub fn details(url: &str) -> Result<BookDetails, Failure> {
         genres,
         status: field(&meta["status"]).map(str::to_owned),
         author: None,
-        cover_url: poster(&meta["poster"]),
+        cover_url: poster(item, &meta["poster"], crate::COVER_ORIGINS.supported()),
     })
 }
 
@@ -355,12 +395,12 @@ struct Card {
     poster: Value,
 }
 
-fn entries(url: String, expected: &str) -> Result<(Vec<BookItem>, u32, bool), Failure> {
-    let text = body(metadata_response(url)?)?;
-    parse_feed(&text, expected)
+fn entries(url: String, expected: &str, covers: bool) -> Result<(Vec<BookItem>, u32, bool), Failure> {
+    let text = body(metadata_response(url, None)?)?;
+    parse_feed(&text, expected, covers)
 }
 
-fn parse_feed(text: &str, expected: &str) -> Result<(Vec<BookItem>, u32, bool), Failure> {
+fn parse_feed(text: &str, expected: &str, covers: bool) -> Result<(Vec<BookItem>, u32, bool), Failure> {
     let feed: Feed =
         serde_json::from_str(&compact::catalog_json(text)).map_err(|_| Failure::InvalidResponse)?;
     let count = feed.metas.len();
@@ -385,7 +425,7 @@ fn parse_feed(text: &str, expected: &str) -> Result<(Vec<BookItem>, u32, bool), 
                 key,
                 title: name.into(),
                 author: None,
-                cover_url: poster(&card.poster),
+                cover_url: poster(work, &card.poster, covers),
             });
         }
     }
@@ -406,7 +446,11 @@ pub fn browse(section: &str, offset: u32) -> Result<(Vec<BookItem>, Option<u32>)
     if offset > MAX_OFFSET {
         return Err(Failure::InvalidResponse);
     }
-    let (books, received, has_more) = entries(format!("{prefix}/skip={offset}.json"), kind)?;
+    let (books, received, has_more) = entries(
+        format!("{prefix}/skip={offset}.json"),
+        kind,
+        crate::COVER_ORIGINS.supported(),
+    )?;
     // The provider's offset counts every row, including malformed duplicates.
     let next = offset + received;
     let more = has_more && received > 0 && next <= MAX_OFFSET;
@@ -417,7 +461,33 @@ pub fn search(query: &str) -> Result<Vec<BookItem>, Failure> {
     if query.trim().is_empty() || query.len() > 256 || query.chars().any(char::is_control) {
         return Err(Failure::InvalidResponse);
     }
-    let encoded = encode_query_component(query.trim());
+    let id = query.trim();
+    let covers = crate::COVER_ORIGINS.supported();
+    // An exact IMDb selection can be absent from the ranked title search.
+    // Keep the query on Cinemeta and require an exact identity match.
+    if let Some(value) = id.strip_prefix("tt")
+        && value.len() >= 7
+        && digits(value)
+        && !value.bytes().all(|c| c == b'0')
+    {
+        for kind in ["movie", "series"] {
+            let work = Title { kind, id };
+            let lookup = metadata_response(work.url(), (kind == "movie").then_some(id));
+            let meta = match lookup.and_then(decode) {
+                Ok(body) => work.validated(body)?,
+                Err(Failure::Removed) => continue,
+                Err(error) => return Err(error),
+            };
+            return Ok(vec![BookItem {
+                key: work.url(),
+                title: title(&meta).ok_or(Failure::InvalidResponse)?.to_owned(),
+                author: None,
+                cover_url: poster(work, &meta["poster"], covers),
+            }]);
+        }
+        return Ok(Vec::new());
+    }
+    let encoded = encode_query_component(id);
     let mut pages = Vec::new();
     let mut error = None;
     for (root, kind, section) in [
@@ -426,7 +496,7 @@ pub fn search(query: &str) -> Result<Vec<BookItem>, Failure> {
         (ANIME, "anime", "kitsu-anime-airing"),
     ] {
         let url = format!("{root}/catalog/{kind}/{section}/search={encoded}.json");
-        match entries(url, kind) {
+        match entries(url, kind, covers) {
             Ok((items, _, _)) => pages.push(items.into_iter()),
             Err(reason) => {
                 error.get_or_insert(reason);
@@ -464,6 +534,48 @@ mod tests {
     use serde_json::json;
 
     #[test]
+    fn posters_belong_to_one_work_and_are_optional_for_older_hosts() {
+        let imdb = "https://images.metahub.space/poster/medium/tt9000001/img";
+        for kind in ["movie", "series"] {
+            let work = Title { kind, id: "tt9000001" };
+            assert_eq!(poster(work, &Value::Null, true).as_deref(), Some(imdb));
+            assert_eq!(poster(work, &json!(imdb), true).as_deref(), Some(imdb));
+            assert!(poster(work, &json!(imdb), false).is_none());
+            for other in [
+                imdb.replace("tt9000001", "tt9000002"),
+                imdb.replace("poster", "background"),
+                imdb.replace(".space/", ".space.other.test/"),
+                format!("{imdb}?signature=fixture"),
+                format!("{imdb}#fragment"),
+            ] {
+                assert!(poster(work, &json!(other), true).is_none());
+            }
+        }
+        let url = "https://media.kitsu.app/anime/poster_images/900003/medium.jpg";
+        let body = json!({"metas":[{
+            "id":"kitsu:900003", "name":"Example", "poster":format!("{url}?1700000000")
+        }]}).to_string();
+        let (with, _, _) = parse_feed(&body, "anime", true).unwrap();
+        let (without, _, _) = parse_feed(&body, "anime", false).unwrap();
+        assert_eq!(with[0].key, without[0].key);
+        assert_eq!(with[0].cover_url.as_deref(), Some(url));
+        assert!(without[0].cover_url.is_none());
+        let work = Title { kind: "anime", id: "900003" };
+        for other in [
+            url.replace("900003", "900004"),
+            url.replace("medium", "..%2fmedium"),
+            url.replace("media.kitsu.app", "media.kitsu.app@other.test"),
+            url.replace("poster_images", "private"),
+            url.replace(".jpg", ".svg"),
+            format!("{url}?token=fixture"),
+            format!("{url}?1700000000&secret=fixture"),
+            imdb.to_owned(),
+        ] {
+            assert!(poster(work, &json!(other), true).is_none());
+        }
+    }
+
+    #[test]
     fn feed_offsets_count_ignored_and_duplicate_rows_without_mixing_media() {
         let page = json!({
             "metas": [
@@ -478,7 +590,7 @@ mod tests {
             ],
             "hasMore":false
         });
-        let (cards, count, more) = parse_feed(&page.to_string(), "series").expect("catalog");
+        let (cards, count, more) = parse_feed(&page.to_string(), "series", true).expect("catalog");
         assert_eq!(count, 7);
         assert!(!more);
         assert_eq!(cards.len(), 2);
@@ -487,7 +599,7 @@ mod tests {
         assert!(cards[0].cover_url.is_none());
         assert_eq!(cards[1].title, "Next");
         let oversized = json!({"metas":vec![Value::Null; MAX_RESULTS + 1]});
-        assert!(parse_feed(&oversized.to_string(), "series").is_err());
-        assert!(parse_feed("{}", "movie").is_err());
+        assert!(parse_feed(&oversized.to_string(), "series", true).is_err());
+        assert!(parse_feed("{}", "movie", false).is_err());
     }
 }

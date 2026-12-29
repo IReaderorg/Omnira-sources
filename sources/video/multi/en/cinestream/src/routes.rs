@@ -19,7 +19,10 @@ use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
 const CATALOG_ORIGINS: &[&str] = &[catalog::META, catalog::HOME, catalog::ANIME, catalog::KITSU];
-const MAX_EPISODES: usize = 512;
+const MAX_ROWS: usize = 4096;
+const COMPACT_BATCH: usize = 512;
+const PAGE_PARTS: usize = 256;
+const PAGE_SEASONS: usize = 128;
 const MAX_CHOICES: usize = 1024;
 
 fn edition(kind: &str) -> Result<Edition<'static>, Failure> {
@@ -56,7 +59,7 @@ fn work_id(item: Title<'_>) -> String {
 
 // Use only episode coordinates from the selected work. A separate IMDb
 // identifier on a Kitsu episode is not an implicit season translation.
-fn episode(item: Title<'_>, row: &Value) -> Option<(u32, u32, String)> {
+fn coordinates(item: Title<'_>, row: &Value) -> Option<(u32, u32)> {
     let season = match &row["season"] {
         Value::Null if item.kind == "anime" => 1,
         value => number(value)?,
@@ -66,25 +69,35 @@ fn episode(item: Title<'_>, row: &Value) -> Option<(u32, u32, String)> {
             .filter(|v| !v.is_null())
             .unwrap_or(&row["number"]),
     )?;
-    let parent = work_id(item);
-    let id = if item.kind == "anime" {
-        format!("{parent}:{n}")
-    } else {
-        format!("{parent}:{season}:{n}")
-    };
     // A provider can give a video its own opaque ID as well. If the ID
     // uses this protocol's namespace it must agree with the parent and
     // coordinates. Never substitute an ordinal or match by translated name.
     if let Some(raw) = catalog::field(&row["id"]) {
-        let raw = raw.replace("%3A", ":").replace("%3a", ":");
-        if (raw.starts_with("kitsu:") || raw.starts_with("tt") && raw.contains(':')) && raw != id {
+        let decoded;
+        let raw = if raw.contains('%') {
+            decoded = raw.replace("%3A", ":").replace("%3a", ":");
+            decoded.as_str()
+        } else {
+            raw
+        };
+        if (raw.starts_with("kitsu:") || raw.starts_with("tt") && raw.contains(':'))
+            && raw != episode_id(item, season, n)
+        {
             return None;
         }
     }
     if item.kind == "anime" && season > 1 && row.get("id").is_none_or(Value::is_null) {
         return None;
     }
-    Some((season, n, id))
+    Some((season, n))
+}
+
+fn episode_id(item: Title<'_>, season: u32, number: u32) -> String {
+    if item.kind == "anime" {
+        format!("kitsu:{}:{number}", item.id)
+    } else {
+        format!("{}:{season}:{number}", item.id)
+    }
 }
 
 fn imdb_title(value: &Value) -> Option<&str> {
@@ -200,33 +213,45 @@ pub fn index(request: &Request, online: bool) -> Result<Page, Failure> {
     let services = SERVICES.supported();
     let providers =
         services && PROVIDERS.supported() && (item.kind != "anime" || UTILITIES.supported());
-    let mut page = build_index(item, &meta, &servers(), services, providers)?;
+    let mut page = index_page(
+        item,
+        &meta,
+        &servers(),
+        services,
+        providers,
+        request.cursor.as_deref(),
+    )?;
     if providers && crate::CONTEXT.supported() {
         builtin::request_context(&mut page.work);
     }
-    window(page, request.cursor.as_deref())
+    Ok(page)
 }
 
-// A host page admits at most 256 parts and 128 collections. Keep the
-// continuation tied to a real episode, even when a season spans pages.
+// Keep the continuation tied to a real episode, even if a season spans pages.
+fn offset(
+    cursor: Option<&str>,
+    len: usize,
+    matches: impl FnOnce(usize, &str) -> bool,
+) -> Result<usize, Failure> {
+    let Some(cursor) = cursor else {
+        return Ok(0);
+    };
+    let (n, key) = cursor.split_once('.').ok_or(Failure::Stale)?;
+    let n = n.parse::<usize>().map_err(|_| Failure::Stale)?;
+    if n == 0 || n >= len || !matches(n - 1, key) {
+        return Err(Failure::Stale);
+    }
+    Ok(n)
+}
+
 fn window(mut page: Page, cursor: Option<&str>) -> Result<Page, Failure> {
     let parts = &mut page.work.parts;
-    let offset = match cursor {
-        None => 0,
-        Some(cursor) => {
-            let (n, key) = cursor.split_once('.').ok_or(Failure::Stale)?;
-            let n = n.parse::<usize>().map_err(|_| Failure::Stale)?;
-            if n == 0 || n >= parts.len() || parts[n - 1].key != key {
-                return Err(Failure::Stale);
-            }
-            n
-        }
-    };
+    let offset = offset(cursor, parts.len(), |at, key| parts[at].key == key)?;
     let mut groups = BTreeSet::new();
     let mut end = offset;
-    for part in parts.iter().skip(offset).take(256) {
+    for part in parts.iter().skip(offset).take(PAGE_PARTS) {
         if let Some(key) = &part.collection_key {
-            if groups.len() == 128 && !groups.contains(key) {
+            if groups.len() == PAGE_SEASONS && !groups.contains(key) {
                 break;
             }
             groups.insert(key.clone());
@@ -252,6 +277,25 @@ fn segments(edition: &Edition<'_>, tracks: Vec<Track>) -> Vec<Segment> {
     }
 }
 
+fn index_page(
+    item: Title<'_>,
+    meta: &Value,
+    services: &[(u8, String)],
+    allow_listings: bool,
+    allow_providers: bool,
+    cursor: Option<&str>,
+) -> Result<Page, Failure> {
+    // Films and compact titles fit in one host response even if every
+    // episode is in a different season. Preserve the original projection.
+    if is_film(item, meta) || rows(meta, "videos").len() <= PAGE_SEASONS {
+        return window(
+            build_index(item, meta, services, allow_listings, allow_providers)?,
+            cursor,
+        );
+    }
+    project(item, meta, services, allow_listings, allow_providers, cursor, true)
+}
+
 fn build_index(
     item: Title<'_>,
     meta: &Value,
@@ -259,10 +303,26 @@ fn build_index(
     allow_listings: bool,
     allow_providers: bool,
 ) -> Result<Page, Failure> {
+    // Even a direct request for a compact batch must not materialize a
+    // whole long-running series. Larger inputs use the first bounded page.
+    let paged = rows(meta, "videos").len() > COMPACT_BATCH;
+    project(item, meta, services, allow_listings, allow_providers, None, paged)
+}
+
+fn project(
+    item: Title<'_>,
+    meta: &Value,
+    services: &[(u8, String)],
+    allow_listings: bool,
+    allow_providers: bool,
+    cursor: Option<&str>,
+    paged: bool,
+) -> Result<Page, Failure> {
     let edition = edition(item.kind)?;
     let providers = builtin::Providers::new(allow_providers, item, meta);
     let mut parts = Vec::new();
     let mut seasons = BTreeMap::new();
+    let mut next_cursor = None;
     if is_film(item, meta) {
         let mapped = (item.kind == "anime")
             .then(|| anime_mapping(meta, None))
@@ -281,19 +341,43 @@ fn build_index(
         }
     } else {
         let videos = rows(meta, "videos");
-        if videos.len() > 4096 {
+        if videos.len() > MAX_ROWS {
             return Err(Failure::InvalidResponse);
         }
-        let mut ordered = BTreeMap::new();
+        // Sort borrowed rows, not whole Parts or resolver tracks. The IMDb
+        // identity includes the season. Kitsu numbers are absolute, so an
+        // alternate season for the same episode cannot introduce a new key.
+        let mut ordered = Vec::with_capacity(videos.len());
         let mut identities = BTreeSet::new();
-        let mut count = 0;
         for ep in videos {
-            let Some((s, n, id)) = episode(item, ep) else {
+            let Some((s, n)) = coordinates(item, ep) else {
                 continue;
             };
-            if ordered.contains_key(&(s, n)) || identities.contains(&id) {
+            if !allow_listings && services.is_empty() && !allow_providers
+                && !renditions::offered(rows(ep, "streams"), CATALOG_ORIGINS)
+            {
                 continue;
             }
+            if item.kind != "anime" || identities.insert(n) {
+                ordered.push((s, n, ep));
+            }
+        }
+        ordered.sort_by_key(|&(s, n, _)| (s, n));
+        ordered.dedup_by_key(|row| (row.0, row.1));
+        let start = offset(cursor, ordered.len(), |at, key| {
+            let (s, n, _) = ordered[at];
+            key == format!("s{s}-e{n}")
+        })?;
+        let total = ordered.len();
+        let mut count = 0;
+        for (s, n, ep) in ordered.into_iter().skip(start) {
+            if paged
+                && (parts.len() == PAGE_PARTS
+                    || seasons.len() == PAGE_SEASONS && !seasons.contains_key(&s))
+            {
+                break;
+            }
+            let id = episode_id(item, s, n);
             let mapped = (item.kind == "anime")
                 .then(|| anime_mapping(meta, Some(ep)))
                 .flatten();
@@ -301,11 +385,12 @@ fn build_index(
             if !allow_listings && tracks.is_empty() {
                 continue;
             }
-            count += tracks.len();
-            if ordered.len() >= MAX_EPISODES {
-                return Err(Failure::InvalidResponse);
+            // End the page before this episode. Never cut some of its
+            // choices simply because earlier episodes had more servers.
+            if paged && count + tracks.len() > MAX_CHOICES {
+                break;
             }
-            identities.insert(id);
+            count += tracks.len();
             let group = seasons
                 .entry(s)
                 .or_insert_with(|| season(&format!("season-{s}"), &format!("Season {s}"), Some(s)));
@@ -320,13 +405,17 @@ fn build_index(
                 Some(&n.to_string()),
                 segments(&edition, tracks),
             );
-            ordered.insert((s, n), part);
+            parts.push(part);
         }
-        // Adding optional servers must not make a previously playable long
-        // series exceed the reader's total choice limit. Preserve explicit
-        // services, direct tracks and at least one choice per playable row.
+        let end = start + parts.len();
+        if end < total {
+            let last = parts.last().ok_or(Failure::Unavailable)?;
+            next_cursor = Some(format!("{end}.{}", last.key));
+        }
+        // Retain the compact unpaged budget for older callers. Paged
+        // catalogs above always continue before this limit.
         if count > MAX_CHOICES {
-            for part in ordered.values_mut().rev() {
+            for part in parts.iter_mut().rev() {
                 let Some(main) = part.segments.first_mut() else {
                     continue;
                 };
@@ -349,7 +438,6 @@ fn build_index(
                 return Err(Failure::InvalidResponse);
             }
         }
-        parts.extend(ordered.into_values());
     }
     if parts.is_empty() {
         return Err(Failure::Unavailable);
@@ -358,7 +446,7 @@ fn build_index(
     let mut work = edition.work(&key, &format!("CineStream {key}"), parts);
     work.collections = seasons.into_values().collect();
     providers.describe(&mut work);
-    Ok(work.into())
+    Ok(Page { work, next_cursor })
 }
 
 fn inline<'a>(item: Title<'_>, id: &str, meta: &'a Value) -> Result<&'a Value, Failure> {
@@ -367,9 +455,9 @@ fn inline<'a>(item: Title<'_>, id: &str, meta: &'a Value) -> Result<&'a Value, F
     }
     rows(meta, "videos")
         .iter()
-        .take(4096)
+        .take(MAX_ROWS)
         .find(|row| {
-            episode(item, row).is_some_and(|(_, _, key)| key == id)
+            coordinates(item, row).is_some_and(|(s, n)| episode_id(item, s, n) == id)
                 && renditions::offered(rows(row, "streams"), CATALOG_ORIGINS)
         })
         .ok_or(Failure::Stale)
@@ -455,3 +543,102 @@ pub fn resolve(request: &Request, handle: &str) -> Result<Page, Failure> {
 #[cfg(test)]
 #[path = "route_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+mod paging {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn long_series_preserves_sparse_late_seasons_and_exact_server_keys() {
+        let item = Title::parse("meta/series/tt421.json").unwrap();
+        let mut videos: Vec<_> = (1..=1421)
+            .rev()
+            .map(|n| json!({"season":1,"episode":n}))
+            .collect();
+        videos.extend([
+            json!({"season":1,"episode":257}),
+            json!({"season":12,"episode":19,"id":"tt421:12:19"}),
+            json!({"season":12,"episode":20,"id":"tt999:12:20"}),
+        ]);
+        let meta = json!({"videos":videos});
+        let mut cursor = None;
+        let mut keys = Vec::new();
+        loop {
+            let page = index_page(item, &meta, &[], true, true, cursor.as_deref()).unwrap();
+            assert!((1..=256).contains(&page.work.parts.len()));
+            for part in page.work.parts {
+                let tracks = &part.segments[0].tracks;
+                assert_eq!(tracks.len(), 2);
+                if part.key == "s12-e19" {
+                    assert_eq!(
+                        tracks[0].deferred_key.as_deref(),
+                        Some("links.v1.builtin.vaplayer.series.tt421.12.19")
+                    );
+                }
+                keys.push(part.key);
+            }
+            cursor = page.next_cursor;
+            if cursor.is_none() {
+                break;
+            }
+            assert!(keys.len() < 1422);
+        }
+        let mut expected: Vec<_> = (1..=1421).map(|i| format!("s1-e{i}")).collect();
+        expected.push("s12-e19".to_owned());
+        assert_eq!(keys, expected);
+        assert!(matches!(
+            index_page(item, &meta, &[], true, true, Some("256.s1-e255")),
+            Err(Failure::Stale)
+        ));
+    }
+
+    #[test]
+    fn maximum_rows_can_reach_the_last_sparse_season_but_cannot_overflow() {
+        let item = Title::parse("meta/series/tt4096.json").unwrap();
+        let mut meta = json!({
+            "videos": (1..=MAX_ROWS)
+                .map(|s| json!({"season":s,"episode":17}))
+                .collect::<Vec<_>>()
+        });
+        let first = index_page(item, &meta, &[], true, false, None).unwrap();
+        assert_eq!(first.work.collections.len(), PAGE_SEASONS);
+        assert_eq!(first.next_cursor.as_deref(), Some("128.s128-e17"));
+        let last = index_page(item, &meta, &[], true, false, Some("3968.s3968-e17")).unwrap();
+        assert_eq!(last.work.parts.len(), PAGE_SEASONS);
+        assert_eq!(last.work.parts.last().unwrap().key, "s4096-e17");
+        assert!(last.next_cursor.is_none());
+        meta["videos"].as_array_mut().unwrap().push(Value::Null);
+        assert!(matches!(
+            index_page(item, &meta, &[], true, false, None),
+            Err(Failure::InvalidResponse)
+        ));
+    }
+
+    #[test]
+    fn choice_bound_moves_the_whole_episode_including_its_mapped_services() {
+        let item = Title::parse("anime/25/").unwrap();
+        let services = [(1, "one.test".into()), (2, "two.test".into())];
+        let meta = json!({
+            "name":"Show", "imdb_id":"tt701",
+            "videos": (1..=300).map(|n| json!({
+                "episode":n, "imdbSeason":2, "imdbEpisode":n
+            })).collect::<Vec<_>>()
+        });
+        let first = index_page(item, &meta, &services, true, true, None).unwrap();
+        let per_episode = first.work.parts[0].segments[0].tracks.len();
+        assert_eq!(per_episode, 5);
+        assert_eq!(first.work.parts.len(), MAX_CHOICES / per_episode);
+        let next = index_page(item, &meta, &services, true, true, first.next_cursor.as_deref())
+            .unwrap();
+        let first_on_next = &next.work.parts[0];
+        assert_eq!(first_on_next.key, "s1-e205");
+        assert_eq!(first_on_next.segments[0].tracks.len(), per_episode);
+        assert!(first_on_next.segments[0].tracks.iter().any(|track|
+            track.deferred_key.as_deref() ==
+                Some("links.v1.svc.2.anime.kitsu.25.205.alt.tt701.2.205")
+        ));
+        assert_eq!(first.work.parts.len() + next.work.parts.len(), 300);
+        assert!(next.next_cursor.is_none());
+    }
+}

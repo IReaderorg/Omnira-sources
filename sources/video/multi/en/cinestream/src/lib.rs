@@ -18,6 +18,7 @@ use omnira_source_sdk::{
 };
 
 const CONTEXT: Feature = Feature::new("host.playback_context", 1);
+const COVER_ORIGINS: Feature = Feature::new("host.cover_origins", 1);
 const PROVIDERS: Feature = Feature::new("source.playback_providers", 1);
 const SERVICES: Feature = Feature::new("source.playback_services", 1);
 
@@ -32,7 +33,7 @@ impl Source for CineStream {
             id: "org.omnira.local.cinestream".into(),
             name: "CineStream".into(),
             lang: "en".into(),
-            version: 6,
+            version: 7,
             nsfw: false,
             base_urls: [catalog::META, catalog::HOME, catalog::ANIME, catalog::KITSU]
                 .into_iter()
@@ -123,6 +124,7 @@ impl ExtendedSource for CineStream {
             SERVICES.optional(),
             PROVIDERS.optional(),
             CONTEXT.optional(),
+            COVER_ORIGINS.optional(),
             DISCOVERY.optional(),
         ]
     }
@@ -194,6 +196,7 @@ impl ExtendedSource for CineStream {
                 kind: title.kind.into(),
                 book_url: book.key,
                 title: book.title,
+                cover_url: book.cover_url,
                 ..Item::default()
             });
         }

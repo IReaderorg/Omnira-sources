@@ -171,6 +171,18 @@ fn text(value: &Value) -> Option<&str> {
         })
 }
 
+/// Human-readable caption variant. Reject links, bidi controls and free-form
+/// metadata. The language tag and stable source identity remain independent.
+pub fn caption_label(label: &str) -> Option<&str> {
+    let label = label.trim();
+    (label.len() <= 64
+        && label.chars().any(char::is_alphanumeric)
+        && label
+            .chars()
+            .all(|c| c.is_alphanumeric() || " -_()[]+".contains(c)))
+    .then_some(label)
+}
+
 fn language(row: &Value) -> Option<&str> {
     ["lang", "language", "lang_code"].iter().find_map(|key| {
         text(&row[*key]).filter(|s| {
@@ -308,6 +320,9 @@ pub fn collect(
         let lang = language(row).unwrap_or("und");
         let id = key(row, "caption", format, "cc");
         let mut track = subtitle(&id, lang, format, url.to_owned());
+        if let Some(label) = row["label"].as_str().and_then(caption_label) {
+            track.label = label.to_owned();
+        }
         track.expires_at = expires;
         if links.add(track)? {
             count += 1;

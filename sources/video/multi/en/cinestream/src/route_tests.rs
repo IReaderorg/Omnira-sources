@@ -170,7 +170,25 @@ fn builtin_choices_need_no_manifest_and_have_no_media_grant() {
         let item = Title::parse(key).unwrap();
         let work = build_index(item, &meta, &[], true, true).unwrap().work;
         let tracks = &work.parts[0].segments[0].tracks;
-        assert_eq!(tracks.len(), 1);
+        if key.starts_with("anime/") {
+            assert_eq!(tracks.len(), 1);
+        } else {
+            assert_eq!(tracks.len(), 2);
+            let archive = &tracks[1];
+            assert_eq!(archive.key, "archive");
+            assert_eq!(
+                archive.deferred_key,
+                Some(format!(
+                    "links.v1.builtin.{}",
+                    expected.replace("vaplayer.", "archive.")
+                ))
+            );
+            assert!(archive.url.is_none() && !archive.download && !archive.cast);
+            assert_eq!(
+                work.metadata["omnira.playback.provider.archive"].values["origin"],
+                "https://archive-addon.onrender.com"
+            );
+        }
         let server = &tracks[0];
         assert_eq!(
             server.deferred_key,
@@ -208,17 +226,25 @@ fn anime_only_maps_to_tv_with_explicit_coordinates_and_keeps_other_services() {
         tracks[1].deferred_key.as_deref(),
         Some("links.v1.builtin.vaplayer.anime.tt44.2.3")
     );
-    assert_eq!(tracks[2].key, "service-1");
+    assert_eq!(
+        tracks[2].deferred_key.as_deref(),
+        Some("links.v1.builtin.archive.anime.tt44.2.3")
+    );
+    assert_eq!(tracks[3].key, "service-1");
     assert!(
         !work.parts[1].segments[0]
             .tracks
             .iter()
-            .any(|t| t.key == "vaplayer")
+            .any(|t| matches!(t.key.as_str(), "vaplayer" | "archive"))
     );
     let film = json!({"name":"Film","type":"movie","imdb_id":"tt45"});
     let work = build_index(item, &film, &[], true, true).unwrap().work;
     let tracks = &work.parts[0].segments[0].tracks;
-    assert_eq!(tracks.len(), 1);
+    assert_eq!(tracks.len(), 2);
+    assert_eq!(
+        tracks[1].deferred_key.as_deref(),
+        Some("links.v1.builtin.archive.anime.tt45")
+    );
     assert_eq!(
         tracks[0].deferred_key.as_deref(),
         Some("links.v1.builtin.vaplayer.anime.tt45")

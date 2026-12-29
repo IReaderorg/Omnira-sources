@@ -11,7 +11,10 @@ CineStreamExtractors.kt, CineStreamParser.kt, ApiConstants.kt and
 ProviderRegistry.kt. This Rust version separates
 catalog access, selection and resolution. It reads direct tracks and supports
 selected VaPlayer and AniZone resolver flows alongside optional public
-HTTPS add-ons for streams and subtitles.
+HTTPS add-ons for streams and subtitles. The Internet Archive Movies &
+Shows preset uses that same HTTP add-on protocol from CSX, with the
+service at archive-addon.onrender.com. It only proposes public Archive
+files for a separate playback decision. No add-on code is bundled.
 
 AniZone public item and player fields were also informed by
 FLUMMOX-Repo@f5c0330c78fb7330beedb4e2e17da6c51beb63b4,

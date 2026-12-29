@@ -161,7 +161,7 @@ pub(super) fn resolve(
     )
 }
 
-fn resolve_with(
+pub(super) fn resolve_with(
     manifest: &str,
     id: &str,
     kind: &str,

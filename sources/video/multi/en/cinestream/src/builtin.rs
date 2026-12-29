@@ -2,6 +2,7 @@
 //! CSX v487 server dispatch. The catalog proposes a site and an opaque
 //! identity. Only a reviewed load_links invocation receives a provider key.
 mod anizone;
+mod archive;
 mod vaplayer;
 
 use crate::catalog;
@@ -13,6 +14,50 @@ use omnira_source_sdk::{
 };
 use serde_json::Value;
 use std::collections::BTreeMap;
+
+struct ImdbTarget<'a> {
+    imdb: &'a str,
+    episode: Option<(u32, u32)>,
+}
+
+fn coordinate(raw: &str) -> Option<u32> {
+    if !(1..=6).contains(&raw.len()) || !raw.bytes().all(|c| c.is_ascii_digit()) {
+        return None;
+    }
+    raw.parse().ok().filter(|n| *n != 0)
+}
+
+impl<'a> ImdbTarget<'a> {
+    fn parse(id: &'a str) -> Option<Self> {
+        if id.len() > 28 {
+            return None;
+        }
+        let mut fields = id.split(':');
+        let imdb = fields.next()?;
+        let digits = imdb.strip_prefix("tt")?;
+        if !(1..=12).contains(&digits.len())
+            || !digits.bytes().all(|b| b.is_ascii_digit())
+            || digits.bytes().all(|b| b == b'0')
+        {
+            return None;
+        }
+        let episode = match (fields.next(), fields.next(), fields.next()) {
+            (None, None, None) => None,
+            (Some(s), Some(e), None) => Some((coordinate(s)?, coordinate(e)?)),
+            _ => return None,
+        };
+        Some(Self { imdb, episode })
+    }
+
+    fn supports(&self, kind: &str) -> bool {
+        match kind {
+            "movie" => self.episode.is_none(),
+            "series" => self.episode.is_some(),
+            "anime" => true,
+            _ => false,
+        }
+    }
+}
 
 pub(super) struct Providers<'a> {
     enabled: bool,
@@ -62,13 +107,17 @@ impl<'a> Providers<'a> {
         // A Kitsu number is never an IMDb number. In particular, a series
         // IMDb id does not map an absolute episode to a TV season.
         let target = if kind == "anime" { mapped } else { Some(id) };
-        if let Some(imdb) = target.filter(|imdb| vaplayer::supports(kind, imdb)) {
-            tracks.push(Track::playback_server(
-                "vaplayer",
-                "video",
-                "VaPlayer",
-                &format!("builtin.vaplayer.{kind}.{}", imdb.replace(':', ".")),
-            )?);
+        if let Some(imdb) =
+            target.filter(|id| ImdbTarget::parse(id).is_some_and(|t| t.supports(kind)))
+        {
+            for (server, name) in [("vaplayer", "VaPlayer"), ("archive", archive::NAME)] {
+                tracks.push(Track::playback_server(
+                    server,
+                    "video",
+                    name,
+                    &format!("builtin.{server}.{kind}.{}", imdb.replace(':', ".")),
+                )?);
+            }
         }
         Ok(())
     }
@@ -79,6 +128,7 @@ impl<'a> Providers<'a> {
         }
         for (key, origin, title) in [
             ("vaplayer", vaplayer::ORIGIN, None),
+            ("archive", archive::ORIGIN, None),
             ("anizone", anizone::ORIGIN, self.anime_title),
         ] {
             if !work
@@ -145,7 +195,16 @@ pub(super) fn resolve(
         return Err(Failure::Permission);
     }
     match provider {
-        "vaplayer" if vaplayer::supports(kind, id) => vaplayer::resolve(id, links),
+        "vaplayer" | "archive" => {
+            let target = ImdbTarget::parse(id)
+                .filter(|target| target.supports(kind))
+                .ok_or(Failure::Unsupported)?;
+            if provider == "archive" {
+                archive::resolve(id, target.episode, links)
+            } else {
+                vaplayer::resolve(target, links)
+            }
+        }
         "anizone" if kind == "anime" => {
             let episode = kitsu_episode(id).ok_or(Failure::InvalidResponse)?;
             let name = settings::get("playback.title").ok_or(Failure::Permission)?;

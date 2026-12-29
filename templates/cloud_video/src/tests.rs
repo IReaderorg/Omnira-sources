@@ -45,6 +45,37 @@ fn identity_rejects_paths_queries_and_cross_origin_keys() {
 }
 
 #[test]
+fn caption_display_preserves_variants_without_leaking_untrusted_text() {
+    let mut links = Links::default();
+    renditions::proposals(
+        &[json!({"url":"https://media.example/item.mp4"})],
+        &[
+            json!({"url":"https://media.example/cc.vtt","lang":"en","label":"English [CC]","id":"cc"}),
+            json!({"url":"https://media.example/full.vtt","lang":"en","label":"English - Full (US)","id":"full"}),
+            json!({"url":"https://media.example/sub.srt","lang":"es-419","label":"https://private.invalid/signed?key=test","id":"lat"}),
+            json!({"url":"https://media.example/fr.vtt","lang":"fr","label":"Caption\u{202e}spoof","id":"f"}),
+        ],
+        &mut links,
+    )
+    .expect("public files");
+    let tracks = links.segment(Edition::movie(), "media").unwrap().tracks;
+    let choices: Vec<_> = tracks
+        .iter()
+        .filter(|t| t.kind == "subtitle")
+        .map(|t| (t.language.as_deref(), t.label.as_str()))
+        .collect();
+    assert_eq!(
+        choices,
+        [
+            (Some("en"), "English [CC]"),
+            (Some("en"), "English - Full (US)"),
+            (Some("es-419"), "es-419"),
+            (Some("fr"), "fr"),
+        ]
+    );
+}
+
+#[test]
 fn display_only_captions_never_make_a_playable_option() {
     assert_eq!(
         renditions::proposals(

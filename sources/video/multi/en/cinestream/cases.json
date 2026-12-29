@@ -159,6 +159,195 @@
           "has_next_page": false
         }
       }
+    },
+    {
+      "name": "exact-movie-id",
+      "request": {
+        "op": "search",
+        "query": "tt9100036",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://v3-cinemeta.strem.io/meta/movie/tt9100036.json",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"id\":\"tt9100036\",\"type\":\"movie\",\"name\":\"Fixture film\"}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://v3-cinemeta.strem.io/meta/movie/tt9100036.json",
+              "title": "Fixture film"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "exact-series-id",
+      "request": {
+        "op": "search",
+        "query": "tt9100037",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://v3-cinemeta.strem.io/meta/movie/tt9100037.json",
+          "contentType": "application/json",
+          "status": 404,
+          "body": "{}"
+        },
+        {
+          "url": "https://v3-cinemeta.strem.io/meta/series/tt9100037.json",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"id\":\"tt9100037\",\"type\":\"series\",\"name\":\"Fixture series\"}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://v3-cinemeta.strem.io/meta/series/tt9100037.json",
+              "title": "Fixture series"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "exact-key-live-alias",
+      "request": {
+        "op": "search",
+        "query": "tt9100037",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://v3-cinemeta.strem.io/meta/movie/tt9100037.json",
+          "contentType": "application/json",
+          "status": 307,
+          "body": "{}",
+          "headers": {
+            "location": "https://cinemeta-live.strem.io/meta/movie/tt9100037.json"
+          }
+        },
+        {
+          "url": "https://v3-cinemeta.strem.io/meta/series/tt9100037.json",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"id\":\"tt9100037\",\"type\":\"series\",\"name\":\"Fixture series\"}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://v3-cinemeta.strem.io/meta/series/tt9100037.json",
+              "title": "Fixture series"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "exact-no-redirect-relay",
+      "request": {
+        "op": "search",
+        "query": "tt9100037",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://v3-cinemeta.strem.io/meta/movie/tt9100037.json",
+          "contentType": "application/json",
+          "status": 307,
+          "body": "{}",
+          "headers": {
+            "location": "https://elsewhere.example.test/meta/movie/tt9100037.json"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "cover-declined-still-lists-anime",
+      "request": {
+        "op": "book_list",
+        "listing_id": "trending",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://anime-kitsu.strem.fun/catalog/anime/kitsu-anime-trending/skip=0.json",
+          "contentType": "application/json",
+          "body": "{\"metas\":[{\"type\":\"anime\",\"id\":\"kitsu:900003\",\"name\":\"Example anime\",\"poster\":\"https://media.kitsu.app/anime/poster_images/900003/medium.jpg?1700000000\"}],\"hasMore\":false}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://v3-cinemeta.strem.io/anime/900003/",
+              "title": "Example anime",
+              "cover_url": null
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "cover-declined-still-shows-film-details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://v3-cinemeta.strem.io/meta/movie/tt9100036.json"
+      },
+      "responses": [
+        {
+          "url": "https://v3-cinemeta.strem.io/meta/movie/tt9100036.json",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"id\":\"tt9100036\",\"type\":\"movie\",\"name\":\"Fixture film\",\"poster\":\"https://images.metahub.space/poster/medium/tt9100036/img\"}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://v3-cinemeta.strem.io/meta/movie/tt9100036.json",
+          "title": "Fixture film",
+          "cover_url": null
+        }
+      }
+    },
+    {
+      "name": "exact-denied",
+      "request": {
+        "op": "search",
+        "query": "tt9100037",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://v3-cinemeta.strem.io/meta/movie/tt9100037.json",
+          "contentType": "application/json",
+          "status": 403,
+          "body": "{}"
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }

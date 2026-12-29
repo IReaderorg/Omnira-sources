@@ -445,6 +445,269 @@
         "accept": "json",
         "referrer": "same-origin"
       }
+    },
+    {
+      "name": "archive-deny-unreviewed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.archive.movie.tt9100036"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "archive-film-options",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.archive.movie.tt9100036"
+      },
+      "grants": [
+        "https://archive-addon.onrender.com"
+      ],
+      "responses": [
+        {
+          "url": "https://archive-addon.onrender.com/manifest.json",
+          "contentType": "application/json",
+          "body": "{\"name\":\"Internet Archive Movies & Shows\",\"resources\":[\"stream\"],\"types\":[\"movie\",\"series\"],\"idPrefixes\":[\"tt\"]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://archive-addon.onrender.com/stream/movie/tt9100036.json",
+          "contentType": "application/json",
+          "body": "{\"streams\":[{\"url\":\"https://archive.org/download/sample/title.mp4\",\"title\":\"Film (2020) • MP4 • 360p\",\"behaviorHints\":{\"notWebReady\":false}},{\"url\":\"https://archive.org/download/sample/title.mp4\",\"title\":\"Film (2020) • MP4 • 360p\",\"behaviorHints\":{\"notWebReady\":false}},{\"url\":\"https://archive.org/download/sample/title-480.mp4\",\"title\":\"Film 1080p • MP4 • 480p\",\"behaviorHints\":{\"notWebReady\":false}},{\"url\":\"https://archive.org/download/sample/mirror-480.mp4\",\"title\":\"Film • MP4 • 480p\",\"behaviorHints\":{\"notWebReady\":false}},{\"url\":\"https://archive.org/download/sample/full.mp4\",\"title\":\"Film • MP4 • 720p\",\"behaviorHints\":{\"notWebReady\":false},\"drm\":true},{\"url\":\"https://other.example.org/x.mp4\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "archive",
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.archive.movie.tt9100036",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "360p",
+                      "format": "mp4",
+                      "seekable": true,
+                      "adaptive": false,
+                      "server": "Internet Archive"
+                    },
+                    {
+                      "kind": "video",
+                      "label": "480p",
+                      "format": "mp4",
+                      "seekable": true,
+                      "adaptive": false,
+                      "server": "Internet Archive"
+                    },
+                    {
+                      "kind": "video",
+                      "label": "480p",
+                      "format": "mp4",
+                      "seekable": true,
+                      "adaptive": false,
+                      "server": "Internet Archive"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "archive-episode-select",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.archive.series.tt9100037.2.3"
+      },
+      "grants": [
+        "https://archive-addon.onrender.com"
+      ],
+      "responses": [
+        {
+          "url": "https://archive-addon.onrender.com/manifest.json",
+          "contentType": "application/json",
+          "body": "{\"name\":\"Internet Archive Movies & Shows\",\"resources\":[\"stream\"],\"types\":[\"movie\",\"series\"],\"idPrefixes\":[\"tt\"]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://archive-addon.onrender.com/stream/series/tt9100037:2:3.json",
+          "contentType": "application/json",
+          "body": "{\"streams\":[{\"url\":\"https://archive.org/download/sample/sample.S02E03.720p.mp4\",\"title\":\"S02E03 • MP4 • 480p\",\"behaviorHints\":{\"notWebReady\":false},\"subtitles\":[{\"url\":\"https://archive.org/download/sample/en.vtt\",\"lang\":\"en\"}]},{\"url\":\"https://archive.org/download/sample/sample.S02E04.mp4\",\"title\":\"S02E04 • MP4 • 480p\",\"behaviorHints\":{\"notWebReady\":false}},{\"url\":\"https://archive.org/download/sample/sample.S02E04.720p.mp4\",\"title\":\"S02E03 • MP4 • 480p\",\"behaviorHints\":{\"notWebReady\":false}}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "archive",
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.archive.series.tt9100037.2.3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "480p",
+                      "format": "mp4",
+                      "seekable": true,
+                      "adaptive": false,
+                      "server": "Internet Archive"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "en"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "archive-refuses-other-hosts-and-credentials",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.archive.movie.tt9100036"
+      },
+      "grants": [
+        "https://archive-addon.onrender.com"
+      ],
+      "responses": [
+        {
+          "url": "https://archive-addon.onrender.com/manifest.json",
+          "contentType": "application/json",
+          "body": "{\"name\":\"Internet Archive Movies & Shows\",\"resources\":[\"stream\"],\"types\":[\"movie\",\"series\"],\"idPrefixes\":[\"tt\"]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://archive-addon.onrender.com/stream/movie/tt9100036.json",
+          "contentType": "application/json",
+          "body": "{\"streams\":[{\"url\":\"https://archive.org.evil.test/download/item/film.mp4\"},{\"url\":\"https://archive.org/other/file.mp4\"},{\"url\":\"https://archive.org/download/sample/abc.mp4\",\"title\":\"Film\",\"behaviorHints\":{\"proxyHeaders\":{}}},{\"url\":\"https://archive.org/download/sample/abc.mp4?x=1\",\"title\":\"Film\",\"behaviorHints\":{\"notWebReady\":false}},{\"url\":\"https://archive.org/download/sample/other.mp4\",\"title\":\"Film\",\"behaviorHints\":{\"notWebReady\":true}},{\"url\":\"https://archive.org/download/sample/../file.mp4\",\"title\":\"Film\",\"behaviorHints\":{\"notWebReady\":false}},{\"url\":\"https://archive.org/download/sample/title.mp4\",\"title\":\"Film • Preview\",\"behaviorHints\":{\"notWebReady\":false}},{\"url\":\"https://archive.org/download/example/a.mp4\",\"externalUrl\":\"https://unrelated.test\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "archive",
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "archive-unavailable",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.archive.movie.tt9100036"
+      },
+      "grants": [
+        "https://archive-addon.onrender.com"
+      ],
+      "responses": [
+        {
+          "url": "https://archive-addon.onrender.com/manifest.json",
+          "contentType": "application/json",
+          "body": "{\"name\":\"Internet Archive Movies & Shows\",\"resources\":[\"stream\"],\"types\":[\"movie\",\"series\"],\"idPrefixes\":[\"tt\"]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://archive-addon.onrender.com/stream/movie/tt9100036.json",
+          "contentType": "application/json",
+          "body": "{\"streams\":[]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "archive",
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "archive-manifest-required",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.archive.series.tt9100037.2.3"
+      },
+      "grants": [
+        "https://archive-addon.onrender.com"
+      ],
+      "responses": [
+        {
+          "url": "https://archive-addon.onrender.com/manifest.json",
+          "contentType": "application/json",
+          "body": "{\"name\":\"Internet Archive Movies & Shows\",\"resources\":[\"stream\"],\"types\":[\"movie\"],\"idPrefixes\":[\"tt\"]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "archive",
+      "expectError": "source.unsupported"
+    },
+    {
+      "name": "archive-session-blocked",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.archive.movie.tt9100036"
+      },
+      "grants": [
+        "https://archive-addon.onrender.com"
+      ],
+      "responses": [
+        {
+          "url": "https://archive-addon.onrender.com/manifest.json",
+          "contentType": "application/json",
+          "body": "{\"name\":\"Internet Archive Movies & Shows\",\"resources\":[\"stream\"],\"types\":[\"movie\",\"series\"],\"idPrefixes\":[\"tt\"],\"behaviorHints\":{\"configurationRequired\":true}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "archive",
+      "expectError": "source.authentication"
     }
   ]
 }
