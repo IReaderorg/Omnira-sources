@@ -1,0 +1,11 @@
+id = "org.omnira.multi.digimonweb"
+name = "Digimon Web"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://digimon.net"]
+cover_origins = ["https://digimon.net"]
+description = "Digimon Web comics, Dreamers and Japanese award entries."

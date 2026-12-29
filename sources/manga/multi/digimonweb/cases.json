@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.digimonweb",
+  "cases": [
+    {
+      "name": "numeric-order",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "digimondreamers/cn//chapter/digimondreamers/cn/ep_1/"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://digimon.net/img_comic_2.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://digimon.net/img_comic_10.jpg"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://digimon.net/digimondreamers/cn/",
+          "body": "<title>Sample | Test</title><ul class=\"pg-episodesList\"><li><a href=\"ep_1/\">First</a></li></ul>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://digimon.net/digimondreamers/cn/ep_1/",
+          "body": "<img src=\"/img_comic_10.jpg\"><img src=\"/img_comic_2.jpg\">",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "deny-foreign",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "digimondreamers/cn//chapter/digimondreamers/en/ep_1/"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://digimon.net/digimondreamers/cn/",
+          "body": "<title>Sample | Test</title><ul class=\"pg-episodesList\"><li><a href=\"ep_1/\">First</a></li></ul>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}

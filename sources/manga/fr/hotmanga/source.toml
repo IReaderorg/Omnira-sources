@@ -1,0 +1,11 @@
+id = "org.omnira.fr.hotmanga"
+name = "Hot Manga"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.hot-manga.fr", "https://api.hot-manga.fr"]
+cover_origins = ["https://www.hot-manga.fr", "https://api.hot-manga.fr"]
+description = "Catalogue et extraits gratuits de www.hot-manga.fr."
