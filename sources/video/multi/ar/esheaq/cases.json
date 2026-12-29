@@ -1,0 +1,329 @@
+{
+  "version": 1,
+  "source": "org.omnira.ar.esheaq",
+  "cases": [
+    {
+      "name": "series-list",
+      "request": {
+        "op": "book_list",
+        "listing_id": "series",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://esheaq.my/e3blk2h43q/",
+          "contentType": "text/html",
+          "body": "<div class=\"load-post\"><article><a title=\"النهر\" href=\"/series-river/\"></a></article></div><div class=\"load-post\"><article><a title=\"الجسر\" href=\"/movie-bridge/\"></a></article></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://esheaq.my/series-river/",
+              "title": "النهر"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "film-page",
+      "request": {
+        "op": "book_list",
+        "listing_id": "movies",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://esheaq.my/category/1-movi-tr/?page=2",
+          "contentType": "text/html",
+          "body": "<div class=\"load-post\"><article><a title=\"النهر\" href=\"/series-river/\"></a></article></div><div class=\"load-post\"><article><a title=\"الجسر\" href=\"/movie-bridge/\"></a></article></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://esheaq.my/movie-bridge/",
+              "title": "الجسر"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "River",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://esheaq.my/page/2/?s=River",
+          "contentType": "text/html",
+          "body": "<div class=\"load-post\"><article><a title=\"النهر\" href=\"/series-river/\"></a></article></div><div class=\"load-post\"><article><a title=\"الجسر\" href=\"/movie-bridge/\"></a></article></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://esheaq.my/series-river/",
+              "title": "النهر"
+            },
+            {
+              "key": "https://esheaq.my/movie-bridge/",
+              "title": "الجسر"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "indexed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series-river/"
+      },
+      "responses": [
+        {
+          "url": "https://esheaq.my/series-river/",
+          "contentType": "text/html",
+          "body": "<h1>النهر</h1><div id=\"epiList\"><article><a title=\"الحلقة ٣\" href=\"/episode-river-3/\"></a><div class=\"episodeNum\"><span>الحلقة</span><span>٣</span></div></article></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "series-river/",
+          "kind": "series",
+          "parts": [
+            {
+              "key": "p.series.ZXBpc29kZS1yaXZlci0z",
+              "number": "3",
+              "title": "الحلقة ٣"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "duplicate-number",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series-river/"
+      },
+      "responses": [
+        {
+          "url": "https://esheaq.my/series-river/",
+          "contentType": "text/html",
+          "body": "<h1>النهر</h1><div id=\"epiList\"><article><a title=\"الحلقة ٣\" href=\"/episode-river-3/\"></a><div class=\"episodeNum\"><span>الحلقة</span><span>٣</span></div></article><article><a title=\"الحلقة ٣\" href=\"/episode-field-3/\"></a><div class=\"episodeNum\"><span>الحلقة</span><span>٣</span></div></article></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "wrong-kind",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "movie-bridge/"
+      },
+      "responses": [
+        {
+          "url": "https://esheaq.my/movie-bridge/",
+          "contentType": "text/html",
+          "body": "<h1>النهر</h1><div id=\"epiList\"><article><a title=\"الحلقة ٣\" href=\"/episode-river-3/\"></a><div class=\"episodeNum\"><span>الحلقة</span><span>٣</span></div></article></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "local-wrapper",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.esheaq.series.p.series.ZXBpc29kZS1yaXZlci0z"
+      },
+      "playbackProvider": "esheaq",
+      "grants": [
+        "https://esheaq.my"
+      ],
+      "responses": [
+        {
+          "url": "https://esheaq.my/episode-river-3/see/",
+          "contentType": "text/html",
+          "body": "<div class=\"secContainer\"><ul class=\"serversList\"><li data-src=\"/watch/31/\">خادم</li></ul></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://esheaq.my/watch/31/",
+          "contentType": "text/html",
+          "body": "<iframe src=\"https://vidoza.net/embed-Example3.html\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.esheaq.series.p.series.ZXBpc29kZS1yaXZlci0z",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Example3",
+                      "seekable": true,
+                      "label": "Vidoza"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "independent-options",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.esheaq.movie.p.movie.bW92aWUtYnJpZGdl"
+      },
+      "playbackProvider": "esheaq",
+      "grants": [
+        "https://esheaq.my"
+      ],
+      "responses": [
+        {
+          "url": "https://esheaq.my/movie-bridge/see/",
+          "contentType": "text/html",
+          "body": "<div class=\"secContainer\"><ul class=\"serversList\"><li data-src=\"https://vidoza.net/embed-Example3.html\">خادم</li><li data-src=\"https://goodstream.one/embed/BlueRiver\">خادم</li><li data-src=\"https://vidoza.net/embed-Example3.html\">خادم</li></ul></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.esheaq.movie.p.movie.bW92aWUtYnJpZGdl",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Example3",
+                      "seekable": true,
+                      "label": "Vidoza"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.es.goodstream/e.BlueRiver",
+                      "seekable": true,
+                      "label": "Goodstream"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "blocked-external-wrapper",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.esheaq.series.p.series.ZXBpc29kZS1yaXZlci0z"
+      },
+      "playbackProvider": "esheaq",
+      "grants": [
+        "https://esheaq.my"
+      ],
+      "responses": [
+        {
+          "url": "https://esheaq.my/episode-river-3/see/",
+          "contentType": "text/html",
+          "body": "<div class=\"secContainer\"><ul class=\"serversList\"><li data-src=\"https://other.invalid/test\">خادم</li></ul></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "cross-edition",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.esheaq.movie.p.series.ZXBpc29kZS1yaXZlci0z"
+      },
+      "playbackProvider": "esheaq",
+      "grants": [
+        "https://esheaq.my"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}

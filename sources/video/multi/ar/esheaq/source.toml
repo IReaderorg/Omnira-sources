@@ -1,0 +1,11 @@
+id = "org.omnira.ar.esheaq"
+name = "Esheaq"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://esheaq.my"]
+cover_origins = []
+description = "مسلسلات وأفلام تركية من الفهرس العربي مع اختيار خادم الحلقة المتاح."
