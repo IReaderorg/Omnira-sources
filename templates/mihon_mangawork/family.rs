@@ -7,7 +7,6 @@ include!("../mihon_mangathemesia/html.rs");
 include!("../mihon_mangathemesia/label.rs");
 include!("../mihon_mangathemesia/labels.rs");
 include!("../mihon_mangathemesia/attr.rs");
-include!("../mihon_mangathemesia/images.rs");
 include!("../mihon_mangathemesia/controls.rs");
 include!("../mihon_mangathemesia/genre_choices.rs");
 
@@ -91,28 +90,38 @@ fn load(id: u64, count: u32, page: u32, order: &str) -> Reply<Node> {
 
 pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
     let mut doc = document(key)?;
-    let container = first(&doc,"#chapter_list.chapter_list_container")?;
+    let Some(container) = doc.select_first("#chapter_list.chapter_list_container")? else {return Ok(vec![]);};
     let post = container.attr("data-post-id").and_then(|s|s.parse().ok());
     let count = container.attr("data-count").and_then(|s|s.parse().ok()).unwrap_or(1000);
     let mut rows = vec![];
     let mut current = 1;
+    let mut seen = std::collections::BTreeSet::new();
     for step in 0..8 {
-        for node in doc.select("#chapter_list.chapter_list_container li")? {
+        let previous=rows.len();
+        let current_list=first(&doc,"#chapter_list.chapter_list_container")?;
+        if let Some(ref_id)=current_list.attr("data-post-id").filter(|s|!s.is_empty())
+            && ref_id.parse::<u64>().ok()!=post {return Err(DENIED.into());}
+        for node in current_list.select("li")? {
             let a = first(&node,"a[href]")?;
-            let title = first(&node,"span.m-0, span.line-clamp-1")?.text();
-            let mut row = chapter(link(key,&a.attr("href").ok_or(INVALID)?)?,title)?;
+            let url=link(key,&a.attr("href").ok_or(INVALID)?)?;
+            if !seen.insert(url.clone()) {continue;}
+            if seen.len()>1600 {return Err(LIMIT.into());}
+            let title = label(&node,"span.m-0, span.line-clamp-1")?.unwrap_or_else(||a.text());
+            let mut row = chapter(url,title)?;
             row.number = row.title.split(|c:char|!c.is_ascii_digit() && c!='.' && c!=',')
                 .find_map(|v|v.replace(',',".").parse().ok());
             row.date_upload = labels(&node,"span")?.last().and_then(|v|upload_date(v,None,true));
             rows.push(row);
         }
+        let Some(post_id)=post else {break;};
         let next = doc.select("button.load-chapters[data-paged]")?.into_iter().find_map(|n| {
             let page = n.attr("data-paged")?.parse::<u32>().ok()?;
-            (page>current).then_some((page,n.attr("data-order").unwrap_or_else(||"DESC".into())))
+            (page>current).then_some((page,n.attr("data-order").filter(|s|!s.trim().is_empty()).unwrap_or_else(||"DESC".into())))
         });
         let Some((page,order))=next else { break };
         if step==7 { return Err(LIMIT.into()); }
-        doc=load(post.ok_or(INVALID)?,count,page,&order)?;
+        if previous==rows.len() && step>0 {return Err(INVALID.into());}
+        doc=load(post_id,count,page,&order)?;
         current=page;
     }
     rows.reverse();
@@ -121,7 +130,13 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
 
 pub fn pages(key: &str) -> Reply<Vec<String>> {
     let html = get(key)?;
-    let urls = images(&Node::parse(&html)?,key,"div.reader-area img#imagech, div.reader-area img[src*='/manga_auto_capitulos/']",IMG)?;
+    let doc = Node::parse(&html)?;
+    let mut urls=vec![];
+    for node in doc.select("div.reader-area img#imagech, div.reader-area img[src*='/manga_auto_capitulos/']")? {
+        let Some(src)=attr(&node,IMG) else {continue;};
+        if urls.len()>=512 {return Err(LIMIT.into());}
+        urls.push(absolute(key,&src)?);
+    }
     if !urls.is_empty() { return Ok(urls); }
     html.split("\"image\"").skip(1).filter_map(|s|s.trim_start().strip_prefix(':'))
         .filter_map(|s|serde_json::Deserializer::from_str(s).into_iter::<String>().next())
