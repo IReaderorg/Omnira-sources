@@ -1,0 +1,5 @@
+{"version":1,"source":"org.omnira.multi.jjcos","cases":[
+ {"name":"deduplicate","request":{"op":"chapter_content","chapter_key":"post/1/chapter/gallery"},
+ "responses":[{"url":"https://jjcos.com/post/1","contentType":"text/html","body":"<div id='post-content'><img src='/a'><img data-src='/a'></div>"}],
+ "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://jjcos.com/a"}]}}
+]}

@@ -1,0 +1,11 @@
+id = "org.omnira.multi.simplycosplay"
+name = "Simply Cosplay"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.simply-cosplay.com"]
+cover_origins = ["https://www.simply-cosplay.com"]
+description = "Simply Cosplay set search and public galleries."

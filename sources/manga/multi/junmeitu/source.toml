@@ -1,0 +1,11 @@
+id = "org.omnira.multi.junmeitu"
+name = "Junmeitu"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://meijuntu.com"]
+cover_origins = ["https://meijuntu.com"]
+description = "Junmeitu news and gallery reader."
