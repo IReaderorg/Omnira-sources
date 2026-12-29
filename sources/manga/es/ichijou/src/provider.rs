@@ -21,6 +21,12 @@ fn poster(row:&Value)->Option<String> {
     None
 }
 pub fn catalog(mode:&str,q:&str,n:u32,f:&[FilterValue])->ResultOf<BookPage> {
+    if mode=="search" && q.starts_with("https://") {
+        if n!=1 {return Ok(BookPage {books:vec![],has_next_page:false});}
+        let path=public_link(q,&[])?.strip_prefix("obras/").ok_or(DENIED)?;
+        let id=decimal(path.split(['-','?','/']).next().ok_or(BAD)?)?;
+        return Ok(one_book(details(id)?));
+    }
     let mut books=vec![];
     let mut seen=BTreeSet::new();
     if mode=="latest" {

@@ -130,10 +130,87 @@ fn suggestions(q:&str) -> ResultOf<BookPage> {
     Ok(BookPage {books,has_next_page:false})
 }
 
-fn linked_title(input: &str) -> ResultOf<BookPage> {
-    let path = public_link(input, if MODULE == "yureiscan" { &["www.yurei-scan.fr"] } else { &[] })?;
+fn linked_title(input: &str, n: u32) -> ResultOf<BookPage> {
+    let aliases: &[&str] = match MODULE {
+        "yureiscan" => &["www.yurei-scan.fr"],
+        "animebbg" => &["www.animebbg.net"],
+        "melapelacomics" => &["www.melapelacomics.com"],
+        "omniscientscan" => &["www.omniscan.site"],
+        "tmohentaiunoriginal" => &["www.tmohentai.app"],
+        "zonatmoorgunoriginal" => &["www.zonatmo.org"],
+        _ => &[],
+    };
+    let path = public_link(input, aliases)?;
     let parts: Vec<_> = path.split('?').next().ok_or(DENIED)?.trim_end_matches('/').split('/').collect();
+    let raw = path.split('?').next().ok_or(BAD)?;
+    let query = || -> ResultOf<String> {
+        let mut values = path.split_once('?').into_iter().flat_map(|p| p.1.split('&'))
+            .filter_map(|pair| pair.strip_prefix("q="));
+        let Some(value) = values.next() else { return Ok(String::new()); };
+        if values.next().is_some() { return Err(BAD.into()); }
+        if value.is_empty() { return Ok(String::new()); }
+        link_text(&value.replace('+', " "))
+    };
+    match (MODULE, parts.as_slice()) {
+        ("lhentaiunoriginal", ["tag"|"artist", name, ..]) => {
+            let filter = FilterValue { id: format!("_{}",parts[0]), value: clean(name)?.to_string() };
+            return catalog("search","",n,&[filter]);
+        }
+        ("lhentaiunoriginal", ["search"]) => return catalog("search",&query()?,n,&[]),
+        ("omniscientscan", ["biblioteca"]) => {
+            let choices = ["tipo","genero","estado"].into_iter().filter_map(|key| {
+                Some(FilterValue { id: key.into(), value: query_arg(path,key)?.to_owned() })
+            }).collect::<Vec<_>>();
+            return catalog("search",&query()?,n,&choices);
+        }
+        ("animebbg", ["genero", name]) => {
+            let start = query_arg(path,"page").unwrap_or("1").parse::<u32>().map_err(|_|BAD)?;
+            let page_no = start.checked_add(n-1).filter(|&v|v>0 && v<100000).ok_or(LIMIT)?;
+            let url = format!("{SITE}/genero/{name}?page={page_no}");
+            return catalog_cards("search","",page_no,&[],CONFIG.routes[2],&url,page(&url)?);
+        }
+        ("melapelacomics", ["category"|"tag", name, ..]) => {
+            let suffix = if n>1 { format!("page/{n}/") } else { String::new() };
+            let url = format!("{SITE}/{}/{name}/{suffix}",parts[0]);
+            return catalog_cards("popular","",n,&[],CONFIG.routes[0],&url,page(&url)?);
+        }
+        _ => {}
+    }
+    if n != 1 { return Ok(BookPage { books: vec![], has_next_page:false }); }
     let key = match (MODULE, parts.as_slice()) {
+        ("animebbg", ["obras", name, ..]) => {
+            let (slug,id) = name.split_once('.').ok_or(BAD)?;
+            if slug.is_empty() { return Err(BAD.into()); }
+            decimal(id)?;
+            format!("obras/{name}/")
+        }
+        ("doujinhentai", ["manga-hentai", slug, ..]) => format!("manga-hentai/{slug}"),
+        ("eternalmangas", ["series", slug, ..]) | ("lectorjpg", [_, slug, ..]) => format!("series/{slug}"),
+        ("hentaimode", [_, id, ..]) | ("lhentaiunoriginal", ["g", id, ..]) => format!("g/{id}"),
+        ("mantrazscan", ["manga", _, ..]) if !raw.contains("/capitulo-") => raw.into(),
+        ("leercapitulo", ["manga", _, _, ..])
+        | ("plottwistnofansub" | "submanhwa", [_, _, ..])
+        | ("tmohentaiunoriginal" | "zonatmoorgunoriginal", ["library", _, ..]) => raw.into(),
+        ("spnmanga", ["leer", id, slug, ..]) => format!("leer/{id}/{slug}/"),
+        ("omniscientscan", ["obra", slug, ..]) => format!("obra/{slug}"),
+        ("orckumangas", ["ficha"]) => format!("ficha?id={}", decimal(query_arg(path,"id").ok_or(BAD)?)?),
+        ("ragnascans", ["manga.php"] | ["manga", _, ..]) => {
+            let target = if raw == "manga.php" { format!("manga.php?id={}",query_arg(path,"id").ok_or(BAD)?) } else { raw.into() };
+            let doc = page(&format!("{SITE}/{target}"))?;
+            let id = need(&doc,"[data-manga-id]@data-manga-id")?;
+            format!("manga.php?id={}",clean(&id)?)
+        }
+        ("comics18", _) => raw.into(),
+        ("melapelacomics", [slug]) => format!("{slug}/"),
+        ("locorabiazine", [slug, ..]) => {
+            let url = format!("{SITE}/{slug}");
+            let doc = page(&url)?;
+            if doc.select_first(CONFIG.cards[0])?.is_some() {
+                return catalog_cards("popular","",1,&[],CONFIG.routes[0],&url,doc);
+            }
+            if project_parts(&doc)?.is_empty() { return Err(BAD.into()); }
+            slug.to_string()
+        }
         ("duskoryvile", _) => format!("series-page/?series_id={}", query_arg(path, "series_id").ok_or(BAD)?),
         ("hentailek", ["manga", name]) if !path.split('?').next().ok_or(BAD)?.ends_with('/') => format!("manga/{name}"),
         ("mangatik", [_, name, ..]) => format!("manga/{name}"),
@@ -161,6 +238,37 @@ fn linked_title(input: &str) -> ResultOf<BookPage> {
 
 fn named_fields(doc: &Node, info: &mut BookDetails) -> ResultOf<()> {
     let mut credits = Vec::new();
+    let aliases = match MODULE {
+        "animebbg" => terms(doc,".abbgFicha-heroSub span")?,
+        "omniscientscan" => terms(doc,"p.fx-alt")?,
+        "eternalmangas" => terms(doc,"p:has(+ h1)")?,
+        "leercapitulo" => field(doc,"h1 + p.lc-muted")?.unwrap_or_default().split(" · ").map(str::to_owned).collect(),
+        "spnmanga" => {
+            for pair in doc.select(".meta-block > div")? {
+                if matches!(field(&pair,".k")?.as_deref(),Some("Story"|"Art"))
+                    && let Some(name) = field(&pair,"span:not(.k)")? { credits.push(name); }
+            }
+            field(doc,".detail__alt")?.unwrap_or_default().split(" · ").map(str::to_owned).collect()
+        }
+        "submanhwa" => {
+            for row in doc.select("dl")? {
+                if matches!(field(&row,"dt")?.as_deref(),Some("Autor(es)"|"Artist(s)")) {
+                    credits.extend(terms(&row,"dd a")?);
+                }
+            }
+            field(doc,".sr-info .sr-alt")?.unwrap_or_default().split(['|','/','•',',',';']).map(str::to_owned).collect()
+        }
+        "zonatmoorgunoriginal" => {
+            credits = terms(doc,".zt-hd__facts a[href*='filter_by=author'], .zt-hd__facts a[href*='filter_by=artist']")?;
+            let mut names: Vec<_> = field(doc,"p.zt-hd__alt")?.unwrap_or_default().split("; ").map(str::to_owned).collect();
+            names.extend(terms(doc,"details.zt-hd__alts summary span, details.zt-hd__alts li")?);
+            names
+        }
+        _ => vec![],
+    };
+    let mut distinct = BTreeSet::new();
+    let other = aliases.iter().map(|v|v.trim()).filter(|v| !v.is_empty() && *v != info.title && distinct.insert(*v)).collect::<Vec<_>>();
+    detail_line(&mut info.description,"Otros títulos",&other.join(", "));
     match MODULE {
         "leermangaesp" => return leer::describe(doc,info),
         "lectorxd" => return lectorxd::describe(doc,info),
@@ -240,9 +348,12 @@ fn named_fields(doc: &Node, info: &mut BookDetails) -> ResultOf<()> {
 
 pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookPage> {
     if mode == "search" && q.starts_with("https://") && matches!(MODULE,
-        "mangabab" | "mangadar" | "teamx" | "visormangaunoriginal" | "scantradunion" | "yureiscan" | "fenixproject" | "mhscans" | "duskoryvile" | "hentailek" | "mangatik") {
-        if n > 1 { return Ok(BookPage { books: vec![], has_next_page: false }); }
-        return linked_title(q);
+        "mangabab" | "mangadar" | "teamx" | "visormangaunoriginal" | "scantradunion" | "yureiscan" | "fenixproject" | "mhscans" | "duskoryvile" | "hentailek" | "mangatik"
+        | "animebbg" | "comics18" | "doujinhentai" | "eternalmangas" | "hentaimode" | "lectorjpg"
+        | "leercapitulo" | "lhentaiunoriginal" | "locorabiazine" | "mantrazscan" | "melapelacomics"
+        | "omniscientscan" | "orckumangas" | "plottwistnofansub" | "ragnascans" | "spnmanga"
+        | "submanhwa" | "tmohentaiunoriginal" | "zonatmoorgunoriginal") {
+        return linked_title(q,n);
     }
     if MODULE=="lectorxd" {return lectorxd::catalog(mode,q,n,f);}
     if matches!(MODULE,"leermangaesp"|"lectorjpg") { return mixed::catalog(mode,q,n,f); }
@@ -402,6 +513,10 @@ pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookP
         let data=xhr_json(&url)?;
         public(Node::parse(required(&data["html"])?)?)?
     } else { page(&url)? };
+    catalog_cards(mode,q,n,f,tpl,&url,doc)
+}
+
+fn catalog_cards(mode:&str, q:&str, n:u32, f:&[FilterValue], tpl:&str, url:&str, doc:Node) -> ResultOf<BookPage> {
     let [mut rows, mut link, mut title, mut cover_rule] = CONFIG.cards;
     if MODULE=="submanhwa" && mode!="popular" {
         [rows,link,title,cover_rule]=if mode=="latest" { ["a.up-card","@href","div.up-title","img@data-src|src"] }
@@ -626,6 +741,8 @@ fn posts(mut url: String, q: &str, filters: &[FilterValue], n: u32) -> ResultOf<
 pub fn details(path: &str) -> ResultOf<BookDetails> {
     let url = format!("{SITE}/{path}");
     let doc = page(&url)?;
+    if MODULE == "comics18" && doc.select_first(".entry-content p > img")?.is_none() { return Err(BAD.into()); }
+    if MODULE == "melapelacomics" && doc.select_first(".c-blog-post")?.is_none() { return Err(BAD.into()); }
     let [title, poster, description, author, status, genre] = CONFIG.info;
     if MODULE=="lhentaiunoriginal" {
         let data=gallery_payload(&doc,path)?;
@@ -668,7 +785,7 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
 
 pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     if MODULE=="leermangaesp" {return leer::index(path,n);}
-    if MODULE == "mhscans" { return complete_index(path, n, index_page); }
+    if matches!(MODULE,"mhscans"|"submanhwa"|"animebbg"|"orckumangas"|"plottwistnofansub"|"teamx") { return complete_index(path, n, index_page); }
     index_page(path, n)
 }
 
