@@ -1,0 +1,11 @@
+id = "org.omnira.ar.viola"
+name = "Vio-La"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie","series"]
+nsfw = false
+origins = ["https://hq.vio-la.com"]
+cover_origins = []
+description = "اختر الموسم والحلقة والمشغّل العام من الفهرس المتاح."

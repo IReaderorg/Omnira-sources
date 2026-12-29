@@ -1,0 +1,11 @@
+id = "org.omnira.ar.shahidwbas"
+name = "ShahidWBas"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie","series"]
+nsfw = false
+origins = ["https://w30.shahidwbas.tv"]
+cover_origins = []
+description = "فلترة عناوين الصفحة الرئيسية واختيار المواسم والحلقات والمشغلات العامة."
