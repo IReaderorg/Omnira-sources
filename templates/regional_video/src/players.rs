@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Public, exact player identities. Called only for a literal link from
 //! the already selected item. No navigation or permission is performed here.
+mod literal;
+mod renditions;
+pub use literal::Layout;
+pub use renditions::{page_scope, tracks};
+
 use crate::{routing, web::Result};
 use omnira_source_sdk::{capabilities::Failure, content::Track};
 
