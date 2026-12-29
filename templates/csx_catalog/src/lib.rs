@@ -19,6 +19,11 @@ pub mod mediafire;
 #[path = "../../../extractors/hubcloud_mov/src/reference.rs"]
 pub mod file_pages;
 
+// Cloudstream's ordinary loadExtractor branch. Import the pure codec only,
+// never an installed player's entry point, grants or request implementation.
+#[path = "../../../extractors/sendnow_public/src/routes.rs"]
+pub mod player_routes;
+
 use europe_video::{Fail, Result, decode, text};
 use omnira_source_sdk::{
     host::utilities,

@@ -64,6 +64,21 @@ fn file(profile: Profile, host: &str, path: &str) -> Option<(&'static str, Strin
     Some((label, format!("csx1.{prefix}.{id}")))
 }
 
+/// The six standalone providers all end their named file-host branches
+/// with loadExtractor. Their listings are movie or series, never anime.
+pub(super) fn player(url: &str, episode: bool) -> Option<Track> {
+    use omnira_source_sdk::templates::media::Edition;
+    if url.len() > 512 || url.contains(['?', '#', '%', '\\']) || !super::allowed(url) {
+        return None;
+    }
+    let edition = if episode { Edition::series() } else { Edition::movie() };
+    let mut track = crate::player_routes::public_player_for(url, edition)?;
+    // Raw codec keys may contain periods. Targets uses a dot for the cut
+    // prefix, so give the complete player URL one stable, opaque identity.
+    track.key = key("player", url);
+    Some(track)
+}
+
 /// Wildcard upstream families alone do not qualify for a refreshed
 /// choice. Require the independent codec to round-trip the exact origin,
 /// route and file identifier. MediaFire already uses its own exact codec.

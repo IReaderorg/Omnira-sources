@@ -34,6 +34,21 @@ pub(crate) fn refresh<S: Site>(
     choices.finish(site.label)
 }
 
+pub(super) fn reference(raw: &str) -> Result<(Extractor<'_>, &str)> {
+    let tail = raw.strip_prefix("extract/").ok_or(Fail::Permission)?;
+    let (target, asset) = if let Some(tail) = tail.strip_prefix("host/") {
+        let (host, asset) = tail.split_once('/').ok_or(Fail::InvalidResponse)?;
+        (Extractor::Host(host), asset)
+    } else {
+        let (id, asset) = tail.split_once('/').ok_or(Fail::InvalidResponse)?;
+        (Extractor::Installed(id), asset)
+    };
+    if asset.is_empty() || asset.contains('/') {
+        return Err(Fail::InvalidResponse);
+    }
+    Ok((target, asset))
+}
+
 fn collect(choices: &mut Choices<'_>, target: Targets, editions: bool) -> Result<()> {
     let cuts: BTreeSet<String> = target.media.iter().chain(&target.extractors)
         .filter(|t| t.kind == "video")
@@ -61,15 +76,15 @@ fn collect(choices: &mut Choices<'_>, target: Targets, editions: bool) -> Result
         }
     }
     for track in target.extractors {
-        let (host, asset) = track.deferred_key.as_deref()
-            .and_then(|value| value.strip_prefix("extract/host/"))
-            .and_then(|tail| tail.split_once('/')).ok_or(Fail::InvalidResponse)?;
         if !target.reviewed.contains(&track.key) {
             return Err(Fail::Permission);
         }
+        let (destination, asset) = reference(
+            track.deferred_key.as_deref().ok_or(Fail::InvalidResponse)?,
+        )?;
         choices.referral(
             track.edition.as_deref().unwrap_or("renditions"),
-            Extractor::Host(host),
+            destination,
             asset,
             &track,
         )?;

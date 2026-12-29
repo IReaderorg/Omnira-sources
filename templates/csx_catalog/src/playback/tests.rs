@@ -58,6 +58,30 @@ fn the_same_endpoint_requires_published_evidence_to_split_choices() {
 }
 
 #[test]
+fn installed_players_survive_the_selected_refresh_without_crossing_editions() {
+    use omnira_cloud_video::factory::Extractor;
+    let link = "https://sendvid.com/embed/Field009";
+    assert!(routes::player(link, false).is_none());
+    let player = routes::player(link, true).unwrap();
+    assert!(player.url.is_none() && !player.download && !player.cast);
+    assert!(matches!(
+        refresh::reference(player.deferred_key.as_deref().unwrap()),
+        Ok((Extractor::Installed("org.omnira.es.sendvid"), "e.Field009"))
+    ));
+    assert!(matches!(
+        refresh::reference("extract/host/vcloud.fit/csx1.file.Field009"),
+        Ok((Extractor::Host("vcloud.fit"), "csx1.file.Field009"))
+    ));
+    for invalid in ["extract/host/field", "extract/id/a/b", "links.v1.svc.1.other"] {
+        assert!(refresh::reference(invalid).is_err());
+    }
+    for url in ["https://sendvid.com/embed/Field009?token=private",
+                "https://csst.online/embed/Field009", "https://sendvid.com.invalid/embed/Field009"] {
+        assert!(routes::player(url, true).is_none());
+    }
+}
+
+#[test]
 fn handoffs_are_profile_bound_and_leave_authority_with_the_installed_extractor() {
     for (profile, hostname) in [
         (Profile::Drive, "hubcloud.example"),

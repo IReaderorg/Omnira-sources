@@ -85,6 +85,13 @@ fn collect<S: Site>(doc: &Node, parent: Option<&str>) -> Result<Vec<Link>> {
         let marker = Marker::parse(heading_text);
         let inherited = if marker.serial { "" } else { &previous };
         for link in anchors {
+            if ["onclick", "hidden", "data-drm", "data-license", "data-key",
+                "data-headers", "data-cookie", "data-referer", "data-encrypted",
+                "data-token", "data-trailer", "data-preview"].iter()
+                .any(|name| link.attr(name).is_some())
+            {
+                continue;
+            }
             let Some(href) = link.attr("href") else { continue };
             let Some(url) = target(S::ORIGINS[0], &href) else { continue };
             let button = link.text();
@@ -179,7 +186,17 @@ fn attach<S: Site>(
     targets: &mut Articles,
 ) -> Result<()> {
     let Some(part) = part_key(entries, &row.label)? else { return Ok(()) };
-    let mut track = if let Some(track) = rendition(
+    let player = crate::player_routes::public_player_origin(&row.url);
+    let mut track = if player {
+        if !routing {
+            return Ok(());
+        }
+        let Some(track) = routes::player(&row.url, matches!(entries, Entries::Series(_))) else {
+            // A malformed or out-of-scope embed cannot become a direct file.
+            return Ok(());
+        };
+        track
+    } else if let Some(track) = rendition(
         &row.url, &row.label, row.language.as_deref(), S::NAME,
     ) {
         // A precise filename may disprove the nearby heading. Never use a
@@ -206,7 +223,28 @@ fn attach<S: Site>(
     if track.deferred_key.is_some() {
         track.language = row.language.as_deref().and_then(europe_video::language).map(str::to_owned);
     }
-    let reviewed = track.deferred_key.is_some() && routes::reviewed(&row.url, &track);
+    if track.kind == "video" {
+        let words = row.label.split(|c: char| !c.is_ascii_alphanumeric());
+        if track.language.is_none() && words.clone().any(|w| {
+            matches!(w.to_ascii_lowercase().as_str(), "dub" | "dubbed" | "audio")
+        }) {
+            let (language, multiple) = omnira_regional_video::media::audio_hint(&row.label);
+            if !multiple {
+                track.language = language.map(str::to_owned);
+            }
+        }
+        if track.deferred_key.is_some() {
+            let mut heights = words.filter_map(omnira_regional_video::media::quality);
+            if let Some(height) = heights.next()
+                && heights.all(|other| other == height)
+            {
+                track.height = Some(height);
+                track.label.push_str(&format!(" {height}p"));
+            }
+        }
+    }
+    // The installed player was built by the same exact codec above.
+    let reviewed = track.deferred_key.is_some() && (player || routes::reviewed(&row.url, &track));
     if refreshed && track.deferred_key.is_some() && !reviewed {
         return Ok(());
     }
@@ -246,6 +284,7 @@ pub(super) fn scan<S: Site>(
     // never collapse to the first listed quality. Indexing can inspect
     // separate season pages, but only within a small bounded request set.
     let max = if selected.is_some() && !steps { 1 } else { 3 };
+    let mut scopes = Vec::new();
     if distinct.len() <= max {
         for url in distinct {
             let mut candidates = landings.iter().filter(|row| &row.url == url);
@@ -253,14 +292,19 @@ pub(super) fn scan<S: Site>(
             if candidates.any(|other| other.label != scope.label) {
                 continue;
             }
+            scopes.push(scope);
             let html = match get(url) {
                 Ok(html) => html,
                 Err(Fail::Removed | Fail::Unavailable) => continue,
                 Err(error) if files.is_empty() => return Err(error),
                 Err(_) => break,
             };
-            let inner = Node::parse(&html).map_err(|_| Fail::InvalidResponse)?;
-            let mut additional = collect::<S>(&inner, Some(&scope.label))?;
+            let Ok(inner) = Node::parse(&html) else { continue };
+            let mut additional = match collect::<S>(&inner, Some(&scope.label)) {
+                Ok(rows) => rows,
+                Err(Fail::InvalidResponse) => continue,
+                Err(error) => return Err(error),
+            };
             for link in &mut additional {
                 link.page = Some(url.clone());
             }
@@ -294,6 +338,19 @@ pub(super) fn scan<S: Site>(
     let mut targets = Articles::new();
     for row in files {
         attach::<S>(row, entries, routing, selected.is_some(), &mut targets)?;
+    }
+    if selected.is_none() {
+        // Refresh must inspect the same eligible siblings, including a page
+        // which currently has no clear server. Count distinct pages before
+        // choosing the ordinary or negotiated multi-step provider handle.
+        for (part, target) in &mut targets {
+            if target.pages.len() != 1 { continue }
+            if let Some(other) = scopes.iter().find(|link| {
+                !target.pages.contains(&link.url) && relevant(&link.label, part)
+            }) {
+                target.pages.insert(other.url.clone());
+            }
+        }
     }
     Ok(targets)
 }
