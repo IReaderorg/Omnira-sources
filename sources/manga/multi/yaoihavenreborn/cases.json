@@ -1,0 +1,5 @@
+{"version":1,"source":"org.omnira.multi.yaoihavenreborn","cases":[
+ {"name":"vuetify","request":{"op":"chapter_content","chapter_key":"en/demo/chapter/1"},
+ "responses":[{"method":"GET","url":"https://yaoihavenreborn.com/doujinshi/demo/","contentType":"text/html","body":"<v-img src='/other.jpg'></v-img><v-img src='/media/doujinshi/a.png'></v-img>"}],
+ "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://yaoihavenreborn.com/media/doujinshi/a.png"}]}}
+]}
