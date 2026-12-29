@@ -3,6 +3,8 @@
 use crate::{reader::*, shared::*, MODULE, SITE, CONFIG};
 use std::collections::BTreeSet;
 
+#[path = "islands.rs"]
+mod islands;
 #[path = "mixed.rs"]
 mod mixed;
 
@@ -20,7 +22,7 @@ pub struct Layout {
 
 pub fn filters() -> Vec<FilterDef> { option_fields(CONFIG.filters) }
 
-fn query_site() -> bool { matches!(MODULE, "yureiscan"|"duskoryvile"|"orckumangas"|"ragnascans"|"superecchi"|"shiraiscans"|"pelateam") }
+fn query_site() -> bool { matches!(MODULE, "yureiscan"|"duskoryvile"|"orckumangas"|"ragnascans"|"superecchi"|"shiraiscans"|"pelateam"|"lectorxd") }
 
 fn reference(base: &str, raw: &str) -> ResultOf<String> {
     let raw = raw.split('#').next().ok_or(BAD)?;
@@ -120,6 +122,12 @@ pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookP
         return Ok(BookPage { books: vec![], has_next_page: false });
     }
     let mut url = format!("{SITE}{}",params(tpl,n,q)).replace("{offset15}",&((n-1)*15).to_string());
+    if MODULE=="lectorxd" && mode=="search" && filter_text(f,"orderBy").is_empty() {parameter(&mut url,"orderBy","recent");}
+    if MODULE=="zonatmoorgunoriginal" {
+        for (key,value) in [("filter_by","title"),("order_item","likes_count"),("order_dir","desc")] {
+            if mode=="popular" || filter_text(f,key).is_empty() {parameter(&mut url,key,value);}
+        }
+    }
     if MODULE=="mangakawaii" && mode=="search" && q.is_empty() {url=format!("{SITE}/mangas?page={n}");}
     if MODULE=="animebbg" && mode=="search" && filter_text(f,"order").is_empty() { parameter(&mut url,"order","follows"); }
     if MODULE=="plottwistnofansub" && mode=="search" && q.is_empty() { url=format!("{SITE}{}",params("/biblioteca3/{paged}?m_orderby=views3",n,q)); }
@@ -260,6 +268,9 @@ pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookP
             }
         }
         public(form_document(&url,body.trim_start_matches('?'))?)?
+    } else if MODULE=="zonatmoorgunoriginal" {
+        let data=xhr_json(&url)?;
+        public(Node::parse(required(&data["html"])?)?)?
     } else { page(&url)? };
     let [mut rows, mut link, mut title, mut cover_rule] = CONFIG.cards;
     if MODULE=="submanhwa" && mode!="popular" {
@@ -361,6 +372,7 @@ pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookP
         if MODULE == "bakai" && mode == "search" && node.select_first(".ipsStreamItem__header[data-ips-hook=itemHeader]")?.is_none() { continue; }
         if MODULE == "mundohentai" && node.text().contains("Tufos") { continue; }
         let Some(href) = select(&node, link)? else { continue; };
+        if MODULE=="lectorxd" && href.starts_with("/novela/") { continue; }
         if MODULE == "arabshentai" && node.select_first(".tvshows")?.is_some() { continue; }
         if MODULE == "eternalmangas" && field(&node,".em-series-type-badge")?.as_deref() == Some("Novela") { continue; }
         if MODULE == "mhscans" && field(&node,"div.comic-cover ~ span")?.is_some_and(|v| v.contains("Novel")) { continue; }
@@ -535,6 +547,7 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     let (doc, reference) = if MODULE == "ikuhentai" {
         (form_document(&format!("{}/ajax/chapters/",url.trim_end_matches('/')),"")?, None)
     } else { document_header(&url, if MODULE == "mhscans" { "x-pages" } else { "date" })? };
+    if matches!(MODULE,"lectorxd"|"zonatmoorgunoriginal") {return islands::parts(path,&public(doc)?);}
     let (mut doc,mut solar_next)=mixed::extras(public(doc)?,&url,n)?;
     if MODULE == "solarisscans" {
         if let Some(start) = select(&doc,"[data-next-chapters]@data-next-chapters")?.and_then(|v|v.parse::<u32>().ok()).filter(|&v|v>1) {

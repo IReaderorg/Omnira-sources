@@ -1,0 +1,11 @@
+id = "org.omnira.es.lectorxd"
+name = "LectorXD"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://lectorxd.com"]
+cover_origins = ["https://lectorxd.com"]
+description = "Illustrated series from LectorXD."
