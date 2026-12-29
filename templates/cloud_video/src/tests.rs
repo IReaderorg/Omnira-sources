@@ -76,6 +76,30 @@ fn caption_display_preserves_variants_without_leaking_untrusted_text() {
 }
 
 #[test]
+fn captions_without_operator_ids_keep_distinct_named_variants() {
+    let mut links = Links::default();
+    renditions::proposals(
+        &[json!({"url":"https://media.example/master.m3u8"})],
+        &[
+            json!({"url":"https://subs.example/a.vtt?x=test","lang":"en","label":"English [CC]"}),
+            json!({"url":"https://subs.example/b.vtt","lang":"en","label":"English Full"}),
+            json!({"url":"https://subs.example/renew.vtt","lang":"en","label":"English [CC]"}),
+            json!({"url":"https://subs.example/c.vtt","lang":"en","label":"https://private.example"}),
+            json!({"url":"https://subs.example/d.vtt","lang":"en","label":"\\path"}),
+        ],
+        &mut links,
+    ).unwrap();
+    let tracks = links.segment(Edition::series(), "main").unwrap().tracks;
+    assert_eq!(tracks.len(), 4);
+    assert_eq!(tracks[1].label, "English [CC]");
+    assert_eq!(tracks[2].label, "English Full");
+    assert_eq!(tracks[3].label, "en");
+    assert_ne!(tracks[1].key, tracks[2].key);
+    assert!(tracks[1..].iter().all(|t| t.language.as_deref() == Some("en")
+        && !t.key.contains("example") && !t.key.contains("path")));
+}
+
+#[test]
 fn display_only_captions_never_make_a_playable_option() {
     assert_eq!(
         renditions::proposals(

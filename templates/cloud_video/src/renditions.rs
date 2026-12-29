@@ -213,17 +213,17 @@ fn language(row: &Value) -> Option<&str> {
 
 // Bind re-resolution to operator IDs and rendition properties. A reordered
 // list or a new signed URL must never swap the selected quality by ordinal.
-fn key(row: &Value, kind: &str, format: &str, label: &str, mirror: Option<&str>) -> String {
+fn key(row: &Value, kind: &str, format: &str, label: &str, discriminator: Option<&str>) -> String {
     let id = &row["id"];
     let id = if let Some(number) = id.as_u64() {
         number.to_string()
     } else if let Some(name) = text(id) {
         name.to_owned()
-    } else if let Some(origin) = mirror {
+    } else if let Some(value) = discriminator {
         // Preserve the discriminator used by prior VaPlayer versions.
         // This is a choice key only. It never authorizes a request.
         let mut tag = DefaultHasher::new();
-        tag.write(origin.as_bytes());
+        tag.write(value.as_bytes());
         tag.finish().to_string()
     } else {
         String::new()
@@ -370,9 +370,14 @@ fn collect_tracks(
             continue;
         };
         let lang = language(row).unwrap_or("und");
-        let id = key(row, "caption", format, "cc", None);
+        let display = row["label"].as_str().and_then(caption_label);
+        // Stremio-style callbacks can provide separate full, forced and
+        // captioned tracks in one language without an operator track ID.
+        // Keep the original identity for explicit IDs and anonymous languages.
+        let variant = display.filter(|name| !name.eq_ignore_ascii_case(lang));
+        let id = key(row, "caption", format, "cc", variant);
         let mut track = subtitle(&id, lang, format, url.to_owned());
-        if let Some(label) = row["label"].as_str().and_then(caption_label) {
+        if let Some(label) = display {
             track.label = label.to_owned();
         }
         track.expires_at = expires;

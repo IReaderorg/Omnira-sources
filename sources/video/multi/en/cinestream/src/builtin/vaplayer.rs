@@ -110,7 +110,8 @@ fn normalize(target: &Target<'_>, body: &Value) -> Result<(Vec<Value>, Vec<Value
         .filter_map(|row| {
             let raw = url(&row["url"])?;
             let label = |key: &str| row[key].as_str().filter(|s| !s.is_empty() && s.len() <= 48);
-            Some(json!({"url":raw, "lang":label("lang"), "lang_code":label("code")}))
+            let name = label("label").or_else(|| label("lang"));
+            Some(json!({"url":raw, "lang":label("lang"), "lang_code":label("code"), "label":name}))
         })
         .collect();
     Ok((streams, captions))
