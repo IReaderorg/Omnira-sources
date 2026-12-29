@@ -1,0 +1,11 @@
+id = "org.omnira.id.ngefilm"
+name = "Ngefilm"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://new30.ngefilm.site"]
+cover_origins = []
+description = "Telusuri film dan serial di Ngefilm. Pilih pemutar publik yang didukung untuk setiap episode."
