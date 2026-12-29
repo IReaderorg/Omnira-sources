@@ -1,0 +1,11 @@
+id = "org.omnira.es.olympusscanlation"
+name = "Olympus Scanlation"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://olympusxyz.com"]
+cover_origins = ["https://olympusxyz.com"]
+description = "Illustrated series from Olympus Scanlation."

@@ -8,7 +8,7 @@ pub fn public(doc: Node) -> ResultOf<Node> {
     if doc.select_first("#challenge-form, #cf-challenge-running, .cf-turnstile")?.is_some() {
         return Err("source.verification".into());
     }
-    if doc.select_first(".post-password-form, .login-required, .chapter-locked, .paywall")?.is_some() {
+    if doc.select_first(".post-password-form, .login-required, .chapter-locked, .paywall, form.abbg18[data-encendido='0']")?.is_some() {
         return Err(DENIED.into());
     }
     Ok(doc)
