@@ -19,7 +19,9 @@ pub(super) fn dispatch<T: Web>(
     req: &Request, handle: &str, edition: Edition<'_>, target: &str,
 ) -> Result<Page> {
     let handler = T::STEPS.ok_or(Failure::Permission)?;
-    if !FEATURE.supported() || req.cursor.is_some() || req.playback_links()? != Some(handle) {
+    if !FEATURE.supported() || !T::needs_steps(target)
+        || req.cursor.is_some() || req.playback_links()? != Some(handle)
+    {
         return Err(Failure::Permission);
     }
     let mut pages = Pages {

@@ -218,6 +218,16 @@ impl Web for Registration {
 
     fn playable(path: &str) -> bool { selection_key(path).is_some() }
 
+    const STEPS: Option<web::steps::Handler> =
+        Some(|req, edition, target, _| Self::selection(req, edition, target));
+
+    fn needs_steps(target: &str) -> bool {
+        selection_key(target).is_some_and(|(_, slots)| {
+            let b = slots.as_bytes();
+            !slots.contains('x') && b[0] != b[1] && b[0] != b[2] && b[1] != b[2]
+        })
+    }
+
     fn selection(req: &Request, edition: Edition<'_>, target: &str) -> Result<Page> {
         if edition.work_kind != "series" { return Err(Failure::Permission); }
         let (id, slots) = selection_key(target).ok_or(Failure::Permission)?;
@@ -281,6 +291,9 @@ mod tests {
         let item = listing_value("show('42','3','','0','Gün','', '2025','2','6');").unwrap();
         assert_eq!(item.target, "42/2/6/3x0");
         assert_eq!(selection_key(&item.target), Some(("42", "3x0")));
+        assert!(!Registration::needs_steps(&item.target));
+        assert!(!Registration::needs_steps("42/2/6/011"));
+        assert!(Registration::needs_steps("42/2/6/012"));
         assert!(listing_value("show('1','0','0','0','title','','','1','2'); run()").is_none());
         assert!(listing_value("show('1',fn(),'0','0','title','','','1','2')").is_none());
         assert!(selection_key("42/2/6/000/extra").is_none());

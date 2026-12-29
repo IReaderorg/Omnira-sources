@@ -285,6 +285,10 @@ pub trait Web: Sized {
     const EXTRACTOR_CHOICES: bool = false;
     /// Only new selections on a negotiated host use this handler.
     const STEPS: Option<steps::Handler> = None;
+
+    /// Opt in per selection. A server with no extra steps keeps its legacy budget.
+    fn needs_steps(_target: &str) -> bool { true }
+
     /// Further restrict public GET paths to the selected provider and asset.
     fn step_path(target: &str, path: &str) -> bool {
         target == path && route(path).is_ok()
@@ -363,7 +367,9 @@ pub(crate) fn index<T: Web>(req: &Request, entries: Vec<Episode>) -> Result<Page
             page.next_cursor = page.work.parts.last().map(|p| p.key.clone());
             break;
         }
-        let marker = if T::STEPS.is_some() && steps::FEATURE.supported() {
+        let marker = if T::STEPS.is_some() && T::needs_steps(&episode.target)
+            && steps::FEATURE.supported()
+        {
             "steps."
         } else {
             ""
