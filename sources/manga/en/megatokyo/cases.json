@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.megatokyo",
+  "cases": [
+    {
+      "name": "archive",
+      "request": {
+        "op": "book_details",
+        "book_key": "megatokyo"
+      },
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "megatokyo",
+          "author": "Fred Gallagher"
+        }
+      },
+      "responses": []
+    },
+    {
+      "name": "strip",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "megatokyo/chapter/strip/1"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://megatokyo.com/a.jpg"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://megatokyo.com/archive.php?list_by=date",
+          "body": "<div class=\"content\"><h2>Comics by Date</h2><div><ul><li><a name=\"a\" href=\"/strip/1\">First</a></li></ul></div></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://megatokyo.com/strip/1",
+          "body": "<div id=\"strip\"><img src=\"/a.jpg\"></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "deny-unlisted",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "megatokyo/chapter/unlisted"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://megatokyo.com/archive.php?list_by=date",
+          "body": "<div class=\"content\"><h2>Comics by Date</h2><div><ul><li><a name=\"a\" href=\"/strip/1\">First</a></li></ul></div></div>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}

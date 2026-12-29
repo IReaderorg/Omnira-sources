@@ -1,0 +1,11 @@
+id = "org.omnira.en.oots"
+name = "The Order Of The Stick (OOTS)"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://www.giantitp.com", "https://i.giantitp.com"]
+cover_origins = ["https://www.giantitp.com", "https://i.giantitp.com"]
+description = "Having fun with games."

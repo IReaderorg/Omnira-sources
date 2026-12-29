@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.swordscomic",
+  "cases": [
+    {
+      "name": "archive",
+      "request": {
+        "op": "book_details",
+        "book_key": "swordscomic"
+      },
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "swordscomic",
+          "author": "Matthew Wills"
+        }
+      },
+      "responses": []
+    },
+    {
+      "name": "strip",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "swordscomic/chapter/comic/first/"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://swordscomic.com/a.jpg"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://swordscomic.com/archive/pages/",
+          "body": "<a class=\"archive-tile\" href=\"/comic/first/\"><strong>First</strong></a>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://swordscomic.com/comic/first/",
+          "body": "<img id=\"comic-image\" src=\"/a.jpg\">",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "deny-unlisted",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "swordscomic/chapter/unlisted"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://swordscomic.com/archive/pages/",
+          "body": "<a class=\"archive-tile\" href=\"/comic/first/\"><strong>First</strong></a>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}

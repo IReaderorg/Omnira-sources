@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.egscomics",
+  "cases": [
+    {
+      "name": "archive",
+      "request": {
+        "op": "book_details",
+        "book_key": "comic"
+      },
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "comic",
+          "author": "Dan Shive"
+        }
+      },
+      "responses": []
+    },
+    {
+      "name": "strip",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "comic/chapter/comic/first"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.egscomics.com/a.jpg"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://www.egscomics.com/comic/archive",
+          "body": "<select name=\"comic\"><option value=\"comic/first\">January 1, 2020 - First</option></select>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://www.egscomics.com/comic/first",
+          "body": "<img id=\"cc-comic\" src=\"/a.jpg\">",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "deny-unlisted",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "comic/chapter/unlisted"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://www.egscomics.com/comic/archive",
+          "body": "<select name=\"comic\"><option value=\"comic/first\">January 1, 2020 - First</option></select>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}

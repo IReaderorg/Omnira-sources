@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.oots",
+  "cases": [
+    {
+      "name": "archive",
+      "request": {
+        "op": "book_details",
+        "book_key": "oots"
+      },
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "oots",
+          "author": "Rich Burlew"
+        }
+      },
+      "responses": []
+    },
+    {
+      "name": "strip",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "oots/chapter/comics/oots0001.html"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.giantitp.com/a.jpg"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://www.giantitp.com/comics/oots.html",
+          "body": "<p class=\"ComicList\"><a href=\"/comics/oots0001.html\">First</a></p>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://www.giantitp.com/comics/oots0001.html",
+          "body": "<table><tr><td align=\"center\"><img src=\"/a.jpg\"></td></tr></table>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "deny-unlisted",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "oots/chapter/unlisted"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://www.giantitp.com/comics/oots.html",
+          "body": "<p class=\"ComicList\"><a href=\"/comics/oots0001.html\">First</a></p>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}

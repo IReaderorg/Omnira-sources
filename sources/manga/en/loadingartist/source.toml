@@ -1,0 +1,11 @@
+id = "org.omnira.en.loadingartist"
+name = "Loading Artist"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://loadingartist.com"]
+cover_origins = ["https://loadingartist.com"]
+description = "Loading Artist comics, games and illustrations."

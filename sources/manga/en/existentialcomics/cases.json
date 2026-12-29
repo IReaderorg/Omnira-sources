@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.existentialcomics",
+  "cases": [
+    {
+      "name": "archive",
+      "request": {
+        "op": "book_details",
+        "book_key": "existentialcomics"
+      },
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "existentialcomics",
+          "author": "Corey Mohler"
+        }
+      },
+      "responses": []
+    },
+    {
+      "name": "strip",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "existentialcomics/chapter/comic/1"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://existentialcomics.com/a.jpg"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://existentialcomics.com/archive/byDate",
+          "body": "<div id=\"date-comics\"><ul><li><a href=\"/comic/1\">First</a></li></ul></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://existentialcomics.com/comic/1",
+          "body": "<img class=\"comicImg\" src=\"/a.jpg\">",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "deny-unlisted",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "existentialcomics/chapter/unlisted"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://existentialcomics.com/archive/byDate",
+          "body": "<div id=\"date-comics\"><ul><li><a href=\"/comic/1\">First</a></li></ul></div>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}

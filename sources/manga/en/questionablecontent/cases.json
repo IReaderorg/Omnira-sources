@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.questionablecontent",
+  "cases": [
+    {
+      "name": "archive",
+      "request": {
+        "op": "book_details",
+        "book_key": "questionablecontent"
+      },
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "questionablecontent",
+          "author": "Jeph Jacques"
+        }
+      },
+      "responses": []
+    },
+    {
+      "name": "strip",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "questionablecontent/chapter/view.php~comic_1"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.questionablecontent.net/a.jpg"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://www.questionablecontent.net/archive.php",
+          "body": "<div id=\"container\"><a href=\"view.php?comic=1\">First</a></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://www.questionablecontent.net/view.php?comic=1",
+          "body": "<img id=\"strip\" src=\"/a.jpg\">",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "deny-unlisted",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "questionablecontent/chapter/unlisted"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://www.questionablecontent.net/archive.php",
+          "body": "<div id=\"container\"><a href=\"view.php?comic=1\">First</a></div>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}
