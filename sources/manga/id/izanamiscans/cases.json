@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "source": "org.omnira.id.izanamiscans",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.id.izanamiscans",
+          "lang": "id",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://asmori.my.id/komik/?browse_page=1&browse_search=&browse_sort=popular",
+          "contentType": "text/html",
+          "body": "<article class=\"series-card\"><a href=\"/komik/laut/\"><span class=\"card-title\">Laut</span></a></article>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://asmori.my.id/manga/laut/",
+              "title": "Laut"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://asmori.my.id/manga/laut//episode/open/"
+      },
+      "responses": [
+        {
+          "url": "https://asmori.my.id/komik/laut/",
+          "contentType": "text/html",
+          "body": "<a class=\"series-chapter-row\" href=\"/baca/open/\"><div class=\"series-chapter-name\"><strong>Satu</strong></div></a><a class=\"series-chapter-row\" href=\"/baca/locked/\"><span class=\"chapter-lock-icon\"></span></a>"
+        },
+        {
+          "url": "https://asmori.my.id/baca/open/",
+          "contentType": "text/html",
+          "body": "<div id=\"comic-reader-content\"><img data-reader-src=\"/z\"><img data-reader-src=\"/b\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://asmori.my.id/z"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://asmori.my.id/b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "locked",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://asmori.my.id/manga/laut//episode/locked/"
+      },
+      "responses": [
+        {
+          "url": "https://asmori.my.id/komik/laut/",
+          "contentType": "text/html",
+          "body": "<a class=\"series-chapter-row\" href=\"/baca/open/\"><div class=\"series-chapter-name\"><strong>Satu</strong></div></a><a class=\"series-chapter-row\" href=\"/baca/locked/\"><span class=\"chapter-lock-icon\"></span></a>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/laut/",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
