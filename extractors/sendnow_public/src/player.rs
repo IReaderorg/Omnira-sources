@@ -169,9 +169,49 @@ fn visible_title(html: &str) -> Result<String> {
     Ok(title.to_owned())
 }
 
+#[derive(Default)]
+struct Listing {
+    binding: episode::Coordinates,
+    tracks: Vec<Track>,
+    captions: Vec<(String, episode::Coordinates)>,
+    mirrors: Vec<Track>,
+}
+
+impl Listing {
+    fn has_video(&self) -> bool {
+        self.tracks.iter().any(|v| v.kind == "video")
+    }
+
+    fn append(&mut self, child: Listing) -> Result<()> {
+        self.binding = episode::merge(self.binding, child.binding).ok_or(Failure::Stale)?;
+        for track in child.tracks {
+            if !self.tracks.iter().any(|v| v.key == track.key) {
+                self.tracks.push(track);
+            }
+        }
+        self.captions.extend(child.captions);
+        for mirror in child.mirrors {
+            if !self.mirrors.iter().any(|v| v.deferred_key == mirror.deferred_key) {
+                self.mirrors.push(mirror);
+            }
+        }
+        Ok(())
+    }
+
+    fn finish(mut self, request: &Request) -> Result<Page> {
+        let direct = self.has_video();
+        self.tracks.retain(|track| track.kind != "subtitle" || direct
+            && self.captions.iter().all(|(key, bound)| {
+                key != &track.key || episode::merge(self.binding, *bound).is_some()
+            }));
+        self.tracks.extend(self.mirrors);
+        selected(request, Edition::video(), SITE.label(), self.tracks)
+    }
+}
+
 fn load_files(
-    url: &str, html: &str, title: &str, scope: episode::Coordinates, links: &mut Vec<Track>,
-) -> Result<bool> {
+    url: &str, html: &str, title: &str, scope: episode::Coordinates,
+) -> Result<Listing> {
     let mut items = media_rows(html)?;
     let anchor = match SITE {
         Service::SendNow => Some("a[href]"),
@@ -186,7 +226,7 @@ fn load_files(
         ], 64)?;
         items.extend(anchors);
     }
-    let mut accepted = false;
+    let mut listing = Listing { binding: scope, ..Listing::default() };
     for item in items {
         let Some(file) = field(&item, 0).and_then(|value| public_url(url, value)) else {
             continue;
@@ -194,12 +234,12 @@ fn load_files(
         if file == url || [2, 3].into_iter().filter_map(|n| field(&item, n)).any(unsuitable) {
             continue;
         }
-        if !episode::agrees(scope, &[
+        let Some(evidence) = [
             field(&item, 2).unwrap_or_default(), field(&item, 3).unwrap_or_default(),
             episode::filename(&file),
-        ]) {
+        ].into_iter().try_fold(scope, episode::include) else {
             continue;
-        }
+        };
         let declared = field(&item, 1);
         let id = identity(&file);
         if let Some(lang) = field(&item, 6) {
@@ -208,8 +248,9 @@ fn load_files(
             }
             if let Some(mut cc) = media::caption(&file, lang, declared) {
                 cc.key.push_str(&format!(":{id}"));
-                if !links.iter().any(|v| v.key == cc.key) {
-                    links.push(cc);
+                if !listing.tracks.iter().any(|v| v.key == cc.key) {
+                    listing.captions.push((cc.key.clone(), evidence));
+                    listing.tracks.push(cc);
                 }
             }
             if item.len() == 10 {
@@ -232,16 +273,16 @@ fn load_files(
             if multi && audio.is_none() {
                 track.edition = Some("Multi Audio".into());
             }
-            if !links.iter().any(|v| v.key == track.key) {
-                links.push(track);
-                accepted = true;
+            listing.binding = episode::merge(listing.binding, evidence).ok_or(Failure::Stale)?;
+            if !listing.tracks.iter().any(|v| v.key == track.key) {
+                listing.tracks.push(track);
             }
         }
     }
-    if links.len() > 64 {
+    if listing.tracks.len() > 64 {
         return Err(Failure::InvalidResponse);
     }
-    Ok(accepted)
+    Ok(listing)
 }
 
 fn target(url: &str) -> Option<Track> {
@@ -251,9 +292,11 @@ fn target(url: &str) -> Option<Track> {
     }
 }
 
+type Watch = (String, episode::Coordinates);
+
 fn gather(
-    page: &str, html: &str, id: &str, scope: episode::Coordinates, candidates: &mut Vec<Track>,
-) -> Result<Option<(String, episode::Coordinates)>> {
+    page: &str, html: &str, id: &str, listing: &mut Listing,
+) -> Result<Option<Watch>> {
     let rows = web::rows(
         html,
         MIRRORS,
@@ -264,6 +307,9 @@ fn gather(
         128,
     )?;
     let direct = format!("{}/d/{id}/watch_online", SITE.origin());
+    let scope = listing.binding;
+    let mut selected = scope;
+    let mut mirrors = Vec::<Track>::new();
     let mut child_scope = scope;
     let mut child = None;
     let mut ambiguous = false;
@@ -273,43 +319,101 @@ fn gather(
         }
         let title = field(&row, 3).unwrap_or_default();
         let label = field(&row, 2).unwrap_or(title);
-        if unsuitable(label) || unsuitable(title) || !episode::agrees(scope, &[label, title]) {
+        if unsuitable(label) || unsuitable(title) {
             continue;
         }
-        let Some(raw) = field(&row, 0).or_else(|| field(&row, 1)) else { continue };
+        let Some(evidence) = episode::include(scope, label)
+            .and_then(|pos| episode::include(pos, title))
+        else { continue };
+        let raw = match (field(&row, 0), field(&row, 1)) {
+            (Some(value), None) | (None, Some(value)) => value,
+            _ => continue,
+        };
         let Some(url) = public_url(page, raw) else { continue };
         if url == direct && url != page {
-            // The ID and local watch control must both be present in the
-            // selected article. Never synthesize fallback links.
-            let Some(stated) = episode::include(child_scope, label)
-                .and_then(|v| episode::include(v, title))
-            else {
+            // Both the public watch control and its exact file ID are required.
+            let Some(stated) = episode::merge(child_scope, evidence) else {
                 ambiguous = true;
                 continue;
             };
             child_scope = stated;
             child = Some(url);
-        } else if let Some(mut track) = target(&url)
-            && !candidates.iter().any(|v| v.deferred_key == track.deferred_key)
-        {
-            media::describe_choice(&mut track, label, "Multi Audio");
-            candidates.push(track);
+        } else if let Some(mut track) = target(&url) {
+            selected = episode::merge(selected, evidence).ok_or(Failure::Stale)?;
+            if !mirrors.iter().any(|v| v.deferred_key == track.deferred_key) {
+                media::describe_choice(&mut track, label, "Multi Audio");
+                mirrors.push(track);
+            }
         }
     }
-    Ok(child.filter(|_| !ambiguous).map(|url| (url, child_scope)))
+    listing.binding = selected;
+    listing.mirrors = mirrors;
+    Ok(child.filter(|_| !ambiguous)
+        .and_then(|url| episode::merge(selected, child_scope).map(|pos| (url, pos))))
+}
+
+fn km_page(
+    page: &str, html: &str, id: &str, title: &str, scope: episode::Coordinates,
+) -> Result<(Listing, Option<Watch>)> {
+    let (mut listing, conflicting_media) = match load_files(page, html, title, scope) {
+        Ok(listing) => (listing, false),
+        Err(Failure::Stale) => (Listing { binding: scope, ..Listing::default() }, true),
+        Err(other) => return Err(other),
+    };
+    if listing.has_video() && !(ROUTING.supported() && CHOICES.supported()) {
+        return Ok((listing, None));
+    }
+    // Do not let a second ambiguous listing replace already resolved video,
+    // or expose a partial list under the identity of an unrelated episode.
+    let next = match gather(page, html, id, &mut listing) {
+        Ok(next) => next,
+        Err(Failure::Stale) if listing.has_video() => None,
+        Err(other) => return Err(other),
+    };
+    if conflicting_media {
+        if listing.mirrors.is_empty() {
+            return Err(Failure::Stale);
+        }
+        return Ok((listing, None));
+    }
+    Ok((listing, next))
 }
 
 fn selected_page(request: &Request, page: &str, html: &str) -> Result<Page> {
-    let mut files = Vec::new();
     let title = visible_title(html)?;
     let scope = episode::explicit(&title).ok_or(Failure::Stale)?;
-    let mut video = load_files(page, html, &title, scope, &mut files)?;
+    if SITE == Service::KmCloud {
+        let id = SITE.code(page).ok_or(Failure::Permission)?;
+        let (mut listing, listed) = km_page(page, html, id, &title, scope)?;
+        if !listing.has_video() && let Some((child, bound)) = listed {
+            // At most one extra local GET. Never follow a nested watch link.
+            match request_page(SITE.origin(), &child) {
+                Ok(body) => {
+                    let child_title = visible_title(&body)?;
+                    let hint = if child_title.is_empty() { &title } else { &child_title };
+                    let next = episode::include(bound, &child_title).ok_or(Failure::Stale)
+                        .and_then(|pos| km_page(&child, &body, id, hint, pos));
+                    match next {
+                        Ok((other, _)) => listing.append(other)?,
+                        Err(Failure::Stale) if !listing.mirrors.is_empty() => {}
+                        Err(other) => return Err(other),
+                    }
+                }
+                Err(Failure::Removed | Failure::Unavailable) if !listing.mirrors.is_empty() => {}
+                Err(other) => return Err(other),
+            }
+        }
+        return listing.finish(request);
+    }
+    let mut listing = load_files(page, html, &title, scope)?;
     if matches!(SITE, Service::Vidoza | Service::Videzz) && html.contains("sourcesCode") {
         // Upstream Vidoza uses the literal sourcesCode branch. The named
         // EgyDead extractor also supports source elements. Combine only
         // when the same player is demonstrably represented by both.
-        let mut page_scope = players::page_scope(html)?;
-        page_scope = episode::include(page_scope, &title).ok_or(Failure::Stale)?;
+        let page_scope = episode::merge(players::page_scope(html)?, listing.binding)
+            .ok_or(Failure::Stale)?;
+        let video = listing.has_video();
+        let files = &mut listing.tracks;
         let listed = match players::tracks(
             SITE.origin(), SITE.label(), players::Layout::Vidoza, page_scope, html,
         ) {
@@ -324,39 +428,12 @@ fn selected_page(request: &Request, page: &str, html: &str) -> Result<Page> {
                     if files.len() == 64 {
                         return Err(Failure::InvalidResponse);
                     }
-                    video |= track.kind == "video";
                     files.push(track);
                 }
             }
         }
     }
-    if SITE != Service::KmCloud || video && !(ROUTING.supported() && CHOICES.supported()) {
-        return selected(request, Edition::video(), SITE.label(), files);
-    }
-
-    let id = SITE.code(page).ok_or(Failure::Permission)?;
-    let mut candidates = Vec::new();
-    let listed = gather(page, html, id, scope, &mut candidates)?;
-    if !video && let Some((child, child_scope)) = listed {
-        // At most one additional local GET for the displayed item. A
-        // working video never triggers a sibling lookup.
-        match request_page(SITE.origin(), &child) {
-            Ok(body) => {
-                let child_title = visible_title(&body)?;
-                if let Some(current) = episode::include(child_scope, &child_title) {
-                    let hint = if child_title.is_empty() { &title } else { &child_title };
-                    load_files(&child, &body, hint, current, &mut files)?;
-                    let _ = gather(&child, &body, id, current, &mut candidates)?;
-                } else if candidates.is_empty() {
-                    return Err(Failure::Stale);
-                }
-            }
-            Err(Failure::Removed | Failure::Unavailable) if !candidates.is_empty() => {}
-            Err(other) => return Err(other),
-        }
-    }
-    files.extend(candidates);
-    selected(request, Edition::video(), SITE.label(), files)
+    listing.finish(request)
 }
 
 impl ExtendedSource for PublicService {
