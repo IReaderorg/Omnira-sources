@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "source": "org.omnira.es.lectormangalat",
+  "cases": [
+    {
+      "name": "same-number-different-episode-ids",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://lector-mangas.lat/nube/episode/14"
+      },
+      "responses": [
+        {
+          "url": "https://api.zerocomics.net/api/series/nube",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"slug\":\"nube\",\"titulo\":\"Nube\",\"capitulos\":[{\"id\":15,\"numero\":3},{\"id\":14,\"numero\":\"3\",\"titulo\":\"Cielo\"}]}}"
+        },
+        {
+          "url": "https://api.zerocomics.net/api/capitulos/14",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"paginas\":[\"https://lector-mangas.lat/z.png\",\"https://lector-mangas.lat/a.png\"]}}"
+        }
+      ],
+      "expect": {
+        "kind":"chapter_content",
+        "pages":[
+          {"kind":"image_url","url":"https://lector-mangas.lat/z.png"},
+          {"kind":"image_url","url":"https://lector-mangas.lat/a.png"}
+        ]
+      }
+    },
+    {
+      "name": "reject-reassigned-title",
+      "request": {"op":"chapters","book_key":"https://lector-mangas.lat/nube","page":1},
+      "responses": [
+        {
+          "url":"https://api.zerocomics.net/api/series/nube",
+          "contentType":"application/json",
+          "body":"{\"data\":{\"slug\":\"otro\",\"titulo\":\"Otra obra\",\"capitulos\":[{\"id\":14,\"numero\":3}]}}"
+        }
+      ],
+      "expect": {"kind":"error","message":"source.permission"}
+    }
+  ]
+}

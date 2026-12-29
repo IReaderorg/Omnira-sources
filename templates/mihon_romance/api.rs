@@ -6,6 +6,8 @@ use std::collections::BTreeSet;
 mod embedded;
 #[path = "french.rs"]
 mod french;
+#[path = "lectormangalat.rs"]
+mod lat;
 
 pub struct Api {
     pub routes: [&'static str; 3],
@@ -21,7 +23,10 @@ pub struct Api {
     pub ascending: bool,
 }
 
-pub fn filters() -> Vec<FilterDef> { option_fields(CONFIG.filters) }
+pub fn filters() -> Vec<FilterDef> {
+    if MODULE=="lectormangalat" {return lat::filters();}
+    option_fields(CONFIG.filters)
+}
 pub fn validate(path: &str) -> ResultOf<()> { clean(path).map(|_| ()) }
 
 fn endpoint(route: &str, key: &str, id: &str, n: u32, q: &str) -> String {
@@ -242,6 +247,7 @@ fn banchan_title(row: &Value, multi: bool) -> ResultOf<String> {
 }
 
 pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookPage> {
+    if MODULE=="lectormangalat" {return lat::catalog(mode,q,n,f);}
     if mode == "search" && q.starts_with("https://") && matches!(MODULE, "mangaar" | "banchanscan" | "punkrecords" | "brscans" | "egotoons" | "sssscanlator" | "eshadow") {
         return linked_catalog(q, n);
     }
@@ -501,6 +507,7 @@ fn library_item<'a>(data: &'a Value,path: &str) -> ResultOf<&'a Value> {
 }
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {
+    if MODULE=="lectormangalat" {return lat::details(path);}
     if MODULE=="bdplus" { return french::details(path); }
     let [route, object, title, poster, synopsis, author, status, genres, label] = CONFIG.details;
     let response = load(&endpoint(route,path,"",1,""))?;
@@ -540,6 +547,7 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
 }
 
 pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
+    if MODULE=="lectormangalat" {return lat::index(path,n);}
     if matches!(MODULE, "dynasty" | "egotoons") { return complete_index(path, n, index_page); }
     index_page(path, n)
 }
@@ -671,6 +679,7 @@ fn index_page(path: &str, n: u32) -> ResultOf<ChapterPage> {
 }
 
 pub fn images(path: &str, id: &str) -> ResultOf<Images> {
+    if MODULE=="lectormangalat" {return lat::pages(id);}
     if MODULE=="bdplus" { return french::pages(id); }
     clean(id)?;
     let [route, object, field, order] = CONFIG.reader;
