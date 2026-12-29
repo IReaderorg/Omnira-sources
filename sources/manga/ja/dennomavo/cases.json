@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.ja.dennomavo",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ja.dennomavo",
+          "lang": "ja",
+          "nsfw": true,
+          "supports_latest": false
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://mavo.takekuma.jp/all-list.php",
+          "contentType": "text/html",
+          "body": "<a href=\"title.php?title=9\"><p class=\"mangatitle\">Sample</p></a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://mavo.takekuma.jp/title/9",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://mavo.takekuma.jp/title/9/episode/7"
+      },
+      "responses": [
+        {
+          "url": "https://mavo.takekuma.jp/title.php?title=9",
+          "contentType": "text/html",
+          "body": "<div id=\"title\"><ul class=\"manga\"><a href=\"viewer.php?id=7\"><p class=\"mangatitle\">First</p></a></ul></div>"
+        },
+        {
+          "url": "https://mavo.takekuma.jp/viewer.php?id=7",
+          "contentType": "text/html",
+          "body": "<div class=\"page\"><img class=\"img-responsive\" src=\"/1.png\"><img class=\"img-responsive\" data-original=\"/2.png\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://mavo.takekuma.jp/1.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://mavo.takekuma.jp/2.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "title/9",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

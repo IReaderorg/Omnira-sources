@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.ja.torchcomics",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ja.torchcomics",
+          "lang": "ja",
+          "nsfw": false,
+          "supports_latest": false
+        }
+      }
+    },
+    {
+      "name": "second-screen",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://to-ti.in/product_paging?_page=3",
+          "contentType": "text/html",
+          "body": "<article><a href=\"/product/sample/\"><h3>「Example」</h3></a></article>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://to-ti.in/product/sample",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://to-ti.in/product/sample/episode/short"
+      },
+      "responses": [
+        {
+          "url": "https://to-ti.in/product/sample",
+          "contentType": "text/html",
+          "body": "<div class=\"work_detail\"><header><h3>Example</h3><p class=\"cover\"><a href=\"/story/short/\"></a></p></header></div>"
+        },
+        {
+          "url": "https://to-ti.in/story/short",
+          "contentType": "text/html",
+          "body": "<div class=\"manga_page\"><span img-url=\"/AD01.jpg\"></span><span img-url=\"/02.jpg\"></span><span img-url=\"/01.jpg\"></span></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://to-ti.in/02.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://to-ti.in/01.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "product/sample",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
