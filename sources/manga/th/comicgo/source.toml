@@ -1,0 +1,11 @@
+id = "org.omnira.th.comicgo"
+name = "ComicGo"
+lang = "th"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://comicgo.to"]
+cover_origins = ["https://comicgo.to"]
+description = "ComicGo · th manga"

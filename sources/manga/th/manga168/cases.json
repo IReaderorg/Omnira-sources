@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "source": "org.omnira.th.manga168",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.th.manga168",
+          "lang": "th",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://manga168x.com/api/manga/daily-popular?period=weekly",
+          "contentType": "application/json",
+          "body": "{\"data\": [{\"title\": \"Cloud\", \"id\": \"4\", \"slug\": \"cloud\", \"chapters\": [{\"id\": \"22\", \"number\": 2.5}]}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://manga168x.com/manga/cloud",
+              "title": "Cloud"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://manga168x.com/manga/cloud/episode/22"
+      },
+      "responses": [
+        {
+          "url": "https://manga168x.com/manga/cloud",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\">{\"series\": [{\"title\": \"Cloud\", \"id\": \"4\", \"slug\": \"cloud\", \"chapters\": [{\"id\": \"22\", \"number\": 2.5}]}]}</script>"
+        },
+        {
+          "url": "https://manga168x.com/manga/cloud",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\">{\"series\": [{\"title\": \"Cloud\", \"id\": \"4\", \"slug\": \"cloud\", \"chapters\": [{\"id\": \"22\", \"number\": 2.5}]}]}</script>"
+        },
+        {
+          "url": "https://manga168x.com/api/manga/mangas/4/2.5/images?v=2",
+          "contentType": "application/json",
+          "body": "{\"data\": [\"https://manga168x.com/b\", \"\", \"https://manga168x.com/a\"]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://manga168x.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://manga168x.com/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "protected-response",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://manga168x.com/manga/cloud/episode/22"
+      },
+      "responses": [
+        {
+          "url": "https://manga168x.com/manga/cloud",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\">{\"series\": [{\"title\": \"Cloud\", \"id\": \"4\", \"slug\": \"cloud\", \"chapters\": [{\"id\": \"22\", \"number\": 2.5}]}]}</script>"
+        },
+        {
+          "url": "https://manga168x.com/manga/cloud",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\">{\"series\": [{\"title\": \"Cloud\", \"id\": \"4\", \"slug\": \"cloud\", \"chapters\": [{\"id\": \"22\", \"number\": 2.5}]}]}</script>"
+        },
+        {
+          "url": "https://manga168x.com/api/manga/mangas/4/2.5/images?v=2",
+          "contentType": "application/json",
+          "body": "{\"p\":\"unavailable\"}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/cloud",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
