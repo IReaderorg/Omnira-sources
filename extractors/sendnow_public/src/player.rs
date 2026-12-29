@@ -7,11 +7,12 @@ use crate::{
 };
 use omnira_regional_video::{
     media,
+    routing::{ROUTING, handoff},
     web::{self, Result, Row, field},
 };
 use omnira_source_sdk::{
     ExtendedSource, Source,
-    capabilities::{Capability, Failure, Feature, HTML_ROWS, RESOLVE, UTILITIES},
+    capabilities::{Capability, Failure, HTML_ROWS, RESOLVE, UTILITIES},
     content::{Page, Request},
     protocol::SourceManifest,
     templates::{extractor, media::Edition, playback::Links},
@@ -21,7 +22,6 @@ use std::{
     hash::{DefaultHasher, Hasher},
 };
 
-pub const ROUTING: Feature = Feature::new("host.extractor_routing", 1);
 const PUBLIC: &str = concat!(
     ":not([hidden]):not([disabled]):not([aria-disabled=true]):not([onclick])",
     ":not([data-drm]):not([data-license]):not([data-key]):not([data-encrypted])",
@@ -200,7 +200,7 @@ fn next_service(request: &Request, page: &str, html: &str) -> Result<Page> {
         return Err(Failure::Unavailable);
     }
     let (service, url) = candidates.first().ok_or(Failure::Unavailable)?;
-    extractor::delegate(request, service.proposed(url)?)
+    handoff(request, Edition::video(), service.proposed(url)?)
 }
 
 impl ExtendedSource for PublicService {

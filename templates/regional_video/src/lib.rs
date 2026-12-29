@@ -6,6 +6,7 @@ pub mod arabic_anime;
 pub mod media;
 pub mod plavio;
 pub mod raghav;
+pub mod routing;
 pub mod web;
 
 use omnira_source_sdk::{
@@ -33,6 +34,7 @@ pub trait Site {
     const INFO: &'static str;
     const LISTS: &'static [(&'static str, &'static str)];
     const HTML: bool = false;
+    const EXTRACTOR_ROUTING: bool = false;
     fn origins() -> Vec<String> {
         vec![Self::BASE.into()]
     }
@@ -149,6 +151,9 @@ impl<S: Site> ExtendedSource for Guest<S> {
             Capability::required("source.playback_providers", 1),
             DISCOVERY.optional(),
         ];
+        if S::EXTRACTOR_ROUTING {
+            capabilities.push(routing::ROUTING.optional());
+        }
         if S::HTML {
             capabilities.push(HTML_ROWS.required());
         }

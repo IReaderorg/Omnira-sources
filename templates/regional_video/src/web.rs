@@ -278,6 +278,7 @@ pub trait Web: Sized {
     const INFO: &'static str;
     const LISTS: &'static [(&'static str, &'static str)];
     const PLAYER: &'static str = "video";
+    const EXTRACTOR_ROUTING: bool = false;
     // A reviewed metadata route may use a localized slug. The selected
     // provider still has the stricter canonical handle and route checks.
     fn catalog_path(raw: &str) -> Result<&str> {
@@ -299,6 +300,16 @@ pub trait Web: Sized {
         let page = format!("{}/{target}", Self::BASE);
         let body = fetch::<Self>(&page)?;
         Self::resolve(&page, &body, links)
+    }
+
+    /// Only after the selected provider and canonical target have been checked.
+    /// A provider that proposes a single installed resolver must also opt in
+    /// to EXTRACTOR_ROUTING and call routing::handoff for that response.
+    fn selection(req: &Request, edition: Edition<'_>, target: &str) -> Result<Page> {
+        load_links(req, edition, Self::NAME, |_, _, links| {
+            Self::load(target, links)?;
+            Ok(None)
+        })
     }
 }
 
@@ -399,6 +410,7 @@ impl<T: Web> Site for Hosted<T> {
     const INFO: &'static str = T::INFO;
     const LISTS: &'static [(&'static str, &'static str)] = T::LISTS;
     const HTML: bool = true;
+    const EXTRACTOR_ROUTING: bool = T::EXTRACTOR_ROUTING;
     fn list(id: &str, n: u32) -> Result<BookPage> {
         T::list(id, n)
     }
@@ -431,10 +443,7 @@ impl<T: Web> Site for Hosted<T> {
         if !T::playable(&target) {
             return Err(Failure::Permission);
         }
-        load_links(req, edition(kind)?, T::NAME, |_, _, links| {
-            T::load(&target, links)?;
-            Ok(None)
-        })
+        T::selection(req, edition(kind)?, &target)
     }
 }
 
