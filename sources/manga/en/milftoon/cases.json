@@ -1,0 +1,9 @@
+{
+  "version":1,"source":"org.omnira.en.milftoon",
+  "cases":[{
+    "name":"landing-chapter",
+    "request":{"op":"chapter_content","chapter_key":"sample/chapter/intro"},
+    "responses":[{"url":"https://milftoon.xxx/comics/sample","contentType":"text/html","body":"<script>window.__INITIAL_ROUTE_DATA__={\"data\":{\"chapter\":{\"slug\":\"intro\"},\"pages\":[{\"src\":\"/one\"}]},\"auxiliary\":{\"chapters\":[{\"name\":\"Start\",\"slug\":\"intro\"}]}};</script>"}],
+    "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://milftoon.xxx/one"}]}
+  }]
+}

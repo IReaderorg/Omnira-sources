@@ -1,0 +1,19 @@
+{
+  "version":1,"source":"org.omnira.multi.toonspace",
+  "cases":[
+    {
+      "name":"free-localized",
+      "request":{"op":"chapter_content","chapter_key":"fr/demo/chapter/a/b/1"},
+      "responses":[
+        {"url":"https://master.toonspace.io/api/episodes?locale=fr&filters%5Btoon%5D%5BurlSlug%5D%5B%24eq%5D=demo&filters%5Bindex%5D%5B%24gte%5D=0&fields%5B0%5D=index&fields%5B1%5D=title&fields%5B2%5D=releasedAt&populate%5Bpages%5D%5Bfields%5D%5B0%5D=url&populate%5Btoon%5D%5Bfields%5D%5B0%5D=documentId&populate%5Btoon%5D%5Bfields%5D%5B1%5D=title&sort%5B0%5D=index%3Adesc&pagination%5Bpage%5D=1&pagination%5BpageSize%5D=100","contentType":"application/json","body":"{\"meta\":{\"pagination\":{\"page\":1,\"pageCount\":1}},\"data\":[{\"pages\":[]},{\"index\":1,\"documentId\":\"b\",\"title\":\"Sample - Intro\",\"toon\":{\"documentId\":\"a\",\"title\":\"Sample\"},\"pages\":[{\"url\":\"/one\"}]}]}"},
+        {"url":"https://master.toonspace.io/api/episodes/b?locale=fr&populate%5Bpages%5D%5Bfields%5D%5B0%5D=url","contentType":"application/json","body":"{\"data\":{\"pages\":[{\"url\":\"https://toon.space/one\"}]}}"}
+      ],
+      "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://toon.space/one"}]}
+    },
+    {
+      "name":"invalid-locale",
+      "request":{"op":"chapter_content","chapter_key":"xx/demo/chapter/a/b/1"},
+      "responses":[],"expect":{"kind":"error","message":"source.permission"}
+    }
+  ]
+}

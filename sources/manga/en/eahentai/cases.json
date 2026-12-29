@@ -1,0 +1,9 @@
+{
+  "version":1,"source":"org.omnira.en.eahentai",
+  "cases":[{
+    "name":"album-order",
+    "request":{"op":"chapter_content","chapter_key":"9/chapter/album"},
+    "responses":[{"url":"https://eahentai.com/api/image/album/9","contentType":"application/json","body":"[{\"albumID\":9,\"images\":[{\"sort\":2,\"imageUri\":\"b\"},{\"sort\":1,\"imageUri\":\"a\"}]}]"}],
+    "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://i.eahentai.com/file/ea-gallery/a"},{"kind":"image_url","url":"https://i.eahentai.com/file/ea-gallery/b"}]}
+  }]
+}

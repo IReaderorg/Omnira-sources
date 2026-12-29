@@ -1,0 +1,11 @@
+id = "org.omnira.en.eahentai"
+name = "EAHentai"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://eahentai.com","https://i.eahentai.com"]
+cover_origins = ["https://i.eahentai.com"]
+description = "Mature galleries and album indexes."
