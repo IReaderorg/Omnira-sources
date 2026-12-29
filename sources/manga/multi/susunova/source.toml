@@ -1,0 +1,11 @@
+id = "org.omnira.multi.susunova"
+name = "Susunova"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://susunova.xyz"]
+cover_origins = ["https://susunova.xyz"]
+description = "Public episode links selected from the current series index."
