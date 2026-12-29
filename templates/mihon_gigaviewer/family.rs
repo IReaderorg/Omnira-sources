@@ -107,7 +107,9 @@ fn website(group:&str, latest:bool) -> Reply<BookPage> {
     Ok(BookPage {books,has_next_page:false})
 }
 
-pub fn browse(listing:&str, q:&str, _:u32, f:&[FilterValue]) -> Reply<BookPage> {
+pub fn browse(listing:&str, q:&str, page:u32, f:&[FilterValue]) -> Reply<BookPage> {
+    // Search and serial group queries return the whole collection.
+    if page != 1 { return Ok(BookPage { books: vec![], has_next_page:false }); }
     let mut entries=if !q.is_empty() {
         let query="query Search($keyword:String!){searchSeries(keyword:$keyword){edges{node{FIELDS}}}}".replace("FIELDS",NODE);
         let mut data=graphql(&query,json!({"keyword":q}))?;
@@ -176,17 +178,31 @@ fn series_details(key:&str,item:&Value) -> Reply<BookDetails> {
 }
 
 fn products(aggregate:&str, kind:&str, count:usize) -> Reply<Vec<Value>> {
+    let aggregate=id(aggregate)?;
+    if count==0 {return Ok(vec![]);}
     let mut rows=vec![];
-    for step in 0..8 {
-        let offset=rows.len();
-        if offset>=count {break;}
-        let url=format!("{BASE}/api/viewer/pagination_readable_products?type={kind}&aggregate_id={aggregate}&sort_order=desc&offset={offset}");
+    let mut offsets=0usize;
+    let mut first_size=None;
+    let archive=kind=="magazine" && count>1;
+    let mut seen=std::collections::BTreeSet::new();
+    for _ in 0..8 {
+        let url=format!("{BASE}/api/viewer/pagination_readable_products?type={kind}&aggregate_id={aggregate}&sort_order=desc&offset={offsets}");
         let batch:Vec<Value>=serde_json::from_str(&get(&url)?).map_err(|_|INVALID)?;
-        if batch.is_empty() {break;}
-        rows.extend(batch);
-        if rows.len()>1600 || (step==7 && rows.len()<count) { return Err(LIMIT.into()); }
+        let size=batch.len();
+        if size==0 {return Ok(rows);}
+        let short=archive && size<*first_size.get_or_insert(size);
+        offsets=offsets.checked_add(size).filter(|v|*v<=1600).ok_or(LIMIT)?;
+        let previous=rows.len();
+        for item in batch {
+            let key=id(string(&item["readable_product_id"])?)?;
+            if !seen.insert(key.to_owned()) {return Err(INVALID.into());}
+            rows.push(item);
+            if !archive && rows.len()==count {return Ok(rows);}
+        }
+        if short {return Ok(rows);}
+        if rows.len()==previous {return Err(INVALID.into());}
     }
-    Ok(rows)
+    Err(LIMIT.into())
 }
 
 fn readable(v:&Value) -> bool {
@@ -195,12 +211,14 @@ fn readable(v:&Value) -> bool {
 }
 
 pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
-    let entries=if let Some((mid,_))=magazine(key) { products(mid,"magazine",1600)? } else {
+    let issue=magazine(key);
+    let entries=if let Some((mid,_))=issue { products(mid,"magazine",1600)? } else {
         let item=series(key)?;
         let aggregate=id(string(&item["databaseId"])?)?;
         let mut entries=vec![];
         for (kind,list) in [("episode","episodes"),("volume","volumes")] {
             let count=item[list]["totalCount"].as_u64().filter(|n|*n<=1600).ok_or(LIMIT)?;
+            if entries.len() + count as usize > 1600 {return Err(LIMIT.into());}
             entries.extend(products(aggregate,kind,count as usize)?);
         }
         entries
@@ -208,10 +226,14 @@ pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
     let mut rows=vec![];
     for item in entries.iter().rev().filter(|v|readable(v)) {
         let url=string(&item["viewer_uri"])?;
-        let kind=path(url)?.split('/').next().ok_or(INVALID)?;
-        if !matches!(kind,"episode"|"volume"|"magazine") {return Err(DENIED.into());}
+        let viewer=url.split(['?','#']).next().ok_or(INVALID)?;
+        let (kind,number)=path(viewer)?.trim_end_matches('/').split_once('/').ok_or(INVALID)?;
         let cid=id(string(&item["readable_product_id"])?)?;
+        if !matches!(kind,"episode"|"volume"|"magazine") || (kind=="magazine")!=issue.is_some()
+            || number!=cid {return Err(DENIED.into());}
         let title=string(&item["title"])?;
+        let title=issue.and_then(|(_,prefix)|title.strip_prefix(prefix)).map(str::trim)
+            .filter(|v|!v.is_empty()).unwrap_or(title);
         let mut row=chapter(format!("{BASE}/{kind}/{cid}?work={}",path(key)?),if kind=="volume" {format!("(Volume) {title}")} else {title.into()})?;
         row.date_upload=item["display_open_at"].as_str().and_then(|s|utilities::date(s).ok());
         rows.push(row);
@@ -222,15 +244,22 @@ pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
 pub fn pages(key:&str) -> Reply<Vec<String>> {
     // The shared reader rechecks public work membership before calling this.
     let (url,_)=key.split_once("?work=").ok_or(DENIED)?;
+    let (kind,number)=path(url)?.split_once('/').ok_or(DENIED)?;
+    if !matches!(kind,"episode"|"volume"|"magazine") {return Err(DENIED.into());}
+    id(number)?;
     let doc=document(url)?;
     let raw=first(&doc,"script#episode-json")?.attr("data-value").ok_or(INVALID)?;
     let data:Value=serde_json::from_str(&raw).map_err(|_|INVALID)?;
     let plan=&data["readableProduct"]["pageStructure"];
     if plan.is_null() || plan["choJuGiga"].as_str().is_none_or(|v|v=="baku") {return Err(DENIED.into());}
-    let magazine=path(url)?.starts_with("magazine/");
-    plan["pages"].as_array().ok_or(INVALID)?.iter()
-        .filter(|p|magazine || p["type"]=="main").filter_map(|p|p["src"].as_str())
-        .map(|s|absolute(key,s)).collect()
+    let mut pages=vec![];
+    for entry in plan["pages"].as_array().ok_or(INVALID)? {
+        if kind!="magazine" && entry["type"]!="main" {continue;}
+        let Some(src)=entry["src"].as_str() else {continue};
+        if pages.len()>=512 {return Err(LIMIT.into());}
+        pages.push(absolute(url,src)?);
+    }
+    Ok(pages)
 }
 
 #[cfg(test)]
