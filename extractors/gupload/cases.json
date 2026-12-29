@@ -1,0 +1,368 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.gupload",
+  "cases": [
+    {
+      "name": "literal-video-config-with-no-alternative-tracks",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://gupload.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://gupload.xyz/e/River09",
+          "contentType": "text/html",
+          "body": "<script>const config = {\"videoId\":\"River09\",\"videoUrl\":\"https://media.example.org/River.S02E03.720p.mp4\",\"audioTracks\":[],\"subtitleTracks\":[],\"vastFallbackList\":[]};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.e.p.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "GUpload",
+                      "seekable": true,
+                      "format": "mp4",
+                      "label": "720p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "literal-clear-master-stays-adaptive",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://gupload.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://gupload.xyz/e/River09",
+          "contentType": "text/html",
+          "body": "<script>const config = {\"videoId\":\"River09\",\"videoUrl\":\"https://video.example.org/1080p.m3u8\"};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.e.p.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "GUpload",
+                      "seekable": true,
+                      "format": "hls",
+                      "adaptive": true,
+                      "label": "1080p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "visible-item-id-disagrees",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://gupload.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://gupload.xyz/e/River09",
+          "contentType": "text/html",
+          "body": "<script>const config = {\"videoId\":\"Other09\",\"videoUrl\":\"https://media.example.org/River.S02E03.720p.mp4\"};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "title-and-selected-video-must-agree",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://gupload.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://gupload.xyz/e/River09",
+          "contentType": "text/html",
+          "body": "<h1>River S02E04</h1><script>const config = {\"videoId\":\"River09\",\"videoUrl\":\"https://media.example.org/River.S02E03.720p.mp4\"};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "two-player-configs-are-ambiguous",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://gupload.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://gupload.xyz/e/River09",
+          "contentType": "text/html",
+          "body": "<script>const config = {\"videoId\":\"River09\",\"videoUrl\":\"https://media.example.org/River.S02E03.720p.mp4\"};</script><script>const config = {\"videoId\":\"River09\",\"videoUrl\":\"https://media.example.org/River.S02E03.720p.mp4\"};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "no-undeclared-protected-option",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://gupload.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://gupload.xyz/e/River09",
+          "contentType": "text/html",
+          "body": "<script>const config = {\"videoId\":\"River09\",\"videoUrl\":\"https://media.example.org/River.S02E03.720p.mp4\",\"protected\":true};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "nonempty-secondary-tracks-need-known-schema",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://gupload.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://gupload.xyz/e/River09",
+          "contentType": "text/html",
+          "body": "<script>const config = {\"videoId\":\"River09\",\"videoUrl\":\"https://media.example.org/River.S02E03.720p.mp4\",\"subtitleTracks\":[{}]};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "no-ignored-required-ad-fallback",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://gupload.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://gupload.xyz/e/River09",
+          "contentType": "text/html",
+          "body": "<script>const config = {\"videoId\":\"River09\",\"videoUrl\":\"https://media.example.org/River.S02E03.720p.mp4\",\"vastFallbackList\":[\"notice\"]};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "script-expression-is-not-a-file",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://gupload.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://gupload.xyz/e/River09",
+          "contentType": "text/html",
+          "body": "<script>const config = {\"videoUrl\": path + \".mp4\"};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "no-insecure-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://gupload.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://gupload.xyz/e/River09",
+          "contentType": "text/html",
+          "body": "<script>const config = {\"videoId\":\"River09\",\"videoUrl\":\"http://example.org/video.mp4\"};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-signed-or-query-playback",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://gupload.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://gupload.xyz/e/River09",
+          "contentType": "text/html",
+          "body": "<script>const config = {\"videoId\":\"River09\",\"videoUrl\":\"https://example.org/video.mp4?x=1\"};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "unavailable-file-service",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://gupload.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://gupload.xyz/e/River09",
+          "contentType": "text/html",
+          "body": "<script>const config = {\"videoId\":\"River09\",\"videoUrl\":\"https://media.example.org/River.S02E03.720p.mp4\"};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 404
+        }
+      ],
+      "expectError": "source.removed"
+    },
+    {
+      "name": "challenge-denies-config",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://gupload.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://gupload.xyz/e/River09",
+          "contentType": "text/html",
+          "body": "<title>Just a moment...</title><script>const config = {\"videoId\":\"River09\",\"videoUrl\":\"https://media.example.org/River.S02E03.720p.mp4\"};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "private-page-id-rejected-before-get",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.item.p.login"
+      },
+      "grants": [
+        "https://gupload.xyz"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}

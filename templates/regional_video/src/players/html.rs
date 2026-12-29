@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-//! Visible source controls for Krakenfiles and Userscloud. A picture,
+//! Visible source controls for Krakenfiles, Userscloud and Hubu. A picture,
 //! advertisement or another player cannot become the reviewed video.
-use super::{KRAKENFILES, USERSCLOUD, Player, literal::{Entry, Layout}, page_scope, renditions};
+use super::{HUBU, KRAKENFILES, USERSCLOUD, Player, literal::{Entry, Layout}, page_scope, renditions};
 use crate::{episode, media, web::{self, Result, field, rows}};
 use omnira_source_sdk::{capabilities::Failure, content::Track};
 use std::collections::BTreeSet;
@@ -44,14 +44,14 @@ pub(super) fn listed(site: Player, page: &str, body: &str) -> Result<Vec<Track>>
             }
         }
         "video#vjsplayer"
-    } else if site == KRAKENFILES {
+    } else if matches!(site, KRAKENFILES | HUBU) {
         "video"
     } else {
         return Err(Failure::Permission);
     };
     let players = rows(body, selector, &[("", "id")], 2)?.len();
     let wrapped = players == 1;
-    if !wrapped && (site != KRAKENFILES || players > 1) {
+    if !wrapped && (site == USERSCLOUD || players > 1) {
         return Err(Failure::Unavailable);
     }
     if wrapped && rows(body, &format!("{selector}{SAFE}"), &[("", "id")], 2)?.len() != 1 {

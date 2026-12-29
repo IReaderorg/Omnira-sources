@@ -1,0 +1,12 @@
+Omnira Hubu public video extractor
+Independent Rust implementation under Apache-2.0.
+
+Cloudstream contributors, GPL-3.0, e873fe0c2ea4023d0acf24634a44720ed6fe7de4
+library/src/commonMain/kotlin/com/lagradost/cloudstream3/
+  utils/ExtractorApi.kt:1151 HubuCloud
+  extractors/HubuCloud.kt getUrl
+
+Public source controls in the selected item only. A single visible video
+can also carry ordinary timed text. No assets or Kotlin copied. No script,
+redirect or session. Keep inactive until rights, access and playback are
+demonstrated for this exact installation.
