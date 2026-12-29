@@ -1,0 +1,11 @@
+id = "org.omnira.tr.dizifilmizle"
+name = "DiziFilmIzle"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://dizifilmizle.to"]
+cover_origins = []
+description = "Türkçe filmler ve dizi bölümleri için arama ve oynatıcı seçimi."

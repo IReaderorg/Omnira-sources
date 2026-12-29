@@ -1,0 +1,11 @@
+id = "org.omnira.tr.hdfilmcehennemi2"
+name = "HDFilmCehennemi2"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://www.hdfilmcehennemi2.biz"]
+cover_origins = []
+description = "Yıl ve türe göre filmler, dizi listeleri ve oynatıcılar."
