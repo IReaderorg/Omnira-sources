@@ -1,0 +1,269 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.animetr",
+  "cases": [
+    {
+      "name": "catalog",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://animetr.co/seriler?sortOrder=views&page=2",
+          "contentType": "text/html",
+          "body": "<a href=\"/nehir-2-sezon\" class=\"anime-card\"><span class=\"seri-title\">Nehir</span><img src=\"/static/logo.jpg\"></a><a class=\"page-link\" href=\"?page=3\">3</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://animetr.co/nehir-2-sezon"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "title-search",
+      "request": {
+        "op": "search",
+        "query": "Nehir",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://animetr.co/seriler?title=Nehir",
+          "contentType": "text/html",
+          "body": "<a href=\"/nehir-2-sezon\" class=\"anime-card\"><span class=\"seri-title\">Nehir</span><img src=\"/static/logo.jpg\"></a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://animetr.co/nehir-2-sezon"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "selected-season",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "nehir-2-sezon"
+      },
+      "responses": [
+        {
+          "url": "https://animetr.co/nehir-2-sezon",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1><div data-ep-items><a href=\"/nehir-2-sezon/bolum-3\" class=\"ep-item__link\"><div class=\"ep-item__title\">Dağ</div></a><a href=\"/other/bolum-2\" class=\"ep-item__link\"></a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "kind": "anime",
+          "parts": [
+            {
+              "key": "p.p.nehir-2-sezon.bolum-3",
+              "number": "3",
+              "title": "Dağ",
+              "collection_key": "s2"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "fansubs",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.animetr.anime.p.p.nehir-2-sezon.bolum-3"
+      },
+      "playbackProvider": "animetr",
+      "grants": [
+        "https://animetr.co"
+      ],
+      "responses": [
+        {
+          "url": "https://animetr.co/nehir-2-sezon",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1><div data-ep-items><a href=\"/nehir-2-sezon/bolum-3\" class=\"ep-item__link\"><div class=\"ep-item__title\">Dağ</div></a><a href=\"/other/bolum-2\" class=\"ep-item__link\"></a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://animetr.co/nehir-2-sezon/bolum-3",
+          "contentType": "text/html",
+          "body": "<script type=\"application/json\" id=\"epspage-data\">{\"fansubs\":[{\"players\":[{\"embed_url\":\"https://vidoza.net/embed-Example2.html\",\"provider\":\"A 720p\"},{\"original_url\":\"https://csst.online/embed/River001\"},{\"embeddable\":false,\"embed_url\":\"https://vidoza.net/embed-Invalid2.html\"}]}]}</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.animetr.anime.p.p.nehir-2-sezon.bolum-3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Example2",
+                      "seekable": true,
+                      "label": "Vidoza 720p"
+                    },
+                    {
+                      "kind": "video",
+                      "label": "CSST",
+                      "deferred_key": "extract/org.omnira.uk.csst/csst.River001"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "replaced-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.animetr.anime.p.p.nehir-2-sezon.bolum-3"
+      },
+      "playbackProvider": "animetr",
+      "grants": [
+        "https://animetr.co"
+      ],
+      "responses": [
+        {
+          "url": "https://animetr.co/nehir-2-sezon",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1><div data-ep-items><a href=\"/nehir-2-sezon/bolum-4\" class=\"ep-item__link\"><div class=\"ep-item__title\">Dağ</div></a><a href=\"/other/bolum-2\" class=\"ep-item__link\"></a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "disabled",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.animetr.anime.p.p.nehir-2-sezon.bolum-3"
+      },
+      "playbackProvider": "animetr",
+      "grants": [
+        "https://animetr.co"
+      ],
+      "responses": [
+        {
+          "url": "https://animetr.co/nehir-2-sezon",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1><div data-ep-items><a href=\"/nehir-2-sezon/bolum-3\" class=\"ep-item__link\"><div class=\"ep-item__title\">Dağ</div></a><a href=\"/other/bolum-2\" class=\"ep-item__link\"></a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://animetr.co/nehir-2-sezon/bolum-3",
+          "contentType": "text/html",
+          "body": "<script type=\"application/json\" id=\"epspage-data\">{\"fansubs\":[{\"players\":[{\"embed_url\":\"https://vidoza.net/embed-Example2.html\",\"provider\":\"A 720p\",\"embeddable\":false}]}]}</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-executable",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.animetr.anime.p.p.nehir-2-sezon.bolum-3"
+      },
+      "playbackProvider": "animetr",
+      "grants": [
+        "https://animetr.co"
+      ],
+      "responses": [
+        {
+          "url": "https://animetr.co/nehir-2-sezon",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1><div data-ep-items><a href=\"/nehir-2-sezon/bolum-3\" class=\"ep-item__link\"><div class=\"ep-item__title\">Dağ</div></a><a href=\"/other/bolum-2\" class=\"ep-item__link\"></a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://animetr.co/nehir-2-sezon/bolum-3",
+          "contentType": "text/html",
+          "body": "<script type=\"text/javascript\" id=\"epspage-data\">{\"fansubs\":[{\"players\":[{\"embed_url\":\"https://vidoza.net/embed-Example2.html\",\"provider\":\"A 720p\"}]}]}</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-other-identity",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.animetr.movie.p.p.nehir-2-sezon.bolum-3"
+      },
+      "playbackProvider": "animetr",
+      "grants": [
+        "https://animetr.co"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}

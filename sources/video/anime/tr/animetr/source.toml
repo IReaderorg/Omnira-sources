@@ -1,0 +1,11 @@
+id = "org.omnira.tr.animetr"
+name = "AnimeTR"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime"]
+nsfw = false
+origins = ["https://animetr.co"]
+cover_origins = []
+description = "Anime dizileri, seçilen sezonlar ve yayımlanan fansub oynatıcıları."
