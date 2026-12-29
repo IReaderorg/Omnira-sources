@@ -1,0 +1,11 @@
+id = "org.omnira.fr.scanhentaimenu"
+name = "X-Manga"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://x-manga.org", "https://reader.hentai.gifts"]
+cover_origins = ["https://x-manga.org", "https://reader.hentai.gifts"]
+description = "Illustrated series from X-Manga."
