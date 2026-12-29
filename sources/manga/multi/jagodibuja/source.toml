@@ -1,0 +1,11 @@
+id = "org.omnira.multi.jagodibuja"
+name = "Jago Dibuja"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://jagodibuja.com"]
+cover_origins = ["https://jagodibuja.com"]
+description = "Jago’s English and Spanish webcomic archives."
