@@ -1,0 +1,224 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.izlefilm",
+  "cases": [
+    {
+      "name": "browse",
+      "request": {
+        "op": "book_list",
+        "listing_id": "editors",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://izlefilm.net/",
+          "contentType": "text/html",
+          "body": "<article class=\"editor-slide\"><a class=\"editor-cta\" href=\"/film/nehir\"></a><h3>Nehir</h3></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://izlefilm.net/film/nehir"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "Nehir",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://izlefilm.net/arama?q=Nehir&sayfa=1",
+          "contentType": "text/html",
+          "body": "<article class=\"movie-card\"><a href=\"/film/nehir\"></a><h3 class=\"movie-title\">Nehir</h3></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://izlefilm.net/film/nehir"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://izlefilm.net/film/nehir"
+      },
+      "responses": [
+        {
+          "url": "https://izlefilm.net/film/nehir",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "title": "Nehir",
+          "key": "https://izlefilm.net/film/nehir"
+        }
+      }
+    },
+    {
+      "name": "identity",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "film/nehir"
+      },
+      "responses": [
+        {
+          "url": "https://izlefilm.net/film/nehir",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "film/nehir",
+          "kind": "movie",
+          "parts": [
+            {
+              "key": "p.film.film.nehir",
+              "title": "Nehir"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "scoped-choices",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.izlefilm.movie.p.film.film.nehir"
+      },
+      "playbackProvider": "izlefilm",
+      "grants": [
+        "https://izlefilm.net"
+      ],
+      "responses": [
+        {
+          "url": "https://izlefilm.net/film/nehir",
+          "contentType": "text/html",
+          "body": "<div class=\"source-tabs\"><button data-player-url=\"https://vidoza.net/embed-Example3.html\"><span>Vidoza</span></button></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.izlefilm.movie.p.film.film.nehir",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Example3",
+                      "seekable": true,
+                      "label": "Vidoza"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-foreign-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.izlefilm.movie.p.film.film.nehir"
+      },
+      "playbackProvider": "izlefilm",
+      "grants": [
+        "https://izlefilm.net"
+      ],
+      "responses": [
+        {
+          "url": "https://izlefilm.net/film/nehir",
+          "contentType": "text/html",
+          "body": "<div class=\"source-tabs\"><button data-player-url=\"https://vidoza.net/embed-Example3.html\" data-license=\"required\"></button></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "wrong-kind",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.izlefilm.series.p.film.film.nehir"
+      },
+      "playbackProvider": "izlefilm",
+      "grants": [
+        "https://izlefilm.net"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unapproved",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.izlefilm.movie.p.film.film.nehir"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}

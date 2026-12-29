@@ -26,12 +26,22 @@ impl Players {
             track
         };
         track.expires_at = expires;
+        if matches!(hint, "Türkçe Dublaj" | "Türkçe Altyazı") {
+            let label = format!("{} {hint}", track.label);
+            if media::label(&label).is_some() { track.label = label; }
+            track.edition = Some(hint.to_owned());
+            track.language = audio(hint).map(str::to_owned);
+        }
         if track.language.is_none() && track.edition.is_none() {
             track.language = audio(hint).map(str::to_owned);
         }
         if let Some(earlier) = self.0.iter_mut().find(|t| t.deferred_key == track.deferred_key) {
             earlier.expires_at = earlier.expires_at.into_iter().chain(expires).min();
             if earlier.language != track.language { earlier.language = None; }
+            if earlier.edition != track.edition {
+                earlier.edition = None;
+                if let Some(server) = earlier.server.as_deref() { earlier.label = server.to_owned(); }
+            }
             return;
         }
         if self.0.len() >= 16 || self.0.iter().any(|t| t.key == track.key) { return; }

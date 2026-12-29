@@ -1,0 +1,11 @@
+id = "org.omnira.tr.filmdozu"
+name = "FilmDozu"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie"]
+nsfw = false
+origins = ["https://filmdozu.com"]
+cover_origins = []
+description = "Film türlerini, puanları ve dublaj seçeneklerini inceleyin."

@@ -115,7 +115,8 @@ impl Options {
             Err(Failure::Unavailable) => {}
             Err(e) => return Err(e),
         }
-        let selector = format!("iframe:not([srcdoc]):not(.ad):not(.trailer){PASSIVE}");
+        T::controls(html, edition, &mut self.frames)?;
+        let selector = format!("{}:not([srcdoc]):not(.ad):not(.trailer){PASSIVE}", T::IFRAMES);
         for row in rows(html, &selector, &[
             ("", "data-src"), ("", "src"), ("", "vdo-src"), ("", "title"), ("", "aria-label"),
         ], 64)?.into_iter().take(T::FRAME_LIMIT) {
@@ -165,7 +166,7 @@ fn mirror<T: Provider>(path: &str, html: &str) -> Result<Option<String>> {
 }
 
 pub fn selected<T: Provider>(req: &Request, edition: Edition<'_>, path: &str) -> Result<Page> {
-    let page = format!("{}/{path}", T::BASE);
+    let page = format!("{}/{}", T::BASE, T::playback_path(path)?);
     let html = web::fetch::<Channel<T>>(&page)?;
     let mut controls = Options::default();
     controls.read::<T>(&page, &html, edition)?;

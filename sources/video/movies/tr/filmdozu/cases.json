@@ -1,0 +1,231 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.filmdozu",
+  "cases": [
+    {
+      "name": "browse",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://filmdozu.com/kesfet?page=1",
+          "contentType": "text/html",
+          "body": "<article class=\"card\"><a href=\"/film/nehir\"></a><h3 class=\"card-title\">Nehir</h3></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://filmdozu.com/film/nehir"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "Nehir",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://filmdozu.com/ara?q=Nehir",
+          "contentType": "text/html",
+          "body": "<article class=\"card\"><a href=\"/film/nehir\"></a><h3 class=\"card-title\">Nehir</h3></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://filmdozu.com/film/nehir"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://filmdozu.com/film/nehir"
+      },
+      "responses": [
+        {
+          "url": "https://filmdozu.com/film/nehir",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "title": "Nehir",
+          "key": "https://filmdozu.com/film/nehir"
+        }
+      }
+    },
+    {
+      "name": "identity",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "film/nehir"
+      },
+      "responses": [
+        {
+          "url": "https://filmdozu.com/film/nehir",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "film/nehir",
+          "kind": "movie",
+          "parts": [
+            {
+              "key": "p.film.film.nehir",
+              "title": "Nehir"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "scoped-choices",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.filmdozu.movie.p.film.film.nehir"
+      },
+      "playbackProvider": "filmdozu",
+      "grants": [
+        "https://filmdozu.com"
+      ],
+      "responses": [
+        {
+          "url": "https://filmdozu.com/film/nehir",
+          "contentType": "text/html",
+          "body": "<div class=\"source-strip\"><button onclick=\"loadSource('https://vidoza.net/embed-Example3.html', this)\">Türkçe Dublaj</button><button onclick=\"loadSource('https://vidoza.net/embed-Example4.html')\">720p</button><button data-headers=\"required\" onclick=\"loadSource('https://vidoza.net/embed-Unsafe09.html')\">1080p</button></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.filmdozu.movie.p.film.film.nehir",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Example3",
+                      "seekable": true,
+                      "label": "Vidoza Türkçe Dublaj",
+                      "language": "tr"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Example4",
+                      "seekable": true,
+                      "label": "Vidoza 720p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-foreign-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.filmdozu.movie.p.film.film.nehir"
+      },
+      "playbackProvider": "filmdozu",
+      "grants": [
+        "https://filmdozu.com"
+      ],
+      "responses": [
+        {
+          "url": "https://filmdozu.com/film/nehir",
+          "contentType": "text/html",
+          "body": "<div class=\"source-strip\"><button onclick=\"loadSource('https://vidoza.net/embed-Unsafe09.html'+id)\">720p</button></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "wrong-kind",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.filmdozu.series.p.film.film.nehir"
+      },
+      "playbackProvider": "filmdozu",
+      "grants": [
+        "https://filmdozu.com"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unapproved",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.filmdozu.movie.p.film.film.nehir"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}
