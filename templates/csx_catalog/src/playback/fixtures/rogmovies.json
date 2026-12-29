@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "source": "org.omnira.hi.rogmovies",
+  "cases": [
+    {
+      "name":"one-mirror-keeps-the-legacy-handoff",
+      "request":{
+        "op":"resolve",
+        "version":1,
+        "work_key":"links.v1.builtin.article.m.film.demo-film."
+      },
+      "grants":["https://rogmovies.vip"],
+      "playbackProvider":"article",
+      "responses":[
+        {
+          "url":"https://rogmovies.vip/demo-film/",
+          "contentType":"text/html",
+          "body":"<title>Demo Film</title><main><p><img src='/cover.jpg'></p><a href='/files/film/'><button class='dwd-button'>Download</button></a></main>"
+        },
+        {
+          "url":"https://rogmovies.vip/files/film/",
+          "contentType":"text/html",
+          "body":"<p><a href='https://vcloud.beer/file/SampleFile'>V-Cloud</a></p><p><a href='https://vcloud.beer/file/Wrong?query=1'>Other</a></p>"
+        }
+      ],
+      "expect":{
+        "kind":"content",
+        "version":1,
+        "work":{
+          "key":"links.v1.builtin.article.m.film.demo-film.",
+          "parts":[{"key":"selection","segments":[{"key":"handoff","tracks":[
+            {"kind":"video","deferred_key":"extract/host/vcloud.beer/csx1.file.SampleFile"}
+          ]}]}]
+        }
+      }
+    }
+  ]
+}

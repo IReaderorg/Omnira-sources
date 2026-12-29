@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "source": "org.omnira.hi.topmovies",
+  "cases": [
+    {
+      "name":"reject-bundles-and-cross-episode-filenames",
+      "request":{
+        "op":"resolve",
+        "version":1,
+        "work_key":"links.v1.builtin.article.s.S02E03.demo-series."
+      },
+      "grants":["https://topmovies.pet"],
+      "playbackProvider":"article",
+      "responses":[{
+        "url":"https://topmovies.pet/demo-series/",
+        "contentType":"text/html",
+        "body":"<meta property='og:title' content='Demo Series'><div class='thecontent'><h3>S02E03–E05 <a href='/media/pack.mp4'>720p</a></h3><h4>S02E03 <a href='/media/S01E03.webm'>1080p</a></h4><h3>S02E03 &amp; 04 <a href='https://driveleech.net/file/Group03'>DriveLeech</a></h3></div>"
+      }],
+      "expectError":"source.stale"
+    }
+  ]
+}

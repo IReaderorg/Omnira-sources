@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "source": "org.omnira.hi.bollyflix",
+  "cases": [
+    {
+      "name": "season-page-keeps-direct-and-two-registered-mirrors",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.article.s.S02E04.demo-series."
+      },
+      "grants": ["https://bollyflix.frl"],
+      "playbackProvider": "article",
+      "responses": [
+        {
+          "url": "https://bollyflix.frl/demo-series/",
+          "contentType": "text/html",
+          "body": "<title>Demo Series</title><span id='summary'>Demo</span><h3>Season 2</h3><p><a class='dl' href='/episodes/demo-s2/'>Episodes</a></p>"
+        },
+        {
+          "url": "https://bollyflix.frl/episodes/demo-s2/",
+          "contentType": "text/html",
+          "body": "<h3>Episode 4 720p <a href='/media/S02E04.mp4'>Video</a><a href='/media/sub.vtt' srclang='en'>English</a><a href='https://fastdlserver.cfd/file/Demo04'>Fast</a><a href='https://gdflix.io/d/Alt04'>GD</a></h3><h3>Episode 5 <a href='/media/other.mp4'>Video</a></h3>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.article.s.S02E04.demo-series.",
+          "parts": [{
+            "key": "selection",
+            "segments": [{
+              "key": "renditions",
+              "tracks": [
+                {"kind":"video","height":720,"format":"mp4"},
+                {"kind":"subtitle","language":"en","format":"vtt"},
+                {"kind":"video","deferred_key":"extract/host/fastdlserver.cfd/csx1.file.Demo04"},
+                {"kind":"video","deferred_key":"extract/host/gdflix.io/csx1.d.Alt04"}
+              ]
+            }]
+          }]
+        }
+      }
+    }
+  ]
+}

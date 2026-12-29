@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "source": "org.omnira.hi.moviesdrive",
+  "cases": [
+    {
+      "name": "numbered-span-retains-same-episode-hosts-only",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.article.s.S01E02.demo-series."
+      },
+      "grants": ["https://moviesdrive.forum"],
+      "playbackProvider": "article",
+      "responses": [
+        {
+          "url": "https://moviesdrive.forum/demo-series/",
+          "contentType": "text/html",
+          "body": "<title>Demo Series</title><main><h4>Season 1</h4><h5><a href='/episodes/season-one/'>Episodes</a></h5></main>"
+        },
+        {
+          "url": "https://moviesdrive.forum/episodes/season-one/",
+          "contentType": "text/html",
+          "body": "<main><span>Ep02</span><p><a href='https://hubcloud.mov/drive/Item02'>HubCloud</a></p><p><a href='https://gdlink.dev/file/River02'>GDLink</a></p><p><a href='https://hubcloud.example.org/drive/Item02'>Unregistered</a></p><span>Ep03</span><p><a href='https://hubcloud.mov/drive/Item03'>HubCloud</a></p></main>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.article.s.S01E02.demo-series.",
+          "parts": [{
+            "key": "selection",
+            "segments": [{
+              "key": "renditions",
+              "tracks": [
+                {"kind":"video","deferred_key":"extract/host/hubcloud.mov/csx1.drive.Item02"},
+                {"kind":"video","deferred_key":"extract/host/gdlink.dev/csx1.file.River02"}
+              ]
+            }]
+          }]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "source": "org.omnira.hi.vegamovies",
+  "cases": [
+    {
+      "name":"several-quality-listings-preserve-the-same-episode",
+      "request":{
+        "op":"resolve",
+        "version":1,
+        "work_key":"links.v1.builtin.article-pages.steps.s.S03E02.demo-series."
+      },
+      "grants":["https://vegamovies.mq"],
+      "playbackProvider":"article-pages",
+      "responses":[
+        {
+          "url":"https://vegamovies.mq/demo-series/",
+          "contentType":"text/html",
+          "body":"<title>Demo Series</title><main><h3><span>S03E02 720p</span></h3><p><a href='/quality/demo-a/'>Download</a></p><h5>S03E02 1080p</h5><p><a href='/quality/demo-b/'>Download</a></p><h3>S04E02 720p</h3><p><a href='/quality/other-season/'>Download</a></p></main>"
+        },
+        {
+          "url":"https://vegamovies.mq/quality/demo-a/",
+          "contentType":"text/html",
+          "body":"<p><a href='/media/S03E02.mp4'>Video</a> <a href='/media/S03E02.vtt' srclang='en'>Captions</a></p>"
+        },
+        {
+          "url":"https://vegamovies.mq/quality/demo-b/",
+          "contentType":"text/html",
+          "body":"<p><a href='https://vcloud.fit/video/DemoFile'>V-Cloud</a> <a href='https://vcloud.lol/file/AltFile'>V-Cloud</a></p>"
+        }
+      ],
+      "expect":{
+        "kind":"content",
+        "version":1,
+        "work":{
+          "key":"links.v1.builtin.article-pages.steps.s.S03E02.demo-series.",
+          "parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[
+            {"kind":"video","height":720},
+            {"kind":"subtitle","language":"en"},
+            {"kind":"video","deferred_key":"extract/host/vcloud.fit/csx1.video.DemoFile"},
+            {"kind":"video","deferred_key":"extract/host/vcloud.lol/csx1.file.AltFile"}
+          ]}]}]
+        }
+      }
+    }
+  ]
+}
