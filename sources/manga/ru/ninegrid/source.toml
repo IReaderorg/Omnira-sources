@@ -1,0 +1,11 @@
+id = "org.omnira.ru.ninegrid"
+name = "NineGrid"
+lang = "ru"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://9grid.cc"]
+cover_origins = ["https://9grid.cc"]
+description = "NineGrid · ru manga"

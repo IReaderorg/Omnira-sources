@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.ru.ninegrid",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ru.ninegrid",
+          "lang": "ru",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://9grid.cc/api/external/v1/series?page=0&size=20&sort=popular",
+          "contentType": "application/json",
+          "body": "{\"content\": [{\"id\": 8, \"name\": \"Rain\"}], \"page\": 0, \"totalPages\": 2}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://9grid.cc/8",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://9grid.cc/8/episode/group-b"
+      },
+      "responses": [
+        {
+          "url": "https://9grid.cc/api/external/v1/series/8/issues",
+          "contentType": "application/json",
+          "body": "{\"issues\": [{\"id\": 4, \"number\": \"annual 1\", \"translations\": [{\"id\": \"group-a\", \"teamNames\": [\"A\"]}, {\"id\": \"group-b\", \"teamNames\": [\"B\"]}]}]}"
+        },
+        {
+          "url": "https://9grid.cc/api/external/v1/translations/group-b/pages",
+          "contentType": "application/json",
+          "body": "{\"pages\": [{\"index\": 0, \"url\": \"/b\"}, {\"index\": 1, \"url\": \"/a\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://9grid.cc/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://9grid.cc/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "8",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
