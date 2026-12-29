@@ -1,0 +1,11 @@
+id = "org.omnira.id.kumapoi"
+name = "KumaPoi"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://kumapoi.cc"]
+cover_origins = ["https://kumapoi.cc"]
+description = "KumaPoi · id manga"

@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.id.themanga",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.id.themanga",
+          "lang": "id",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://themanga.site/?q=&sort=popular&page=1",
+          "contentType": "text/html",
+          "body": "<a class=manga-card href=\"/manga/rain\"><span class=card-title>Rain</span></a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://themanga.site/manga/rain",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://themanga.site/manga/rain/episode/manga/rain/chapter-1-5"
+      },
+      "responses": [
+        {
+          "url": "https://themanga.site/manga/rain?all=1",
+          "contentType": "text/html",
+          "body": "<div class=chapter-row data-href=\"/manga/rain/chapter-1-5\"><span class=chapter-title>First</span></div>"
+        },
+        {
+          "url": "https://themanga.site/manga/rain/chapter/1.50",
+          "contentType": "text/html",
+          "body": "<img class=page-img src=\"/b\"><img class=page-img src=\"/a\">"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://themanga.site/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://themanga.site/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/rain",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
