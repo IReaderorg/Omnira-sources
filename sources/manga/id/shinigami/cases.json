@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "source": "org.omnira.id.shinigami",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.id.shinigami",
+          "lang": "id",
+          "nsfw": false,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.shinigami.io/v1/manga/list?offset=0&limit=30&sort=popularity",
+          "contentType": "application/json",
+          "body": "{\"data\": [{\"manga_id\": \"rain\", \"title\": \"Rain\"}], \"meta\": {\"has_next\": true}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://s1.shinigami.mx/series/rain",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://s1.shinigami.mx/series/rain/episode/spring"
+      },
+      "responses": [
+        {
+          "url": "https://api.shinigami.io/v1/chapter/rain/list",
+          "contentType": "application/json",
+          "body": "{\"data\": [{\"chapter_number\": 2, \"chapter_id\": \"summer\"}], \"meta\": {\"has_next\": true, \"next_cursor\": \"old\"}}"
+        },
+        {
+          "url": "https://api.shinigami.io/v1/chapter/rain/list?cursor=old",
+          "contentType": "application/json",
+          "body": "{\"data\": [{\"chapter_number\": 1, \"chapter_id\": \"spring\"}], \"meta\": {\"has_next\": false}}"
+        },
+        {
+          "url": "https://api.shinigami.io/v1/chapter/detail/spring",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"base_url\": \"https://s1.shinigami.mx\", \"chapter\": {\"path\": \"/\", \"data\": [\"b\", \"a\"]}}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://s1.shinigami.mx/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://s1.shinigami.mx/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/rain",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
