@@ -1,0 +1,11 @@
+id = "org.omnira.tr.dizipod"
+name = "DiziPod"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://dizipod.com"]
+cover_origins = []
+description = "Dizi ve film arşivi, bölüm seçimi ve herkese açık sunucular."
