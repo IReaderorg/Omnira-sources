@@ -157,13 +157,11 @@ impl Reader for Madara {
             }
         }
         genres.extend(values(&doc, self.tags)?);
-        let mut seen = BTreeSet::new();
-        genres.retain(|v| seen.insert(v.to_lowercase()));
-        Ok(BookDetails {
-            key: key.into(), title, author: (!people.is_empty()).then(|| people.join(", ")),
+        metadata::finish(s, &doc, BookDetails {
+            key: key.into(), title, author: None,
             status, genres,
             description: paragraph(&doc, self.summary)?, cover_url: cover(s, &doc, self.cover, key)?,
-        })
+        }, people)
     }
 
     fn chapters(&self, s: &Site, key: &str) -> ResultOf<Vec<ChapterItem>> {

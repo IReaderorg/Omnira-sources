@@ -12,6 +12,9 @@ pub fn document(body: &str) -> ResultOf<Node> {
     if doc.select_first("#chapter-protector-data, canvas.protected-chapter-canvas, .reading-content .chapter-locked, .mkjp-tool-warning, [data-reader-progressive]")?.is_some() {
         return Err(DENIED.into());
     }
+    if text(&doc, "title")?.is_some_and(|v| v.to_lowercase().contains("giriş yapın")) {
+        return Err("source.authentication".into());
+    }
     Ok(doc)
 }
 
@@ -80,7 +83,7 @@ pub fn cover(site: &Site, doc: &Node, selector: &str, base: &str) -> ResultOf<Op
 }
 
 pub(crate) fn cover_for(site: &Site, doc: &Node, selector: &str, base: &str, archive: bool) -> ResultOf<Option<String>> {
-    if !archive && matches!(site.provider(), "nonafansub" | "hentaitecanet")
+    if !archive && matches!(site.provider(), "nonafansub" | "hentaitecanet" | "kensscan")
         && let Some(meta) = attr(doc, "meta[property='og:image']", "content")?
         && let Ok(url) = absolute(base, &meta)
         && origin(&url)? == site.origin {
@@ -114,6 +117,7 @@ pub fn cards(site: &Site, doc: &Node, url: &str, rows: &str, link: &str, thumb: 
             result => result?,
         };
         let title = match link {
+            ".post-title a, a.mq-card-story" => text(anchor, "h3")?,
             "a[href*='/porncomic/']" | "a" | "a[href]" => anchor.attr("title").filter(|v| !v.trim().is_empty()),
             "a.comic-block-link" => text(&row, "h3.comic-block-title")?,
             "a.acard, .post-title a" => text(&row, ".ac-t")?,

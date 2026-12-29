@@ -20,6 +20,8 @@ impl Profile for Provider {
     fn reader() -> Self::Family {
         Madara {
             mode: ChapterMode::MangaAjax,
+            author: "",
+            artist: "",
             ..Default::default()
         }
     }
