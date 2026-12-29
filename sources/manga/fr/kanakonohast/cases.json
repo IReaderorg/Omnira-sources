@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "source": "org.omnira.fr.kanakonohast",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "manga/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      },
+      "responses": [
+        {
+          "url": "https://kana-konoha.st/catalogue?sort=populaire",
+          "body": "<a href=\"/manga/sample\" data-card-slug=\"sample\"><h3>Sample</h3></a>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "sequence",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "manga/sample/chapter/1"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://kana-konoha.st/b.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://kana-konoha.st/a.jpg"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://kana-konoha.st/manga/sample",
+          "body": "<a data-chapter-slug=\"1\" href=\"/manga/sample/1/1\"><span data-ch-num>Chapitre 1</span></a>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://kana-konoha.st/manga/sample/1/1",
+          "body": "<script id=\"reader-history\">{\"pages\":2}</script><img data-page-img src=\"/b.jpg\">",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://kana-konoha.st/manga/sample/1/2",
+          "body": "<img data-page-img src=\"/a.jpg\">",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "verification",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "manga/sample/chapter/1"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.verification"
+      },
+      "responses": [
+        {
+          "url": "https://kana-konoha.st/manga/sample",
+          "body": "<a data-chapter-slug=\"1\" href=\"/manga/sample/1/1\"><span data-ch-num>Chapitre 1</span></a>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://kana-konoha.st/manga/sample/1/1",
+          "body": "<div class=\"cf-turnstile\"></div>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}

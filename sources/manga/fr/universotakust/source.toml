@@ -1,0 +1,11 @@
+id = "org.omnira.fr.universotakust"
+name = "Univers Otaku (unoriginal)"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://univers-otaku.st"]
+cover_origins = ["https://univers-otaku.st"]
+description = "Catalogue et lecture des chapitres publics de univers-otaku.st."

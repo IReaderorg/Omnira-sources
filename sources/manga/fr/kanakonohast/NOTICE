@@ -1,0 +1,4 @@
+Adapted to Rust from Keiyoushi extensions-source, src/fr/kanakonohast and lib-multisrc/crunchyscanst.
+https://github.com/keiyoushi/extensions-source/tree/79b9d048914d49008d943dbc4aacd8e6dea07af5/src/fr/kanakonohast
+Copyright the original contributors. Apache License 2.0, see repository LICENSE.
+Omnira changes include ABI 1 bindings, access limits and illustrated resolution.

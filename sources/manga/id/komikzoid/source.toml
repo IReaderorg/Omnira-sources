@@ -1,0 +1,11 @@
+id = "org.omnira.id.komikzoid"
+name = "Komikzoid"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://01.komikzoid.id"]
+cover_origins = ["https://01.komikzoid.id"]
+description = "Illustrated series and chapters from 01.komikzoid.id."
