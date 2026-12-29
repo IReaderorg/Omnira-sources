@@ -479,6 +479,14 @@ pub fn document_header(url: &str, name: &str) -> ResultOf<(Node, Option<String>)
 
 /// Read public list results from a site's form handler without session state.
 pub fn form_query(url: &str, args: &str) -> ResultOf<Value> {
+    serde_json::from_str(&form_response(url, args, true)?).map_err(|_| BAD.into())
+}
+
+pub fn form_document(url: &str, args: &str) -> ResultOf<Node> {
+    Node::parse(&form_response(url, args, false)?)
+}
+
+fn form_response(url: &str, args: &str, json: bool) -> ResultOf<String> {
     if args.len() > 4096 || !ORIGINS.contains(&origin(url)?) {
         return Err(DENIED.into());
     }
@@ -486,8 +494,10 @@ pub fn form_query(url: &str, args: &str) -> ResultOf<Value> {
     req.allow_redirects = false;
     req.use_cookies = false;
     req.headers.insert("Content-Type".into(), "application/x-www-form-urlencoded".into());
-    req.headers.insert("Accept".into(), "application/json".into());
-    serde_json::from_str(&receive(req)?).map_err(|_| BAD.into())
+    if json {
+        req.headers.insert("Accept".into(), "application/json".into());
+    }
+    receive(req)
 }
 
 /// Inertia's public navigation protocol only. Never copy arbitrary headers

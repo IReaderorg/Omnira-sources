@@ -1,0 +1,11 @@
+id = "org.omnira.ko.qtoon"
+name = "Qtoon"
+lang = "ko"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhwa"]
+nsfw = true
+origins = ["https://m.qtoon.co.kr", "https://im.qtoon.co.kr"]
+cover_origins = ["https://m.qtoon.co.kr", "https://im.qtoon.co.kr"]
+description = "Qtoon · ko manhwa"
