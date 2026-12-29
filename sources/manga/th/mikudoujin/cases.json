@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.th.mikudoujin",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.th.mikudoujin",
+          "lang": "th",
+          "nsfw": true,
+          "supports_latest": false
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://miku-doujin.com/?page=1",
+          "contentType": "text/html",
+          "body": "<div class=\"col-6 inz-col\"><a href=\"/leaf/\"><div class=\"inz-title\">Leaf</div></a></div><button class=\"btn-secondary\">Older</button>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://miku-doujin.com/leaf/",
+              "title": "Leaf"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://miku-doujin.com/leaf//episode/leaf/"
+      },
+      "responses": [
+        {
+          "url": "https://miku-doujin.com/leaf/",
+          "contentType": "text/html",
+          "body": "<div class=\"sr-card-body\"></div>"
+        },
+        {
+          "url": "https://miku-doujin.com/leaf/",
+          "contentType": "text/html",
+          "body": "<div id=\"v-pills-tabContent\"><img class=\"lazy\" data-src=\"/b\" src=\"/empty\"><img class=\"page-img\" src=\"/a\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://miku-doujin.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://miku-doujin.com/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "leaf/",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+id = "org.omnira.th.mikudoujin"
+name = "MikuDoujin"
+lang = "th"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://miku-doujin.com"]
+cover_origins = ["https://miku-doujin.com"]
+description = "MikuDoujin · th manga"

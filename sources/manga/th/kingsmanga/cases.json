@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.th.kingsmanga",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.th.kingsmanga",
+          "lang": "th",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.kingsmanga.net/hot-manga/",
+          "contentType": "text/html",
+          "body": "<div id=\"manga\"><div class=\"list-group\"><a href=\"/manga/tree/\">Tree</a><a href=\"/manga/tree/\">Tree</a></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.kingsmanga.net/manga/tree/",
+              "title": "Tree"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.kingsmanga.net/manga/tree//episode/tree-2/"
+      },
+      "responses": [
+        {
+          "url": "https://www.kingsmanga.net/manga/tree/",
+          "contentType": "text/html",
+          "body": "<table class=\"table\"><tbody><tr><td><a href=\"/tree-2/\">อ่าน Tree</a></td></tr></tbody></table>"
+        },
+        {
+          "url": "https://www.kingsmanga.net/tree-2/",
+          "contentType": "text/html",
+          "body": "<div class=\"reader-content\"><div class=\"post-content\"><img src=\"/two\"><img src=\"/one\"></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.kingsmanga.net/two"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.kingsmanga.net/one"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/tree/",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
