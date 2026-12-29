@@ -1,0 +1,13 @@
+Omnira GUpload public video extractor
+Independent Rust implementation under Apache-2.0.
+
+Cloudstream contributors, GPL-3.0, e873fe0c2ea4023d0acf24634a44720ed6fe7de4
+library/src/commonMain/kotlin/com/lagradost/cloudstream3/
+  utils/ExtractorApi.kt:1336 GUpload
+  extractors/GUpload.kt getUrl
+
+One selected public file from a literal JSON config. No nonempty untyped
+track or ad fallback lists, session, payment gate, redirect or script
+execution. HLS renditions and timed text belong to reviewed manifest
+playback. No upstream code or assets copied. Keep inactive pending approval
+of site and media rights and actual playback evidence.

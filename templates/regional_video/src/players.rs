@@ -2,6 +2,7 @@
 //! Public, exact player identities. Called only for a literal link from
 //! the already selected item. No navigation or permission is performed here.
 pub mod cloud_worker;
+mod gupload;
 mod html;
 mod literal;
 mod renditions;
@@ -52,6 +53,8 @@ players! {
     GOODSTREAM_UNO, "goodstream.uno", "goodstreamuno", "Goodstream UNO";
     KRAKENFILES, "krakenfiles.com", "krakenfiles", "Krakenfiles";
     USERSCLOUD, "userscloud.com", "userscloud", "Userscloud";
+    HUBU, "hubu.cloud", "hubucloud", "Hubu";
+    GUPLOAD, "gupload.xyz", "gupload", "GUpload";
     WIBUFILE, "wibufile.com", "wibufile", "Wibufile";
     SECVIDEO, "secvideo1.online", "secvideo1", "Secvideo1";
     FSST, "fsst.online", "fsstonline", "FsstOnline";
@@ -148,11 +151,14 @@ impl Player {
         if self == MODIPLAY {
             return Err(Failure::Unsupported);
         }
-        if self == KRAKENFILES || self == USERSCLOUD {
+        if [KRAKENFILES, USERSCLOUD, HUBU].contains(&self) {
             if self.page(&key)? != url {
                 return Err(Failure::Permission);
             }
             return html::listed(self, url, body);
+        }
+        if self == GUPLOAD {
+            return gupload::listed(&key, body);
         }
         let base = if self == DESUSTREAM {
             let folder = key.split('.').nth(1).and_then(|folder| self.prefix(folder))

@@ -1,0 +1,341 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.hubucloud",
+  "cases": [
+    {
+      "name": "selected-direct-source-only",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://hubu.cloud"
+      ],
+      "responses": [
+        {
+          "url": "https://hubu.cloud/e/River09",
+          "contentType": "text/html",
+          "body": "<source src=\"https://media.example.org/River.S02E03.720p.mp4\" type=\"video/mp4\">",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.e.p.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Hubu",
+                      "seekable": true,
+                      "format": "mp4",
+                      "label": "720p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "explicit-renditions-visible-caption-and-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://hubu.cloud"
+      ],
+      "responses": [
+        {
+          "url": "https://hubu.cloud/e/River09",
+          "contentType": "text/html",
+          "body": "<title>River S02E03</title><video><source src=\"https://media.example.org/River.S02E03.720p.mp4\" type=\"video/mp4\"><source src=\"/River.S02E03.1080p.m3u8\"><source src=\"/River.S02E04.480p.mp4\"><track src=\"/River.S02E03.vtt\" kind=\"subtitles\" srclang=\"en\"><track src=\"/River.S02E04.vtt\" kind=\"captions\" srclang=\"es\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.e.p.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Hubu",
+                      "seekable": true,
+                      "format": "mp4",
+                      "label": "720p"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Hubu",
+                      "seekable": true,
+                      "format": "hls",
+                      "adaptive": true,
+                      "label": "1080p"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "en",
+                      "format": "vtt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-picture-audio-or-hidden-frame",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://hubu.cloud"
+      ],
+      "responses": [
+        {
+          "url": "https://hubu.cloud/e/River09",
+          "contentType": "text/html",
+          "body": "<picture><source src=\"https://media.example.org/River.S02E03.720p.mp4\" type=\"video/mp4\"></picture><audio><source src=\"/other.mp4\"></audio><section hidden><source src=\"/hidden.mp4\"></section>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "skip-restricted-sibling-source",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://hubu.cloud"
+      ],
+      "responses": [
+        {
+          "url": "https://hubu.cloud/e/River09",
+          "contentType": "text/html",
+          "body": "<video><source src=\"/other.mp4\" data-key=\"protected\"><source src=\"/query.mp4?x=1\"><source src=\"https://media.example.org/River.S02E03.720p.mp4\" type=\"video/mp4\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.e.p.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Hubu",
+                      "seekable": true,
+                      "format": "mp4",
+                      "label": "720p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "ambiguous-unrelated-episodes",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://hubu.cloud"
+      ],
+      "responses": [
+        {
+          "url": "https://hubu.cloud/e/River09",
+          "contentType": "text/html",
+          "body": "<video><source src=\"https://media.example.org/River.S02E03.720p.mp4\" type=\"video/mp4\"><source src=\"/River.S02E04.1080p.mp4\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "two-independent-players-not-combined",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://hubu.cloud"
+      ],
+      "responses": [
+        {
+          "url": "https://hubu.cloud/e/River09",
+          "contentType": "text/html",
+          "body": "<video><source src=\"https://media.example.org/River.S02E03.720p.mp4\" type=\"video/mp4\"></video><video><source src=\"https://media.example.org/River.S02E03.720p.mp4\" type=\"video/mp4\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-indirect-player-request",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://hubu.cloud"
+      ],
+      "responses": [
+        {
+          "url": "https://hubu.cloud/e/River09",
+          "contentType": "text/html",
+          "body": "<video><source src=\"https://example.org/e/Other09\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-licensed-player-with-visible-file",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://hubu.cloud"
+      ],
+      "responses": [
+        {
+          "url": "https://hubu.cloud/e/River09",
+          "contentType": "text/html",
+          "body": "<video data-license><source src=\"https://media.example.org/River.S02E03.720p.mp4\" type=\"video/mp4\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "changed-destination-requires-review",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://hubu.cloud"
+      ],
+      "responses": [
+        {
+          "url": "https://hubu.cloud/e/River09",
+          "contentType": "text/html",
+          "body": "",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 302,
+          "headers": {
+            "location": "https://other.example.org/e/River09"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "nonempty-challenge-denied",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://hubu.cloud"
+      ],
+      "responses": [
+        {
+          "url": "https://hubu.cloud/e/River09",
+          "contentType": "text/html",
+          "body": "<video><source src=\"https://media.example.org/River.S02E03.720p.mp4\" type=\"video/mp4\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "headers": {
+            "cf-mitigated": "challenge"
+          }
+        }
+      ],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "unsafe-routes-no-request",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.login"
+      },
+      "grants": [
+        "https://hubu.cloud"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}
