@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.thienthaitruyen",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.vi.thienthaitruyen",
+          "lang": "vi",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://thienthaitruyen17.com/tim-kiem-nang-cao?status=all&sort=rating&page=1",
+          "contentType": "text/html",
+          "body": "<a href=\"/truyen-tranh/may\"><span class=\"line-clamp-2\">Mây</span><img src=\"/thumb\"></a><a href=\"?page=2\">Sau</a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://thienthaitruyen17.com/truyen-tranh/may",
+              "title": "Mây"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://thienthaitruyen17.com/truyen-tranh/may/episode/truyen-tranh/may/c2"
+      },
+      "responses": [
+        {
+          "url": "https://thienthaitruyen17.com/truyen-tranh/may",
+          "contentType": "text/html",
+          "body": "<div class=\"chapter-items\"><a class=\"flex justify-between items-center w-full\" href=\"/truyen-tranh/may/c2\">Chương 2</a></div>"
+        },
+        {
+          "url": "https://thienthaitruyen17.com/truyen-tranh/may/c2",
+          "contentType": "text/html",
+          "body": "<div class=\"center\"><img src=\"/b\"><img src=\"/banner/x\"><img title=\"banner\" src=\"/ad\"><img src=\"/a\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://thienthaitruyen17.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://thienthaitruyen17.com/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen-tranh/may",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
