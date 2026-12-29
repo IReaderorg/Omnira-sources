@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! ProjectFreeTV/PrimeSrc call loadExtractor on a returned URL in CSX.
-//! Here a selected server may propose one independently reviewed public
-//! player. No returned URL is ever fetched by CineStream.
+//! Here a selected server may propose independently reviewed public
+//! players. No returned URL is ever fetched by CineStream.
 use super::{primesrc, projectfreetv};
-use omnira_regional_video::routing;
+use omnira_regional_video::{media, routing};
+use serde_json::Value;
+use std::hash::{DefaultHasher, Hasher};
 use omnira_source_sdk::{
     capabilities::Failure,
     content::{Page, Request, Track},
@@ -48,32 +50,90 @@ fn proposal(url: &str) -> Option<Track> {
     (site.page(key).ok()? == url).then_some(track)
 }
 
-#[derive(Default)]
-pub(super) struct Fallback {
-    first: Option<Track>,
-    conflict: bool,
-}
-
-impl Fallback {
-    pub(super) fn consider(&mut self, url: &str) {
-        if self.conflict { return; }
-        let Some(next) = proposal(url) else { return };
-        match &self.first {
-            None => self.first = Some(next),
-            Some(first) if first.deferred_key == next.deferred_key => {}
-            Some(_) => self.conflict = true,
+/// The host owns expiry decisions. A selected reply must never extend the
+/// listing's deadline or drop a malformed explicit restriction.
+pub(super) fn deadline(rows: &[&Value]) -> Result<Option<u64>, Failure> {
+    let mut until = None;
+    for row in rows {
+        for key in ["expiresAt", "expires_at"] {
+            if row[key].is_null() {
+                continue;
+            }
+            let value = row[key].as_u64()
+                .filter(|s| (1..=253_402_300_799).contains(s))
+                .ok_or(Failure::InvalidResponse)?;
+            until = Some(until.map_or(value, |old: u64| old.min(value)));
         }
     }
+    Ok(until)
+}
 
-    pub(super) fn unique(self) -> Result<Track, Failure> {
-        if self.conflict { return Err(Failure::Unavailable); }
-        self.first.ok_or(Failure::Unavailable)
+#[derive(Default)]
+pub(super) struct Choices {
+    pub(super) direct: bool,
+    pub(super) tracks: Vec<Track>,
+}
+
+impl Choices {
+    pub(super) fn consider(&mut self, url: &str, rows: &[&Value]) {
+        let Some(track) = proposal(url) else { return };
+        self.offer(track, rows);
+    }
+
+    pub(super) fn offer(&mut self, mut track: Track, rows: &[&Value]) {
+        let Ok(until) = deadline(rows) else { return };
+        let Some(handle) = track.deferred_key.as_deref() else { return };
+        if track.url.is_some() || track.kind != "video" || track.cast || track.download {
+            return;
+        }
+        if let Some(old) = self.tracks.iter_mut().find(|t| t.deferred_key == track.deferred_key) {
+            old.expires_at = old.expires_at.into_iter().chain(until).min();
+            return;
+        }
+        if self.tracks.len() >= 16 {
+            return;
+        }
+        // Key by the reviewed service AND opaque asset, independently of
+        // reply order, mutable quality labels and rotating expiry.
+        let mut identity = DefaultHasher::new();
+        identity.write(handle.as_bytes());
+        track.key = format!("resolver-{:016x}", identity.finish());
+        track.expires_at = until;
+        if let Some(n) = rows.iter().find_map(|r| r["quality"].as_str().and_then(media::quality)) {
+            track.label.push_str(&format!(" {n}p"));
+        }
+        if let Some(lang) = rows.iter().find_map(|row| {
+            row["lang"].as_str().or_else(|| row["language"].as_str()).and_then(media::language)
+        }).filter(|s| (2..=3).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_alphabetic())) {
+            track.language = Some(lang.to_ascii_lowercase());
+            track.label.push_str(&format!(" {}", lang.to_ascii_uppercase()));
+        }
+        self.tracks.push(track);
+    }
+
+    pub(super) fn finish(mut self, direct: bool) -> Result<Self, Failure> {
+        if !direct && self.tracks.is_empty() {
+            return Err(Failure::Unavailable);
+        }
+        self.direct = direct;
+        self.tracks.sort_by(|a, b| a.label.cmp(&b.label).then(a.key.cmp(&b.key)));
+        // Opaque handles stay out of UI labels even on identical mirrors.
+        let mut from = 0;
+        while from < self.tracks.len() {
+            let count = self.tracks[from..].iter().take_while(|t| t.label == self.tracks[from].label).count();
+            if count > 1 {
+                for (i, track) in self.tracks[from..from + count].iter_mut().enumerate() {
+                    track.label.push_str(&format!(" {}", i + 1));
+                }
+            }
+            from += count;
+        }
+        Ok(self)
     }
 }
 
-// The existing direct-only caller must not report success for a handoff.
-pub(super) fn direct(selected: Option<Track>) -> Result<(), Failure> {
-    if selected.is_some() { Err(Failure::Unavailable) } else { Ok(()) }
+pub(super) fn direct(selected: Choices) -> Result<(), Failure> {
+    if selected.direct { Ok(()) } else { Err(Failure::Unavailable) }
 }
 
 /// Called after the standard registry has validated steps and the handle.
@@ -93,19 +153,18 @@ pub(crate) fn selected(
         return Err(Failure::Permission);
     }
     let mut links = Links::default();
-    let handoff = match provider {
+    let picks = match provider {
         projectfreetv::KEY => projectfreetv::routed(kind, id, &mut links),
         primesrc::KEY => primesrc::routed(kind, id, &mut links),
         _ => return Err(Failure::Unsupported),
     }?;
-    match handoff {
-        None => {
-            let segment = links.segment(edition, "renditions")?;
-            let part = edition.part("selection", "CineStream", vec![segment]);
-            Ok(edition.work(&request.work_key, "CineStream", vec![part]).into())
-        }
-        Some(track) => routing::handoff(request, edition, track),
-    }
+    let mut tracks = if picks.direct {
+        links.segment(edition, "renditions")?.tracks
+    } else {
+        Vec::new()
+    };
+    tracks.extend(picks.tracks);
+    routing::selected(request, edition, "CineStream", tracks)
 }
 
 #[cfg(test)]
@@ -113,17 +172,47 @@ mod tests {
     use super::*;
 
     #[test]
-    fn duplicate_public_link_is_a_single_choice_but_conflicting_hosts_are_not() {
-        let mut one = Fallback::default();
-        for _ in 0..2 { one.consider("https://vidoza.net/embed-UnitCase1.html"); }
-        let t = one.unique().unwrap();
-        assert_eq!(t.deferred_key.as_deref(), Some("extract/org.omnira.en.vidozapublic/public1.UnitCase1"));
-        assert!(t.url.is_none() && !t.download && !t.cast);
+    fn repeats_keep_the_first_deadline_and_distinct_players_keep_their_identities() {
+        let mut options = Choices::default();
+        for expiry in [2_100_000_000_u64, 2_000_000_000, 2_200_000_000] {
+            options.consider("https://vidoza.net/embed-UnitCase1.html", &[
+                &serde_json::json!({"expiresAt":expiry,"lang":"it","quality":"720p"}),
+            ]);
+        }
+        let track = &options.tracks[0];
+        assert_eq!(track.deferred_key.as_deref(), Some("extract/org.omnira.en.vidozapublic/public1.UnitCase1"));
+        assert_eq!(track.expires_at, Some(2_000_000_000));
+        assert_eq!(track.language.as_deref(), Some("it"));
+        assert!(track.label.ends_with("720p IT"));
+        assert!(track.url.is_none() && !track.download && !track.cast);
+        let key = track.key.clone();
+        options.consider("https://videzz.net/embed-UnitCase1.html", &[]);
+        let picks = options.finish(false).unwrap();
+        assert_eq!(picks.tracks.len(), 2);
+        assert_ne!(picks.tracks[0].key, picks.tracks[1].key);
+        let mut reordered = Choices::default();
+        reordered.consider("https://videzz.net/embed-UnitCase1.html", &[]);
+        reordered.consider("https://vidoza.net/embed-UnitCase1.html", &[]);
+        assert_eq!(reordered.tracks[1].key, key);
+        assert!(direct(picks).is_err());
+    }
 
-        let mut two = Fallback::default();
-        two.consider("https://vidoza.net/embed-UnitCase1.html");
-        two.consider("https://videzz.net/embed-UnitCase1.html");
-        assert!(two.unique().is_err());
+    #[test]
+    fn repeated_site_labels_remain_distinct_and_bounded_without_disclosing_asset_keys() {
+        let mut options = Choices::default();
+        options.consider("https://vidoza.net/embed-NoExpiry.html", &[&serde_json::json!({"expiresAt":"bad"})]);
+        assert!(options.tracks.is_empty());
+        for index in 10..40 {
+            options.consider(&format!("https://vidoza.net/embed-UnitCase{index}.html"), &[]);
+        }
+        let picks = options.finish(true).unwrap();
+        assert_eq!(picks.tracks.len(), 16);
+        let mut labels = std::collections::BTreeSet::new();
+        for track in &picks.tracks {
+            assert!(labels.insert(&track.label));
+            assert!(!track.label.contains("UnitCase"));
+        }
+        assert!(direct(picks).is_ok());
     }
 
     #[test]
