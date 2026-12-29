@@ -28,8 +28,8 @@ const DIRECT: &str = r#"window.player = {
     ],
     en: 'https://video.example/v3-en.vtt',
     mirrors: [
-        {server: 'east', file: 'a3', expiry: 2400000000000},
-        {server: 'west', file: 'b3', expiry: 2400000000000},
+        {server: 'east', file: 'a3', expiry: 2400000000},
+        {server: 'west', file: 'b3', expiry: 2400000000},
     ],
 };"#;
 const EMBED: &str = r#"{"id":"tt0000011:2:3","cut":"sub","file":"e3","host":"embed.example"}"#;
@@ -144,10 +144,15 @@ impl Cloudstream for Demo {
         }
     }
 
+    fn server_switches(&self) -> &'static [factory::ServerSwitch] {
+        &[factory::ServerSwitch { provider: "mirror", label: "Hide mirror" }]
+    }
+
     fn capabilities(&self) -> Vec<Capability> {
         let mut features = factory::capabilities();
         features.push(factory::EXTRACTOR_ROUTING.optional());
         features.push(factory::EXTRACTOR_CHOICES.optional());
+        features.push(factory::PLAYBACK_SWITCHES.optional());
         features
     }
 

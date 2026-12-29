@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "source": "org.omnira.de.dmax",
+  "cases": [
+    {
+      "name": "public-season-zero-and-same-owner-continuation",
+      "request": {"op":"resolve","version":1,"work_key":"sendungen/feldtest"},
+      "responses": [{
+        "url":"https://public.aurora.enhanced.live/site/page/feldtest/?filter[environment]=dmaxde&parent_slug=sendungen&v=2",
+        "contentType":"application/json",
+        "body":"{\"title\":\"Feldtest\",\"slug\":\"feldtest\",\"blocks\":[{\"showId\":\"field\",\"items\":[{\"id\":\"71001\",\"seasonNumber\":0,\"episodeNumber\":1,\"title\":\"Spezial\"},{\"id\":\"71003\",\"title\":\"Vorschau\",\"videoType\":\"TRAILER\"}]},{\"showId\":\"field\",\"items\":[{\"id\":\"71002\",\"episodeNumber\":2,\"seasonNumber\":1,\"title\":\"Weiter\"}]},{\"showId\":\"other\",\"items\":[{\"id\":\"71004\",\"title\":\"Nebenan\"}]}]}"
+      }],
+      "expect":{
+        "kind":"content",
+        "version":1,
+        "work":{
+          "key":"sendungen/feldtest",
+          "kind":"mixed",
+          "parts":[
+            {"key":"episode-71001","collection_key":"season-0","number":"1","segments":[
+              {"key":"video","tracks":[{"kind":"video","deferred_key":"links.v1.builtin.dmaxde.s.episode-71001.sendungen.feldtest"}]}
+            ]},
+            {"key":"episode-71002","collection_key":"season-1","number":"2","segments":[
+              {"key":"video","tracks":[{"kind":"video","deferred_key":"links.v1.builtin.dmaxde.s.episode-71002.sendungen.feldtest"}]}
+            ]}
+          ]
+        }
+      }
+    },
+    {
+      "name":"denied-write-never-starts-the-exchange",
+      "request":{"op":"resolve","version":1,"work_key":"links.v1.builtin.dmaxde.s.episode-71001.sendungen.feldtest"},
+      "grants":["https://public.aurora.enhanced.live"],
+      "playbackProvider":"dmaxde",
+      "playbackExchange":{"bootstrap":"/token?realm=de","field":"data.attributes.token","submit":"/playback/v3/videoPlaybackInfo"},
+      "approveWrite":false,
+      "expectError":"source.permission"
+    }
+  ]
+}

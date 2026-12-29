@@ -22,7 +22,7 @@ fn choices(request: &Request) -> Choices<'_> {
 fn direct(key: &str) -> Track {
     let mut track = Track::file(key, "video", "720p", format!("https://media.example/{key}.mp4"));
     track.height = Some(720);
-    track.expires_at = Some(2_400_000_000_000);
+    track.expires_at = Some(2_400_000_000);
     track
 }
 
@@ -34,7 +34,7 @@ fn mixed(request: &Request) -> Choices<'_> {
     assert_eq!(options.links("sub", primary), Ok(2));
     for (key, file) in [("east", "e3"), ("west", "w3")] {
         let target = Extractor::Host("player.example");
-        let expiry = Some(2_400_000_000_000);
+        let expiry = Some(2_400_000_000);
         assert_eq!(options.extractor("sub", target, key, key, file, expiry), Ok(true));
         assert_eq!(options.extractor("sub", target, key, key, file, expiry), Ok(false));
     }
@@ -55,7 +55,7 @@ fn mixed_choices_preserve_direct_and_distinct_mirrors() {
     let [segment] = part.segments.as_slice() else { panic!("one cut expected") };
     let tracks = &segment.tracks;
     assert_eq!(tracks.len(), 4);
-    assert_eq!(tracks[0].expires_at, Some(2_400_000_000_000));
+    assert_eq!(tracks[0].expires_at, Some(2_400_000_000));
     assert_eq!(tracks[1].language.as_deref(), Some("en"));
     assert_eq!(tracks[2].deferred_key.as_deref(), Some("extract/host/player.example/e3"));
     assert_eq!(tracks[3].deferred_key.as_deref(), Some("extract/host/player.example/w3"));

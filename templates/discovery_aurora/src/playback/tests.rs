@@ -30,6 +30,7 @@ fn the_exchange_is_optional_and_requests_no_account_or_cookie_capabilities() {
         ("host.http.write", 1),
         ("host.playback_context", 1),
         ("host.playback_exchange", 1),
+        ("host.playback_switches", 1),
     ] {
         assert!(
             features

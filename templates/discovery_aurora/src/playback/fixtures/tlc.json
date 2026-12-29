@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "source": "org.omnira.de.tlc",
+  "cases": [
+    {
+      "name":"display-only-id-and-other-show-exclusion",
+      "request":{"op":"resolve","version":1,"work_key":"sendungen/feldtest"},
+      "responses":[{
+        "url":"https://public.aurora.enhanced.live/site/page/feldtest/?filter[environment]=tlcde&parent_slug=sendungen&v=2",
+        "contentType":"application/json",
+        "body":"{\"title\":\"Feldtest\",\"slug\":\"feldtest\",\"blocks\":[{\"showId\":\"field\",\"items\":[{\"id\":\"display\",\"title\":\"Demnächst\",\"show\":{\"id\":\"field\"}},{\"id\":\"71002\",\"title\":\"Fremd\",\"show\":{\"id\":\"other\"}}]}]}"
+      }],
+      "expect":{
+        "kind":"content","version":1,
+        "work":{
+          "key":"sendungen/feldtest","kind":"mixed",
+          "parts":[{"key":"episode-display","title":"Demnächst","kind":"episode","segments":[]}]
+        }
+      }
+    },
+    {
+      "name":"film-key-cannot-substitute-for-episode",
+      "request":{"op":"resolve","version":1,"work_key":"links.v1.builtin.tlcde.s.film-71001.sendungen.feldtest"},
+      "grants":["https://public.aurora.enhanced.live"],
+      "playbackProvider":"tlcde",
+      "playbackExchange":{"bootstrap":"/token?realm=de","field":"data.attributes.token","submit":"/playback/v3/videoPlaybackInfo"},
+      "approveWrite":true,
+      "expectError":"source.permission"
+    }
+  ]
+}
