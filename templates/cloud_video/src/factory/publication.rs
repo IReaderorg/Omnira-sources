@@ -2,13 +2,15 @@
 //! Bounds published with one public response. No local clock, second
 //! request, signature parsing or dependence on the machine's time zone.
 use omnira_source_sdk::{
-    capabilities::Failure,
+    capabilities::{Failure, Feature},
     content::Track,
     host::utilities,
     protocol::HostHttpResponse,
 };
 
 const LAST_SECOND: u64 = 253_402_300_799;
+pub const TIME_UTILITY: Feature = Feature::new("host.utilities", 1);
+pub const CATALOG_DATES: Feature = Feature::new("host.dates", 1);
 
 #[derive(Clone, Copy, Default)]
 pub struct ResponseTime {
@@ -27,6 +29,9 @@ fn seconds(raw: &str) -> Option<u64> {
 
 impl ResponseTime {
     pub fn from_response(reply: &HostHttpResponse) -> Self {
+        if !TIME_UTILITY.supported() {
+            return Self::default();
+        }
         let header = |name: &str| {
             let mut values = reply.headers.iter().filter(|(k, _)| k.eq_ignore_ascii_case(name));
             let (_, value) = values.next()?;
@@ -39,6 +44,12 @@ impl ResponseTime {
     /// Beginning is inclusive. Expiry is exclusive. Cached age may
     /// shorten a window but cannot unlock a future publication.
     pub fn window(self, begin: Option<&str>, end: Option<&str>) -> Result<Option<u64>, Failure> {
+        if begin.is_none() && end.is_none() {
+            return Ok(None);
+        }
+        if self.issued.is_none() {
+            return Err(Failure::Unavailable);
+        }
         let parse = |raw: &str| seconds(raw).ok_or(Failure::InvalidResponse);
         self.bounds(begin.map(parse).transpose()?, end.map(parse).transpose()?)
     }
@@ -53,6 +64,10 @@ impl ResponseTime {
             .map(|s| if s.len() <= 128 { s } else { "" }).collect();
         if dates.is_empty() {
             return Ok(vec![true; rows.len()]);
+        }
+        if self.issued.is_none() || !CATALOG_DATES.supported() {
+            // An older host can still present entries with no time window.
+            return Ok(rows.iter().map(|(a, b)| a.is_none() && b.is_none()).collect());
         }
         let times = utilities::dates(&dates, None).map_err(|_| Failure::InvalidResponse)?;
         if times.len() != dates.len() {
@@ -127,6 +142,8 @@ mod tests {
     fn missing_response_time_never_unlocks_a_dated_selection() {
         let clock = ResponseTime::default();
         assert_eq!(clock.bounds(None, None), Ok(None));
+        assert_eq!(clock.windows(&[(None, None), (Some("2026-01-01"), None)]).unwrap(),
+            vec![true, false]);
         assert_eq!(clock.bounds(None, Some(800)), Err(Failure::Unavailable));
         let cached = ResponseTime { issued: Some(700), age: 20 };
         assert_eq!(cached.bounds(Some(710), None), Err(Failure::Unavailable));

@@ -499,6 +499,10 @@ impl<L: Language> Service for Arte<L> {
     const ORIGINS: &'static [&'static str] = &[WEB, API];
     const PROVIDER: &'static str = "arte";
     const RESOLVER: &'static str = API;
+    const OPTIONAL_FEATURES: &'static [omnira_source_sdk::capabilities::Feature] = &[
+        europe_video::publication::TIME_UTILITY,
+        europe_video::publication::CATALOG_DATES,
+    ];
 
     fn supports(id: &str, _: bool) -> bool {
         player_id(id)

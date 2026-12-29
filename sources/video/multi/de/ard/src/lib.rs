@@ -804,6 +804,9 @@ impl Service for Ard {
     const ORIGINS: &'static [&'static str] = &[API];
     const PROVIDER: &'static str = "ard";
     const RESOLVER: &'static str = API;
+    const OPTIONAL_FEATURES: &'static [omnira_source_sdk::capabilities::Feature] = &[
+        europe_video::publication::TIME_UTILITY,
+    ];
 
     fn supports(id: &str, _: bool) -> bool {
         id_ok(id)
