@@ -1,0 +1,11 @@
+id = "org.omnira.multi.fsicomics"
+name = "FSI Comics"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://fsicomics.com", "https://es.fsicomics.com", "https://de.fsicomics.com", "https://fr.fsicomics.com", "https://it.fsicomics.com", "https://pt.fsicomics.com"]
+cover_origins = ["https://fsicomics.com", "https://es.fsicomics.com", "https://de.fsicomics.com", "https://fr.fsicomics.com", "https://it.fsicomics.com", "https://pt.fsicomics.com"]
+description = "Mature illustrated posts with a single issue per work."

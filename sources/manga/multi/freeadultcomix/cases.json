@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.freeadultcomix",
+  "cases": [
+    {
+      "name": "issue",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "es/demo//chapter/issue"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://freeadultcomix.com/1.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://freeadultcomix.com/demo/",
+          "body": "<div class=\"post-conteudo\"><h1>Sample</h1></div><div class=\"post-texto\"><img src=\"/2.png\" srcset=\"/3.png 80w, /1.png 160w\"></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "unknown",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "es/demo//chapter/unknown"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": []
+    }
+  ]
+}

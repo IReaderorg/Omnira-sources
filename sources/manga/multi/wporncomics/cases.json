@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.wporncomics",
+  "cases": [
+    {
+      "name": "issue",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "pt-BR/comix1/demo//chapter/issue"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://pt.wporncomics.com/1.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://pt.wporncomics.com/comix1/demo/",
+          "body": "<h1 class=\"block-name-comix\">Sample</h1><div id=\"block-image-slide\"><a rel=\"group\"><img data-src=\"/1.png\"><img alt=\"Premium\" data-src=\"/2.png\"></a></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "unknown",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "pt-BR/comix1/demo//chapter/unknown"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": []
+    }
+  ]
+}

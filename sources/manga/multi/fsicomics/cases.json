@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.fsicomics",
+  "cases": [
+    {
+      "name": "issue",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "pt-BR/demo//chapter/issue"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://pt.fsicomics.com/1.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://pt.fsicomics.com/demo/",
+          "body": "<h1 class=\"s-title\">Sample</h1><div class=\"entry-content\"><div class=\"wp-block-gallery\"><img data-src=\"/1-scaled.png\"><img src=\"/1.png\"></div></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "unknown",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "pt-BR/demo//chapter/unknown"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": []
+    }
+  ]
+}
