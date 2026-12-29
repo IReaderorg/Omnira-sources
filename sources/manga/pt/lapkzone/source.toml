@@ -1,0 +1,11 @@
+id = "org.omnira.pt.lapkzone"
+name = "Lapkzone"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://lapkzone.com"]
+cover_origins = ["https://lapkzone.com"]
+description = "Illustrated series from Lapkzone."

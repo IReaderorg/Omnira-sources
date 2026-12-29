@@ -1,0 +1,11 @@
+id = "org.omnira.es.gcomics"
+name = "Gcomics"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://gcomics.online"]
+cover_origins = ["https://gcomics.online"]
+description = "Illustrated series from Gcomics."

@@ -1,0 +1,11 @@
+id = "org.omnira.it.hentaifantasy"
+name = "HentaiFantasy"
+lang = "it"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://hentaifantasy.it"]
+cover_origins = ["https://hentaifantasy.it"]
+description = "Illustrated series from HentaiFantasy."

@@ -46,7 +46,7 @@ fn form(url: &mut String, f: &[FilterValue]) -> ResultOf<()> {
 pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookPage> {
     let tpl = CONFIG.routes[match mode { "popular" => 0, "latest" => 1, _ => 2 }];
     if tpl.is_empty() { return Err(UNSUPPORTED.into()); }
-    if n != 1 && !tpl.contains("{page") && !matches!(MODULE, "dassouscan" | "montetai" | "hentaifusion") {
+    if n != 1 && !tpl.contains("{page") && !matches!(MODULE, "dassouscan" | "montetai" | "hentaifusion" | "teamx" | "mangabab" | "hentaifantasy" | "mundohentai") {
         return Ok(BookPage { books: vec![], has_next_page: false });
     }
     let mut url = format!("{SITE}{}", params(tpl, n, q));
@@ -56,12 +56,24 @@ pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookP
             let slug = clean(category)?;
             let paging = params("{paged}",n,"");
             url = match MODULE {
+                "horahentai" => format!("{SITE}/category/{slug}/{paging}"),
+                "hqdesexo" if n == 1 => format!("{SITE}/categoria/{slug}/"),
+                "hqdesexo" => format!("{SITE}/categoria/{slug}/{n}/"),
                 "brasilhentai" => format!("{SITE}/category/{slug}/page/{n}/"),
                 "hentaiyaoi" | "superhq" | "hentaifusion" => format!("{SITE}/category/{slug}/{paging}"),
                 _ => return Err(BAD.into()),
             };
         }
         if MODULE == "hentaifusion" && n > 1 && category.is_empty() { parameter(&mut url,"paged",&n.to_string()); }
+        if matches!(MODULE,"horahentai"|"mundohentai") && q.is_empty() {
+            let tag = filter_text(f,"_tag");
+            let paging = params("{paged}",n,"");
+            if !tag.is_empty() { url = format!("{SITE}/tag/{}/{paging}",clean(tag)?); }
+            else if category.is_empty() { url = format!("{SITE}{}",params(CONFIG.routes[0],n,q)); }
+        }
+        if MODULE == "hqdesexo" && q.is_empty() && category.is_empty() {
+            url = if n == 1 { format!("{SITE}/") } else { format!("{SITE}/{n}/") };
+        }
         if MODULE == "hentaicomics" && q.is_empty() { return Ok(BookPage { books: vec![], has_next_page: false }); }
         if MODULE == "fenixproject" && q.is_empty() { url = format!("{SITE}/manhwas?pagina={n}"); }
         if MODULE == "exhentainetbr" && q.is_empty() && !filter_text(f,"letra").is_empty() {
@@ -70,9 +82,15 @@ pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookP
         if MODULE == "pointzerotoons" && filter_text(f,"order").is_empty() { parameter(&mut url,"order","popular"); }
         if MODULE == "montetai" && !q.is_empty() { parameter(&mut url, "s", q); }
         if MODULE == "spnmanga" && filter_text(f, "sort").is_empty() { parameter(&mut url, "sort", "popular"); }
-        form(&mut url, f)?;
+        if MODULE == "teamx" && q.is_empty() { url = format!("{SITE}/series"); }
+        if MODULE == "hentailek" && q.is_empty() {
+            url = format!("{SITE}/library?page={n}");
+            if filter_text(f,"sort").is_empty() { parameter(&mut url,"sort","latest"); }
+        }
+        if q.is_empty() || !matches!(MODULE,"teamx" | "hentailek") { form(&mut url, f)?; }
     }
     if MODULE == "montetai" { parameter(&mut url, "mt_page", &n.to_string()); }
+    if matches!(MODULE,"teamx" | "mangabab") && n > 1 { parameter(&mut url,"page",&n.to_string()); }
     if MODULE == "dassouscan" && n > 1 { parameter(&mut url, "page", &n.to_string()); }
     if MODULE == "hentaifusion" || MODULE == "superhq" {
         if let Some((path, query)) = url.split_once('?') {
@@ -91,8 +109,43 @@ pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookP
         }
         return Ok(BookPage { books, has_next_page: false });
     }
-    let doc = page(&url)?;
-    let [mut rows, mut link, title, mut cover_rule] = CONFIG.cards;
+    if MODULE == "hqdesexo" && mode == "latest" && n == 1 { url = format!("{SITE}/"); }
+    if MODULE == "mundohentai" && n > 1 && url.ends_with('/') { url.pop(); }
+    if MODULE == "horahentai" && mode == "search" && q.is_empty() && filter_text(f,"_tag").is_empty() && filter_text(f,"_category").is_empty() {
+        url = format!("{SITE}/{}",params("{paged}",n,q));
+    }
+    if MODULE == "quadrinhosdesexo" || MODULE == "lapkzone" && mode != "popular" || MODULE == "pandasuki" && mode != "latest" {
+        return posts(url,q,f,n);
+    }
+    let doc = if MODULE == "hentaifantasy" && mode == "search" {
+        let tags = filter_text(f,"_tags");
+        let mut body = String::new();
+        if tags.is_empty() {
+            if q.chars().count() < 3 { return Err(BAD.into()); }
+            parameter(&mut body,"search",q);
+        } else {
+            url = format!("{SITE}/search_tags");
+            for pair in tags.split(',') {
+                let (id,slug) = pair.trim().split_once('=').ok_or(BAD)?;
+                parameter(&mut body,"tag[]",decimal(id)?);
+                if !tags.contains(',') { url = format!("{SITE}/tag/{}/{n}",clean(slug)?); }
+            }
+        }
+        public(form_document(&url,body.trim_start_matches('?'))?)?
+    } else { page(&url)? };
+    let [mut rows, mut link, mut title, mut cover_rule] = CONFIG.cards;
+    if MODULE == "hentaifantasy" && doc.select_first("article.element")?.is_none() {
+        [rows,link,title,cover_rule] = ["div.group","div.title > a@href","div.title > a@title","img.preview@src"];
+    }
+    if MODULE == "teamx" && mode == "latest" {
+        [rows,link,title,cover_rule] = ["div.last-chapter div.box","div.info a@href","div.info a h3","div.imgu img@src"];
+    }
+    if MODULE == "teamx" && mode == "search" && !q.is_empty() {
+        [rows,link,title,cover_rule] = ["div.tx-grid a.tx-card","@href","h3","img@src"];
+    }
+    if MODULE == "arabshentai" && mode == "search" {
+        [rows,link,title,cover_rule] = [".search-page .result-item article",".details .title a@href",".details .title",".image .thumbnail a img@src"];
+    }
     if MODULE == "furyosquad" && mode == "latest" {
         rows = "table.table-striped tr";
         link = "span.fs-comic-title a@href";
@@ -141,7 +194,9 @@ pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookP
     let mut books = Vec::new();
     for node in nodes {
         if !shown(&node)? { continue; }
+        if MODULE == "mundohentai" && node.text().contains("Tufos") { continue; }
         let Some(href) = select(&node, link)? else { continue; };
+        if MODULE == "arabshentai" && node.select_first(".tvshows")?.is_some() { continue; }
         if MODULE == "eternalmangas" && field(&node,".em-series-type-badge")?.as_deref() == Some("Novela") { continue; }
         if MODULE == "mhscans" && field(&node,"div.comic-cover ~ span")?.is_some_and(|v| v.contains("Novel")) { continue; }
         if MODULE == "bryaoi" && node.text().contains("(Novel)") { continue; }
@@ -149,21 +204,28 @@ pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookP
             Some(name) => name,
             None if MODULE == "hentaifusion" => need(&node,"span.thumb-titulo")?,
             None if MODULE == "hentaicomics" => need(&node,"h2.link")?,
+            None if MODULE == "ikuhentai" => need(&node,"div.item-thumb > a, div.tab-thumb > a")?,
+            None if MODULE == "mangabab" => need(&node,"img@alt")?,
             None if MODULE == "fenixproject" => need(&node,"img@alt")?,
             None => continue,
         };
-        if mode == "search" && !tpl.contains("{query}") && !matches!(MODULE,"montetai" | "hentaifusion") &&
+        if mode == "search" && !tpl.contains("{query}") && !matches!(MODULE,"montetai" | "hentaifusion" | "hentaifantasy") &&
             !title.to_lowercase().contains(&q.to_lowercase()) { continue; }
         let path = match route(&url,&href) {
             Err(_) if matches!(MODULE,"hentaidatia" | "hentaiyaoi" | "superhentai" | "superhq") => continue,
             result => result?,
         };
+        if MODULE == "hentailek" && path.trim_end_matches('/').split('/').count() != 2 { continue; }
         if !path.starts_with(CONFIG.prefix) || !seen.insert(path.clone()) { continue; }
         validate(&path)?;
         let art = select(&node, cover_rule)?.and_then(|v| at(&url, &v).ok());
         books.push(book(&path, &title, art.as_deref())?);
     }
     let has_next_page = match MODULE {
+        "hentaifantasy" => doc.select("div.next > a.gbutton")?.iter().any(|a| a.text().contains('»')),
+        "mangabab" => doc.select("a[href*='page=']")?.iter().any(|a| a.text().trim() == "›"),
+        "teamx" if mode == "search" && !q.is_empty() => doc.select_first(".tx-pager > a.tx-pager-btn:last-child")?.is_some(),
+        "arabshentai" if mode == "search" => doc.select_first(".pagination span.current + a")?.is_some(),
         "hentaifusion" => doc.select("a")?.iter().any(|a| a.text().contains("Próxima página")),
         "blitztoons" => doc.select("nav.pager a")?.iter().any(|a| a.text().contains("Próxima")),
         "hentaicomics" if mode == "popular" => false,
@@ -173,6 +235,43 @@ pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookP
         _ => doc.select_first(&CONFIG.next.replace("{next}", &(n+1).to_string()))?.is_some(),
     };
     Ok(BookPage { books, has_next_page })
+}
+
+fn posts(mut url: String, q: &str, filters: &[FilterValue], n: u32) -> ResultOf<BookPage> {
+    let panda = MODULE == "pandasuki";
+    let count = if panda { 20 } else { 40 };
+    let mut pinned = BTreeSet::new();
+    if MODULE == "lapkzone" && n == 1 {
+        let sticky = xhr_json(&format!("{SITE}/wp-json/wp/v2/posts?page=1&per_page=40&sticky=true&_fields=slug,title,yoast_head_json.og_image"))?;
+        for row in array(&sticky)? { pinned.insert(scalar(&row["slug"])?); }
+    }
+    if panda {
+        if filter_text(filters,"orderby").is_empty() { parameter(&mut url,"orderby","post_views"); }
+        parameter(&mut url,"order",if filter_text(filters,"orderby") == "title" { "asc" } else { "desc" });
+        if !filter_text(filters,"genero[terms]").is_empty() { parameter(&mut url,"genero[operator]","AND"); }
+        url.push_str("&_embed=wp:featuredmedia&_fields=slug,title,_links.wp:featuredmedia,_embedded");
+    } else {
+        if !q.is_empty() { parameter(&mut url,"orderby","relevance"); }
+        else if MODULE == "quadrinhosdesexo" { parameter(&mut url,"orderby","modified"); }
+        if !filter_text(filters,"categories[terms]").is_empty() { parameter(&mut url,"categories[operator]","AND"); }
+        url.push_str(if MODULE == "lapkzone" { "&_fields=slug,title,yoast_head_json.og_image" }
+            else { "&_fields=slug,link,title,yoast_head_json.og_image" });
+    }
+    if !q.is_empty() { parameter(&mut url,"search",q); }
+    let data = xhr_json(&url)?;
+    let entries = array(&data)?;
+    let mut books = vec![];
+    for row in entries {
+        let slug = clean(required(&row["slug"])?)?;
+        if pinned.contains(slug) { continue; }
+        if MODULE == "quadrinhosdesexo" && route(SITE,required(&row["link"])?).is_err() { continue; }
+        let path = format!("{}{slug}/",CONFIG.prefix);
+        let art = if panda { &row["_embedded"]["wp:featuredmedia"][0]["source_url"] }
+            else { &row["yoast_head_json"]["og_image"][0]["url"] };
+        let title = Node::parse(required(&row["title"]["rendered"])?)?.text();
+        books.push(book(&path,&title,art.as_str())?);
+    }
+    Ok(BookPage { books, has_next_page: entries.len() == count })
 }
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {
@@ -210,11 +309,14 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     let [row, link, name, date] = CONFIG.chapters;
     let mut url = format!("{SITE}/{path}");
     if n > 1 {
-        if !matches!(MODULE,"montetai" | "mhscans") { return Err("source.removed".into()); }
+        if !matches!(MODULE,"montetai" | "mhscans" | "teamx") { return Err("source.removed".into()); }
+        if MODULE == "teamx" { parameter(&mut url,"page",&n.to_string()); }
         if MODULE == "montetai" { parameter(&mut url, "mt_chapter_page", &n.to_string()); }
     }
     if MODULE == "mhscans" { url = format!("{}/chapters?page={n}",url.trim_end_matches('/')); }
-    let (doc, reference) = document_header(&url, if MODULE == "mhscans" { "x-pages" } else { "date" })?;
+    let (doc, reference) = if MODULE == "ikuhentai" {
+        (form_document(&format!("{}/ajax/chapters/",url.trim_end_matches('/')),"")?, None)
+    } else { document_header(&url, if MODULE == "mhscans" { "x-pages" } else { "date" })? };
     let doc = public(doc)?;
     let mut chapters = Vec::new();
     let mut dates = Vec::new();
@@ -226,13 +328,39 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
             chapters.push(chapter(path,&relative,required(&item["title"])?,None)?);
             dates.push(string(&item["published_at"]).unwrap_or_default());
         }
+    } else if matches!(MODULE,"horahentai"|"mundohentai") {
+        let hora = MODULE == "horahentai";
+        let stamp = select(&doc,date)?.unwrap_or_default();
+        let groups = doc.select(row)?;
+        if groups.is_empty() {
+            need(&doc,CONFIG.info[0])?;
+            chapters.push(chapter(path,path,"Capítulo",None)?);
+            dates.push(stamp.clone());
+        }
+        for group in groups {
+            let Some(key) = select(&group,link)? else { continue; };
+            let num = decimal(if hora { key.strip_prefix("galeria-").ok_or(BAD)? } else { &key })?;
+            let mut label = if hora { select(&group,".galeriaTabCapitulo")?.unwrap_or_default() } else { format!("Capítulo {num}") };
+            if let Some(extra) = select(&group,name)? {
+                if !label.is_empty() { label.push_str(" - "); }
+                label.push_str(&extra);
+            }
+            if label.is_empty() { label = "Capítulo".into(); }
+            chapters.push(chapter(path,&format!("galeria-{num}"),&label,if hora { None } else { num.parse().ok() })?);
+            dates.push(stamp.clone());
+        }
     } else if row.is_empty() {
+        if MODULE == "hqdesexo" && doc.select_first(CONFIG.images[0])?.is_none() { return Err("source.unavailable".into()); }
         let title = match MODULE {
             "hentaicomics" | "hentaifusion" => "Oneshot",
             "brasilhentai" | "hentaidatia" | "hentaiyaoi" | "superhentai" => "Capítulo único",
             "zettahq" => "Capítulo Único",
             "superhq" => "Capítulo",
             "hentaiarchive" => "Chapter",
+            "lapkzone" if doc.select_first(".lapk-post-terms a[href*='/tag/tufos/']")?.is_some() => "Prévia",
+            "quadrinhosdesexo" if doc.select_first(".cn-links a.cat[href*='/category/area-vip/']")?.is_some() => "Prévia",
+            "hqdesexo" if doc.select_first("article.post a img[src*='continuar']")?.is_some() => "Prévia",
+            "lapkzone" | "quadrinhosdesexo" | "hqdesexo" => "Capítulo Único",
             _ => return Err(UNSUPPORTED.into()),
         };
         need(&doc, CONFIG.info[0])?;
@@ -247,6 +375,7 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
             let Some(href) = select(&node, link)? else { continue; };
             if href.starts_with('#') || href.starts_with("javascript:") { continue; }
             let mut id = route(&url, &href)?;
+            if MODULE == "hentailek" && (id.trim_end_matches('/').split('/').count() != 3 || !id.starts_with("manga/") || !id.contains("/chapter-")) { continue; }
             if MODULE == "montetai" { id = id.replacen("obra/", "manga/", 1); }
             if !seen.insert(id.clone()) { continue; }
             let mut title = select(&node, name)?;
@@ -260,6 +389,14 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
                     time = spans.last().cloned();
                     number = raw.parse().ok();
                 }
+                "teamx" => {
+                    let num = node.attr("data-number").ok_or(BAD)?;
+                    number = num.parse().ok();
+                    let suffix = title.map(|s| format!(" - {s}")).unwrap_or_default();
+                    title = Some(format!("الفصل {num}{suffix}\u{200f}"));
+                }
+                "arabshentai" if href.contains("style=paged") => title = Some("ونشوت".into()),
+                "mangabab" if title.is_none() => title = field(&node,"p")?,
                 "chaostrad" => {
                     let value = id.trim_end_matches('/').rsplit('/').next().ok_or(BAD)?;
                     number = value.parse().ok();
@@ -299,15 +436,30 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     times(&mut chapters, &dates, if MODULE == "mhscans" { None } else { reference.as_deref() })?;
     if MODULE == "mantrazscan" { chapters.sort_by(|a,b| a.number.partial_cmp(&b.number).unwrap_or(std::cmp::Ordering::Equal)); }
     else if !CONFIG.ascending { chapters.reverse(); }
-    let has_next_page = MODULE == "mhscans" && reference.and_then(|v| v.parse::<u32>().ok()).is_some_and(|total| n < total)
+    let has_next_page = MODULE == "teamx" && terms(&doc,"ul.pagination a.page-link")?.iter().any(|s| s.parse::<u32>().is_ok_and(|v| v > n))
+        || MODULE == "mhscans" && reference.and_then(|v| v.parse::<u32>().ok()).is_some_and(|total| n < total)
         || MODULE == "montetai" && field(&doc, "#mtv-chapters .mtv-pagination span")?
         .and_then(|v| v.split_whitespace().last()?.parse::<u32>().ok()).is_some_and(|pages| pages > n);
     Ok(ChapterPage { chapters, has_next_page })
 }
 
 pub fn images(_path: &str, id: &str) -> ResultOf<Images> {
+    if matches!(MODULE,"horahentai"|"mundohentai") {
+        let url = format!("{SITE}/{_path}");
+        let doc = page(&url)?;
+        let selector = if id == _path { CONFIG.images[0].to_string() } else {
+            decimal(id.strip_prefix("galeria-").ok_or(BAD)?)?;
+            if MODULE == "horahentai" { format!("div.galeriaConteudo#{id} img") }
+            else { format!("div.listaImagens #{id} img") }
+        };
+        return gallery(&doc,&url,&selector,CONFIG.images[1]);
+    }
     let id = if MODULE == "montetai" { id.replacen("manga/", "obra/", 1) } else { id.to_string() };
-    let url = format!("{SITE}/{id}");
+    let url = match MODULE {
+        "arabshentai" => format!("{SITE}/{}/",id.trim_end_matches('/')),
+        "ikuhentai" => format!("{SITE}/{id}?style=list"),
+        _ => format!("{SITE}/{id}"),
+    };
     if MODULE == "enchiladascan" {
         let mut pieces = id.trim_end_matches('/').rsplit('/');
         let chapter = clean(pieces.next().ok_or(BAD)?)?;
@@ -316,6 +468,14 @@ pub fn images(_path: &str, id: &str) -> ResultOf<Images> {
         return direct(array(&data)?.iter().map(scalar).collect::<ResultOf<_>>()?);
     }
     let doc = page(&url)?;
+    if MODULE == "hentaifantasy" {
+        let mut urls = vec![];
+        for region in doc.outer_html().split("\"url\":\"").skip(1) {
+            let Some((link,_)) = region.split_once('"') else { continue; };
+            urls.push(at(&url,&link.replace("\\/","/"))?);
+        }
+        return direct(urls);
+    }
     if MODULE == "mantrazscan" {
         let mut urls = vec![];
         let mut seen = BTreeSet::new();
@@ -360,7 +520,7 @@ pub fn images(_path: &str, id: &str) -> ResultOf<Images> {
         let next = format!("{SITE}/{}",route(&url,&href)?);
         return gallery(&page(&next)?,&next,"td img","src");
     }
-    if MODULE == "hentaidatia" {
+    if matches!(MODULE,"hentaidatia"|"lapkzone"|"quadrinhosdesexo"|"pandasuki") {
         let mut urls = vec![];
         for item in doc.select(CONFIG.images[0])? {
             let candidates = select(&item,"@data-srcset|srcset")?.unwrap_or_default();
