@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.likemangas",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "comic/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      },
+      "responses": [
+        {
+          "url": "https://likemangas.org/hot?sortby=top-manga&page=1",
+          "body": "<div class=\"card\"><div class=\"jtip\"></div><div class=\"title-manga\"><a href=\"/comic/sample\">Sample</a></div></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "lazy",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "comic/sample/chapter/comic/sample/first"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://likemangas.org/a.jpg"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://likemangas.org/comic/sample",
+          "body": "<div id=\"title-detail-manga\" data-manga=\"7\"></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://likemangas.org/ajax/load_list_chapter?manga_id=7&page_num=1",
+          "body": "{\"list_chap\": \"<li class=\\\"wp-manga-chapter\\\"><a href=\\\"/comic/sample/first\\\">First</a></li>\"}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://likemangas.org/comic/sample/first",
+          "body": "<div class=\"page-chapter\"><img data-src=\"/a.jpg\" src=\"/pending.png\"></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "unlisted",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "comic/sample/chapter/other"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://likemangas.org/comic/sample",
+          "body": "<div id=\"title-detail-manga\" data-manga=\"7\"></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://likemangas.org/ajax/load_list_chapter?manga_id=7&page_num=1",
+          "body": "{\"list_chap\": \"<li class=\\\"wp-manga-chapter\\\"><a href=\\\"/comic/sample/first\\\">First</a></li>\"}",
+          "contentType": "application/json"
+        }
+      ]
+    }
+  ]
+}
