@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.ja.rawsakura",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ja.rawsakura",
+          "lang": "ja",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://rawsakura.org/spa/genre/all?status=&sort=most_viewed&page=1",
+          "contentType": "application/json",
+          "body": "{\"manga_list\": [{\"manga_id\": 7, \"manga_name\": \"Sample\"}], \"pagi\": {\"button\": {\"next\": 2}}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://rawsakura.org/title/sa7",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "title/sa7",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://rawsakura.org/title/sa7/episode/1.5"
+      },
+      "responses": [
+        {
+          "url": "https://rawsakura.org/spa/manga/7",
+          "contentType": "application/json",
+          "body": "{\"detail\": {\"manga_id\": 7, \"manga_name\": \"Sample\"}, \"chapters\": [{\"chapter_number\": 1.5}]}"
+        },
+        {
+          "url": "https://rawsakura.org/spa/manga/7/1.5",
+          "contentType": "application/json",
+          "body": "{\"chapter_detail\": {\"server\": \"https://rawsakura.org/\", \"chapter_content\": \"<img data-src=\\\"2.jpg\\\"><img data-src=\\\"/1.jpg\\\">\"}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://rawsakura.org/2.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://rawsakura.org/1.jpg"
+          }
+        ]
+      }
+    }
+  ]
+}

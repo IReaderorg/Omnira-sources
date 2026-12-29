@@ -1,0 +1,11 @@
+id = "org.omnira.it.lupiteam"
+name = "LupiTeam"
+lang = "it"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://lupiteam.net"]
+cover_origins = ["https://lupiteam.net"]
+description = "LupiTeam · it manga"

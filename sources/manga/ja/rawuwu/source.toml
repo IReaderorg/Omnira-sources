@@ -1,0 +1,11 @@
+id = "org.omnira.ja.rawuwu"
+name = "Raw UwU"
+lang = "ja"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://rawuwu.net"]
+cover_origins = ["https://rawuwu.net"]
+description = "Raw UwU · ja manga"

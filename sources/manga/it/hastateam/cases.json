@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "source": "org.omnira.it.hastateam",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.it.hastateam",
+          "lang": "it",
+          "nsfw": false,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://reader.hastateam.com/api/comics",
+          "contentType": "application/json",
+          "body": "{\"comics\": [{\"title\": \"Sample\", \"url\": \"/comic/sample\", \"chapters\": [{\"full_title\": \"First\", \"url\": \"/read/1\", \"chapter\": 1}]}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://reader.hastateam.com/comic/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/sample",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://reader.hastateam.com/comic/sample/episode/read/1"
+      },
+      "responses": [
+        {
+          "url": "https://reader.hastateam.com/api/comics",
+          "contentType": "application/json",
+          "body": "{\"comics\": [{\"title\": \"Sample\", \"url\": \"/comic/sample\", \"chapters\": [{\"full_title\": \"First\", \"url\": \"/read/1\", \"chapter\": 1}]}]}"
+        },
+        {
+          "url": "https://reader.hastateam.com/api/comic/sample",
+          "contentType": "application/json",
+          "body": "{\"comic\": {\"title\": \"Sample\", \"url\": \"/comic/sample\", \"chapters\": [{\"full_title\": \"First\", \"url\": \"/read/1\", \"chapter\": 1}]}}"
+        },
+        {
+          "url": "https://reader.hastateam.com/api/read/1",
+          "contentType": "application/json",
+          "body": "{\"chapter\": {\"pages\": [\"https://reader.hastateam.com/2.jpg\", \"https://reader.hastateam.com/1.jpg\"]}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://reader.hastateam.com/2.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://reader.hastateam.com/1.jpg"
+          }
+        ]
+      }
+    }
+  ]
+}

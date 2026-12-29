@@ -1,0 +1,11 @@
+id = "org.omnira.it.gto"
+name = "GTO The Great Site"
+lang = "it"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://reader.gtothegreatsite.net"]
+cover_origins = ["https://reader.gtothegreatsite.net"]
+description = "GTO The Great Site · it manga"
