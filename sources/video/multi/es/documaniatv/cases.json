@@ -1,0 +1,195 @@
+{
+  "version": 1,
+  "source": "org.omnira.es.documaniatv",
+  "cases": [
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.documaniatv.com/documentales-nuevos.html",
+          "contentType": "text/html",
+          "body": "<div class=\"pm-video-thumb\"><a href=\"/sea_video_id7.html\" title=\"Sea\">Sea</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.documaniatv.com/sea_video_id7.html",
+              "title": "Sea"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "Sea",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.documaniatv.com/ajax_search.php",
+          "method": "POST",
+          "contentType": "text/html",
+          "body": "<ul><li><a href=\"/sea_video_id7.html\">Sea</a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.documaniatv.com/sea_video_id7.html",
+              "title": "Sea"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "series-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.documaniatv.series.h.sea_video_id7"
+      },
+      "playbackProvider": "documaniatv",
+      "grants": [
+        "https://www.documaniatv.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.documaniatv.com/sea_video_id7.html",
+          "contentType": "text/html",
+          "body": "<h1><span>Sea</span></h1><script>var pm_video_data = {uniq_id: \"id7\", title:'Sea'};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.documaniatv.com/json/id7",
+          "contentType": "application/json",
+          "body": "{\"uniq_id\":\"id7\",\"src\":\"https://media.example.org/film.mp4\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.documaniatv.series.h.sea_video_id7",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "changed-video",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.documaniatv.series.h.sea_video_id7"
+      },
+      "playbackProvider": "documaniatv",
+      "grants": [
+        "https://www.documaniatv.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.documaniatv.com/sea_video_id7.html",
+          "contentType": "text/html",
+          "body": "<h1><span>Sea</span></h1><script>var pm_video_data = {uniq_id: \"id9\", title:'Sea'};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "locked",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.documaniatv.series.h.sea_video_id7"
+      },
+      "playbackProvider": "documaniatv",
+      "grants": [
+        "https://www.documaniatv.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.documaniatv.com/sea_video_id7.html",
+          "contentType": "text/html",
+          "body": "<h1><span>Sea</span></h1><script>var pm_video_data = {uniq_id: \"id7\", title:'Sea'};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.documaniatv.com/json/id7",
+          "contentType": "application/json",
+          "body": "{\"drm\":true,\"src\":\"https://media.example.org/file.mp4\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "missing-grant",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.documaniatv.series.h.sea_video_id7"
+      },
+      "playbackProvider": "documaniatv",
+      "grants": [],
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}
