@@ -1,0 +1,11 @@
+id = "org.omnira.multi.kusowanka"
+name = "Kusowanka"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://kusowanka.com"]
+cover_origins = ["https://kusowanka.com"]
+description = "Kusowanka public still-image posts and typed tag search."

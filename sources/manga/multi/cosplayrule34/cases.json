@@ -1,0 +1,6 @@
+{"version":1,"source":"org.omnira.multi.cosplayrule34","cases":[
+ {"name":"declared","request":{"op":"chapter_content","chapter_key":"1/chapter/gallery"},
+ "responses":[{"method":"GET","url":"https://cosplayrule34.com/post/1","contentType":"text/html","body":"<script>const albumId = \"demo\"; const ownerId = \"example\"; const totalPhotos = 2; const download = 0; const downloadId = 0;</script>"},
+ {"method":"POST","url":"https://cosplayrule34.com/cms/load-more-photos.php","contentType":"application/json","body":"{\"photos\":[{\"html\":\"<a data-fancybox href='/10.png'></a>\"},{\"html\":\"<a data-fancybox href='/2.png'></a>\"}]}"}],
+ "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://cosplayrule34.com/2.png"},{"kind":"image_url","url":"https://cosplayrule34.com/10.png"}]}}
+]}
