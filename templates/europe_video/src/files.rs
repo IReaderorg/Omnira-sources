@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! File selection within one already authorized on-demand programme.
-use crate::{Alternatives, Fail, Result, clear, https, identifier};
+use crate::{Alternatives, Fail, Result, clear, https, identifier, publication};
 use omnira_source_sdk::{content::Track, templates::playback::Links};
 use std::collections::BTreeMap;
 
@@ -11,27 +11,27 @@ use std::collections::BTreeMap;
 pub struct BroadcastFiles {
     rows: Vec<(Track, u64)>,
     video: bool,
-}
-
-fn discriminator(url: &str, file_id: Option<&str>) -> u64 {
-    // A short, reproducible local key, never an authorization or identity
-    // check. Keep signatures and query parameters out of keys and labels.
-    let path = url.split('?').next().unwrap_or_default();
-    let host = path.trim_start_matches("https://").split('/').next().unwrap_or_default();
-    let file = file_id.filter(|id| identifier(id)).unwrap_or(path);
-    host.bytes().chain([0]).chain(file.bytes()).fold(0xcbf29ce484222325, |value, b| {
-        (value ^ u64::from(b)).wrapping_mul(0x100000001b3)
-    })
+    deadline: Option<u64>,
 }
 
 impl BroadcastFiles {
+    /// Bind all renditions and sidecars to the same publisher window.
+    pub fn until(deadline: Option<u64>) -> Self {
+        Self { deadline, ..Self::default() }
+    }
+
     /// Call only after rejecting protected, unrelated and non-media rows.
     /// Supply a public file ID when available, never a player session ID.
-    pub fn offer(&mut self, mut track: Track, file_id: Option<&str>) -> bool {
+    pub fn offer(&mut self, track: Track, file_id: Option<&str>) -> bool {
+        self.offer_variant(track, file_id, None)
+    }
+
+    pub fn offer_variant(&mut self, mut track: Track, file_id: Option<&str>, role: Option<&str>) -> bool {
         // Some event feeds publish captions before the first recording.
         // Never exhaust the last slot with text and lose the entire video.
         if self.rows.len() == 64
             || (self.rows.len() == 63 && !self.video && track.kind != "video")
+            || publication::restrict(&mut track, self.deadline).is_err()
             || clear::normalize(&mut track).is_err()
         {
             return false;
@@ -39,7 +39,17 @@ impl BroadcastFiles {
         let Some(url) = track.url.as_deref().and_then(https) else {
             return false;
         };
-        let id = discriminator(url, file_id);
+        let Some((host, path)) = url.trim_start_matches("https://").split_once('/') else {
+            return false;
+        };
+        // A public static filename can distinguish anonymous alternatives.
+        // Never key on a signed URL, a query, or a temporary path prefix.
+        let filename = path.split('?').next().and_then(|s| s.rsplit('/').next())
+            .filter(|s| s.len() <= 96 && identifier(s) && crate::format_from_url(s).is_some());
+        let file = file_id.filter(|s| identifier(s)).or(filename);
+        let id = host.bytes().fold(publication::variant(&track, file, role), |h, b| {
+            (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
+        });
         if self.rows.iter().any(|(old, other)| {
             old.url == track.url || (old.key == track.key && id == *other)
         }) {
@@ -124,5 +134,25 @@ mod tests {
         files.offer(subtitle("cc", "de", "vtt", "https://cdn.test/de.vtt".into()), None);
         assert!(!files.has_video());
         assert!(matches!(files.publish(&mut Links::default()), Err(Fail::Unavailable)));
+    }
+
+    #[test]
+    fn query_only_mirrors_need_public_evidence_and_share_the_strictest_window() {
+        let mut files = BroadcastFiles::until(Some(900));
+        for (i, codec) in ["h264", "h265", "h264"].into_iter().enumerate() {
+            let mut row = video("hd", "HD", &format!("https://cdn.test/file.mp4?v={i}"), "mp4").unwrap();
+            row.codec = Some(codec.into());
+            assert_eq!(files.offer(row, None), i != 2);
+        }
+        let mut sub = subtitle("cc", "fr", "vtt", "https://cdn.test/fr.vtt".into());
+        sub.expires_at = Some(800);
+        files.offer(sub, None);
+        let mut links = Links::default();
+        files.publish(&mut links).unwrap();
+        let tracks = links.segment(Edition::movie(), "files").unwrap().tracks;
+        assert_eq!(tracks.len(), 3);
+        assert_ne!(tracks[0].key, tracks[1].key);
+        assert_eq!(tracks[1].expires_at, Some(900));
+        assert_eq!(tracks[2].expires_at, Some(800));
     }
 }
