@@ -69,8 +69,15 @@ pub fn details(key: &str) -> Reply<BookDetails> {
         row.genres = labels(&section, ".genre-list a")?;
         row.description = label(&section, ".series-description")?;
         row.cover_url = cover(&url, section.select_first(".series-cover img")?.and_then(|n| n.attr("src")));
-        for pair in labels(&section, ".series-facts dd")? {
-            match pair.as_str() {
+        let mut status_field=false;
+        for field in section.select(".series-facts dt, .series-facts dd")? {
+            if field.outer_html().starts_with("<dt") {
+                status_field=field.text().trim().trim_end_matches(':')=="Status";
+                continue;
+            }
+            if !status_field {continue;}
+            status_field=false;
+            match field.text().trim() {
                 "publishing" => row.status = Some("Ongoing".into()),
                 "finished" => row.status = Some("Completed".into()),
                 _ => (),
@@ -86,11 +93,17 @@ pub fn details(key: &str) -> Reply<BookDetails> {
 }
 
 pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
-    let (_, route) = find(key)?;
+    let (registered, route) = find(key)?;
     let url=current_url(route);
     let doc=document(&url)?;
     let dropdown = route == "/chapter/black-clover-chapter-one-shot/";
     let tower = SLUG == "towerofgodmangaonline";
+    let title=if dropdown || tower {None} else if table() {
+        label(&doc,"h2 > span")?.map(|s|s.trim_start_matches("Manga: ").to_owned())
+    } else {
+        label(&doc,"section.series-overview h1, div.container > h1")?
+    };
+    let names=series_names(title.or_else(||Some(registered.into())),None);
     let rows = if dropdown { first(&doc, "select")?.select("option[value*='/chapter/']")? }
         else if tower { doc.select("a[href*='/manga/tower-of-god-chapter-']")? }
         else if table() { doc.select("tbody > tr")? }
@@ -114,7 +127,9 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
             if let Some(sub) = label(&n, ".text-xs:not(a)")? { name.push_str(&format!(" - {sub}")); }
             (a.attr("href").ok_or(INVALID)?, name)
         };
+        if href.trim().is_empty() || href.trim().starts_with('#') {continue;}
         let mut row = chapter(link(&url, &href)?, title)?;
+        row.series=names.clone();
         let date = n.select_first("time")?.and_then(|t| t.attr("datetime"))
             .or(label(&n, "td:nth-child(2)")?);
         row.date_upload = date.and_then(|s| utilities::date(&s).ok());

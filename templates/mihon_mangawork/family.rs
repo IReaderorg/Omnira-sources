@@ -90,6 +90,7 @@ fn load(id: u64, count: u32, page: u32, order: &str) -> Reply<Node> {
 
 pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
     let mut doc = document(key)?;
+    let names=series_names(label(&doc,"h1.text-4xl.font-bold.mb-2")?,None);
     let Some(container) = doc.select_first("#chapter_list.chapter_list_container")? else {return Ok(vec![]);};
     let post = container.attr("data-post-id").and_then(|s|s.parse().ok());
     let count = container.attr("data-count").and_then(|s|s.parse().ok()).unwrap_or(1000);
@@ -97,17 +98,20 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
     let mut current = 1;
     let mut seen = std::collections::BTreeSet::new();
     for step in 0..8 {
-        let previous=rows.len();
         let current_list=first(&doc,"#chapter_list.chapter_list_container")?;
         if let Some(ref_id)=current_list.attr("data-post-id").filter(|s|!s.is_empty())
             && ref_id.parse::<u64>().ok()!=post {return Err(DENIED.into());}
         for node in current_list.select("li")? {
-            let a = first(&node,"a[href]")?;
-            let url=link(key,&a.attr("href").ok_or(INVALID)?)?;
+            let Some(a)=node.select_first("a[href]")? else {continue};
+            let Some(href)=a.attr("href") else {continue};
+            if href.trim().is_empty() || href.trim().starts_with('#') || href.trim().to_ascii_lowercase().starts_with("javascript:") {continue;}
+            let url=link(key,&href)?;
+            if url.trim_end_matches('/')==key.trim_end_matches('/') {continue;}
             if !seen.insert(url.clone()) {continue;}
             if seen.len()>1600 {return Err(LIMIT.into());}
             let title = label(&node,"span.m-0, span.line-clamp-1")?.unwrap_or_else(||a.text());
             let mut row = chapter(url,title)?;
+            row.series=names.clone();
             row.number = row.title.split(|c:char|!c.is_ascii_digit() && c!='.' && c!=',')
                 .find_map(|v|v.replace(',',".").parse().ok());
             row.date_upload = labels(&node,"span")?.last().and_then(|v|upload_date(v,None,true));
@@ -120,7 +124,6 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
         });
         let Some((page,order))=next else { break };
         if step==7 { return Err(LIMIT.into()); }
-        if previous==rows.len() && step>0 {return Err(INVALID.into());}
         doc=load(post_id,count,page,&order)?;
         current=page;
     }

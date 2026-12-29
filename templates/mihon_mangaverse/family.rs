@@ -52,6 +52,7 @@ fn more(doc: &Node, lang: &str, page: u32, category: Option<&str>) -> Reply<(Nod
     let mut request = HostHttpRequest::post(format!("{BASE}/wp-admin/admin-ajax.php"),body);
     request.headers.insert("content-type".into(),"application/x-www-form-urlencoded".into());
     let data: Value = serde_json::from_str(&response(http::request(&request)?)?).map_err(|_|INVALID)?;
+    if data["success"].as_bool()==Some(false) {return Err(DENIED.into());}
     let data = &data["data"];
     Ok((Node::parse(data["html"].as_str().ok_or(INVALID)?)?,data["has_more"].as_bool().ok_or(INVALID)?))
 }
@@ -92,6 +93,8 @@ fn entries(doc: &Node, key: &str, lang: &str) -> Reply<Vec<ChapterRow>> {
     doc.select("article.chapter-item a.chapter-link")?.iter().map(|a| {
         let url = link(key,&a.attr("href").ok_or(INVALID)?)?;
         if check(&url,false)? != lang { return Err(DENIED.into()); }
+        let parent=path(key)?.strip_suffix(".html").and_then(|p|p.rsplit('/').next()).ok_or(INVALID)?;
+        if path(&url)?.split('/').nth(1)!=Some(parent) {return Err(DENIED.into());}
         let mut row = chapter(url,first(a,".chapter-title")?.text())?;
         row.language = LANGUAGES.iter().find(|name| language(name)==lang).map(|name|name.to_string());
         let suffix = row.title.rsplit(", ").next().unwrap_or("");
@@ -120,6 +123,8 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
             if page == 8 { return Err(LIMIT.into()); }
         }
     }
+    let names=series_names(label(&doc,"h1.series-title")?,None);
+    for row in &mut rows {row.series=names.clone();}
     rows.reverse();
     Ok(rows)
 }
