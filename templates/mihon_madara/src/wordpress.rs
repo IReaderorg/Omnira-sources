@@ -81,36 +81,54 @@ impl Madara {
         let requested = s.reader_url(key)?;
         let key = requested.as_str();
         if self.route == "dragontranslationorg" { return other::dragon_index(self, s, key, info); }
-        if self.route == "cartoonporn" { return other::cartoon_index(s, key); }
         let rows = ChapterRows { row: self.chapters, link: self.chapter_link, title: self.chapter_title, date: self.chapter_date };
-        match self.route {
-            "littletyrant" => return other::tyrant(s, key, &rows, post_id),
-            "mangarama" => return other::ukrainian_chapters(s, key, &rows),
-            "mangasnosekai" => return Err(UNSUPPORTED.into()),
-            _ => {}
+        if self.route == "mangasnosekai" { return Err(UNSUPPORTED.into()); }
+        let special = matches!(self.route, "cartoonporn" | "littletyrant" | "mangarama");
+        let admin = matches!(self.mode, ChapterMode::AdminAjax | ChapterMode::AdminAjaxGetChapters);
+        // Bind title and post ID to the same public document before loading fragments.
+        let mut id = None;
+        if special || admin || (info.is_some() && self.mode != ChapterMode::MangaPage) {
+            let series = s.get(key)?;
+            if let Some(data) = info.as_deref_mut() { data.series(self, s, &series)?; }
+            match self.route {
+                "cartoonporn" => return other::cartoon_index(s, key, &series),
+                "littletyrant" => return other::tyrant(s, key, &rows, post_id, &series),
+                "mangarama" => return other::ukrainian_chapters(s, key, &rows, &series),
+                _ if admin => id = Some(post_id(&series)?),
+                _ => {}
+            }
         }
         let mut chapters = Vec::new();
         let mut seen = BTreeSet::new();
         let mut last = None;
+        let mut skipped = None;
         for page in 1..=32 {
-            let (doc, reference) = match self.index(s, key, page) {
+            let (doc, reference) = match self.index(s, key, page, id.as_deref()) {
                 Err(e) if e == "source.removed" && page > 1 => break,
                 other => other?,
             };
             if let Some(data) = info.as_deref_mut() {
-                if page == 1 {
-                    if self.mode == ChapterMode::MangaPage {
-                        data.series(self, s, &doc)?;
-                    } else if EditionInfo::needs_series(s) {
-                        data.series(self, s, &s.get(key)?)?;
-                    }
-                }
+                if self.mode == ChapterMode::MangaPage { data.series(self, s, &doc)?; }
                 data.index(self, s, &doc, key)?;
             }
             let batch = rows.parse_at(s, &doc, key, reference.as_deref())?;
-            let current = batch.last().map(|row| row.key.clone());
-            if current == last || current.is_none() { break; }
-            last = current;
+            if self.mode == ChapterMode::MangaAjaxPaginated {
+                if let Some(row) = batch.last() {
+                    let tail = s.path(&row.key)?.rsplit('/').next().ok_or(INVALID)?;
+                    if last.as_deref() == Some(tail) { break; }
+                    last = Some(tail.to_owned());
+                    skipped = None;
+                } else {
+                    // A nonempty page of unavailable entries is not the end of the archive.
+                    // Compare only visible labels, never follow a locked link.
+                    let items = doc.select(self.chapters)?;
+                    if items.is_empty() { break; }
+                    let tail = items.last().ok_or(INVALID)?.text();
+                    let marker = (items.len(), tail.chars().take(256).collect::<String>());
+                    if skipped.as_ref() == Some(&marker) { break; }
+                    skipped = Some(marker);
+                }
+            }
             for mut row in batch {
                 let part = s.path(&row.key)?.rsplit('/').next().ok_or(INVALID)?;
                 row.key = match self.route {
@@ -125,6 +143,7 @@ impl Madara {
                         .and_then(|v| v.parse::<f32>().ok()).filter(|v| v.is_finite());
                 }
                 if !seen.insert(row.key.clone()) { continue; }
+                if seen.len() > 10000 { return Err(LIMIT.into()); }
                 let raw = match self.route {
                     "mangaforfree" => row.title.contains("Raw"),
                     "manhwaclubnet" => row.title.ends_with(" raw"),
@@ -148,7 +167,7 @@ impl Madara {
         Ok(chapters)
     }
 
-    fn index(&self, s: &Site, key: &str, page: u32) -> ResultOf<(Node, Option<String>)> {
+    fn index(&self, s: &Site, key: &str, page: u32, series_id: Option<&str>) -> ResultOf<(Node, Option<String>)> {
         use ChapterMode::*;
         let base = s.base;
         let mut ajax = format!("{}/ajax/chapters/", key.trim_end_matches('/'));
@@ -168,13 +187,13 @@ impl Madara {
             }
             AdminAjax | AdminAjaxGetChapters => {
                 ajax = format!("{base}/wp-admin/admin-ajax.php");
-                let id = post_id(&s.get(key)?)?;
+                let id = series_id.ok_or(INVALID)?;
                 if self.mode == AdminAjax {
                     form.add("action", "manga_get_chapters");
-                    form.add("manga", &id);
+                    form.add("manga", id);
                 } else {
                     form.add("action", "wp-manga-get-chapters");
-                    form.add("manga_id", &id);
+                    form.add("manga_id", id);
                     form.add("offset", "0");
                 }
             }
@@ -182,6 +201,7 @@ impl Madara {
         let response = s.request(post(&ajax, &form.body()))?;
         if self.mode == AdminAjaxGetChapters {
             let value: serde_json::Value = serde_json::from_str(&response.body).map_err(|_| INVALID)?;
+            if value["success"].as_bool() == Some(false) { return Err(DENIED.into()); }
             return Ok((document(value["data"]["html"].as_str().ok_or(INVALID)?)?, dates::reference(&response)));
         }
         Ok((document(&response.body)?, dates::reference(&response)))

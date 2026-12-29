@@ -51,11 +51,13 @@ fn count(raw: &str) -> Option<String> {
 }
 
 impl EditionInfo {
-    pub(crate) fn needs_series(s: &Site) -> bool {
-        matches!(s.provider(), "nhentaiyaoi" | "hentai20ink" | "capibaracomic" | "mangahot" |
-            "webtoonscan" | "zazamanga" | "cocomic" | "allporncomic" | "lgbtics" | "rubycomics" |
-            "nanomanga" | "inkapk" | "sacguzellik" | "nonafansub" | "hentaitecanet" | "noindexscan")
-            || s.id == "org.omnira.es.manhwaonline"
+    pub fn set_titles(&mut self, title: String, alternatives: impl IntoIterator<Item = String>) {
+        let mut seen = BTreeSet::from([title.to_lowercase()]);
+        self.titles = alternatives.into_iter()
+            .map(|value| value.trim().to_owned())
+            .filter(|value| !value.is_empty() && value.len() <= 256 && seen.insert(value.to_lowercase()))
+            .take(16).collect();
+        self.title = Some(title);
     }
 
     pub(crate) fn series(&mut self, c: &Madara, s: &Site, doc: &Node) -> ResultOf<()> {
@@ -216,6 +218,16 @@ impl EditionInfo {
                 part.metadata.insert(s.id.into(), MetadataValue { version: 1, values: notes.clone() });
             }
             if let Some(mode) = self.direction { part.direction = Some(mode.into()); }
+            if s.provider() == "mangadistrict" {
+                let quality = if id.starts_with("v1-high-quality") { Some("high") }
+                    else if id.starts_with("v2-full-quality") { Some("full") } else { None };
+                if let Some(value) = quality {
+                    let fields = part.metadata.entry(s.id.to_owned()).or_insert_with(|| MetadataValue {
+                        version: 1, values: BTreeMap::new(),
+                    });
+                    fields.values.insert("quality".into(), value.into());
+                }
+            }
             part.language = match s.provider() {
                 "mangaforfree" => Some((if part.title.contains("Raw") { "ko" } else { "en" }).into()),
                 "manhwaclubnet" => Some((if part.title.ends_with(" raw") { "ko" } else { "en" }).into()),
@@ -229,6 +241,13 @@ impl EditionInfo {
 #[cfg(test)]
 mod cases {
     use super::*;
+    #[test]
+    fn alternate_titles_keep_order_without_repeating_the_primary() {
+        let mut edition = EditionInfo::default();
+        edition.set_titles("Paper Boat".into(), [" Paper Boat ", "Barco", "舟", "BARCO", ""].map(String::from));
+        assert_eq!(edition.titles, ["Barco", "舟"]);
+    }
+
     #[test]
     fn provider_edition_labels() {
         assert_eq!(translation("tieng-viet"), Some("vi"));
