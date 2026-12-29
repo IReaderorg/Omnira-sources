@@ -1,0 +1,11 @@
+id = "org.omnira.ru.mangapoisk"
+name = "MangaPoisk"
+lang = "ru"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://mangapoisk.dev"]
+cover_origins = ["https://mangapoisk.dev"]
+description = "MangaPoisk · ru manga"

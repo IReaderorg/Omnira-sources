@@ -1,0 +1,11 @@
+id = "org.omnira.ru.mangabuff"
+name = "MangaBuff"
+lang = "ru"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://mangabuff.ru"]
+cover_origins = ["https://mangabuff.ru"]
+description = "MangaBuff · ru manga"
