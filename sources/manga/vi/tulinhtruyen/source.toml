@@ -1,0 +1,11 @@
+id = "org.omnira.vi.tulinhtruyen"
+name = "TuLinhTruyen"
+lang = "vi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://api.tulinh.workers.dev"]
+cover_origins = ["https://api.tulinh.workers.dev"]
+description = "TuLinhTruyen · vi manga"
