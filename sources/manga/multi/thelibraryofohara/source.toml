@@ -1,0 +1,11 @@
+id = "org.omnira.multi.thelibraryofohara"
+name = "The Library of Ohara"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://thelibraryofohara.com"]
+cover_origins = ["https://thelibraryofohara.com"]
+description = "Category archives with localized Return to the Reverie editions."

@@ -1,0 +1,11 @@
+id = "org.omnira.multi.plumics"
+name = "Plumics"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://plumics.com"]
+cover_origins = ["https://plumics.com"]
+description = "French, English and Spanish Pro and Starter projects, single works and public chapters."
