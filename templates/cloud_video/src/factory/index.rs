@@ -31,6 +31,14 @@ pub struct Server<'a> {
 
 impl Server<'_> {
     pub fn track(self, kind: Kind) -> Result<Track, Failure> {
+        self.route(kind, false)
+    }
+
+    pub fn stepped_track(self, kind: Kind) -> Result<Track, Failure> {
+        self.route(kind, true)
+    }
+
+    fn route(self, kind: Kind, stepped: bool) -> Result<Track, Failure> {
         if !provider_key(self.provider)
             || !self.origin.strip_prefix("https://").is_some_and(host_name)
             || !opaque(self.payload)
@@ -40,11 +48,15 @@ impl Server<'_> {
         {
             return Err(Failure::InvalidResponse);
         }
+        if stepped && !super::PLAYBACK_STEPS.supported() {
+            return Err(Failure::Unsupported);
+        }
+        let prefix = if stepped { "steps." } else { "" };
         Track::playback_server(
             self.provider,
             "video",
             self.label,
-            &format!("builtin.{}.{}.{}", self.provider, kind.as_str(), self.payload),
+            &format!("builtin.{}.{prefix}{}.{}", self.provider, kind.as_str(), self.payload),
         )
     }
 }
@@ -93,6 +105,19 @@ impl Index {
         episode: Episode,
         servers: &[Server<'_>],
     ) -> Result<(), Failure> {
+        self.push_with_steps(key, title, episode, servers, |_, _, _| false)
+    }
+
+    /// Reuse the resolver's precise provider rule. Filter unavailable
+    /// stepped-only offers before indexing on a host without this feature.
+    pub fn push_with_steps(
+        &mut self,
+        key: &str,
+        title: &str,
+        episode: Episode,
+        servers: &[Server<'_>],
+        requires_steps: impl Fn(&str, Kind, &str) -> bool,
+    ) -> Result<(), Failure> {
         episode.validate(self.kind)?;
         relative_key(key)?;
         if self.work.parts.len() >= 256 || title.trim().is_empty() || title.len() > 512
@@ -109,7 +134,8 @@ impl Index {
         let mut metadata = BTreeMap::new();
         let mut handles = BTreeSet::new();
         for server in servers {
-            let track = server.track(self.kind)?;
+            let stepped = requires_steps(server.provider, self.kind, server.payload);
+            let track = server.route(self.kind, stepped)?;
             let handle = track.deferred_key.as_deref().ok_or(Failure::InvalidResponse)?;
             let field = format!("omnira.playback.provider.{}", server.provider);
             if self.handles.contains(handle) || !handles.insert(handle.to_owned())

@@ -135,3 +135,19 @@ fn invalid_collector_is_atomic() {
     assert!(options.links("sub", links).is_err());
     assert_eq!(options.count, 4);
 }
+
+#[test]
+fn local_keys_can_repeat_across_independent_edition_collectors() {
+    let request = request();
+    let mut options = choices(&request);
+    for group in ["sub", "dub"] {
+        let mut links = Links::default();
+        links.add(direct("primary")).unwrap();
+        links.add(subtitle("en", "en", "vtt", format!("https://media.example/{group}.vtt"))).unwrap();
+        assert_eq!(options.edition_links(group, links), Ok(2));
+    }
+    let page = options.assemble("Episode", |f| f == PLAYBACK_EDITIONS).unwrap();
+    let segments = &page.work.parts[0].segments;
+    assert_eq!(segments[0].tracks[0].key, "sub.primary");
+    assert_eq!(segments[1].tracks[1].key, "dub.en");
+}

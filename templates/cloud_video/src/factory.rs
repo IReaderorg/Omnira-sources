@@ -12,7 +12,7 @@ pub use catalog::{discover, discovery_item, discovery_schema, list, paged, searc
 pub use choices::{Choices, EXTRACTOR_CHOICES, PLAYBACK_EDITIONS, mixed_supported};
 pub use index::{Index, Server, catalog_work};
 pub use routing::{
-    EXTRACTOR_ROUTING, Extractor, Selected, collect, handoff, selected,
+    EXTRACTOR_ROUTING, Extractor, PLAYBACK_STEPS, Selected, collect, handoff, selected, selected_for,
 };
 
 use crate::{PROVIDERS, SERVICES};
@@ -65,6 +65,12 @@ pub trait Cloudstream: Default {
     /// Online, only after index review. Include each supported server for
     /// this exact movie or episode. Do not resolve media while indexing.
     fn episodes(&self, request: &Request) -> Result<Page, Failure>;
+
+    /// Match the provider-specific rule passed to Index::push_with_steps.
+    /// The default admits ordinary short lookups only.
+    fn requires_steps(&self, _provider: &str, _kind: crate::identity::Kind, _payload: &str) -> bool {
+        false
+    }
 
     /// Direct callbacks for this selected built-in only. Re-read its scoped
     /// public response, match the exact file/edition and add primary media,
@@ -160,7 +166,9 @@ pub fn content<S: Cloudstream>(site: &S, request: &Request) -> Result<Page, Fail
 
 pub fn resolve<S: Cloudstream>(site: &S, request: &Request) -> Result<Page, Failure> {
     if request.playback_links()?.is_some() {
-        let choice = selected(request)?;
+        let choice = selected_for(request, |provider, kind, payload| {
+            site.requires_steps(provider, kind, payload)
+        })?;
         return site.resolve_selected(request, &choice);
     }
     if request.part_key.is_some() || request.asset_key.is_some() {

@@ -407,3 +407,17 @@ fn bounded_literals_reject_ambiguous_or_executable_values() {
     assert!(embedded::json(&format!("{}0{}", "[".repeat(40), "]".repeat(40))).is_err());
     assert_eq!(embedded::literal("{data: ['a', true, null,],}").unwrap()["data"][0], "a");
 }
+
+#[test]
+fn stepped_lookup_requires_explicit_provider_opt_in() {
+    let request = Request {
+        work_key: "links.v1.builtin.mirror.steps.anime.many.kitsu.21.3".into(),
+        ..Request::default()
+    };
+    assert!(matches!(parse(&request, Some("mirror")), Err(Failure::Unsupported)));
+    let selection = super::parse_handle(&request, Some("mirror")).unwrap();
+    assert_eq!(selection.kind, Kind::Anime);
+    assert_eq!(selection.payload, "many.kitsu.21.3");
+    assert!(selection.stepped);
+    assert!(super::parse_handle(&request, Some("other")).is_err());
+}
