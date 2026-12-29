@@ -1,0 +1,11 @@
+id = "org.omnira.multi.ftvhunter"
+name = "FTV Hunter"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.ftvhunter.com"]
+cover_origins = ["https://www.ftvhunter.com"]
+description = "FTV Hunter · multi manga"

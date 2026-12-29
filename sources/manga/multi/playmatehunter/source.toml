@@ -1,0 +1,11 @@
+id = "org.omnira.multi.playmatehunter"
+name = "Playmate Hunter"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://pmatehunter.com"]
+cover_origins = ["https://pmatehunter.com"]
+description = "Playmate Hunter · multi manga"

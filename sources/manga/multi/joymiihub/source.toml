@@ -1,0 +1,11 @@
+id = "org.omnira.multi.joymiihub"
+name = "Joymii Hub"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.joymiihub.com"]
+cover_origins = ["https://www.joymiihub.com"]
+description = "Joymii Hub · multi manga"
