@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "source": "org.omnira.pt.universohentai",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "demo",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      },
+      "responses": [
+        {
+          "url": "https://universohentai.com/",
+          "body": "<div class=\"meio\"><div class=\"videos\"><div class=\"video\"><a href=\"https://universohentai.com/demo\"><span class=\"video-titulo\">Sample</span></a></div></div></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "gallery",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "demo/chapter/single"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://universohentai.com/sample.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://universohentai.com/demo",
+          "body": "<div class=\"meio\"><div class=\"post\" itemscope><h1 class=\"post-titulo\">Sample</h1><a title=\"Abrir galeria\" href=\"/album\"></a></div></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://universohentai.com/album",
+          "body": "<div class=\"meio\"><div class=\"galeria\"><div class=\"galeria-foto\"><a><img data-src=\"/sample-10x10.png\"></a></div></div></div>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}
