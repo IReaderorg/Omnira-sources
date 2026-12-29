@@ -1,0 +1,6 @@
+{"version":1,"source":"org.omnira.en.oppaistream","cases":[
+ {"name":"cdn","request":{"op":"chapter_content","chapter_key":"demo/chapter/3.5"},
+ "responses":[{"method":"GET","url":"https://read.oppai.stream/manhwa?m=demo","contentType":"text/html","body":"<div class='sort-chapters'><a href='/read?m=demo&amp;c=3.5'><div><h4>Part</h4></div></a></div>"},
+ {"method":"GET","url":"https://myspacecat.pictures/manhwa/im.php?f-m=demo&c=3.5","contentType":"text/html","body":"<img src='/demo/one.png'><img src='/demo/two.png'>"}],
+ "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://myspacecat.pictures/demo/one.png"},{"kind":"image_url","url":"https://myspacecat.pictures/demo/two.png"}]}}
+]}
