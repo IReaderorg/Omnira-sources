@@ -1,0 +1,201 @@
+{
+  "version": 1,
+  "source": "org.omnira.uk.anitubeinua",
+  "cases": [
+    {
+      "name": "article",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://anitube.in.ua/anime/page/1",
+          "contentType": "text/html",
+          "body": "<article class=\"story\"><div class=\"story_c\"><h2><a href=\"/anime/123-day.html\">День</a></h2></div></article><a href=\"/anime/page/2\">Далі</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://anitube.in.ua/anime/123-day.html",
+              "title": "День"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "offline-index",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "anime/123-day.html"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "kind": "anime",
+          "key": "anime/123-day.html",
+          "parts": []
+        }
+      }
+    },
+    {
+      "name": "episode-choices",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "anime/123-day.html"
+      },
+      "responses": [
+        {
+          "url": "https://anitube.in.ua/anime/123-day.html",
+          "contentType": "text/html",
+          "body": "<div class=\"story_c\"><h2>День</h2></div><script>RalodePlayer.init([\"UA\"],[[{\"name\":\"Серія 3\",\"code\":\"<iframe src=\\\"https://csst.online/embed/day_3\\\"></iframe>\"},{\"name\":\"Серія 3\",\"code\":\"<iframe src=\\\"https://monstro.site/embed/alt_3\\\"></iframe>\"},{\"name\":\"Серія 2\",\"code\":\"<iframe src=\\\"https://unapproved.example.org/embed/day2\\\"></iframe>\"}]],0);</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "anime/123-day.html",
+          "parts": [
+            {
+              "key": "a123.e3",
+              "number": "3",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.uk.csst/csst.day_3"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.uk.csst/site.alt_3"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "cross-episode-alias",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "anime/123-day.html"
+      },
+      "responses": [
+        {
+          "url": "https://anitube.in.ua/anime/123-day.html",
+          "contentType": "text/html",
+          "body": "<div class=\"story_c\"><h2>День</h2></div><script>RalodePlayer.init([\"UA\"],[[{\"name\":\"Серія 1\",\"code\":\"<iframe src=\\\"https://csst.online/embed/repeated\\\"></iframe>\"},{\"name\":\"Серія 2\",\"code\":\"<iframe src=\\\"https://csst.online/embed/repeated\\\"></iframe>\"}]],0);</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "no-player-or-login",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "anime/123-day.html"
+      },
+      "responses": [
+        {
+          "url": "https://anitube.in.ua/anime/123-day.html",
+          "contentType": "text/html",
+          "body": "<div class=\"story_c\"><h2>День</h2></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "reject-external-frame",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "anime/123-day.html"
+      },
+      "responses": [
+        {
+          "url": "https://anitube.in.ua/anime/123-day.html",
+          "contentType": "text/html",
+          "body": "<div class=\"story_c\"><h2>День</h2></div><script>RalodePlayer.init([\"UA\"],[[{\"name\":\"Серія 1\",\"code\":\"<iframe src=\\\"https://csst.online.example.org/embed/bad\\\"></iframe>\"}]],0);</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "age-gate",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "anime/123-day.html"
+      },
+      "responses": [
+        {
+          "url": "https://anitube.in.ua/anime/123-day.html",
+          "contentType": "text/html",
+          "body": "<div class=\"story_c\"><h2>День</h2></div><div class=\"story_c_r\">18+</div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "invalid-constructor",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "anime/123-day.html"
+      },
+      "responses": [
+        {
+          "url": "https://anitube.in.ua/anime/123-day.html",
+          "contentType": "text/html",
+          "body": "<div class=\"story_c\"><h2>День</h2></div><script>RalodePlayer.init(getPlayers(),[],0);</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.invalid_response"
+    }
+  ]
+}
