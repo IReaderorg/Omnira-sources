@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "source": "org.omnira.th.whytoon",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.th.whytoon",
+          "lang": "th",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://whytoon.com/api/trpc/content.search?input=%7B%22json%22%3A%7B%22sort%22%3A%22popularity%22%2C%22page%22%3A1%2C%22limit%22%3A20%7D%7D",
+          "contentType": "application/json",
+          "body": "{\"result\": {\"data\": {\"json\": {\"data\": [{\"name\": \"Sea\", \"slug\": \"sea\"}], \"pagination\": {\"page\": 1, \"totalPages\": 1}}}}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://whytoon.com/content/sea",
+              "title": "Sea"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://whytoon.com/content/sea/episode/1.5"
+      },
+      "responses": [
+        {
+          "url": "https://whytoon.com/content/sea",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"contentSlug\": \"sea\", \"episodes\": [{\"no\": 1.5}, {\"no\": 2, \"premium\": true}]}</script>"
+        },
+        {
+          "url": "https://whytoon.com/content/sea/1.5",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"slug\": \"sea\", \"no\": 1.5, \"data\": {\"images\": [\"b\", \"a\"]}}</script>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://storage.whytoon.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://storage.whytoon.com/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "premium",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://whytoon.com/content/sea/episode/2"
+      },
+      "responses": [
+        {
+          "url": "https://whytoon.com/content/sea",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"contentSlug\": \"sea\", \"episodes\": [{\"no\": 1.5}, {\"no\": 2, \"premium\": true}]}</script>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "content/sea",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

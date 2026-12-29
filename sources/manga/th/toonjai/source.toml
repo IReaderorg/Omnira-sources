@@ -1,0 +1,11 @@
+id = "org.omnira.th.toonjai"
+name = "Toonjai"
+lang = "th"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhwa"]
+nsfw = true
+origins = ["https://toonjai.com"]
+cover_origins = ["https://toonjai.com"]
+description = "Toonjai · th manhwa"

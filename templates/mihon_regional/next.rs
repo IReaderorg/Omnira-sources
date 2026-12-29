@@ -2,9 +2,9 @@
 //! Only plain JSON rows are eligible. No evaluation or remote references.
 use crate::reader::*;
 
-fn find(v: &Value, predicate: fn(&Value) -> bool) -> Option<&Value> {
+fn find(v: &Value, predicate: impl Fn(&Value) -> bool + Copy) -> Option<&Value> {
+    if predicate(v) { return Some(v); }
     match v {
-        Value::Object(_) if predicate(v) => Some(v),
         Value::Object(map) => map.values().find_map(|item| find(item, predicate)),
         Value::Array(arr) => arr.iter().find_map(|item| find(item, predicate)),
         _ => None,
@@ -32,6 +32,10 @@ pub fn props(doc: &Node, predicate: fn(&Value) -> bool) -> ResultOf<Value> {
             rows.push_str(text);
         }
     }
+    flight(&rows, predicate)
+}
+
+pub fn flight(rows: &str, predicate: impl Fn(&Value) -> bool + Copy) -> ResultOf<Value> {
     for row in rows.lines() {
         if let Some((id, json)) = row.split_once(':')
             && id.bytes().all(|c| c.is_ascii_hexdigit())

@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "source": "org.omnira.th.toonjai",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.th.toonjai",
+          "lang": "th",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://toonjai.com/popular?_rsc=",
+          "contentType": "text/html",
+          "body": "a:{\"items\": [{\"slug\": \"sea\", \"name\": \"Sea\"}]}\na:{\"aria-label\": \"หน้าถัดไป\", \"href\": \"/popular?page=2\"}\n"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://toonjai.com/content/sea",
+              "title": "Sea"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://toonjai.com/content/sea/episode/1"
+      },
+      "responses": [
+        {
+          "url": "https://toonjai.com/content/sea?_rsc=",
+          "contentType": "text/html",
+          "body": "a:{\"slug\": \"sea\", \"ageRating\": \"G\", \"episodes\": [{\"no\": 1}]}\n"
+        },
+        {
+          "url": "https://toonjai.com/content/sea/episode/1?_rsc=",
+          "contentType": "text/html",
+          "body": "a:{\"images\": [\"https://toonjai.com/b\", \"https://toonjai.com/a\"], \"isRestricted\": false}\n"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://toonjai.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://toonjai.com/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "age-restriction",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://toonjai.com/content/sea/episode/1"
+      },
+      "responses": [
+        {
+          "url": "https://toonjai.com/content/sea?_rsc=",
+          "contentType": "text/html",
+          "body": "a:{\"slug\": \"sea\", \"ageRating\": \"NC\", \"episodes\": [{\"no\": 1}]}\n"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "restricted",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://toonjai.com/content/sea/episode/1"
+      },
+      "responses": [
+        {
+          "url": "https://toonjai.com/content/sea?_rsc=",
+          "contentType": "text/html",
+          "body": "a:{\"slug\": \"sea\", \"ageRating\": \"G\", \"episodes\": [{\"no\": 1}]}\n"
+        },
+        {
+          "url": "https://toonjai.com/content/sea/episode/1?_rsc=",
+          "contentType": "text/html",
+          "body": "a:{\"images\": [], \"isRestricted\": true}\n"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "content/sea",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

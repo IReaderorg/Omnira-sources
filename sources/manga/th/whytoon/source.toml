@@ -1,0 +1,11 @@
+id = "org.omnira.th.whytoon"
+name = "WhyToon"
+lang = "th"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhwa"]
+nsfw = true
+origins = ["https://whytoon.com", "https://storage.whytoon.com"]
+cover_origins = ["https://whytoon.com", "https://storage.whytoon.com"]
+description = "WhyToon · th manhwa"

@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "source": "org.omnira.th.mangathnet",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.th.mangathnet",
+          "lang": "th",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://manga-th.net/library",
+          "contentType": "text/html",
+          "body": "a:[{\"contentType\":\"novel\",\"slug\":\"text\"},{\"contentType\":\"manhwa\",\"slug\":\"wind\",\"title\":\"Wind\",\"searchText\":\"wind\",\"tags\":[],\"totalViews\":3}]\n"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://manga-th.net/manhwa/wind",
+              "title": "Wind"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://manga-th.net/manhwa/wind/episode/chapter/p2"
+      },
+      "responses": [
+        {
+          "url": "https://manga-th.net/manhwa/wind",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"chapters\":[{\"id\":\"p3\",\"chapterNumber\":3},{\"id\":\"p2\",\"chapterNumber\":2}],\"tags\":[],\"coinPrices\":{\"p3\":1}}</script>"
+        },
+        {
+          "url": "https://manga-th.net/api/chapters/p2",
+          "contentType": "application/json",
+          "body": "{\"content\": {\"contentType\": \"manhwa\", \"slug\": \"wind\"}, \"pages\": [{\"translatedImageUrl\": \"https://manga-th.net/b\", \"imageUrl\": \"https://manga-th.net/c\"}, {\"imageUrl\": \"https://manga-th.net/a\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://manga-th.net/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://manga-th.net/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "coin-chapter",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://manga-th.net/manhwa/wind/episode/chapter/p3"
+      },
+      "responses": [
+        {
+          "url": "https://manga-th.net/manhwa/wind",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"chapters\":[{\"id\":\"p3\",\"chapterNumber\":3},{\"id\":\"p2\",\"chapterNumber\":2}],\"tags\":[],\"coinPrices\":{\"p3\":1}}</script>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manhwa/wind",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
