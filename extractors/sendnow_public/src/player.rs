@@ -6,7 +6,7 @@ use crate::{
     routes::{Service, km_file, km_route},
 };
 use omnira_regional_video::{
-    episode, media,
+    episode, media, players,
     routing::{CHOICES, ROUTING, selected},
     web::{self, Result, Row, field},
 };
@@ -260,7 +260,33 @@ fn selected_page(request: &Request, page: &str, html: &str) -> Result<Page> {
     let mut files = Vec::new();
     let title = visible_title(html)?;
     let scope = episode::explicit(&title).ok_or(Failure::Stale)?;
-    let video = load_files(page, html, &title, scope, &mut files)?;
+    let mut video = load_files(page, html, &title, scope, &mut files)?;
+    if matches!(SITE, Service::Vidoza | Service::Videzz) && html.contains("sourcesCode") {
+        // Upstream Vidoza uses the literal sourcesCode branch. The named
+        // EgyDead extractor also supports source elements. Combine only
+        // when the same player is demonstrably represented by both.
+        let mut page_scope = players::page_scope(html)?;
+        page_scope = episode::include(page_scope, &title).ok_or(Failure::Stale)?;
+        let listed = match players::tracks(
+            SITE.origin(), SITE.label(), players::Layout::Vidoza, page_scope, html,
+        ) {
+            Err(Failure::Unavailable | Failure::InvalidResponse) if video => Vec::new(),
+            other => other?,
+        };
+        if !video || listed.iter().any(|v| v.kind == "video"
+            && files.iter().any(|f| f.kind == "video" && f.url == v.url))
+        {
+            for track in listed {
+                if !files.iter().any(|f| f.key == track.key || f.url == track.url && f.kind == track.kind) {
+                    if files.len() == 64 {
+                        return Err(Failure::InvalidResponse);
+                    }
+                    video |= track.kind == "video";
+                    files.push(track);
+                }
+            }
+        }
+    }
     if SITE != Service::KmCloud || video && !(ROUTING.supported() && CHOICES.supported()) {
         return selected(request, Edition::video(), SITE.label(), files);
     }

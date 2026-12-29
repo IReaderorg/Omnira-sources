@@ -2,7 +2,13 @@ Public HTML video-source branch of EgyDeadVidozaExtractor.getUrl / extract.
 mehdigm-stream@4608767a466ce6d883eebd8ffaeb44ca4fcdef6c
 EgyDead/src/main/kotlin/com/egydead/EgyDeadExtractors.kt
 Each hostname has a distinct draft and needs a separate approval. No
-domain rewriting, scripted player, referrer or fallback request.
+domain rewriting, player execution, referrer or fallback request.
 Independent Rust implementation. No upstream code or assets included.
 A public page or URL establishes neither permission nor media rights.
 Keep inactive pending authorization and playback evidence.
+
+Cloudstream contributors, e873fe0c2ea4023d0acf24634a44720ed6fe7de4
+library/src/commonMain/kotlin/com/lagradost/cloudstream3/extractors/Vidoza.kt
+Videzz public item and static sourcesCode data, independently implemented
+without client headers, code execution or unpacking. The listed page
+retains its original approved host and path. No cross-origin retries.

@@ -1,0 +1,266 @@
+// SPDX-License-Identifier: Apache-2.0
+//! A bounded reader for a displayed player's literal option lists. Accept
+//! quoted text, plain flags and integers. Never interpret expressions,
+//! concatenate strings, inspect hidden inputs, unpack code or follow URLs.
+use crate::web::Result;
+use omnira_source_sdk::capabilities::Failure;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Layout {
+    Jw,
+    Vidoza,
+}
+
+impl Layout {
+    pub fn field(self) -> &'static str {
+        match self {
+            Self::Jw => "sources",
+            Self::Vidoza => "sourcesCode",
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+struct Value<'a> {
+    raw: &'a str,
+    quoted: bool,
+}
+
+#[derive(Default)]
+pub struct Entry<'a> {
+    fields: Vec<(&'a str, Value<'a>)>,
+    unsupported: bool,
+}
+
+impl<'a> Entry<'a> {
+    pub fn text(&self, key: &str) -> Option<&'a str> {
+        self.fields.iter().find_map(|&(k, v)| (k == key && v.quoted).then_some(v.raw))
+    }
+
+    pub fn get(&self, key: &str) -> Option<&'a str> {
+        self.fields.iter().find_map(|&(k, v)| (k == key).then_some(v.raw))
+    }
+}
+
+#[derive(Default)]
+pub struct List<'a> {
+    pub video: Vec<Entry<'a>>,
+    pub captions: Vec<Entry<'a>>,
+    pub title: Option<&'a str>,
+}
+
+struct Cursor<'a>(&'a str);
+
+impl<'a> Cursor<'a> {
+    fn consume(&mut self, c: char) -> bool {
+        let Some(tail) = self.0.trim_start().strip_prefix(c) else { return false };
+        self.0 = tail.trim_start();
+        true
+    }
+
+    fn need(&mut self, c: char) -> Result<()> {
+        self.consume(c).then_some(()).ok_or(Failure::InvalidResponse)
+    }
+
+    fn quoted(&mut self) -> Result<&'a str> {
+        let Some(q @ ('"' | '\'')) = self.0.chars().next() else {
+            return Err(Failure::Unavailable);
+        };
+        let (value, tail) = self.0[1..].split_once(q).ok_or(Failure::InvalidResponse)?;
+        if value.len() > 4096 || value.contains(['\\', '<', '>', '$', '\r', '\n', '\0']) {
+            return Err(Failure::Unavailable);
+        }
+        self.0 = tail.trim_start();
+        Ok(value)
+    }
+
+    fn field(&mut self) -> Result<&'a str> {
+        let key = if self.0.starts_with(['"', '\'']) {
+            self.quoted()?
+        } else {
+            let len = self.0.bytes().take_while(|b| b.is_ascii_alphanumeric() || *b == b'_').count();
+            let (name, tail) = self.0.split_at(len);
+            self.0 = tail.trim_start();
+            name
+        };
+        if key.is_empty() || key.len() > 48 {
+            return Err(Failure::InvalidResponse);
+        }
+        self.need(':')?;
+        Ok(key)
+    }
+
+    fn scalar(&mut self) -> Result<Value<'a>> {
+        if self.0.starts_with(['"', '\'']) {
+            return Ok(Value { raw: self.quoted()?, quoted: true });
+        }
+        let len = self.0.bytes().take_while(u8::is_ascii_alphanumeric).count();
+        let (value, tail) = self.0.split_at(len);
+        if value.is_empty() || value.len() > 20 || !(matches!(value, "true" | "false" | "null")
+            || value.bytes().all(|v| v.is_ascii_digit()))
+        {
+            return Err(Failure::Unavailable);
+        }
+        self.0 = tail.trim_start();
+        Ok(Value { raw: value, quoted: false })
+    }
+
+    fn entry(&mut self) -> Result<Entry<'a>> {
+        let mut row = Entry::default();
+        self.need('{')?;
+        while !self.consume('}') {
+            let key = self.field()?;
+            if row.fields.len() >= 16 || row.get(key).is_some() {
+                return Err(Failure::InvalidResponse);
+            }
+            let value = self.scalar()?;
+            if !matches!(key, "file" | "src" | "kind" | "type" | "res" | "label" | "height"
+                | "language" | "lang" | "srclang" | "default" | "expiresAt" | "expires_at")
+            {
+                // An unrecognized control may require extra rights. Ignore the
+                // entire row, including its file, without losing usable peers.
+                row.unsupported = true;
+            }
+            row.fields.push((key, value));
+            if self.consume('}') {
+                break;
+            }
+            self.need(',')?;
+        }
+        Ok(row)
+    }
+
+    fn entries(&mut self) -> Result<Vec<Entry<'a>>> {
+        self.need('[')?;
+        let mut entries = Vec::new();
+        let mut count = 0;
+        while !self.consume(']') {
+            count += 1;
+            if count > 64 {
+                return Err(Failure::InvalidResponse);
+            }
+            let row = self.entry()?;
+            if !row.unsupported {
+                entries.push(row);
+            }
+            if self.consume(']') {
+                break;
+            }
+            self.need(',')?;
+        }
+        Ok(entries)
+    }
+}
+
+fn identifier(raw: &str) -> bool {
+    (1..=64).contains(&raw.len())
+        && raw.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-'))
+}
+
+fn configuration<'a>(text: &'a str, layout: Layout) -> Result<Cursor<'a>> {
+    let text = text.trim().trim_end_matches(';').trim_end();
+    if text.len() > 65536 {
+        return Err(Failure::InvalidResponse);
+    }
+    let object = if text.starts_with('{') {
+        text
+    } else if let Some(script) = text.strip_prefix("jwplayer(") {
+        let mut cursor = Cursor(script.trim_start());
+        if !identifier(cursor.quoted()?) {
+            return Err(Failure::Unavailable);
+        }
+        cursor.need(')')?;
+        cursor.0.strip_prefix(".setup(").and_then(|v| v.strip_suffix(')'))
+            .map(str::trim).ok_or(Failure::Unavailable)?
+    } else {
+        let (name, object) = text.split_once('=').ok_or(Failure::Unavailable)?;
+        let name = name.trim();
+        let id = ["const ", "var ", "let "].into_iter().find_map(|kw| name.strip_prefix(kw))
+            .unwrap_or(name).trim();
+        if !identifier(id) || !object.trim_start().starts_with('{') {
+            return Err(Failure::Unavailable);
+        }
+        object.trim()
+    };
+    if !object.contains(layout.field()) {
+        return Err(Failure::Unavailable);
+    }
+    Ok(Cursor(object))
+}
+
+/// The two schemas share scalar and array syntax but do not share URL
+/// fields. A second primary list or an ambiguous media identity is refused.
+pub fn parse(text: &str, layout: Layout) -> Result<List<'_>> {
+    let mut cursor = configuration(text, layout)?;
+    cursor.need('{')?;
+    let mut fields = Vec::new();
+    let mut result = List::default();
+    while !cursor.consume('}') {
+        let key = cursor.field()?;
+        if fields.len() >= 32 || fields.contains(&key) {
+            return Err(Failure::InvalidResponse);
+        }
+        fields.push(key);
+        match key {
+            k if k == layout.field() => result.video = cursor.entries()?,
+            "tracks" => result.captions = cursor.entries()?,
+            "title" => result.title = Some(cursor.quoted()?),
+            // Scalar display options convey neither permission nor identity.
+            "poster" | "image" | "width" | "height" | "aspectratio" | "controls" | "autostart"
+            | "stretching" | "preload" | "primary" | "playbackRateControls" | "mute"
+            | "volume" | "repeat" | "displaytitle" | "displaydescription" => {
+                cursor.scalar()?;
+            }
+            "drm" | "license" | "key" | "headers" | "skinToken" | "encrypted" | "protected"
+            | "premium" | "token" | "referer" | "referrer" | "cookie" | "private"
+            | "authorization" | "password" | "requiresLogin" | "trailer" | "preview" => {
+                return Err(Failure::Permission);
+            }
+            _ => return Err(Failure::Unavailable),
+        }
+        if cursor.consume('}') {
+            break;
+        }
+        cursor.need(',')?;
+    }
+    if !cursor.0.is_empty() || result.video.len() + result.captions.len() > 64 {
+        return Err(Failure::InvalidResponse);
+    }
+    if result.video.is_empty() {
+        return Err(Failure::Unavailable);
+    }
+    Ok(result)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn direct_literal_options_only() {
+        let jw = r#"jwplayer("vplayer").setup({sources:[{file:"/watch.mp4",label:"720p",},],
+            tracks:[{file:"/cc.vtt",kind:'captions',label:'English'}], controls:true,});"#;
+        let raw = parse(jw, Layout::Jw).expect("visible choices");
+        assert_eq!(raw.video[0].text("file"), Some("/watch.mp4"));
+        assert_eq!(raw.captions[0].text("kind"), Some("captions"));
+        let source = r#"var options = {sourcesCode:[{src:"/quiet.mp4",res:720}]};"#;
+        assert_eq!(parse(source, Layout::Vidoza).expect("file").video[0].get("res"), Some("720"));
+        assert!(parse(source, Layout::Jw).is_err());
+    }
+
+    #[test]
+    fn dynamic_or_ambiguous_configs_are_not_media() {
+        for raw in [
+            "{sources:[{file:'/x.mp4'+value}]}",
+            "{sources:[{file:'/x.mp4',file:'/y.mp4'}]}",
+            "{sources:[{file:'/x.mp4'}],sources:[{file:'/y.mp4'}]}",
+            "{sources:[{file:'/x.mp4'}],headers:{}}",
+            "{sources:[{file:remote}]}",
+            "eval({sources:[{file:'/x.mp4'}]})",
+            "{sources:[{file:'/x.mp4'}]};play()",
+            "{sources:[{file:'/x.mp4',drm:true}]}",
+        ] {
+            assert!(parse(raw, Layout::Jw).is_err());
+        }
+    }
+}

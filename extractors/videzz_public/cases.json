@@ -241,6 +241,189 @@
         }
       ],
       "expectError": "source.unavailable"
+    },
+    {
+      "name": "exact-ordinary-item-and-literal-public-sources",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "relay1.p.River009"
+      },
+      "grants": [
+        "https://videzz.net"
+      ],
+      "responses": [
+        {
+          "url": "https://videzz.net/River009",
+          "contentType": "text/html",
+          "body": "<title>River S1E2</title><script>var player = {sourcesCode:[{src:\"https://cdn.example.org/river.S1E2.mp4\",type:\"video/mp4\",res:\"720\"},{src:\"https://cdn.example.org/river.S1E3.mp4\",res:\"720\"},{src:\"https://hd.example.org/river.S1E2.mp4\",res:1080},{src:\"https://blocked.example.org/clip.mp4\",drm:true}],tracks:[{kind:\"captions\",file:\"/english.vtt\",label:\"English\"}]};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "relay1.p.River009",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "seekable": true,
+                      "label": "720p"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "seekable": true,
+                      "label": "1080p"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "en"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "visible-and-literal-same-player-add-only-fresh-files",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "relay1.p.River009"
+      },
+      "grants": [
+        "https://videzz.net"
+      ],
+      "responses": [
+        {
+          "url": "https://videzz.net/River009",
+          "contentType": "text/html",
+          "body": "<video><source src=\"https://cdn.example.org/river.S1E2.mp4\" res=\"720\"></video><title>River S1E2</title><script>var player = {sourcesCode:[{src:\"https://cdn.example.org/river.S1E2.mp4\",type:\"video/mp4\",res:\"720\"},{src:\"https://cdn.example.org/river.S1E3.mp4\",res:\"720\"},{src:\"https://hd.example.org/river.S1E2.mp4\",res:1080},{src:\"https://blocked.example.org/clip.mp4\",drm:true}],tracks:[{kind:\"captions\",file:\"/english.vtt\",label:\"English\"}]};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "relay1.p.River009",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "seekable": true,
+                      "label": "720p"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "seekable": true,
+                      "label": "1080p"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "en"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "distinct-player-configuration-does-not-replace-video",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "relay1.p.River009"
+      },
+      "grants": [
+        "https://videzz.net"
+      ],
+      "responses": [
+        {
+          "url": "https://videzz.net/River009",
+          "contentType": "text/html",
+          "body": "<video><source src=\"https://other.example.org/river.S1E2.mp4\" res=\"720\"></video><title>River S1E2</title><script>var player = {sourcesCode:[{src:\"https://cdn.example.org/river.S1E2.mp4\",type:\"video/mp4\",res:\"720\"},{src:\"https://cdn.example.org/river.S1E3.mp4\",res:\"720\"},{src:\"https://hd.example.org/river.S1E2.mp4\",res:1080},{src:\"https://blocked.example.org/clip.mp4\",drm:true}],tracks:[{kind:\"captions\",file:\"/english.vtt\",label:\"English\"}]};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "relay1.p.River009",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "seekable": true,
+                      "label": "720p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-raw-file-on-denied-item",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "relay1.p.River009"
+      },
+      "grants": [
+        "https://videzz.net"
+      ],
+      "responses": [
+        {
+          "url": "https://videzz.net/River009",
+          "contentType": "text/html",
+          "body": "<form><input type=\"password\"></form><title>River S1E2</title><script>var player = {sourcesCode:[{src:\"https://cdn.example.org/river.S1E2.mp4\",type:\"video/mp4\",res:\"720\"},{src:\"https://cdn.example.org/river.S1E3.mp4\",res:\"720\"},{src:\"https://hd.example.org/river.S1E2.mp4\",res:1080},{src:\"https://blocked.example.org/clip.mp4\",drm:true}],tracks:[{kind:\"captions\",file:\"/english.vtt\",label:\"English\"}]};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }
