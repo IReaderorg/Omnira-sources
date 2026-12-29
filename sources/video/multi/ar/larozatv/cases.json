@@ -1,0 +1,428 @@
+{
+  "version": 1,
+  "source": "org.omnira.ar.larozatv",
+  "cases": [
+    {
+      "name": "public-search",
+      "request": {
+        "op": "search",
+        "query": "River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://laroza1.skin/search.php?keywords=River",
+          "body": "<ul class=\"pm-ul-browse-videos\"><li><a href=\"/serie/river.html\"><h3>River</h3></a></li><li><a href=\"/private?vid=0\"><h3>Hidden</h3></a></li></ul><ul class=\"pagination\"><li><a href=\"/search.php?keywords=River&amp;page=2\">2</a></li></ul>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://laroza1.skin/serie/river.html",
+              "title": "River"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "passive-catalog-no-requests",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "serie/river.html"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "serie/river.html",
+          "kind": "series",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "ordered-episode-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "serie/river.html"
+      },
+      "responses": [
+        {
+          "url": "https://laroza1.skin/serie/river.html",
+          "body": "<h1>River</h1><div class=\"SeasonsEpisodes\" data-serie=\"2\"><a title=\"River S2E03\" href=\"/episodes/river-ep-3.html\"><em>٣</em></a><a href=\"/episodes/river-ep-1.html\" title=\"Episode 1\"><em>1</em></a></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "serie/river.html",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.larozatv": {
+              "values": {
+                "origin": "https://laroza1.skin"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "h.e2-1.episodes.river-ep-1",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "larozatv",
+                      "server": "LarozaTv",
+                      "deferred_key": "links.v1.builtin.larozatv.series.h.e2-1.episodes.river-ep-1"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "key": "h.e2-3.episodes.river-ep-3",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "larozatv",
+                      "server": "LarozaTv",
+                      "deferred_key": "links.v1.builtin.larozatv.series.h.e2-3.episodes.river-ep-3"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "select-by-season",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "serie/river.html"
+      },
+      "responses": [
+        {
+          "url": "https://laroza1.skin/serie/river.html",
+          "body": "<h1>River</h1><select id=\"season-2\" class=\"episodeoption\"><option value=\"select-ep\">Select</option><option value=\"/episodes/river-ep-3.html\">Episode 3</option></select>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "serie/river.html",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.larozatv": {
+              "values": {
+                "origin": "https://laroza1.skin"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "h.e2-3.episodes.river-ep-3",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "larozatv",
+                      "server": "LarozaTv",
+                      "deferred_key": "links.v1.builtin.larozatv.series.h.e2-3.episodes.river-ep-3"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "conflicting-number",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "serie/river.html"
+      },
+      "responses": [
+        {
+          "url": "https://laroza1.skin/serie/river.html",
+          "body": "<h1>River</h1><div class=\"SeasonsEpisodes\" data-serie=\"2\"><a title=\"River S2E04\" href=\"/episodes/river-ep-3.html\"><em>٣</em></a><a href=\"/episodes/river-ep-1.html\" title=\"Episode 1\"><em>1</em></a></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "film",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "river-film.html"
+      },
+      "responses": [
+        {
+          "url": "https://laroza1.skin/river-film.html",
+          "body": "<h1>River</h1>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "river-film.html",
+          "kind": "movie",
+          "metadata": {
+            "omnira.playback.provider.larozatv": {
+              "values": {
+                "origin": "https://laroza1.skin"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "h.film.river-film",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "larozatv",
+                      "server": "LarozaTv",
+                      "deferred_key": "links.v1.builtin.larozatv.movie.h.film.river-film"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "approved-episode-list",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.larozatv.series.h.e2-3.episodes.river-ep-3"
+      },
+      "playbackProvider": "larozatv",
+      "grants": [
+        "https://laroza1.skin"
+      ],
+      "responses": [
+        {
+          "url": "https://laroza1.skin/episodes/river-ep-3.html",
+          "body": "<h1>River S2E03</h1><ul class=\"WatchList\"><li data-embed-url=\"https://media.example.org/river.m3u8\"><strong>East 720p</strong></li><li data-embed-url=\"https://vidoza.net/embed-Example01.html\"><strong>East</strong></li><li data-embed-url=\"https://other.example.org/hidden.mp4\" data-license=\"r\"></li></ul>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "720p",
+                      "server": "LarozaTv",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Vidoza",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Example01",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "authorized-player-page",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.larozatv.movie.h.film.river-film"
+      },
+      "playbackProvider": "larozatv",
+      "grants": [
+        "https://laroza1.skin"
+      ],
+      "responses": [
+        {
+          "url": "https://laroza1.skin/river-film.html",
+          "body": "<h1>River</h1><a class=\"xtgo\" href=\"/player/river/\">Offer</a>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://laroza1.skin/player/river/",
+          "body": "<iframe data-src=\"https://media.example.org/river.mp4\"></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "server": "LarozaTv",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "blocked-player-branch",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.larozatv.series.h.e2-3.episodes.river-ep-3"
+      },
+      "playbackProvider": "larozatv",
+      "grants": [
+        "https://laroza1.skin"
+      ],
+      "responses": [
+        {
+          "url": "https://laroza1.skin/episodes/river-ep-3.html",
+          "body": "<h1>River S2E03</h1><a class=\"xtgo\" href=\"/play.php?vid=1\">More</a><iframe src=\"https://example.org/redirect\"></iframe><iframe data-drm=\"y\" src=\"https://media.example.org/item.mp4\"></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "changed-edition-never-opens",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.larozatv.series.h.e2-3.episodes.river-ep-3"
+      },
+      "playbackProvider": "larozatv",
+      "grants": [
+        "https://laroza1.skin"
+      ],
+      "responses": [
+        {
+          "url": "https://laroza1.skin/episodes/river-ep-3.html",
+          "body": "<h1>River S4E03</h1><ul class=\"WatchList\"><li data-embed-url=\"https://media.example.org/river.m3u8\"><strong>East 720p</strong></li><li data-embed-url=\"https://vidoza.net/embed-Example01.html\"><strong>East</strong></li><li data-embed-url=\"https://other.example.org/hidden.mp4\" data-license=\"r\"></li></ul>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "selection-required",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.larozatv.series.h.e2-3.episodes.river-ep-3"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "wrong-episode-kind",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.larozatv.movie.h.e2-3.episodes.river-ep-3"
+      },
+      "playbackProvider": "larozatv",
+      "grants": [
+        "https://laroza1.skin"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}
