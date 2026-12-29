@@ -38,7 +38,13 @@ fn href(root:&Node,selector:&str,base:&str) -> Reply<String> {
 }
 
 fn route(template:&str,n:u32,q:&str,f:&[FilterValue]) -> String {
-    let mut route=template.replace("{n}",&n.to_string())
+    let page=if n==1 {String::new()} else {format!("page/{n}/")};
+    let mut route=template.replace("{wp}",&page)
+        .replace("{wpbare}",page.trim_end_matches('/'))
+        .replace("{paged}",&if n==1 {String::new()} else {format!("&paged={n}")})
+        .replace("{pagequery}",&if n==1 {String::new()} else {format!("?page={n}")})
+        .replace("{pathpage}",&if n==1 {String::new()} else {format!("/{n}")})
+        .replace("{n}",&n.to_string())
         .replace("{offset}",&((n-1)*32).to_string()).replace("{q}",&encode(q)).replace("{slug}",&encode(&q.split_whitespace().collect::<Vec<_>>().join("-")))
         .replace("{next}",&(n+1).to_string()).replace("{page}",if n>1 {"{num}"} else {""}).replace("{num}",&format!("&page={n}"));
     for &(key,_,values) in CHOICES {
@@ -102,7 +108,9 @@ pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
     } else {series(key)?};
     let mut rows=vec![];
     if selector=="$one" {
-        rows.push(chapter(key.into(),text(&doc,caption)?.ok_or(INVALID)?)?);
+        let mut item=chapter(key.into(),text(&doc,caption)?.ok_or(INVALID)?)?;
+        item.date_upload=text(&doc,when)?.and_then(|s|upload_date(&s,None,DAY_FIRST));
+        rows.push(item);
         return Ok(rows);
     }
     for index in 0..8 {
@@ -138,7 +146,25 @@ pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
 pub fn pages(key:&str) -> Reply<Vec<String>> {
     let doc=if SLUG=="weebcentral" {document(&format!("{}/images?is_prev=False&reading_style=long_strip",key.trim_end_matches('/')))?} else if SLUG=="comichubfree" {document(&format!("{}/all",key.trim_end_matches('/')))?} else {document(key)?};
     if node(&doc,LOCKED)?.is_some() {return Err(DENIED.into());}
-    doc.select(PICTURES)?.iter().map(|node|{
+    let mut images=doc.select(PICTURES)?;
+    if images.is_empty() {
+        let fallback=match SLUG {
+            "porncomix"=>"div.entry-content img",
+            "ilikecomix"=>".entry-content img",
+            "xlecx"=>"#content-1 > .imagegall23 > img",
+            _=>return Err(INVALID.into()),
+        };
+        images=doc.select(fallback)?;
+    }
+    images.iter().map(|node|{
+        if SLUG=="onlythebesthentai" && let Some(set)=node.attr("srcset") {
+            let largest=set.split(',').filter_map(|v|{
+                let mut parts=v.split_whitespace();
+                let url=parts.next()?;
+                Some((parts.next()?.strip_suffix('w')?.parse::<u32>().ok()?,url))
+            }).max_by_key(|p|p.0);
+            if let Some((_,url))=largest {return absolute(key,url);}
+        }
         let src=attr(node,ATTRIBUTES).ok_or(INVALID)?;
         absolute(key,src.trim())
     }).collect()
