@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.monochromecustom",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.en.monochromecustom",
+          "lang": "en",
+          "nsfw": false,
+          "supports_latest": false
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api-3qnqyl7llq-lz.a.run.app/manga?limit=10&offset=0&title=",
+          "contentType": "application/json",
+          "body": "{\"offset\": 0, \"limit\": 10, \"total\": 1, \"results\": [{\"id\": \"00000000-0000-4000-8000-000000000001\", \"title\": \"Example\", \"version\": 1}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://monochromecms.netlify.app/manga/00000000-0000-4000-8000-000000000001",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://monochromecms.netlify.app/manga/00000000-0000-4000-8000-000000000001/episode/00000000-0000-4000-8000-000000000002"
+      },
+      "responses": [
+        {
+          "url": "https://api-3qnqyl7llq-lz.a.run.app/manga/00000000-0000-4000-8000-000000000001/chapters",
+          "contentType": "application/json",
+          "body": "[{\"id\": \"00000000-0000-4000-8000-000000000002\", \"version\": 4, \"length\": 2, \"name\": \"Test\", \"number\": 1}]"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://api-3qnqyl7llq-lz.a.run.app/media/00000000-0000-4000-8000-000000000002/1.jpg?version=4"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://api-3qnqyl7llq-lz.a.run.app/media/00000000-0000-4000-8000-000000000002/2.jpg?version=4"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/00000000-0000-4000-8000-000000000001",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
