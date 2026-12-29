@@ -1,0 +1,278 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.emturbovid",
+  "cases": [
+    {
+      "name": "selected-hls-with-explicit-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://emturbovid.com"
+      ],
+      "responses": [
+        {
+          "url": "https://emturbovid.com/e/River09",
+          "contentType": "text/html",
+          "body": "<title>River S02E03</title><script>var urlPlay = 'https://media.example.org/river.S02E03.720p.m3u8';</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.e.p.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Emturbovid",
+                      "seekable": true,
+                      "format": "hls",
+                      "adaptive": true,
+                      "label": "720p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "other-episodes-are-not-mirrors",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://emturbovid.com"
+      ],
+      "responses": [
+        {
+          "url": "https://emturbovid.com/e/River09",
+          "contentType": "text/html",
+          "body": "<title>River S02E04</title><script>var urlPlay = 'https://media.example.org/river.S02E03.720p.m3u8';</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "conflicting-scripts",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://emturbovid.com"
+      ],
+      "responses": [
+        {
+          "url": "https://emturbovid.com/e/River09",
+          "contentType": "text/html",
+          "body": "<script>var urlPlay = 'https://media.example.org/river.S02E03.720p.m3u8';</script><script>var urlPlay = 'https://media.example.org/other.m3u8';</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "no-html-fallback",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://emturbovid.com"
+      ],
+      "responses": [
+        {
+          "url": "https://emturbovid.com/e/River09",
+          "contentType": "text/html",
+          "body": "<video src=\"/unrelated.mp4\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-script-evaluation",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://emturbovid.com"
+      ],
+      "responses": [
+        {
+          "url": "https://emturbovid.com/e/River09",
+          "contentType": "text/html",
+          "body": "<script>var urlPlay = 'https://media.example.org/' + name + '.m3u8';</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "signed-query-unavailable",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://emturbovid.com"
+      ],
+      "responses": [
+        {
+          "url": "https://emturbovid.com/e/River09",
+          "contentType": "text/html",
+          "body": "<script>var urlPlay = 'https://media.example.org/river.S02E03.720p.m3u8?part=2';</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "protected-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://emturbovid.com"
+      ],
+      "responses": [
+        {
+          "url": "https://emturbovid.com/e/River09",
+          "contentType": "text/html",
+          "body": "<video data-license=\"required\"></video><script>var urlPlay = 'https://media.example.org/river.S02E03.720p.m3u8';</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-non-hls-fallback",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://emturbovid.com"
+      ],
+      "responses": [
+        {
+          "url": "https://emturbovid.com/e/River09",
+          "contentType": "text/html",
+          "body": "<script>var urlPlay = 'https://media.example.org/file.mp4';</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-forged-referer-on-denial",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://emturbovid.com"
+      ],
+      "responses": [
+        {
+          "url": "https://emturbovid.com/e/River09",
+          "contentType": "text/html",
+          "body": "<script>var urlPlay = 'https://media.example.org/river.S02E03.720p.m3u8';</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 403
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-challenge-work",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://emturbovid.com"
+      ],
+      "responses": [
+        {
+          "url": "https://emturbovid.com/e/River09",
+          "contentType": "text/html",
+          "body": "<script>var urlPlay = 'https://media.example.org/river.S02E03.720p.m3u8';</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "headers": {
+            "cf-mitigated": "challenge"
+          }
+        }
+      ],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "no-unlisted-item",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09/secret"
+      },
+      "grants": [
+        "https://emturbovid.com"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}

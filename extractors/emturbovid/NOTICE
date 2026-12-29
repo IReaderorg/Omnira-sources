@@ -1,0 +1,12 @@
+Omnira Emturbovid public playlist extractor
+Independent Rust implementation under Apache-2.0.
+
+Cloudstream contributors, GPL-3.0, e873fe0c2ea4023d0acf24634a44720ed6fe7de4
+library/src/commonMain/kotlin/com/lagradost/cloudstream3/
+  utils/ExtractorApi.kt:1278 EmturbovidExtractor
+  extractors/EmturbovidExtractor.kt getUrl
+
+One selected item's public literal HLS declaration only. No client headers,
+referrer emulation, evaluated scripts, redirects or session exchanges. No
+Kotlin or assets copied. Requires permission for anonymous access and for
+the media. Keep inactive pending real integration and playback evidence.

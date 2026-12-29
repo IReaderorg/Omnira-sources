@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 //! A single public media file. Only a literal value from the named site's
 //! visible player is accepted. There is no expression evaluator or URL scan.
-use super::{PUBLIC_SCRIPT, Player, SEEN, VIDS, declarations, literal::{Entry, Layout}, page_scope, renditions};
+use super::{
+    EMTURBOVID, PUBLIC_SCRIPT, Player, SEEN, VIDS, declarations,
+    literal::{Entry, Layout}, page_scope, renditions,
+};
 use crate::{episode, web::{self, Result}};
 use omnira_source_sdk::{capabilities::Failure, content::Track};
 use serde::Deserialize;
@@ -35,6 +38,24 @@ fn seen(key: &str, text: &str, scope: episode::Coordinates) -> Result<Track> {
     video(SEEN, &config.src, scope)
 }
 
+// EmturbovidExtractor.getUrl declares an HLS playlist, not an unknown
+// download. Do not try a different file type or send a fabricated referrer.
+fn emturbovid(text: &str, scope: episode::Coordinates) -> Result<Track> {
+    if text.len() > 4096 {
+        return Err(Failure::InvalidResponse);
+    }
+    let (variable, literal) = text.trim().trim_end_matches(';').split_once('=')
+        .ok_or(Failure::Unavailable)?;
+    let url = literal.trim().strip_prefix('\'').and_then(|s| s.strip_suffix('\''))
+        .ok_or(Failure::Unavailable)?;
+    if variable.trim() != "var urlPlay" || !url.ends_with(".m3u8")
+        || url.contains(['\'', '"', '\\', '<', '>', '$', '+', ';'])
+    {
+        return Err(Failure::Unavailable);
+    }
+    video(EMTURBOVID, url, scope)
+}
+
 fn vids(text: &str, scope: episode::Coordinates) -> Result<Track> {
     if text.len() > 4096 {
         return Err(Failure::InvalidResponse);
@@ -65,15 +86,16 @@ pub(super) fn listed(site: Player, key: &str, body: &str) -> Result<Vec<Track>> 
             _ => return Err(Failure::InvalidResponse),
         };
         seen(key, text, scope)?
-    } else if site == VIDS {
+    } else if site == VIDS || site == EMTURBOVID {
+        let variable = if site == VIDS { "const url" } else { "var urlPlay" };
         let scripts = declarations(body)?;
         let mut values = scripts.iter().filter_map(|r| web::field(r, 0))
-            .filter(|s| s.split_once('=').is_some_and(|(name, _)| name.trim() == "const url"));
+            .filter(|s| s.split_once('=').is_some_and(|(name, _)| name.trim() == variable));
         let value = values.next().ok_or(Failure::Unavailable)?;
         if values.next().is_some() {
             return Err(Failure::InvalidResponse);
         }
-        vids(value, scope)?
+        if site == VIDS { vids(value, scope)? } else { emturbovid(value, scope)? }
     } else {
         return Err(Failure::Permission);
     };
@@ -94,6 +116,18 @@ mod tests {
         assert!(!track.cast && !track.download && track.seekable);
         assert!(matches!(seen("player1.e.p.Other09", body, scope), Err(Failure::Stale)));
         assert!(seen(key, &body.replace('}', ",\"locked\":true}"), scope).is_err());
+    }
+
+    #[test]
+    fn emturbovid_uses_only_a_complete_public_hls_declaration() {
+        let scope = (Some(1), Some(2));
+        let literal = "var urlPlay = 'https://media.example.org/River.S01E02.720p.m3u8';";
+        let track = emturbovid(literal, scope).unwrap();
+        assert!(track.adaptive && track.seekable && !track.download && !track.cast);
+        assert_eq!(track.label, "720p");
+        assert!(emturbovid(&literal.replace("E02", "E03"), scope).is_err());
+        assert!(emturbovid(&literal.replace("m3u8", "mp4"), scope).is_err());
+        assert!(emturbovid(&literal.replace("River", "' + getPath() + 'River"), scope).is_err());
     }
 
     #[test]
