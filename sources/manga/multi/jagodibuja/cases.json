@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.jagodibuja",
+  "cases": [
+    {
+      "name": "srcset",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "comic-lwhg/chapter/comic-lwhg"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://jagodibuja.com/large.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://jagodibuja.com/wp-json/wp/v2/posts?slug=comic-lwhg&_fields=date_gmt%2Cmodified%2Clink%2Ctitle&per_page=100&page=1",
+          "body": "[{\"link\": \"https://jagodibuja.com/comic-lwhg/\", \"title\": {\"rendered\": \"Sample\"}}]",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://jagodibuja.com/wp-json/wp/v2/posts?slug=comic-lwhg&_fields=date_gmt%2Cmodified%2Clink%2Ctitle%2Ccontent&per_page=100&page=1",
+          "body": "[{\"link\": \"https://jagodibuja.com/comic-lwhg/\", \"content\": {\"rendered\": \"<img src=\\\"small.png\\\" srcset=\\\"/small.png 40w, /large.png 500w\\\">\"}}]",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "verification",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "comic-lwhg/chapter/comic-lwhg"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.verification"
+      },
+      "responses": [
+        {
+          "url": "https://jagodibuja.com/wp-json/wp/v2/posts?slug=comic-lwhg&_fields=date_gmt%2Cmodified%2Clink%2Ctitle&per_page=100&page=1",
+          "body": "<html></html>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}
