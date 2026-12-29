@@ -1,0 +1,11 @@
+Public HTML video sources from Anime4UpFourSharedExtractor.extractWithHint.
+mehdigm-stream@4608767a466ce6d883eebd8ffaeb44ca4fcdef6c
+Anime4Up/src/main/kotlin/com/anime4up/Anime4UpExtractors.kt
+WitAnime/src/main/kotlin/com/witanime/WitAnimeExtractors.kt
+cs-ar@e45dfcd84bda7ffde0e5f74381417fa6578d812a and re-3arabi@a8fbff3a12d4303b39b6196cee3e39eb8cfec848
+WitAnime / Witanime FourShared registrations.
+
+Independent Rust implementation using only visible public HTML5 controls on
+the exact approved 4Shared origin. No script fallback, custom client or
+session data. A URL does not establish rights to the file or use of the
+site. Keep inactive until the service and media have been authorized.

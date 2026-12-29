@@ -10,6 +10,7 @@ pub enum Service {
     KmCloud,
     Vidoza,
     Videzz,
+    FourShared,
 }
 
 impl Service {
@@ -20,6 +21,7 @@ impl Service {
             Self::KmCloud => "https://one.kmcloud.lol",
             Self::Vidoza => "https://vidoza.net",
             Self::Videzz => "https://videzz.net",
+            Self::FourShared => "https://www.4shared.com",
         }
     }
 
@@ -30,6 +32,7 @@ impl Service {
             Self::KmCloud => "org.omnira.en.kmcloudpublic",
             Self::Vidoza => "org.omnira.en.vidozapublic",
             Self::Videzz => "org.omnira.en.videzzpublic",
+            Self::FourShared => "org.omnira.en.foursharedpublic",
         }
     }
 
@@ -40,11 +43,12 @@ impl Service {
             Self::KmCloud => "KMCloud",
             Self::Vidoza => "Vidoza",
             Self::Videzz => "Videzz",
+            Self::FourShared => "4Shared",
         }
     }
 
     fn valid(self, code: &str) -> bool {
-        let named = matches!(self, Self::KmCloud | Self::Vidoza | Self::Videzz);
+        let named = matches!(self, Self::KmCloud | Self::Vidoza | Self::Videzz | Self::FourShared);
         let min = if matches!(self, Self::Vidoza | Self::Videzz) { 8 } else { 4 };
         (min..=80).contains(&code.len())
             && code.bytes().all(|b| b.is_ascii_alphanumeric() || named && matches!(b, b'_' | b'-'))
@@ -61,6 +65,8 @@ impl Service {
             Self::SendNow => path.strip_prefix('/')?,
             Self::VikingFile => path.strip_prefix("/f/")?,
             Self::KmCloud => path.strip_prefix("/s/")?,
+            Self::FourShared => ["/web/embed/file/", "/video/", "/file/", "/s/"]
+                .into_iter().find_map(|prefix| path.strip_prefix(prefix))?,
             Self::Vidoza | Self::Videzz => path.strip_prefix("/embed-")?.strip_suffix(".html")?,
         };
         self.valid(code).then_some(code)
@@ -73,6 +79,7 @@ impl Service {
             Self::SendNow => format!("{origin}/{id}"),
             Self::VikingFile => format!("{origin}/f/{id}"),
             Self::KmCloud => format!("{origin}/s/{id}"),
+            Self::FourShared => format!("{origin}/web/embed/file/{id}"),
             Self::Vidoza | Self::Videzz => format!("{origin}/embed-{id}.html"),
         })
     }
@@ -107,6 +114,7 @@ mod tests {
             (Service::KmCloud, "/s/Quiet09"),
             (Service::Videzz, "/embed-Quiet009.html"),
             (Service::Vidoza, "/embed-Quiet009.html"),
+            (Service::FourShared, "/web/embed/file/Quiet_09"),
         ] {
             let url = format!("{}{path}", site.origin());
             let t = site.proposed(&url).unwrap();
@@ -116,6 +124,13 @@ mod tests {
             for bad in [format!("{url}?s=1"), format!("{url}/next"), url.replace("https:", "http:")] {
                 assert!(site.proposed(&bad).is_err());
             }
+        }
+        for kind in ["video", "file", "s"] {
+            let svc = Service::FourShared;
+            let page = format!("{}/{kind}/Quiet_09", svc.origin());
+            assert_eq!(svc.code(&page), Some("Quiet_09"));
+            assert!(svc.code(&format!("{page}/private")).is_none());
+            assert!(svc.code(&format!("{page}?ignored=1")).is_none());
         }
         assert!(km_route("https://send.now.invalid/Quiet09").is_none());
         assert!(km_route("https://send.now/logout").is_none());

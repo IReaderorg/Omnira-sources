@@ -98,6 +98,10 @@ fn media_rows(html: &str) -> Result<Vec<Row>> {
         files.extend(web::rows(html, &format!("video track[srclang][src]{PUBLIC}"), fields, 64)?);
         return Ok(files);
     }
+    if SITE == Service::FourShared {
+        let sel = format!("source[type^='video/'][src]{PUBLIC}");
+        return web::rows(html, &sel, fields, 64);
+    }
     Ok(vec![])
 }
 
