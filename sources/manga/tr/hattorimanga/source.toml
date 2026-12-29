@@ -1,0 +1,11 @@
+id = "org.omnira.tr.hattorimanga"
+name = "Hattori Manga"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://hattorimanga.net"]
+cover_origins = ["https://hattorimanga.net"]
+description = "Hattori Manga · tr manga"
