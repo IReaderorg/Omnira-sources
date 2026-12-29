@@ -1,0 +1,11 @@
+{
+ "version":1,"source":"org.omnira.en.manhuatop",
+ "cases":[
+  {"name":"reader","request":{"op":"chapter_content","chapter_key":"demo/chapter/a"},
+   "responses":[
+    {"url":"https://manhuatop.org/api/reader?resource=chapters&path=%2Fmanhua%2Fdemo%2F%3Ftab%3Dchapters%26chapter_page%3D1","contentType":"application/json","body":"{\"total\":2,\"items\":[{\"path\":null},{\"path\":\"/manhua/demo/a/\",\"slug\":\"a\",\"title\":\"Example\"}]}"},
+    {"url":"https://manhuatop.org/api/reader?resource=content&path=%2Fmanhua%2Fdemo%2Fa%2F","contentType":"application/json","body":"{\"images\":[{\"url\":\"/a.jpg\"}]}"}],
+   "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://manhuatop.org/a.jpg"}]}},
+  {"name":"denied","request":{"op":"chapter_content","chapter_key":"../y/chapter/1"},"responses":[],"expect":{"kind":"error","message":"source.permission"}}
+ ]
+}
