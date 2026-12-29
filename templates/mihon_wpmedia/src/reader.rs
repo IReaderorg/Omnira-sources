@@ -1,5 +1,33 @@
 use super::*;
+fn mangack_pages<C: Config>(part: &str) -> ResultOf<Vec<String>> {
+    let slug = part.split_once("/chapter/").ok_or(DENIED)?.1;
+    let result = api(
+        C::site(),
+        &format!("chapter?slug={}&_fields=id%2Ccontent", enc(slug)),
+    )?;
+    pages::<C>(&result[0])
+}
+
 impl<C: Config> Reader for Posts<C> {
+    const VERSION: u32 = match C::MODE {
+        Mangack => 2,
+        _ => 1,
+    };
+
+    fn listed_pages(
+        &self,
+        work: &str,
+        chapter: &ChapterItem,
+    ) -> ResultOf<Vec<(String, Option<String>)>> {
+        if C::MODE != Mangack {
+            return self.illustrated_pages(work, &chapter.key);
+        }
+        Ok(mangack_pages::<C>(&chapter.key)?
+            .into_iter()
+            .map(|url| (url, None))
+            .collect())
+    }
+
     fn site(&self) -> &'static Site {
         C::site()
     }
@@ -218,7 +246,7 @@ impl<C: Config> Reader for Posts<C> {
                 .and_then(|v| relative(now, &v.text()));
             chapters.push(ChapterItem {
                 key: chapter_key(key, slug),
-                title: a.text(),
+                title: a.text().split_whitespace().collect::<Vec<_>>().join(" "),
                 number: None,
                 date_upload,
             });
@@ -231,12 +259,7 @@ impl<C: Config> Reader for Posts<C> {
             if !self.chapters(key)?.iter().any(|v| v.key == part) {
                 return Err(DENIED.into());
             }
-            let slug = part.split_once("/chapter/").ok_or(DENIED)?.1;
-            let result = api(
-                self.site(),
-                &format!("chapter?slug={}&_fields=id%2Ccontent", enc(slug)),
-            )?;
-            return pages::<C>(&result[0]);
+            return mangack_pages::<C>(part);
         }
         if chapter_key(key, "gallery") != part {
             return Err(DENIED.into());

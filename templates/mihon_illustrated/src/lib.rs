@@ -119,6 +119,7 @@ fn failure(message: String) -> Failure {
 }
 
 pub trait Reader: Default {
+    const VERSION: u32 = 1;
     fn site(&self) -> &'static Site;
     fn filters(&self) -> Vec<FilterDef> {
         Vec::new()
@@ -146,6 +147,15 @@ pub trait Reader: Default {
             .map(|url| (url, None))
             .collect())
     }
+    // Only resolve() can supply a chapter from this call's fresh index.
+    // Keep legacy lookups on the reader's normal membership checks.
+    fn listed_pages(
+        &self,
+        work: &str,
+        chapter: &ChapterItem,
+    ) -> ResultOf<Vec<(String, Option<String>)>> {
+        self.illustrated_pages(work, &chapter.key)
+    }
     fn language<'a>(&self, _key: &'a str) -> &'a str {
         self.site().lang
     }
@@ -161,11 +171,19 @@ pub struct Guest<R: Reader>(R);
 const CHAPTER_BATCH: usize = 100;
 
 impl<R: Reader> Guest<R> {
-    fn pages(&self, work: &str, key: &str) -> ResultOf<Vec<(String, Option<String>)>> {
+    fn pages(
+        &self,
+        work: &str,
+        key: &str,
+        listed: Option<&ChapterItem>,
+    ) -> ResultOf<Vec<(String, Option<String>)>> {
         if key.split_once("/chapter/").map(|p| p.0) != Some(work) || work.is_empty() {
             return Err(DENIED.into());
         }
-        let images = self.0.illustrated_pages(work, key)?;
+        let images = match listed {
+            Some(chapter) => self.0.listed_pages(work, chapter)?,
+            None => self.0.illustrated_pages(work, key)?,
+        };
         if images.is_empty() {
             return Err(INVALID.into());
         }
@@ -191,7 +209,7 @@ impl<R: Reader> Source for Guest<R> {
             id: s.id.into(),
             name: s.name.into(),
             lang: s.lang.into(),
-            version: 1,
+            version: R::VERSION,
             nsfw: s.nsfw,
             base_urls: s.origins.iter().map(|v| (*v).into()).collect(),
             supports_latest: s.latest,
@@ -252,7 +270,7 @@ impl<R: Reader> Source for Guest<R> {
     fn get_chapter_content(&self, key: &str) -> ResultOf<Vec<ChapterPageContent>> {
         let (work, _) = key.split_once("/chapter/").ok_or(DENIED)?;
         Ok(self
-            .pages(work, key)?
+            .pages(work, key, None)?
             .into_iter()
             .map(|(url, alt)| ChapterPageContent::ImageUrl { url, alt })
             .collect())
@@ -317,7 +335,7 @@ impl<R: Reader> ExtendedSource for Guest<R> {
             let mut segments = Vec::new();
             if req.part_key.is_some() {
                 for (i, (url, alt)) in self
-                    .pages(key, &chapter.key)
+                    .pages(key, &chapter.key, Some(&chapter))
                     .map_err(failure)?
                     .into_iter()
                     .enumerate()

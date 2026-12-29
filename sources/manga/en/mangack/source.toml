@@ -1,11 +1,11 @@
 id = "org.omnira.en.mangack"
 name = "Mangack"
 lang = "en"
-version = 1
+version = 2
 abi = 1
 public_preview = true
 supported_types = ["manga"]
 nsfw = false
-origins = ["https://mangack.com"]
+origins = ["https://mangack.com", "https://cdn.black-clover.org"]
 cover_origins = ["https://mangack.com"]
 description = "Mangack updates and chapter reader."

@@ -1,6 +1,197 @@
-{"version":1,"source":"org.omnira.en.mangack","cases":[
- {"name":"chapter","request":{"op":"chapter_content","chapter_key":"demo/chapter/a"},
- "responses":[{"url":"https://mangack.com/manga/demo/","contentType":"text/html","body":"<ul class='chapterslist'><li><a class='title' href='/chapter/a/'>Demo</a></li></ul>"},
- {"url":"https://mangack.com/wp-json/wp/v2/chapter?slug=a&_fields=id%2Ccontent","contentType":"application/json","body":"[{\"content\":{\"rendered\":\"<img src='/logo.png'><img src='/a.png'>\"}}]"}],
- "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://mangack.com/a.png"}]}}
-]}
+{
+  "version": 1,
+  "source": "org.omnira.en.mangack",
+  "cases": [
+    {
+      "name": "chapter",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "demo/chapter/a"
+      },
+      "responses": [
+        {
+          "url": "https://mangack.com/manga/demo/",
+          "contentType": "text/html",
+          "body": "<ul class='chapterslist'><li><a class='title' href='/chapter/a/'>Demo</a></li></ul>"
+        },
+        {
+          "url": "https://mangack.com/wp-json/wp/v2/chapter?slug=a&_fields=id%2Ccontent",
+          "contentType": "application/json",
+          "body": "[{\"content\":{\"rendered\":\"<img src='/logo.png'><img src='/a.png'>\"}}]"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://mangack.com/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "selected-once",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "demo",
+        "part_key": "demo/chapter/a"
+      },
+      "responses": [
+        {
+          "url": "https://mangack.com/manga/demo/",
+          "contentType": "text/html",
+          "body": "<ul class='chapterslist'><li><a class='title' href='/chapter/a/'>Demo</a></li></ul>"
+        },
+        {
+          "url": "https://mangack.com/wp-json/wp/v2/chapter?slug=a&_fields=id%2Ccontent",
+          "contentType": "application/json",
+          "body": "[{\"content\":{\"rendered\":\"<img src='/logo.png'><img src='/a.png'>\"}}]"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "demo",
+          "parts": [
+            {
+              "key": "demo/chapter/a",
+              "segments": [
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://mangack.com/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "listed-cdn",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "demo",
+        "part_key": "demo/chapter/a"
+      },
+      "grants": [
+        "https://cdn.black-clover.org"
+      ],
+      "responses": [
+        {
+          "url": "https://mangack.com/manga/demo/",
+          "contentType": "text/html",
+          "body": "<ul class='chapterslist'><li><a class='title' href='/chapter/a/'>\n    Chapter  1  </a></li></ul>"
+        },
+        {
+          "url": "https://mangack.com/wp-json/wp/v2/chapter?slug=a&_fields=id%2Ccontent",
+          "contentType": "application/json",
+          "body": "[{\"content\":{\"rendered\":\"<img src='https://cdn.black-clover.org/one.webp'>\"}}]"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "demo",
+          "parts": [
+            {
+              "key": "demo/chapter/a",
+              "segments": [
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://cdn.black-clover.org/one.webp"
+                    }
+                  ]
+                }
+              ],
+              "title": "Chapter 1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "missing-chapter",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "demo",
+        "part_key": "demo/chapter/missing"
+      },
+      "responses": [
+        {
+          "url": "https://mangack.com/manga/demo/",
+          "contentType": "text/html",
+          "body": "<ul class='chapterslist'><li><a class='title' href='/chapter/a/'>Demo</a></li></ul>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unlisted-cdn",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "demo",
+        "part_key": "demo/chapter/a"
+      },
+      "responses": [
+        {
+          "url": "https://mangack.com/manga/demo/",
+          "contentType": "text/html",
+          "body": "<ul class='chapterslist'><li><a class='title' href='/chapter/a/'>Demo</a></li></ul>"
+        },
+        {
+          "url": "https://mangack.com/wp-json/wp/v2/chapter?slug=a&_fields=id%2Ccontent",
+          "contentType": "application/json",
+          "body": "[{\"content\":{\"rendered\":\"<img src='https://bad.example/one.webp'>\"}}]"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "legacy-missing",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "demo/chapter/missing"
+      },
+      "responses": [
+        {
+          "url": "https://mangack.com/manga/demo/",
+          "contentType": "text/html",
+          "body": "<ul class='chapterslist'><li><a class='title' href='/chapter/a/'>Demo</a></li></ul>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.en.mangack",
+          "version": 2,
+          "base_urls": [
+            "https://mangack.com",
+            "https://cdn.black-clover.org"
+          ]
+        }
+      }
+    }
+  ]
+}

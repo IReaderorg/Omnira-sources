@@ -11,7 +11,7 @@ impl Config for Provider {
             name: "Mangack",
             lang: "en",
             kind: "manga",
-            origins: &["https://mangack.com"],
+            origins: &["https://mangack.com", "https://cdn.black-clover.org"],
             latest: true,
             direction: "rtl",
             nsfw: false,
