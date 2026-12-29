@@ -1,24 +1,17 @@
 [package]
 name = "source_hi_ninekmovies"
 version = "1.0.0"
-edition = "2024"
+edition.workspace = true
 publish = false
 license = "GPL-3.0-or-later"
-
-[workspace]
-resolver = "3"
 
 [lib]
 crate-type = ["cdylib"]
 
 [dependencies]
-omnira_source_sdk = "=0.1.1"
+omnira_source_sdk.workspace = true
 film_controls = { path = "../../../../../templates/film_controls" }
 omnira_regional_video = { path = "../../../../../templates/regional_video" }
 
-[profile.release]
-opt-level = "z"
-lto = true
-codegen-units = 1
-panic = "abort"
-strip = true
+[lints]
+workspace = true
