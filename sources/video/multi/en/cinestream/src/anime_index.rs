@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Kitsu can return thousands of videos in one response. Decode coordinates
 //! without a JSON map per row, then materialize only the selected page.
-use super::{MAX_ROWS, PAGE_PARTS, Title, catalog, episode_coordinates, index_page, offset};
+use super::{MAX_ROWS, PAGE_PARTS, Title, builtin, catalog, episode_coordinates, offset, project_index};
 use omnira_source_sdk::{capabilities::Failure, content::Page};
 use serde::{Deserialize, Deserializer, de};
 use serde_json::{Map, Value};
@@ -117,12 +117,43 @@ pub(super) fn page(
     providers: bool,
     cursor: Option<&str>,
 ) -> Result<Page, Failure> {
+    #[cfg(feature = "csx-trials")]
+    let (cursor, prior) = crate::crosswalk::resume(item.id, cursor)?;
+    // Both decoders have already checked the returned work identity here.
+    // Apply any explicitly reviewed mapping before counting server choices.
+    let render = |meta: &Value, local_cursor: Option<&str>, window: Option<(usize, usize)>| {
+        let options = builtin::Providers::new(providers, item, meta);
+        #[cfg(feature = "csx-trials")]
+        let options = {
+            let mut options = options;
+            if meta["type"] != "movie" && let Some(offers) = &mut options.trials {
+                offers.anilist = crate::crosswalk::anilist(item.id, cursor.is_some(), prior);
+            }
+            options
+        };
+        let mut result = project_index(item, meta, services, true, &options, local_cursor)?;
+        if let Some((start, total)) = window {
+            // Season and choice limits can shorten a page. Advance by emitted rows.
+            let end = start + result.work.parts.len();
+            if end < total {
+                let last = result.work.parts.last().ok_or(Failure::Unavailable)?;
+                result.next_cursor = Some(format!("{end}.{}", last.key));
+            }
+        }
+        #[cfg(feature = "csx-trials")]
+        if let Some(anilist) = options.trials.and_then(|offers| offers.anilist)
+            && let Some(next) = &mut result.next_cursor
+        {
+            *next = format!("ids.{}.{anilist}.{next}", item.id);
+        }
+        Ok(result)
+    };
     // Keep the regular movie/trailer and malformed-row handling. No branch
     // retries HTTP or substitutes a different title.
     let ordinary = || {
         let body = serde_json::from_str(text).map_err(|_| Failure::InvalidResponse)?;
         let meta = item.validated(body)?;
-        index_page(item, &meta, services, true, providers, cursor)
+        render(&meta, cursor, None)
     };
     if text.len() < 48 * 1024 {
         return ordinary();
@@ -160,20 +191,13 @@ pub(super) fn page(
         .map(|&(s, n, i)| std::mem::take(&mut videos[i]).selected(s, n))
         .collect();
     head["videos"] = Value::Array(selected);
-    // The shared projector can end a page early for a season or choice limit.
-    // Advance by actual emitted rows, never by the capacity of this window.
-    let mut result = index_page(item, &head, services, true, providers, None)?;
-    let end = start + result.work.parts.len();
-    if end < order.len() {
-        let last = result.work.parts.last().ok_or(Failure::Unavailable)?;
-        result.next_cursor = Some(format!("{end}.{}", last.key));
-    }
-    Ok(result)
+    render(&head, None, Some((start, order.len())))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::routes::index_page;
     use serde_json::json;
 
     #[test]

@@ -273,8 +273,19 @@ fn index_page(
     allow_providers: bool,
     cursor: Option<&str>,
 ) -> Result<Page, Failure> {
-    let edition = edition(item.kind)?;
     let providers = builtin::Providers::new(allow_providers, item, meta);
+    project_index(item, meta, services, allow_listings, &providers, cursor)
+}
+
+fn project_index(
+    item: Title<'_>,
+    meta: &Value,
+    services: &[(u8, String)],
+    allow_listings: bool,
+    providers: &builtin::Providers<'_>,
+    cursor: Option<&str>,
+) -> Result<Page, Failure> {
+    let edition = edition(item.kind)?;
     let mut parts = Vec::new();
     let mut seasons = BTreeMap::new();
     let mut next_cursor = None;
@@ -286,7 +297,7 @@ fn index_page(
             .then(|| anime_mapping(meta, None))
             .flatten();
         let tracks = tracks(
-            &providers,
+            providers,
             services,
             item.kind,
             &work_id(item),
@@ -313,7 +324,7 @@ fn index_page(
             };
             if !allow_listings
                 && services.is_empty()
-                && !allow_providers
+                && !providers.enabled
                 && !renditions::offered(rows(ep, "streams"), CATALOG_ORIGINS)
             {
                 continue;
@@ -340,7 +351,7 @@ fn index_page(
             let mapped = (item.kind == "anime")
                 .then(|| anime_mapping(meta, Some(ep)))
                 .flatten();
-            let tracks = tracks(&providers, services, item.kind, &id, mapped, ep)?;
+            let tracks = tracks(providers, services, item.kind, &id, mapped, ep)?;
             if !allow_listings && tracks.is_empty() {
                 continue;
             }

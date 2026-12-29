@@ -62,10 +62,10 @@ impl<'a> ImdbTarget<'a> {
 }
 
 pub(super) struct Providers<'a> {
-    enabled: bool,
+    pub(super) enabled: bool,
     anime_title: Option<&'a str>,
     #[cfg(feature = "csx-trials")]
-    trials: Option<trials::Offers<'a>>,
+    pub(super) trials: Option<trials::Offers<'a>>,
 }
 
 impl<'a> Providers<'a> {

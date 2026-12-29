@@ -12,7 +12,7 @@ use omnira_source_sdk::{
 };
 use serde_json::{Value, json};
 
-const REANIME: &str = "https://reanime.to";
+pub(super) const REANIME: &str = "https://reanime.to";
 pub(super) const ANIDB: &str = "https://anidb.app";
 const TOSHO: &str = "https://animetosho.xyz";
 

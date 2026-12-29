@@ -18,11 +18,12 @@ use omnira_source_sdk::{
 };
 use serde_json::Value;
 
-pub(super) struct Offers<'a> {
+pub(crate) struct Offers<'a> {
     project: Option<projectfreetv::Lookup<'a>>,
     regional_title: Option<String>,
     indian_production: Option<bool>,
     anime_year: Option<u16>,
+    pub(crate) anilist: Option<u32>,
     anime: Option<&'a str>,
 }
 
@@ -43,6 +44,7 @@ impl<'a> Offers<'a> {
                 project: None,
                 regional_title: None,
                 indian_production: None,
+                anilist: None,
                 anime_year: ["year", "releaseInfo", "released", "firstAired"]
                     .iter()
                     .find_map(|field| projectfreetv::date(&meta[*field])),
@@ -57,6 +59,7 @@ impl<'a> Offers<'a> {
             regional_title: regional::public_title(meta),
             indian_production: regional::indian_production(meta),
             anime_year: None,
+            anilist: None,
             anime: None,
         })
     }
@@ -100,8 +103,17 @@ impl<'a> Offers<'a> {
                     }
                 }
             }
-            // The mapped-only handlers need their own reviewed external
-            // identifiers. Never substitute a Kitsu or IMDb number for one.
+            if let Some(anilist) = self.anilist.filter(|_| kitsu_episode(id).is_some()) {
+                let target = id.replace(':', ".");
+                for (key, name) in [("just4anime", "Just4Anime"), ("reanime", "Reanime")] {
+                    tracks.push(Track::playback_server(
+                        key,
+                        "video",
+                        name,
+                        &format!("builtin.{key}.anime.{target}.anilist.{anilist}"),
+                    )?);
+                }
+            }
         }
         let Some(identity) = (if kind == "anime" { mapped } else { Some(id) }) else {
             return Ok(());
@@ -143,6 +155,8 @@ impl<'a> Offers<'a> {
                 self.project.as_ref().map(|p| p.title),
             ),
             (primesrc::KEY, primesrc::ORIGIN, None),
+            ("just4anime", just4anime::ORIGIN, None),
+            ("reanime", mapped_anime::REANIME, None),
             ("anidb", mapped_anime::ANIDB, self.anime),
             ("anikoto", anime_steps::ANIKOTO, self.anime),
             ("tokyoinsider", tokyoinsider::ORIGIN, self.anime),
@@ -222,6 +236,25 @@ mod tests {
                 .all(|t| t.url.is_none() && !t.download && !t.cast)
         );
         out.into_iter().map(|t| t.key).collect()
+    }
+
+    #[test]
+    fn only_mapped_kitsu_episodes_can_use_anilist_servers() {
+        let item = catalog::Title::parse("anime/42/").unwrap();
+        let meta = json!({"id":"kitsu:42","type":"series"});
+        let mut offers = Offers::new(item, &meta, None).unwrap();
+        let mut tracks = Vec::new();
+        offers.add(&mut tracks, "anime", "kitsu:42:2", &Value::Null, None).unwrap();
+        assert!(tracks.is_empty());
+        offers.anilist = Some(7300);
+        offers.add(&mut tracks, "anime", "kitsu:42", &Value::Null, None).unwrap();
+        assert!(tracks.is_empty());
+        offers.add(&mut tracks, "anime", "kitsu:42:2", &Value::Null, None).unwrap();
+        assert_eq!(tracks.len(), 2);
+        for (track, key) in tracks.iter().zip(["just4anime", "reanime"]) {
+            let handle = format!("links.v1.builtin.{key}.anime.kitsu.42.2.anilist.7300");
+            assert_eq!(track.deferred_key.as_deref(), Some(handle.as_str()));
+        }
     }
 
     #[test]
