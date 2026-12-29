@@ -1,0 +1,11 @@
+id = "org.omnira.ja.mangameets"
+name = "MangaMeets"
+lang = "ja"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://manga-meets.jp"]
+cover_origins = ["https://manga-meets.jp"]
+description = "MangaMeets · ja manga"

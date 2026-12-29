@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.ja.mangameets",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ja.mangameets",
+          "lang": "ja",
+          "nsfw": false,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://manga-meets.jp/api/comics/search.json?sort=weekly_view_count&page=1&size=20",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"attributes\": {\"total_page\": 2, \"current_page\": 1}, \"relationships\": {\"comics\": {\"data\": [{\"id\": \"x\"}]}}}, \"included\": [{\"id\": \"x\", \"attributes\": {\"title\": \"青い空\", \"dir_name\": \"sky\"}}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://manga-meets.jp/comics/sky",
+              "title": "青い空"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comics/sky",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://manga-meets.jp/comics/sky/episode/first/3"
+      },
+      "responses": [
+        {
+          "url": "https://manga-meets.jp/api/comics/sky/episodes.json",
+          "contentType": "application/json",
+          "body": "{\"data\": [{\"attributes\": {\"key\": \"first\", \"volume\": \"3\", \"sort_volume\": 3}}]}"
+        },
+        {
+          "url": "https://manga-meets.jp/api/comics/sky/episodes/3/viewer.json",
+          "contentType": "application/json",
+          "body": "{\"episode_pages\": [{\"order_index\": 1, \"image\": {\"original_url\": \"/a\"}}, {\"order_index\": 0, \"image\": {\"original_url\": \"/b\"}}]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://manga-meets.jp/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://manga-meets.jp/a"
+          }
+        ]
+      }
+    }
+  ]
+}
