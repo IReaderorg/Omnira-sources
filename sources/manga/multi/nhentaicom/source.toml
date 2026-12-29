@@ -1,0 +1,11 @@
+id = "org.omnira.multi.nhentaicom"
+name = "nHentai.com (unoriginal)"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://nhentai.com"]
+cover_origins = ["https://nhentai.com"]
+description = "Mature catalog with registration-specific language filters and anonymous public chapters."

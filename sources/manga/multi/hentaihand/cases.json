@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.hentaihand",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "all/demo",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      },
+      "responses": [
+        {
+          "url": "https://hentaihand.com/api/comics?page=1&sort=popularity&order=desc&duration=all",
+          "body": "{\"data\": [{\"slug\": \"demo\", \"title\": \"Sample\"}], \"next_page_url\": null}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "order",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "en/demo/chapter/single"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://hentaihand.com/1.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://hentaihand.com/2.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://hentaihand.com/api/comics/demo",
+          "body": "{\"slug\": \"demo\", \"title\": \"Sample\"}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://hentaihand.com/api/comics/demo/images",
+          "body": "{\"images\": [{\"page\": 2, \"source_url\": \"https://hentaihand.com/2.png\"}, {\"page\": 1, \"source_url\": \"https://hentaihand.com/1.png\"}]}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "identity",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "en/demo/chapter/single"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://hentaihand.com/api/comics/demo",
+          "body": "{\"slug\": \"other\", \"title\": \"Other\"}",
+          "contentType": "application/json"
+        }
+      ]
+    }
+  ]
+}
