@@ -78,6 +78,9 @@ pub fn filters(c: &Madara, s: &Site) -> Vec<FilterDef> {
             _ => true,
         });
     }
+    if !taxonomy::supported(s) {
+        fields.retain(|f| !matches!(f, FilterDef::Text { id, .. } | FilterDef::Toggle { id, .. } if id == "genre" || id == "all_genres"));
+    }
     fields
 }
 
@@ -260,7 +263,7 @@ pub fn browse(c: &Madara, s: &Site, listing: &str, page: u32, q: &str, f: &[Filt
     if c.html {
         let url = archive_url(c, s, listing, page, q, f)?;
         let doc = match s.get(&url) {
-            Err(e) if c.route == "lunascans" && !listing.is_empty() && e == "source.removed" =>
+            Err(e) if ((c.route == "lunascans" && !listing.is_empty()) || c.route == "nhentaiyaoi") && e == "source.removed" =>
                 return Ok(BookPage { books: vec![], has_next_page: false }),
             result => result?,
         };
@@ -392,7 +395,10 @@ fn custom(c: &Madara, s: &Site, listing: &str, page: u32, q: &str, f: &[FilterVa
     }
     if page > 1 && matches!(route, "topmanhuafan" | "zazamanga") { params.add("page", &page.to_string()); }
     let url = params.url(&url);
-    let doc = s.get(&url)?;
+    let doc = match s.get(&url) {
+        Err(e) if route == "nhentaiyaoi" && e == "source.removed" => return Ok(BookPage { books: vec![], has_next_page: false }),
+        result => result?,
+    };
     let rows = if route == "topmanhuafan" { c.search_rows } else { c.rows };
     let books = cards(s, &doc, &url, rows, c.link, "img")?;
     if route == "topmanhuafan" && page > 1 && let Some(head) = books.first() {

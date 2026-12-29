@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.kensscan",
+  "cases": [
+    {
+      "name": "genre-label-and-bookmarks",
+      "request": {
+        "op": "search",
+        "query": "Cloud",
+        "page": 1,
+        "filters": [
+          {
+            "id": "genre",
+            "value": "@Sea"
+          },
+          {
+            "id": "sort",
+            "value": "Bookmarks"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://kensscan.com/?s=&post_type=wp-manga",
+          "body": "<div class=\"checkbox-group\"><input name=\"genre[]\" value=\"sea\" /><label>Sea</label></div>"
+        },
+        {
+          "url": "https://kensscan.com/?s=Cloud&post_type=wp-manga&m_orderby=bookmarks&genre%5B%5D=sea",
+          "body": "<div class=\"manga-item\"><h3 class=\"manga-title\"><a href=\"/manga/cloud/\">Cloud</a></h3></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://kensscan.com/manga/cloud/",
+              "title": "Cloud"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    }
+  ]
+}

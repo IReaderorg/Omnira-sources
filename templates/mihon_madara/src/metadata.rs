@@ -4,7 +4,7 @@
 use super::*;
 
 pub(super) fn pair(doc: &Node, label: &str, sibling: &str, wanted: &str) -> ResultOf<Option<Node>> {
-    let headings = doc.select(label)?;
+    let headings = doc.select(&format!("{label}:has(+ {sibling})"))?;
     let values = doc.select(&format!("{label} + {sibling}"))?;
     if headings.len() != values.len() { return Ok(None); }
     for (heading, value) in headings.into_iter().zip(values) {
@@ -28,15 +28,22 @@ fn append(target: &mut Vec<String>, value: Option<String>) {
 }
 
 fn normalize(v: &str) -> Option<&'static str> {
-    match v.trim().to_lowercase().as_str() {
-        "hoàn thành" | "hoàn tất" | "완결" | "完结" | "concluído" | "concluido" | "completa" | "completo" |
-        "completado" | "finalizado" | "terminé" | "tamamlandı" | "مكتملة" | "مكتمل" => Some("Completed"),
-        "đang tiến hành" | "đang cập nhật" | "연재중" | "en publicación" | "en publicacion" | "em lançamento" |
-        "em andamento" | "en cours" | "devam etmekte" | "devam ediyor" => Some("Ongoing"),
-        "tạm ngưng" | "tạm dừng" | "en pausa" | "em espera" | "休刊" => Some("Hiatus"),
-        "cancelada" | "停刊" => Some("Cancelled"),
-        _ => None,
-    }
+    let lower = v.trim().to_lowercase();
+    let states: &[(&str, &[&str])] = &[
+        ("Completed", &["completed", "completo", "completado", "concluído", "concluido", "finalizado",
+            "achevé", "terminé", "hoàn thành", "مكتمل", "完结", "tamamlandı", "завершено", "tamamlanan",
+            "complété", "hoàn tất", "완결", "completa"]),
+        ("Ongoing", &["ongoing", "on going", "updating", "продолжается", "em lançamento", "em andamento",
+            "en cours", "ativo", "lançando", "đang tiến hành", "còn nữa", "devam ediyor", "in corso",
+            "in arrivo", "مستمر", "curso", "emision", "en marcha", "publicandose", "publicándose", "en emisión",
+            "连载中", "đang làm", "em postagem", "devam eden", "em progresso", "atualizações semanais", "виходить",
+            "đang ra", "đang cập nhật", "연재중", "en publicación", "en publicacion", "devam etmekte"]),
+        ("Hiatus", &["on hold", "hiatus", "pausado", "en espera", "durduruldu", "beklemede", "đang chờ",
+            "متوقف", "en pause", "заморожено", "en attente", "tạm dừng", "tạm ngưng", "en pausa", "em espera", "休刊", "hiato"]),
+        ("Cancelled", &["canceled", "cancelled", "cancelado", "iptal edildi", "đã hủy", "ملغي", "annulé", "cancelada", "停刊"]),
+        ("Dropped", &["abandonné", "заброшено", "drop"]),
+    ];
+    states.iter().find_map(|&(label, words)| words.iter().any(|&w| lower.contains(w)).then_some(label))
 }
 
 fn supplementary(site: &Site, book: &mut BookDetails, people: &mut Vec<String>) -> ResultOf<()> {
@@ -58,6 +65,22 @@ fn supplementary(site: &Site, book: &mut BookDetails, people: &mut Vec<String>) 
 
 pub(super) fn finish(site: &Site, doc: &Node, mut book: BookDetails, mut people: Vec<String>) -> ResultOf<BookDetails> {
     let provider = site.provider();
+    let kind = match provider {
+        "allporncomic" => text(doc, ".mdr-ci-pill:not([class*=status-])")?,
+        "aquamanga" => text(doc, ".aqua-sp-tag")?,
+        "battleinfivesecondsaftermeeting" => label_value(doc, "h5", "h4", "Type")?,
+        "cocomic" => text(doc, ".asura-hero-badge-type")?,
+        "madaradex" => text(doc, ".mdxr-type-badge")?,
+        "dragontranslationorg" => text(doc, "h1 span")?,
+        "mabrute" => text(doc, ".mo2-hd-type")?,
+        "hentaitecanet" => label_value(doc, ".summary-heading", ".summary-content", "Tipo")?,
+        "mindafansub" | "nonafansub" => label_value(doc, ".summary-heading", ".summary-content", "Tür")?,
+        "turkcemanga" => label_value(doc, ".summary-heading", ".summary-content", "Tip")?,
+        "webtoonscan" | "nhentaiyaoi" | "merlinmanga" => None,
+        _ if site.id == "org.omnira.es.manhwaonline" => label_value(doc, ".summary-heading", "div", "Tipo")?,
+        _ => label_value(doc, ".summary-heading", ".summary-content", "Type")?,
+    };
+    append(&mut book.genres, kind.filter(|v| provider != "fastestmanga" || v.chars().any(char::is_alphabetic)));
     let mut prefix = None;
     let mut suffix = None;
     let status_label = match provider {
@@ -128,7 +151,7 @@ pub(super) fn finish(site: &Site, doc: &Node, mut book: BookDetails, mut people:
             book.status = label_value(doc, ".mt-information dt", "dd", "Status")?;
             append(&mut book.genres, label_value(doc, ".mt-information dt", "dd", "Type")?);
         }
-        "dragontranslationorg" => book.status = label_value(doc, "span:has(+ span)", "span", "Estado")?,
+        "dragontranslationorg" => book.status = label_value(doc, "span", "span", "Estado")?,
         "manhuausunoriginal" => book.status = label_value(doc, ".l", ".v", "Status")?,
         "mabrute" => {
             for row in doc.select(".mo2-hd-chip")? {
@@ -203,13 +226,6 @@ pub(super) fn finish(site: &Site, doc: &Node, mut book: BookDetails, mut people:
             book.description = (!clean.trim().is_empty()).then(|| clean.trim().to_string());
         }
         _ => {}
-    }
-    if matches!(provider, "hongtrateam" | "quadaocute") && let Some(state) = &book.status {
-        let normalized = state.to_lowercase();
-        if let Some(value) = ["hoàn thành", "hoàn tất", "đang tiến hành", "đang cập nhật", "tạm ngưng", "tạm dừng"]
-            .iter().find(|v| normalized.contains(**v)).and_then(|v| normalize(v)) {
-            book.status = Some(value.into());
-        }
     }
     if let Some(state) = &book.status && let Some(v) = normalize(state) { book.status = Some(v.into()); }
     let mut seen = std::collections::BTreeSet::new();

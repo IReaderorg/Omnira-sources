@@ -105,10 +105,24 @@ impl EditionInfo {
                 }
             }
             "cocomic" => self.titles = values(doc, "p.asura-series-alt-title")?,
-            "sacguzellik" => self.titles = values(doc, ".mgcr-modern-manga__alternative")?,
-            "dragontranslationorg" => self.titles.extend(metadata::label_value(doc, "span:has(+ span)", "span", "Alternativo")?),
+            "sacguzellik" => {
+                if let Some(value) = text(doc, ".mgcr-modern-manga__alternative")?.filter(|v| Some(v) != self.title.as_ref()) {
+                    self.titles.extend(value.split(", ").map(str::to_owned));
+                }
+            }
+            "dragontranslationorg" => self.titles.extend(metadata::label_value(doc, "span", "span", "Alternativo")?),
             "battleinfivesecondsaftermeeting" => self.titles.extend(metadata::label_value(doc, "h5", "h4", "Alternative")?),
             _ => {}
+        }
+        if self.titles.is_empty() && !matches!(provider, "webtoonscan" | "mangahot" | "zazamanga") {
+            for row in doc.select(".post-content_item")? {
+                if text(&row, ".summary-heading")?.is_some_and(|v| v.contains("Alt")) {
+                    if let Some(value) = text(&row, ".summary-content")?.filter(|v| Some(v) != self.title.as_ref()) {
+                        self.titles.push(value);
+                    }
+                    break;
+                }
+            }
         }
         if matches!(provider, "webtoonscan" | "mangahot" | "capibaracomic" | "nanomanga" | "zazamanga")
             || s.id == "org.omnira.es.manhwaonline" {

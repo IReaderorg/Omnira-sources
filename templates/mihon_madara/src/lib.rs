@@ -106,6 +106,12 @@ impl Site {
         req.use_cookies = false;
         req.allow_redirects = false;
         let response = http::request(&req)?;
+        if self.provider() == "nhentaiyaoi" && matches!(response.status, 301 | 302 | 303 | 307 | 308)
+            && response.headers.iter().any(|(k, v)| k.eq_ignore_ascii_case("location") &&
+                (v == "/" || v == &format!("{}/", self.base))) {
+            // Missing lists and removed series point home. Do not follow the redirect.
+            return Err("source.removed".into());
+        }
         status(&response)?;
         if response.final_url != req.url && !(req.url == self.base && response.final_url == format!("{}/", self.base)) {
             return Err(DENIED.into());

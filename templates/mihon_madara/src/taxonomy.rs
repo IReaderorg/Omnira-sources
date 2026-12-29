@@ -3,6 +3,10 @@
 //! Derived from Keiyoushi MadaraBase.fetchFilterData and regional overrides.
 use super::*;
 
+pub(super) fn supported(s: &Site) -> bool {
+    !matches!(s.provider(), "frierenonline" | "rosesquadscans" | "inmortalscan" | "mangasnosekai" | "covenscan")
+}
+
 type Entries = Vec<(String, String)>;
 
 fn roster(c: &Madara, s: &Site, field: &str) -> ResultOf<Entries> {
@@ -119,6 +123,7 @@ fn allporncomic(s: &Site, input: &str, query: bool) -> ResultOf<String> {
 }
 
 pub(super) fn resolve(c: &Madara, s: &Site, q: &str, fields: &[FilterValue]) -> ResultOf<Vec<FilterValue>> {
+    if !supported(s) && !field(fields, "genre").is_empty() { return Err(UNSUPPORTED.into()); }
     let mut out = fields.to_vec();
     for entry in &mut out {
         let id = entry.id.as_str();

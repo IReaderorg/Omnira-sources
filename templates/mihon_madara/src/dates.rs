@@ -69,7 +69,38 @@ pub(super) fn reference(response: &HostHttpResponse) -> Option<String> {
         .map(|(_, value)| value.clone()).filter(|v| v.len() <= 64)
 }
 
+// Day/month fragments in these two indexes run newest to oldest. Anchor
+// the first one to the provider's HTTP clock, then account for New Year.
+fn calendar(reference: &str) -> Option<(u32, u32, u32)> {
+    let mut parts = reference.split_whitespace();
+    let _weekday = parts.next()?.strip_suffix(',')?;
+    let day = parts.next()?.parse().ok()?;
+    let m = month(parts.next()?, "en")?;
+    let year = parts.next()?.parse().ok()?;
+    Some((year, m, day))
+}
+
+fn place_years(dates: &mut [String], reference: &str) {
+    let Some(mut newer) = calendar(reference) else { return; };
+    for raw in dates {
+        let Some((month, day)) = raw.split_once('/') else { continue; };
+        if month.len() != 2 || day.len() != 2 { continue; }
+        let (Ok(m), Ok(d)) = (month.parse::<u32>(), day.parse::<u32>()) else { continue; };
+        if !(1..=12).contains(&m) || !(1..=31).contains(&d) { continue; }
+        let Some(y) = newer.0.checked_sub(u32::from((m, d) > (newer.1, newer.2))) else { break; };
+        if y < 1900 { break; }
+        newer = (y, m, d);
+        *raw = format!("{y:04}-{m:02}-{d:02}");
+    }
+}
+
 pub(super) fn assign(site: &Site, rows: &mut [ChapterItem], dates: &[String], reference: Option<&str>) -> ResultOf<()> {
+    let mut resolved;
+    let dates = if matches!(site.provider(), "manhwadashraw" | "ero18x") && let Some(date) = reference {
+        resolved = dates.to_vec();
+        place_years(&mut resolved, date);
+        &resolved[..]
+    } else { dates };
     for (chunk, batch) in rows.chunks_mut(100).zip(dates.chunks(100)) {
         if batch.iter().all(String::is_empty) { continue; }
         let times = utilities::dates(&batch.iter().map(String::as_str).collect::<Vec<_>>(), reference)?;
@@ -89,6 +120,13 @@ pub(super) fn chapter_date(s: &Site, raw: String) -> String {
 #[cfg(test)]
 mod cases {
     use super::*;
+    #[test]
+    fn year_boundaries() {
+        let mut dates = ["01/03", "12/28", "02/04", "12/11"].map(str::to_owned);
+        place_years(&mut dates, "Mon, 06 Jan 2025 08:30:00 GMT");
+        assert_eq!(dates, ["2025-01-03", "2024-12-28", "2024-02-04", "2023-12-11"]);
+    }
+
     #[test]
     fn regional_date_order() {
         for (site, lang, date) in [
