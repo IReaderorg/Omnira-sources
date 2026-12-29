@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "source": "org.omnira.ja.nikkangecchan",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ja.nikkangecchan",
+          "lang": "ja",
+          "nsfw": false,
+          "supports_latest": false
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://nikkangecchan.jp/",
+          "contentType": "text/html",
+          "body": "<div class=\"contentInner\"><figure><div class=\"imgBox\"><a href=\"/sample\"></a></div><div class=\"detailBox\"><h3>Sample</h3></div></figure></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://nikkangecchan.jp/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "sample",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

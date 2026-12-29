@@ -1,0 +1,11 @@
+id = "org.omnira.ja.nikkangecchan"
+name = "Nikkangecchan"
+lang = "ja"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://nikkangecchan.jp"]
+cover_origins = ["https://nikkangecchan.jp"]
+description = "Nikkangecchan · ja manga"
