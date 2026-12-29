@@ -1,0 +1,5 @@
+{"version":1,"source":"org.omnira.en.rule34comic","cases":[
+ {"name":"items","request":{"op":"chapter_content","chapter_key":"comic/42/example/chapter/1"},
+ "responses":[{"method":"GET","url":"https://rule34comic.party/comic/42/example","contentType":"text/html","body":"<a href='/get_image/2'></a><a class='item' href='/get_image/1'></a>"}],
+ "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://rule34comic.party/get_image/1"}]}}
+]}
