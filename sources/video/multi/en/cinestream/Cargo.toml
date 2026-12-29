@@ -8,6 +8,10 @@ license = "GPL-3.0-or-later"
 [workspace]
 resolver = "3"
 
+[features]
+# Explicit offline author builds. Never part of the normal catalog.
+csx-trials = []
+
 [lib]
 crate-type = ["cdylib"]
 

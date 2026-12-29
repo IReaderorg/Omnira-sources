@@ -172,7 +172,7 @@ fn tracks(
             &format!("direct.{target}"),
         )?);
     }
-    providers.add(&mut tracks, kind, id, imdb.as_deref())?;
+    providers.add(&mut tracks, kind, id, imdb.as_deref(), row)?;
     if let Some(mapped) = imdb {
         target.push_str(".alt.");
         target.push_str(&mapped.replace(':', "."));
@@ -209,7 +209,7 @@ pub fn index(request: &Request, online: bool) -> Result<Page, Failure> {
     if !PLAYBACK_LINKS.supported() {
         return Err(Failure::Unavailable);
     }
-    let meta = item.load()?;
+    let meta = item.load(catalog::INDEX_FIELDS)?;
     let services = SERVICES.supported();
     let providers =
         services && PROVIDERS.supported() && (item.kind != "anime" || UTILITIES.supported());
@@ -293,7 +293,15 @@ fn index_page(
             cursor,
         );
     }
-    project(item, meta, services, allow_listings, allow_providers, cursor, true)
+    project(
+        item,
+        meta,
+        services,
+        allow_listings,
+        allow_providers,
+        cursor,
+        true,
+    )
 }
 
 fn build_index(
@@ -306,7 +314,15 @@ fn build_index(
     // Even a direct request for a compact batch must not materialize a
     // whole long-running series. Larger inputs use the first bounded page.
     let paged = rows(meta, "videos").len() > COMPACT_BATCH;
-    project(item, meta, services, allow_listings, allow_providers, None, paged)
+    project(
+        item,
+        meta,
+        services,
+        allow_listings,
+        allow_providers,
+        None,
+        paged,
+    )
 }
 
 fn project(
@@ -353,7 +369,9 @@ fn project(
             let Some((s, n)) = coordinates(item, ep) else {
                 continue;
             };
-            if !allow_listings && services.is_empty() && !allow_providers
+            if !allow_listings
+                && services.is_empty()
+                && !allow_providers
                 && !renditions::offered(rows(ep, "streams"), CATALOG_ORIGINS)
             {
                 continue;
@@ -527,7 +545,7 @@ pub fn resolve(request: &Request, handle: &str) -> Result<Page, Failure> {
                 _ => return Err(Failure::InvalidResponse),
             };
             let item = Title::parse(&path)?;
-            let meta = item.load()?;
+            let meta = item.load(catalog::DIRECT_FIELDS)?;
             let row = inline(item, &id, &meta)?;
             renditions::collect(
                 rows(row, "streams"),
@@ -548,6 +566,43 @@ mod tests;
 mod paging {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn projected_anime_catalog_keeps_exact_mapping_and_late_episode_titles() {
+        let item = Title::parse("anime/990012/").unwrap();
+        let mut videos: Vec<_> = (1..=1421)
+            .rev()
+            .map(|n| {
+                json!({
+                    "id":format!("kitsu:990012:{n}"), "number":n,
+                    "title":format!("Episode title {n}"), "overview":"unused"
+                })
+            })
+            .collect();
+        videos[0]["imdb_id"] = json!("tt888");
+        videos[0]["imdbSeason"] = json!(32);
+        videos[0]["imdbEpisode"] = json!(11);
+        videos.push(json!({"id":"kitsu:990013:1422","number":1422}));
+        for row in &mut videos {
+            row.as_object_mut().unwrap().retain(|key, _| {
+                catalog::INDEX_FIELDS
+                    .iter()
+                    .any(|path| path.strip_prefix("meta.videos.") == Some(key.as_str()))
+            });
+        }
+        let meta = json!({"id":"kitsu:990012", "type":"series", "name":"Show", "videos":videos});
+        let services = [(1, "server.test".to_owned())];
+        let page = index_page(item, &meta, &services, true, false, Some("1280.s1-e1280")).unwrap();
+        assert_eq!(page.work.parts.len(), 141);
+        assert!(page.next_cursor.is_none());
+        let late = page.work.parts.last().unwrap();
+        assert_eq!(late.key, "s1-e1421");
+        assert_eq!(late.title, "Episode title 1421");
+        assert_eq!(
+            late.segments[0].tracks[0].deferred_key.as_deref(),
+            Some("links.v1.svc.1.anime.kitsu.990012.1421.alt.tt888.32.11")
+        );
+    }
 
     #[test]
     fn long_series_preserves_sparse_late_seasons_and_exact_server_keys() {
@@ -629,15 +684,25 @@ mod paging {
         let per_episode = first.work.parts[0].segments[0].tracks.len();
         assert_eq!(per_episode, 5);
         assert_eq!(first.work.parts.len(), MAX_CHOICES / per_episode);
-        let next = index_page(item, &meta, &services, true, true, first.next_cursor.as_deref())
-            .unwrap();
+        let next = index_page(
+            item,
+            &meta,
+            &services,
+            true,
+            true,
+            first.next_cursor.as_deref(),
+        )
+        .unwrap();
         let first_on_next = &next.work.parts[0];
         assert_eq!(first_on_next.key, "s1-e205");
         assert_eq!(first_on_next.segments[0].tracks.len(), per_episode);
-        assert!(first_on_next.segments[0].tracks.iter().any(|track|
-            track.deferred_key.as_deref() ==
-                Some("links.v1.svc.2.anime.kitsu.25.205.alt.tt701.2.205")
-        ));
+        assert!(
+            first_on_next.segments[0]
+                .tracks
+                .iter()
+                .any(|track| track.deferred_key.as_deref()
+                    == Some("links.v1.svc.2.anime.kitsu.25.205.alt.tt701.2.205"))
+        );
         assert_eq!(first.work.parts.len() + next.work.parts.len(), 300);
         assert!(next.next_cursor.is_none());
     }

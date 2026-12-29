@@ -3,6 +3,8 @@
 //! identity. Only a reviewed load_links invocation receives a provider key.
 mod anizone;
 mod archive;
+#[cfg(feature = "csx-trials")]
+mod trials;
 mod vaplayer;
 
 use crate::catalog;
@@ -62,11 +64,13 @@ impl<'a> ImdbTarget<'a> {
 pub(super) struct Providers<'a> {
     enabled: bool,
     anime_title: Option<&'a str>,
+    #[cfg(feature = "csx-trials")]
+    trials: Option<trials::Offers<'a>>,
 }
 
 impl<'a> Providers<'a> {
     pub(super) fn new(enabled: bool, item: catalog::Title<'_>, meta: &'a Value) -> Self {
-        let anime_title = if enabled && item.kind == "anime" && meta["type"] != "movie" {
+        let anime_title = if enabled && item.kind == "anime" {
             catalog::field(&meta["name"])
                 .or_else(|| catalog::title(meta))
                 .filter(|title| {
@@ -82,7 +86,11 @@ impl<'a> Providers<'a> {
         };
         Self {
             enabled,
-            anime_title,
+            anime_title: anime_title.filter(|_| meta["type"] != "movie"),
+            #[cfg(feature = "csx-trials")]
+            trials: enabled
+                .then(|| trials::Offers::new(item, meta, anime_title))
+                .flatten(),
         }
     }
 
@@ -92,6 +100,7 @@ impl<'a> Providers<'a> {
         kind: &str,
         id: &str,
         mapped: Option<&str>,
+        _row: &Value,
     ) -> Result<(), Failure> {
         if !self.enabled {
             return Ok(());
@@ -119,6 +128,10 @@ impl<'a> Providers<'a> {
                 )?);
             }
         }
+        #[cfg(feature = "csx-trials")]
+        if let Some(offers) = &self.trials {
+            offers.add(tracks, kind, id, _row)?;
+        }
         Ok(())
     }
 
@@ -126,11 +139,15 @@ impl<'a> Providers<'a> {
         if !self.enabled {
             return;
         }
-        for (key, origin, title) in [
+        let servers = [
             ("vaplayer", vaplayer::ORIGIN, None),
             ("archive", archive::ORIGIN, None),
             ("anizone", anizone::ORIGIN, self.anime_title),
-        ] {
+        ]
+        .into_iter();
+        #[cfg(feature = "csx-trials")]
+        let servers = servers.chain(self.trials.iter().flat_map(trials::Offers::descriptions));
+        for (key, origin, title) in servers {
             if !work
                 .parts
                 .iter()
@@ -210,6 +227,9 @@ pub(super) fn resolve(
             let name = settings::get("playback.title").ok_or(Failure::Permission)?;
             anizone::resolve(&name, episode, links)
         }
+        #[cfg(feature = "csx-trials")]
+        _ => trials::resolve(provider, kind, id, links),
+        #[cfg(not(feature = "csx-trials"))]
         _ => Err(Failure::Unsupported),
     }
 }

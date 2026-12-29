@@ -22,5 +22,16 @@ BingeCloud/src/main/java/com/flummox/bingecloud/AniZoneApi.kt.
 No upstream settings, identifiers for users, keys, proxies, player code,
 cookies, audio, captions or other media are bundled.
 
+Additional offline CSX resolver trials, adapted 2026-12-29 from the same
+CSX revision and CineStream files above, include ProjectFreeTV, SkyMovies,
+MLSBD, Bollyflix, TokyoInsider, Anineko and Just4Anime. References include
+CineStreamUtils.kt and Bollyflix/src/main/kotlin/com/megix/BollyflixProvider.kt.
+MLSBD markup also follows FLUMMOX-Repo at the revision above, GPL-3.0-or-later,
+BingeCloud/src/main/java/com/flummox/bingecloud/MlsbdApi.kt.
+Public page shapes only were observed in hungrysturdy@03675774661d
+(Multi/src/main/kotlin/com/hungrysturdy/SkymoviesHD.kt) and
+Redowan-CloudStream@c9d14515cf4c (Mlsbd/src/main/kotlin/com/redowan/MlsbdProvider.kt).
+The normal build excludes these trials.
+
 The code license does not establish any catalog or stream authorization.
 Only use these services for content you are authorized to access.

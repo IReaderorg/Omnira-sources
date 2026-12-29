@@ -93,9 +93,23 @@ fn conflicting_edition(title: &str, other: &str) -> bool {
             (part.bytes().any(|b| b.is_ascii_digit())
                 || matches!(
                     part,
-                    "ii" | "iii" | "iv" | "vi" | "vii" | "viii" | "ix"
-                        | "season" | "cour" | "part" | "ova" | "ona" | "special"
-                        | "movie" | "dub" | "dubbed" | "remake" | "final"
+                    "ii" | "iii"
+                        | "iv"
+                        | "vi"
+                        | "vii"
+                        | "viii"
+                        | "ix"
+                        | "season"
+                        | "cour"
+                        | "part"
+                        | "ova"
+                        | "ona"
+                        | "special"
+                        | "movie"
+                        | "dub"
+                        | "dubbed"
+                        | "remake"
+                        | "final"
                 ))
                 && !terms(title).any(|word| word == part)
         })
@@ -247,7 +261,9 @@ fn caption_fields(
             s.len() <= 48
                 && (2..=8).contains(&first.len())
                 && first.bytes().all(|b| b.is_ascii_alphabetic())
-                && !["cc", "sdh", "forced"].iter().any(|v| s.eq_ignore_ascii_case(v))
+                && !["cc", "sdh", "forced"]
+                    .iter()
+                    .any(|v| s.eq_ignore_ascii_case(v))
                 && parts.all(|p| {
                     (1..=8).contains(&p.len()) && p.bytes().all(|b| b.is_ascii_alphanumeric())
                 })
@@ -258,13 +274,19 @@ fn caption_fields(
     // discriminator. Never use a callback ordinal or temporary URL.
     let id = match provider_id {
         Some(Value::Number(n)) if n.is_u64() => Value::Number(n.clone()),
-        Some(Value::String(id)) if !id.is_empty() && id.len() <= 48
-            && id.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_')) =>
+        Some(Value::String(id))
+            if !id.is_empty()
+                && id.len() <= 48
+                && id
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_')) =>
         {
             Value::String(id.clone())
         }
         _ => match label {
-            Some(s) if s.len() <= 48 && s.chars().all(|c| c.is_alphanumeric() || " -_".contains(c)) => {
+            Some(s)
+                if s.len() <= 48 && s.chars().all(|c| c.is_alphanumeric() || " -_".contains(c)) =>
+            {
                 Value::from(s)
             }
             Some(s) => {
@@ -323,7 +345,10 @@ fn item_matches(name: &str, item: &Value) -> Result<bool, Failure> {
         return Err(Failure::InvalidResponse);
     }
     let primary = item["main_title"].as_str().and_then(normalized);
-    if primary.as_deref().is_some_and(|s| conflicting_edition(name, s)) {
+    if primary
+        .as_deref()
+        .is_some_and(|s| conflicting_edition(name, s))
+    {
         return Ok(false);
     }
     let titles = aliases
@@ -550,18 +575,34 @@ mod tests {
             page(name, json!([hit])).unwrap(),
             format!("{ORIGIN}/anime/moon-2/4")
         );
-        for wrong in ["Moon's End", "Moon's End: Part 3", "Moon's End: Part 2 (2023)"] {
+        for wrong in [
+            "Moon's End",
+            "Moon's End: Part 3",
+            "Moon's End: Part 2 (2023)",
+        ] {
             assert!(page(wrong, json!([hit])).is_err());
         }
         assert!(page(name, json!([hit, {"main_title": name, "slug":"repeat"}])).is_err());
         for other in ["Moon Season 2", "Moon II", "Moon (2024)", "Moon Preview"] {
-            assert!(page("Moon", json!([{
-                "main_title":other, "slug":"other", "title_list":{"en":"Moon"}
-            }])).is_err());
+            assert!(
+                page(
+                    "Moon",
+                    json!([{
+                        "main_title":other, "slug":"other", "title_list":{"en":"Moon"}
+                    }])
+                )
+                .is_err()
+            );
         }
-        assert!(page("Moon (2024)", json!([{
-            "main_title":"Moon (2024)", "start_year":2020, "slug":"other"
-        }])).is_err());
+        assert!(
+            page(
+                "Moon (2024)",
+                json!([{
+                    "main_title":"Moon (2024)", "start_year":2020, "slug":"other"
+                }])
+            )
+            .is_err()
+        );
     }
 
     #[test]
@@ -570,7 +611,8 @@ mod tests {
             let data = json!({"src":"https://media.test/main.m3u8","subtitles":subtitles});
             let raw = data.to_string().replace('"', r"\u0022");
             let config = format!("vidstackPlayer(JSON.parse('{raw}'))");
-            let (stream, captions) = embedded("https://site.test/anime/moon/2", 2, &config).unwrap();
+            let (stream, captions) =
+                embedded("https://site.test/anime/moon/2", 2, &config).unwrap();
             let mut links = Links::default();
             super::super::collect(&[stream], &captions, &mut links).unwrap();
             let edition = omnira_source_sdk::templates::media::Edition::anime();

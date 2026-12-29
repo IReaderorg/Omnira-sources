@@ -27,6 +27,74 @@ pub const SECTIONS: [(&str, &str); 4] = [
 const MAX_RESULTS: usize = 128;
 const MAX_OFFSET: u32 = 100_000;
 
+// Select only the fields consumed by each route. A Kitsu detail can include
+// thousands of episodes, including summaries and artwork for each one.
+const CARD_FIELDS: &[&str] = &[
+    "hasMore",
+    "metas.id",
+    "metas.imdb_id",
+    "metas.type",
+    "metas.name",
+    "metas.title",
+    "metas.aliases",
+    "metas.poster",
+];
+const DETAIL_FIELDS: &[&str] = &[
+    "meta.id",
+    "meta.imdb_id",
+    "meta.type",
+    "meta.name",
+    "meta.title",
+    "meta.aliases",
+    "meta.poster",
+    "meta.genres",
+    "meta.genre",
+    "meta.description",
+    "meta.status",
+];
+// Keep complete stream records, including any restrictions. Anime may
+// resolve to a film, so retain its exact child ID and trailer discriminator.
+pub(super) const INDEX_FIELDS: &[&str] = &[
+    "meta.id",
+    "meta.imdb_id",
+    "meta.type",
+    "meta.name",
+    "meta.title",
+    "meta.aliases",
+    "meta.year",
+    "meta.releaseInfo",
+    "meta.released",
+    "meta.firstAired",
+    "meta.streams",
+    "meta.videos.id",
+    "meta.videos.type",
+    "meta.videos.title",
+    "meta.videos.name",
+    "meta.videos.season",
+    "meta.videos.episode",
+    "meta.videos.number",
+    "meta.videos.imdb_id",
+    "meta.videos.imdbSeason",
+    "meta.videos.imdbEpisode",
+    "meta.videos.firstAired",
+    "meta.videos.released",
+    "meta.videos.streams",
+];
+pub(super) const DIRECT_FIELDS: &[&str] = &[
+    "meta.id",
+    "meta.imdb_id",
+    "meta.type",
+    "meta.streams",
+    "meta.subtitles",
+    "meta.videos.id",
+    "meta.videos.type",
+    "meta.videos.season",
+    "meta.videos.episode",
+    "meta.videos.number",
+    "meta.videos.streams",
+    "meta.videos.subtitles",
+];
+
 fn digits(s: &str) -> bool {
     (1..=12).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_digit())
 }
@@ -95,13 +163,13 @@ impl<'a> Title<'a> {
         format!("{META}/{}", self.path())
     }
 
-    pub fn load(self) -> Result<Value, Failure> {
+    pub(super) fn load(self, fields: &[&str]) -> Result<Value, Failure> {
+        let fetch = |url| decode(metadata_response(url, None, fields)?);
         let body = if self.kind == "anime" {
             // Keep the original Kitsu key. Some feeds classify the work as a
             // series or film instead. Only a missing resource can try another
             // category, never an access denial, network error or rate limit.
-            let get =
-                |kind: &str| metadata_get(format!("{ANIME}/meta/{kind}/kitsu%3A{}.json", self.id));
+            let get = |kind: &str| fetch(format!("{ANIME}/meta/{kind}/kitsu%3A{}.json", self.id));
             match get("anime") {
                 Err(Failure::Removed) => match get("series") {
                     Err(Failure::Removed) => get("movie")?,
@@ -110,7 +178,7 @@ impl<'a> Title<'a> {
                 result => result?,
             }
         } else {
-            metadata_get(self.url())?
+            fetch(self.url())?
         };
         self.validated(body)
     }
@@ -163,20 +231,25 @@ fn identify<'a>(kind: &Value, id: &'a Value, imdb: &'a Value, expected: &str) ->
     Some(item)
 }
 
-pub(super) fn anonymous_get(url: &str) -> Result<HostHttpResponse, Failure> {
-    let mut request = HostHttpRequest::get(url);
-    request.use_cookies = false;
-    request.allow_redirects = false;
-    let response = http::request(&request).map_err(|e| match e.as_str() {
+fn host_error(code: &str) -> Failure {
+    match code {
         "source.authentication" => Failure::Authentication,
         "source.verification" => Failure::Verification,
         "source.rate_limited" => Failure::RateLimited,
         "source.permission" => Failure::Permission,
-        "source.invalid_response" => Failure::InvalidResponse,
+        "source.invalid_response" | "source.limit" => Failure::InvalidResponse,
+        "source.unsupported" => Failure::Unsupported,
         "source.stale" => Failure::Stale,
         "source.unavailable" => Failure::Unavailable,
         _ => Failure::Network,
-    })?;
+    }
+}
+
+pub(super) fn anonymous_get(url: &str) -> Result<HostHttpResponse, Failure> {
+    let mut request = HostHttpRequest::get(url);
+    request.use_cookies = false;
+    request.allow_redirects = false;
+    let response = http::request(&request).map_err(|e| host_error(&e))?;
     if response.final_url != request.url {
         return Err(Failure::Permission);
     }
@@ -206,13 +279,10 @@ fn decode(response: HostHttpResponse) -> Result<Value, Failure> {
 
 // Follow redirects only inside the initial public metadata namespace. Each
 // target goes back through host validation. Never relay a query to another site.
-fn metadata_get(url: String) -> Result<Value, Failure> {
-    decode(metadata_response(url, None)?)
-}
-
 fn metadata_response(
     mut url: String,
     movie_search: Option<&str>,
+    fields: &[&str],
 ) -> Result<HostHttpResponse, Failure> {
     let (origin, prefix) = [
         (META, "/meta/"),
@@ -227,10 +297,21 @@ fn metadata_response(
             .is_some_and(|p| p.starts_with(*path))
     })
     .ok_or(Failure::Permission)?;
+    // SDK 0.1.1 supports this operation through the generic utility import.
+    // A v1 or older host keeps the same anonymous request without a mask.
+    let project = crate::JSON_PROJECTION.supported();
     let mut seen = BTreeSet::new();
     for _ in 0..=3 {
         if !seen.insert(url.clone()) {
             return Err(Failure::InvalidResponse);
+        }
+        // The selection applies to exactly one GET. Reapply it on approved
+        // redirect hops. Never retry a rejected selection without it.
+        if project
+            && !utilities::run::<bool>("json_projection", &serde_json::json!({"paths": fields}))
+                .map_err(|e| host_error(&e))?
+        {
+            return Err(Failure::Unsupported);
         }
         let response = anonymous_get(&url)?;
         if !matches!(response.status, 301 | 302 | 303 | 307 | 308) {
@@ -320,9 +401,7 @@ fn poster(work: Title<'_>, supplied: &Value, supported: bool) -> Option<String> 
     let raw = supplied.as_str().filter(|url| url.len() <= 256)?;
     let url = match raw.split_once('?') {
         None => raw,
-        Some((path, stamp))
-            if stamp.len() == 10 && stamp.bytes().all(|b| b.is_ascii_digit()) =>
-        {
+        Some((path, stamp)) if stamp.len() == 10 && stamp.bytes().all(|b| b.is_ascii_digit()) => {
             path
         }
         _ => return None,
@@ -347,7 +426,7 @@ pub fn details(url: &str) -> Result<BookDetails, Failure> {
     if item.url() != url && !(item.kind == "anime" && url == format!("{KITSU}/{}", item.path())) {
         return Err(Failure::Permission);
     }
-    let meta = item.load()?;
+    let meta = item.load(DETAIL_FIELDS)?;
     let genres = meta["genres"]
         .as_array()
         .or_else(|| meta["genre"].as_array())
@@ -395,12 +474,20 @@ struct Card {
     poster: Value,
 }
 
-fn entries(url: String, expected: &str, covers: bool) -> Result<(Vec<BookItem>, u32, bool), Failure> {
-    let text = body(metadata_response(url, None)?)?;
+fn entries(
+    url: String,
+    expected: &str,
+    covers: bool,
+) -> Result<(Vec<BookItem>, u32, bool), Failure> {
+    let text = body(metadata_response(url, None, CARD_FIELDS)?)?;
     parse_feed(&text, expected, covers)
 }
 
-fn parse_feed(text: &str, expected: &str, covers: bool) -> Result<(Vec<BookItem>, u32, bool), Failure> {
+fn parse_feed(
+    text: &str,
+    expected: &str,
+    covers: bool,
+) -> Result<(Vec<BookItem>, u32, bool), Failure> {
     let feed: Feed =
         serde_json::from_str(&compact::catalog_json(text)).map_err(|_| Failure::InvalidResponse)?;
     let count = feed.metas.len();
@@ -472,7 +559,8 @@ pub fn search(query: &str) -> Result<Vec<BookItem>, Failure> {
     {
         for kind in ["movie", "series"] {
             let work = Title { kind, id };
-            let lookup = metadata_response(work.url(), (kind == "movie").then_some(id));
+            let lookup =
+                metadata_response(work.url(), (kind == "movie").then_some(id), DETAIL_FIELDS);
             let meta = match lookup.and_then(decode) {
                 Ok(body) => work.validated(body)?,
                 Err(Failure::Removed) => continue,
@@ -533,11 +621,90 @@ mod tests {
     use super::*;
     use serde_json::json;
 
+    // Keep one record's selected top-level keys. The host owns array
+    // traversal and JSON parsing, which have their own integration tests.
+    fn selected(mut record: Value, prefix: &str, paths: &[&str]) -> Value {
+        record.as_object_mut().unwrap().retain(|key, _| {
+            paths
+                .iter()
+                .any(|path| path.strip_prefix(prefix) == Some(key.as_str()))
+        });
+        record
+    }
+
+    #[test]
+    fn cards_and_exact_id_details_preserve_identity_and_skip_nested_catalogs() {
+        for fields in [CARD_FIELDS, DETAIL_FIELDS, INDEX_FIELDS, DIRECT_FIELDS] {
+            assert!((1..=32).contains(&fields.len()));
+            assert_eq!(fields.iter().collect::<BTreeSet<_>>().len(), fields.len());
+        }
+        let record = json!({
+            "type":"series", "id":"tt9123456", "imdb_id":"tt9123456",
+            "aliases":["", "Exact alias"], "name":"Original title", "poster":"cover",
+            "genres":["Drama"], "description":"Summary", "status":"Active",
+            "videos":[{"episode":7,"overview":"unused"}], "links":[{}]
+        });
+        let card = selected(record.clone(), "metas.", CARD_FIELDS);
+        assert!(card.get("videos").is_none());
+        assert!(CARD_FIELDS.contains(&"hasMore"));
+        let response = json!({"metas":[card], "hasMore":false}).to_string();
+        let (cards, count, more) = parse_feed(&response, "series", false).unwrap();
+        assert_eq!(count, 1);
+        assert!(!more);
+        let item = Title::parse("meta/series/tt9123456.json").unwrap();
+        let detail = selected(record, "meta.", DETAIL_FIELDS);
+        let mut meta = item.validated(json!({"meta":detail})).unwrap();
+        assert!(meta.get("videos").is_none() && meta.get("links").is_none());
+        assert_eq!(cards[0].key, item.url());
+        assert_eq!(cards[0].title, "Exact alias");
+        assert_eq!(title(&meta), Some("Exact alias"));
+        assert_eq!(meta["description"], "Summary");
+        assert_eq!(meta["genres"][0], "Drama");
+        assert_eq!(meta["status"], "Active");
+        meta["imdb_id"] = json!("tt9123457");
+        assert!(item.validated(json!({"meta":meta})).is_err());
+    }
+
+    #[test]
+    fn selection_keeps_air_dates_trailer_guards_and_full_inline_stream_constraints() {
+        let work = json!({
+            "name":"Show", "title":"Local", "aliases":["Alias"],
+            "year":2001, "releaseInfo":"2001–2005", "type":"series",
+            "streams":[{"behaviorHints":{"notWebReady":true}}], "subtitles":[{"lang":"es"}]
+        });
+        let episode = json!({
+            "type":"trailer", "id":"tt200:2:4", "episode":4, "season":2,
+            "firstAired":"2001-01-02", "released":"2001-01-02T00:00:00Z",
+            "streams":work["streams"], "subtitles":work["subtitles"]
+        });
+        for fields in [INDEX_FIELDS, DIRECT_FIELDS] {
+            let head = selected(work.clone(), "meta.", fields);
+            let row = selected(episode.clone(), "meta.videos.", fields);
+            assert_eq!(head["streams"], work["streams"]);
+            assert_eq!(row["streams"], episode["streams"]);
+            assert_eq!(row["type"], "trailer");
+            if fields == INDEX_FIELDS {
+                for key in ["name", "title", "aliases", "year", "releaseInfo"] {
+                    assert_eq!(head[key], work[key]);
+                }
+                for key in ["released", "firstAired"] {
+                    assert_eq!(row[key], episode[key]);
+                }
+            } else {
+                assert_eq!(head["subtitles"], work["subtitles"]);
+                assert_eq!(row["subtitles"], episode["subtitles"]);
+            }
+        }
+    }
+
     #[test]
     fn posters_belong_to_one_work_and_are_optional_for_older_hosts() {
         let imdb = "https://images.metahub.space/poster/medium/tt9000001/img";
         for kind in ["movie", "series"] {
-            let work = Title { kind, id: "tt9000001" };
+            let work = Title {
+                kind,
+                id: "tt9000001",
+            };
             assert_eq!(poster(work, &Value::Null, true).as_deref(), Some(imdb));
             assert_eq!(poster(work, &json!(imdb), true).as_deref(), Some(imdb));
             assert!(poster(work, &json!(imdb), false).is_none());
@@ -554,13 +721,17 @@ mod tests {
         let url = "https://media.kitsu.app/anime/poster_images/900003/medium.jpg";
         let body = json!({"metas":[{
             "id":"kitsu:900003", "name":"Example", "poster":format!("{url}?1700000000")
-        }]}).to_string();
+        }]})
+        .to_string();
         let (with, _, _) = parse_feed(&body, "anime", true).unwrap();
         let (without, _, _) = parse_feed(&body, "anime", false).unwrap();
         assert_eq!(with[0].key, without[0].key);
         assert_eq!(with[0].cover_url.as_deref(), Some(url));
         assert!(without[0].cover_url.is_none());
-        let work = Title { kind: "anime", id: "900003" };
+        let work = Title {
+            kind: "anime",
+            id: "900003",
+        };
         for other in [
             url.replace("900003", "900004"),
             url.replace("medium", "..%2fmedium"),
