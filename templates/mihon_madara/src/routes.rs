@@ -1,0 +1,124 @@
+//! URL rules from Keiyoushi's Madara extensions, Apache-2.0.
+use super::*;
+
+impl Site {
+    pub(crate) fn provider(&self) -> &str { self.id.rsplit('.').next().unwrap_or("") }
+
+    // Keep saved keys unchanged when an upstream reader moves. Only the
+    // request is remapped, and only after checking the original origin.
+    pub(crate) fn reader_url(&self, key: &str) -> ResultOf<String> {
+        let path = self.path(key)?;
+        if self.provider() == "allporncomicsco" {
+            if let Some(rest) = path.strip_prefix("comic/") {
+                return self.url(&format!("manga/{rest}"), key.ends_with('/'));
+            }
+        }
+        Ok(key.into())
+    }
+
+    pub(crate) fn series_link(&self, page: &str, href: &str) -> ResultOf<String> {
+        let mut link = absolute(page, href)?;
+        if self.provider() == "fastestmanga" {
+            let bare = self.origin.strip_prefix("https://www.").ok_or(DENIED)?;
+            if let Some(path) = link.strip_prefix(&format!("https://{bare}/")) {
+                link = format!("{}/{path}", self.origin);
+            }
+            if let Some(path) = link.strip_prefix(self.origin).filter(|p| p.starts_with("/manga/")) {
+                link = format!("{}{path}", self.base);
+            }
+            // Do not use the other language's card, even on the same host.
+            if !link.starts_with(&format!("{}/manga/", self.base)) { return Err(DENIED.into()); }
+        }
+        self.reader_url(&link)
+    }
+}
+
+fn original_size(url: &str, letters_only: bool) -> Option<String> {
+    let (stem, extension) = url.rsplit_once('.')?;
+    if extension.is_empty() || !extension.bytes().all(|b| b.is_ascii_alphabetic() || (!letters_only && (b.is_ascii_digit() || b == b'_'))) {
+        return None;
+    }
+    let (base, dimensions) = stem.rsplit_once('-')?;
+    let (width, height) = dimensions.split_once('x')?;
+    if [width, height].iter().any(|v| v.is_empty() || !v.bytes().all(|c| c.is_ascii_digit())) { return None; }
+    Some(format!("{base}.{extension}"))
+}
+
+pub(crate) fn thumbnail(site: &Site, url: String, archive: bool) -> Option<String> {
+    let provider = site.provider();
+    let mut thumb = url;
+    if matches!(provider, "fastestmanga" | "rankermanga") {
+        if let Some((proxy, path)) = thumb.strip_prefix("https://").and_then(|s| s.split_once('/'))
+            && proxy.strip_prefix('i').and_then(|s| s.strip_suffix(".wp.com"))
+                .is_some_and(|s| s.len() == 1 && s.as_bytes()[0].is_ascii_digit()) {
+            thumb = format!("https://{}", path.split('?').next()?);
+        }
+    }
+    if origin(&thumb).ok()? != site.origin { return None; }
+    if provider == "rankermanga" && thumb.ends_with("/no-image.jpg") { return None; }
+    if provider == "begatranslation" {
+        let suffix = if archive { "-193x278" } else { "-175x238" };
+        return Some(thumb.replacen(suffix, "", 1));
+    }
+    if matches!(provider, "nhentaiyaoi" | "mangahot" | "rubycomics" | "webtoonxyz" | "manga24" |
+        "blackparadise" | "nanomanga" | "averisfansub" | "merlinmanga" | "nonafansub" |
+        "sacguzellik" | "turkcemanga" | "hentaicube") || (provider == "capibaracomic" && !archive)
+        || site.id == "org.omnira.es.manhwaonline" {
+        return Some(original_size(&thumb, provider == "webtoonxyz").unwrap_or(thumb));
+    }
+    Some(thumb)
+}
+
+pub(crate) fn artwork(site: &Site, node: &Node, base: &str, attrs: &[&str]) -> ResultOf<String> {
+    let extra = match site.provider() {
+        "mangascantrad" => Some("data-mst-reader-src"),
+        "capibaracomic" => Some("data-srcset"),
+        "jellycomics" => Some("data-bg"),
+        "mangadistrict" => Some("data-wpfc-original-src"),
+        "anyonemanga" => Some("data-encrypted-src"),
+        "nonafansub" if node.attr("class").is_some_and(|v| v.split_whitespace().any(|c| c == "madarwv-img")) => return Err(DENIED.into()),
+        "portalyaoi" if node.attr("data-obf").is_some() => return Err(UNSUPPORTED.into()),
+        _ => None,
+    };
+    if let Some(name) = extra && node.attr(name).is_some_and(|v| !v.trim().is_empty()) {
+        // Only accept a readable URL. Never decode protected attributes.
+        if name == "data-encrypted-src" && !node.attr(name).is_some_and(|v| v.starts_with("https://") || v.starts_with('/')) {
+            return Err(DENIED.into());
+        }
+        return image(node, base, &[name]);
+    }
+    if site.provider() == "nhentaiyaoi" {
+        for &name in attrs {
+            if let Some(v) = node.attr(name).filter(|v| !v.trim().is_empty()) {
+                if let Some(path) = v.trim().strip_prefix("http://") && name != "srcset" {
+                    return absolute(base, &format!("https://{path}"));
+                }
+                break;
+            }
+        }
+    }
+    image(node, base, attrs)
+}
+
+// The YonaBar reader substitutes literal image hostnames. Extract only a
+// static pair and leave authorization of the resulting host to review_origin.
+pub(crate) fn yonabar(doc: &Node, urls: &mut [String]) -> ResultOf<()> {
+    let mut hosts = std::collections::BTreeMap::new();
+    for script in doc.select("script")? {
+        let body = script.text();
+        if !body.contains(".wp-manga-chapter-img") { continue; }
+        for clause in body.split("src.replace(\"").skip(1) {
+            let Some((from, tail)) = clause.split_once("\",") else { continue; };
+            let Some((to, _)) = tail.trim_start().strip_prefix('"').and_then(|v| v.split_once("\")")) else { continue; };
+            if [from, to].iter().any(|s| s.len() > 253 || !s.contains('.') ||
+                !s.bytes().all(|v| v.is_ascii_alphanumeric() || matches!(v, b'-' | b'.'))) { return Err(DENIED.into()); }
+            if hosts.len() >= 32 { return Err(LIMIT.into()); }
+            hosts.insert(from.to_owned(), to.to_owned());
+        }
+    }
+    for url in urls {
+        let host = origin(url)?;
+        if let Some(new) = hosts.get(&host[8..]) { *url = format!("https://{new}{}", &url[host.len()..]); }
+    }
+    Ok(())
+}

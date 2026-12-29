@@ -19,7 +19,9 @@ impl Profile for Edition1 {
 
     fn reader() -> Self::Family {
         Madara {
+            // The base already contains the language folder.
             html: true,
+            directory: "manga",
             ..Default::default()
         }
     }
@@ -41,7 +43,9 @@ impl Profile for Edition2 {
 
     fn reader() -> Self::Family {
         Madara {
+            // The base already contains the language folder.
             html: true,
+            directory: "manga",
             ..Default::default()
         }
     }
@@ -63,7 +67,9 @@ impl Profile for Edition3 {
 
     fn reader() -> Self::Family {
         Madara {
+            // The base already contains the language folder.
             html: true,
+            directory: "manga",
             ..Default::default()
         }
     }
