@@ -37,6 +37,20 @@ pub fn service(url: &str) -> Option<Track> {
     })?.proposed(url).ok()
 }
 
+fn listed_service(site: reference::Site, entry: &Entry) -> Option<Track> {
+    if site.family == reference::Family::Hub && site.origin.starts_with("https://hubcloud.")
+        && entry.file.is_none() && entry.next.is_none() && services::public_player_origin(&entry.url)
+    {
+        if entry.text.to_ascii_lowercase().contains("gofile") {
+            return None;
+        }
+        // This page has no authority to relabel the work as an anime
+        // or series, or issue a request to the chosen player itself.
+        return services::public_player(&entry.url);
+    }
+    service(&entry.url)
+}
+
 pub fn is_local(origin: &str, url: &str) -> bool {
     url.strip_prefix(origin).is_some_and(|v| v.starts_with('/'))
 }
@@ -141,7 +155,7 @@ impl Results {
             let Some(candidate) = episode::include(scope, &entry.text) else { continue };
             if !is_local(site.origin, &entry.url)
                 && entry.language.is_none()
-                && let Some(mut track) = service(&entry.url)
+                && let Some(mut track) = listed_service(site, &entry)
             {
                 if let Some(asset) = &track.deferred_key
                     && self.offered.insert(asset.clone())
