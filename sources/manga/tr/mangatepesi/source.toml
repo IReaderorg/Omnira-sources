@@ -1,0 +1,11 @@
+id = "org.omnira.tr.mangatepesi"
+name = "Manga Tepesi"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://mangatepesi.com", "https://api.mangatepesi.com"]
+cover_origins = ["https://mangatepesi.com", "https://api.mangatepesi.com"]
+description = "Manga Tepesi · tr manga"
