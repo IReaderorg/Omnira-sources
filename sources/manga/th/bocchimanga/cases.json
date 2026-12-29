@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "source": "org.omnira.th.bocchimanga",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.th.bocchimanga",
+          "lang": "th",
+          "nsfw": true,
+          "supports_latest": false
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://bocchi-manga.blogspot.com/feeds/posts/summary?alt=json&q=label%3A%22Series%22&orderby=updated&max-results=21&start-index=1",
+          "contentType": "application/json",
+          "body": "{\"feed\": {\"entry\": [{\"title\": {\"$t\": \"Cloud\"}, \"category\": [{\"term\": \"Series\"}], \"link\": [{\"rel\": \"alternate\", \"href\": \"https://bocchi-manga.blogspot.com/2024/03/cloud.html\"}]}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://bocchi-manga.blogspot.com/2024/03/cloud.html",
+              "title": "Cloud"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://bocchi-manga.blogspot.com/2024/03/cloud.html/episode/2024/03/rain.html"
+      },
+      "responses": [
+        {
+          "url": "https://bocchi-manga.blogspot.com/2024/03/cloud.html?m=1",
+          "contentType": "text/html",
+          "body": "<div class=\"post-body\"><script>var label_chapter = \"Cloud\";</script></div>"
+        },
+        {
+          "url": "https://bocchi-manga.blogspot.com/feeds/posts/summary/-/Cloud?alt=json&orderby=published&max-results=150&start-index=1",
+          "contentType": "application/json",
+          "body": "{\"feed\": {\"entry\": [{\"title\": {\"$t\": \"Cloud\"}, \"category\": [{\"term\": \"Series\"}], \"link\": [{\"rel\": \"alternate\", \"href\": \"https://bocchi-manga.blogspot.com/2024/03/cloud.html\"}]}, {\"title\": {\"$t\": \"Rain\"}, \"link\": [{\"rel\": \"alternate\", \"href\": \"https://bocchi-manga.blogspot.com/2024/03/rain.html\"}]}], \"openSearch$totalResults\": {\"$t\": \"2\"}, \"openSearch$startIndex\": {\"$t\": \"1\"}}}"
+        },
+        {
+          "url": "https://bocchi-manga.blogspot.com/2024/03/rain.html?m=1",
+          "contentType": "text/html",
+          "body": "<div id=\"readarea\"><img src=\"/b\"><img src=\"/a\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://bocchi-manga.blogspot.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://bocchi-manga.blogspot.com/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "2024/03/cloud.html",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
