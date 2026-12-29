@@ -1,0 +1,213 @@
+{
+  "version": 1,
+  "source": "org.omnira.uk.doramyworld",
+  "cases": [
+    {
+      "name": "dorama",
+      "request": {
+        "op": "book_list",
+        "listing_id": "dorama",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://doramy.world/dorama/page/1/",
+          "contentType": "text/html",
+          "body": "<article class=\"type-dorama\"><h3 class=\"post-title\"><a href=\"/dorama/cloud/\"><span>Cloud</span></a></h3></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://doramy.world/dorama/cloud/",
+              "title": "Cloud"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "Cloud",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://doramy.world/?s=Cloud",
+          "contentType": "text/html",
+          "body": "<article class=\"type-dorama\"><h3 class=\"post-title\"><a href=\"/dorama/cloud/\"><span>Cloud</span></a></h3></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://doramy.world/dorama/cloud/",
+              "title": "Cloud"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "season-2",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.doramyworld.series.d.2.7.dorama.cloud"
+      },
+      "playbackProvider": "doramyworld",
+      "grants": [
+        "https://doramy.world"
+      ],
+      "responses": [
+        {
+          "url": "https://doramy.world/dorama/cloud/",
+          "contentType": "text/html",
+          "body": "<button class=\"player-voice-btn\" data-translation=\"3\">Субтитри</button>\n<div class=\"player-episodes\" data-translation=\"3\" data-season=\"0\"><button class=\"player-episode-btn\" data-src=\"https://edge.example.org/wrong.m3u8\">Серія 7</button></div>\n<div class=\"player-episodes\" data-translation=\"3\" data-season=\"1\"><button class=\"player-episode-btn\" data-src=\"https://edge.example.org/selected.m3u8\">Серія 7</button></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.doramyworld.series.d.2.7.dorama.cloud",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "edition": "Субтитри",
+                      "url": "https://edge.example.org/selected.m3u8"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "removed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.doramyworld.series.d.2.9.dorama.cloud"
+      },
+      "playbackProvider": "doramyworld",
+      "grants": [
+        "https://doramy.world"
+      ],
+      "responses": [
+        {
+          "url": "https://doramy.world/dorama/cloud/",
+          "contentType": "text/html",
+          "body": "<button class=\"player-voice-btn\" data-translation=\"3\">Субтитри</button>\n<div class=\"player-episodes\" data-translation=\"3\" data-season=\"0\"><button class=\"player-episode-btn\" data-src=\"https://edge.example.org/wrong.m3u8\">Серія 7</button></div>\n<div class=\"player-episodes\" data-translation=\"3\" data-season=\"1\"><button class=\"player-episode-btn\" data-src=\"https://edge.example.org/selected.m3u8\">Серія 7</button></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "movie",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.doramyworld.movie.d.0.0.film.day"
+      },
+      "playbackProvider": "doramyworld",
+      "grants": [
+        "https://doramy.world"
+      ],
+      "responses": [
+        {
+          "url": "https://doramy.world/film/day/",
+          "contentType": "text/html",
+          "body": "<button class=\"player-voice-btn\" data-src=\"https://edge.example.org/movie.m3u8\">Studio</button>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.doramyworld.movie.d.0.0.film.day",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "server": "Studio"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-iframe",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.doramyworld.movie.d.0.0.film.day"
+      },
+      "playbackProvider": "doramyworld",
+      "grants": [
+        "https://doramy.world"
+      ],
+      "responses": [
+        {
+          "url": "https://doramy.world/film/day/",
+          "contentType": "text/html",
+          "body": "<iframe src=\"https://frame.example.org/example\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    }
+  ]
+}
