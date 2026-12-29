@@ -157,18 +157,21 @@ impl Web for Registration {
             return Err(Failure::Permission);
         }
         let html = web::fetch::<Self>(&format!("{}/{target}", Self::BASE))?;
-        let mut tracks = vec![];
-        let mut keys = BTreeSet::new();
-        let routing = routing::ROUTING.supported();
-        for row in web::rows(
-            &html,
-            "a.server-link[data-server]:not([hidden]):not([data-drm]):not([data-license]):not([data-encrypted]):not([data-premium]):not(.trailer):not(.ad)",
-            &[("", "data-server")],
-            64,
-        )? {
-            if let Some(track) = web::field(&row, 0).and_then(|s| control(s, routing))
-                && keys.insert(track.key.clone())
-            {
+        use omnira_source_sdk::host::html::Node;
+        let mut tracks: Vec<Track> = Vec::new();
+        let frames = routing::ROUTING.supported().then_some(edition);
+        let doc = Node::parse(&html).map_err(|_| Failure::InvalidResponse)?;
+        let nodes = doc.select("a.server-link[data-server]").map_err(|_| Failure::InvalidResponse)?;
+        if nodes.len() > 64 { return Err(Failure::InvalidResponse); }
+        for node in nodes {
+            if !mirrors::public_control(&node) { continue; }
+            let Some(end) = mirrors::reference::expiry(&node, None) else { continue };
+            let Some(mut track) = node.attr("data-server").and_then(|s| control(&s, frames))
+                else { continue };
+            track.expires_at = track.expires_at.into_iter().chain(end).min();
+            if let Some(old) = tracks.iter_mut().find(|old| old.key == track.key) {
+                old.expires_at = old.expires_at.into_iter().chain(track.expires_at).min();
+            } else {
                 tracks.push(track);
             }
         }
@@ -216,22 +219,21 @@ fn visible_episodes(html: &str) -> Result<Vec<Episode>> {
 
 // Only a literal URL or a single visible inline iframe. Embedded HTML is
 // inspected as text by the SDK. Nothing executes and no frame is fetched.
-fn frame(value: &str) -> Option<Track> {
+fn frame(value: &str, edition: Edition<'_>) -> Option<Track> {
     if !value.trim_start().starts_with("<iframe") {
-        return mirrors::reference::frame(value);
+        return mirrors::reference::frame_for(value, edition);
     }
-    let rows = web::rows(
-        value,
-        "iframe[src]:not([hidden]):not([srcdoc]):not([data-drm]):not([data-license]):not([data-encrypted]):not([data-premium])",
-        &[("", "src")],
-        2,
-    ).ok()?;
-    let [row] = rows.as_slice() else { return None };
-    mirrors::reference::frame(web::field(row, 0)?)
+    let doc = omnira_source_sdk::host::html::Node::parse(value).ok()?;
+    let nodes = doc.select("iframe").ok()?;
+    let [node] = nodes.as_slice() else { return None };
+    if !mirrors::public_control(node) { return None; }
+    let mut track = mirrors::reference::frame_for(&node.attr("src")?, edition)?;
+    track.expires_at = mirrors::reference::expiry(node, None)?;
+    Some(track)
 }
 
 // The public control is a form-encoded JSON value in standard Base64.
-fn control(data: &str, allow_frame: bool) -> Option<Track> {
+fn control(data: &str, frames: Option<Edition<'_>>) -> Option<Track> {
     if data.len() > 8192 {
         return None;
     }
@@ -246,8 +248,8 @@ fn control(data: &str, allow_frame: bool) -> Option<Track> {
     let url = row["link"].as_str()?;
     let name = row["name"].as_str().and_then(media::label).unwrap_or(Registration::NAME);
     let quality = row["quality"].as_str().unwrap_or_default();
-    if row["type"] == "iframe" && allow_frame {
-        let mut track = frame(url)?;
+    if row["type"] == "iframe" {
+        let mut track = frame(url, frames?)?;
         media::describe_choice(&mut track, &format!("{name} {quality}"), "Multi Audio");
         return Some(track);
     }
@@ -270,7 +272,7 @@ fn control(data: &str, allow_frame: bool) -> Option<Track> {
 
 #[cfg(test)]
 fn direct(data: &str) -> Option<Track> {
-    control(data, false)
+    control(data, None)
 }
 
 #[cfg(test)]
@@ -281,17 +283,21 @@ mod routing_tests {
     fn registered_frame_requires_negotiation_and_an_ordinary_player_reference() {
         let row = r#"{"type":"iframe","name":"East 720p","link":"https://vidoza.net/embed-Example01.html"}"#;
         let code = STANDARD.encode(row);
-        assert!(control(&code, false).is_none());
-        let track = control(&code, true).expect("explicit server");
+        assert!(control(&code, None).is_none());
+        let track = control(&code, Some(Edition::anime())).expect("explicit server");
         assert_eq!(track.deferred_key.as_deref(), Some("extract/org.omnira.en.vidozapublic/public1.Example01"));
         assert_eq!(track.label, "Vidoza 720p");
+        let anime = STANDARD.encode(row.replace("vidoza.net/embed-Example01.html", "csst.online/embed/River07"));
+        assert!(control(&anime, Some(Edition::anime())).is_some());
+        assert!(control(&anime, Some(Edition::movie())).is_none());
+        assert!(control(&anime, None).is_none());
         for bad in [
             row.replace("vidoza.net", "vidoza.net.evil.example"),
             row.replace("html", "html?alt=2"),
             row.replace("iframe", "script"),
             row.replace("\"type\"", "\"locked\":true,\"type\""),
         ] {
-            assert!(control(&STANDARD.encode(bad), true).is_none());
+            assert!(control(&STANDARD.encode(bad), Some(Edition::anime())).is_none());
         }
     }
 }

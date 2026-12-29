@@ -14,14 +14,30 @@ use omnira_source_sdk::{
     templates::{media::Edition, playback::Links},
 };
 
-pub fn add(tracks: &mut Vec<Track>, url: &str, label: &str) {
-    if let Some(mut track) = reference::frame(url) {
-        if tracks.iter().any(|t| t.deferred_key == track.deferred_key) {
+fn add(
+    tracks: &mut Vec<Track>, url: &str, label: &str, edition: Edition<'_>, end: Option<u64>,
+) {
+    if let Some(mut track) = reference::frame_for(url, edition) {
+        if let Some(old) = tracks.iter_mut().find(|t| t.deferred_key == track.deferred_key) {
+            old.expires_at = old.expires_at.into_iter().chain(end).min();
             return;
         }
         media::describe_choice(&mut track, label, "Multi Audio");
+        track.expires_at = end;
         tracks.push(track);
     }
+}
+
+pub fn public_control(node: &omnira_source_sdk::host::html::Node) -> bool {
+    [
+        "hidden", "srcdoc", "onclick", "data-drm", "data-license", "data-encrypted",
+        "data-premium", "data-locked", "data-protected", "data-headers", "data-cookie",
+        "data-key", "data-referer", "data-referrer", "data-auth", "data-token",
+    ].iter().all(|field| node.attr(field).is_none())
+        && !node.attr("aria-hidden").is_some_and(|value| value.eq_ignore_ascii_case("true"))
+        && !node.attr("class").is_some_and(|names| {
+            names.split_whitespace().any(|name| matches!(name, "trailer" | "ad" | "premium" | "locked"))
+        })
 }
 
 // A data-src and a literal src are alternatives on one control, not two
@@ -52,20 +68,22 @@ pub fn selected<T: Web>(
         Err(reason) => return Err(reason),
     };
     if routing::ROUTING.supported() {
-        let safe = ":not([hidden]):not(.trailer):not(.ad):not([srcdoc])";
-        let selector = controls.iter().map(|prefix| format!("{prefix}{safe}"))
-            .collect::<Vec<_>>().join(", ");
-        for row in web::rows(&html, &selector, &[
-            ("", "src"), ("", "data-src"), ("", "data-lazy-src"), ("", "data-url"),
-            ("", "data-embed"), ("", "data-embed-url"), ("", "data-server-url"),
-            ("", "data-player-url"), ("", "data-link"),
-            ("", "title"), ("", "data-quality"), ("", "data-server-name"),
-            ("", "data-drm"), ("", "data-encrypted"), ("", "data-license"), ("", "data-premium"),
-        ], 64)? {
+        use omnira_source_sdk::host::html::Node;
+        let doc = Node::parse(&html).map_err(|_| Failure::InvalidResponse)?;
+        let nodes = doc.select(&controls.join(", ")).map_err(|_| Failure::InvalidResponse)?;
+        if nodes.len() > 64 { return Err(Failure::InvalidResponse); }
+        for node in nodes {
+            if !public_control(&node) { continue; }
+            let Some(end) = reference::expiry(&node, None) else { continue };
+            let row = [
+                "src", "data-src", "data-lazy-src", "data-url", "data-embed", "data-embed-url",
+                "data-server-url", "data-player-url", "data-link", "title", "data-quality",
+                "data-server-name",
+            ].into_iter().map(|field| node.attr(field)).collect::<web::Row>();
             let Some(url) = candidate(&row) else { continue };
             let label = (9..12).filter_map(|i| web::field(&row, i))
                 .collect::<Vec<_>>().join(" ");
-            add(&mut tracks, url, &label);
+            add(&mut tracks, url, &label, edition, end);
         }
     }
     routing::selected(req, edition, T::NAME, tracks)
@@ -85,7 +103,7 @@ mod tests {
             "https://vidoza.net/embed-Example02.html?other=1",
             "https://videzz.net.other.example/embed-Example01.html",
         ] {
-            add(&mut tracks, url, "720p");
+            add(&mut tracks, url, "720p", Edition::anime(), None);
         }
         assert_eq!(tracks.len(), 2);
         assert_ne!(tracks[0].key, tracks[1].key);
@@ -95,5 +113,19 @@ mod tests {
         assert_eq!(candidate(&row), Some("public"));
         let ambiguous = vec![Some("left".into()), Some("right".into())];
         assert_eq!(candidate(&ambiguous), None);
+    }
+
+    #[test]
+    fn anime_server_stays_anime_and_repeated_controls_keep_the_shorter_lifetime() {
+        let mut tracks = vec![];
+        let csst = "https://csst.online/embed/River07";
+        add(&mut tracks, csst, "720p", Edition::movie(), None);
+        add(&mut tracks, "https://sendvid.com/embed/River456", "720p", Edition::anime(), None);
+        assert!(tracks.is_empty());
+        add(&mut tracks, csst, "720p", Edition::anime(), Some(2_100_000_000));
+        add(&mut tracks, csst, "720p", Edition::anime(), Some(2_000_000_000));
+        assert_eq!(tracks.len(), 1);
+        assert_eq!(tracks[0].expires_at, Some(2_000_000_000));
+        assert_eq!(tracks[0].deferred_key.as_deref(), Some("extract/org.omnira.uk.csst/csst.River07"));
     }
 }

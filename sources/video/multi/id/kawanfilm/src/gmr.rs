@@ -133,17 +133,24 @@ fn grouped(path: &str, rows: &[Row]) -> Result<Vec<Episode>> {
 fn offers(body: &str, target: &str, selected: bool) -> Result<Vec<Track>> {
     let mut output = Vec::new();
     if players::has_downloads() {
-        downloads(body, &mut output)?;
+        downloads(body, players::edition(target), &mut output)?;
     }
-    if routing::ROUTING.supported() {
-        let next = players::collect(body, target, &mut output)?;
-        if !output.iter().any(|v| v.kind == "video") && let Some(url) = next {
-            if selected {
-                players::alternative(&url, target, &mut output)?;
-            } else {
-                // The catalog may advertise the selected site's tab, never
-                // prefetch it, transmit its query or grant its service.
-                return Ok(output);
+    let next = players::collect(body, target, &mut output)?;
+    let primary = output.iter().any(|track| track.kind == "video");
+    if let Some(url) = next {
+        if !selected && !primary {
+            // The provider published a link for this movie, but only the
+            // later explicitly selected request can read its public tab.
+            return Ok(output);
+        }
+        if selected && !primary {
+            players::alternative(&url, target, &mut output)?;
+        } else if selected && routing::ROUTING.supported() && routing::CHOICES.supported() {
+            // One additional same-item tab in the ordinary two-GET budget.
+            // Commit its choices only after the complete tab was accepted.
+            let mut more = Vec::new();
+            if players::alternative(&url, target, &mut more).is_ok() {
+                for track in more { players::add(&mut output, track); }
             }
         }
     }
@@ -153,13 +160,15 @@ fn offers(body: &str, target: &str, selected: bool) -> Result<Vec<Track>> {
     Ok(output)
 }
 
-fn downloads(body: &str, output: &mut Vec<Track>) -> Result<()> {
+fn downloads(body: &str, edition: Edition<'_>, output: &mut Vec<Track>) -> Result<()> {
     let entries = web::rows(
         body,
         concat!(
             "ul.gmr-download-list li a[href]:not([hidden]):not([onclick]):not([data-cookie])",
             ":not([data-referer]):not([data-headers]):not([data-license]):not([data-key])",
-            ":not([data-encrypted]):not([data-drm]):not(.trailer)"
+            ":not([data-encrypted]):not([data-drm]):not(.trailer):not([data-locked])",
+            ":not([data-premium]):not([data-expiry]):not([data-expires]):not([data-expires-at])",
+            ":not([expires]):not([data-token]):not([data-protected]):not([data-referrer])"
         ),
         &[("", "href"), ("", ""), ("", "type"), ("", "hreflang"), ("", "title")],
         64,
@@ -175,7 +184,8 @@ fn downloads(body: &str, output: &mut Vec<Track>) -> Result<()> {
         }
         let url = if raw.starts_with('/') { format!("{BASE}{raw}") } else { raw.to_owned() };
         if players::named(&url) {
-            if routing::ROUTING.supported() && let Some(track) = players::frame(&url) {
+            if routing::ROUTING.supported() && let Some(mut track) = players::frame_for(&url, edition) {
+                media::describe_choice(&mut track, label, "Multi Audio");
                 players::add(output, track);
             }
             continue;
@@ -189,10 +199,14 @@ fn downloads(body: &str, output: &mut Vec<Track>) -> Result<()> {
         {
             cc.key.push_str(&format!(":{id}"));
             players::add(output, cc);
-        } else if let Some(track) = media::video(
-            &url, mime, NAME, media::quality(label), None, None, &id,
-        ) {
-            players::add(output, track);
+        } else {
+            let (language, multi) = media::audio_hint(label);
+            if let Some(mut track) = media::video(
+                &url, mime, NAME, media::quality(label), None, language, &id,
+            ) {
+                if multi { track.edition = Some("Multi Audio".into()); }
+                players::add(output, track);
+            }
         }
     }
     Ok(())
