@@ -1,7 +1,7 @@
 id = "org.omnira.multi.cinblue"
 name = "Cin.blue"
 lang = "multi"
-version = 1
+version = 2
 abi = 1
 public_preview = true
 supported_types = ["manga"]

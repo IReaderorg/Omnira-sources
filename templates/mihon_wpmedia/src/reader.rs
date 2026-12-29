@@ -9,11 +9,6 @@ fn mangack_pages<C: Config>(part: &str) -> ResultOf<Vec<String>> {
 }
 
 impl<C: Config> Reader for Posts<C> {
-    const VERSION: u32 = match C::MODE {
-        Mangack => 2,
-        _ => 1,
-    };
-
     fn listed_pages(
         &self,
         work: &str,

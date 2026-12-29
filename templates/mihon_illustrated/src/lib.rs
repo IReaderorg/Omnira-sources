@@ -119,7 +119,7 @@ fn failure(message: String) -> Failure {
 }
 
 pub trait Reader: Default {
-    const VERSION: u32 = 1;
+    const VERSION: u32 = 2;
     fn site(&self) -> &'static Site;
     fn filters(&self) -> Vec<FilterDef> {
         Vec::new()

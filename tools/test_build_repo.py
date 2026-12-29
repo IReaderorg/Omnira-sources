@@ -926,6 +926,20 @@ class PackagingTests(unittest.TestCase):
             build()
         self.assertEqual(self.contents(), updated)
 
+    def test_shared_change_reports_every_package_needing_a_version(self):
+        self.build()
+        row = self.entry()
+        heads = [dict(row, id=sid) for sid in ("test.first", "test.second")]
+        before = {"repo_version": 1, "sources": heads}
+        after = {**before, "sources": [dict(head, sha256="0" * 64) for head in heads]}
+        with self.assertRaises(ValueError) as caught:
+            repo.validate_update(before, after)
+        for head in heads:
+            self.assertIn(head["id"], str(caught.exception))
+        repo.validate_update(before, {**after, "sources": [
+            dict(head, version=head["version"] + 1) for head in after["sources"]
+        ]})
+
     def test_fresh_output_checks_previous_index_and_keeps_exact_legacy_rollback(self):
         old = self.root / "old"
         with patch.object(repo, "compile_source", return_value=self.payload):

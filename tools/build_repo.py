@@ -671,6 +671,7 @@ def validate_update(previous: dict, proposed: dict) -> None:
     """Permit metadata-only rebuilds and independent updates, keeping rollback bytes immutable."""
     before, after = catalog_versions(previous), catalog_versions(proposed)
     ids = {sid.lower(): sid for sid, _ in before}
+    conflicts = []
     for (sid, channel), versions in after.items():
         if ids.get(sid.lower(), sid) != sid:
             raise ValueError(f"Keep the exact existing source id for {sid!r}")
@@ -681,7 +682,9 @@ def validate_update(previous: dict, proposed: dict) -> None:
             raise ValueError(f"{sid}: source version decreased on {channel}")
         for version in versions.keys() & prior.keys():
             if versions[version] != prior[version]:
-                raise ValueError(f"{sid}: changed WASM requires a new version on {channel}")
+                conflicts.append(f"{sid}: changed WASM requires a new version on {channel} (v{version})")
+    if conflicts:
+        raise ValueError("\n".join(sorted(conflicts)))
 
 
 def check_output(path: Path) -> bool:

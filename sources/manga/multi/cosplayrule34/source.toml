@@ -1,7 +1,7 @@
 id = "org.omnira.multi.cosplayrule34"
 name = "CosplayRule34"
 lang = "multi"
-version = 1
+version = 2
 abi = 1
 public_preview = true
 supported_types = ["manga"]
