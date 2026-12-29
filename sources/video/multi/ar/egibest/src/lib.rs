@@ -70,8 +70,8 @@ fn button(raw: &str) -> Option<&str> {
 }
 
 fn playable_media(page: &str, body: &str, links: &mut Links) -> Result<()> {
-    if public::player::<EgyBest>(page, body, links)? { return Ok(()); }
-    let mut found = false;
+    // Explicit server buttons may offer another rendition beside the primary player.
+    let mut found = public::player::<EgyBest>(page, body, links)?;
     for row in web::rows(body, "li[onclick], a[onclick], button[onclick], iframe[src]", &[
         ("","onclick"), ("","src"), ("",""), ("","data-drm"), ("","data-license"),
         ("","data-encrypted"), ("","data-headers"), ("","hidden"), ("","class"),

@@ -180,6 +180,88 @@
         }
       ],
       "expectError": "source.verification"
+    },
+    {
+      "name": "literal-choices-and-captioned-primary",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.shahid4u.series.p.episode.river-1"
+      },
+      "playbackProvider": "shahid4u",
+      "grants": [
+        "https://shaheid4u.name"
+      ],
+      "responses": [
+        {
+          "url": "https://shaheid4u.name/watch/river-1",
+          "body": "<video><source src='https://media.example.org/show.mp4' label='720p'><track kind='captions' src='https://media.example.org/ar.vtt' srclang='ar'></video><select><option value='https://alt.example.org/episode.mp4'>480p</option></select><script>const servers=[{\"name\":\"1080p\",\"url\":\"https://edge.example.org/show.m3u8\"},{\"rank\":900000,\"url\":\"https://other.example.org/unsafe.mp4\"}];</script>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "ar"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "480p"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "1080p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "indirect-and-restricted-controls",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.shahid4u.series.p.episode.river-1"
+      },
+      "playbackProvider": "shahid4u",
+      "grants": [
+        "https://shaheid4u.name"
+      ],
+      "responses": [
+        {
+          "url": "https://shaheid4u.name/watch/river-1",
+          "body": "<select><option value='https://media.example.org/media/page/show.mp4'>1080p</option></select><script>var list_servers=[{\"name\":\"CDN Player\",\"url\":\"https://media.example.org/a.mp4\"},{\"src\":\"https://other.example.org/play.m3u8\",\"locked\":true}];</script>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
     }
   ]
 }

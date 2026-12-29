@@ -245,6 +245,60 @@
         }
       ],
       "expectError": "source.unavailable"
+    },
+    {
+      "name": "inline-captions-and-alternate-server",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.egibest.movie.d.film-river"
+      },
+      "playbackProvider": "egibest",
+      "grants": [
+        "https://egibest.org"
+      ],
+      "responses": [
+        {
+          "url": "https://egibest.org/film-river/",
+          "body": "<video><source src='https://public.example.org/movie.mp4' label='720p'><track kind='subtitles' src='https://public.example.org/ar.vtt' srclang='ar'></video><button onclick=\"loadIframe(this, 'https://media.example.org/watch.m3u8');\">1080p</button>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "ar"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "1080p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

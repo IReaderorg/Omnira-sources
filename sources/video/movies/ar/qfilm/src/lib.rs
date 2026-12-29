@@ -41,35 +41,55 @@ fn cards(url: &str, paged: bool) -> Result<BookPage> {
 
 // Only a literal direct file on an advertised server is a candidate. Do
 // not visit the server to process its scripts, cookies or redirects.
+fn public_file(src: &str) -> bool {
+    src.len() <= 4096
+        && src.starts_with("https://")
+        && !src.contains(['?', '#', '\\', '%', '@'])
+        && src.matches("://").count() == 1
+        && !src[8..].split('/').any(|part| matches!(part.to_ascii_lowercase().as_str(),
+            "" | "." | ".." | "embed" | "proxy" | "trailer" | "ad" | "ads" | "preview" | "drm"))
+}
+
 fn servers(id: &str, links: &mut Links) -> Result<()> {
     let page = format!("{}/embed.php?vid={id}", QFilm::BASE);
     let doc = web::fetch::<QFilm>(&page)?;
     let choices = web::rows(
         &doc, "option[value], iframe[src]",
         &[("","value"), ("","src"), ("",""), ("","data-drm"),
-          ("","data-headers"), ("","data-license"), ("","data-preview")],
+          ("","data-headers"), ("","data-license"), ("","data-preview"), ("","data-encrypted"),
+          ("","hidden"), ("","disabled"), ("","data-quality"), ("","title"), ("","class")],
         64,
     )?;
-    let mut count = 0;
-    for row in choices {
-        if row.iter().skip(3).any(Option::is_some) { continue; }
-        let Some(src) = web::field(&row, 0).or_else(||web::field(&row, 1)) else { continue };
-        let path = src.split('?').next().unwrap_or_default();
-        if path.split('/').any(|s| matches!(s, "embed" | "proxy" | "trailer" | "." | ".."))
-            || src.matches("://").count() != 1
+    // Only a single clear, inline player may contribute its own captions.
+    // Continue to the published server list even when that player is present.
+    let inline = !web::rows(&doc, "video", &[("", "id")], 2)?.is_empty();
+    if inline {
+        if !web::rows(&doc,
+            "video[data-headers], video[data-preview], video source[data-headers], video track[data-headers]",
+            &[("", "id")], 16)?.is_empty()
         {
-            continue;
+            return Err(Failure::Permission);
         }
+        web::html5(&page, &doc, QFilm::NAME, QFilm::PLAYER, links)?;
+    }
+    let mut found = inline;
+    for row in choices {
+        if row[3..10].iter().any(Option::is_some)
+            || web::field(&row, 12).is_some_and(|v| v.split_whitespace()
+                .any(|c|matches!(c, "ad"|"trailer"|"preview"))) { continue; }
+        let Some(src) = web::field(&row, 0).or_else(||web::field(&row, 1)) else { continue };
+        if !public_file(src) { continue; }
         let mut mirror = DefaultHasher::new();
-        mirror.write(path.as_bytes());
-        let quality = web::field(&row,2).and_then(media::quality);
+        mirror.write(src.as_bytes());
+        let quality = [10, 2, 11].into_iter()
+            .filter_map(|n| web::field(&row, n)).find_map(media::quality);
         if let Some(track) = media::video(src, None, QFilm::NAME, quality, None, None, &mirror.finish().to_string())
             && links.add(track)?
         {
-            count += 1;
+            found = true;
         }
     }
-    if count == 0 { return Err(Failure::Unavailable); }
+    if !found { return Err(Failure::Unavailable); }
     Ok(())
 }
 
@@ -183,6 +203,17 @@ omnira_source_sdk::export_extended_source!(Guest<Watch>);
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_direct_file_choices_can_carry_a_stable_mirror_key() {
+        assert!(public_file("https://media.example.org/show.mp4"));
+        for url in ["https://media.example.org/show.mp4?exp=7",
+                    "https://media.example.org/preview/show.mp4",
+                    "https://media.example.org/%2Fproxy/show.mp4",
+                    "https://media.example.org/embed/show.m3u8"] {
+            assert!(!public_file(url));
+        }
+    }
 
     #[test]
     fn one_opaque_id_is_the_entire_selection() {

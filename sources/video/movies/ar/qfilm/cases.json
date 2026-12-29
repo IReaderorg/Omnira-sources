@@ -180,6 +180,83 @@
         }
       ],
       "expectError": "source.unavailable"
+    },
+    {
+      "name": "selected-player-and-alternate",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.qfilm.movie.p.vid.A1b"
+      },
+      "playbackProvider": "qfilm",
+      "grants": [
+        "https://a.qfilm.tv"
+      ],
+      "responses": [
+        {
+          "url": "https://a.qfilm.tv/embed.php?vid=A1b",
+          "body": "<video><source src='https://media.example.org/show.mp4' label='720p'><track kind='captions' src='https://media.example.org/arabic.vtt' srclang='ar'></video><iframe src='https://second.example.org/watch.m3u8' title='1080p'></iframe><select><option data-encrypted='yes' value='https://other.example.org/r.mp4'>240p</option></select>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "ar"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "1080p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-query-or-encrypted-option",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.qfilm.movie.p.vid.A1b"
+      },
+      "playbackProvider": "qfilm",
+      "grants": [
+        "https://a.qfilm.tv"
+      ],
+      "responses": [
+        {
+          "url": "https://a.qfilm.tv/embed.php?vid=A1b",
+          "body": "<select><option value='https://media.example.org/watch.mp4?exp=1'>1080p</option><option data-encrypted='yes' value='https://other.example.org/r.mp4'>240p</option></select>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
     }
   ]
 }

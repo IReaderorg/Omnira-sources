@@ -259,6 +259,60 @@
         }
       ],
       "expectError": "source.unavailable"
+    },
+    {
+      "name": "inline-captions-and-alternate-server",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.stardima.series.p.tvshow.river.play.301"
+      },
+      "playbackProvider": "stardima",
+      "grants": [
+        "https://www.stardima.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.stardima.com/tvshow/river/play/301",
+          "body": "<video><source src='https://public.example.org/movie.mp4' label='720p'><track kind='subtitles' src='https://public.example.org/ar.vtt' srclang='ar'></video><button title='1080p' data-url='https://media.example.org/watch.m3u8'></button><button data-url='https://media.example.org/locked.mp4' data-encrypted='yes'></button>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "ar"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "1080p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

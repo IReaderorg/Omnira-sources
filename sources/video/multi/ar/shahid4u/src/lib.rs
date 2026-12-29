@@ -38,6 +38,86 @@ fn cards(url:&str, slider:bool, paged:bool) -> Result<BookPage> {
     ],more)
 }
 
+
+// Shahid4u.loadLinks exposes both visible controls and a static array of
+// players. Accept one literal declaration, never an expression or hidden
+// relay. A record containing any unknown directive is not a public file.
+fn advertised(row: &serde_json::Value) -> Option<(&str, Option<&str>)> {
+    let object = row.as_object()?;
+    if !object.keys().all(|k| matches!(k.as_str(), "name" | "rank" | "url" | "src")) {
+        return None;
+    }
+    if let Some(rank) = object.get("rank") {
+        let n = rank.as_u64().or_else(|| rank.as_str()?.parse::<u64>().ok())?;
+        if n >= 900_000 {
+            return None;
+        }
+    }
+    let name = match object.get("name") {
+        Some(value) => Some(value.as_str()?.trim()),
+        None => None,
+    };
+    let main = object.get("url").and_then(|v|v.as_str()).filter(|s|!s.is_empty());
+    let alternate = object.get("src").and_then(|v|v.as_str()).filter(|s|!s.is_empty());
+    if main.is_some() && alternate.is_some() && main != alternate {
+        return None;
+    }
+    let url = main.or(alternate)?;
+    eligible(url, name).then_some((url, name))
+}
+
+fn eligible(url: &str, name: Option<&str>) -> bool {
+    if url.len() > 4096 || name.is_some_and(|label| label.len() > 96) {
+        return false;
+    }
+    let label = name.unwrap_or_default().to_ascii_lowercase();
+    let path = url.to_ascii_lowercase();
+    !["backup", "mirror", "cdn player", "trailer", "preview", "advert"]
+        .iter().any(|&tag| label.contains(tag))
+        && !["/media/watch/", "/media/page/", "/media/api/"]
+            .iter().any(|&tag| path.contains(tag))
+}
+
+fn static_servers(script: &str) -> Option<Vec<serde_json::Value>> {
+    if script.len() > 32 * 1024 {
+        return None;
+    }
+    let (head, tail) = script.trim().split_once('=')?;
+    let mut words = head.split_ascii_whitespace();
+    if !matches!(words.next()?, "const" | "var" | "let")
+        || !matches!(words.next()?, "servers" | "player_servers" | "list_servers" | "hosts" | "watches")
+        || words.next().is_some()
+    {
+        return None;
+    }
+    let tail = tail.trim_end();
+    let rows: Vec<serde_json::Value> = serde_json::from_str(tail.strip_suffix(';').unwrap_or(tail)).ok()?;
+    (rows.len() <= 64).then_some(rows)
+}
+
+fn listed_files(html: &str, links: &mut Links) -> Result<()> {
+    if !["servers", "hosts", "watches"].iter().any(|&label|html.contains(label)) {
+        return Ok(());
+    }
+    let mut left = 64;
+    for script in web::rows(html,
+        "script:not([src]):not([type]),script:not([src])[type='text/javascript']",
+        &[("", "")], 64)?
+    {
+        let Some(rows) = web::field(&script, 0).and_then(static_servers) else { continue };
+        if rows.len() > left {
+            return Err(Failure::InvalidResponse);
+        }
+        left -= rows.len();
+        for row in &rows {
+            if let Some((url, name)) = advertised(row) {
+                public::add::<Shahid4u>(links, url, name)?;
+            }
+        }
+    }
+    Ok(())
+}
+
 impl Web for Shahid4u {
     const ID: &'static str = "org.omnira.ar.shahid4u";
     const KEY: &'static str = "shahid4u";
@@ -137,18 +217,24 @@ impl Web for Shahid4u {
         let (_,slug) = decoded.split_once('/').ok_or(Failure::Permission)?;
         let page = format!("{}/watch/{slug}", Self::BASE);
         let document = web::fetch::<Self>(&page)?;
-        if public::player::<Self>(&page, &document, links)? {return Ok(());}
+        public::player::<Self>(&page, &document, links)?;
         for row in web::rows(&document,
-            "iframe[src], li[data-link], .servers-list [data-url], .server-list [data-url], a.watch-server[href]",
+            "iframe[src], li[data-link], .servers-list [data-url], .server-list [data-url], a.watch-server[href], option[value]",
             &[("","src"),("","data-link"),("","data-url"),("","href"),("","data-quality"),
-              ("","data-drm"),("","data-headers"),("","data-encrypted"),("","data-license"),("","hidden")],
+              ("","data-drm"),("","data-headers"),("","data-encrypted"),("","data-license"),("","hidden"),
+              ("","value"),("",""),("","disabled"),("","data-preview"),("","class")],
             64)?
         {
-            if row[5..].iter().any(Option::is_some) {continue;}
-            let Some(file)=(0..4).find_map(|n|web::field(&row,n)) else {continue};
-            public::add::<Self>(links,file,web::field(&row,4))?;
+            if row[5..10].iter().chain(&row[12..14]).any(Option::is_some)
+                || web::field(&row,14).is_some_and(|v|v.split_whitespace()
+                    .any(|c|matches!(c,"ad"|"preview"|"trailer"))) { continue; }
+            let label = web::field(&row,4).or_else(||web::field(&row,11));
+            let Some(file) = [0, 1, 2, 3, 10].into_iter().find_map(|n|web::field(&row,n)) else {continue};
+            if eligible(file, label) {
+                public::add::<Self>(links, file, label)?;
+            }
         }
-        Ok(())
+        listed_files(&document, links)
     }
 }
 
@@ -157,6 +243,23 @@ omnira_source_sdk::export_extended_source!(Guest<Hosted<Shahid4u>>);
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn literal_public_server_choices_only() {
+        let rows = static_servers(r#"const player_servers = [
+            {"name":"720p","rank":1,"url":"https://video.example.org/a.mp4"},
+            {"name":"Backup","url":"https://video.example.org/b.mp4"},
+            {"rank":"900001","src":"https://video.example.org/c.mp4"},
+            {"src":"https://video.example.org/media/watch/show.m3u8"},
+            {"src":"https://video.example.org/e.mp4","drm":true},
+            {"url":"https://video.example.org/e.mp4","src":"https://other.example.org/f.mp4"}
+        ];"#).expect("literal");
+        assert_eq!(rows.iter().filter_map(advertised).collect::<Vec<_>>(),
+            vec![("https://video.example.org/a.mp4", Some("720p"))]);
+        for sample in ["let servers = getPlayers()", "const servers = []; run()", "var suggestions = []"] {
+            assert!(static_servers(sample).is_none());
+        }
+    }
 
     #[test]
     fn public_watch_selection_cannot_request_download_or_account_pages() {
