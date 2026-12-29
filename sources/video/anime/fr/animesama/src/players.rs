@@ -92,10 +92,10 @@ impl Table {
                     };
                     if url.is_empty() {continue;}
                     let url=url.replace("\\/","/");
-                    let direct=rendition(&url,rank,"vo").is_some();
+                    let offered = super::player_origin::published(&url) || rendition(&url,rank,"vo").is_some();
                     if let Some(old)=entry {
-                        if direct && url!=*old{return Err(Failure::Stale);}
-                    } else if direct {
+                        if offered && url!=*old{return Err(Failure::Stale);}
+                    } else if offered {
                         *entry=Some(url);
                     }
                 }
@@ -146,15 +146,24 @@ impl Table {
         }).collect())
     }
 
+    pub(super) fn slots(&self, index: usize) -> impl Iterator<Item = (u8, &str)> {
+        self.readers.iter().filter_map(move |(&rank, slots)| {
+            slots.get(index)?.as_deref().map(|url| (rank, url))
+        })
+    }
+
     pub(super) fn deliver(&self, index:usize, number:u32, lang:&str, links:&mut Links)->Result<()> {
         if !self.episodes()?.contains(&(index,number)){return Err(Failure::Stale);}
         let mut fresh=BTreeSet::new();
-        for (&rank,slots) in &self.readers {
-            if let Some(Some(url))=slots.get(index)
+        for (rank, url) in self.slots(index) {
+            if !super::player_origin::published(url)
+                && let Some(track) = rendition(url, rank, lang)
                 && fresh.insert(url)
-                && let Some(track)=rendition(url,rank,lang)
-            {links.add(track)?;}
+            {
+                links.add(track)?;
+            }
         }
+        if fresh.is_empty() { return Err(Failure::Stale); }
         Ok(())
     }
 }

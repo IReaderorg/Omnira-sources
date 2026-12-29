@@ -13,6 +13,7 @@ use std::collections::BTreeSet;
 
 mod players;
 mod search;
+mod player_origin;
 
 struct AnimeSama;
 struct Catalog;
@@ -214,6 +215,9 @@ impl Site for Catalog {
         AnimeSama::details(key,&web::fetch::<AnimeSama>(&format!("{}/{root}",Self::BASE))?)
     }
     fn links(req:&Request,handle:&str,key:&str)->Result<Page>{
+        if key != AnimeSama::KEY {
+            return player_origin::links(req, handle, key);
+        }
         if !handle.starts_with("builtin.animesama.anime.") {return Err(Failure::Permission);}
         Hosted::<AnimeSama>::links(req,handle,key)
     }
@@ -244,6 +248,9 @@ impl Site for Catalog {
                 Err(Failure::Unavailable)=>continue,
                 Err(err)=>return Err(err),
             };
+            if doc.contains("sendvid.com") || doc.contains("ansembed.net") {
+                player_origin::attach(&mut page, &players::table(&doc)?)?;
+            }
             let (name,lang,n)=group(edition)?;
             let collection=omnira_source_sdk::templates::media::season(
                 &edition.replace('/' ,":"),&format!("{name} · {lang}"),n
