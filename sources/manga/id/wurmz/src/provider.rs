@@ -141,7 +141,7 @@ pub fn filters() -> Vec<FilterDef> {
     vec![SORT.definition(), TYPE.definition(), STATUS.definition(), GENRE.definition()]
 }
 
-use crate::next::flight;
+use crate::next::{Models, flight};
 
 pub fn validate(path: &str) -> ResultOf<()> {
     if !path.starts_with("detail/") || path.split('/').count() != 3 || local_path(path)? != path {
@@ -210,19 +210,53 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
-pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
-    let v = flight(&components(path)?, |s| s["chapters"].is_array())?;
+fn calendar_label(raw: &str) -> Option<String> {
+    let mut words = raw.split_whitespace();
+    let day = words.next()?.parse::<u8>().ok()?;
+    let name = words.next()?.to_lowercase();
+    let year = words.next()?;
+    if words.next().is_some() || year.len() != 4 || !year.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let month = ["jan", "feb", "mar", "apr", "mei", "jun", "jul", "agu", "sep", "okt", "nov", "des"]
+        .iter().position(|&word| word == name)? + 1;
+    Some(format!("{year}-{month:02}-{day:02}T00:00:00+07:00"))
+}
+
+pub fn chapters(path: &str, _: u32) -> ResultOf<Index> {
+    let body = components(path)?;
+    let models = Models::parse(&body)?;
+    let v = models.select(|s| s.get("chapters").is_some())?.ok_or(BAD)?;
+    let publication = Publication {
+        title: series(&body).ok().and_then(|data| data["name"].as_str().map(str::to_owned)),
+        ..Publication::default()
+    };
     let slug = v["sourceSlug"].as_str().unwrap_or(path.strip_prefix("detail/").ok_or(BAD)?);
     let mut chapters = vec![];
     for row in array(&v["chapters"])? {
         let label = required(&row["chapter_label"])?;
-        let id = local_path(&format!("detail/{slug}/chapter/{label}"))?;
+        work_path(label, "")?;
+        let route = format!("detail/{slug}/chapter/{label}");
+        let id = local_path(&route)?;
+        if id != route { return Err(DENIED.into()); }
         chapters.push(chapter(path, &id, &format!("Chapter {label}"), row["chapter_sort"].as_f64().map(|v| v as f32))?);
     }
-    Ok(ChapterPage { chapters, has_next_page: false })
+    if let Some(first) = chapters.first_mut()
+        && let Some(labels) = models.select(|row| row.as_array().is_some_and(|items| {
+            items.windows(2).any(|pair| pair[0].as_str().is_some_and(|s| s.trim() == "Diperbarui"))
+        }))?
+        && let Some(date) = array(&labels)?.windows(2).find_map(|pair| {
+            (pair[0].as_str()?.trim() == "Diperbarui").then_some(())?;
+            calendar_label(pair[1].as_str()?)
+        })
+    {
+        upload_dates(std::slice::from_mut(first), &[date]);
+    }
+    Ok(Index { page: ChapterPage { chapters, has_next_page: false }, publication })
 }
 
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {
-    let v = flight(&components(id)?, |s| s["images"].is_array())?;
+    let body = components(id)?;
+    let v = Models::parse(&body)?.select(|s| s.get("images").is_some())?.ok_or(BAD)?;
     Ok(Images::Direct(array(&v["images"])?.iter().map(|url| image(SITE, required(url)?)).collect::<ResultOf<_>>()?))
 }

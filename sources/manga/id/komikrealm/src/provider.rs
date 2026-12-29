@@ -86,7 +86,7 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
-pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
+pub fn chapters(path: &str, _: u32) -> ResultOf<Index> {
     let table = load(path)?;
     let series = table.series(path)?;
     let mut chapters = vec![];
@@ -97,7 +97,10 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
         chapters.push(chapter(path, &number.to_string(), &format!("Chapter {number}"), Some(number as f32))?);
     }
     upload_dates(&mut chapters, &dates);
-    Ok(ChapterPage { chapters, has_next_page: false })
+    Ok(Index {
+        page: ChapterPage { chapters, has_next_page: false },
+        publication: Publication::titled(table.text(series, "title").ok_or(BAD)?),
+    })
 }
 
 pub fn images(path: &str, id: &str) -> ResultOf<Images> {
@@ -105,6 +108,11 @@ pub fn images(path: &str, id: &str) -> ResultOf<Images> {
     let data = table.loaders()?.into_iter().find_map(|v| v.get("data")).ok_or(BAD)?;
     let list = table.at(&table.at(data)?["chapters"])?;
     let ch = table.at(array(list)?.first().ok_or(BAD)?)?;
+    if let Some(number) = ch.get("chapter")
+        && table.at(number)?.as_f64().ok_or(BAD)?.to_string() != id
+    {
+        return Err(DENIED.into());
+    }
     let images = table.at(&ch["images"])?.as_object().ok_or(BAD)?;
     if images.len() > 1024 { return Err(LIMIT.into()); }
     let mut urls = vec![];
