@@ -1,0 +1,47 @@
+id = "org.omnira.de.xcineru"
+name = "XcineRU"
+lang = "de"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://xcine.ru"]
+cover_origins = ["https://image.tmdb.org"]
+description = "Filme und Serien nach Genre und Beliebtheit. Nur direkt verfügbare Streams."
+
+[[variants]]
+id = "org.omnira.de.movie4k"
+name = "Movie4k"
+lang = "de"
+version = 1
+abi = 1
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://movie4k.sx"]
+cover_origins = ["https://image.tmdb.org"]
+description = "Filme und Serien nach Genre und Beliebtheit. Nur direkt verfügbare Streams."
+
+[[variants]]
+id = "org.omnira.de.streamcloud"
+name = "Streamcloud"
+lang = "de"
+version = 1
+abi = 1
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://streamcloud.sx"]
+cover_origins = ["https://image.tmdb.org"]
+description = "Filme und Serien nach Genre und Beliebtheit. Nur direkt verfügbare Streams."
+
+[[variants]]
+id = "org.omnira.de.kinokiste"
+name = "KinoKiste"
+lang = "de"
+version = 1
+abi = 1
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://kinokiste.club"]
+cover_origins = ["https://image.tmdb.org"]
+description = "Filme und Serien nach Genre und Beliebtheit. Nur direkt verfügbare Streams."
