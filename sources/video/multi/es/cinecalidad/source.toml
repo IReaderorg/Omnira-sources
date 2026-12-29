@@ -1,0 +1,11 @@
+id = "org.omnira.es.cinecalidad"
+name = "Cinecalidad"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://www.cinecalidad.ec"]
+cover_origins = ["https://www.cinecalidad.ec"]
+description = "Películas y series por temporada. Requiere el módulo Goodstream."

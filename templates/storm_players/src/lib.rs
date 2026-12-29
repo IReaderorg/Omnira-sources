@@ -1,0 +1,191 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! A selected episode costs one season lookup and one same-site page.
+//! An external embed is a separate dependency, never a call by the catalog.
+use europe_video::{Fail, Result, get, text};
+use omnira_regional_video::{Site, web};
+use omnira_source_sdk::{
+    content::{MetadataValue, Page, Request, Track},
+    templates::{extractor, media::{self, Edition}},
+};
+use std::collections::{BTreeMap, BTreeSet};
+
+pub struct Episode {
+    pub season: u32,
+    pub number: u32,
+    pub title: String,
+    pub page: String,
+}
+
+pub fn local<'a>(base: &str, raw: &'a str) -> Option<&'a str> {
+    let path = raw.strip_prefix(base).and_then(|v| v.strip_prefix('/'))
+        .or_else(|| raw.strip_prefix('/'))
+        .or_else(|| (!raw.contains(':')).then_some(raw))?;
+    web::route(path).ok()
+}
+
+fn coordinates(rows: Vec<Episode>) -> Result<Vec<Episode>> {
+    if rows.is_empty() { return Err(Fail::Unavailable); }
+    if rows.len() > 1024 { return Err(Fail::InvalidResponse); }
+    let mut slots = BTreeSet::new();
+    let mut pages = BTreeSet::new();
+    for row in &rows {
+        if !(1..=999_999).contains(&row.number) || !(1..=999_999).contains(&row.season)
+            || text(&row.title, 256).is_none()
+            || !slots.insert((row.season, row.number)) || !pages.insert(&row.page)
+        {
+            return Err(Fail::InvalidResponse);
+        }
+    }
+    Ok(rows)
+}
+
+fn root(raw: &str) -> Result<String> {
+    let path = web::route(raw)?;
+    let (kind, path) = if let Some(stem) = path.strip_suffix('/') {
+        ("d", stem)
+    } else if let Some(stem) = path.strip_suffix(".html") {
+        ("h", stem)
+    } else { ("p", path) };
+    if path.len() > 156 { return Err(Fail::InvalidResponse); }
+    Ok(format!("{kind}.{}", path.replace('/', ".")))
+}
+
+fn path(key: &str) -> Result<String> {
+    let (prefix, stem) = key.split_once('.').ok_or(Fail::Permission)?;
+    let suffix = match prefix { "d" => "/", "h" => ".html", "p" => "", _ => return Err(Fail::Permission) };
+    let path = format!("{}{suffix}", stem.replace('.', "/"));
+    if root(&path).as_deref() != Ok(key) { return Err(Fail::Permission); }
+    Ok(path)
+}
+
+fn service<S: Site>() -> Result<&'static str> {
+    S::ID.rsplit('.').next().filter(|s| !s.is_empty()).ok_or(Fail::InvalidResponse)
+}
+
+fn server<S: Site>(slot: &str, path: &str) -> Result<Track> {
+    let key = service::<S>()?;
+    let mut track = Track::playback_server(key, "video", S::NAME, &format!("builtin.{key}.{slot}.{}", root(path)?))?;
+    track.seekable = true;
+    Ok(track)
+}
+
+pub fn index<S: Site>(req: &Request, episodes: fn(&str) -> Result<Vec<Episode>>) -> Result<Page> {
+    let key = &req.work_key;
+    let kind = S::kind(key)?;
+    let edition = if kind == "movie" { Edition::movie() } else { Edition::series() };
+    let mut page: Page = edition.work(key, S::NAME, Vec::new()).into();
+    page.work.metadata.insert(
+        format!("omnira.playback.provider.{}", service::<S>()?),
+        MetadataValue { version: 1, values: BTreeMap::from([("origin".into(), S::BASE.to_string())]) },
+    );
+    if kind == "movie" {
+        if req.cursor.is_some() { return Err(Fail::Stale); }
+        let segment = edition.segment("main", vec![server::<S>("m", key)?]);
+        page.work.parts.push(edition.part("movie", S::NAME, vec![segment]));
+        return Ok(page);
+    }
+    let mut cursor = req.cursor.as_deref();
+    let mut seasons = BTreeSet::new();
+    for row in coordinates(episodes(key)?)? {
+        let slot = format!("s{}e{}", row.season, row.number);
+        if let Some(after) = cursor {
+            if after == slot { cursor = None; }
+            continue;
+        }
+        if page.work.parts.len() >= 128 {
+            page.next_cursor = page.work.parts.last().map(|p| p.key.clone());
+            break;
+        }
+        let segment = edition.segment("main", vec![server::<S>(&slot, key)?]);
+        let season = media::season(&format!("s{}", row.season), &row.season.to_string(), Some(row.season));
+        let part = edition.part_in(&season, &slot, &row.title, Some(&row.number.to_string()), vec![segment]);
+        if seasons.insert(row.season) { page.work.collections.push(season); }
+        page.work.parts.push(part);
+    }
+    if cursor.is_some() || page.work.parts.is_empty() { return Err(Fail::Stale); }
+    Ok(page)
+}
+
+fn player_key(origin: &str, raw: &str) -> Option<String> {
+    let path = raw.strip_prefix(origin)?.strip_prefix('/')?;
+    web::route(path).ok()?;
+    let (mode, slug) = if let Some(slug) = path.strip_prefix("embed/") {
+        ("e", slug)
+    } else if let Some(slug) = path.strip_suffix(".html") {
+        ("h", slug)
+    } else { ("p", path) };
+    ((1..=128).contains(&slug.len()) && slug.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-')))
+        .then(|| format!("{mode}.{slug}"))
+}
+
+pub struct Player {
+    pub name: &'static str,
+    pub origin: &'static str,
+    pub selector: &'static str,
+    pub attribute: &'static str,
+}
+
+impl Player {
+    pub fn selected<S: Site>(&self, req: &Request, handle: &str, provider: &str,
+        episodes: fn(&str) -> Result<Vec<Episode>>) -> Result<Page> {
+        if provider != service::<S>()? || req.cursor.is_some() { return Err(Fail::Permission); }
+        let (slot, id) = handle.strip_prefix(&format!("builtin.{provider}."))
+            .and_then(|s| s.split_once('.')).ok_or(Fail::Permission)?;
+        let work = path(id)?;
+        let url = match (S::kind(&work)?, slot) {
+            ("movie", "m") => format!("{}/{work}", S::BASE),
+            ("series", s) if s.starts_with('s') => coordinates(episodes(&work)?)?.into_iter()
+                .find(|row| format!("s{}e{}", row.season, row.number) == slot)
+                .ok_or(Fail::Stale)?.page,
+            _ => return Err(Fail::Permission),
+        };
+        if !url.strip_prefix(S::BASE).is_some_and(|p| p.starts_with('/') && !p.starts_with("//")) {
+            return Err(Fail::Permission);
+        }
+        let html = get(&url)?;
+        let mut selected = None;
+        for row in web::rows(&html, self.selector, &[("", self.attribute)], 64)? {
+            let Some(id) = web::field(&row, 0).and_then(|v| player_key(self.origin, v)) else { continue };
+            if selected.replace(id.clone()).is_some_and(|prior| prior != id) { return Err(Fail::InvalidResponse); }
+        }
+        let id = selected.ok_or(Fail::Unavailable)?;
+        let mut track = Track::extracted(provider, "video", self.name,
+            S::EXTRACTOR.ok_or(Fail::Permission)?, &id).map_err(|_| Fail::InvalidResponse)?;
+        track.seekable = true;
+        extractor::delegate(req, track)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn exact_player_only_and_no_address_in_handle() {
+        let origin = "https://player.example.org";
+        assert_eq!(player_key(origin, "https://player.example.org/embed/xyz").as_deref(), Some("e.xyz"));
+        assert_eq!(player_key(origin, "https://player.example.org/e-42.html").as_deref(), Some("h.e-42"));
+        for url in ["https://player.example.org.evil.test/xyz", "https://player.example.org/abc?other=1",
+            "https://player.example.org/admin", "https://player.example.org/embed/a/b"]
+        { assert!(player_key(origin, url).is_none()); }
+    }
+
+    #[test]
+    fn opaque_routes_cannot_expand_to_another_host() {
+        for route in ["ver-serie/test", "ver-serie/test/", "ver-serie/test.html"] {
+            assert_eq!(path(&root(route).unwrap()).unwrap(), route);
+        }
+        for wrong in ["d...", "p../test", "e.bad", "p.account", "p.login.a"] {
+            assert!(path(wrong).is_err());
+        }
+    }
+
+    #[test]
+    fn stale_or_repeated_episode_locations_are_ambiguous() {
+        let entry = |number, url: &str| Episode {
+            season: 1, number, title: "Prueba".into(), page: url.into(),
+        };
+        assert!(coordinates(vec![entry(1, "a"), entry(1, "b")]).is_err());
+        assert!(coordinates(vec![entry(1, "a"), entry(2, "a")]).is_err());
+    }
+}

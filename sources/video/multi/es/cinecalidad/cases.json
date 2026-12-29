@@ -1,0 +1,309 @@
+{
+  "version": 1,
+  "source": "org.omnira.es.cinecalidad",
+  "cases": [
+    {
+      "name": "public-series",
+      "request": {
+        "op": "book_list",
+        "listing_id": "series",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.cinecalidad.ec/ver-serie/page/1",
+          "contentType": "text/html",
+          "body": "<article class=\"item movies\"><a href=\"/ver-serie/prueba/\"><div class=\"in_title\">Prueba</div></a></article><a href=\"/ver-serie/page/2\"></a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.cinecalidad.ec/ver-serie/prueba/",
+              "title": "Prueba"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "Prueba",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.cinecalidad.ec/?s=Prueba",
+          "contentType": "text/html",
+          "body": "<article class=\"item movies\"><a href=\"/ver-serie/prueba/\"><div class=\"in_title\">Prueba</div></a></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.cinecalidad.ec/ver-serie/prueba/",
+              "title": "Prueba"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "season-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "ver-serie/prueba/"
+      },
+      "responses": [
+        {
+          "url": "https://www.cinecalidad.ec/ver-serie/prueba/",
+          "contentType": "text/html",
+          "body": "<div class=\"se-c\"><div class=\"se-a\"><ul class=\"episodios\"><li><span class=\"numerando\">S02-E09</span><span class=\"episodiotitle\"><a href=\"/test/part-9/\">Nueve</a></span></li></ul></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "ver-serie/prueba/",
+          "parts": [
+            {
+              "key": "s2e9",
+              "number": "9",
+              "collection_key": "s2",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "links.v1.builtin.cinecalidad.s2e9.d.ver-serie.prueba"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selected-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cinecalidad.s2e9.d.ver-serie.prueba"
+      },
+      "playbackProvider": "cinecalidad",
+      "grants": [
+        "https://www.cinecalidad.ec"
+      ],
+      "responses": [
+        {
+          "url": "https://www.cinecalidad.ec/ver-serie/prueba/",
+          "contentType": "text/html",
+          "body": "<div class=\"se-c\"><div class=\"se-a\"><ul class=\"episodios\"><li><span class=\"numerando\">S02-E09</span><span class=\"episodiotitle\"><a href=\"/test/part-9/\">Nueve</a></span></li></ul></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.cinecalidad.ec/test/part-9/",
+          "contentType": "text/html",
+          "body": "<div class=\"linklist\"><ul><li class=\"dooplay_player_option_trailer\" data-option=\"https://goodstream.one/embed/Trailer\"></li><li data-option=\"https://goodstream.one/embed/Sample_9\"></li></ul></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.cinecalidad.s2e9.d.ver-serie.prueba",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "cinecalidad",
+                      "deferred_key": "extract/org.omnira.es.goodstream/e.Sample_9"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selected-movie",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cinecalidad.m.p.ver-pelicula.muestra"
+      },
+      "playbackProvider": "cinecalidad",
+      "grants": [
+        "https://www.cinecalidad.ec"
+      ],
+      "responses": [
+        {
+          "url": "https://www.cinecalidad.ec/ver-pelicula/muestra",
+          "contentType": "text/html",
+          "body": "<div class=\"linklist\"><ul><li class=\"dooplay_player_option_trailer\" data-option=\"https://goodstream.one/embed/Trailer\"></li><li data-option=\"https://goodstream.one/embed/Sample_9\"></li></ul></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.cinecalidad.m.p.ver-pelicula.muestra",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "cinecalidad",
+                      "deferred_key": "extract/org.omnira.es.goodstream/e.Sample_9"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "changed-season",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cinecalidad.s2e9.d.ver-serie.prueba"
+      },
+      "playbackProvider": "cinecalidad",
+      "grants": [
+        "https://www.cinecalidad.ec"
+      ],
+      "responses": [
+        {
+          "url": "https://www.cinecalidad.ec/ver-serie/prueba/",
+          "contentType": "text/html",
+          "body": "<div class=\"se-c\"><div class=\"se-a\"><ul class=\"episodios\"><li><span class=\"numerando\">S03-E09</span><span class=\"episodiotitle\"><a href=\"/test/part-9/\">Nueve</a></span></li></ul></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "no-lookalike",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cinecalidad.s2e9.d.ver-serie.prueba"
+      },
+      "playbackProvider": "cinecalidad",
+      "grants": [
+        "https://www.cinecalidad.ec"
+      ],
+      "responses": [
+        {
+          "url": "https://www.cinecalidad.ec/ver-serie/prueba/",
+          "contentType": "text/html",
+          "body": "<div class=\"se-c\"><div class=\"se-a\"><ul class=\"episodios\"><li><span class=\"numerando\">S02-E09</span><span class=\"episodiotitle\"><a href=\"/test/part-9/\">Nueve</a></span></li></ul></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.cinecalidad.ec/test/part-9/",
+          "contentType": "text/html",
+          "body": "<div class=\"linklist\"><ul><li class=\"dooplay_player_option_trailer\" data-option=\"https://goodstream.one.example.org/embed/Trailer\"></li><li data-option=\"https://goodstream.one.example.org/embed/Sample_9\"></li></ul></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-domain-rewrite",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cinecalidad.m.p.ver-pelicula.muestra"
+      },
+      "playbackProvider": "cinecalidad",
+      "grants": [
+        "https://www.cinecalidad.ec"
+      ],
+      "responses": [
+        {
+          "url": "https://www.cinecalidad.ec/ver-pelicula/muestra",
+          "contentType": "text/html",
+          "body": "<div class=\"linklist\"><ul><li class=\"dooplay_player_option_trailer\" data-option=\"https://media.example.org/embed/Trailer\"></li><li data-option=\"https://media.example.org/embed/Sample_9\"></li></ul></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "permission-before-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cinecalidad.m.p.ver-pelicula.muestra"
+      },
+      "playbackProvider": "cinecalidad",
+      "grants": [],
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}

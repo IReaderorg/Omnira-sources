@@ -1,0 +1,14 @@
+[package]
+name = "storm_players"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "GPL-3.0-or-later"
+
+[workspace]
+resolver = "3"
+
+[dependencies]
+omnira_source_sdk = "=0.1.1"
+omnira_regional_video = { path = "../regional_video" }
+europe_video = { path = "../europe_video" }
