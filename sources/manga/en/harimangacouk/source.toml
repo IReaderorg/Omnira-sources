@@ -1,0 +1,11 @@
+id = "org.omnira.en.harimangacouk"
+name = "HariManga.co.uk"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.harimanga.co.uk"]
+cover_origins = ["https://www.harimanga.co.uk"]
+description = "Illustrated series from HariManga.co.uk."

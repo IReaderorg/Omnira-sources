@@ -1,0 +1,148 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.zinmangaart",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.en.zinmangaart",
+          "lang": "en",
+          "version": 1
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.zinmanga.art/?s=&post_type=wp-manga&op=&author=&artist=&release=&adult=&orderby=views",
+          "body": "<div class=\"page-item-detail\"><h3 class=\"post-title\"><a href=\"/manga/sample\">Cloud Atlas Test</a></h3></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.zinmanga.art/manga/sample",
+              "title": "Cloud Atlas Test"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://www.zinmanga.art/manga/sample"
+      },
+      "responses": [
+        {
+          "url": "https://www.zinmanga.art/manga/sample",
+          "body": "<div class=\"post-title\"><h1>Cloud Atlas Test</h1></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://www.zinmanga.art/manga/sample",
+          "title": "Cloud Atlas Test"
+        }
+      }
+    },
+    {
+      "name": "chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://www.zinmanga.art/manga/sample",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://www.zinmanga.art/api/comics/sample/chapters?per_page=100&order=desc&page=1",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"chapters\":[{\"chapter_name\":\"Arrival\",\"chapter_slug\":\"1\",\"chapter_num\":1}],\"last_page\":1}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://www.zinmanga.art/manga/sample/1",
+              "title": "Arrival"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.zinmanga.art/manga/sample/1"
+      },
+      "responses": [
+        {
+          "url": "https://www.zinmanga.art/manga/sample/1",
+          "body": "<div class=\"reading-content\"><div class=\"page-break\"><img src=\"/10.webp\"><img src=\"/2.webp\"></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.zinmanga.art/10.webp"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.zinmanga.art/2.webp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-book",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://other.example/manga/a"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      }
+    },
+    {
+      "name": "verification",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.zinmanga.art/manga/sample/1"
+      },
+      "responses": [
+        {
+          "url": "https://www.zinmanga.art/manga/sample/1",
+          "body": "<form id=\"challenge-form\"></form>"
+        }
+      ],
+      "expect": {
+        "kind": "error",
+        "message": "source.verification"
+      }
+    }
+  ]
+}

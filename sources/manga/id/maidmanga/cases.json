@@ -1,0 +1,147 @@
+{
+  "version": 1,
+  "source": "org.omnira.id.maidmanga",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.id.maidmanga",
+          "lang": "id",
+          "version": 1
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.maid.my.id/advanced-search/?order=popular",
+          "body": "<div class=\"flexbox2-item\"><div class=\"flexbox2-content\"><a href=\"/series/sample/\"></a><div class=\"flexbox2-title\"><span>Cloud Atlas Test</span></div></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.maid.my.id/series/sample/",
+              "title": "Cloud Atlas Test"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://www.maid.my.id/series/sample/"
+      },
+      "responses": [
+        {
+          "url": "https://www.maid.my.id/series/sample/",
+          "body": "<div class=\"series-title\"><h2>Cloud Atlas Test</h2></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://www.maid.my.id/series/sample/",
+          "title": "Cloud Atlas Test"
+        }
+      }
+    },
+    {
+      "name": "chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://www.maid.my.id/series/sample/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://www.maid.my.id/series/sample/",
+          "body": "<ul class=\"series-chapterlist\"><li><div class=\"flexch-infoz\"><a href=\"/part-a/\"><span>Arrival</span></a></div></li></ul>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://www.maid.my.id/part-a/",
+              "title": "Arrival"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.maid.my.id/part-a/"
+      },
+      "responses": [
+        {
+          "url": "https://www.maid.my.id/part-a/",
+          "body": "<div class=\"reader-area\"><img data-lazy-src=\"/10.webp\"><img src=\"/2.webp\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.maid.my.id/10.webp"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.maid.my.id/2.webp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-book",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://other.example/manga/a"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      }
+    },
+    {
+      "name": "verification",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.maid.my.id/part-a/"
+      },
+      "responses": [
+        {
+          "url": "https://www.maid.my.id/part-a/",
+          "body": "<form id=\"challenge-form\"></form>"
+        }
+      ],
+      "expect": {
+        "kind": "error",
+        "message": "source.verification"
+      }
+    }
+  ]
+}
