@@ -146,6 +146,15 @@ pub fn chapters(key:&str)->Reply<Vec<ChapterRow>>{
     Ok(out)
 }
 
+fn strip_version_query(url: String) -> String {
+    match url.split_once("?v=") {
+        Some((base, ver)) if !ver.is_empty() && ver.bytes().all(|b| b.is_ascii_digit()) => {
+            base.to_owned()
+        }
+        _ => url,
+    }
+}
+
 pub fn pages(key:&str)->Reply<Vec<String>>{
     let (chapter,work)=key.split_once("?work=").ok_or(DENIED)?;
     let n=segment(chapter.rsplit_once("/chapter/").ok_or(INVALID)?.1)?;
@@ -156,6 +165,34 @@ pub fn pages(key:&str)->Reply<Vec<String>>{
     let data=props(&document(&url)?,"[props*=pages]")?;
     array(&data["pages"])?.iter().map(|p|{
         if !p["tiles"].is_null(){return Err(UNSUPPORTED.into());}
-        absolute(&url,required(&p["url"])?)
+        Ok(strip_version_query(absolute(&url,required(&p["url"])?)?))
     }).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::strip_version_query;
+
+    #[test]
+    fn strip_version_query_removes_numeric_cache_buster_only() {
+        assert_eq!(
+            strip_version_query(
+                "https://cdn.asurascans.com/asura-images/chapters/demo/1/001.webp?v=1770499638"
+                    .into()
+            ),
+            "https://cdn.asurascans.com/asura-images/chapters/demo/1/001.webp"
+        );
+        assert_eq!(
+            strip_version_query(
+                "https://cdn.asurascans.com/asura-images/chapters/demo/1/001.webp".into()
+            ),
+            "https://cdn.asurascans.com/asura-images/chapters/demo/1/001.webp"
+        );
+        assert_eq!(
+            strip_version_query(
+                "https://cdn.asurascans.com/asura-images/chapters/demo/1/001.webp?token=abc".into()
+            ),
+            "https://cdn.asurascans.com/asura-images/chapters/demo/1/001.webp?token=abc"
+        );
+    }
 }
