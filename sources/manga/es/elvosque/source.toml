@@ -1,0 +1,11 @@
+id = "org.omnira.es.elvosque"
+name = "El Vosque"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://elvosque.es"]
+cover_origins = ["https://elvosque.es"]
+description = "El Vosque · es manga"
