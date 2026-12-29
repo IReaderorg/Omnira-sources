@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "source": "org.omnira.zh.relamanhua",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.zh.relamanhua",
+          "lang": "zh",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.manga2026.xyz/api/v3/comics?free_type=1&ordering=-popular&limit=30&offset=0",
+          "contentType": "application/json",
+          "body": "{\"code\": 200, \"results\": {\"list\": [{\"name\": \"River\", \"path_word\": \"river\"}], \"total\": 2, \"offset\": 0}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://m.2024manga.com/v2h5/details/comic/river",
+              "title": "River"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://m.2024manga.com/v2h5/details/comic/river/episode/river/a1"
+      },
+      "responses": [
+        {
+          "url": "https://api.manga2026.xyz/api/v3/comic2/river?platform=1",
+          "contentType": "application/json",
+          "body": "{\"code\": 200, \"results\": {\"comic\": {\"name\": \"River\", \"path_word\": \"river\"}, \"groups\": {\"other\": {\"path_word\": \"side\", \"name\": \"番外\"}}}}"
+        },
+        {
+          "url": "https://api.manga2026.xyz/api/v3/comic/river/group/side/chapters?limit=500&offset=0",
+          "contentType": "application/json",
+          "body": "{\"code\": 200, \"results\": {\"list\": [{\"name\": \"One\", \"uuid\": \"a1\", \"comic_path_word\": \"river\"}], \"total\": 1}}"
+        },
+        {
+          "url": "https://api.manga2026.xyz/api/v3/comic/river/chapter/a1?platform=1",
+          "contentType": "application/json",
+          "body": "{\"code\": 200, \"results\": {\"is_lock\": false, \"chapter\": {\"contents\": [{\"url\": \"https://m.2024manga.com/b\"}, {\"url\": \"https://m.2024manga.com/a\"}]}}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://m.2024manga.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://m.2024manga.com/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "locked-preview",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://m.2024manga.com/v2h5/details/comic/river/episode/river/a1"
+      },
+      "responses": [
+        {
+          "url": "https://api.manga2026.xyz/api/v3/comic2/river?platform=1",
+          "contentType": "application/json",
+          "body": "{\"code\": 200, \"results\": {\"comic\": {\"name\": \"River\", \"path_word\": \"river\"}, \"groups\": {\"other\": {\"path_word\": \"side\", \"name\": \"番外\"}}}}"
+        },
+        {
+          "url": "https://api.manga2026.xyz/api/v3/comic/river/group/side/chapters?limit=500&offset=0",
+          "contentType": "application/json",
+          "body": "{\"code\": 200, \"results\": {\"list\": [{\"name\": \"One\", \"uuid\": \"a1\", \"comic_path_word\": \"river\"}], \"total\": 1}}"
+        },
+        {
+          "url": "https://api.manga2026.xyz/api/v3/comic/river/chapter/a1?platform=1",
+          "contentType": "application/json",
+          "body": "{\"code\": 200, \"results\": {\"is_lock\": true, \"chapter\": {\"contents\": [{\"url\": \"https://m.2024manga.com/b\"}, {\"url\": \"https://m.2024manga.com/a\"}]}}}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "v2h5/details/comic/river",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
