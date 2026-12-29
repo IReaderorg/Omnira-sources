@@ -1,0 +1,11 @@
+id = "org.omnira.en.developerproworker"
+name = "CloudWorker"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime", "movie", "series"]
+nsfw = false
+origins = ["https://test-stream.developer-pro.workers.dev"]
+cover_origins = []
+description = "Review the available files for a selected public CloudWorker item."
