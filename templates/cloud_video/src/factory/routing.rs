@@ -160,3 +160,7 @@ fn handoff_page(
     let part = edition.part("selection", label, vec![segment]);
     Ok(edition.work(&request.work_key, label, vec![part]).into())
 }
+
+#[cfg(test)]
+#[path = "usage.rs"]
+mod usage;
