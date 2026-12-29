@@ -1,0 +1,20 @@
+{
+  "version":1,"source":"org.omnira.en.komix",
+  "cases":[
+    {
+      "name":"group-choice",
+      "request":{"op":"chapter_content","chapter_key":"demo/chapter/2~Blue"},
+      "responses":[
+        {"url":"https://komix.to/api/page-data/title/demo","contentType":"application/json","body":"{\"manga\":{\"slug\":\"demo\"},\"chapters\":[{\"chapter_number\":2,\"group\":\"Red\",\"title\":\"Demo\"},{\"chapter_number\":2,\"group\":\"Blue\",\"title\":\"Demo\"}]}"},
+        {"url":"https://komix.to/api/page-data/chapter/demo/2?group=Blue","contentType":"application/json","body":"{\"chapter\":{\"pages\":[{\"enc\":\"sample-b\"},{\"enc\":\"sample-a\"}]}}"}
+      ],
+      "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://komix.to/api/images?t=sample-b"},{"kind":"image_url","url":"https://komix.to/api/images?t=sample-a"}]}
+    },
+    {
+      "name":"unknown-group",
+      "request":{"op":"chapter_content","chapter_key":"demo/chapter/2~Green"},
+      "responses":[{"url":"https://komix.to/api/page-data/title/demo","contentType":"application/json","body":"{\"manga\":{\"slug\":\"demo\"},\"chapters\":[{\"chapter_number\":2,\"group\":\"Red\",\"title\":\"Demo\"}]}"}],
+      "expect":{"kind":"error","message":"source.permission"}
+    }
+  ]
+}
