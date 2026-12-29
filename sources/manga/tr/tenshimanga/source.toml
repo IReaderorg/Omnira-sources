@@ -1,0 +1,11 @@
+id = "org.omnira.tr.tenshimanga"
+name = "Tenshi Manga"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://tenshimanga.com", "https://cdn-t.efsaneler2.can.re"]
+cover_origins = ["https://tenshimanga.com", "https://cdn-t.efsaneler2.can.re"]
+description = "Tenshi Manga · tr manga"
