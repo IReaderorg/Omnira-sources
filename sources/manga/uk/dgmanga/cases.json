@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.uk.dgmanga",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.uk.dgmanga",
+          "lang": "uk",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://dgmanga.app/api/titles?page=1&limit=28&sort=popular",
+          "contentType": "application/json",
+          "body": "{\"titles\": [{\"_id\": \"sun\", \"type\": \"manhwa\", \"title\": \"Сонце\"}, {\"_id\": \"book\", \"type\": \"novel\", \"title\": \"Книга\"}], \"page\": 1, \"totalPages\": 2}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://dgmanga.app/title/sun",
+              "title": "Сонце"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://dgmanga.app/title/sun/episode/part03"
+      },
+      "responses": [
+        {
+          "url": "https://dgmanga.app/api/chapters/title/sun",
+          "contentType": "application/json",
+          "body": "[{\"_id\": \"part03\", \"title\": \"Сонце\", \"volumeNumber\": 1, \"chapterNumber\": 3.5}]"
+        },
+        {
+          "url": "https://dgmanga.app/api/chapters/part03",
+          "contentType": "application/json",
+          "body": "{\"pages\": [\"https://dgmanga.app/b\", \"https://dgmanga.app/a\"]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://dgmanga.app/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://dgmanga.app/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "title/sun",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

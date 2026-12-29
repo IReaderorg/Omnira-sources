@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.uk.uamanga",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.uk.uamanga",
+          "lang": "uk",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://uamanga.com/api/catalog?sort=popular&page=1&limit=24",
+          "contentType": "application/json",
+          "body": "{\"items\": [{\"slug\": \"sun\", \"name\": \"Сонце\"}], \"total\": 1}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://uamanga.com/title/sun",
+              "title": "Сонце"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://uamanga.com/title/sun/episode/3.5"
+      },
+      "responses": [
+        {
+          "url": "https://uamanga.com/api/titles/sun/chapters?page=1&sort=desc&perpage=100",
+          "contentType": "application/json",
+          "body": "{\"items\": [{\"number\": 3.5, \"name\": \"Три\"}], \"pages\": 1}"
+        },
+        {
+          "url": "https://uamanga.com/api/titles/sun/chapters/3.5",
+          "contentType": "application/json",
+          "body": "{\"pages\": [{\"index\": 0, \"url\": \"https://uamanga.com/b\"}, {\"index\": 1, \"url\": \"https://uamanga.com/a\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://uamanga.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://uamanga.com/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "title/sun",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
