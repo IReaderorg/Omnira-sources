@@ -99,35 +99,11 @@ pub fn validate(path: &str) -> ResultOf<()> {
     slug(path.strip_prefix("manga/").ok_or(DENIED)?).map(|_| ())
 }
 
-// Follow just the requested fields. Devalue data may be cyclic.
-struct Table(Vec<Value>);
+#[path = "../mihon_regional/svelte.rs"]
+mod svelte;
+use svelte::Table;
 
 impl Table {
-    fn load(route: &str) -> ResultOf<Self> {
-        let mut response = json(&format!("{SITE}/{route}"))?;
-        let node = response["nodes"].as_array_mut().and_then(|nodes| {
-            nodes.iter_mut().rev().find(|node| node["type"] == "data")
-        }).ok_or(BAD)?;
-        let data = node["data"].as_array_mut().ok_or(BAD)?;
-        if data.len() > 64000 || data.first().is_none_or(|v| !v.is_object()) {
-            return Err(BAD.into());
-        }
-        Ok(Self(std::mem::take(data)))
-    }
-
-    fn at(&self, pos: &Value) -> ResultOf<&Value> {
-        let i = usize::try_from(pos.as_u64().ok_or(BAD)?).map_err(|_| BAD)?;
-        self.0.get(i).ok_or_else(|| BAD.into())
-    }
-
-    fn root(&self, name: &str) -> ResultOf<&Value> {
-        self.at(&self.0[0][name])
-    }
-
-    fn string(&self, obj: &Value, key: &str) -> Option<&str> {
-        self.at(&obj[key]).ok()?.as_str()
-    }
-
     fn work(&self, path: &str) -> ResultOf<&Value> {
         let obj = self.root("series")?;
         if Some(path.trim_start_matches("manga/")) != self.string(obj, "slug") {
@@ -182,7 +158,7 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
         }
         url
     };
-    let table = Table::load(&route)?;
+    let table = Table::load(&route, false)?;
     let (list, has_next_page) = if mode == "latest" {
         let last = table.root("lastEpisodes")?;
         let page = |field: &str| table.at(&last[field]).ok().and_then(Value::as_u64).unwrap_or(1);
@@ -199,7 +175,7 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
 }
 
 fn series(path: &str) -> ResultOf<Table> {
-    Table::load(&format!("{path}/__data.json?x-sveltekit-invalidated=001"))
+    Table::load(&format!("{path}/__data.json?x-sveltekit-invalidated=001"), false)
 }
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {

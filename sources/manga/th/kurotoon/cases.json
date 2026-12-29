@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.th.kurotoon",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.th.kurotoon",
+          "lang": "th",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://kurotoon.com/search/__data.json?page=1&sort=views",
+          "contentType": "application/json",
+          "body": "{\"nodes\": [null, {\"type\": \"data\", \"data\": [{\"searchResults\": 1, \"pagination\": 2}, [3], {\"hasNext\": 4}, {\"slug\": 5, \"title\": 6}, true, \"wind\", \"Wind\"]}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://kurotoon.com/comic/wind/",
+              "title": "Wind"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://kurotoon.com/comic/wind//episode/wind-2"
+      },
+      "responses": [
+        {
+          "url": "https://kurotoon.com/api/v1/comics/wind/chapters",
+          "contentType": "application/json",
+          "body": "{\"chapters\": [{\"slug\": \"wind-2\", \"number\": \"2.0\"}]}"
+        },
+        {
+          "url": "https://kurotoon.com/read/wind-2/__data.json",
+          "contentType": "application/json",
+          "body": "{\"nodes\": [null, {\"type\": \"data\", \"data\": [{\"chapter\": 1, \"comic\": 2}, {\"images\": 3}, {\"slug\": 4}, [6, 5], \"wind\", \"/a\", \"/b\"]}]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://kurotoon.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://kurotoon.com/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/wind/",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
