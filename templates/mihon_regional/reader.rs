@@ -43,9 +43,9 @@ fn request(url: &str, json: bool, xhr: bool) -> ResultOf<String> {
     req.use_cookies = false;
     if json {
         req.headers.insert("Accept".into(), "application/json".into());
-        if xhr {
-            req.headers.insert("X-Requested-With".into(), "XMLHttpRequest".into());
-        }
+    }
+    if xhr {
+        req.headers.insert("X-Requested-With".into(), "XMLHttpRequest".into());
     }
     receive(req)
 }
@@ -613,4 +613,9 @@ pub fn linked_data(doc: &Node) -> ResultOf<Value> {
     let raw = doc.select_first("script[type='application/ld+json']")?.ok_or(BAD)?.outer_html();
     let body = raw.split_once('>').ok_or(BAD)?.1.rsplit_once("</script>").ok_or(BAD)?.0;
     serde_json::from_str(body).map_err(|_| BAD.into())
+}
+
+/// Public HTML archives that require the XHR marker but do not return JSON.
+pub fn xhr_document(url: &str) -> ResultOf<Node> {
+    Node::parse(&request(url, false, true)?)
 }
