@@ -1,0 +1,334 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.hubcdnclub",
+  "cases": [
+    {
+      "name": "primary-stream-and-caption",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "relay1.p.River09"
+      },
+      "grants": [
+        "https://hubcdn.club"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcdn.club/River09",
+          "contentType": "text/html",
+          "body": "<title>River S01E02</title><video src=\"https://media.example.org/River.S01E02.720p.mp4\"><source src=\"https://media.example.org/River.S01E02.1080p.m3u8\"><track kind=\"captions\" srclang=\"en\" src=\"/captions/River.S01E02.vtt\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "relay1.p.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "HubCDN",
+                      "seekable": true,
+                      "label": "720p",
+                      "format": "mp4"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "HubCDN",
+                      "seekable": true,
+                      "label": "1080p",
+                      "format": "hls",
+                      "adaptive": true
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "en",
+                      "format": "vtt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "scoped-explicit-files-mirror-and-language",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.file.River09"
+      },
+      "grants": [
+        "https://hubcdn.club"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcdn.club/file/River09",
+          "contentType": "text/html",
+          "body": "<div class=\"card-header\">Quiet River S01E02</div><a href=\"/files/River.S01E02.720p.mp4\">Hindi 720p</a><a href=\"/files/River.S01E03.1080p.m3u8\">Hindi 1080p</a><a href=\"/cc/River.S01E02.vtt\" hreflang=\"en\">English</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "csx1.file.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "HubCDN",
+                      "seekable": true,
+                      "label": "720p",
+                      "format": "mp4",
+                      "language": "hi"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "en",
+                      "format": "vtt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "hidden-ad-does-not-mask-real-anchor",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "relay1.p.River09"
+      },
+      "grants": [
+        "https://hubcdn.club"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcdn.club/River09",
+          "contentType": "text/html",
+          "body": "<div hidden><a href=\"/ad.720p.mp4\">Play</a></div><a href=\"/media/river.1080p.m3u8\">Play 1080p</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "relay1.p.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "HubCDN",
+                      "seekable": true,
+                      "label": "1080p",
+                      "format": "hls",
+                      "adaptive": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-script-media",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "relay1.p.River09"
+      },
+      "grants": [
+        "https://hubcdn.club"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcdn.club/River09",
+          "contentType": "text/html",
+          "body": "<script>var unrelated=\"https://media.example.org/river.720p.mp4\";</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "ambiguous-listing-is-not-one-film",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "relay1.p.River09"
+      },
+      "grants": [
+        "https://hubcdn.club"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcdn.club/River09",
+          "contentType": "text/html",
+          "body": "<a href=\"/River.S01E02.720p.mp4\">720p</a><a href=\"/River.S01E03.1080p.m3u8\">1080p</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "no-login",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "relay1.p.River09"
+      },
+      "grants": [
+        "https://hubcdn.club"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcdn.club/River09",
+          "contentType": "text/html",
+          "body": "<form><input type=\"password\"></form><video src=\"/river.720p.mp4\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-signed-or-private-control",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "relay1.p.River09"
+      },
+      "grants": [
+        "https://hubcdn.club"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcdn.club/River09",
+          "contentType": "text/html",
+          "body": "<video><source src=\"https://media.example.org/river.m3u8?part=2\"><source data-drm=\"1\" src=\"/movie.mp4\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-upstream-header-emulation",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "relay1.p.River09"
+      },
+      "grants": [
+        "https://hubcdn.club"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcdn.club/River09",
+          "contentType": "text/html",
+          "body": "<p>Unavailable</p>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 403
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-auto-redirect-to-other-registration",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "relay1.p.River09"
+      },
+      "grants": [
+        "https://hubcdn.club"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcdn.club/River09",
+          "contentType": "text/html",
+          "body": "",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 302,
+          "headers": {
+            "location": "https://hubcloud.club/video/River09"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unapproved-key-no-request",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "relay1.p.River09/file"
+      },
+      "grants": [
+        "https://hubcdn.club"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "missing-grant-no-request",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "relay1.p.River09"
+      },
+      "grants": [],
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}

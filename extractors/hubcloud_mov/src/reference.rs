@@ -70,6 +70,7 @@ const HOSTS: &[(&str, &str)] = &[
 
 const RELAYS: &[(&str, &str)] = &[
     ("https://hubdrive.pics", "HubDrive"),
+    ("https://hubcdn.club", "HubCDN"),
     ("https://hblinks.lol", "HBLinks"),
     ("https://howblogs.xyz", "HowBlogs"),
     ("https://goflix.sbs", "GoFlix"),
@@ -98,7 +99,7 @@ impl Site {
             }
             return Ok(page);
         }
-        if self.family.relay() {
+        if self.family.relay() || self.origin == "https://hubcdn.club" {
             return routing::relay_page(self.origin, key);
         }
         let (prefix, id) = key.strip_prefix("csx1.").and_then(|v| v.split_once('.'))

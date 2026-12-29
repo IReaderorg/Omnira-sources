@@ -4,6 +4,8 @@
 //! navigation never become requests.
 #[path = "controls/multicloud.rs"]
 mod multicloud;
+#[path = "controls/hubcdn.rs"]
+mod hubcdn;
 
 use crate::reference::Family;
 use omnira_regional_video::{episode, web::{self, Result, field, rows}};
@@ -151,6 +153,26 @@ fn evidence(text: &str, title: Option<&str>) -> Option<String> {
     (joined.len() <= 512).then_some(joined)
 }
 
+fn heading_evidence(body: &str) -> Result<String> {
+    let mut title = String::new();
+    for row in rows(body, "title,h1", &[("", "")], 8)? {
+        let Some(text) = field(&row, 0) else { continue };
+        if excluded(text) {
+            return Err(Failure::Permission);
+        }
+        if text.len() > 512 {
+            return Err(Failure::InvalidResponse);
+        }
+        let scope = episode::explicit(&title).ok_or(Failure::Stale)?;
+        let extended = episode::include(scope, text).ok_or(Failure::Stale)?;
+        if extended != scope {
+            title.push(' ');
+            title.push_str(text);
+        }
+    }
+    Ok(title)
+}
+
 fn title(family: Family, body: &str) -> Result<String> {
     if !rows(body, "form input[type=password],form[data-premium],video[data-drm],video[data-key]",
         &[("", "type")], 1)?.is_empty()
@@ -158,23 +180,7 @@ fn title(family: Family, body: &str) -> Result<String> {
         return Err(Failure::Permission);
     }
     if family.relay() {
-        let mut title = String::new();
-        for row in rows(body, "title,h1", &[("", "")], 8)? {
-            let Some(text) = field(&row, 0) else { continue };
-            if excluded(text) {
-                return Err(Failure::Permission);
-            }
-            if text.len() > 512 {
-                return Err(Failure::InvalidResponse);
-            }
-            let scope = episode::explicit(&title).ok_or(Failure::Stale)?;
-            let extended = episode::include(scope, text).ok_or(Failure::Stale)?;
-            if extended != scope {
-                title.push(' ');
-                title.push_str(text);
-            }
-        }
-        return Ok(title);
+        return heading_evidence(body);
     }
     let selector = if family == Family::Hub { "div.card-header" } else { "ul > li.list-group-item" };
     let mut found = None;
@@ -250,6 +256,9 @@ fn hub_controls(stage: View, page: &str, body: &str, items: &mut Collection) -> 
     if !host.starts_with("hubcloud.") || !matches!(stage, View::Entry | View::Servers) {
         return Ok(());
     }
+    if matches!(host, "hubcloud.mov" | "hubcloud.cx" | "hubcloud.in" | "hubcloud.foo") {
+        hubcdn::offers(page, body, items)?;
+    }
     let origin = format!("https://{host}/");
     if stage == View::Entry {
         // The public #download anchor is root-relative in this layout.
@@ -301,6 +310,12 @@ fn hub_controls(stage: View, page: &str, body: &str, items: &mut Collection) -> 
 pub fn controls(family: Family, stage: View, page: &str, body: &str) -> Result<Collection> {
     if family == Family::MultiCloud {
         return multicloud::controls(stage, page, body);
+    }
+    if family == Family::Hub && page.starts_with("https://hubcdn.club/") {
+        if stage != View::Entry {
+            return Err(Failure::Permission);
+        }
+        return hubcdn::listed(page, body);
     }
     let mut result = Collection { name: title(family, body)?, options: Vec::new() };
     let selector = format!("{}{SAFE}", selector(family, stage)?);
