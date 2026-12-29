@@ -5,19 +5,27 @@ use serde_json::Value;
 use omnira_source_sdk::simple::encode_query_component as encode;
 include!("values.rs");
 include!("../mihon_mangathemesia/controls.rs");
+include!("public_filters.rs");
 
 pub const RELATED:Option<Related>=None;
-pub fn direct()->Option<LinkHandler>{Some(details)}
+pub fn direct()->Option<LinkHandler>{Some(work_link)}
 pub fn filters()->Vec<FilterDef>{
     match SLUG{
         "inkora"=>vec![choice("sort","Order",&["follows","relevance","updated","rating","created","year","views_7d","views_1mo"]),
             choice("types","Type",&["All","manhwa","manhua","manga","other"]),
             choice("status","Status",&["All","releasing","finished","on_hiatus","discontinued"]),
-            choice("demographics","Demographic",&["All","josei","seinen","shoujo","shounen"])],
-        "paradisescans"=>vec![choice("sort","Order",&["latest_chapter","sales","created_at","rating","title"]),
-            choice("status","Status",&["All","ongoing","completed"])],
-        "magusmanga"=>vec![choice("sort","Order",&["popular","latest"]),choice("order","Direction",&["desc","asc"])],
-        "mangade"=>vec![choice("sort","Order",&["newest","oldest","most-viewed","rating","a-z","z-a"])],
+            choice("demographics","Demographic",&["All","josei","seinen","shoujo","shounen"]),genre_field(true)],
+        "paradisescans"|"stonescape"=>static_genres(),
+        "luxmanga"=>vec![genre_field(false)],
+        "magusmanga"=>vec![choice("sort","Order",&["popular","latest","newest","alphabetical"]),
+            choice("order","Direction",&["desc","asc"]),
+            choice("status","Status",&["All","Ongoing","Completed","Hiatus","Cancelled","Dropped","Mass released","Coming soon"]),
+            choice("type","Type",&["All","Manga","Manhua","Manhwa"]),genre_field(false)],
+        "mangade"=>vec![choice("sort","Order",&["newest","oldest","most-viewed","rating","a-z","z-a"]),
+            choice("status","Status",&["All","Completed","Releasing","On Hiatus"]),
+            choice("category","Type",&["All","manga","one-shot","dounjinshi","manhwa","manhua"]),
+            choice("year","Year",&["All","2026","2025","2024","2023","2022","2021","2020","2019"]),
+            choice("min","Minimum chapters",&["0","50","100","150","200","250"]),genre_field(true)],
         "kodansha"=>vec![choice("sort","Order",&["popular","recent_series","alphabetical"]),
             choice("release_status","Status",&["All","incomplete","complete"]),
             choice("tags","Tag",&["All","action-and-adventure","animals","arts-and-entertainment","biography","blyaoi","comedy","crafts","drama","fantasy","fiction-and-literature","food","games","glyuri","historical","horror","isekai","lgbtq","made-into-anime","martial-arts","movietv-tie-in","romance","school-life","science-fiction","slice-of-life","sports","supernatural","thriller","videogame-tie-in"])],
@@ -51,14 +59,23 @@ fn widest(image:&Value)->Reply<&str>{
 
 fn book(v:&Value)->Reply<BookItem>{
     let slug=id(&v[IDENT])?;
-    let tail=if SLUG=="mangade"{format!("{}-pid{slug}",id(&v["slug"])?) }else{slug};
+    let tail=if SLUG=="mangade"{
+        // ID-only entries use an internal work key. The API receives just the PID.
+        match v["slug"].as_str().filter(|s|!s.is_empty()){
+            Some(value)=>format!("{}-pid{slug}",segment(value)?),
+            None=>format!("pid{slug}")
+        }
+    }else{slug};
     let image=match SLUG{
         "kodansha"=>widest(&v["image"]).ok().map(str::to_owned),
         "tidalscans"=>scalar(&v["cover"]["webp"]),
         _=>scalar(&v[COVER])
     };
+    let image=if SLUG=="luxmanga"{
+        image.and_then(|s|absolute(API,&s).ok()).filter(|s|origin(s).is_ok_and(|site|ORIGINS.contains(&site)))
+    }else{cover(API,image)};
     Ok(BookItem{key:format!("{BASE}/{PREFIX}/{tail}"),title:required(&v[TITLE])?.into(),
-        cover_url:cover(API,image),author:scalar(&v["author"])})
+        cover_url:image,author:scalar(&v["author"])})
 }
 
 fn choose<'a>(f:&'a [FilterValue],key:&str,default:&'a str)->&'a str{
@@ -98,7 +115,7 @@ fn listing_route(listing:&str,q:&str,n:u32,f:&[FilterValue])->Reply<String>{
     if listing=="search" && SLUG!="tidalscans"{
         let param=match SLUG{"luxmanga"|"stonescape"=>"search","mangade"=>"name","kodansha"=>"search_string",_=>"q"};
         add(&mut route,param,q);
-        for key in ["types","status","demographics","release_status","tags"]{add(&mut route,key,field(f,key));}
+        query_options(&mut route,n,q,f)?;
     }
     Ok(route)
 }
@@ -110,6 +127,7 @@ fn tidal_match(v:&Value,term:&str)->bool{
 }
 
 pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue])->Reply<BookPage>{
+    if SLUG=="magusmanga" && q.trim().chars().count()==1{return Ok(BookPage{books:vec![],has_next_page:false});}
     let mut result=api(&listing_route(listing,q.trim(),n,f)?)?;
     let data=if SLUG=="mangade"{&mut result["data"]}else{&mut result};
     let number=u64::from(n);
@@ -144,7 +162,9 @@ pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue])->Reply<BookPage>{
 fn series(key:&str)->Reply<&str>{
     let (head,s)=path(key)?.trim_end_matches('/').rsplit_once('/').ok_or(DENIED)?;
     if head!=PREFIX{return Err(DENIED.into());}
-    if SLUG=="mangade"{segment(s.rsplit_once("-pid").ok_or(DENIED)?.1)}else{segment(s)}
+    if SLUG=="mangade"{
+        segment(s.rsplit_once("-pid").map(|p|p.1).or_else(||s.strip_prefix("pid")).ok_or(DENIED)?)
+    }else{segment(s)}
 }
 
 fn metadata(name:&str)->Reply<Value>{
@@ -179,7 +199,11 @@ pub fn details(key:&str)->Reply<BookDetails>{
     let status=scalar(&v["publicationStatus"]).or_else(||scalar(&v["status"]))
         .or_else(||v["is_complete"].as_bool().map(|done|if done{"Completed".into()}else{"Ongoing".into()}));
     let description=["description","synopsis","short_description"].iter().find_map(|&field|scalar(&v[field]));
-    Ok(BookDetails{key:item.key,title:item.title,cover_url:item.cover_url,
+    let key=if SLUG=="mangade"{
+        if series(&item.key)?!=name{return Err(DENIED.into());}
+        key.to_owned()
+    }else{item.key};
+    Ok(BookDetails{key,title:item.title,cover_url:item.cover_url,
         author:item.author.or_else(||(!authors.is_empty()).then_some(authors)),genres,status,description})
 }
 

@@ -7,5 +7,5 @@ draft = true
 supported_types = ["manhwa"]
 nsfw = false
 origins = ["https://luxmanhwa.com", "https://api.luxmanhwa.com"]
-cover_origins = ["https://luxmanhwa.com"]
+cover_origins = ["https://luxmanhwa.com", "https://api.luxmanhwa.com"]
 description = "LuxManga · en · manhwa"
