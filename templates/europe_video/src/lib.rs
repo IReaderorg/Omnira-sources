@@ -321,8 +321,17 @@ pub fn get(url: &str) -> Result<String> {
 /// Keep only the timestamp of the very same anonymous response. No
 /// authority is carried to a different programme or origin.
 pub fn get_timed(url: &str) -> Result<(String, publication::ResponseTime)> {
+    get_timed_projected(url, &[])
+}
+
+/// Preserve the response date when the host projects a large public
+/// catalogue. A refused projection is never retried without its mask.
+pub fn get_timed_projected(
+    url: &str, paths: &[&str],
+) -> Result<(String, publication::ResponseTime)> {
+    let mask = (!paths.is_empty() && JSON_PROJECTION.supported()).then_some(paths);
     let mut time = publication::ResponseTime::default();
-    let body = anonymous_get(url, None, utilities::run::<bool>, |request| {
+    let body = anonymous_get(url, mask, utilities::run::<bool>, |request| {
         let reply = http::request(request)?;
         time = publication::ResponseTime::from_response(&reply);
         Ok(reply)
