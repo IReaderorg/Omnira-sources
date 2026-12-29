@@ -1,0 +1,6 @@
+{"version":1,"source":"org.omnira.en.manhwaread","cases":[
+ {"name":"mirror","request":{"op":"chapter_content","chapter_key":"org/demo/chapter/manhwa/demo/1/"},
+ "responses":[{"url":"https://manhwaread.org/manhwa/demo/","contentType":"text/html","body":"<div id='chaptersList'><a class='chapter-item' href='/manhwa/demo/1/'><span class='chapter-item__name'>First</span></a></div>"},
+ {"url":"https://manhwaread.org/manhwa/demo/1/","contentType":"text/html","body":"<script>var chapterData={\"base\":\"https://manhwaread.org\",\"data\":\"W3sic3JjIjoiYSJ9XQ==\"};</script>"}],
+ "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://manhwaread.org/a"}]}}
+]}

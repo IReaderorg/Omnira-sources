@@ -1,0 +1,6 @@
+{"version":1,"source":"org.omnira.en.hentaikisu","cases":[
+ {"name":"order","request":{"op":"chapter_content","chapter_key":"1/chapter/1"},
+ "responses":[{"url":"https://hentaikisu.com/g/1","contentType":"text/html","body":"<div id='info'><h1>Demo</h1></div>"},
+ {"url":"https://hentaikisu.com/read/1","contentType":"text/html","body":"<script>la = 'L2EsL2I='</script>"}],
+ "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://hentaikisu.com/a"},{"kind":"image_url","url":"https://hentaikisu.com/b"}]}}
+]}
