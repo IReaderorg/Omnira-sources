@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "source": "org.omnira.ja.nukibooks",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ja.nukibooks",
+          "lang": "ja",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://nukibooks.com/articles/rank",
+          "contentType": "text/html",
+          "body": "<div class=\"gallery-list\"><a class=\"gallery-item\" href=\"/articles/8\"><span class=\"gallery-item-ttl\">青</span></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://nukibooks.com/articles/8",
+              "title": "青"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://nukibooks.com/articles/8/episode/1"
+      },
+      "responses": [
+        {
+          "url": "https://nukibooks.com/articles/8",
+          "contentType": "text/html",
+          "body": "<h1 class=\"detail-ttl\">青</h1><div class=\"article-page-list\"><img src=\"/two\"><img src=\"/one\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://nukibooks.com/two"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://nukibooks.com/one"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "articles/8",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

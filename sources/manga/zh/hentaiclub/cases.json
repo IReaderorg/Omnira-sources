@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "source": "org.omnira.zh.hentaiclub",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.zh.hentaiclub",
+          "lang": "zh",
+          "nsfw": true,
+          "supports_latest": false
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.hentaiclub.net/",
+          "contentType": "text/html",
+          "body": "<div class=\"item\"><a class=\"tile\" href=\"/r18/sample.html\"></a><span class=\"item-link-text\">青</span></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.hentaiclub.net/r18/sample.html",
+              "title": "青"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.hentaiclub.net/r18/sample.html/episode/1"
+      },
+      "responses": [
+        {
+          "url": "https://www.hentaiclub.net/r18/sample.html",
+          "contentType": "text/html",
+          "body": "<title>青 - 绅士会所</title><div class=\"content\"><a class=\"gallery-item\" href=\"/two\"></a><a class=\"gallery-item\" href=\"/one\"></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.hentaiclub.net/two"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.hentaiclub.net/one"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "r18/sample.html",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

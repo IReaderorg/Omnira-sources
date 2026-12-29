@@ -1,0 +1,11 @@
+id = "org.omnira.zh.hentaiclub"
+name = "绅士会所"
+lang = "zh"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.hentaiclub.net"]
+cover_origins = ["https://www.hentaiclub.net"]
+description = "绅士会所 · zh manga"
