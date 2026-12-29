@@ -1,0 +1,11 @@
+id = "org.omnira.en.erofus"
+name = "Erofus"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.erofus.com"]
+cover_origins = ["https://www.erofus.com"]
+description = "Erofus authors, albums and nested public chapters."

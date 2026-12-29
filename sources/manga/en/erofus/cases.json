@@ -1,0 +1,9 @@
+{"version":1,"source":"org.omnira.en.erofus","cases":[
+ {"name":"linked","request":{"op":"chapter_content","chapter_key":"comics/demo/book/chapter/comics/demo/book/part"},
+ "responses":[{"method":"GET","url":"https://www.erofus.com/comics/demo/book","contentType":"text/html","body":"<a class='a-click' href='/comics/demo/book/part'><img src='/thumb/demo.png'>Part</a>"},
+ {"method":"GET","url":"https://www.erofus.com/comics/demo/book/part","contentType":"text/html","body":"<a class='a-click' href='/pic/1'><img data-src='/thumb/page.png'></a>"}],
+ "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://www.erofus.com/medium/page.png"}]}},
+ {"name":"restricted","request":{"op":"chapter_content","chapter_key":"comics/demo/book/chapter/comics/demo/book"},
+ "responses":[{"method":"GET","url":"https://www.erofus.com/comics/demo/book","contentType":"text/html","body":"<span class='members-only'></span>"}],
+ "expect":{"kind":"error","message":"source.subscription"}}
+]}
