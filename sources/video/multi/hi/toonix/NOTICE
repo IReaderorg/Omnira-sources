@@ -1,0 +1,7 @@
+Independent Rust implementation of public page behavior.
+Reference: raghav@78d901576db210251c43aecd15e37361baf3996f
+Toonix/src/main/kotlin/com/toonix/{ToonixPlugin,ToonixProvider,ToonixApi}.kt
+No upstream source, embedded players, access headers or domain configuration
+included. The fixed default site and media availability require review.
+The non-embed HLS version list and explicit legacy files are conditional on
+public, clear, anonymous access. No Hydrax or delegated embed resolution.

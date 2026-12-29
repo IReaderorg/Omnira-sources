@@ -1,0 +1,11 @@
+id = "org.omnira.hi.toonix"
+name = "Toonix"
+lang = "hi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://toonix.bond"]
+cover_origins = []
+description = "फ़िल्में और सीरीज़। चुने गए एपिसोड पर उपलब्ध सीधे वीडियो विकल्प।"
