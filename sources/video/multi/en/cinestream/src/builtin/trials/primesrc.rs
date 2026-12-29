@@ -109,7 +109,11 @@ fn file(mut row: Value, server: &Value) -> Option<Value> {
     stable.write(path.as_bytes());
     row["id"] = Value::from(stable.finish());
     row["server"] = Value::from(label);
-    row["quality"] = server["quality"].clone();
+    for field in ["quality", "lang", "language", "lang_code"] {
+        if row[field].is_null() && !server[field].is_null() {
+            row[field] = server[field].clone();
+        }
+    }
     row["name"] = Value::from(name);
     row["url"] = link;
     // The listing has no caption binding. Never import captions from an
@@ -123,7 +127,7 @@ fn proposals(
     attempts: usize,
     links: &mut Links,
     mut get: impl FnMut(&str) -> Result<Value, Failure>,
-) -> Result<Option<Track>, Failure> {
+) -> Result<film::Choices, Failure> {
     let result = get(&listing(target))?;
     if !public(&result) {
         return Err(Failure::Unavailable);
@@ -136,7 +140,7 @@ fn proposals(
     let mut seen = BTreeSet::new();
     let mut urls = BTreeSet::new();
     let mut rows = Vec::new();
-    let mut fallback = film::Fallback::default();
+    let mut choices = film::Choices::default();
     for server in servers {
         if seen.len() >= attempts.min(3) {
             break;
@@ -145,7 +149,7 @@ fn proposals(
             continue;
         }
         let Some(key) = selector(server).filter(|key| seen.insert(*key)) else { continue };
-        let reply = match get(&format!("{ORIGIN}/api/v1/l?key={key}")) {
+        let mut reply = match get(&format!("{ORIGIN}/api/v1/l?key={key}")) {
             Ok(reply) => reply,
             Err(Failure::Removed) => continue,
             Err(e) => return Err(e),
@@ -155,12 +159,17 @@ fn proposals(
         {
             return Err(Failure::Stale);
         }
-        if public(&reply)
-            && let Some(url) = reply["link"].as_str()
+        if !public(&reply) {
+            continue;
+        }
+        let Ok(until) = film::deadline(&[&result, server, &reply]) else { continue };
+        if let Some(url) = reply["link"].as_str()
             && (reply["url"].is_null() || reply["url"] == url)
-            && [server, &reply].iter().all(|row| row["expiresAt"].is_null() && row["expires_at"].is_null())
         {
-            fallback.consider(url);
+            choices.consider(url, &[&reply, server, &result]);
+        }
+        if let Some(expiry) = until {
+            reply["expiresAt"] = Value::from(expiry);
         }
         if let Some(row) = file(reply, server)
             && let Some(url) = row["url"].as_str()
@@ -169,16 +178,17 @@ fn proposals(
             rows.push(row);
         }
     }
-    if rows.is_empty() { return fallback.unique().map(Some); }
-    super::collect(&rows, &[], links)?;
-    Ok(None)
+    if !rows.is_empty() {
+        super::collect(&rows, &[], links)?;
+    }
+    choices.finish(!rows.is_empty())
 }
 
 pub(super) fn resolve(kind: &str, id: &str, links: &mut Links) -> Result<(), Failure> {
     film::direct(routed(kind, id, links)?)
 }
 
-pub(super) fn routed(kind: &str, id: &str, links: &mut Links) -> Result<Option<Track>, Failure> {
+pub(super) fn routed(kind: &str, id: &str, links: &mut Links) -> Result<film::Choices, Failure> {
     let (attempts, raw) = match id.strip_prefix("many:") {
         Some(raw) if crate::STEPS.supported() => (3, raw),
         Some(_) => return Err(Failure::Unsupported),
@@ -202,7 +212,7 @@ mod tests {
     }
 
     #[test]
-    fn one_public_resolver_is_offered_only_after_all_scoped_answers() {
+    fn keep_each_public_resolver_only_after_all_scoped_answers() {
         let target = ImdbTarget::parse("tt1234").unwrap();
         let resolve = |secondary, links: &mut Links| {
             let mut replies = [
@@ -215,13 +225,21 @@ mod tests {
         for error in [Failure::RateLimited, Failure::Permission, Failure::Verification] {
             assert!(matches!(resolve(Err(error), &mut Links::default()), Err(e) if e == error));
         }
-        let picked = resolve(Err(Failure::Removed), &mut Links::default()).unwrap().unwrap();
-        assert_eq!(picked.deferred_key.as_deref(), Some("extract/org.omnira.en.videzzpublic/public1.Library01"));
+        let picked = resolve(Err(Failure::Removed), &mut Links::default()).unwrap();
+        assert_eq!(picked.tracks.len(), 1);
+        assert_eq!(picked.tracks[0].deferred_key.as_deref(), Some("extract/org.omnira.en.videzzpublic/public1.Library01"));
         let other = Ok(json!({"link":"https://videzz.net/embed-Library02.html"}));
-        assert!(matches!(resolve(other, &mut Links::default()), Err(Failure::Unavailable)));
+        let two = resolve(other, &mut Links::default()).unwrap();
+        assert_eq!(two.tracks.len(), 2);
+        assert_ne!(two.tracks[0].key, two.tracks[1].key);
+        assert_ne!(two.tracks[0].label, two.tracks[1].label);
+        assert!(film::direct(two).is_err());
         let direct = Ok(json!({"link":"https://media.example.org/main.mp4"}));
         let mut links = Links::default();
-        assert!(resolve(direct, &mut links).unwrap().is_none());
+        let mixed = resolve(direct, &mut links).unwrap();
+        assert!(mixed.direct);
+        assert_eq!(mixed.tracks.len(), 1);
+        assert_eq!(mixed.tracks[0].key, picked.tracks[0].key);
         assert_eq!(links.segment(Edition::movie(), "main").unwrap().tracks.len(), 1);
     }
 

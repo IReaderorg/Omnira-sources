@@ -300,9 +300,21 @@ fn rendition(row: &mut Value, target: &ImdbTarget<'_>) -> bool {
     row["name"] = Value::from(filename);
     row["server"] = Value::from(LABEL);
     row["url"] = source;
+    let until = row["expiresAt"].as_u64();
     if let Some(subtitles) = row.get_mut("subtitles").and_then(Value::as_array_mut) {
         subtitles.truncate(128);
-        subtitles.retain_mut(|sub| caption(sub, target));
+        let maximum = serde_json::json!({"expiresAt": until});
+        subtitles.retain_mut(|sub| {
+            if !caption(sub, target) {
+                return false;
+            }
+            match film::deadline(&[&maximum, sub]) {
+                Err(_) => return false,
+                Ok(Some(expires)) => sub["expiresAt"] = Value::from(expires),
+                Ok(None) => {}
+            }
+            true
+        });
         subtitles.truncate(32);
     }
     true
@@ -315,7 +327,7 @@ fn proposals(
     title: &str,
     stamp: u16,
     links: &mut Links,
-) -> Result<Option<Track>, Failure> {
+) -> Result<film::Choices, Failure> {
     if !usable(&watch) {
         return Err(Failure::Unavailable);
     }
@@ -324,24 +336,31 @@ fn proposals(
     {
         return Err(Failure::Stale);
     }
-    let streams = watch["streams"]
+    let mut source = watch["streams"].take();
+    let streams = source
         .as_array_mut()
         .filter(|rows| rows.len() <= 1024)
         .ok_or(Failure::InvalidResponse)?;
-    let mut fallback = film::Fallback::default();
+    let mut choices = film::Choices::default();
     streams.retain_mut(|s| {
-        if belongs(s, target, false)
-            && let Some(url) = s["stream"].as_str()
+        if !belongs(s, target, false) {
+            return false;
+        }
+        let Ok(until) = film::deadline(&[&watch, s]) else { return false };
+        if let Some(url) = s["stream"].as_str()
             && (s["url"].is_null() || s["url"] == url)
-            && s["expiresAt"].is_null() && s["expires_at"].is_null()
         {
-            fallback.consider(url);
+            choices.consider(url, &[s, &watch]);
+        }
+        if let Some(expiry) = until {
+            s["expiresAt"] = Value::from(expiry);
         }
         rendition(s, target)
     });
-    if streams.is_empty() { return fallback.unique().map(Some); }
-    super::collect(streams, &[], links)?;
-    Ok(None)
+    if !streams.is_empty() {
+        super::collect(streams, &[], links)?;
+    }
+    choices.finish(!streams.is_empty())
 }
 
 fn read(url: &str) -> Result<Value, Failure> {
@@ -356,7 +375,7 @@ pub(super) fn resolve(kind: &str, id: &str, links: &mut Links) -> Result<(), Fai
     film::direct(routed(kind, id, links)?)
 }
 
-pub(super) fn routed(kind: &str, id: &str, links: &mut Links) -> Result<Option<Track>, Failure> {
+pub(super) fn routed(kind: &str, id: &str, links: &mut Links) -> Result<film::Choices, Failure> {
     let (target, stamp) = target(kind, id)?;
     let title = settings::get("playback.title")
         .filter(|s| public_title(s))
@@ -389,16 +408,24 @@ mod tests {
             {"e":3, "stream":"https://vidoza.net/embed-Target03.html"}
         ]});
         let mut links = Links::default();
-        let track = proposals(body.clone(), "show-2", &id, "North", stamp, &mut links)
-            .unwrap().unwrap();
+        let picked = proposals(body.clone(), "show-2", &id, "North", stamp, &mut links).unwrap();
+        assert_eq!(picked.tracks.len(), 1);
+        let track = &picked.tracks[0];
         assert_eq!(track.deferred_key.as_deref(), Some("extract/org.omnira.en.vidozapublic/public1.Target03"));
         assert!(track.url.is_none() && !track.cast && !track.download);
         let mut direct = body;
         direct["streams"].as_array_mut().unwrap().push(json!({
             "e":3, "stream":"https://video.example.org/main.m3u8"
         }));
-        assert!(proposals(direct, "show-2", &id, "North", stamp, &mut links).unwrap().is_none());
-        assert_eq!(links.segment(Edition::series(), "main").unwrap().tracks.len(), 1);
+        direct["expires_at"] = json!(2_000_000_000);
+        let mixed = proposals(direct, "show-2", &id, "North", stamp, &mut links).unwrap();
+        assert!(mixed.direct);
+        assert_eq!(mixed.tracks.len(), 1);
+        assert_eq!(mixed.tracks[0].key, track.key);
+        assert_eq!(mixed.tracks[0].expires_at, Some(2_000_000_000));
+        let direct = links.segment(Edition::series(), "main").unwrap();
+        assert_eq!(direct.tracks.len(), 1);
+        assert_eq!(direct.tracks[0].expires_at, Some(2_000_000_000));
     }
 
     #[test]
