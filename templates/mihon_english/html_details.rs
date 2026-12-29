@@ -19,6 +19,13 @@ fn card_cover(base:&str,row:&Node,selector:&str,detail:bool)->Reply<Option<Strin
         _=>raw
     };
     let mut url=cover(base,image.clone());
+    if SLUG=="mangastash" && let Some(src)=url.as_mut() {
+        let end=src.find('?').unwrap_or(src.len());
+        if let Some(offset)=src[..end].find("/thumbnails/"){
+            src.replace_range(offset..offset+"/thumbnails".len(),"");
+            local(src)?;
+        }
+    }
     if url.is_none() && matches!(SLUG,"mangayi"|"manhwa18dash") && let Some(value)=image {
         let target=absolute(base,&value)?;
         let host=if SLUG=="mangayi"{"https://scp.keterfoundation.com"}else{"https://cdn.manhwa18dash.com"};

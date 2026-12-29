@@ -14,7 +14,8 @@ pub const RELATED: Option<Related> = match SLUG.as_bytes(){
     b"weebcentral"|b"manhwa210"|b"manhwa18dash"|b"toondex"|b"mangacherri"|b"mangastash"=>Some(related_books),
     _=>None
 };
-pub fn direct() -> Option<LinkHandler> { Some(details) }
+include!("html_links.rs");
+pub fn direct() -> Option<LinkHandler> { Some(open_series) }
 
 include!("html_facets.rs");
 
@@ -42,7 +43,7 @@ fn text(root:&Node, selector:&str) -> Reply<Option<String>> {
 
 fn href(root:&Node,selector:&str,base:&str) -> Reply<String> {
     let raw=if selector=="." {root.attr("href")} else {first(root,selector)?.attr("href")};
-    link(base,&raw.ok_or(INVALID)?)
+    directory_href(base,&raw.ok_or(INVALID)?)
 }
 
 fn route(template:&str,n:u32,q:&str,f:&[FilterValue]) -> String {
@@ -156,7 +157,10 @@ pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue]) -> Reply<BookPage> {
 }
 
 pub fn details(key:&str) -> Reply<BookDetails> {
-    let doc=series(key)?;
+    details_from(key,series(key)?)
+}
+
+fn details_from(key:&str,doc:Node) -> Reply<BookDetails> {
     let [title,poster,author,summary,status,genres]=INFO;
     let name=if title=="$slug" {
         path(key)?.trim_end_matches('/').rsplit('/').next().ok_or(INVALID)?.replace(['-','_']," ")
