@@ -102,12 +102,22 @@ pub fn browse(listing: &str, q: &str, n: u32, f: &[FilterValue]) -> Reply<BookPa
     Ok(BookPage {books,has_next_page:data["pagination"]["has_next"].as_bool().ok_or(INVALID)?})
 }
 
+mod frames {
+    use super::{Node, Reply as ResultOf, Value, LIMIT};
+    include!("../mihon_romance/next_frames.rs");
+}
+
 fn initial(doc: &Node, name: &str) -> Reply<Value> {
-    let raw=first(doc,"script#__NEXT_DATA__")?.outer_html();
-    let json=raw.split_once('>').and_then(|(_,s)|s.rsplit_once("</script>")).ok_or(INVALID)?.0;
-    let mut data:Value=serde_json::from_str(json).map_err(|_|INVALID)?;
-    let item=data["props"]["pageProps"][name].take();
-    if !item.is_object() { return Err(INVALID.into()); }
+    // A title and a chapter both have pageProps. Match the requested
+    // property inside the same object, with no lookup into unrelated cards.
+    let key=format!("/pageProps/{name}");
+    let mut root=frames::payload(doc,&[key.as_str()])?;
+    let item=root["pageProps"][name].take();
+    if !item.is_object() {return Err(INVALID.into());}
+    if name=="initialManga" && !MATURE
+        && matches!(item["contentRating"].as_str(),Some("erotica"|"pornographic")) {
+        return Err(DENIED.into());
+    }
     Ok(item)
 }
 
@@ -131,9 +141,27 @@ pub fn details(key: &str) -> Reply<BookDetails> {
     let mut seen=std::collections::BTreeSet::new();
     genres.retain(|g|seen.insert(g.to_lowercase()));
     if genres.is_empty() && SLUG=="toonilyme" { genres=labels(&doc,"a[href^='/genres/']")?; }
-    let author=names(&item["authors"]).join(", ");
-    Ok(BookDetails {key:key.into(),title:string(&item["name"])?.into(),author:(!author.is_empty()).then_some(author),genres,
-        status:item["status"].as_str().map(str::to_owned),description:item["summary"].as_str().map(str::to_owned),
+    let title=string(&item["name"])?;
+    let mut credits=names(&item["authors"]);
+    for artist in names(&item["artists"]) {
+        if !credits.contains(&artist) { credits.push(artist); }
+    }
+    let mut description=vec![];
+    if let Some(summary)=item["summary"].as_str().filter(|s|!s.is_empty()) {description.push(summary.to_owned());}
+    let mut alt=names(&item["altNames"]);
+    alt.retain(|v|!v.trim().is_empty() && v!=title);
+    if !alt.is_empty() {description.push(alt.join(" · "));}
+    for (label,key) in [("Released","releaseDate"),("Content rating","contentRating")] {
+        if let Some(value)=item[key].as_str().filter(|v|!v.is_empty() && v.len()<=96) {
+            description.push(format!("{label}: {value}"));
+        }
+    }
+    let status=item["status"].as_str().and_then(|s|match s.to_lowercase().as_str() {
+        "ongoing"=>Some("Ongoing".into()),"completed"=>Some("Completed".into()),
+        "hiatus"=>Some("On hiatus".into()),"cancelled"=>Some("Cancelled".into()),_=>None,
+    });
+    Ok(BookDetails {key:key.into(),title:title.into(),author:(!credits.is_empty()).then(||credits.join(", ")),genres,
+        status,description:(!description.is_empty()).then(||description.join("\n\n")),
         cover_url:cover(key,item["cover"].as_str().map(str::to_owned))})
 }
 
@@ -152,10 +180,13 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
 
 pub fn pages(key: &str) -> Reply<Vec<String>> {
     let data=initial(&document(key)?,"initialChapter")?;
-    if let Some(images)=data["images"].as_array().filter(|a|!a.is_empty()) {
-        return images.iter().map(|v|absolute(key,string(v)?)).collect();
-    }
-    data["pages"].as_array().ok_or(INVALID)?.iter().map(|p|absolute(key,string(&p["url"])?)).collect()
+    let plain=data["images"].as_array().filter(|items|!items.is_empty());
+    let rows=plain.or_else(||data["pages"].as_array()).ok_or(INVALID)?;
+    if rows.len()>512 {return Err(LIMIT.into());}
+    rows.iter().map(|row| {
+        let url=if plain.is_some() {row} else {&row["url"]};
+        absolute(key,string(url)?)
+    }).collect()
 }
 
 fn from_link(url:&str) -> Reply<BookDetails> {
