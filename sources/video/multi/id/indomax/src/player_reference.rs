@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Only the exact public players registered in Cloudstream's
 //! ExtractorApi. No followRedirect requests, page parsing or host aliases.
-use omnira_source_sdk::{content::Track, templates::media::Edition};
+use omnira_source_sdk::{content::Track, host::html::Node, templates::media::Edition};
 
 #[path = "../../../../../../extractors/sendnow_public/src/routes.rs"]
 pub mod services;
@@ -21,6 +21,22 @@ pub fn frame(url: &str) -> Option<Track> {
 
 pub fn frame_for(url: &str, edition: Edition<'_>) -> Option<Track> {
     services::public_player_for(literal(url)?, edition)
+}
+
+// A server may shorten the containing player's lifetime, never extend it.
+// Accept only absolute Unix seconds. The host checks the clock.
+pub fn expiry(node: &Node, parent: Option<u64>) -> Option<Option<u64>> {
+    let mut end = parent;
+    for attr in ["expires", "data-expiry", "data-expires", "data-expires-at"] {
+        if let Some(value) = node.attr(attr) {
+            let seconds = value.parse::<u64>().ok()?;
+            if !(1..=253_402_300_799).contains(&seconds) || seconds.to_string() != value {
+                return None;
+            }
+            end = Some(end.map_or(seconds, |outer| outer.min(seconds)));
+        }
+    }
+    Some(end)
 }
 
 #[cfg(test)]
