@@ -14,6 +14,8 @@ use omnira_source_sdk::{
 use serde_json::Value;
 use std::collections::BTreeSet;
 
+mod movie;
+
 struct Registration;
 impl Web for Registration {
     const ID: &'static str = "org.omnira.ar.vodu";
@@ -21,7 +23,7 @@ impl Web for Registration {
     const NAME: &'static str = "Vodu";
     const LANG: &'static str = "ar";
     const BASE: &'static str = "https://movie.vodu.me";
-    const INFO: &'static str = "مسلسلات فودو على الشبكات العراقية المدعومة. اختر الموسم والحلقة لعرض الجودات والترجمات المتاحة.";
+    const INFO: &'static str = "أفلام ومسلسلات فودو على الشبكات العراقية المدعومة. اختر الفيلم أو الحلقة لعرض الجودات والترجمات المتاحة.";
 
     const LISTS: &'static [(&'static str, &'static str)] = &[
         ("latest", "آخر المسلسلات"),
@@ -29,6 +31,10 @@ impl Web for Registration {
         ("turkish", "مسلسلات تركية"),
         ("asian", "دراما آسيوية"),
         ("anime", "مسلسلات أنمي"),
+        ("featured", "مختارات"),
+        ("movies", "أحدث الأفلام"),
+        ("anime-movies", "أفلام أنمي"),
+        ("arabic-movies", "أفلام عربية"),
     ];
     fn list(section: &str, n: u32) -> Result<BookPage> {
         if n != 1 {
@@ -40,13 +46,17 @@ impl Web for Registration {
             "turkish" => "category/15",
             "asian" => "category/5",
             "anime" => "category/2",
+            "featured" => "",
+            "movies" => "movies",
+            "anime-movies" => "category/9",
+            "arabic-movies" => "category/7",
             _ => return Err(Failure::Unsupported),
         };
-        series(&format!("{}/{path}", Self::BASE), None)
+        cards(&format!("{}/{path}", Self::BASE), None)
     }
     fn search(q: &str, n: u32) -> Result<BookPage> {
         let url = web::query(&format!("{}/search", Self::BASE), "q", q)?;
-        series(
+        cards(
             &format!("{url}&sort=newest&sortBy=adddate&sortType=desc&p={n}"),
             Some(n + 1),
         )
@@ -54,12 +64,15 @@ impl Web for Registration {
     fn kind(path: &str) -> Result<&'static str> {
         if path.starts_with("item/") && path.len() > 5 {
             Ok("series")
+        } else if movie::item(path).is_some() {
+            Ok("movie")
         } else {
             Err(Failure::InvalidResponse)
         }
     }
     fn playable(path: &str) -> bool {
-        path.starts_with("play/episode/") && path.len() > "play/episode/".len()
+        movie::item(path).is_some()
+            || path.starts_with("play/episode/") && path.len() > "play/episode/".len()
     }
     fn details(path: &str, html: &str) -> Result<BookDetails> {
         web::info::<Self>(
@@ -75,7 +88,11 @@ impl Web for Registration {
             None,
         )
     }
-    fn episodes(_: &str, html: &str) -> Result<Vec<Episode>> {
+    fn episodes(path: &str, html: &str) -> Result<Vec<Episode>> {
+        if movie::item(path).is_some() {
+            movie::play(path, html)?;
+            return web::film::<Self>(path, &Self::details(path, html)?.title);
+        }
         // One DOM projection preserves the position of each panel and its links.
         let rows = web::rows(
             html,
@@ -85,15 +102,27 @@ impl Web for Registration {
         )?;
         panels(&rows)
     }
-    fn resolve(page: &str, html: &str, links: &mut Links) -> Result<()> {
-        player(page, html, links)
+    fn load(target: &str, links: &mut Links) -> Result<()> {
+        let url = if movie::item(target).is_some() {
+            movie::player(target)?
+        } else if Self::playable(target) {
+            format!("{}/{target}", Self::BASE)
+        } else {
+            return Err(Failure::Permission);
+        };
+        player(&url, &web::fetch::<Self>(&url)?, links)
     }
 }
-fn series(url: &str, next: Option<u32>) -> Result<BookPage> {
+fn cards(url: &str, next: Option<u32>) -> Result<BookPage> {
     let html = web::fetch::<Registration>(url)?;
+    let selector = if url == format!("{}/", Registration::BASE) {
+        "a[href*='/item/']"
+    } else {
+        "div.grid a[href*='/item/']"
+    };
     let rows = web::rows(
         &html,
-        "div.grid a[href*='/item/']",
+        selector,
         &[
             ("", "href"),
             ("p.truncate", ""),
@@ -103,7 +132,7 @@ fn series(url: &str, next: Option<u32>) -> Result<BookPage> {
         512,
     )?;
     let mut page = web::empty();
-    let mut seen = BTreeSet::new();
+    let mut seen = std::collections::BTreeMap::new();
     for row in rows {
         let (Some(raw), Some(title), Some(tag)) = (
             web::field(&row, 0),
@@ -112,14 +141,18 @@ fn series(url: &str, next: Option<u32>) -> Result<BookPage> {
         ) else {
             continue;
         };
-        // Movies have the same /item/ route. Keep this guest series-only so
-        // passive requests can never assign a film an invented episode.
-        if !tag.to_ascii_lowercase().contains("series") && !tag.contains("مسلسل") {
+        let Some(key) = movie::card(raw, tag) else { continue };
+        let movie_id = movie::item(&key);
+        let item = movie_id.unwrap_or(&key);
+        if let Some(was_movie) = seen.get(item) {
+            if *was_movie != movie_id.is_some() {
+                return Err(Failure::Stale);
+            }
             continue;
         }
-        if let Some(book) = web::item::<Registration>(raw, title, web::field(&row, 2))
-            && seen.insert(book.key.clone())
+        if let Some(book) = web::item::<Registration>(&key, title, web::field(&row, 2))
         {
+            seen.insert(item.to_owned(), movie_id.is_some());
             page.books.push(book);
         }
     }
@@ -196,6 +229,37 @@ fn literal(html: &str, marker: &str, separator: char) -> Result<Option<Value>> {
     }
     Ok(selected)
 }
+fn public_until(entry: &Value) -> Option<Option<u64>> {
+    let fields = entry.as_object()?;
+    if [
+        "drm", "license", "encrypted", "headers", "locked", "premium", "protected",
+        "credentials", "cookie", "cookies", "referer", "token", "requiresSubscription",
+    ].iter().any(|key| fields.get(*key).is_some_and(|v| !v.is_null() && v != false)) {
+        return None;
+    }
+    let mut end: Option<u64> = None;
+    for key in ["expires", "expiresAt", "expires_at", "expiry"] {
+        if let Some(v) = fields.get(key) {
+            let t = v.as_u64().or_else(|| v.as_str()?.parse::<u64>().ok())?;
+            if !(1..=253_402_300_799).contains(&t) { return None; }
+            end = Some(end.map_or(t, |old| old.min(t)));
+        }
+    }
+    Some(end)
+}
+
+fn subtitle_language(entry: &Value) -> Option<&str> {
+    ["lang_code", "label"].into_iter().find_map(|key| {
+        let text = entry[key].as_str()?.trim();
+        match text {
+            "العربية" | "عربي" | "عربية" => Some("ar"),
+            value if value.eq_ignore_ascii_case("arabic") => Some("ar"),
+            value if value.eq_ignore_ascii_case("english") => Some("en"),
+            _ => media::language(text),
+        }
+    })
+}
+
 fn player(page: &str, html: &str, links: &mut Links) -> Result<()> {
     if let Some(qualities) = literal(html, "const qualitiesRaw", '=')? {
         for (label, value) in qualities
@@ -203,12 +267,7 @@ fn player(page: &str, html: &str, links: &mut Links) -> Result<()> {
             .filter(|m| m.len() <= 32)
             .ok_or(Failure::InvalidResponse)?
         {
-            if ["drm", "license", "encrypted", "headers", "locked"]
-                .iter()
-                .any(|key| value.get(key).is_some_and(|v| !v.is_null() && v != false))
-            {
-                continue;
-            }
+            let Some(end) = public_until(value) else { continue };
             let Some(url) = value["url"].as_str().and_then(|s| web::direct_url(page, s)) else {
                 continue;
             };
@@ -217,15 +276,20 @@ fn player(page: &str, html: &str, links: &mut Links) -> Result<()> {
                 .ok()
                 .filter(|n| (1..=65536).contains(n))
                 .or_else(|| media::quality(label));
-            if let Some(video) = media::video(
+            let (language, multi) = media::audio_hint(label);
+            if let Some(mut video) = media::video(
                 &url,
                 value["type"].as_str(),
                 Registration::NAME,
                 height,
                 None,
-                None,
-                "",
+                language,
+                if multi { "multi" } else { "" },
             ) {
+                video.expires_at = end;
+                if multi {
+                    video.edition = Some("Multi Audio".into());
+                }
                 links.add(video)?;
             }
         }
@@ -248,10 +312,10 @@ fn player(page: &str, html: &str, links: &mut Links) -> Result<()> {
             let Some(url) = sub["path"].as_str().and_then(|s| web::direct_url(page, s)) else {
                 continue;
             };
-            let Some(lang) = sub["lang_code"].as_str().or_else(|| sub["label"].as_str()) else {
-                continue;
-            };
-            if let Some(track) = media::caption(&url, lang, sub["format"].as_str()) {
+            let Some(end) = public_until(sub) else { continue };
+            let Some(lang) = subtitle_language(sub) else { continue };
+            if let Some(mut track) = media::caption(&url, lang, sub["format"].as_str()) {
+                track.expires_at = end;
                 links.add(track)?;
             }
         }
@@ -289,4 +353,4 @@ mod tests {
     }
 }
 
-omnira_source_sdk::export_extended_source!(Guest<Hosted<Registration>>);
+omnira_source_sdk::export_extended_source!(Guest<movie::Catalogue>);
