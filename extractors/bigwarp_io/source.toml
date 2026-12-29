@@ -1,0 +1,11 @@
+id = "org.omnira.en.bigwarpio"
+name = "Bigwarp IO"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime", "movie", "series"]
+nsfw = false
+origins = ["https://bigwarp.io"]
+cover_origins = []
+description = "Read the selected public Bigwarp IO file list and timed text."

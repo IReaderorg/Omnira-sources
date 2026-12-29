@@ -1,0 +1,11 @@
+id = "org.omnira.en.bigwarpart"
+name = "Bigwarp Art"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime", "movie", "series"]
+nsfw = false
+origins = ["https://bigwarp.art"]
+cover_origins = []
+description = "Read the selected public Bigwarp Art file list and timed text."

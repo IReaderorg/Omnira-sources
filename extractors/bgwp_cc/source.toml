@@ -1,0 +1,11 @@
+id = "org.omnira.en.bgwpcc"
+name = "Bigwarp CC"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime", "movie", "series"]
+nsfw = false
+origins = ["https://bgwp.cc"]
+cover_origins = []
+description = "Read the selected public Bigwarp CC file list and timed text."

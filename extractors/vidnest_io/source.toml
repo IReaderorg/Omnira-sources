@@ -1,0 +1,11 @@
+id = "org.omnira.en.vidnestio"
+name = "Vidnest"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime", "movie", "series"]
+nsfw = false
+origins = ["https://vidnest.io"]
+cover_origins = []
+description = "Read the selected public Vidnest file list and timed text."
