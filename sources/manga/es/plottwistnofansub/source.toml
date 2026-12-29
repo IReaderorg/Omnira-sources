@@ -1,0 +1,11 @@
+id = "org.omnira.es.plottwistnofansub"
+name = "Plot Twist No Fansub"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://plotnofansub.com"]
+cover_origins = ["https://plotnofansub.com"]
+description = "Illustrated series from Plot Twist No Fansub."

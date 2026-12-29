@@ -3,6 +3,9 @@
 use crate::{reader::*, shared::*, MODULE, SITE, CONFIG};
 use std::collections::BTreeSet;
 
+#[path = "mixed.rs"]
+mod mixed;
+
 pub struct Layout {
     pub routes: [&'static str; 3],
     pub cards: [&'static str; 4],
@@ -110,12 +113,15 @@ fn suggestions(q:&str) -> ResultOf<BookPage> {
 }
 
 pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookPage> {
+    if matches!(MODULE,"leermangaesp"|"lectorjpg") { return mixed::catalog(mode,q,n,f); }
     let tpl = CONFIG.routes[match mode { "popular" => 0, "latest" => 1, _ => 2 }];
     if tpl.is_empty() { return Err(UNSUPPORTED.into()); }
     if n != 1 && !tpl.contains("{page") && !matches!(MODULE, "dassouscan" | "montetai" | "hentaifusion" | "teamx" | "mangabab" | "hentaifantasy" | "mundohentai" | "shiraiscans" | "lhentaiunoriginal") {
         return Ok(BookPage { books: vec![], has_next_page: false });
     }
     let mut url = format!("{SITE}{}",params(tpl,n,q)).replace("{offset15}",&((n-1)*15).to_string());
+    if MODULE=="animebbg" && mode=="search" && filter_text(f,"order").is_empty() { parameter(&mut url,"order","follows"); }
+    if MODULE=="plottwistnofansub" && mode=="search" && q.is_empty() { url=format!("{SITE}{}",params("/biblioteca3/{paged}?m_orderby=views3",n,q)); }
     if MODULE=="muitohentai" && mode!="search" && n==1 { url=format!("{SITE}/mangas/"); }
     if MODULE=="lhentaiunoriginal" {
         let mut path=match mode { "popular"=>"popular", "latest"=>"new", _=>"browse" }.to_string();
@@ -255,6 +261,10 @@ pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookP
         public(form_document(&url,body.trim_start_matches('?'))?)?
     } else { page(&url)? };
     let [mut rows, mut link, mut title, mut cover_rule] = CONFIG.cards;
+    if MODULE=="submanhwa" && mode!="popular" {
+        [rows,link,title,cover_rule]=if mode=="latest" { ["a.up-card","@href","div.up-title","img@data-src|src"] }
+            else { ["a.lib-card","@href",".lib-title","img@src"] };
+    }
     if MODULE=="muitohentai" && mode=="latest" {
         [rows,link,title,cover_rule]=["ul.lancamento-cap2 > li","a@href","h2","div.capaMangaHentai img@src"];
     }
@@ -356,6 +366,7 @@ pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookP
         if MODULE == "bryaoi" && node.text().contains("(Novel)") { continue; }
         let title = match select(&node,title)? {
             Some(name) => name,
+            None if MODULE == "plottwistnofansub" => need(&node,"figcaption")?,
             None if MODULE == "hentaifusion" => need(&node,"span.thumb-titulo")?,
             None if MODULE == "hentaicomics" => need(&node,"h2.link")?,
             None if MODULE == "mangadar" => match select(&node,"h3, h4, .font-semibold")? { Some(s) => s, None => continue },
@@ -488,7 +499,12 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
             cover_url: cover(data["image"]["url"].as_str()),
         });
     }
-    let art = select(&doc, poster)?.and_then(|s| at(&url, &s).ok());
+    let art = if MODULE=="lectorjpg" {
+        select(&doc,"div.bg_main.bg-cover@style")?.and_then(|s| {
+            let raw=s.split_once("url(")?.1.split_once(')')?.0.trim().trim_matches(['\'','"']);
+            at(&url,raw).ok()
+        })
+    } else { select(&doc, poster)?.and_then(|s| at(&url, &s).ok()) };
     let state = select(&doc, status)?;
     let status = match state.as_deref() {
         Some("Em andamento") => Some("Ongoing".into()),
@@ -506,7 +522,7 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     let [row, link, name, date] = CONFIG.chapters;
     let mut url = format!("{SITE}/{path}");
     if n > 1 {
-        if !matches!(MODULE,"montetai" | "mhscans" | "teamx" | "astratoons" | "solarisscans" | "orckumangas") { return Err("source.removed".into()); }
+        if !matches!(MODULE,"leermangaesp"|"animebbg"|"submanhwa"|"plottwistnofansub"|"montetai" | "mhscans" | "teamx" | "astratoons" | "solarisscans" | "orckumangas") { return Err("source.removed".into()); }
         if matches!(MODULE,"teamx"|"astratoons"|"orckumangas") { parameter(&mut url,"page",&n.to_string()); }
         if MODULE == "montetai" { parameter(&mut url, "mt_chapter_page", &n.to_string()); }
     }
@@ -514,8 +530,7 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     let (doc, reference) = if MODULE == "ikuhentai" {
         (form_document(&format!("{}/ajax/chapters/",url.trim_end_matches('/')),"")?, None)
     } else { document_header(&url, if MODULE == "mhscans" { "x-pages" } else { "date" })? };
-    let mut doc = public(doc)?;
-    let mut solar_next = false;
+    let (mut doc,mut solar_next)=mixed::extras(public(doc)?,&url,n)?;
     if MODULE == "solarisscans" {
         if let Some(start) = select(&doc,"[data-next-chapters]@data-next-chapters")?.and_then(|v|v.parse::<u32>().ok()).filter(|&v|v>1) {
             solar_next = true;
@@ -635,6 +650,13 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
                     title = Some(spans.iter().find(|v| v.starts_with("الفصل")).cloned().unwrap_or_else(|| format!("الفصل {raw}")));
                     time = spans.last().cloned();
                     number = raw.parse().ok();
+                }
+                "leermangaesp"=>number=node.attr("data-chapter").and_then(|s|s.parse().ok()),
+                "plottwistnofansub" | "animebbg"=> {
+                    let secondary=if MODULE=="animebbg" { ".abbgChRow-title" } else { ".mn-detail-chapter-extend" };
+                    if let Some(text)=field(&node,secondary)? {
+                        title=Some(format!("{} - {text}",title.unwrap_or_default()));
+                    }
                 }
                 "spectralx" => number=href.parse().ok(),
                 "superecchi" => {
@@ -845,6 +867,11 @@ pub fn images(_path: &str, id: &str) -> ResultOf<Images> {
             urls.push(at(&url,&raw)?);
         }
         return direct(urls);
+    }
+    if MODULE=="lectorjpg" { return mixed::jpg(&doc); }
+    if MODULE=="plottwistnofansub" && doc.select_first(CONFIG.images[0])?.is_none() {
+        let selector=if doc.select_first(".chapter-content img")?.is_some() { ".chapter-content img" } else { "img.attachment-full" };
+        return gallery(&doc,&url,selector,CONFIG.images[1]);
     }
     gallery(&doc, &url, CONFIG.images[0], CONFIG.images[1])
 }

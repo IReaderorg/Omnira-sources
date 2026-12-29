@@ -1,0 +1,11 @@
+id = "org.omnira.es.lectorjpg"
+name = "LectorJPG"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://visorjpg.lat", "https://api.visorjpg.lat"]
+cover_origins = ["https://visorjpg.lat", "https://api.visorjpg.lat"]
+description = "Illustrated series from LectorJPG."
