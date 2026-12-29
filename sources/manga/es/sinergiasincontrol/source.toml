@@ -1,0 +1,11 @@
+id = "org.omnira.es.sinergiasincontrol"
+name = "Sinergia sin control"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://sinergiasincontrol.blogspot.com", "https://blogger.googleusercontent.com"]
+cover_origins = ["https://sinergiasincontrol.blogspot.com", "https://blogger.googleusercontent.com"]
+description = "Illustrated series from Sinergia sin control."

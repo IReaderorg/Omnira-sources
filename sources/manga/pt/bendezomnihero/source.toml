@@ -1,0 +1,11 @@
+id = "org.omnira.pt.bendezomnihero"
+name = "BenDezOmniHero"
+lang = "pt"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://bendezomnihero.blogspot.com", "https://blogger.googleusercontent.com"]
+cover_origins = ["https://bendezomnihero.blogspot.com", "https://blogger.googleusercontent.com"]
+description = "Illustrated series from BenDezOmniHero."
