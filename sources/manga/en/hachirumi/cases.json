@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.hachirumi",
+  "cases": [
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "series/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      },
+      "responses": [
+        {
+          "url": "https://hachirumi.com/api/get_all_series/",
+          "body": "{\"Sample\": {\"slug\": \"sample\"}}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "group-order",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "series/sample/chapter/2.5/2"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://hachirumi.com/media/manga/sample/chapters/Part%202/2/b.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://hachirumi.com/media/manga/sample/chapters/Part%202/2/a.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://hachirumi.com/api/series/sample/",
+          "body": "{\"slug\": \"sample\", \"title\": \"Sample\", \"groups\": {\"1\": \"A\", \"2\": \"B\"}, \"preferred_sort\": [\"2\", \"1\"], \"chapters\": {\"2.5\": {\"title\": \"Part\", \"folder\": \"Part 2\", \"groups\": {\"1\": [\"other.png\"], \"2\": [\"b.png\", \"a.png\"]}}}}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "foreign-slug",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "series/sample/chapter/2.5/2"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://hachirumi.com/api/series/sample/",
+          "body": "{\"slug\": \"alien\", \"title\": \"Sample\", \"groups\": {\"1\": \"A\", \"2\": \"B\"}, \"preferred_sort\": [\"2\", \"1\"], \"chapters\": {\"2.5\": {\"title\": \"Part\", \"folder\": \"Part 2\", \"groups\": {\"1\": [\"other.png\"], \"2\": [\"b.png\", \"a.png\"]}}}}",
+          "contentType": "application/json"
+        }
+      ]
+    }
+  ]
+}
