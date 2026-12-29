@@ -292,6 +292,15 @@ fn fact(doc: &Node, names: &[&str]) -> Reply<Option<String>> {
     Ok(None)
 }
 
+fn desu_fact(info:&Node,key:&str) -> Reply<Option<String>> {
+    let mut selected=false;
+    for node in info.select(".md-dl dt, .md-dl dd")? {
+        if node.outer_html().starts_with("<dt") {selected=node.text().contains(key);}
+        else if selected {return Ok(Some(node.text()));}
+    }
+    Ok(None)
+}
+
 pub fn details(key: &str) -> Reply<BookDetails> {
     let (doc, _) = series(key)?;
     let info = first(&doc, DETAILS)?;
@@ -308,7 +317,22 @@ pub fn details(key: &str) -> Reply<BookDetails> {
         else if SLUG=="goonscans" { label(&info, ".creators-list a[href*='/writer/']")? }
         else if SLUG == "manhwadesu" { label(&info, ".md-sh-by strong")? }
         else { fact(&info, &["author","auteur","autor","المؤلف","mangaka","seniman","pengarang","yazar","ผู้แต่ง","นักเขียน","ผู้เขียน"])? };
+    let artist=match SLUG {
+        "goonscans"=>label(&info,".creators-list a[href*='/artist/']")?,
+        "manhwadesu"=>desu_fact(&info,"Artist")?,
+        _=>fact(&info,&["artist","artiste","artista","الرسام","الناشر","i̇llüstratör","çizer","sanatçı","นักวาด"])?,
+    };
+    let author=match (author,artist.filter(|s|s!="-" && s!="—")) {
+        (Some(writer),Some(art)) if writer!=art=>Some(format!("{writer}, {art}")),
+        (writer,art)=>writer.or(art),
+    };
     let mut genres=labels(&info,GENRES)?;
+    let kind=match SLUG {
+        "goonscans"=>label(&info,".webtoon-type a")?,
+        "manhwadesu"=>desu_fact(&info,"Tipe")?,
+        _=>fact(&info,&["type","ประเภท","النوع","tipe","türü"])?.or(label(&info,"a[href*='type=']")?),
+    };
+    if let Some(kind)=kind.filter(|v| v!="-" && !genres.contains(v)) {genres.push(kind);}
     if SLUG=="athreascans" && let Some(kind)=label(&info,".asv-type")? && !genres.contains(&kind) {genres.insert(0,kind);}
     if SLUG=="raindropfansub" {
         for field in info.select(".tsinfo .imptdt")? {
@@ -324,6 +348,34 @@ pub fn details(key: &str) -> Reply<BookDetails> {
     if SLUG=="miauscan" {
         genres.retain(|s|!s.contains("Português"));
         if description.is_none() {description=label(&doc,".lm4-summary-short")?;}
+    }
+    let alternative=match SLUG {
+        "goonscans"=>info.select_first(".webtoon-alternate-names")?.and_then(|n|n.attr("data-full-text")),
+        "manhwadesu"=>Some(labels(&info,".md-chip-flat")?.join(", ")),
+        "athreascans"=>label(&info,".asv-alternative")?,
+        _=> {
+            let mut value=label(&info,".alternative, .alter, .seriestualt")?
+                .or(fact(&info,&["alternative","alternatif","الأسماء الثانوية"])?);
+            if value.is_none() {
+                for field in info.select(".wd-full")? {
+                    if field.text().to_lowercase().starts_with("alt") {
+                        value=label(&field,"span")?;
+                        if value.is_some() {break;}
+                    }
+                }
+            }
+            value
+        }
+    };
+    if let Some(names)=alternative.filter(|s|s.len()<=2048) {
+        let mut seen=std::collections::BTreeSet::new();
+        let aliases=names.split(['|','/','•',',',';']).map(str::trim)
+            .filter(|&s| !s.is_empty() && s!="-" && s!=title && seen.insert(s)).take(32).collect::<Vec<_>>();
+        if !aliases.is_empty() {
+            let text=description.get_or_insert_with(String::new);
+            if !text.is_empty() {text.push_str("\n\n");}
+            text.push_str(&aliases.join(" · "));
+        }
     }
     Ok(BookDetails {
         key:key.into(), title:clean_title(title.trim_start_matches("Mangacanblog ").into()), author, status:status.map(status_name),
@@ -388,7 +440,8 @@ fn script_pages(body: &str) -> Reply<Vec<String>> {
             let tail = body[at+key.len()..].trim_start_matches(['"', '\'']).trim_start();
             let Some(data) = tail.strip_prefix([':', '=']) else { continue };
             if let Some(Ok(list)) = serde_json::Deserializer::from_str(data).into_iter::<Vec<String>>().next() {
-                return Ok(list);
+                if list.len()>512 {return Err(LIMIT.into());}
+                if !list.is_empty() && list.iter().all(|url| !url.trim().is_empty()) {return Ok(list);}
             }
         }
     }
@@ -422,7 +475,13 @@ pub fn pages(key: &str) -> Reply<Vec<String>> {
         return script_pages(&script)?.iter().map(|s|absolute(key,s)).collect();
     }
     if doc.select_first("#readerarea .wmcp-paywall-wrapper")?.is_some() { return Err("source.subscription".into()); }
-    let mut urls = images(&doc, key, PAGES, IMG)?;
+    let mut urls = vec![];
+    for node in doc.select(PAGES)? {
+        // Empty lazy-load slots do not suppress the plain reader JSON.
+        let Some(src)=attr(&node,IMG) else {continue;};
+        if urls.len()>=512 {return Err(LIMIT.into());}
+        urls.push(absolute(key,&src)?);
+    }
     if urls.is_empty() {
         let script = doc.select_first("script[src^='data:text/javascript;base64,dHNfcmVhZGVyLnJ1bih7']")?;
         let text = if let Some(data) = script.and_then(|s| s.attr("src")) {
