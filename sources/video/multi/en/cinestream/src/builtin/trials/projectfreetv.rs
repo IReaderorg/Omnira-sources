@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! CSX CineStream v487, ProviderRegistry.p_projectfreetv (13903aa1).
-//! Only anonymous public browse/watch replies with a direct media rendition.
-//! Provider embeds, their headers and their follow-up requests stay outside this resolver.
-use super::{ImdbTarget, coordinate};
+//! Only anonymous browse/watch replies and exact IMDb matches. A selected
+//! public player may be offered separately; no follow-up by CineStream.
+use super::{ImdbTarget, coordinate, film};
 use crate::{catalog, renditions};
 use omnira_source_sdk::{
     capabilities::Failure, content::Track, host::settings, simple::encode_query_component,
@@ -308,14 +308,14 @@ fn rendition(row: &mut Value, target: &ImdbTarget<'_>) -> bool {
     true
 }
 
-fn collect(
+fn proposals(
     mut watch: Value,
     id: &str,
     target: &ImdbTarget<'_>,
     title: &str,
     stamp: u16,
     links: &mut Links,
-) -> Result<(), Failure> {
+) -> Result<Option<Track>, Failure> {
     if !usable(&watch) {
         return Err(Failure::Unavailable);
     }
@@ -328,11 +328,20 @@ fn collect(
         .as_array_mut()
         .filter(|rows| rows.len() <= 1024)
         .ok_or(Failure::InvalidResponse)?;
-    streams.retain_mut(|s| rendition(s, target));
-    if streams.is_empty() {
-        return Err(Failure::Unavailable);
-    }
-    super::collect(streams, &[], links)
+    let mut fallback = film::Fallback::default();
+    streams.retain_mut(|s| {
+        if belongs(s, target, false)
+            && let Some(url) = s["stream"].as_str()
+            && (s["url"].is_null() || s["url"] == url)
+            && s["expiresAt"].is_null() && s["expires_at"].is_null()
+        {
+            fallback.consider(url);
+        }
+        rendition(s, target)
+    });
+    if streams.is_empty() { return fallback.unique().map(Some); }
+    super::collect(streams, &[], links)?;
+    Ok(None)
 }
 
 fn read(url: &str) -> Result<Value, Failure> {
@@ -344,6 +353,10 @@ fn read(url: &str) -> Result<Value, Failure> {
 }
 
 pub(super) fn resolve(kind: &str, id: &str, links: &mut Links) -> Result<(), Failure> {
+    film::direct(routed(kind, id, links)?)
+}
+
+pub(super) fn routed(kind: &str, id: &str, links: &mut Links) -> Result<Option<Track>, Failure> {
     let (target, stamp) = target(kind, id)?;
     let title = settings::get("playback.title")
         .filter(|s| public_title(s))
@@ -351,7 +364,7 @@ pub(super) fn resolve(kind: &str, id: &str, links: &mut Links) -> Result<(), Fai
     let results = read(&search(&title, stamp, target.episode))?;
     let key = selected(&results, &target, &title, stamp)?;
     let watch = read(&format!("{ORIGIN}/data/watch/?_id={key}"))?;
-    collect(watch, key, &target, &title, stamp, links)
+    proposals(watch, key, &target, &title, stamp, links)
 }
 
 #[cfg(test)]
@@ -359,6 +372,34 @@ mod tests {
     use super::*;
     use omnira_source_sdk::templates::media::Edition;
     use serde_json::json;
+
+    fn collect(
+        watch: Value, id: &str, target: &ImdbTarget<'_>, title: &str, stamp: u16, links: &mut Links,
+    ) -> Result<(), Failure> {
+        film::direct(proposals(watch, id, target, title, stamp, links)?)
+    }
+
+    #[test]
+    fn only_the_selected_episode_can_nominate_a_public_player() {
+        let (id, stamp) = target("series", "tt9107001:2:3:y2023").unwrap();
+        let body = json!({"_id":"show-2","tv":1,"streams":[
+            {"e":2, "stream":"https://videzz.net/embed-Other000.html"},
+            {"e":3, "season":1, "stream":"https://videzz.net/embed-Other001.html"},
+            {"e":3, "headers":{}, "stream":"https://videzz.net/embed-Other002.html"},
+            {"e":3, "stream":"https://vidoza.net/embed-Target03.html"}
+        ]});
+        let mut links = Links::default();
+        let track = proposals(body.clone(), "show-2", &id, "North", stamp, &mut links)
+            .unwrap().unwrap();
+        assert_eq!(track.deferred_key.as_deref(), Some("extract/org.omnira.en.vidozapublic/public1.Target03"));
+        assert!(track.url.is_none() && !track.cast && !track.download);
+        let mut direct = body;
+        direct["streams"].as_array_mut().unwrap().push(json!({
+            "e":3, "stream":"https://video.example.org/main.m3u8"
+        }));
+        assert!(proposals(direct, "show-2", &id, "North", stamp, &mut links).unwrap().is_none());
+        assert_eq!(links.segment(Edition::series(), "main").unwrap().tracks.len(), 1);
+    }
 
     #[test]
     fn public_handle_keeps_the_selected_episode_and_air_year() {
