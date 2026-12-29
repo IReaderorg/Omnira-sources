@@ -1,0 +1,11 @@
+id = "org.omnira.id.pusatfilm"
+name = "Pusatfilm"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://pf21.net"]
+cover_origins = []
+description = "Telusuri film dan serial di Pusatfilm. Pilih pemutar publik yang didukung untuk setiap episode."

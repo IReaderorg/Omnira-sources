@@ -1,0 +1,11 @@
+id = "org.omnira.id.klikxxi"
+name = "KlikXXi"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://klikxxi.shop"]
+cover_origins = []
+description = "Telusuri film dan serial di KlikXXi. Pilih pemutar publik yang didukung untuk setiap episode."
