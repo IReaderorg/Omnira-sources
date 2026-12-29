@@ -33,7 +33,7 @@ fn flight(raw:&str,fields:&[&str])->Reply<Value>{
 fn next_data(url:&str,fields:&[&str])->Reply<Value>{
     let mut req=HostHttpRequest::get(local(url)?);
     req.use_cookies=false;
-    if matches!(SLUG,"asuratoons"|"revivalscans"|"teamshadowi"|"baetoon"){
+    if matches!(SLUG,"asuratoons"|"revivalscans"|"teamshadowi"|"baetoon"|"eightmusesxxx"){
         req.headers.insert("RSC".into(),"1".into());
     }
     flight(&response(http::request(&req)?)?,fields)
