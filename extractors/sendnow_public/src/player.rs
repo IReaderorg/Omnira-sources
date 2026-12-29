@@ -12,7 +12,7 @@ use omnira_regional_video::{
 };
 use omnira_source_sdk::{
     ExtendedSource, Source,
-    capabilities::{Capability, Failure, HTML_ROWS, RESOLVE, UTILITIES},
+    capabilities::{Capability, Failure, Feature, HTML_ROWS, RESOLVE, UTILITIES},
     content::{Page, Request, Track},
     protocol::SourceManifest,
     templates::{extractor, media::Edition},
@@ -441,7 +441,13 @@ impl ExtendedSource for PublicService {
         let mut features = extractor::required();
         features.extend([RESOLVE.required(), UTILITIES.required(), HTML_ROWS.required()]);
         if SITE == Service::KmCloud {
-            features.extend([ROUTING.optional(), CHOICES.optional()]);
+            // KMCloudExtractor.handleKMCloudHop refers the visible watch
+            // page back to its actual item. Only the host owns navigation
+            // context. Both GETs remain cookie-free and refuse redirects.
+            features.extend([
+                ROUTING.optional(), CHOICES.optional(),
+                Feature::new("host.extractor_context", 1).optional(),
+            ]);
         }
         features
     }
