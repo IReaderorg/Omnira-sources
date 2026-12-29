@@ -1,0 +1,11 @@
+id = "org.omnira.zh.guazimanhua"
+name = "瓜子漫画"
+lang = "zh"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhua"]
+nsfw = false
+origins = ["https://www.guazimanhua.com"]
+cover_origins = ["https://www.guazimanhua.com"]
+description = "瓜子漫画 · zh manhua"

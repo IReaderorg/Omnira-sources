@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.ja.jumprookie",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ja.jumprookie",
+          "lang": "ja",
+          "nsfw": false,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://rookie.shonenjump.com/api/media/series_list?type=popular",
+          "contentType": "text/html",
+          "body": "<section class=\"series-contents\"><a href=\"/series/fog\"><h2 class=\"series-title\">霧</h2></a></section>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://rookie.shonenjump.com/series/fog",
+              "title": "霧"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/fog",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://rookie.shonenjump.com/series/fog/episode/series/fog/3"
+      },
+      "responses": [
+        {
+          "url": "https://rookie.shonenjump.com/series/fog",
+          "contentType": "text/html",
+          "body": "<ul id=\"episode-list\"><li><a class=\"episode-content\" href=\"/series/fog/3\"><span class=\"episode-title\">第三話</span></a></li></ul>"
+        },
+        {
+          "url": "https://rookie.shonenjump.com/series/fog/3",
+          "contentType": "text/html",
+          "body": "<img class=\"js-page-image\" src=\"/b\"><img class=\"js-page-image\" src=\"/a\">"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://rookie.shonenjump.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://rookie.shonenjump.com/a"
+          }
+        ]
+      }
+    }
+  ]
+}

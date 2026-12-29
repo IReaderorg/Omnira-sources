@@ -51,13 +51,20 @@ fn request(url: &str, json: bool, xhr: bool) -> ResultOf<String> {
 }
 
 fn receive(req: HostHttpRequest) -> ResultOf<String> {
+    response(req).map(|res| res.body)
+}
+
+fn response(req: HostHttpRequest) -> ResultOf<HostHttpResponse> {
     let url = &req.url;
+    if !ORIGINS.contains(&origin(url)?) {
+        return Err(DENIED.into());
+    }
     let res = http::request(&req)?;
     if &res.final_url != url {
         return Err(DENIED.into());
     }
     match res.status {
-        200 if res.body.len() <= 2 * 1024 * 1024 => Ok(res.body),
+        200 if res.body.len() <= 2 * 1024 * 1024 => Ok(res),
         200 => Err(LIMIT.into()),
         401 | 403 => Err(DENIED.into()),
         404 => Err("source.removed".into()),
@@ -459,4 +466,13 @@ pub fn one_book(row: BookDetails) -> BookPage {
         books: vec![BookItem { key: row.key, title: row.title, author: row.author, cover_url: row.cover_url }],
         has_next_page: false,
     }
+}
+
+pub fn document_header(url: &str, name: &str) -> ResultOf<(Node, Option<String>)> {
+    let mut req = HostHttpRequest::get(url);
+    req.allow_redirects = false;
+    req.use_cookies = false;
+    let res = response(req)?;
+    let header = res.headers.into_iter().find(|(key, _)| key.eq_ignore_ascii_case(name)).map(|(_, value)| value);
+    Ok((Node::parse(&res.body)?, header))
 }

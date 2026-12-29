@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "source": "org.omnira.zh.woaimanhua",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.zh.woaimanhua",
+          "lang": "zh",
+          "nsfw": false,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.woimh.com/rank",
+          "contentType": "text/html",
+          "body": "<section id=\"rankList_2\"><a title=\"雨天\" href=\"/book/12\"></a></section>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.woimh.com/book/12",
+              "title": "雨天"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "book/12",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "locked-index",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.woimh.com/book/12/episode/chapter/5"
+      },
+      "responses": [
+        {
+          "url": "https://www.woimh.com/book/12",
+          "contentType": "text/html",
+          "body": "<ul id=\"detail-list-select\"><li><a class=\"chapteritem\" href=\"/chapter/5\">五</a><img class=\"detail-list-3-info-right\"></li></ul>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.woimh.com/book/12/episode/chapter/4"
+      },
+      "responses": [
+        {
+          "url": "https://www.woimh.com/book/12",
+          "contentType": "text/html",
+          "body": "<ul id=\"detail-list-select\"><li><a class=\"chapteritem\" href=\"/chapter/4\">第4话</a></li></ul>"
+        },
+        {
+          "url": "https://www.woimh.com/chapter/4",
+          "contentType": "text/html",
+          "body": "<div class=\"readForm\"><img src=\"/b\"><img src=\"/a\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.woimh.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.woimh.com/a"
+          }
+        ]
+      }
+    }
+  ]
+}

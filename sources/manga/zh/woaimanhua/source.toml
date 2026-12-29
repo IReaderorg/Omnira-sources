@@ -1,0 +1,11 @@
+id = "org.omnira.zh.woaimanhua"
+name = "我爱漫画"
+lang = "zh"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhua"]
+nsfw = false
+origins = ["https://www.woimh.com"]
+cover_origins = ["https://www.woimh.com"]
+description = "我爱漫画 · zh manhua"

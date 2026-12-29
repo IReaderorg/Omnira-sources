@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.zh.guazimanhua",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.zh.guazimanhua",
+          "lang": "zh",
+          "nsfw": false,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.guazimanhua.com/category.php?sort=hits&page=1",
+          "contentType": "text/html",
+          "body": "<article class=\"card\"><a class=\"cover-wrap\" href=\"/comic.php?id=1\"></a><h3><a>晴天</a></h3></article>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.guazimanhua.com/comic.php?id=1",
+              "title": "晴天"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic.php?id=1",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.guazimanhua.com/comic.php?id=1/episode/chapter.php?id=2"
+      },
+      "responses": [
+        {
+          "url": "https://www.guazimanhua.com/comic.php?id=1",
+          "contentType": "text/html",
+          "body": "<section class=\"mobile-comic-all-chapters\"><div class=\"mobile-chapter-grid\"><a href=\"chapter.php?id=2\">一</a></div></section>"
+        },
+        {
+          "url": "https://www.guazimanhua.com/chapter.php?id=2",
+          "contentType": "text/html",
+          "body": "<section data-reader-images><img src=\"/b\"><img src=\"/a\"></section>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.guazimanhua.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.guazimanhua.com/a"
+          }
+        ]
+      }
+    }
+  ]
+}
