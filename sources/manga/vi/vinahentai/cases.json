@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.vinahentai",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.vi.vinahentai",
+          "lang": "vi",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://vinahentai.love/danh-sach/?page=1&sort=views",
+          "contentType": "text/html",
+          "body": "<div class=grid><a href=\"/truyen-hentai/rain\"><div title=\"Rain\"></div></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://vinahentai.love/truyen-hentai/rain",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://vinahentai.love/truyen-hentai/rain/episode/truyen-hentai/rain/1"
+      },
+      "responses": [
+        {
+          "url": "https://vinahentai.love/truyen-hentai/rain",
+          "contentType": "text/html",
+          "body": "<a class=block href=\"/truyen-hentai/rain/1\"><span>First</span></a>"
+        },
+        {
+          "url": "https://vinahentai.love/truyen-hentai/rain/1",
+          "contentType": "text/html",
+          "body": "<img src=\"https://vinahentai.love/manga-images/b\"><img src=\"https://vinahentai.love/manga-images/a\">"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://vinahentai.love/manga-images/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://vinahentai.love/manga-images/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen-hentai/rain",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

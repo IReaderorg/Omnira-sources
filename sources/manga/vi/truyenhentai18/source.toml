@@ -1,0 +1,11 @@
+id = "org.omnira.vi.truyenhentai18"
+name = "Truyện Hentai 18+"
+lang = "vi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://truyenhentai18.net"]
+cover_origins = ["https://truyenhentai18.net"]
+description = "Truyện Hentai 18+ · vi manga"
