@@ -9,6 +9,7 @@ members = [
     "templates/discovery_aurora",
     "templates/europe_video",
     "templates/madara",
+    "templates/mihon_album",
     "templates/mihon_archive",
     "templates/mihon_article",
     "templates/mihon_bakkin",
