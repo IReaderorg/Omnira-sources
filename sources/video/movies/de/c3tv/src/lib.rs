@@ -109,6 +109,7 @@ struct Recording {
     event_url: Option<String>,
     recording_url: Option<String>,
     url: Option<String>,
+    high_quality: Option<bool>,
     width: Option<u32>,
     height: Option<u32>,
 }
@@ -129,6 +130,8 @@ fn load(id: &str) -> Result<Event> {
 fn add_recordings(item: &Event, links: &mut Links) -> Result<()> {
     let mut primary = false;
     let mut seen = BTreeSet::new();
+    let mut encodings = BTreeSet::new();
+    let mut keys = BTreeSet::new();
     for row in item.recordings.iter().flatten().take(64) {
         if row
             .event_url
@@ -137,11 +140,12 @@ fn add_recordings(item: &Event, links: &mut Links) -> Result<()> {
         {
             continue;
         }
-        let (caption, kind) = match row.mime_type.split(';').next().unwrap_or_default().trim() {
+        let mime = row.mime_type.split(';').next().unwrap_or_default().trim();
+        let (caption, kind) = match mime.to_ascii_lowercase().as_str() {
             "video/mp4" => (false, "mp4"),
             "video/webm" => (false, "webm"),
             "text/vtt" => (true, "vtt"),
-            "application/x-subrip" | "text/srt" => (true, "srt"),
+            "application/x-subrip" | "text/srt" | "text/x-srt" => (true, "srt"),
             _ => continue,
         };
         let on_event_cdn = row.event_url.is_some()
@@ -166,12 +170,20 @@ fn add_recordings(item: &Event, links: &mut Links) -> Result<()> {
             _ => continue,
         }
         let lang = row.language.as_deref().and_then(language).unwrap_or("und");
-        let Some(url) = row.recording_url.as_deref().and_then(https).or_else(|| {
-            row.url
-                .as_deref()
-                .and_then(https)
-                .filter(|s| caption && europe_video::format_from_url(s) == Some(kind))
-        }) else {
+        // A text record can also publish its actual file in `url`. Never
+        // hand its JSON record, a conflicting format or a pending item to the player.
+        let file = row.recording_url.as_deref().and_then(https);
+        let candidate = if caption {
+            file.into_iter()
+                .chain(row.url.as_deref().and_then(https))
+                .find(|u| europe_video::format_from_url(u) == Some(kind))
+                .or_else(|| file.filter(|u| {
+                    !u.starts_with(API) && europe_video::format_from_url(u).is_none()
+                }))
+        } else {
+            file.filter(|u| europe_video::format_from_url(u).is_none_or(|fmt| fmt == kind))
+        };
+        let Some(url) = candidate else {
             continue;
         };
         if !seen.insert(url) {
@@ -190,9 +202,33 @@ fn add_recordings(item: &Event, links: &mut Links) -> Result<()> {
             .width
             .zip(row.height)
             .filter(|(w, h)| (1..=65536).contains(w) && (1..=65536).contains(h));
-        let quality = size.map_or_else(|| kind.to_uppercase(), |(_, h)| format!("{h}p {kind}"));
+        // MediaCCC publishes height independently of width. A second
+        // recording can be a different tier of the same format and language.
+        let height = row.height.filter(|h| (1..=65536).contains(h));
+        let mut quality = height.map_or_else(|| kind.to_uppercase(), |h| format!("{h}p {kind}"));
+        let tier = match row.high_quality {
+            Some(true) => "HQ",
+            Some(false) => "Standard",
+            None => "",
+        };
+        if !tier.is_empty() {
+            quality.push(' ');
+            quality.push_str(tier);
+        }
+        if !encodings.insert((lang, kind, height, tier)) {
+            continue;
+        }
+        let base = format!("rec-{lang}-{kind}-{}", size.map_or(0, |(_, h)| h));
+        // Preserve existing first keys. An extra encoding only needs
+        // a suffix if the original service key is already in use.
+        let key = if keys.insert(base.clone()) {
+            base
+        } else {
+            let tier = if tier.is_empty() { "other" } else { tier };
+            format!("{base}-{}-{tier}", height.unwrap_or(0))
+        };
         let mut track = video(
-            &format!("rec-{lang}-{kind}-{}", size.map_or(0, |(_, h)| h)),
+            &key,
             &format!("{quality} · {lang}"),
             url,
             kind,
@@ -330,5 +366,30 @@ mod tests {
         assert_eq!(segment.tracks[1].language.as_deref(), Some("eng"));
         assert_eq!(segment.tracks[2].kind, "subtitle");
         assert!(segment.tracks.iter().all(|t| !t.download && !t.cast));
+    }
+
+    #[test]
+    fn height_only_recordings_and_published_text_file_remain_available() {
+        let item = event(r#"{
+            "title":"Talk", "frontend_link":"https://media.ccc.de/v/event-1",
+            "recordings":[
+                {"mime_type":"video/mp4","height":720,"language":"deu","high_quality":false,
+                 "recording_url":"https://cdn.test/regular.mp4"},
+                {"mime_type":"video/mp4","height":720,"language":"deu","high_quality":true,
+                 "recording_url":"https://cdn.test/high.mp4"},
+                {"mime_type":"text/vtt","language":"de","recording_url":"https://cdn.test/record/41",
+                 "url":"https://cdn.test/track.vtt"},
+                {"mime_type":"text/vtt","state":"pending","url":"https://cdn.test/draft.vtt"}
+            ]
+        }"#, "event-1").unwrap();
+        let mut links = Links::default();
+        add_recordings(&item, &mut links).unwrap();
+        let tracks = links.segment(Edition::movie(), "video").unwrap().tracks;
+        assert_eq!(tracks.len(), 3);
+        assert_eq!(tracks[0].key, "rec-deu-mp4-0");
+        assert!(tracks[0].label.contains("720p"));
+        assert!(tracks[1].label.contains("HQ"));
+        assert_eq!(tracks[1].width, None);
+        assert_eq!(tracks[2].url.as_deref(), Some("https://cdn.test/track.vtt"));
     }
 }
