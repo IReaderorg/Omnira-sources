@@ -1,0 +1,11 @@
+id = "org.omnira.en.patchfriday"
+name = "Patch Friday"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["comic"]
+nsfw = false
+origins = ["https://patchfriday.com"]
+cover_origins = ["https://patchfriday.com"]
+description = "Patch Friday · en · comic"

@@ -1,0 +1,11 @@
+id = "org.omnira.en.comicland"
+name = "ComicLand"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://comicland.org", "https://api.comicland.org"]
+cover_origins = ["https://comicland.org"]
+description = "ComicLand · en · manga"

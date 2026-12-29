@@ -1,0 +1,11 @@
+id = "org.omnira.en.mangarawclub"
+name = "MangaGeko"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.mgeko.cc"]
+cover_origins = ["https://www.mgeko.cc"]
+description = "MangaGeko · en · manga"

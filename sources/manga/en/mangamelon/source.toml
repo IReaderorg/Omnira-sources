@@ -1,0 +1,11 @@
+id = "org.omnira.en.mangamelon"
+name = "MangaMelon"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://mangamelon.com", "https://api.mangamelon.com"]
+cover_origins = ["https://mangamelon.com"]
+description = "MangaMelon · en · manga"

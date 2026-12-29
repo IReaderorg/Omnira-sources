@@ -1,0 +1,11 @@
+id = "org.omnira.en.mangademon"
+name = "Manga Demon"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://demonicscans.org"]
+cover_origins = ["https://demonicscans.org"]
+description = "Manga Demon · en · manga"

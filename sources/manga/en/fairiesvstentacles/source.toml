@@ -1,0 +1,11 @@
+id = "org.omnira.en.fairiesvstentacles"
+name = "Fairies vs Tentacles"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["comic"]
+nsfw = true
+origins = ["https://eldrikdgt.com"]
+cover_origins = ["https://eldrikdgt.com"]
+description = "Fairies vs Tentacles · en · comic"

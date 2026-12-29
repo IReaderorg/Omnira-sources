@@ -1,0 +1,11 @@
+id = "org.omnira.en.digitalcomicmuseum"
+name = "Digital Comic Museum"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://digitalcomicmuseum.com"]
+cover_origins = ["https://digitalcomicmuseum.com"]
+description = "Digital Comic Museum · en · manga"

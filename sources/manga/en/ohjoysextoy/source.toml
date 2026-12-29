@@ -1,0 +1,11 @@
+id = "org.omnira.en.ohjoysextoy"
+name = "Oh Joy Sex Toy"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.ohjoysextoy.com"]
+cover_origins = ["https://www.ohjoysextoy.com"]
+description = "Oh Joy Sex Toy · en · manga"

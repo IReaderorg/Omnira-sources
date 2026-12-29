@@ -1,0 +1,11 @@
+id = "org.omnira.en.arvenscansnet"
+name = "Arven Scans"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://arventoons.com", "https://api.arventoons.com"]
+cover_origins = ["https://arventoons.com"]
+description = "Arven Scans · en · manga"

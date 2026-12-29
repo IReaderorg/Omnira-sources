@@ -1,0 +1,11 @@
+id = "org.omnira.en.cutiecomics"
+name = "Cutie Comics"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://cutiecomics.com"]
+cover_origins = ["https://cutiecomics.com"]
+description = "Cutie Comics · en · manga"

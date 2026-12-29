@@ -1,0 +1,11 @@
+id = "org.omnira.en.ilikecomix"
+name = "ILikeComix"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://ilikecomix.com"]
+cover_origins = ["https://ilikecomix.com"]
+description = "ILikeComix · en · manga"

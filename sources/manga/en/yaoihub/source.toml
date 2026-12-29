@@ -1,0 +1,11 @@
+id = "org.omnira.en.yaoihub"
+name = "Yaoihub"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://yaoihub.me"]
+cover_origins = ["https://yaoihub.me"]
+description = "Yaoihub · en · manga"

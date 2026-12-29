@@ -1,0 +1,11 @@
+id = "org.omnira.en.toonhub"
+name = "Toon Hub"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://toon-hub.com"]
+cover_origins = ["https://toon-hub.com"]
+description = "Toon Hub · en · manga"

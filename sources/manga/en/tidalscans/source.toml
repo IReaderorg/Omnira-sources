@@ -1,0 +1,11 @@
+id = "org.omnira.en.tidalscans"
+name = "Tidal Scans"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://tidalscans.com"]
+cover_origins = ["https://tidalscans.com"]
+description = "Tidal Scans · en · manga"

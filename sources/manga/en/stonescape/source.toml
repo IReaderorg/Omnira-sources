@@ -1,0 +1,11 @@
+id = "org.omnira.en.stonescape"
+name = "StoneScape"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhwa"]
+nsfw = false
+origins = ["https://stonescape.xyz"]
+cover_origins = ["https://stonescape.xyz"]
+description = "StoneScape · en · manhwa"

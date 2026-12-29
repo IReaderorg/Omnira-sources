@@ -1,0 +1,11 @@
+id = "org.omnira.en.mangatown"
+name = "Mangatown"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.mangatown.com"]
+cover_origins = ["https://www.mangatown.com"]
+description = "Mangatown · en · manga"

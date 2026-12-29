@@ -1,0 +1,11 @@
+id = "org.omnira.en.hentaidad"
+name = "HentaiDad"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://hentaidad.com"]
+cover_origins = ["https://hentaidad.com"]
+description = "HentaiDad · en · manga"

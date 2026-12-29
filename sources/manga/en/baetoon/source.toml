@@ -1,0 +1,11 @@
+id = "org.omnira.en.baetoon"
+name = "Baetoon"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://baetoon.com"]
+cover_origins = ["https://baetoon.com"]
+description = "Baetoon · en · manga"

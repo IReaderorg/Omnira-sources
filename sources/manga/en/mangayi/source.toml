@@ -1,0 +1,11 @@
+id = "org.omnira.en.mangayi"
+name = "MangaYi"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://mangayi.com"]
+cover_origins = ["https://mangayi.com"]
+description = "MangaYi · en · manga"

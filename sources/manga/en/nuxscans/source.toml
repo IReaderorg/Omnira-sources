@@ -1,0 +1,11 @@
+id = "org.omnira.en.nuxscans"
+name = "Nux Scans"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://nuxscans-comics.blogspot.com"]
+cover_origins = ["https://nuxscans-comics.blogspot.com"]
+description = "Nux Scans · en · manga"

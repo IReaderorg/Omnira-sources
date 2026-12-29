@@ -1,0 +1,11 @@
+id = "org.omnira.en.readcomicsonlinelol"
+name = "ReadComicsOnline.lol"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://readcomicsonline.lol"]
+cover_origins = ["https://readcomicsonline.lol"]
+description = "ReadComicsOnline.lol · en · manga"

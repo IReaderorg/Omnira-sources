@@ -1,0 +1,11 @@
+id = "org.omnira.en.asuratoons"
+name = "Asuratoons (unoriginal)"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.asuratoons.info"]
+cover_origins = ["https://www.asuratoons.info"]
+description = "Asuratoons (unoriginal) · en · manga"

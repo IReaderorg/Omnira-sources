@@ -1,0 +1,11 @@
+id = "org.omnira.en.eightmusesxxx"
+name = "8Muses (unoriginal)"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://8muses.xxx"]
+cover_origins = ["https://8muses.xxx"]
+description = "8Muses (unoriginal) · en · manga"

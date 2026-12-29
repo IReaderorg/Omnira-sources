@@ -1,0 +1,11 @@
+id = "org.omnira.en.xyzcomics"
+name = "XYZ Comics"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://xyzcomics.com"]
+cover_origins = ["https://xyzcomics.com"]
+description = "XYZ Comics · en · manga"

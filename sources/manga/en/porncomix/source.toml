@@ -1,0 +1,11 @@
+id = "org.omnira.en.porncomix"
+name = "PornComix"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://bestporncomix.com"]
+cover_origins = ["https://bestporncomix.com"]
+description = "PornComix · en · manga"

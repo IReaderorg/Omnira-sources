@@ -1,0 +1,11 @@
+id = "org.omnira.en.manhuaplustop"
+name = "ManhuaPlus.top"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://manhuaplus.top"]
+cover_origins = ["https://manhuaplus.top"]
+description = "ManhuaPlus.top · en · manga"

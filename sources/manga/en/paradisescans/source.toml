@@ -1,0 +1,11 @@
+id = "org.omnira.en.paradisescans"
+name = "Paradise Scans"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://paradisescans.com"]
+cover_origins = ["https://paradisescans.com"]
+description = "Paradise Scans · en · manga"

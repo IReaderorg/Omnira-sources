@@ -1,0 +1,11 @@
+id = "org.omnira.en.kingcomix"
+name = "KingComiX"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://kingcomix.com"]
+cover_origins = ["https://kingcomix.com"]
+description = "KingComiX · en · manga"

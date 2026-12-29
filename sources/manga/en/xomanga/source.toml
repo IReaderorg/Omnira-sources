@@ -1,0 +1,11 @@
+id = "org.omnira.en.xomanga"
+name = "XoManga"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.xomanga.site"]
+cover_origins = ["https://www.xomanga.site"]
+description = "XoManga · en · manga"

@@ -1,0 +1,11 @@
+id = "org.omnira.en.randowiz"
+name = "Randowiz"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["comic"]
+nsfw = false
+origins = ["https://randowis.com"]
+cover_origins = ["https://randowis.com"]
+description = "Randowiz · en · comic"

@@ -1,0 +1,11 @@
+id = "org.omnira.en.hdporncomics"
+name = "HD Porn Comics"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://hdporncomics.com"]
+cover_origins = ["https://hdporncomics.com"]
+description = "HD Porn Comics · en · manga"

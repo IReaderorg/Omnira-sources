@@ -1,0 +1,11 @@
+id = "org.omnira.en.lgbtoon"
+name = "LGBToon"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://lgbtoon.com"]
+cover_origins = ["https://lgbtoon.com"]
+description = "LGBToon · en · manga"

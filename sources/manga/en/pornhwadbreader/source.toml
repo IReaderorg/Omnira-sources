@@ -1,0 +1,11 @@
+id = "org.omnira.en.pornhwadbreader"
+name = "PornhwaDB Reader"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://pornhwareader.com"]
+cover_origins = ["https://pornhwareader.com"]
+description = "PornhwaDB Reader · en · manga"

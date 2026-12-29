@@ -1,0 +1,11 @@
+id = "org.omnira.en.solarandsundry"
+name = "Solar and Sundry"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://sas-api.fly.dev"]
+cover_origins = ["https://sas-api.fly.dev"]
+description = "Solar and Sundry · en · manga"

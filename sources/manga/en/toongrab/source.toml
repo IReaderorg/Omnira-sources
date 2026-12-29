@@ -1,0 +1,11 @@
+id = "org.omnira.en.toongrab"
+name = "ToonGrab"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://toongrab.com"]
+cover_origins = ["https://toongrab.com"]
+description = "ToonGrab · en · manga"

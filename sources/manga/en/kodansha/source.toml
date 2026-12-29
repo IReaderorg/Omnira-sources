@@ -1,0 +1,11 @@
+id = "org.omnira.en.kodansha"
+name = "Kodansha"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://kodansha.us", "https://production.api.azuki.co"]
+cover_origins = ["https://kodansha.us"]
+description = "Kodansha · en · manga"

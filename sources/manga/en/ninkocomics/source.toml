@@ -1,0 +1,11 @@
+id = "org.omnira.en.ninkocomics"
+name = "Ninko Comics"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://ninkocomics.com"]
+cover_origins = ["https://ninkocomics.com"]
+description = "Ninko Comics · en · manga"

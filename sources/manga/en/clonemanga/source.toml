@@ -1,0 +1,11 @@
+id = "org.omnira.en.clonemanga"
+name = "Clone Manga"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://manga.clone-army.org"]
+cover_origins = ["https://manga.clone-army.org"]
+description = "Clone Manga · en · manga"

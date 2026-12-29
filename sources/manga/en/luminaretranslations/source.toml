@@ -1,0 +1,11 @@
+id = "org.omnira.en.luminaretranslations"
+name = "Luminare Translations"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://luminaretranslations.com"]
+cover_origins = ["https://luminaretranslations.com"]
+description = "Luminare Translations · en · manga"

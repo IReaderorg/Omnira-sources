@@ -1,0 +1,11 @@
+id = "org.omnira.en.yiffcomics"
+name = "Yiff Comics (unoriginal)"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://yiff-comics.com"]
+cover_origins = ["https://yiff-comics.com"]
+description = "Yiff Comics (unoriginal) · en · manga"

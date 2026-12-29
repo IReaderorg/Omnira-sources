@@ -1,0 +1,11 @@
+id = "org.omnira.en.hentaitnt"
+name = "HentaiTnT"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://hentaitnt.net"]
+cover_origins = ["https://hentaitnt.net"]
+description = "HentaiTnT · en · manga"

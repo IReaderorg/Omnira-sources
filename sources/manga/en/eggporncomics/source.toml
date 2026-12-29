@@ -1,0 +1,11 @@
+id = "org.omnira.en.eggporncomics"
+name = "Eggporncomics"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://eggporncomics.com"]
+cover_origins = ["https://eggporncomics.com"]
+description = "Eggporncomics · en · manga"

@@ -1,0 +1,11 @@
+id = "org.omnira.en.visionhaze"
+name = "Vision Haze"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["comic"]
+nsfw = false
+origins = ["https://www.visionhaze.com"]
+cover_origins = ["https://www.visionhaze.com"]
+description = "Vision Haze · en · comic"

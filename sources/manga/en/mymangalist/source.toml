@@ -1,0 +1,11 @@
+id = "org.omnira.en.mymangalist"
+name = "MyMangaList"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www5.mymangalist.org"]
+cover_origins = ["https://www5.mymangalist.org"]
+description = "MyMangaList · en · manga"

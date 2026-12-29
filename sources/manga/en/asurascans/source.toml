@@ -1,0 +1,11 @@
+id = "org.omnira.en.asurascans"
+name = "Asura Scans"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhwa"]
+nsfw = false
+origins = ["https://asurascans.com", "https://api.asurascans.com"]
+cover_origins = ["https://asurascans.com"]
+description = "Asura Scans · en · manhwa"

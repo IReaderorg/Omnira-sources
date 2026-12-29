@@ -1,0 +1,11 @@
+id = "org.omnira.en.vixenlogic"
+name = "Vixen Logic"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["comic"]
+nsfw = true
+origins = ["https://www.vixenlogic.com"]
+cover_origins = ["https://www.vixenlogic.com"]
+description = "Vixen Logic · en · comic"

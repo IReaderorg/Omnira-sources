@@ -1,0 +1,11 @@
+id = "org.omnira.en.xlecx"
+name = "XlecX"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://xlecx.one"]
+cover_origins = ["https://xlecx.one"]
+description = "XlecX · en · manga"

@@ -1,0 +1,11 @@
+id = "org.omnira.en.onlythebesthentai"
+name = "Only The Best Hentai"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://onlythebesthentai.com"]
+cover_origins = ["https://onlythebesthentai.com"]
+description = "Only The Best Hentai · en · manga"

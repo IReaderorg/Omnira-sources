@@ -1,0 +1,11 @@
+id = "org.omnira.en.inkora"
+name = "Inkora"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://inkora.spacely.tech", "https://api.spacely.tech"]
+cover_origins = ["https://inkora.spacely.tech"]
+description = "Inkora · en · manga"

@@ -1,0 +1,11 @@
+id = "org.omnira.en.hentaipill"
+name = "HentaiPill"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://hentaipill.com"]
+cover_origins = ["https://hentaipill.com"]
+description = "HentaiPill · en · manga"

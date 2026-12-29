@@ -1,0 +1,11 @@
+id = "org.omnira.en.mangauno"
+name = "Manga.uno"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://manga.uno"]
+cover_origins = ["https://manga.uno"]
+description = "Manga.uno · en · manga"

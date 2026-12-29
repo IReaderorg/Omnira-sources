@@ -1,0 +1,11 @@
+id = "org.omnira.en.magusmanga"
+name = "Magus Manga"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://magustoon.org", "https://api.magustoon.org"]
+cover_origins = ["https://magustoon.org"]
+description = "Magus Manga · en · manga"

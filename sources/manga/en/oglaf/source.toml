@@ -1,0 +1,11 @@
+id = "org.omnira.en.oglaf"
+name = "Oglaf"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["comic"]
+nsfw = true
+origins = ["https://www.oglaf.com"]
+cover_origins = ["https://www.oglaf.com"]
+description = "Oglaf · en · comic"
