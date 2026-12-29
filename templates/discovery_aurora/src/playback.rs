@@ -76,7 +76,7 @@ struct Data {
 
 #[derive(Deserialize)]
 struct Attributes {
-    streaming: Vec<Stream>,
+    streaming: Vec<Value>,
     #[serde(flatten)]
     extra: Value,
 }
@@ -162,7 +162,9 @@ fn proposals(id: &str, body: &str, links: &mut Links) -> Result<()> {
     for fields in [&response.extra, &data.extra, &data.attributes.extra] {
         access(fields, id)?;
     }
-    if data.extra.get("id").is_some_and(|v| v.as_str() != Some(id)) {
+    // The exchange must identify the requested publisher video, including
+    // when two different seasons share a display episode number.
+    if data.extra.get("id").and_then(Value::as_str) != Some(id) {
         return Err(Fail::Stale);
     }
     let streams = data.attributes.streaming;
@@ -171,7 +173,11 @@ fn proposals(id: &str, body: &str, links: &mut Links) -> Result<()> {
     }
     let mut clear = Vec::new();
     let mut failure = Fail::Unavailable;
-    for stream in streams {
+    for value in streams {
+        let Ok(stream) = serde_json::from_value::<Stream>(value) else {
+            failure = Fail::InvalidResponse;
+            continue;
+        };
         let mut media = stream.media;
         if let Err(reason) = access(&media, id) {
             failure = reason;
@@ -188,6 +194,16 @@ fn proposals(id: &str, body: &str, links: &mut Links) -> Result<()> {
         {
             continue;
         }
+        // Preserve only an explicit, consistent audio tag on this clear
+        // stream. A German catalog, channel or caption is not audio evidence.
+        let mut languages = ["lang", "language", "lang_code"].into_iter()
+            .filter_map(|key| media[key].as_str())
+            .filter_map(europe_video::language)
+            .filter(|tag| tag.split(['-', '_']).next().is_some_and(|code| {
+                (2..=3).contains(&code.len()) && code.bytes().all(|c| c.is_ascii_alphabetic())
+            }))
+            .map(|tag| tag.replace('_', "-").to_ascii_lowercase());
+        let language = languages.next().filter(|tag| languages.all(|v| v == *tag));
         // Project only the reviewed video. No implicit subtitle, alternative
         // URL or third-party resource can inherit this row's protection flags.
         media
@@ -208,6 +224,9 @@ fn proposals(id: &str, body: &str, links: &mut Links) -> Result<()> {
                         | "seekable"
                 )
             });
+        if let Some(tag) = language {
+            media["lang"] = Value::String(tag);
+        }
         clear.push(media);
     }
     if clear.is_empty() {

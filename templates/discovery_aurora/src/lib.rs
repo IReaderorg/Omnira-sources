@@ -3,7 +3,10 @@
 mod guest;
 mod playback;
 mod transport;
-use europe_video::{Fail, Result, decode, identifier, text};
+use europe_video::{
+    Fail, Result, decode, identifier, text,
+    publication::{CATALOG_DATES, ResponseTime, TIME_UTILITY},
+};
 use omnira_source_sdk::{
     protocol::{BookDetails, BookItem, BookPage},
     simple::encode_query_component,
@@ -38,6 +41,8 @@ impl<C: Channel> Catalog for Aurora<C> {
     const ORIGINS: &'static [&'static str] = &[C::ORIGIN, SITE];
     const SECTIONS: &'static [(&'static str, &'static str, &'static str)] =
         &[("home", "Sendungen", "homepage")];
+    const PLAYBACK_FEATURES: &'static [omnira_source_sdk::capabilities::Feature] =
+        &[TIME_UTILITY, CATALOG_DATES];
     const RESOLVERS: &'static [Resolver] = &[Resolver {
         key: C::ENVIRONMENT,
         label: C::NAME,
@@ -76,23 +81,34 @@ impl<C: Channel> Catalog for Aurora<C> {
     }
 
     fn load(path: &str) -> Result<ListingDetails> {
+        Self::listing(path, false).map(|(listing, _)| listing)
+    }
+
+    fn load_playback(path: &str, _routing: bool) -> Result<(ListingDetails, Option<Offers>)> {
+        let (listing, blocked) = Self::listing(path, true)?;
+        let mut offers = published_offers(&listing.entries, C::ENVIRONMENT);
+        if let Some(rows) = &mut offers {
+            rows.retain(|key, _| !blocked.contains(key));
+        }
+        Ok((listing, offers))
+    }
+}
+
+impl<C: Channel> Aurora<C> {
+    fn listing(path: &str, playback: bool) -> Result<(ListingDetails, BTreeSet<String>)> {
         let id = slug(C::LIBRARY, path)?;
         let url = format!(
             "{SITE}/site/page/{id}/?filter[environment]={}&parent_slug={}&v=2",
             C::ENVIRONMENT,
             C::LIBRARY
         );
-        record(
-            &format!("{}/{path}", C::ORIGIN),
-            id,
-            &transport::catalog(&url)?,
-        )
-    }
-
-    fn load_playback(path: &str, _routing: bool) -> Result<(ListingDetails, Option<Offers>)> {
-        let listing = Self::load(path)?;
-        let offers = published_offers(&listing.entries, C::ENVIRONMENT);
-        Ok((listing, offers))
+        let (body, clock) = if playback {
+            let (body, time) = transport::timed(&url)?;
+            (body, Some(time))
+        } else {
+            (transport::catalog(&url)?, None)
+        };
+        scoped_record(&format!("{}/{path}", C::ORIGIN), id, &body, C::NAME, clock)
     }
 }
 
@@ -165,14 +181,39 @@ struct Item {
     item_type: Option<String>,
     video_type: Option<String>,
     show: Option<ShowRef>,
+    channel: Option<ChannelRef>,
+    publish_start: Option<String>,
+    publish_end: Option<String>,
     id: Option<String>,
     title: Option<String>,
     page_type: Option<String>,
     link: Option<Link>,
     alternate_id: Option<String>,
     url: Option<String>,
+    #[serde(default, deserialize_with = "coordinate")]
     episode_number: Option<u32>,
+    #[serde(default, deserialize_with = "coordinate")]
     season_number: Option<u32>,
+}
+
+fn coordinate<'de, D: serde::Deserializer<'de>>(decoder: D) -> std::result::Result<Option<u32>, D::Error> {
+    // A malformed number invalidates its own selection, not sibling seasons.
+    let value = serde_json::Value::deserialize(decoder)?;
+    Ok(value.as_u64().and_then(|n| u32::try_from(n).ok()))
+}
+
+#[derive(Deserialize)]
+struct ChannelRef {
+    #[serde(default)]
+    title: String,
+}
+
+fn same_channel(row: &Item, channel: &str) -> bool {
+    // A publisher's channel ID isn't a service environment. Compare the
+    // declared name only and let the scoped response own untagged rows.
+    let Some(source) = &row.channel else { return true };
+    let normalized = |s: &str| s.split_whitespace().collect::<String>().to_lowercase();
+    !source.title.trim().is_empty() && normalized(&source.title) == normalized(channel)
 }
 
 #[derive(Deserialize)]
@@ -290,19 +331,28 @@ fn promotional(kind: Option<&str>) -> bool {
     })
 }
 
-fn episodes(blocks: &[Block], owner: &str) -> Result<Vec<Episode>> {
+fn episodes(
+    blocks: &[Block], owner: &str, channel: &str, clock: Option<ResponseTime>,
+    blocked: &mut BTreeSet<String>,
+) -> Result<Vec<Episode>> {
     let mut ids = BTreeMap::new();
     let mut entries = Vec::new();
+    let mut windows = Vec::new();
     let mut inspected = 0usize;
     for block in blocks.iter().filter(|block| {
-        block.show_id.as_deref() == Some(owner) && !promotional(block.block_type.as_deref())
+        block.show_id.as_deref().is_none_or(|id| id == owner)
+            && !promotional(block.block_type.as_deref())
     }) {
         inspected = inspected.saturating_add(block.items.len());
         if inspected > 2048 {
             return Err(Fail::InvalidResponse);
         }
         for episode in &block.items {
-            if episode.show.as_ref().is_some_and(|show| show.id.as_deref() != Some(owner))
+            // Subsequent unlabelled blocks may contain related shows.
+            // Accept only children with their own matching show reference.
+            if block.show_id.is_none() && episode.show.is_none()
+                || episode.show.as_ref().is_some_and(|show| show.id.as_deref() != Some(owner))
+                || !same_channel(episode, channel)
                 || episode.page_type.as_deref() == Some("showpage")
                 || promotional(episode.video_type.as_deref())
                 || promotional(episode.item_type.as_deref())
@@ -316,6 +366,7 @@ fn episodes(blocks: &[Block], owner: &str) -> Result<Vec<Episode>> {
             if !identifier(id) {
                 return Err(Fail::InvalidResponse);
             }
+            windows.push((id, (episode.publish_start.as_deref(), episode.publish_end.as_deref())));
             let pair = (episode.season_number, episode.episode_number);
             if let Some(prior) = ids.insert(id, pair) {
                 if prior != pair {
@@ -341,10 +392,28 @@ fn episodes(blocks: &[Block], owner: &str) -> Result<Vec<Episode>> {
             }
         }
     }
+    if let Some(time) = clock {
+        let dates: Vec<_> = windows.iter().map(|(_, bounds)| *bounds).collect();
+        let available = time.windows(&dates).unwrap_or_else(|_| {
+            dates.iter().map(|&(start, end)| start.is_none() && end.is_none()).collect()
+        });
+        for ((id, _), available) in windows.into_iter().zip(available) {
+            if !available {
+                blocked.insert(format!("episode-{id}"));
+            }
+        }
+    }
     Ok(entries)
 }
 
+#[cfg(test)]
 fn record(key: &str, expected: &str, body: &str) -> Result<ListingDetails> {
+    scoped_record(key, expected, body, "Dmax", None).map(|(listing, _)| listing)
+}
+
+fn scoped_record(
+    key: &str, expected: &str, body: &str, channel: &str, clock: Option<ResponseTime>,
+) -> Result<(ListingDetails, BTreeSet<String>)> {
     let show: Show = decode(body)?;
     if show.slug != expected {
         return Err(Fail::Stale);
@@ -361,12 +430,14 @@ fn record(key: &str, expected: &str, body: &str) -> Result<ListingDetails> {
         .map(str::to_owned);
     // Dmax.load uses the primary show identity. More season blocks may
     // contribute only when the exact same show ID is repeated.
-    let entries = if let Some(owner) = show.blocks.iter().find_map(|b| b.show_id.as_deref())
-    {
+    let mut blocked = BTreeSet::new();
+    let owner = show.blocks.iter().filter(|block| !promotional(block.block_type.as_deref()))
+        .find_map(|block| block.show_id.as_deref());
+    let entries = if let Some(owner) = owner {
         if !identifier(owner) {
             return Err(Fail::InvalidResponse);
         }
-        Entries::Series(episodes(&show.blocks, owner)?)
+        Entries::Series(episodes(&show.blocks, owner, channel, clock, &mut blocked)?)
     } else {
         let mut videos = show.blocks.iter()
             .filter(|b| b.title.as_deref() == Some(&show.title)
@@ -387,7 +458,7 @@ fn record(key: &str, expected: &str, body: &str) -> Result<ListingDetails> {
             genres.push(name.to_owned());
         }
     }
-    Ok(ListingDetails {
+    Ok((ListingDetails {
         details: BookDetails {
             key: key.into(),
             title: name.into(),
@@ -398,7 +469,7 @@ fn record(key: &str, expected: &str, body: &str) -> Result<ListingDetails> {
             cover_url: None,
         },
         entries,
-    })
+    }, blocked))
 }
 
 #[cfg(test)]
@@ -488,6 +559,34 @@ mod tests {
 #[cfg(test)]
 mod episode_cases {
     use super::*;
+
+    #[test]
+    fn scoped_season_blocks_keep_publisher_ids_and_fail_closed_for_undated_hosts() {
+        let body = r#"{"slug":"river","title":"River","blocks":[
+            {"type":"related","showId":"other","items":[{"id":"75001","seasonNumber":1,"episodeNumber":1}]},
+            {"showId":"river","items":[
+                {"id":"75002","channel":{"title":"Tele 5"},"seasonNumber":1,"episodeNumber":2},
+                {"id":"75003","channel":{"title":"DMAX"},"seasonNumber":1,"episodeNumber":3},
+                {"id":"75004","seasonNumber":1,"episodeNumber":4,"publishEnd":"2025-01-01T00:00:00Z"},
+                {"id":"75005","seasonNumber":1,"episodeNumber":-1,"title":"Unknown"}
+            ]},
+            {"items":[
+                {"id":"75006","show":{"id":"river"},"seasonNumber":2,"episodeNumber":2},
+                {"id":"75007","show":{"id":"other"},"seasonNumber":2,"episodeNumber":3},
+                {"id":"75008","seasonNumber":2,"episodeNumber":4}
+            ]}
+        ]}"#;
+        let (listing, denied) = scoped_record(
+            "https://shows.example/mediathek/river", "river", body, "Tele5",
+            Some(ResponseTime::default()),
+        ).unwrap();
+        assert!(denied.contains("episode-75004"));
+        let mut options = published_offers(&listing.entries, "tele5").unwrap();
+        options.retain(|key, _| !denied.contains(key));
+        assert_eq!(options.keys().map(String::as_str).collect::<Vec<_>>(),
+                   ["episode-75002", "episode-75006"]);
+        assert!(options.values().all(|item| item.providers.contains("tele5")));
+    }
 
     #[test]
     fn same_show_seasons_retain_explicit_zero_and_exclude_promotions() {

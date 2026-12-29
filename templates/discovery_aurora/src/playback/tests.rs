@@ -139,6 +139,31 @@ fn only_clear_direct_video_is_proposed_for_later_origin_review() {
 }
 
 #[test]
+fn missing_exchange_identity_never_selects_a_different_episode() {
+    let mut reply = answer(vec![row()]);
+    reply["data"].as_object_mut().unwrap().remove("id");
+    assert!(matches!(read(&reply), Err(Fail::Stale)));
+}
+
+#[test]
+fn clear_sibling_retains_only_its_explicit_language() {
+    let mut clear = row();
+    clear["language"] = json!("de_DE");
+    clear["lang_code"] = json!("de-DE");
+    let mut other = row();
+    other["videoId"] = json!("71002");
+    other["language"] = json!("en");
+    let mut malformed = row();
+    malformed["protection"]["drmEnabled"] = json!("unknown");
+    let tracks = read(&answer(vec![malformed, other, clear.clone()])).unwrap();
+    assert_eq!(tracks.len(), 1);
+    assert_eq!(tracks[0].language.as_deref(), Some("de-de"));
+    clear["lang"] = json!("en");
+    assert!(read(&answer(vec![clear])).unwrap()[0].language.is_none());
+    assert!(read(&answer(vec![row()])).unwrap()[0].language.is_none());
+}
+
+#[test]
 fn ambiguous_access_never_defaults_to_clear_playback() {
     for flags in [
         json!(null),

@@ -12,7 +12,25 @@ pub(super) fn catalog(url: &str) -> Result<String> {
     }
 }
 
+/// Publication bounds belong to this exact catalog response. The playback
+/// exchange never returns its headers to the listing or date parser.
+pub(super) fn timed(url: &str) -> Result<(String, europe_video::publication::ResponseTime)> {
+    if !HTTP_V2.supported() {
+        return europe_video::get_timed(url);
+    }
+    let reply = response(&Request::get(url), 2 * 1024 * 1024)?;
+    let time = europe_video::publication::ResponseTime::from_response(&reply);
+    Ok((reply.body, time))
+}
+
 pub(super) fn send(request: &Request, limit: usize) -> Result<String> {
+    response(request, limit).map(|reply| reply.body)
+}
+
+fn response(
+    request: &Request,
+    limit: usize,
+) -> Result<omnira_source_sdk::protocol::HostHttpResponse> {
     let reply = request.send_text().map_err(|error| match error.as_str() {
         "source.authentication" => Fail::Authentication,
         "source.verification" => Fail::Verification,
@@ -36,7 +54,7 @@ pub(super) fn send(request: &Request, limit: usize) -> Result<String> {
         return Err(Fail::Permission);
     }
     match reply.status {
-        200 if reply.body.len() <= limit => Ok(reply.body),
+        200 if reply.body.len() <= limit => Ok(reply),
         200 => Err(Fail::InvalidResponse),
         401 => Err(Fail::Authentication),
         402 => Err(Fail::Subscription),
