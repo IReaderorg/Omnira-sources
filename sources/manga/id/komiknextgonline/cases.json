@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.id.komiknextgonline",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.id.komiknextgonline",
+          "lang": "id",
+          "nsfw": false,
+          "supports_latest": false
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://komiknextgonline.com/comic/page/1/",
+          "contentType": "text/html",
+          "body": "<span class=\"comic-thumbnail-wrapper\"><a href=\"/comic/pagi/\"><img alt=\"Pagi Cover\"></a></span>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://komiknextgonline.com/comic/pagi/",
+              "title": "Pagi"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://komiknextgonline.com/comic/pagi//episode/comic/pagi/"
+      },
+      "responses": [
+        {
+          "url": "https://komiknextgonline.com/comic/pagi/",
+          "contentType": "text/html",
+          "body": "<meta property=\"og:url\" content=\"/comic/pagi/\"><div id=\"spliced-comic\"><img src=\"/b\"><img src=\"/a\"></div>"
+        },
+        {
+          "url": "https://komiknextgonline.com/comic/pagi/",
+          "contentType": "text/html",
+          "body": "<meta property=\"og:url\" content=\"/comic/pagi/\"><div id=\"spliced-comic\"><img src=\"/b\"><img src=\"/a\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://komiknextgonline.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://komiknextgonline.com/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/pagi/",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

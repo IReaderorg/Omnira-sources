@@ -1,0 +1,11 @@
+id = "org.omnira.id.komiknextgonline"
+name = "Komik Next G Online"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://komiknextgonline.com"]
+cover_origins = ["https://komiknextgonline.com"]
+description = "Komik Next G Online · id manga"
