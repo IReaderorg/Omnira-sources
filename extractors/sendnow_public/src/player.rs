@@ -185,7 +185,9 @@ impl Listing {
     fn append(&mut self, child: Listing) -> Result<()> {
         self.binding = episode::merge(self.binding, child.binding).ok_or(Failure::Stale)?;
         for track in child.tracks {
-            if !self.tracks.iter().any(|v| v.key == track.key) {
+            if !self.tracks.iter().any(|v| v.key == track.key
+                || v.kind == track.kind && v.url == track.url && v.language == track.language)
+            {
                 self.tracks.push(track);
             }
         }
@@ -355,11 +357,29 @@ fn gather(
 fn km_page(
     page: &str, html: &str, id: &str, title: &str, scope: episode::Coordinates,
 ) -> Result<(Listing, Option<Watch>)> {
-    let (mut listing, conflicting_media) = match load_files(page, html, title, scope) {
+    let (mut listing, mut conflicting_media) = match load_files(page, html, title, scope) {
         Ok(listing) => (listing, false),
         Err(Failure::Stale) => (Listing { binding: scope, ..Listing::default() }, true),
         Err(other) => return Err(other),
     };
+    if !conflicting_media {
+        match players::kmcloud_tracks(SITE.origin(), listing.binding, title, html) {
+            Ok((tracks, binding)) => {
+                // Two independent players must not be combined merely
+                // because the page displays them side by side.
+                if !tracks.is_empty() && (!listing.has_video() || tracks.iter().any(|item| {
+                    item.kind == "video" && listing.tracks.iter().any(|visible| {
+                        visible.kind == "video" && visible.url == item.url
+                    })
+                })) {
+                    listing.append(Listing { tracks, binding, ..Listing::default() })?;
+                }
+            }
+            Err(Failure::Unavailable) => {}
+            Err(Failure::Stale) => conflicting_media = !listing.has_video(),
+            Err(other) => return Err(other),
+        }
+    }
     if listing.has_video() && !(ROUTING.supported() && CHOICES.supported()) {
         return Ok((listing, None));
     }
