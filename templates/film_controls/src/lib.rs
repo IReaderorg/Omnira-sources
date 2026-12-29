@@ -2,6 +2,7 @@
 //! Bind public article controls to a work and an explicit episode. The
 //! installer owns file services. The catalog can only propose references.
 pub mod coordinate;
+pub mod frames;
 mod controls;
 pub use controls::{PASSIVE, buttons};
 #[path = "../../../extractors/hubcloud_mov/src/reference.rs"]

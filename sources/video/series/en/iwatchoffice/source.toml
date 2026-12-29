@@ -1,0 +1,11 @@
+id = "org.omnira.en.iwatchoffice"
+name = "IWatchOffice"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["series"]
+nsfw = false
+origins = ["https://iwatchtheoffice.cc"]
+cover_origins = []
+description = "Browse standard and extended seasons. Search the public episode pages by title."

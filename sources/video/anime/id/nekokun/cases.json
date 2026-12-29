@@ -1,0 +1,335 @@
+{
+  "version": 1,
+  "source": "org.omnira.id.nekokun",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://nekokun.my.id/anime/?sub=&order=popular&page=2",
+          "contentType": "text/html",
+          "body": "<div class=\"listupd\"><article class=\"bs\"><div class=\"bsx\"><a href=\"/anime/river/\"><div class=\"tt\"><h2>River</h2></div></a></div></article></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://nekokun.my.id/anime/river/",
+              "title": "River"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "genre",
+      "request": {
+        "op": "book_list",
+        "listing_id": "action",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://nekokun.my.id/genres/action/page/2/",
+          "contentType": "text/html",
+          "body": "<div class=\"listupd\"><article class=\"bs\"><div class=\"bsx\"><a href=\"/anime/river/\"><div class=\"tt\"><h2>River</h2></div></a></div></article></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://nekokun.my.id/anime/river/",
+              "title": "River"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "public-search",
+      "request": {
+        "op": "search",
+        "query": "River",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://nekokun.my.id/page/2/?s=River",
+          "contentType": "text/html",
+          "body": "<div class=\"listupd\"><article class=\"bs\"><div class=\"bsx\"><a href=\"/anime/river/\"><div class=\"tt\"><h2>River</h2></div></a></div></article></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://nekokun.my.id/anime/river/",
+              "title": "River"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "stable-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "anime/river/"
+      },
+      "responses": [
+        {
+          "url": "https://nekokun.my.id/anime/river/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"entry-title\">River</h1><div class=\"spe\"><span>Tipe: Series</span></div><div class=\"eplister\"><ul><li><a href=\"/river-episode-2/\"><div class=\"epl-num\">2</div></a></li></ul></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "anime/river/",
+          "kind": "anime",
+          "parts": [
+            {
+              "key": "d.e2-d.river.rel.episode-2",
+              "number": "2"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "multiple-public-links",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.nekokun.anime.d.e2-d.river.rel.episode-2"
+      },
+      "playbackProvider": "nekokun",
+      "grants": [
+        "https://nekokun.my.id"
+      ],
+      "responses": [
+        {
+          "url": "https://nekokun.my.id/anime/river/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"entry-title\">River</h1><div class=\"spe\"><span>Tipe: Series</span></div><div class=\"eplister\"><ul><li><a href=\"/river-episode-2/\"><div class=\"epl-num\">2</div></a></li></ul></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://nekokun.my.id/river-episode-2/",
+          "contentType": "text/html",
+          "body": "<div class=\"player-embed\"><iframe src=\"https://goodstream.one/embed/River02\"></iframe></div><div class=\"soraurlx\"><a href=\"https://vidoza.net/embed-River_02.html\">720p</a><a href=\"https://goodstream.one/embed/River02\">1080p</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.nekokun.anime.d.e2-d.river.rel.episode-2",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.es.goodstream/e.River02",
+                      "seekable": true,
+                      "label": "Goodstream"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.River_02",
+                      "seekable": true,
+                      "label": "Vidoza 720p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "changed-under-same-number",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.nekokun.anime.d.e2-d.river.rel.episode-2"
+      },
+      "playbackProvider": "nekokun",
+      "grants": [
+        "https://nekokun.my.id"
+      ],
+      "responses": [
+        {
+          "url": "https://nekokun.my.id/anime/river/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"entry-title\">River</h1><div class=\"spe\"><span>Tipe: Series</span></div><div class=\"eplister\"><ul><li><a href=\"/river-replacement-2/\"><div class=\"epl-num\">2</div></a></li></ul></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "changed-number",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.nekokun.anime.d.e2-d.river.rel.episode-2"
+      },
+      "playbackProvider": "nekokun",
+      "grants": [
+        "https://nekokun.my.id"
+      ],
+      "responses": [
+        {
+          "url": "https://nekokun.my.id/anime/river/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"entry-title\">River</h1><div class=\"spe\"><span>Tipe: Series</span></div><div class=\"eplister\"><ul><li><a href=\"/river-episode-2/\"><div class=\"epl-num\">1</div></a></li></ul></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "no-live",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.nekokun.anime.d.e2-d.river.rel.episode-2"
+      },
+      "playbackProvider": "nekokun",
+      "grants": [
+        "https://nekokun.my.id"
+      ],
+      "responses": [
+        {
+          "url": "https://nekokun.my.id/anime/river/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"entry-title\">River</h1><div class=\"spe\"><span>Tipe: Live Action</span></div><div class=\"eplister\"><ul><li><a href=\"/river-episode-2/\"><div class=\"epl-num\">2</div></a></li></ul></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unsupported"
+    },
+    {
+      "name": "missing-video",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.nekokun.anime.d.e2-d.river.rel.episode-2"
+      },
+      "playbackProvider": "nekokun",
+      "grants": [
+        "https://nekokun.my.id"
+      ],
+      "responses": [
+        {
+          "url": "https://nekokun.my.id/anime/river/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"entry-title\">River</h1><div class=\"spe\"><span>Tipe: Series</span></div><div class=\"eplister\"><ul><li><a href=\"/river-episode-2/\"><div class=\"epl-num\">2</div></a></li></ul></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://nekokun.my.id/river-episode-2/",
+          "contentType": "text/html",
+          "body": "<div class=\"player-embed\"><iframe src=\"https://goodstream.one.evil.invalid/embed/Unsupported\"></iframe></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "movie-as-anime",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "anime/sol/"
+      },
+      "responses": [
+        {
+          "url": "https://nekokun.my.id/anime/sol/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"entry-title\">Sol</h1><div class=\"spe\"><span>Tipe: Movie</span></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "anime/sol/",
+          "parts": [
+            {
+              "key": "d.film-d.sol.abs.anime.sol",
+              "title": "Sol"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

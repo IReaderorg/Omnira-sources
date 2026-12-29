@@ -1,0 +1,257 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.iwatchoffice",
+  "cases": [
+    {
+      "name": "extended-list",
+      "request": {
+        "op": "book_list",
+        "listing_id": "the-office-extended-1",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://iwatchtheoffice.cc/season/the-office-extended-1",
+          "contentType": "text/html",
+          "body": "<ul class=\"post-lst\"><li><article><a class=\"lnk-blk\" href=\"/episode/the-office-extended-1x3/\"></a><h2>Red River</h2></article></li><li><article><a class=\"lnk-blk\" href=\"/episode/the-office-1x3/\"></a><h2>Lake</h2></article></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://iwatchtheoffice.cc/episode/the-office-extended-1x3/",
+              "title": "Red River"
+            },
+            {
+              "key": "https://iwatchtheoffice.cc/episode/the-office-1x3/",
+              "title": "Lake"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "own-episode-search",
+      "request": {
+        "op": "search",
+        "query": "River",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://iwatchtheoffice.cc/episodes/page/2/",
+          "contentType": "text/html",
+          "body": "<ul class=\"post-lst\"><li><article><a class=\"lnk-blk\" href=\"/episode/the-office-extended-1x3/\"></a><h2>Red River</h2></article></li><li><article><a class=\"lnk-blk\" href=\"/episode/the-office-1x3/\"></a><h2>Lake</h2></article></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://iwatchtheoffice.cc/episode/the-office-extended-1x3/",
+              "title": "Red River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "season-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "season/the-office-extended-1"
+      },
+      "responses": [
+        {
+          "url": "https://iwatchtheoffice.cc/season/the-office-extended-1",
+          "contentType": "text/html",
+          "body": "<h1>Season 1 (Extended)</h1><ul id=\"episode_by_temp\"><li><a class=\"lnk-blk\" href=\"/episode/the-office-extended-1x3/\"></a><h2>Red River</h2></li><li><a class=\"lnk-blk\" href=\"/episode/the-office-1x3/\"></a><h2>Other</h2></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "season/the-office-extended-1",
+          "kind": "series",
+          "parts": [
+            {
+              "key": "d.episode.the-office-extended-1x3",
+              "title": "Red River",
+              "number": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "extended-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "episode/the-office-extended-1x3/"
+      },
+      "responses": [
+        {
+          "url": "https://iwatchtheoffice.cc/episode/the-office-extended-1x3/",
+          "contentType": "text/html",
+          "body": "<h1>Red River</h1>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "episode/the-office-extended-1x3/",
+          "parts": [
+            {
+              "key": "d.episode.the-office-extended-1x3",
+              "title": "Red River",
+              "number": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "episode-server-choice",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.iwatchoffice.series.d.episode.the-office-extended-1x3"
+      },
+      "playbackProvider": "iwatchoffice",
+      "grants": [
+        "https://iwatchtheoffice.cc"
+      ],
+      "responses": [
+        {
+          "url": "https://iwatchtheoffice.cc/episode/the-office-extended-1x3/",
+          "contentType": "text/html",
+          "body": "<aside id=\"aa-options\"><div class=\"video\"><iframe src=\"https://vidoza.net/embed-River_03.html\"></iframe><iframe data-src=\"https://sendvid.com/embed/Long03\" src=\"https://outside.invalid/video\"></iframe><iframe src=\"https://sendvid.com/embed/Long03\"></iframe></div></aside>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.iwatchoffice.series.d.episode.the-office-extended-1x3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.River_03",
+                      "seekable": true,
+                      "label": "Vidoza"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.es.sendvid/e.Long03",
+                      "seekable": true,
+                      "label": "Sendvid"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-player-source",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.iwatchoffice.series.d.episode.the-office-extended-1x3"
+      },
+      "playbackProvider": "iwatchoffice",
+      "grants": [
+        "https://iwatchtheoffice.cc"
+      ],
+      "responses": [
+        {
+          "url": "https://iwatchtheoffice.cc/episode/the-office-extended-1x3/",
+          "contentType": "text/html",
+          "body": "<iframe src=\"https://sendvid.com/embed/Unlisted\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "refuse-unlisted-season",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.iwatchoffice.series.d.episode.the-office-extended-13x3"
+      },
+      "playbackProvider": "iwatchoffice",
+      "grants": [
+        "https://iwatchtheoffice.cc"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "wrong-origin",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.iwatchoffice.series.d.episode.the-office-extended-1x3"
+      },
+      "playbackProvider": "iwatchoffice",
+      "grants": [
+        "https://iwatchtheoffice.cc"
+      ],
+      "responses": [
+        {
+          "url": "https://iwatchtheoffice.cc/episode/the-office-extended-1x3/",
+          "contentType": "text/html",
+          "body": "<aside id=\"aa-options\"><div class=\"video\"><iframe src=\"https://not-vidoza.net/embed-River_03.html\"></iframe><iframe data-src=\"https://sendvid.com.evil.invalid/embed/Long03\" src=\"https://outside.invalid/video\"></iframe><iframe src=\"https://sendvid.com.evil.invalid/embed/Long03\"></iframe></div></aside>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    }
+  ]
+}
