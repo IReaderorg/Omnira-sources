@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.ko.newxtoon",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ko.newxtoon",
+          "lang": "ko",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://newxtoon5.com/comics?sort=popular&page=1",
+          "contentType": "text/html",
+          "body": "<a class=\"comic-link\" href=\"/comics/9\"><h3>Example</h3></a><a class=\"comic-link\" href=\"/comics/1\" data-cover-ad></a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://newxtoon5.com/comics/9",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://newxtoon5.com/comics/9/episode/2"
+      },
+      "responses": [
+        {
+          "url": "https://newxtoon5.com/comics/9/chapters?sort=latest&page=1",
+          "contentType": "application/json",
+          "body": "{\"chapters\": [{\"id\": 2, \"title\": \"Second\"}], \"has_more\": false}"
+        },
+        {
+          "url": "https://newxtoon5.com/comics/9/chapters/2",
+          "contentType": "text/html",
+          "body": "<div data-reader-canvas><div data-reader-page><img src=\"/2.png\" data-reader-image><img src=\"/1.png\" data-reader-image></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://newxtoon5.com/2.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://newxtoon5.com/1.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comics/9",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

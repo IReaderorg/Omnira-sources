@@ -1,0 +1,11 @@
+id = "org.omnira.ko.rawdex"
+name = "RawDEX"
+lang = "ko"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhwa"]
+nsfw = true
+origins = ["https://rawdex.net"]
+cover_origins = ["https://rawdex.net"]
+description = "RawDEX · ko manhwa"

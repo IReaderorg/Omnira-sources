@@ -1,0 +1,11 @@
+id = "org.omnira.ko.newxtoon"
+name = "NewXToon"
+lang = "ko"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhwa"]
+nsfw = true
+origins = ["https://newxtoon5.com"]
+cover_origins = ["https://newxtoon5.com"]
+description = "NewXToon · ko manhwa"
