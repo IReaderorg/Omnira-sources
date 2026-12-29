@@ -1,0 +1,11 @@
+id = "org.omnira.pt.montetai"
+name = "Monte Tai"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://montetaiscanlator.xyz"]
+cover_origins = ["https://montetaiscanlator.xyz"]
+description = "Illustrated series from Monte Tai."

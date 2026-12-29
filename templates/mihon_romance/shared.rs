@@ -1,0 +1,133 @@
+//! Apache-2.0. Common input handling for the standalone Keiyoushi adapters.
+//! HTTP, ABI limits, part membership and image review belong to mihon_regional.
+use crate::{reader::*, SITE};
+use omnira_source_sdk::{host::utilities, simple::encode_query_component as encode};
+use std::collections::BTreeSet;
+
+pub fn public(doc: Node) -> ResultOf<Node> {
+    if doc.select_first("#challenge-form, #cf-challenge-running, .cf-turnstile")?.is_some() {
+        return Err("source.verification".into());
+    }
+    if doc.select_first(".post-password-form, .login-required, .chapter-locked, .paywall")?.is_some() {
+        return Err(DENIED.into());
+    }
+    Ok(doc)
+}
+
+pub fn page(url: &str) -> ResultOf<Node> { public(document(url)?) }
+
+pub fn clean(raw: &str) -> ResultOf<&str> {
+    if raw.is_empty() || raw.len() > 384 || raw.starts_with('.') ||
+        raw.chars().any(|c| !(c.is_alphanumeric() || "-_.".contains(c))) { return Err(DENIED.into()); }
+    Ok(raw)
+}
+
+pub fn select(row: &Node, rule: &str) -> ResultOf<Option<String>> {
+    if rule.is_empty() { return Ok(None); }
+    let (selector, names) = rule.split_once('@').unwrap_or((rule, ""));
+    let node;
+    let child = if selector.is_empty() || selector == "." { row } else {
+        let Some(found) = row.select_first(selector)? else { return Ok(None); };
+        node = found;
+        &node
+    };
+    let value = if names.is_empty() { Some(child.text()) }
+        else { names.split('|').find_map(|name| child.attr(name).filter(|v| !v.trim().is_empty())) };
+    Ok(value.map(|v| v.trim().to_string()).filter(|v| !v.is_empty()))
+}
+
+pub fn need(row: &Node, rule: &str) -> ResultOf<String> { select(row, rule)?.ok_or_else(|| BAD.into()) }
+
+pub fn terms(doc: &Node, selector: &str) -> ResultOf<Vec<String>> {
+    if selector.is_empty() { return Ok(vec![]); }
+    let mut seen = BTreeSet::new();
+    Ok(doc.select(selector)?.into_iter().map(|v| v.text().trim().to_string())
+        .filter(|v| !v.is_empty() && seen.insert(v.to_lowercase())).collect())
+}
+
+pub fn at(url: &str, raw: &str) -> ResultOf<String> {
+    if raw.is_empty() || raw.starts_with('#') || raw.contains('\\') { return Err(DENIED.into()); }
+    if raw.starts_with('/') || raw.starts_with("https://") { return image(SITE, raw); }
+    if raw.contains(':') { return Err(DENIED.into()); }
+    let value = utilities::join(url, raw)?;
+    origin(&value)?;
+    Ok(value)
+}
+
+pub fn route(url: &str, raw: &str) -> ResultOf<String> {
+    let absolute = at(url, raw)?;
+    local_path(&absolute)
+}
+
+pub fn shown(node: &Node) -> ResultOf<bool> {
+    if node.attr("class").is_some_and(|v| v.split_whitespace().any(|token|
+        matches!(token, "premium" | "locked" | "paid" | "vip" | "is-locked" | "tag-vip" | "disabled"))) {
+        return Ok(false);
+    }
+    Ok(node.select_first(".fa-lock, .chapter-locked, .locked, [aria-disabled=true]")?.is_none())
+}
+
+pub fn times(rows: &mut [ChapterItem], dates: &[String], reference: Option<&str>) -> ResultOf<()> {
+    for (batch, raw) in rows.chunks_mut(100).zip(dates.chunks(100)) {
+        if raw.iter().all(String::is_empty) { continue; }
+        let parsed = utilities::dates(&raw.iter().map(String::as_str).collect::<Vec<_>>(), reference)?;
+        for (item, time) in batch.iter_mut().zip(parsed) { item.date_upload = time; }
+    }
+    Ok(())
+}
+
+pub fn direct(urls: Vec<String>) -> ResultOf<Images> {
+    if urls.is_empty() { return Err(BAD.into()); }
+    if urls.len() > 1024 { return Err(LIMIT.into()); }
+    let mut unknown = None;
+    for url in &urls {
+        let domain = origin(url)?;
+        if !crate::ORIGINS.contains(&domain) && unknown.replace(domain).is_some_and(|v| v != domain) {
+            return Err(DENIED.into());
+        }
+    }
+    Ok(Images::Direct(urls))
+}
+
+pub fn gallery(doc: &Node, url: &str, selector: &str, attrs: &str) -> ResultOf<Images> {
+    let mut urls = Vec::new();
+    for element in doc.select(selector)? {
+        let value = need(&element, &format!("@{attrs}"))?;
+        urls.push(at(url, &value)?);
+    }
+    direct(urls)
+}
+
+pub fn params(template: &str, page: u32, query: &str) -> String {
+    template.replace("{page}", &page.to_string()).replace("{query}", &encode(query))
+        .replace("{paged}", &if page == 1 { String::new() } else { format!("page/{page}/") })
+}
+
+pub fn option_fields(items: &[(&str, &str)]) -> Vec<FilterDef> {
+    items.iter().map(|&(id,label)| FilterDef::Text { id: id.into(), label: label.into() }).collect()
+}
+
+pub fn parameter(url: &mut String, key: &str, value: &str) {
+    url.push(if url.contains('?') { '&' } else { '?' });
+    url.push_str(&encode(key));
+    url.push('=');
+    url.push_str(&encode(value));
+}
+
+pub fn string(v: &Value) -> Option<String> {
+    match v {
+        Value::Number(n) => Some(n.to_string()),
+        Value::String(s) if !s.trim().is_empty() => Some(s.trim().into()),
+        _ => None,
+    }
+}
+
+pub fn scalar(v: &Value) -> ResultOf<String> { string(v).ok_or_else(|| BAD.into()) }
+
+pub fn list(strings: &Value, key: &str) -> Vec<String> {
+    if let Some(text) = strings.as_str() {
+        return text.split(',').map(str::trim).filter(|v| !v.is_empty()).map(str::to_owned).collect();
+    }
+    strings.as_array().into_iter().flatten().filter_map(|v|
+        if key.is_empty() { string(v) } else { string(&v[key]) }).collect()
+}
