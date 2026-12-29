@@ -1,0 +1,11 @@
+id = "org.omnira.ja.mangakoma"
+name = "Manga Koma"
+lang = "ja"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://mangakoma01.top"]
+cover_origins = ["https://mangakoma01.top"]
+description = "Weekly rankings, recent series, site label filters and public chapter images."

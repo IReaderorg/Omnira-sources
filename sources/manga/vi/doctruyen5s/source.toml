@@ -1,0 +1,11 @@
+id = "org.omnira.vi.doctruyen5s"
+name = "DocTruyen5s"
+lang = "vi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://manga.io.vn"]
+cover_origins = ["https://manga.io.vn"]
+description = "Weekly rankings, recent series, site label filters and public chapter images."
