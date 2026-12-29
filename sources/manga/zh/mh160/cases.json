@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "source": "org.omnira.zh.mh160",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.zh.mh160",
+          "lang": "zh",
+          "nsfw": false,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://m.mh160mh.com/kanmanhua/zaixian_hit.html",
+          "contentType": "text/html",
+          "body": "<div class=\"itemBox\"><div class=\"itemTxt\"><a class=\"title\" href=\"/kanmanhua/sky/\">天</a></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.mh160mh.com/kanmanhua/sky/",
+              "title": "天"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.mh160mh.com/kanmanhua/sky//episode/kanmanhua/sky/1.html"
+      },
+      "responses": [
+        {
+          "url": "https://www.mh160mh.com/kanmanhua/sky/",
+          "contentType": "text/html",
+          "body": "<ul id=\"chapterList_ul1\"><li><a href=\"/kanmanhua/sky/1.html\"><p>一</p></a></li></ul>"
+        },
+        {
+          "url": "https://www.mh160mh.com/kanmanhua/sky/1.html",
+          "contentType": "text/html",
+          "body": "<script>var qTcms_S_m_murl_e = \"aHR0cHM6Ly93d3cubWgxNjBtaC5jb20vYiRxaW5ndGlhbmR5JGh0dHBzOi8vd3d3Lm1oMTYwbWguY29tL2E=\";</script>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.mh160mh.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.mh160mh.com/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "removed-title",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.mh160mh.com/kanmanhua/sky//episode/kanmanhua/sky/1.html"
+      },
+      "responses": [
+        {
+          "url": "https://www.mh160mh.com/kanmanhua/sky/",
+          "contentType": "text/html",
+          "body": "<ul id=\"chapterList_ul1\"><li><a href=\"/kanmanhua/sky/1.html\"><p>一</p></a></li></ul>"
+        },
+        {
+          "url": "https://www.mh160mh.com/kanmanhua/sky/1.html",
+          "contentType": "text/html",
+          "body": "<script>qTcms_S_m_murl_e=\"K2h0dHBzOi8vd3d3Lm1oMTYwbWguY29tL3JlbW92ZWQ=\";</script>"
+        }
+      ],
+      "expectError": "source.removed"
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "kanmanhua/sky/",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

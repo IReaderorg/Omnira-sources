@@ -1,0 +1,11 @@
+id = "org.omnira.ja.kumaraw"
+name = "Kumaraw"
+lang = "ja"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://kumaraw.com"]
+cover_origins = ["https://kumaraw.com"]
+description = "Kumaraw · ja manga"
