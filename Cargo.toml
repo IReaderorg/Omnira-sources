@@ -119,6 +119,7 @@ exclude = [
     "extractors/krakenfiles",
     "extractors/mediafire_public",
     "extractors/meownime_ltd",
+    "extractors/modiplay_public",
     "extractors/multicloudlinks_cc",
     "extractors/multicloudlinks_com",
     "extractors/new10_gdflix_io",
