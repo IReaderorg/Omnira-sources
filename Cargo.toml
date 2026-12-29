@@ -10,6 +10,7 @@ members = [
     "templates/discovery_aurora",
     "templates/europe_video",
     "templates/film_controls",
+    "templates/german_players",
     "templates/madara",
     "templates/mihon_album",
     "templates/mihon_archive",
