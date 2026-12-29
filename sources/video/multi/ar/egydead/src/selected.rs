@@ -76,7 +76,7 @@ pub(super) fn open(req:&Request, edition:Edition<'_>, target:&str) -> Result<Pag
     } else {
         (watch,files)
     };
-    sites::choose(req,edition,&url,files,&[Service::Vidoza])
+    sites::choose(req,edition,&url,files,&[Service::Vidoza, Service::Videzz, Service::KoramaUp])
 }
 
 #[cfg(test)]

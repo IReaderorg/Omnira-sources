@@ -22,6 +22,7 @@ pub fn controls(selectors: &str) -> String {
 pub struct Choices {
     pub direct: Links,
     mirrors: Vec<Track>,
+    typed: Vec<(String,String)>,
 }
 
 impl Choices {
@@ -29,6 +30,17 @@ impl Choices {
     // accidentally go to the player as if it were a direct file.
     pub fn registered(&mut self, url: &str, label: Option<&str>) -> bool {
         if !services::public_player_origin(url) { return false; }
+        // These two registrations constrain the work kind. Wait for
+        // the approved edition rather than recasting a film as a series.
+        if url.len() <= 220 && !url.contains(['?', '#', '@', '%', '\\'])
+            && (url.starts_with("https://sendvid.com/") || url.starts_with("https://csst.online/"))
+        {
+            if self.typed.len() < 16 && !self.typed.iter().any(|(listed,_)|listed==url) {
+                let name = label.filter(|s|s.len()<=128).unwrap_or_default();
+                self.typed.push((url.to_owned(),name.to_owned()));
+            }
+            return true;
+        }
         if self.mirrors.len() < 16
             && let Some(mut track) = services::public_player(url)
             && !self.mirrors.iter().any(|t| t.deferred_key == track.deferred_key)
@@ -41,7 +53,16 @@ impl Choices {
         true
     }
 
-    fn tracks(self, edition: Edition<'_>) -> Result<Vec<Track>> {
+    fn tracks(mut self, edition: Edition<'_>) -> Result<Vec<Track>> {
+        for (url,label) in self.typed {
+            if let Some(mut track) = services::public_player_for(&url,edition)
+                && !self.mirrors.iter().any(|old|old.deferred_key == track.deferred_key)
+            {
+                if self.mirrors.len() >= 16 {return Err(Failure::InvalidResponse);}
+                media::describe_choice(&mut track,&label,"Multi Audio");
+                self.mirrors.push(track);
+            }
+        }
         let mut tracks = match self.direct.segment(edition, "renditions") {
             Ok(segment) => segment.tracks,
             Err(Failure::Unavailable) => vec![],
@@ -81,6 +102,23 @@ mod tests {
     use super::*;
 
     #[test]
+    fn sendvid_is_an_explicit_series_choice_only() {
+        let make = || {
+            let mut offers = Choices::default();
+            assert!(offers.registered("https://sendvid.com/embed/River456",None));
+            let file = media::video("https://media.example.org/story.mp4",None,"River",
+                None,None,None,"file").unwrap();
+            offers.direct.add(file).unwrap();
+            offers
+        };
+        let series = make().tracks(Edition::series()).unwrap();
+        assert_eq!(series.len(),2);
+        assert_eq!(series[1].deferred_key.as_deref(),Some("extract/org.omnira.es.sendvid/e.River456"));
+        assert_eq!(make().tracks(Edition::movie()).unwrap().len(),1);
+        assert_eq!(make().tracks(Edition::anime()).unwrap().len(),1);
+    }
+
+    #[test]
     fn never_fall_back_to_a_file_for_a_recognized_player_or_lose_direct_video() {
         let mut choices = Choices::default();
         assert!(choices.registered("https://vidoza.net/unsafe.mp4", None));
@@ -101,3 +139,5 @@ mod tests {
         assert!(tracks.iter().all(|t| !t.cast && !t.download));
     }
 }
+
+

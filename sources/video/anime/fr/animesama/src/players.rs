@@ -2,7 +2,7 @@
 //! Static player arrays published by the site. Never run scripts, turn
 //! availability flags into URLs or follow a player identifier.
 use super::{AnimeSama, Failure, Result, Web, media, routes, routing, web};
-use omnira_source_sdk::content::Track;
+use omnira_source_sdk::{content::Track, templates::media::Edition};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Default)]
@@ -97,10 +97,14 @@ impl Table {
                     let url=url.replace("\\/","/");
                     // A registered player with a file-like suffix is still
                     // a player. Never reinterpret it as a direct video.
-                    let offered = if routes::public_player_origin(&url) {
-                        self.routing && routes::public_player(&url).is_some()
+                    let offered = if super::player_origin::published(&url) {
+                        // Existing dedicated Sendvid and Ansembed origins
+                        // have their own offers, independent of the registry.
+                        true
+                    } else if routes::public_player_origin(&url) {
+                        self.routing && routes::public_player_for(&url, Edition::anime()).is_some()
                     } else {
-                        super::player_origin::published(&url) || rendition(&url, rank, "vo").is_some()
+                        rendition(&url, rank, "vo").is_some()
                     };
                     if let Some(old)=entry {
                         if offered && url!=*old{return Err(Failure::Stale);}
@@ -162,11 +166,13 @@ impl Table {
         // Legacy routing can expose one service only. Do not select one
         // of several mirrors on the user's behalf. Keep direct options
         // and the separately approved Sendvid/Ansembed entries.
+        let registered = |url: &str| routes::public_player_origin(url)
+            && !super::player_origin::published(url);
         let mut first = None;
         let hide_mirrors = self.routing && !self.choices && candidates.clone().any(|(_, url)| {
-            routes::public_player_origin(url) && *first.get_or_insert(url) != url
+            registered(url) && *first.get_or_insert(url) != url
         });
-        candidates.filter(move |(_, url)| !hide_mirrors || !routes::public_player_origin(url))
+        candidates.filter(move |(_, url)| !hide_mirrors || !registered(url))
     }
 
     pub(super) fn deliver(&self, index: usize, number: u32, lang: &str) -> Result<Vec<Track>> {
@@ -179,7 +185,7 @@ impl Table {
         for (rank, url) in self.slots(index) {
             if super::player_origin::published(url) || !fresh.insert(url) { continue; }
             if routes::public_player_origin(url) {
-                let Some(mut track) = routes::public_player(url) else { continue };
+                let Some(mut track) = routes::public_player_for(url, Edition::anime()) else { continue };
                 let edition = lang.to_ascii_uppercase();
                 track.label.push_str(&format!(" · Lecteur {rank} · {edition}"));
                 track.edition = Some(edition);
@@ -271,6 +277,21 @@ mod tests {
     }
 
     #[test]
+    fn dedicated_sendvid_survives_registry_overlap_without_implicit_episode_choice() {
+        let mut old = Table::default();
+        old.read("eps1=['https://sendvid.com/embed/River07'];").unwrap();
+        assert_eq!(old.episodes().unwrap(),vec![(0,1)]);
+        let mut one = Table {routing:true, ..Table::default()};
+        one.read("eps1=['https://sendvid.com/embed/River07'];eps2=['https://csst.online/embed/River07'];").unwrap();
+        assert_eq!(one.slots(0).count(),2);
+        let tracks = one.deliver(0,1,"vf").unwrap();
+        assert_eq!(tracks.len(),1);
+        assert_eq!(tracks[0].deferred_key.as_deref(),Some("extract/org.omnira.uk.csst/csst.River07"));
+        one.read("eps3=['https://vidoza.net/embed-Mirror02.html'];").unwrap();
+        assert_eq!(one.slots(0).collect::<Vec<_>>(),vec![(1,"https://sendvid.com/embed/River07")]);
+    }
+
+    #[test]
     fn ambiguous_calls_and_embeds_are_not_replacements() {
         let mut t=Table::default();
         t.read("creerListe(5,6);eps1=['https://embed.example.org/iframe','https://media.example.org/r.mp4'];").expect("range");
@@ -279,3 +300,5 @@ mod tests {
         assert!(rendition("https://media.example.org/r.mp4?signature=private",1,"vf").is_none());
     }
 }
+
+
