@@ -22,7 +22,8 @@ fn find(key: &str) -> Reply<(&'static str, &'static str)> {
     TITLES.iter().find(|(_,route)| {
         let current=route.trim_matches('/');
         input==current || (current.rsplit('/').next()==Some(slug)
-            && (input==slug || input.strip_prefix("manga/")==Some(slug) || input.strip_prefix("series/")==Some(slug)))
+            && (input==slug || input.strip_prefix("manga/")==Some(slug) || input.strip_prefix("series/")==Some(slug)
+                || SLUG=="readsololevelingmangamanhwaonline" && matches!(input,"solo-leveling-novel"|"manga/solo-leveling-novel"|"series/solo-leveling-novel")))
     }).copied().ok_or_else(|| DENIED.into())
 }
 
@@ -123,8 +124,9 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
 }
 
 pub fn pages(key: &str) -> Reply<Vec<String>> {
-    let url=current_url(route);
-    let doc=document(&url)?;
+    // The series URL supplies the index. Resolve each image against the
+    // selected chapter, including the table and one-shot dropdown variants.
+    let doc=document(local(key)?)?;
     match SLUG {
         "towerofgodmangaonline" => {
             let mut urls = images(&doc, key, "img[src*='blogger.googleusercontent.com'], img[src*='bp.blogspot.com']", &["src"])?;

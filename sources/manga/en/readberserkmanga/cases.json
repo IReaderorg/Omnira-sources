@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.readberserkmanga",
+  "cases": [
+    {
+      "name": "selected-chapter-relative-pages",
+      "request": {"op":"chapter_content","chapter_key":"https://readberserk.com/chapter/sample/"},
+      "responses": [
+        {"url":"https://readberserk.com/chapter/sample/","contentType":"text/html","body":"<div class='pages'><img class='pages__img' src='z.png'><img class='pages__img' src='a.png'></div>"}
+      ],
+      "expect":{"kind":"chapter_content","pages":[
+        {"kind":"image_url","url":"https://readberserk.com/chapter/sample/z.png"},
+        {"kind":"image_url","url":"https://readberserk.com/chapter/sample/a.png"}
+      ]}
+    }
+  ]
+}
