@@ -217,7 +217,13 @@ pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookP
         }
     }
     let [array_path,id,title,poster,last] = CONFIG.catalog;
-    let mut items = if MODULE=="aniverse" && mode=="latest" {
+    let mut items = if MODULE=="shadowmanga" && mode=="popular" {
+        let mut rows=vec![];
+        for group in array(&data)? {rows.extend(array(&group["series"])?.iter());}
+        rows
+    } else if MODULE=="shadowmanga" && mode=="latest" {
+        array(&data["items"])?.iter().map(|v|&v["serie"]).collect()
+    } else if MODULE=="aniverse" && mode=="latest" {
         array(&data["items"])?.iter().collect()
     } else if MODULE == "mangaflix" && mode == "popular" {
         let section = array(&data["data"])?.iter().find(|v|v["key"]=="most-read").ok_or(BAD)?;
@@ -318,6 +324,11 @@ pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookP
             "rating" => items.sort_by(|a,b| b["rating"].as_f64().partial_cmp(&a["rating"].as_f64()).unwrap_or(std::cmp::Ordering::Equal)),
             _ => {}
         }
+    }
+    if MODULE=="shadowmanga" && mode=="search" {
+        let excluded=filter_text(f,"_exclude");
+        items.retain(|v|!list(&v["generos"],"").iter().any(|g|excluded.split(',').any(|x|x.trim()==g)));
+        items.sort_by_key(|v|string(&v["titulo"]));
     }
     let mut seen = BTreeSet::new();
     let mut books = vec![];
@@ -497,7 +508,7 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     let has_next_page = more(&data,n,last);
     if chapters.is_empty() && !has_next_page { return Err(DENIED.into()); }
     times(&mut chapters,&dates,None)?;
-    if matches!(MODULE,"bigsolo" | "toonbr" | "mangaar" | "mangastop" | "saikaiscan" | "lycantoons" | "manhwaweb" | "minuscreators" | "fokascans" | "yuriisland" | "mangotoons" | "dropescan" | "rimuscans" | "poseidonscans") { chapters.sort_by(|a,b| a.number.partial_cmp(&b.number).unwrap_or(std::cmp::Ordering::Equal)); }
+    if matches!(MODULE,"shadowmanga" | "bigsolo" | "toonbr" | "mangaar" | "mangastop" | "saikaiscan" | "lycantoons" | "manhwaweb" | "minuscreators" | "fokascans" | "yuriisland" | "mangotoons" | "dropescan" | "rimuscans" | "poseidonscans") { chapters.sort_by(|a,b| a.number.partial_cmp(&b.number).unwrap_or(std::cmp::Ordering::Equal)); }
     else if !CONFIG.ascending { chapters.reverse(); }
     Ok(ChapterPage { chapters, has_next_page })
 }

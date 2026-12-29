@@ -1,0 +1,11 @@
+id = "org.omnira.fr.mangaplexe"
+name = "Mangaplexe"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.mangaplexe.com"]
+cover_origins = ["https://www.mangaplexe.com"]
+description = "Illustrated series from Mangaplexe."
