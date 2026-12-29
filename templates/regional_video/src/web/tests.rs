@@ -82,7 +82,7 @@ fn scoped_media_controls_fit_the_host_and_keep_actual_item_coordinates() {
     captions[5] = Some("english".into());
     let mut unrelated = captions.clone();
     unrelated[0] = Some("https://cc.example.org/River.S2E4.vtt".into());
-    let tracks = media_controls(
+    let (_, tracks) = media_controls(
         "https://site.example.org/watch", "Series", (None, None),
         &[first, conflicting, lazy, unrelated, captions],
     ).expect("same episode only");

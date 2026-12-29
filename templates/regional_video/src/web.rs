@@ -14,6 +14,8 @@ use omnira_source_sdk::{
 };
 use std::{collections::BTreeSet, marker::PhantomData};
 
+pub mod steps;
+
 pub type Result<T> = std::result::Result<T, Failure>;
 pub type Row = Vec<Option<String>>;
 pub type Field = (&'static str, &'static str);
@@ -281,6 +283,12 @@ pub trait Web: Sized {
     const PLAYER: &'static str = "video";
     const EXTRACTOR_ROUTING: bool = false;
     const EXTRACTOR_CHOICES: bool = false;
+    /// Only new selections on a negotiated host use this handler.
+    const STEPS: Option<steps::Handler> = None;
+    /// Further restrict public GET paths to the selected provider and asset.
+    fn step_path(target: &str, path: &str) -> bool {
+        target == path && route(path).is_ok()
+    }
     // A reviewed metadata route may use a localized slug. The selected
     // provider still has the stricter canonical handle and route checks.
     fn catalog_path(raw: &str) -> Result<&str> {
@@ -355,11 +363,16 @@ pub(crate) fn index<T: Web>(req: &Request, entries: Vec<Episode>) -> Result<Page
             page.next_cursor = page.work.parts.last().map(|p| p.key.clone());
             break;
         }
+        let marker = if T::STEPS.is_some() && steps::FEATURE.supported() {
+            "steps."
+        } else {
+            ""
+        };
         let mut server = Track::playback_server(
             T::KEY,
             "video",
             T::NAME,
-            &format!("builtin.{}.{kind}.{id}", T::KEY),
+            &format!("builtin.{}.{marker}{kind}.{id}", T::KEY),
         )?;
         server.seekable = true;
         let segments = vec![edition.segment("main", vec![server])];
@@ -417,6 +430,7 @@ impl<T: Web> Site for Hosted<T> {
     const HTML: bool = true;
     const EXTRACTOR_ROUTING: bool = T::EXTRACTOR_ROUTING;
     const EXTRACTOR_CHOICES: bool = T::EXTRACTOR_CHOICES;
+    const PLAYBACK_STEPS: bool = T::STEPS.is_some();
     fn list(id: &str, n: u32) -> Result<BookPage> {
         T::list(id, n)
     }
@@ -441,13 +455,15 @@ impl<T: Web> Site for Hosted<T> {
         if key != T::KEY {
             return Err(Failure::Permission);
         }
-        let (kind, id) = handle
-            .strip_prefix(&format!("builtin.{key}."))
-            .and_then(|raw| raw.split_once('.'))
-            .ok_or(Failure::Permission)?;
+        let raw = handle.strip_prefix(&format!("builtin.{key}.")).ok_or(Failure::Permission)?;
+        let stepped = raw.strip_prefix("steps.");
+        let (kind, id) = stepped.unwrap_or(raw).split_once('.').ok_or(Failure::Permission)?;
         let target = decode(id)?;
         if !T::playable(&target) {
             return Err(Failure::Permission);
+        }
+        if stepped.is_some() {
+            return steps::dispatch::<T>(req, handle, edition(kind)?, &target);
         }
         T::selection(req, edition(kind)?, &target)
     }
@@ -530,6 +546,12 @@ pub fn html5_tracks(page: &str, body: &str, name: &str, player: &str) -> Result<
 pub(crate) fn html5_scoped(
     page: &str, body: &str, name: &str, player: &str, scope: crate::episode::Coordinates,
 ) -> Result<Vec<Track>> {
+    html5_bound(page, body, name, player, scope).map(|(_, tracks)| tracks)
+}
+
+fn html5_bound(
+    page: &str, body: &str, name: &str, player: &str, scope: crate::episode::Coordinates,
+) -> Result<(crate::episode::Coordinates, Vec<Track>)> {
     use crate::episode;
 
     let safe = format!("{player}{PUBLIC_MEDIA}");
@@ -553,7 +575,7 @@ pub(crate) fn html5_scoped(
 
 fn media_controls(
     page: &str, name: &str, scope: crate::episode::Coordinates, sources: &[Row],
-) -> Result<Vec<Track>> {
+) -> Result<(crate::episode::Coordinates, Vec<Track>)> {
     use crate::episode;
 
     let mut chosen = scope;
@@ -608,7 +630,7 @@ fn media_controls(
             add_control(&mut tracks, track);
         }
     }
-    Ok(tracks)
+    Ok((chosen, tracks))
 }
 
 /// Some sites render direct file options in player controls instead of

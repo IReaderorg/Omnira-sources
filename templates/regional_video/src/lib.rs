@@ -39,6 +39,7 @@ pub trait Site {
     const HTML: bool = false;
     const EXTRACTOR_ROUTING: bool = false;
     const EXTRACTOR_CHOICES: bool = false;
+    const PLAYBACK_STEPS: bool = false;
     fn origins() -> Vec<String> {
         vec![Self::BASE.into()]
     }
@@ -160,6 +161,9 @@ impl<S: Site> ExtendedSource for Guest<S> {
         }
         if S::EXTRACTOR_CHOICES {
             capabilities.push(routing::CHOICES.optional());
+        }
+        if S::PLAYBACK_STEPS {
+            capabilities.push(web::steps::FEATURE.optional());
         }
         if S::HTML {
             capabilities.push(HTML_ROWS.required());
