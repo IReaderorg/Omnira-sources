@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.tulinhtruyen",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.vi.tulinhtruyen",
+          "lang": "vi",
+          "nsfw": false,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.tulinh.workers.dev/manga?limit=20&offset=0&includes%5B%5D=cover_art&order%5Bview_count%5D=desc",
+          "contentType": "application/json",
+          "body": "{\"data\": [{\"id\": \"rain\", \"attributes\": {\"title\": {\"vi\": \"Rain\", \"en\": \"Rainfall\"}}}], \"limit\": 20, \"offset\": 0, \"total\": 1}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://api.tulinh.workers.dev/manga/rain",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://api.tulinh.workers.dev/manga/rain/episode/spring"
+      },
+      "responses": [
+        {
+          "url": "https://api.tulinh.workers.dev/manga/rain/feed?limit=500&order%5Bchapter%5D=desc",
+          "contentType": "application/json",
+          "body": "{\"data\": [{\"id\": \"spring\", \"attributes\": {\"chapter\": \"1\"}}]}"
+        },
+        {
+          "url": "https://api.tulinh.workers.dev/at-home/server/spring",
+          "contentType": "application/json",
+          "body": "{\"chapter\": {\"hash\": \"frames\", \"data\": [\"b\", \"a\"]}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://api.tulinh.workers.dev/media/s0/frames/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://api.tulinh.workers.dev/media/s0/frames/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/rain",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.khotruyen",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.vi.khotruyen",
+          "lang": "vi",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.khotruyen.site/api/stories?filter=manga&sort=views_desc&page=1&perPage=20&paginated=1",
+          "contentType": "application/json",
+          "body": "{\"data\": [{\"type\": \"manga\", \"slug\": \"rain\", \"title\": \"Rain\", \"isAdult\": false, \"chapters\": [{\"slug\": \"one\", \"mediaType\": \"image\", \"title\": \"First\", \"pages\": [{\"url\": \"/a\", \"index\": 2}, {\"url\": \"/b\", \"index\": 1}]}]}], \"meta\": {\"page\": 1, \"totalPages\": 1}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://khotruyen.site/truyen/rain",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://khotruyen.site/truyen/rain/episode/one"
+      },
+      "responses": [
+        {
+          "url": "https://api.khotruyen.site/api/stories/rain",
+          "contentType": "application/json",
+          "body": "{\"type\": \"manga\", \"slug\": \"rain\", \"title\": \"Rain\", \"isAdult\": false, \"chapters\": [{\"slug\": \"one\", \"mediaType\": \"image\", \"title\": \"First\", \"pages\": [{\"url\": \"/a\", \"index\": 2}, {\"url\": \"/b\", \"index\": 1}]}]}"
+        },
+        {
+          "url": "https://api.khotruyen.site/api/stories/rain/chapters/one",
+          "contentType": "application/json",
+          "body": "{\"type\": \"manga\", \"slug\": \"rain\", \"title\": \"Rain\", \"isAdult\": false, \"chapters\": [{\"slug\": \"one\", \"mediaType\": \"image\", \"title\": \"First\", \"pages\": [{\"url\": \"/a\", \"index\": 2}, {\"url\": \"/b\", \"index\": 1}]}]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://api.khotruyen.site/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://api.khotruyen.site/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen/rain",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
