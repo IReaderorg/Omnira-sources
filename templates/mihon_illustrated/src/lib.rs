@@ -59,7 +59,7 @@ pub fn safe_path(path: &str) -> ResultOf<()> {
 }
 
 pub fn get(url: &str) -> ResultOf<String> {
-    anonymous(HostHttpRequest::get(url))
+    Ok(response(url)?.body)
 }
 
 pub fn localized(url: &str, lang: &str) -> ResultOf<String> {
@@ -68,10 +68,14 @@ pub fn localized(url: &str, lang: &str) -> ResultOf<String> {
     }
     let mut request = HostHttpRequest::get(url);
     request.headers.insert("Accept-Language".into(),lang.into());
-    anonymous(request)
+    Ok(anonymous(request)?.body)
 }
 
-fn anonymous(mut request: HostHttpRequest) -> ResultOf<String> {
+pub fn response(url:&str) -> ResultOf<HostHttpResponse> {
+    anonymous(HostHttpRequest::get(url))
+}
+
+fn anonymous(mut request: HostHttpRequest) -> ResultOf<HostHttpResponse> {
     request.allow_redirects = false;
     request.use_cookies = false;
     let response = http::request(&request)?;
@@ -79,7 +83,7 @@ fn anonymous(mut request: HostHttpRequest) -> ResultOf<String> {
         return Err(DENIED.into());
     }
     match response.status {
-        200 if response.body.len() <= 2 * 1024 * 1024 => Ok(response.body),
+        200 if response.body.len() <= 2 * 1024 * 1024 => Ok(response),
         200 => Err(LIMIT.into()),
         401 => Err("source.authentication".into()),
         403 => Err(DENIED.into()),

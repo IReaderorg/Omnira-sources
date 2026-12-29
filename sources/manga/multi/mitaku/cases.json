@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.mitaku",
+  "cases": [
+    {
+      "name": "issue",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "multi/demo//chapter/issue"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://mitaku.net/1.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://mitaku.net/demo/",
+          "body": "<article><h1>Sample</h1><a class=\"msacwl-img-link\" data-mfp-src=\"/1.png\" href=\"/2.png\"></a></article>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "unknown",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "multi/demo//chapter/unknown"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": []
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+id = "org.omnira.multi.freeadultcomix"
+name = "Free Adult Comix"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://freeadultcomix.com"]
+cover_origins = ["https://freeadultcomix.com"]
+description = "Mature illustrated posts with a single issue per work."
