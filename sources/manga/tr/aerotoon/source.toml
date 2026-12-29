@@ -1,0 +1,11 @@
+id = "org.omnira.tr.aerotoon"
+name = "AeroToon"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://aerotoon.vercel.app"]
+cover_origins = ["https://aerotoon.vercel.app"]
+description = "AeroToon · tr manga"
