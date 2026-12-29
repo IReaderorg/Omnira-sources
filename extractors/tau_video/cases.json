@@ -1,0 +1,327 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.tauvideo",
+  "cases": [
+    {
+      "name": "labeled-qualities-and-matching-id",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.p.River09"
+      },
+      "grants": [
+        "https://tau-video.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://tau-video.xyz/api/video/River09",
+          "contentType": "application/json",
+          "body": "{\"urls\":[{\"label\":\"Hindi 720p\",\"url\":\"https://media.example.org/River.S02E03.720p.mp4\"},{\"label\":\"1080p\",\"url\":\"https://media.example.org/River.S02E03.1080p.m3u8\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.embed.p.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "TauVideo",
+                      "seekable": true,
+                      "label": "720p",
+                      "format": "mp4",
+                      "language": "hi"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "TauVideo",
+                      "seekable": true,
+                      "label": "1080p",
+                      "format": "hls",
+                      "adaptive": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "ignore-protected-and-signed-siblings-only",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.p.River09"
+      },
+      "grants": [
+        "https://tau-video.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://tau-video.xyz/api/video/River09",
+          "contentType": "application/json",
+          "body": "{\"urls\":[{\"label\":\"1080p\",\"url\":\"https://media.example.org/River.S02E03.1080p.m3u8\",\"headers\":{}},{\"label\":\"1080p\",\"url\":\"https://media.example.org/River.S02E03.1080p.m3u8\",\"drm\":true},{\"label\":\"1080p\",\"url\":\"https://media.example.org/River.S02E03.1080p.m3u8?part=1\"},{\"label\":\"Hindi 720p\",\"url\":\"https://media.example.org/River.S02E03.720p.mp4\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.embed.p.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "TauVideo",
+                      "seekable": true,
+                      "label": "720p",
+                      "format": "mp4",
+                      "language": "hi"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "matching-id-is-deduplicated",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.p.River09"
+      },
+      "grants": [
+        "https://tau-video.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://tau-video.xyz/api/video/River09",
+          "contentType": "application/json",
+          "body": "{\"urls\":[{\"label\":\"Hindi 720p\",\"url\":\"https://media.example.org/River.S02E03.720p.mp4\"},{\"label\":\"Hindi 720p\",\"url\":\"https://media.example.org/River.S02E03.720p.mp4\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.embed.p.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "TauVideo",
+                      "seekable": true,
+                      "label": "720p",
+                      "format": "mp4",
+                      "language": "hi"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "conflicting-file-episodes-are-not-qualities",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.p.River09"
+      },
+      "grants": [
+        "https://tau-video.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://tau-video.xyz/api/video/River09",
+          "contentType": "application/json",
+          "body": "{\"urls\":[{\"label\":\"Hindi 720p\",\"url\":\"https://media.example.org/River.S02E03.720p.mp4\"},{\"label\":\"480p\",\"url\":\"https://media.example.org/River.S02E04.480p.m3u8\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "no-playback-on-empty-video-list",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.p.River09"
+      },
+      "grants": [
+        "https://tau-video.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://tau-video.xyz/api/video/River09",
+          "contentType": "application/json",
+          "body": "{\"urls\":[]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-trailer-or-conflicting-label",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.p.River09"
+      },
+      "grants": [
+        "https://tau-video.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://tau-video.xyz/api/video/River09",
+          "contentType": "application/json",
+          "body": "{\"urls\":[{\"label\":\"Trailer\",\"url\":\"https://media.example.org/River.S02E03.1080p.m3u8\"},{\"label\":\"360p\",\"url\":\"https://media.example.org/River.S02E03.720p.mp4\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "private-envelope-refused",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.p.River09"
+      },
+      "grants": [
+        "https://tau-video.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://tau-video.xyz/api/video/River09",
+          "contentType": "application/json",
+          "body": "{\"urls\":[{\"label\":\"Hindi 720p\",\"url\":\"https://media.example.org/River.S02E03.720p.mp4\"}],\"private\":true}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "no-foreign-navigation",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.p.River09"
+      },
+      "grants": [
+        "https://tau-video.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://tau-video.xyz/api/video/River09",
+          "contentType": "application/json",
+          "body": "{\"urls\":[{\"label\":\"1080p\",\"url\":\"https://media.example.org/River.S02E03.1080p.m3u8\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 302,
+          "headers": {
+            "location": "https://other.example.org/elsewhere"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-emulation-on-denial",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.p.River09"
+      },
+      "grants": [
+        "https://tau-video.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://tau-video.xyz/api/video/River09",
+          "contentType": "application/json",
+          "body": "{\"urls\":[{\"label\":\"Hindi 720p\",\"url\":\"https://media.example.org/River.S02E03.720p.mp4\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 403
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "reject-ambiguous-last-segment",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.embed.d.River09"
+      },
+      "grants": [
+        "https://tau-video.xyz"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "item-never-takes-a-query-or-slash",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09/extra"
+      },
+      "grants": [
+        "https://tau-video.xyz"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}

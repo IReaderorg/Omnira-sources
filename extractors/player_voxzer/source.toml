@@ -1,0 +1,11 @@
+id = "org.omnira.en.voxzer"
+name = "Voxzer"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime", "movie", "series"]
+nsfw = false
+origins = ["https://player.voxzer.org"]
+cover_origins = []
+description = "Review the public video list for a selected Voxzer item."

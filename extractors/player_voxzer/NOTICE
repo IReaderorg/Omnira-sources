@@ -1,0 +1,13 @@
+Omnira Voxzer public video list extractor
+Independent Rust implementation under Apache-2.0.
+
+Cloudstream contributors, GPL-3.0, e873fe0c2ea4023d0acf24634a44720ed6fe7de4
+library/src/commonMain/kotlin/com/lagradost/cloudstream3/
+  utils/ExtractorApi.kt:1120 PlayerVoxzer
+  extractors/PlayerVoxzer.kt getUrl
+
+Only the registered same-origin view and list pair with host navigation.
+No Kotlin or assets copied. No cross-site requests, client simulation,
+header copying, account data or redirect following. Delivery that requires
+special headers is unsupported. Keep inactive pending operator permission,
+rights and playback evidence.

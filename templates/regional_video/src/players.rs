@@ -3,6 +3,7 @@
 //! the already selected item. No navigation or permission is performed here.
 pub mod cloud_worker;
 pub mod moviehab;
+pub mod lists;
 pub mod uservideo;
 mod yourupload;
 mod gupload;
@@ -12,6 +13,11 @@ mod single;
 mod renditions;
 pub use literal::Layout;
 pub use renditions::{page_scope, tracks};
+
+/// An isolated, successful first visit may supply same-site navigation
+/// context only for extractors which explicitly opt in.
+pub const CONTEXT: omnira_source_sdk::capabilities::Feature =
+    omnira_source_sdk::capabilities::Feature::new("host.extractor_context", 1);
 
 const PUBLIC_SCRIPT: &str = concat!(
     "script:not([src]):not([nonce]):not([hidden]):not([data-drm]):not([data-key])",
@@ -74,6 +80,8 @@ players! {
     SEEN, "seen.st", "seenst", "Seen";
     VIDS, "vids.st", "vidsst", "Vids";
     EMTURBOVID, "emturbovid.com", "emturbovid", "Emturbovid";
+    TAU_VIDEO, "tau-video.xyz", "tauvideo", "TauVideo";
+    VOXZER, "player.voxzer.org", "voxzer", "Voxzer";
     STREAMCASH, "streamcash.to", "streamcash", "Streamcash";
     MOVIEHAB, "play.moviehab.com", "moviehabcom", "Moviehab";
     MOVIEHAB_ASIA, "play.moviehab.asia", "moviehabasia", "Moviehab Asia";
@@ -129,6 +137,9 @@ pub const MODIPLAY: Player = Player {
 
 impl Player {
     fn prefix(self, value: &str) -> Option<&'static str> {
+        if self == VOXZER {
+            return (value == "view").then_some("view");
+        }
         if self == DESUSTREAM {
             return match value {
                 "odchan" => Some("odchan"),
@@ -153,7 +164,11 @@ impl Player {
 
     pub fn asset(self, url: &str) -> Option<String> {
         let path = url.strip_prefix(self.origin)?.strip_prefix('/')?;
-        if path.len() > 126 {
+        if path.len() > 126
+            || self == VOXZER && !path.starts_with("view/")
+            || [VOXZER, TAU_VIDEO].contains(&self)
+                && !path.rsplit('/').next().is_some_and(routing::public_id)
+        {
             return None;
         }
         if self == KRAKENFILES {
@@ -205,7 +220,9 @@ impl Player {
     /// must use the same named branch as the selected embed.
     pub fn listed(self, url: &str, body: &str) -> Result<Vec<Track>> {
         let key = self.asset(url).ok_or(Failure::Permission)?;
-        if [MODIPLAY, USERVIDEO, STREAMCASH, MOVIEHAB, MOVIEHAB_ASIA].contains(&self) {
+        if [MODIPLAY, USERVIDEO, STREAMCASH, MOVIEHAB, MOVIEHAB_ASIA, TAU_VIDEO, VOXZER]
+            .contains(&self)
+        {
             return Err(Failure::Unsupported);
         }
         if [KRAKENFILES, USERSCLOUD, HUBU].contains(&self) {
