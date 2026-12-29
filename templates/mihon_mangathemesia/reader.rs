@@ -126,7 +126,18 @@ fn index(book: &str) -> Reply<Vec<ChapterRow>> {
 
 fn pages(key: &str) -> Reply<Vec<String>> {
     local(key)?;
-    let urls = family::pages(key)?;
+    checked_urls(family::pages(key)?)
+}
+
+fn selected_pages(row:&ChapterRow) -> Reply<Vec<String>> {
+    local(&row.key)?;
+    match &row.reader {
+        Some(reader) => checked_urls((reader.pages)(&row.key,&reader.id)?),
+        None => pages(&row.key),
+    }
+}
+
+fn checked_urls(urls:Vec<String>) -> Reply<Vec<String>> {
     if urls.is_empty() { return Err(INVALID.into()); }
     if urls.len() > 512 { return Err(LIMIT.into()); }
     for url in &urls { origin(url)?; }
@@ -335,7 +346,7 @@ impl ExtendedSource for Reader {
                 return deferred_gallery(req,&edition,row,plan);
             }
             if req.asset_key.is_some() { return Err(Failure::Unsupported); }
-            let urls = pages(&row.key).map_err(failure)?;
+            let urls = selected_pages(row).map_err(failure)?;
             return selected_images(req,&edition,row,urls);
         }
         let n = match req.cursor.as_deref() {
