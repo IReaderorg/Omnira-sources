@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.inkrush",
+  "cases": [
+    {
+      "name": "outlined-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "en/demo/chapter/one"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://inkwelt.xyz/1.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://inkwelt.xyz/title/demo",
+          "body": "<script>self.__next_f.push([1, \"0:{\\\"title\\\": \\\"Sample\\\", \\\"chapters\\\": [{\\\"id\\\": \\\"one\\\", \\\"number\\\": 1, \\\"name\\\": \\\"One\\\"}]}\\n\"])</script>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://inkwelt.xyz/read/one",
+          "body": "<script>self.__next_f.push([1, \"0:{\\\"chapter\\\": {}, \\\"title\\\": {\\\"mangaId\\\": \\\"demo\\\"}, \\\"pages\\\": \\\"$1\\\"}\\n1:[\\\"/1.png\\\"]\\n\"])</script>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "unavailable",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "en/demo/chapter/chapter-2"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://inkwelt.xyz/title/demo",
+          "body": "<script>self.__next_f.push([1, \"0:{\\\"title\\\": \\\"Sample\\\", \\\"chapters\\\": [{\\\"id\\\": \\\"one\\\", \\\"number\\\": 1, \\\"name\\\": \\\"One\\\"}]}\\n\"])</script>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}
