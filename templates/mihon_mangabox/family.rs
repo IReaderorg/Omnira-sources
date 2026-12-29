@@ -15,6 +15,16 @@ pub fn filters() -> Vec<FilterDef> {
         choice("status","Status",&["all","completed","ongoing"]),input("genre","Genre slug")]
 }
 
+fn canonical(slug:&str,title:&str) -> String {
+    let short=slug.as_bytes();
+    if SLUG=="mangakakalot" && short.len()>2 && short[..2].iter().all(u8::is_ascii_lowercase)
+        && short[2..].iter().all(u8::is_ascii_digit) {
+        let clean:String=title.to_lowercase().chars().filter(|c|c.is_ascii_alphanumeric() || c.is_whitespace() || *c=='-').collect();
+        return clean.split(|c:char|c.is_whitespace() || c=='-').filter(|v|!v.is_empty()).collect::<Vec<_>>().join("-");
+    }
+    slug.into()
+}
+
 fn normalize(q:&str) -> String {
     q.to_lowercase().chars().map(|c|match c {
         'đ'=>'d','à'|'á'|'â'|'ã'|'ä'|'å'|'ă'=>'a','è'|'é'|'ê'|'ë'=>'e',
@@ -62,7 +72,10 @@ pub fn browse(listing:&str, q:&str, n:u32, f:&[FilterValue]) -> Reply<BookPage> 
         let a=first(&row,"h3 a")?;
         let href=link(&url,&a.attr("href").ok_or(INVALID)?)?;
         let slug=path(&href)?.trim_end_matches('/').rsplit('/').next().ok_or(INVALID)?;
-        books.push(BookItem {key:format!("{BASE}/manga/{slug}"),title:a.text(),author:None,
+        let title=a.text();
+        let slug=canonical(slug,&title);
+        if slug.is_empty() {continue;}
+        books.push(BookItem {key:format!("{BASE}/manga/{slug}"),title,author:None,
             cover_url:cover(&url,row.select_first("img")?.and_then(|n|n.attr("src")))});
     }
     let has_next_page=doc.select(next)?.iter().any(|a|!a.text().contains("Last"))

@@ -19,18 +19,22 @@ const ORDER: &[&str] = &["Default", "title", "titlereverse", "update", "latest",
 pub fn filters() -> Vec<FilterDef> {
     if matches!(SLUG,"mangacan"|"goonscans") { return vec![]; }
     let mut defs = vec![
-        choice("status", "Status", if SLUG == "manhwadesu" { &STATUS[..4] } else { STATUS }),
+        choice("status", "Status", if matches!(SLUG,"manhwadesu"|"arenascans") { &STATUS[..4] } else { STATUS }),
         choice("type", "Type", TYPES),
         choice("order", "Order", if SLUG == "comicasura" { &["Default","name_desc","latest","rating"] } else { ORDER }),
         input("genres", "Genre IDs (comma-separated, prefix exclusions with -)"),
     ];
+    if SLUG=="mihentai" {
+        defs[0]=choice("status","Status",&["All","publishing","finished","drop"]);
+        defs[1]=choice("type","Type",&["Default","Manga","Manhwa","Manhua","webtoon","One-Shot","doujin"]);
+    }
     if SLUG == "summertoon" {
         defs[0]=choice("status","Status",&["All","current","completed","season_final","dropped"]);
         defs[1]=choice("type","Type",&["All","manga","manhwa","manhua"]);
         defs[2]=choice("order","Order",&["Default","title","titlereverse","update","added","popular"]);
     }
     if SLUG == "miauscan" {defs.insert(0,choice("language","Language",&["es","pt-BR"]));}
-    if !matches!(SLUG, "rokaricomics" | "comicasura" | "athreascans") {
+    if !matches!(SLUG, "rokaricomics" | "comicasura" | "athreascans" | "mihentai") {
         defs.extend([input("author", "Author"), input("yearx", "Year")]);
     }
     if !PROJECT.is_empty() { defs.push(FilterDef::Toggle { id:"project".into(), label:"Projects".into(), default:false }); }
@@ -61,6 +65,10 @@ fn url(listing: &str, q: &str, n: u32, f: &[FilterValue]) -> Reply<String> {
     let dir = if !PROJECT.is_empty() && field(f, "project") == "true" { PROJECT } else { DIRECTORY };
     let mut args = vec![];
     let mut base = format!("{BASE}{dir}/");
+    if SLUG=="apkomik" && dir==PROJECT && !PROJECT.is_empty() {
+        if n>1 {base.push_str(&format!("page/{n}/"));}
+        return Ok(base);
+    }
     if SLUG == "mangacan" {
         return Ok(if q.is_empty() { format!("{BASE}/") } else {
             format!("{BASE}/cari/{}/{n}.html", encode(&q.split_whitespace().collect::<Vec<_>>().join("-").to_lowercase()))
@@ -176,8 +184,34 @@ pub fn browse(listing: &str, q: &str, n: u32, f: &[FilterValue]) -> Reply<BookPa
     Ok(BookPage { books, has_next_page: doc.select_first(next)?.is_some() && !(SLUG == "mangacan" && q.is_empty()) })
 }
 
+fn status_name(raw:String) -> String {
+    const TRANSLATIONS:&[(&str,&[&str])]=&[
+        ("Ongoing", &[
+            "مستمرة", "en curso", "ongoing", "on going", "new season", "mass released", "ativo", "en cours", "en cours de publication", "đang tiến hành", "em lançamento", "онгоінг", "publishing", "devam ediyor", "em andamento", "in corso", "güncel", "berjalan", "продолжается", "updating", "lançando", "in arrivo", "emision", "en emision", "مستمر", "curso", "en marcha", "publicandose", "publicando", "连载中", "devam etmekte", "連載中"
+        ]),
+        ("Completed", &[
+            "completed", "completo", "complété", "fini", "achevé", "terminé", "tamamlandı", "đã hoàn thành", "hoàn thành", "مكتملة", "завершено", "finished", "finalizad", "completata", "one-shot", "bitti", "tamat", "completado", "concluído", "完結", "concluido", "已完结", "bitmiş"
+        ]),
+        ("Cancelled", &[
+            "canceled", "cancelled", "cancelado", "cancellato", "cancelados", "discontinued"
+        ]),
+        ("Dropped", &[
+            "dropped", "abandonné"
+        ]),
+        ("Hiatus", &[
+            "hiatus", "on hold", "season end", "pausado", "en espera", "en pause", "en attente", "hiato"
+        ]),
+    ];
+    let value=raw.to_lowercase();
+    if SLUG=="summertoon" && value=="sezon finali" {return "Hiatus".into();}
+    for (label,terms) in TRANSLATIONS {
+        if terms.iter().any(|term|value.contains(*term)) {return label.to_string();}
+    }
+    raw
+}
+
 fn fact(doc: &Node, names: &[&str]) -> Reply<Option<String>> {
-    for row in doc.select(".infotable tr, .tsinfo .imptdt, .fmed")? {
+    for row in doc.select(".infotable tr, .lrs-infotable tr, .imptdt, .fmed")? {
         let text = row.text().to_lowercase();
         if names.iter().any(|s| text.trim().starts_with(s)) {
             return label(&row, "td:last-child, i, b + span");
@@ -198,17 +232,21 @@ pub fn details(key: &str) -> Reply<BookDetails> {
         "manhwadesu" => label(&info, ".md-pill-st")?,
         _ => fact(&info, &["status","statut","durum","連載状況","estado","الحالة","حالة العمل","สถานะ","stato","statüsü"])?,
     };
-    let author = if SLUG=="goonscans" { label(&info, ".creators-list a[href*='/writer/']")? }
+    let author = if SLUG=="kombatch" {label(&info,".imptdt-author-sub-2 .js-button-custom")?}
+        else if SLUG=="goonscans" { label(&info, ".creators-list a[href*='/writer/']")? }
         else if SLUG == "manhwadesu" { label(&info, ".md-sh-by strong")? }
-        else { fact(&info, &["author","auteur","autor","المؤلف","mangaka","seniman","pengarang","yazar","ผู้แต่ง","นักเขียน"])? };
+        else { fact(&info, &["author","auteur","autor","المؤلف","mangaka","seniman","pengarang","yazar","ผู้แต่ง","นักเขียน","ผู้เขียน"])? };
     let mut genres=labels(&info,GENRES)?;
     let mut description=label(&info,SUMMARY)?;
+    if SLUG=="kombatch" {
+        description=description.map(|s|s.split("Download Batch").next().unwrap_or("").trim().to_owned());
+    }
     if SLUG=="miauscan" {
         genres.retain(|s|!s.contains("Português"));
         if description.is_none() {description=label(&doc,".lm4-summary-short")?;}
     }
     Ok(BookDetails {
-        key:key.into(), title:clean_title(title.trim_start_matches("Mangacanblog ").into()), author, status,
+        key:key.into(), title:clean_title(title.trim_start_matches("Mangacanblog ").into()), author, status:status.map(status_name),
         genres, description,
         cover_url:cover(key,info.select_first(POSTER)?.and_then(|n|attr(&n,IMG))),
     })
@@ -218,7 +256,7 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterItem>> {
     let doc = series(key)?;
     let mut out = vec![];
     for row in doc.select(CHAPTERS)? {
-        if row.attr("class").is_some_and(|c| c.split_whitespace().any(|v| matches!(v,"locked"|"chapter-is-locked")))
+        if row.attr("data-athlc-amount").is_some() || row.attr("class").is_some_and(|c| c.split_whitespace().any(|v| matches!(v,"locked"|"chapter-is-locked")))
             || row.select_first(LOCKS)?.is_some() || (SLUG == "violetscans" && row.select_first("svg")?.is_some()) { continue; }
         if SLUG == "ragescans" && row.select_first(".chbox .eph-num")?.is_none() { continue; }
         let Some(a) = row.select_first(if SLUG=="athreascans" {".eph-num a[href]"} else {"a[href]"})? else { continue };
@@ -235,7 +273,11 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterItem>> {
         item.number = row.attr("data-num").and_then(|s| s.parse::<f32>().ok()).filter(|v| v.is_finite());
         out.push(item);
     }
-    if !matches!(SLUG,"flashmanga"|"singmanga"|"noxsubs") { out.reverse(); }
+    let newest_first=if SLUG=="raindropfansub" {
+        let endpoint=doc.select_first("a:has(.epcurlast)")?.and_then(|a|a.attr("href")).and_then(|s|link(key,&s).ok());
+        endpoint.as_ref()==out.first().map(|c|&c.key)
+    } else { !matches!(SLUG,"flashmanga"|"singmanga"|"noxsubs") };
+    if newest_first { out.reverse(); }
     Ok(out)
 }
 

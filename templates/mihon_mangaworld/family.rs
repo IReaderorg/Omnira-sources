@@ -66,6 +66,11 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterItem>> {
 }
 
 pub fn pages(key: &str) -> Reply<Vec<String>> {
-    let url = format!("{key}?style=list");
+    let url=match key.split_once('?') {
+        Some((_,query)) if query.contains("style=list")=>key.to_owned(),
+        Some((_,query)) if query.contains("style=pages")=>key.replace("style=pages","style=list"),
+        Some(_)=>format!("{key}&style=list"),
+        None=>format!("{key}?style=list"),
+    };
     images(&document(&url)?,&url,"img.reader-page",&["src"])
 }
