@@ -1,0 +1,11 @@
+id = "org.omnira.fr.solarisscans"
+name = "Solaris Scans"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://solaris-scans.fr"]
+cover_origins = ["https://solaris-scans.fr"]
+description = "Illustrated series from Solaris Scans."
