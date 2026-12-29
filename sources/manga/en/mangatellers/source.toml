@@ -1,0 +1,11 @@
+id = "org.omnira.en.mangatellers"
+name = "Mangatellers"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://reader.mangatellers.gr"]
+cover_origins = ["https://reader.mangatellers.gr"]
+description = "Mangatellers · en · manga"

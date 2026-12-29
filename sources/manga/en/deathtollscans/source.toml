@@ -1,0 +1,11 @@
+id = "org.omnira.en.deathtollscans"
+name = "Death Toll Scans"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://reader.deathtollscans.net"]
+cover_origins = ["https://reader.deathtollscans.net"]
+description = "Death Toll Scans · en · manga"
