@@ -1,0 +1,11 @@
+id = "org.omnira.en.vortexscans"
+name = "Vortex Scans"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://vortexscans.org", "https://api.vortexscans.org"]
+cover_origins = ["https://vortexscans.org", "https://api.vortexscans.org"]
+description = "Public illustrated series and free chapters from vortexscans.org."
