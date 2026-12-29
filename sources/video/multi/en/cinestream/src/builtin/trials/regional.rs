@@ -2,6 +2,7 @@
 //! CSX CineStream v487, 13903aa1, p_skymovies / p_mlsbd / p_bollyflix.
 //! Public, direct branches only. A search result identifies an article;
 //! neither an article nor a host wrapper is a playable rendition.
+mod akwam;
 mod direct;
 #[cfg(test)]
 mod tests;
@@ -47,7 +48,12 @@ const BOLLY: Site = Site {
     name: "Bollyflix",
     origin: "https://bollyflix.frl",
 };
-pub(super) const SITES: [Site; 3] = [SKY, MLS, BOLLY];
+const AKWAM: Site = Site {
+    key: "akwam",
+    name: "Akwam",
+    origin: "https://ak.sv",
+};
+pub(super) const SITES: [Site; 4] = [SKY, MLS, BOLLY, AKWAM];
 
 impl Site {
     pub(super) fn needs_title(self) -> bool {
@@ -55,7 +61,10 @@ impl Site {
     }
 
     pub(super) fn supports(self, kind: &str) -> bool {
-        kind == "movie" || self == SKY && kind == "series"
+        if self == AKWAM && !crate::STEPS.supported() {
+            return false;
+        }
+        kind == "movie" || matches!(self, SKY | AKWAM) && kind == "series"
     }
 }
 
@@ -312,6 +321,9 @@ pub(super) fn resolve(
     } else {
         None
     };
+    if site == AKWAM {
+        return akwam::resolve(&target, title.as_deref().ok_or(Failure::Permission)?, links);
+    }
     let article = lookup(site, &target, title.as_deref())?;
     let html = super::get(&article)?;
     let ids = rows(&html, r#"a[href*="imdb.com/title/"]"#, &[("", "href")])?;
