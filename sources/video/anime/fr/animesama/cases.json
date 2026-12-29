@@ -216,6 +216,132 @@
         }
       ],
       "expectError": "source.stale"
+    },
+    {
+      "name": "recent-keeps-the-episode-section",
+      "request": {
+        "op": "book_list",
+        "listing_id": "recent",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://animes-sama.fr/",
+          "body": "<h2>À la une</h2><a href='/catalogue/other'>Other</a><h2>Derniers épisodes</h2><a href='/catalogue/river/saison1/vf'>River</a><h2>Suggestions</h2><a href='/catalogue/else'>Else</a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://animes-sama.fr/catalogue/river",
+              "title": "River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "public-nested-sitemap-ignores-foreign-hosts",
+      "request": {
+        "op": "search",
+        "query": "river",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://animes-sama.fr/sitemap.xml",
+          "body": "<sitemapindex><sitemap><loc>https://elsewhere.example.org/sitemap_1.xml</loc></sitemap><sitemap><loc>https://animes-sama.fr/sitemaps/part-01.xml</loc></sitemap><sitemap><loc>https://animes-sama.fr/sitemaps/part-01.xml</loc></sitemap></sitemapindex>",
+          "contentType": "application/xml"
+        },
+        {
+          "url": "https://animes-sama.fr/sitemaps/part-01.xml",
+          "body": "<urlset><url><loc> https://animes-sama.fr/catalogue/river/ </loc></url></urlset>",
+          "contentType": "application/xml"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://animes-sama.fr/catalogue/river",
+              "title": "river"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "pasted-edition-requires-title-membership",
+      "request": {
+        "op": "search",
+        "query": "https://animes-sama.fr/catalogue/river/saison1/vf",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://animes-sama.fr/catalogue/river",
+          "body": "<html><h1 id='titreOeuvre'>River</h1><a href='/catalogue/river/saison1/vf'>VF</a></html>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://animes-sama.fr/catalogue/river/saison1/vf",
+              "title": "River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "missing-edition-never-becomes-a-different-choice",
+      "request": {
+        "op": "search",
+        "query": "https://animes-sama.fr/catalogue/river/saison1/vf2",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://animes-sama.fr/catalogue/river",
+          "body": "<html><h1 id='titreOeuvre'>River</h1><a href='/catalogue/river/saison1/vf'>VF</a></html>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "no-cross-origin-pasted-title",
+      "request": {
+        "op": "search",
+        "query": "https://elsewhere.example.org/catalogue/river",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }
