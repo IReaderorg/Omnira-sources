@@ -70,7 +70,7 @@ fn groups<'a>(series: &'a Value, chapter: &'a Value, preferred: Option<&str>) ->
 impl<C: Config> Reader for Family<C> {
     fn site(&self) -> &'static Site { C::site() }
 
-    fn language(&self, key: &str) -> &'static str { C::language(key) }
+    fn language<'a>(&self, key: &'a str) -> &'a str { C::language(key) }
 
     fn filters(&self) -> Vec<FilterDef> {
         if C::LANGUAGES.is_empty() { return vec![]; }
@@ -83,11 +83,10 @@ impl<C: Config> Reader for Family<C> {
     fn browse(&self, listing: &str, query: &str, page: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
         let mut books = vec![];
         if page == 1 {
-            let index = filters.iter().find(|f| f.id == "language")
-                .map(|f| f.value.parse::<usize>()).transpose().map_err(|_| INVALID)?.unwrap_or(0);
-            let lang = if C::LANGUAGES.is_empty() { self.site().lang } else {
-                *C::LANGUAGES.get(index).ok_or(INVALID)?
-            };
+            let lang = filters.iter().find(|f| f.id == "language")
+                .map(|f| f.value.as_str()).filter(|s| !s.is_empty())
+                .unwrap_or_else(|| C::LANGUAGES.first().copied().unwrap_or(self.site().lang));
+            if !C::LANGUAGES.is_empty() && !C::LANGUAGES.contains(&lang) { return Err(INVALID.into()); }
             let data = load(self.site(), "get_all_series")?;
             let mut rows: Vec<_> = object(&data)?.iter().collect();
             if listing == "latest" {
