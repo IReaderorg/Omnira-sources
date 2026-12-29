@@ -1,0 +1,11 @@
+id = "org.omnira.tr.hayalistic"
+name = "Hayalistic"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://hayalistic.online"]
+cover_origins = ["https://hayalistic.online"]
+description = "Hayalistic · tr manga"

@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.monomanga",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.tr.monomanga",
+          "lang": "tr",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://monomanga.com.tr/manga?page=1&sort=most_chapters",
+          "contentType": "text/html",
+          "body": "<article class=manga-card><a href=\"/manga/rain\"><h3>Rain</h3></a></article>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://monomanga.com.tr/manga/rain",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://monomanga.com.tr/manga/rain/episode/first"
+      },
+      "responses": [
+        {
+          "url": "https://monomanga.com.tr/manga/rain",
+          "contentType": "text/html",
+          "body": "0:{\"manga\": {\"_id\": \"7\", \"slug\": \"rain\", \"name\": \"Rain\", \"volumes\": [{\"startChapter\": 1, \"endChapter\": 2}]}, \"initialChapters\": [{\"chapterNumber\": 2, \"slug\": \"second\", \"title\": \"Second\"}], \"initialHasMore\": true}"
+        },
+        {
+          "url": "https://monomanga.com.tr/api/manga/7/chapters?sort=desc&minChapter=1&maxChapter=2",
+          "contentType": "application/json",
+          "body": "{\"data\": [{\"chapterNumber\": 2, \"slug\": \"second\", \"title\": \"Second\"}, {\"chapterNumber\": 1, \"slug\": \"first\", \"title\": \"First\"}]}"
+        },
+        {
+          "url": "https://monomanga.com.tr/manga/rain/first",
+          "contentType": "text/html",
+          "body": "1:{\"chapter\": {\"content\": [\"https://monomanga.com.tr/b\", \"https://monomanga.com.tr/a\"]}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://monomanga.com.tr/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://monomanga.com.tr/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/rain",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
