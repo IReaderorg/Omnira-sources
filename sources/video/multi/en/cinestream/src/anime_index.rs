@@ -33,6 +33,8 @@ struct Video {
     number: Value,
     title: Value,
     name: Value,
+    #[serde(rename = "type")]
+    kind: Value,
     imdb_id: Value,
     #[serde(rename = "imdbSeason")]
     imdb_season: Value,
@@ -95,6 +97,8 @@ impl Video {
         row.insert("episode".into(), n.into());
         for (name, value) in [
             ("id", self.id),
+            ("number", self.number),
+            ("type", self.kind),
             ("title", self.title),
             ("name", self.name),
             ("imdb_id", self.imdb_id),

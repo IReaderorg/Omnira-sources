@@ -140,7 +140,7 @@ fn year(value: &str) -> bool {
     value.len() == 4 && !value.starts_with('0') && value.bytes().all(|b| b.is_ascii_digit())
 }
 
-fn split_title(value: &str) -> Option<(&str, &str)> {
+pub(super) fn split_title(value: &str) -> Option<(&str, &str)> {
     let (name, date) = value.strip_suffix(')')?.rsplit_once(" (")?;
     (year(date) && !name.is_empty() && name.trim() == name).then_some((name, date))
 }

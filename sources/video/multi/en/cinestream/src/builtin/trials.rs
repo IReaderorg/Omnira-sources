@@ -8,6 +8,7 @@ mod anineko;
 pub(crate) mod film;
 pub(crate) mod just4anime;
 mod mapped_anime;
+mod mapped_release;
 mod primesrc;
 mod projectfreetv;
 mod regional;
@@ -25,6 +26,7 @@ pub(crate) struct Offers<'a> {
     regional_title: Option<String>,
     indian_production: Option<bool>,
     anime_year: Option<u16>,
+    mapped_catalog: Option<&'a Value>,
     pub(crate) mapping: crate::crosswalk::Mapping,
     anime: Option<&'a str>,
 }
@@ -35,8 +37,8 @@ impl<'a> Offers<'a> {
         meta: &'a Value,
         anime: Option<&'a str>,
     ) -> Option<Self> {
-        // Link only the catalog's native identity to new sites. A fallback
-        // display title or a Kitsu-to-IMDb suggestion is not a second work.
+        // A display alias alone cannot identify an IMDb release. The
+        // opt-in mapping is available only after this index is constructed.
         let id = meta["id"].as_str()?;
         if item.kind == "anime" {
             if id.strip_prefix("kitsu:") != Some(item.id) {
@@ -44,7 +46,8 @@ impl<'a> Offers<'a> {
             }
             return Some(Self {
                 project: None,
-                regional_title: None,
+                regional_title: regional::public_title(meta),
+                mapped_catalog: Some(meta),
                 indian_production: None,
                 mapping: Default::default(),
                 anime_year: ["year", "releaseInfo", "released", "firstAired"]
@@ -61,6 +64,7 @@ impl<'a> Offers<'a> {
             regional_title: regional::public_title(meta),
             indian_production: regional::indian_production(meta),
             anime_year: None,
+            mapped_catalog: None,
             mapping: Default::default(),
             anime: None,
         })
@@ -144,10 +148,20 @@ impl<'a> Offers<'a> {
         {
             tracks.push(track);
         }
+        // Apply only to title-dependent offers. A missing or conflicting
+        // title must not discard ID-only servers or native anime choices.
+        let titled = self.regional_title.as_deref().is_some_and(|label| {
+            if kind != "anime" {
+                return true;
+            }
+            self.mapped_catalog.zip(self.mapping.imdb.as_deref()).is_some_and(|(meta, checked)| {
+                mapped_release::match_release(meta, checked, id, row, &target, label).is_some()
+            })
+        });
         for site in regional::SITES {
             if !site.supports(kind)
                 || !site.eligible(kind, self.indian_production)
-                || (site.needs_title() && self.regional_title.is_none())
+                || (site.needs_title() && !titled)
                 || (site.key == "moviesdrive"
                     && target.episode.is_none()
                     && !omnira_regional_video::routing::ROUTING.supported())
@@ -287,6 +301,22 @@ mod tests {
             let handle = format!("links.v1.builtin.{key}.{route}.kitsu.42.2.anilist.7300");
             assert_eq!(track.deferred_key.as_deref(), Some(handle.as_str()));
         }
+    }
+
+    #[test]
+    fn missing_title_context_keeps_native_anime_and_independent_id_callbacks() {
+        let item = catalog::Title::parse("anime/17/").unwrap();
+        let meta = json!({"id":"kitsu:17","imdb_id":"tt420","type":"series","name":"River"});
+        let row = json!({"id":"kitsu:17:51","episode":51,"imdbSeason":4,"imdbEpisode":3});
+        let mut providers = Providers::new(true, item, &meta);
+        providers.trials.as_mut().unwrap().mapping.imdb = Some("tt420".into());
+        let mut tracks = Vec::new();
+        providers.add(&mut tracks, "anime", "kitsu:17:51", Some("tt420:4:3"), &row).unwrap();
+        assert!(tracks.iter().any(|t| t.key == "anizone"));
+        assert!(tracks.iter().any(|t| t.key == "vaplayer"
+            && t.deferred_key.as_deref() == Some("links.v1.builtin.vaplayer.anime.tt420.4.3")));
+        assert!(tracks.iter().all(|track| !regional::SITES.iter()
+            .any(|site| site.needs_title() && site.key == track.key)));
     }
 
     #[test]

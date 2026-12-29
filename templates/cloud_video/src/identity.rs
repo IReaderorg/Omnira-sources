@@ -6,6 +6,9 @@ use omnira_source_sdk::{capabilities::Failure, templates::media::Edition};
 use serde_json::Value;
 use std::collections::BTreeMap;
 
+mod mapped;
+pub use mapped::MappedRelease;
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Kind {
     Movie,
