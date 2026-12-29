@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.doujiva",
+  "cases": [
+    {
+      "name": "ordered-chapter",
+      "request": {"op":"chapter_content","chapter_key":"en/demo/chapter/start"},
+      "responses": [
+        {"url":"https://doujiva.com/api/v1/manga/demo","contentType":"application/json","body":"{\"ok\":true,\"data\":{\"slug\":\"demo\",\"title\":\"Sample\",\"language\":\"en\",\"chapters\":[{\"id\":\"start\",\"number\":1}]}}"},
+        {"url":"https://doujiva.com/api/v1/manga/demo/chapters/start","contentType":"application/json","body":"{\"ok\":true,\"data\":[{\"imageUrl\":\"https://cdn.doujiva.com/b\"},{\"imageUrl\":\"https://cdn.doujiva.com/a\"}]}"}
+      ],
+      "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://cdn.doujiva.com/b"},{"kind":"image_url","url":"https://cdn.doujiva.com/a"}]}
+    },
+    {
+      "name":"other-language",
+      "request":{"op":"chapter_content","chapter_key":"es/demo/chapter/start"},
+      "responses":[{"url":"https://doujiva.com/api/v1/manga/demo","contentType":"application/json","body":"{\"ok\":true,\"data\":{\"slug\":\"demo\",\"title\":\"Sample\",\"language\":\"en\"}}"}],
+      "expect":{"kind":"error","message":"source.permission"}
+    }
+  ]
+}
