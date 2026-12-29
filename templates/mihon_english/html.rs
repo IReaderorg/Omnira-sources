@@ -28,7 +28,7 @@ fn text(root:&Node, selector:&str) -> Reply<Option<String>> {
     let (selector,attribute)=selector.split_once('@').unwrap_or((selector,""));
     let child=node(root,if selector=="." {""} else {selector})?;
     let found=if selector=="." {root} else if let Some(n)=child.as_ref() {n} else {return Ok(None)};
-    let raw=if attribute.is_empty() {Some(found.text())} else {found.attr(attribute)};
+    let raw=if attribute.is_empty() {Some(found.text())} else {attribute.split('|').find_map(|a|found.attr(a).filter(|v|!v.trim().is_empty()))};
     Ok(raw.map(|s|s.trim().to_owned()).filter(|s|!s.is_empty()))
 }
 
@@ -57,12 +57,22 @@ fn route(template:&str,n:u32,q:&str,f:&[FilterValue]) -> String {
     format!("{BASE}{route}")
 }
 
+include!("html_routes.rs");
+
 pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue]) -> Reply<BookPage> {
     let index=match listing {"popular"=>0,"latest"=>1,_=>2};
     let [template,selector,anchor,caption,poster,next]=LISTS[index];
-    let template=if SLUG=="mangafreak" && index==1 && n==1 {"/Latest_Releases"} else {template};
+    let template=if SLUG=="bbato" && index==1 && n==1 {"/updated"}
+        else if SLUG=="manhuaplustop" && index==2 && q.is_empty(){"/filter/{n}/"}
+        else if SLUG=="heytoon" && index==2 && q.is_empty(){LISTS[1][0]}
+        else if SLUG=="mangafreak" && index==1 && n==1 {"/Latest_Releases"} else {template};
     let url=route(template,n,q,if index==2 {f} else {&[]});
-    let doc=document(&url)?;
+    if SLUG=="mangayi" || (SLUG=="heytoon" && !q.is_empty()){return catalog_json(&url,n,index,q);}
+    let doc=if SLUG=="cutiecomics" && index==2{
+        if q.trim().chars().count()<4{return Err(INVALID.into());}
+        let form=format!("do=search&subaction=search&full_search=0&search_start={n}&result_from={}&story={}",(n-1)*20+1,encode(q));
+        Node::parse(&submit(&url,form,"application/x-www-form-urlencoded")?)?
+    }else{document(&url)?};
     let mut books=vec![];
     let local_search=index==2 && !template.contains("{q}") && !template.contains("{slug}");
     let query=q.to_lowercase();
@@ -71,13 +81,23 @@ pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue]) -> Reply<BookPage> {
             text(v,"h4").ok().flatten().is_some_and(|s|s.contains("Trending")))
     } else {None};
     let blocks=if SLUG=="mangapill" && index==0 {grid.as_ref().ok_or(INVALID)?} else {&doc};
-    for row in blocks.select(selector)? {
+    let selected=if SLUG=="heytoon" && index==0{
+        let mut links=vec![];
+        for section in doc.select("section[class*=slider]")?{
+            let heading=text(&section,"h2")?.unwrap_or_default().to_lowercase();
+            if heading.contains("popular") || heading.contains("trending"){links.extend(section.select("a")?);}
+        }
+        links
+    }else{blocks.select(selector)?};
+    for row in selected {
+        if SLUG=="hentaidad" && text(&row,".archive-card-type")?.as_deref()!=Some("Gallery"){continue;}
         let Some(title)=text(&row,caption)? else {continue};
+        let title=if SLUG=="ohjoysextoy"{title.split(" by").next().unwrap_or_default().into()}else{title};
         if local_search && !title.to_lowercase().contains(&query) {continue;}
         let Ok(key)=href(&row,anchor,&url) else {continue};
         books.push(BookItem {key,title,author:None,cover_url:cover(&url,text(&row,poster)?)});
     }
-    let has_next_page=if SLUG=="mangamob" && index!=1 {!books.is_empty()} else if SLUG=="manhwa210" {doc.select_first(&format!("a.page-link[href*='page={}']",n+1))?.is_some()} else if let Some((selector,word))=next.split_once('|') {
+    let has_next_page=if SLUG=="hentaifc" && index==2 {false} else if SLUG=="mangamob" && index!=1 {!books.is_empty()} else if SLUG=="manhwa210" {doc.select_first(&format!("a.page-link[href*='page={}']",n+1))?.is_some()} else if let Some((selector,word))=next.split_once('|') {
         doc.select(selector)?.iter().any(|n|n.text().contains(word))
     } else {node(&doc,next)?.is_some()};
     Ok(BookPage {books,has_next_page})
@@ -102,12 +122,15 @@ fn series(key:&str) -> Reply<Node> {
 
 pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
     let [selector,anchor,caption,when]=INDEX;
+    if SLUG=="bbato"{return bato_index(key);}
+    if SLUG=="hentaifc"{return gallery_index(key);}
     let mut doc=if SLUG=="weebcentral" {
         let id=path(key)?.strip_prefix("series/").and_then(|p|p.split('/').next()).ok_or(DENIED)?;
         document(&format!("{BASE}/series/{id}/full-chapter-list"))?
     } else {series(key)?};
     let mut rows=vec![];
     if selector=="$one" {
+        if SLUG=="hentaidad" && doc.select_first(PICTURES)?.is_none(){return Err(DENIED.into());}
         let mut item=chapter(key.into(),text(&doc,caption)?.ok_or(INVALID)?)?;
         item.date_upload=text(&doc,when)?.and_then(|s|upload_date(&s,None,DAY_FIRST));
         rows.push(item);
@@ -144,9 +167,16 @@ pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
 }
 
 pub fn pages(key:&str) -> Reply<Vec<String>> {
-    let doc=if SLUG=="weebcentral" {document(&format!("{}/images?is_prev=False&reading_style=long_strip",key.trim_end_matches('/')))?} else if SLUG=="comichubfree" {document(&format!("{}/all",key.trim_end_matches('/')))?} else {document(key)?};
+    if SLUG=="hentaifc"{return gallery_images(key);}
+    let doc=if SLUG=="manhuaplustop"{image_list(key)?}else if SLUG=="weebcentral" {document(&format!("{}/images?is_prev=False&reading_style=long_strip",key.trim_end_matches('/')))?} else if SLUG=="comichubfree" {document(&format!("{}/all",key.trim_end_matches('/')))?} else {document(key)?};
     if node(&doc,LOCKED)?.is_some() {return Err(DENIED.into());}
     let mut images=doc.select(PICTURES)?;
+    if SLUG=="nuxscans"{
+        images.retain(|img|{
+            let url=img.attr("src").unwrap_or_default().to_lowercase();
+            !["logo","footer","credit"].iter().any(|word|url.contains(*word))
+        });
+    }
     if images.is_empty() {
         let fallback=match SLUG {
             "porncomix"=>"div.entry-content img",
