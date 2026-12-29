@@ -91,6 +91,46 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "chapter-response-mismatch",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://s1.shinigami.mx/series/rain/episode/spring"
+      },
+      "responses": [
+        {
+          "url": "https://api.shinigami.io/v1/chapter/rain/list",
+          "contentType": "application/json",
+          "body": "{\"data\": [{\"chapter_number\": 2, \"chapter_id\": \"summer\"}], \"meta\": {\"has_next\": true, \"next_cursor\": \"old\"}}"
+        },
+        {
+          "url": "https://api.shinigami.io/v1/chapter/rain/list?cursor=old",
+          "contentType": "application/json",
+          "body": "{\"data\": [{\"chapter_number\": 1, \"chapter_id\": \"spring\"}], \"meta\": {\"has_next\": false}}"
+        },
+        {
+          "url": "https://api.shinigami.io/v1/chapter/detail/spring",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"chapter_id\":\"summer\",\"base_url\":\"https://s1.shinigami.mx\",\"chapter\":{\"path\":\"/\",\"data\":[\"b\"]}}}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "missing-next-cursor",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://s1.shinigami.mx/series/rain/episode/spring"
+      },
+      "responses": [
+        {
+          "url": "https://api.shinigami.io/v1/chapter/rain/list",
+          "contentType": "application/json",
+          "body": "{\"data\":[],\"meta\":{\"has_next\":true}}"
+        }
+      ],
+      "expectError": "source.invalid_response"
     }
   ]
 }

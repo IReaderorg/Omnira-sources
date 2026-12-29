@@ -71,6 +71,138 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "conflicting-free-lock",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "komik/rain/",
+        "part_key": "komik/rain//episode/winter"
+      },
+      "responses": [
+        {
+          "url": "https://siikomik.com/api/v1/comic/rain/chapters",
+          "contentType": "application/json",
+          "body": "{\"items\": [{\"locked\": true, \"price\": 0, \"access\": \"FREE\", \"slug\": \"winter\", \"name\": \"First\"}]}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "missing-lock",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "komik/rain/",
+        "part_key": "komik/rain//episode/winter"
+      },
+      "responses": [
+        {
+          "url": "https://siikomik.com/api/v1/comic/rain/chapters",
+          "contentType": "application/json",
+          "body": "{\"items\": [{\"access\": \"FREE\", \"slug\": \"winter\", \"name\": \"First\"}]}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "membership-required",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "komik/rain/",
+        "part_key": "komik/rain//episode/winter"
+      },
+      "responses": [
+        {
+          "url": "https://siikomik.com/api/v1/comic/rain/chapters",
+          "contentType": "application/json",
+          "body": "{\"items\": [{\"locked\": false, \"access\": \"MEMBERSHIP\", \"slug\": \"winter\", \"name\": \"First\"}]}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "pending-free-at",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "komik/rain/",
+        "part_key": "komik/rain//episode/winter"
+      },
+      "responses": [
+        {
+          "url": "https://siikomik.com/api/v1/comic/rain/chapters",
+          "contentType": "application/json",
+          "body": "{\"items\": [{\"locked\": false, \"price\": 2, \"freeAt\": \"2024-01-01T00:00:00Z\", \"slug\": \"winter\", \"name\": \"First\"}]}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "public-temporary-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "komik/rain/",
+        "part_key": "komik/rain//episode/spring",
+        "asset_key": "image-2"
+      },
+      "responses": [
+        {
+          "url": "https://siikomik.com/api/v1/comic/rain/chapters",
+          "contentType": "application/json",
+          "body": "{\"items\": [{\"slug\": \"winter\", \"locked\": true, \"price\": 1}, {\"slug\": \"spring\", \"locked\": false, \"name\": \"First\", \"number\": 1}]}"
+        },
+        {
+          "url": "https://siikomik.com/api/v1/comic/rain/spring/pages",
+          "contentType": "application/json",
+          "body": "{\"pages\":[{\"url\":\"/b\"},{\"url\":\"/a\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "title": "First",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "url": "https://siikomik.com/a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "locked-while-reading",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "komik/rain/",
+        "part_key": "komik/rain//episode/spring",
+        "asset_key": "image-2"
+      },
+      "responses": [
+        {
+          "url": "https://siikomik.com/api/v1/comic/rain/chapters",
+          "contentType": "application/json",
+          "body": "{\"items\": [{\"slug\": \"winter\", \"locked\": true, \"price\": 1}, {\"slug\": \"spring\", \"locked\": false, \"name\": \"First\", \"number\": 1}]}"
+        },
+        {
+          "url": "https://siikomik.com/api/v1/comic/rain/spring/pages",
+          "contentType": "application/json",
+          "body": "{\"locked\":true,\"pages\":[{\"url\":\"/b\"},{\"url\":\"/a\"}]}"
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }

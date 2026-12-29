@@ -81,6 +81,8 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
 pub fn details(path: &str) -> ResultOf<BookDetails> {
     let key = format!("{SITE}/{path}");
     let row = chapter_json(&comic(path)?, &key)?;
+    let parent = path.strip_prefix("komik/").ok_or(DENIED)?.trim_end_matches('/');
+    if row.get("slug").is_some_and(|v| v != parent) { return Err(DENIED.into()); }
     let mut genres = vec![];
     for name in row["type"].as_str().into_iter().chain(row["genres"].as_array().into_iter().flatten().filter_map(Value::as_str)) {
         if !genres.iter().any(|g: &String| g.eq_ignore_ascii_case(name)) { genres.push(name.into()); }
@@ -92,6 +94,12 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
+fn public_access(row: &Value) -> bool {
+    row.get("locked").is_none_or(|flag| flag == false)
+        && (row["access"].is_null() || row["access"] == "FREE")
+        && row.get("price").is_none_or(|price| price == 0)
+}
+
 pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
     let data = chapter_json(&format!("{}/chapters", comic(path)?), &format!("{SITE}/{path}"))?;
     let mut chapters = vec![];
@@ -99,8 +107,7 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
     for row in array(&data["items"])? {
         // Keep paid and member entries out of the public chapter index. A
         // schedule alone is insufficient until the server reports free access.
-        if row["access"] != "FREE" && (row["locked"] != false || !row["access"].is_null()
-            || !(row["price"].is_null() || row["price"] == 0)) { continue; }
+        if row["locked"] != false || !public_access(row) { continue; }
         let slug = required(&row["slug"])?;
         work_path(slug, "")?;
         let mut title = required(&row["name"])?.to_owned();
@@ -115,8 +122,10 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
 pub fn images(path: &str, id: &str) -> ResultOf<Images> {
     let url = format!("{}/{id}/pages", comic(path)?);
     let v = chapter_json(&url, &format!("{SITE}/{path}{id}/"))?;
+    if !public_access(&v) { return Err(DENIED.into()); }
     let mut pages = vec![];
     for row in array(&v["pages"])? {
+        if !public_access(row) { return Err(DENIED.into()); }
         let src = image(SITE, required(&row["url"])?)?;
         if origin(&src)? != SITE { return Err(DENIED.into()); }
         pages.push(src);
