@@ -2,7 +2,7 @@
 //! MediaCCC event API. A conference event is a single presentation, not
 //! a collection of one episode per audio language or encoding.
 use europe_video::{
-    Fail, Programme, Result, Service, Video, decode, get, https, identifier, language, text, video,
+    BroadcastFiles, Fail, Programme, Result, Service, Video, decode, get, https, identifier, language, text, video,
 };
 use omnira_source_sdk::{
     protocol::{BookDetails, BookItem, BookPage},
@@ -104,6 +104,7 @@ struct Event {
 #[derive(Deserialize)]
 struct Recording {
     mime_type: String,
+    filename: Option<String>,
     state: Option<String>,
     language: Option<String>,
     event_url: Option<String>,
@@ -128,11 +129,8 @@ fn load(id: &str) -> Result<Event> {
 }
 
 fn add_recordings(item: &Event, links: &mut Links) -> Result<()> {
-    let mut primary = false;
-    let mut seen = BTreeSet::new();
-    let mut encodings = BTreeSet::new();
-    let mut keys = BTreeSet::new();
-    for row in item.recordings.iter().flatten().take(64) {
+    let mut files = BroadcastFiles::default();
+    for row in item.recordings.iter().flatten().take(256) {
         if row
             .event_url
             .as_ref()
@@ -186,16 +184,18 @@ fn add_recordings(item: &Event, links: &mut Links) -> Result<()> {
         let Some(url) = candidate else {
             continue;
         };
-        if !seen.insert(url) {
+        if europe_video::media_format(url, mime) != Some(kind) {
             continue;
         }
+        let record_id = row.url.as_deref()
+            .and_then(|url| url.strip_prefix("https://api.media.ccc.de/public/recordings/"))
+            .filter(|s| identifier(s))
+            .or(row.filename.as_deref());
         if caption {
-            links.add(subtitle(
-                &format!("sub-{lang}-{kind}"),
-                lang,
-                kind,
-                url.into(),
-            ))?;
+            files.offer(
+                subtitle(&format!("sub-{lang}-{kind}"), lang, kind, url.into()),
+                record_id,
+            );
             continue;
         }
         let size = row
@@ -215,18 +215,7 @@ fn add_recordings(item: &Event, links: &mut Links) -> Result<()> {
             quality.push(' ');
             quality.push_str(tier);
         }
-        if !encodings.insert((lang, kind, height, tier)) {
-            continue;
-        }
-        let base = format!("rec-{lang}-{kind}-{}", size.map_or(0, |(_, h)| h));
-        // Preserve existing first keys. An extra encoding only needs
-        // a suffix if the original service key is already in use.
-        let key = if keys.insert(base.clone()) {
-            base
-        } else {
-            let tier = if tier.is_empty() { "other" } else { tier };
-            format!("{base}-{}-{tier}", height.unwrap_or(0))
-        };
+        let key = format!("rec-{lang}-{kind}-{}", size.map_or(0, |(_, h)| h));
         let mut track = video(
             &key,
             &format!("{quality} · {lang}"),
@@ -238,13 +227,9 @@ fn add_recordings(item: &Event, links: &mut Links) -> Result<()> {
             track.width = Some(w);
             track.height = Some(h);
         }
-        primary |= links.add(track)?;
+        files.offer(track, record_id);
     }
-    if primary {
-        Ok(())
-    } else {
-        Err(Fail::Unavailable)
-    }
+    files.publish(links)
 }
 
 impl Service for C3 {
@@ -257,6 +242,9 @@ impl Service for C3 {
     const ORIGINS: &'static [&'static str] = &[API];
     const PROVIDER: &'static str = "c3tv";
     const RESOLVER: &'static str = API;
+    fn supports(id: &str, series: bool) -> bool {
+        !series && slug(id).is_some()
+    }
     fn browse(_: &str, page: u32) -> Result<BookPage> {
         if page != 1 {
             return Err(Fail::Unsupported);
@@ -272,6 +260,7 @@ impl Service for C3 {
     fn details(path: &str) -> Result<BookDetails> {
         let e = load(path_id(path)?)?;
         let book = e.card.book().ok_or(Fail::InvalidResponse)?;
+        let mut tags = BTreeSet::new();
         Ok(BookDetails {
             key: book.key,
             title: book.title,
@@ -286,6 +275,7 @@ impl Service for C3 {
                 .iter()
                 .flatten()
                 .filter_map(|s| text(s, 96))
+                .filter(|s| tags.insert(*s))
                 .take(32)
                 .map(str::to_owned)
                 .collect(),
@@ -391,5 +381,29 @@ mod tests {
         assert!(tracks[1].label.contains("HQ"));
         assert_eq!(tracks[1].width, None);
         assert_eq!(tracks[2].url.as_deref(), Some("https://cdn.test/track.vtt"));
+    }
+
+    #[test]
+    fn independent_recordings_and_corrections_survive_same_quality() {
+        let item = event(r#"{
+            "title":"Talk","frontend_link":"https://media.ccc.de/v/event-1",
+            "url":"https://api.media.ccc.de/public/events/22",
+            "recordings":[
+                {"mime_type":"video/mp4","filename":"a.mp4","recording_url":"https://cdn.test/a.mp4"},
+                {"mime_type":"video/mp4","filename":"b.mp4","recording_url":"https://cdn.test/b.mp4"},
+                {"mime_type":"text/vtt","recording_url":"https://cdn.test/a.vtt"},
+                {"mime_type":"text/vtt","recording_url":"https://cdn.test/b.vtt"},
+                {"mime_type":"video/mp4","state":"draft","recording_url":"https://cdn.test/draft.mp4"},
+                {"mime_type":"text/vtt","event_url":"https://api.media.ccc.de/public/events/23",
+                 "recording_url":"https://cdn.test/foreign.vtt"}
+            ]
+        }"#, "event-1").unwrap();
+        let mut links = Links::default();
+        add_recordings(&item, &mut links).unwrap();
+        let rows = links.segment(Edition::movie(), "video").unwrap().tracks;
+        assert_eq!(rows.len(), 4);
+        assert_ne!(rows[0].key, rows[1].key);
+        assert_ne!(rows[2].key, rows[3].key);
+        assert!(!C3::supports("event-1", true));
     }
 }

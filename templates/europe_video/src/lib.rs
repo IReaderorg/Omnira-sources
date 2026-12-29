@@ -5,7 +5,9 @@
 // changing the version of the standalone published SDK.
 #[path = "../../cloud_video/src/factory/clear.rs"]
 mod clear;
+mod files;
 mod servers;
+pub use files::BroadcastFiles;
 pub use clear::{Alternatives, file_format as format_from_url, media_format};
 pub use servers::{Server, direct};
 pub use omnira_source_sdk::capabilities::Failure as Fail;
