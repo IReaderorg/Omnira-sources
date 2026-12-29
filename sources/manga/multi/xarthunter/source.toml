@@ -1,0 +1,11 @@
+id = "org.omnira.multi.xarthunter"
+name = "XArt Hunter"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.xarthunter.com"]
+cover_origins = ["https://www.xarthunter.com"]
+description = "XArt Hunter · multi manga"

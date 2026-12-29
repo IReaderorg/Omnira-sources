@@ -1,0 +1,11 @@
+id = "org.omnira.id.hentaicrot"
+name = "Hentai Crot"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://hentaicrot.com"]
+cover_origins = ["https://hentaicrot.com"]
+description = "Hentai Crot · id manga"

@@ -1,0 +1,11 @@
+id = "org.omnira.bg.utsukushii"
+name = "Utsukushii"
+lang = "bg"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://utsukushii-bg.com"]
+cover_origins = ["https://utsukushii-bg.com"]
+description = "Utsukushii · bg manga"

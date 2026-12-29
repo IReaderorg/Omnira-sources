@@ -1,0 +1,11 @@
+id = "org.omnira.multi.elitebabes"
+name = "Elite Babes"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.elitebabes.com"]
+cover_origins = ["https://www.elitebabes.com"]
+description = "Elite Babes · multi manga"

@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "source": "org.omnira.es.traduccionesmoonlight",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.es.traduccionesmoonlight",
+          "lang": "es",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://traduccionesmoonlight.com/api/comics",
+          "contentType": "application/json",
+          "body": "{\"response\": [{\"name\": \"Text\", \"slug\": \"novel\", \"type\": \"novela\"}, {\"name\": \"Series\", \"slug\": \"sample\", \"trending\": {\"mensual\": 4}}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://traduccionesmoonlight.com/ver/sample",
+              "title": "Series"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "ver/sample",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
