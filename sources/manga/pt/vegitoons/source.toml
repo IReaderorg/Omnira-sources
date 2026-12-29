@@ -1,0 +1,11 @@
+id = "org.omnira.pt.vegitoons"
+name = "Vegitoons"
+lang = "pt"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://vegitoons.black", "https://api.vegitoons.black", "https://cdn.vegitoons.black"]
+cover_origins = ["https://vegitoons.black", "https://api.vegitoons.black", "https://cdn.vegitoons.black"]
+description = "Ranking, atualizações, busca e capítulos de acesso público."

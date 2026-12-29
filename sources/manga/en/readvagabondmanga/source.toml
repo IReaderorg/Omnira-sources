@@ -1,0 +1,11 @@
+id = "org.omnira.en.readvagabondmanga"
+name = "Read Vagabond Manga"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://readbagabondo.com", "https://pub.moleve.net"]
+cover_origins = ["https://readbagabondo.com", "https://pub.moleve.net"]
+description = "Series and chapter metadata from the public Mihon API."

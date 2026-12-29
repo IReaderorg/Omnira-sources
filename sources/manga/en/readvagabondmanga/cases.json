@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.readvagabondmanga",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "manga/12",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      },
+      "responses": [
+        {
+          "url": "https://readbagabondo.com/api/mihon/mangas",
+          "body": "[{\"id\": 12, \"title\": \"Sample\"}]",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "chapter",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "manga/12/chapter/7"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://pub.moleve.net/chapter-7/page-1.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://pub.moleve.net/chapter-7/page-2.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://readbagabondo.com/api/mihon/mangas/12/chapters",
+          "body": "[{\"number\": 7, \"mangaId\": 12, \"pageCount\": 2, \"title\": \"Sample\"}]",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://readbagabondo.com/api/mihon/mangas/12/chapters/7",
+          "body": "{\"number\": 7, \"mangaId\": 12, \"pageCount\": 2, \"title\": \"Sample\"}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "mismatch",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "manga/12/chapter/7"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://readbagabondo.com/api/mihon/mangas/12/chapters",
+          "body": "[{\"number\": 7, \"mangaId\": 12, \"pageCount\": 2, \"title\": \"Sample\"}]",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://readbagabondo.com/api/mihon/mangas/12/chapters/7",
+          "body": "{\"number\": 7, \"mangaId\": 9, \"pageCount\": 2, \"title\": \"Sample\"}",
+          "contentType": "application/json"
+        }
+      ]
+    }
+  ]
+}

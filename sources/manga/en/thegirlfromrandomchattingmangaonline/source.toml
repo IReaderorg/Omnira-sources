@@ -1,0 +1,11 @@
+id = "org.omnira.en.thegirlfromrandomchattingmangaonline"
+name = "The Girl from Random Chatting Manga Online"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://thegirlfromrandomchatting.com"]
+cover_origins = ["https://thegirlfromrandomchatting.com"]
+description = "Single series and public WordPress chapter list."
