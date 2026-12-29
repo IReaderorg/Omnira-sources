@@ -164,45 +164,58 @@ fn load(path: &str) -> Result<(BookDetails, String)> {
     article(&json, path)
 }
 
+fn restricted(item: &Value) -> bool {
+    ["drm", "keySystems", "licenseUrl", "headers", "requestHeaders", "referrer", "referer"]
+        .iter()
+        .any(|field| !item[*field].is_null())
+        || ["isLive", "requiresAuth", "encrypted", "isTrailer", "isPreview"]
+            .iter()
+            .any(|field| !matches!(item[*field], Value::Null | Value::Bool(false)))
+}
+
 fn playlist(id: &str, raw: &str, links: &mut Links) -> Result<()> {
     let data: Value = decode(raw)?;
     let rows = data["playlist"].as_array().ok_or(Fail::Unavailable)?;
-    let item = rows
-        .iter()
-        .take(32)
-        .find(|v| v["mediaid"] == id)
-        .ok_or(Fail::Stale)?;
-    if !item["drm"].is_null() || item["isLive"] == true {
+    if rows.len() > 32 {
+        return Err(Fail::InvalidResponse);
+    }
+    let mut matching = rows.iter().filter(|v| v["mediaid"] == id);
+    let item = matching.next().ok_or(Fail::Stale)?;
+    if matching.next().is_some() {
+        return Err(Fail::Stale);
+    }
+    if restricted(&data) || restricted(item) {
         return Err(Fail::Permission);
     }
     let mut seen = BTreeSet::new();
+    let mut keys = BTreeSet::new();
     let mut found = false;
     for entry in item["sources"].as_array().into_iter().flatten().take(48) {
-        if !entry["drm"].is_null() || !entry["keySystems"].is_null() {
+        if restricted(entry) {
             continue;
         }
         let Some(url) = entry["file"].as_str().and_then(https) else {
             continue;
         };
-        let fmt = match entry["type"]
-            .as_str()
-            .unwrap_or_default()
-            .to_ascii_lowercase()
-            .as_str()
-        {
+        let media_type = entry["type"].as_str().unwrap_or_default();
+        let fmt = match media_type.split(';').next().unwrap_or_default().trim()
+            .to_ascii_lowercase().as_str() {
             "application/vnd.apple.mpegurl" | "application/x-mpegurl" | "hls" => "hls",
             "video/mp4" | "mp4" => "mp4",
             "video/webm" | "webm" => "webm",
             _ => continue,
         };
-        if !seen.insert(url) {
+        if europe_video::format_from_url(url).is_some_and(|value| value != fmt)
+            || !seen.insert(url)
+        {
             continue;
         }
         let size = entry["width"]
             .as_u64()
             .zip(entry["height"].as_u64())
             .filter(|(w, h)| (1..=65536).contains(w) && (1..=65536).contains(h));
-        let height = size.map_or(0, |(_, h)| h);
+        let height = entry["height"].as_u64()
+            .filter(|h| (1..=65536).contains(h)).unwrap_or_default();
         let label = entry["label"]
             .as_str()
             .and_then(|s| text(s, 96))
@@ -218,7 +231,14 @@ fn playlist(id: &str, raw: &str, links: &mut Links) -> Result<()> {
             .as_str()
             .filter(|s| identifier(s) && s.len() <= 32)
             .unwrap_or("default");
-        let mut track = video(&format!("jw-{fmt}-{height}-{variant}"), &label, url, fmt)?;
+        let lang = entry["srclang"].as_str().and_then(language);
+        let original = size.map_or(0, |(_, h)| h);
+        let mut key = format!("jw-{fmt}-{original}-{variant}");
+        if !keys.insert(key.clone()) {
+            key.push_str(&format!("-{height}-{}", lang.unwrap_or("und")));
+        }
+        let mut track = video(&key, &label, url, fmt)?;
+        track.language = lang.map(str::to_owned);
         if let Some((w, h)) = size {
             track.width = Some(w as u32);
             track.height = Some(h as u32);
@@ -229,7 +249,7 @@ fn playlist(id: &str, raw: &str, links: &mut Links) -> Result<()> {
         return Err(Fail::Unavailable);
     }
     for item in item["tracks"].as_array().into_iter().flatten().take(16) {
-        if !matches!(item["kind"].as_str(), Some("captions" | "subtitles")) {
+        if restricted(item) || !matches!(item["kind"].as_str(), Some("captions" | "subtitles")) {
             continue;
         }
         let Some(url) = item["file"].as_str().and_then(https) else {
@@ -238,8 +258,15 @@ fn playlist(id: &str, raw: &str, links: &mut Links) -> Result<()> {
         let Some(kind @ ("vtt" | "srt")) = europe_video::format_from_url(url) else {
             continue;
         };
+        if !seen.insert(url) {
+            continue;
+        }
         let lang = item["srclang"].as_str().and_then(language).unwrap_or("und");
-        let mut caption = subtitle(&format!("sub-{lang}-{kind}"), lang, kind, url.into());
+        let mut key = format!("sub-{lang}-{kind}");
+        if !keys.insert(key.clone()) {
+            key.push_str(if item["kind"] == "subtitles" { "-subtitle" } else { "-cc" });
+        }
+        let mut caption = subtitle(&key, lang, kind, url.into());
         if let Some(label) = item["label"].as_str().and_then(|s| text(s, 96)) {
             caption.label = label.into();
         }
@@ -375,6 +402,32 @@ mod tests {
         assert_eq!(tracks[2].kind, "subtitle");
         assert!(matches!(
             playlist("Missing1", raw, &mut Links::default()),
+            Err(Fail::Stale)
+        ));
+    }
+
+    #[test]
+    fn jw_language_variants_stay_with_one_unambiguous_approved_item() {
+        let item = r#"{"mediaid":"AbCd1234","sources":[
+            {"type":"video/mp4; codecs=avc1","file":"https://cdn.test/news-de.mp4","height":720,"srclang":"de"},
+            {"type":"video/mp4","file":"https://cdn.test/news-en.mp4","height":720,"srclang":"en"},
+            {"type":"video/mp4","file":"https://cdn.test/other.mp4","requiresAuth":true}
+        ],"tracks":[
+            {"kind":"captions","file":"https://cdn.test/cc.vtt","srclang":"de"},
+            {"kind":"subtitles","file":"https://cdn.test/sub.vtt","srclang":"de"},
+            {"kind":"captions","file":"https://cdn.test/login.vtt","requiresAuth":true}
+        ]}"#;
+        let mut links = Links::default();
+        playlist("AbCd1234", &format!(r#"{{"playlist":[{item}]}}"#), &mut links).unwrap();
+        let tracks = links.segment(Edition::movie(), "video").unwrap().tracks;
+        assert_eq!(tracks.len(), 4);
+        assert_eq!(tracks[0].language.as_deref(), Some("de"));
+        assert_eq!(tracks[1].language.as_deref(), Some("en"));
+        assert!(tracks[1].label.contains("720p"));
+        assert_ne!(tracks[2].key, tracks[3].key);
+        let duplicate = format!(r#"{{"playlist":[{item},{item}]}}"#);
+        assert!(matches!(
+            playlist("AbCd1234", &duplicate, &mut Links::default()),
             Err(Fail::Stale)
         ));
     }

@@ -156,6 +156,12 @@ fn content(node: &Node, query: &str, limit: usize) -> Result<Option<String>> {
         .filter(|s| !s.is_empty() && s.len() <= limit))
 }
 
+fn restricted(node: &Node) -> bool {
+    ["data-drm", "data-license", "data-encrypted", "data-headers", "data-referer"]
+        .iter()
+        .any(|attr| node.attr(attr).is_some())
+}
+
 fn source_video(doc: &Node) -> Result<Node> {
     let mut blocks = select(doc, ".c-article-page noscript")?;
     if blocks.len() > 16 {
@@ -185,7 +191,7 @@ fn source_video(doc: &Node) -> Result<Node> {
             videos = select(&fragment, "video")?;
         }
         for video in videos {
-            if found.is_some() || video.attr("data-drm").is_some() {
+            if found.is_some() || restricted(&video) {
                 return Err(Fail::Permission);
             }
             found = Some(video);
@@ -237,20 +243,33 @@ fn article(path: &str) -> Result<(BookDetails, Vec<Track>)> {
     let video = source_video(&doc)?;
     let mut seen = BTreeSet::new();
     let mut tracks = vec![];
-    for row in select(&video, "source")?.into_iter().take(48) {
+    // Keep the article's declared files, including a direct src on the
+    // noscript player when it has no child source list.
+    let sources = select(&video, "source")?;
+    let rows = if sources.is_empty() { std::slice::from_ref(&video) } else { &sources[..] };
+    for row in rows.iter().take(48) {
         let Some(url) = row.attr("src") else {
             continue;
         };
-        if row.attr("data-drm").is_some() || !seen.insert(url.clone()) {
+        if restricted(row) || !seen.insert(url.clone()) {
             continue;
         }
-        if let Some(track) = rendition(&url, &row.attr("type").unwrap_or_default(), tracks.len()) {
+        if let Some(mut track) = rendition(&url, &row.attr("type").unwrap_or_default(), tracks.len()) {
+            let dimensions = |attr: &str| {
+                row.attr(attr)?.parse::<u32>().ok().filter(|v| (1..=65536).contains(v))
+            };
+            if let (Some(width), Some(height)) = (dimensions("width"), dimensions("height")) {
+                track.width = Some(width);
+                track.height = Some(height);
+                track.label.push_str(&format!(" · {height}p"));
+            }
             tracks.push(track);
         }
     }
     if tracks.is_empty() {
         return Err(Fail::Unavailable);
     }
+    let mut captions = BTreeSet::new();
     for row in select(&video, "track[kind=subtitles], track[kind=captions]")?
         .into_iter()
         .take(16)
@@ -258,6 +277,9 @@ fn article(path: &str) -> Result<(BookDetails, Vec<Track>)> {
         let Some(url) = row.attr("src").filter(|v| https(v).is_some()) else {
             continue;
         };
+        if restricted(&row) || !seen.insert(url.clone()) {
+            continue;
+        }
         let Some(kind @ ("vtt" | "srt")) = format_from_url(&url) else {
             continue;
         };
@@ -265,7 +287,16 @@ fn article(path: &str) -> Result<(BookDetails, Vec<Track>)> {
             .attr("srclang")
             .filter(|s| europe_video::language(s).is_some())
             .unwrap_or_else(|| "und".into());
-        tracks.push(subtitle(&format!("sub-{lang}-{kind}"), &lang, kind, url));
+        let mut key = format!("sub-{lang}-{kind}");
+        if !captions.insert(key.clone()) {
+            let cc = row.attr("kind").as_deref() == Some("captions");
+            key.push_str(if cc { "-cc" } else { "-subtitles" });
+        }
+        let mut track = subtitle(&key, &lang, kind, url);
+        if let Some(label) = row.attr("label").filter(|v| text(v, 96).is_some()) {
+            track.label = label;
+        }
+        tracks.push(track);
     }
     Ok((
         BookDetails {
