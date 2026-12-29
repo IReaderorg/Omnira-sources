@@ -119,6 +119,8 @@ struct Tag {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Block {
+    #[serde(rename = "type")]
+    block_type: Option<String>,
     show_id: Option<String>,
     video_id: Option<String>,
     title: Option<String>,
@@ -129,6 +131,10 @@ struct Block {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Item {
+    #[serde(rename = "type")]
+    item_type: Option<String>,
+    video_type: Option<String>,
+    show: Option<ShowRef>,
     id: Option<String>,
     title: Option<String>,
     page_type: Option<String>,
@@ -137,6 +143,11 @@ struct Item {
     url: Option<String>,
     episode_number: Option<u32>,
     season_number: Option<u32>,
+}
+
+#[derive(Deserialize)]
+struct ShowRef {
+    id: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -238,38 +249,66 @@ fn results(base: &str, library: &str, body: &str) -> Result<BookPage> {
     Ok(end(books))
 }
 
-fn episodes(block: &Block) -> Result<Vec<Episode>> {
+fn promotional(kind: Option<&str>) -> bool {
+    kind.is_some_and(|value| {
+        value.split(|c: char| !c.is_ascii_alphanumeric()).any(|component| {
+            matches!(
+                component.to_ascii_lowercase().as_str(),
+                "trailer" | "teaser" | "preview" | "clip" | "promo" | "related" | "recommendations"
+            )
+        })
+    })
+}
+
+fn episodes(blocks: &[Block], owner: &str) -> Result<Vec<Episode>> {
     let mut ids = BTreeMap::new();
     let mut entries = Vec::new();
-    for episode in &block.items {
-        let Some(id) = episode.id.as_deref() else {
-            continue;
-        };
-        if !identifier(id) {
+    let mut inspected = 0usize;
+    for block in blocks.iter().filter(|block| {
+        block.show_id.as_deref() == Some(owner) && !promotional(block.block_type.as_deref())
+    }) {
+        inspected = inspected.saturating_add(block.items.len());
+        if inspected > 2048 {
             return Err(Fail::InvalidResponse);
         }
-        let pair = (episode.season_number, episode.episode_number);
-        if let Some(prior) = ids.insert(id, pair) {
-            if prior != pair {
-                return Err(Fail::Stale);
+        for episode in &block.items {
+            if episode.show.as_ref().is_some_and(|show| show.id.as_deref() != Some(owner))
+                || episode.page_type.as_deref() == Some("showpage")
+                || promotional(episode.video_type.as_deref())
+                || promotional(episode.item_type.as_deref())
+                || promotional(episode.page_type.as_deref())
+            {
+                continue;
             }
-            continue;
-        }
-        let name = match episode.title.as_deref().and_then(|s| text(s, 512)) {
-            Some(value) => value.to_owned(),
-            None => match episode.episode_number {
-                Some(no) => format!("Folge {no}"),
-                None => return Err(Fail::InvalidResponse),
-            },
-        };
-        entries.push(Episode {
-            id: format!("episode-{id}"),
-            name,
-            season: episode.season_number,
-            number: episode.episode_number,
-        });
-        if entries.len() > MAX_EPISODES {
-            return Err(Fail::InvalidResponse);
+            let Some(id) = episode.id.as_deref() else {
+                continue;
+            };
+            if !identifier(id) {
+                return Err(Fail::InvalidResponse);
+            }
+            let pair = (episode.season_number, episode.episode_number);
+            if let Some(prior) = ids.insert(id, pair) {
+                if prior != pair {
+                    return Err(Fail::Stale);
+                }
+                continue;
+            }
+            let name = match episode.title.as_deref().and_then(|s| text(s, 512)) {
+                Some(value) => value.to_owned(),
+                None => match episode.episode_number {
+                    Some(no) => format!("Folge {no}"),
+                    None => return Err(Fail::InvalidResponse),
+                },
+            };
+            entries.push(Episode {
+                id: format!("episode-{id}"),
+                name,
+                season: episode.season_number,
+                number: episode.episode_number,
+            });
+            if entries.len() > MAX_EPISODES {
+                return Err(Fail::InvalidResponse);
+            }
         }
     }
     Ok(entries)
@@ -290,24 +329,25 @@ fn record(key: &str, expected: &str, body: &str) -> Result<ListingDetails> {
         .and_then(|s| text(s, 8192))
         .or_else(|| show.meta_description.as_deref().and_then(|s| text(s, 8192)))
         .map(str::to_owned);
-    // As in Dmax.load, only the primary show block owns its episodes.
-    // Related shows, trailers and unbound rows cannot supply an identity.
-    let entries = if let Some(block) = show
-        .blocks
-        .iter()
-        .find(|block| block.show_id.as_deref().is_some_and(identifier))
+    // Dmax.load uses the primary show identity. More season blocks may
+    // contribute only when the exact same show ID is repeated.
+    let entries = if let Some(owner) = show.blocks.iter().find_map(|b| b.show_id.as_deref())
     {
-        Entries::Series(episodes(block)?)
-    } else if let Some(id) = show
-        .blocks
-        .iter()
-        .filter(|b| b.title.as_deref() == Some(&show.title))
-        .find_map(|b| b.video_id.as_deref().filter(|id| identifier(id)))
-    {
-        Entries::Film(format!("film-{id}"))
+        if !identifier(owner) {
+            return Err(Fail::InvalidResponse);
+        }
+        Entries::Series(episodes(&show.blocks, owner)?)
     } else {
-        // Upcoming titles still have details but cannot advertise a film.
-        Entries::Series(vec![])
+        let mut videos = show.blocks.iter()
+            .filter(|b| b.title.as_deref() == Some(&show.title)
+                && !promotional(b.block_type.as_deref()))
+            .filter_map(|b| b.video_id.as_deref().filter(|id| identifier(id)));
+        match videos.next() {
+            Some(id) if videos.any(|other| other != id) => return Err(Fail::Stale),
+            Some(id) => Entries::Film(format!("film-{id}")),
+            // Upcoming titles retain details without a playable part.
+            None => Entries::Series(vec![]),
+        }
     };
     let mut genres = Vec::new();
     for tag in show.taxonomies.iter().take(24) {
@@ -412,5 +452,42 @@ mod tests {
             ),
             Err(Fail::Stale)
         ));
+    }
+}
+
+#[cfg(test)]
+mod episode_cases {
+    use super::*;
+
+    #[test]
+    fn same_show_seasons_retain_explicit_zero_and_exclude_promotions() {
+        let listing = record("https://tv.example/sendungen/field", "field", r#"{
+            "title":"Field","slug":"field","blocks":[
+                {"showId":"primary","items":[
+                    {"id":"101","title":"Special","seasonNumber":0,"episodeNumber":1},
+                    {"id":"102","title":"Promo","videoType":"TRAILER"},
+                    {"id":"103","title":"Other","show":{"id":"foreign"}}]},
+                {"showId":"primary","items":[
+                    {"id":"104","seasonNumber":1,"episodeNumber":2,"show":{"id":"primary"}}]},
+                {"showId":"foreign","items":[{"id":"105","title":"Other"}]}
+            ]}"#).unwrap();
+        let Entries::Series(rows) = listing.entries else { panic!("series expected") };
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0].season, Some(0));
+        assert_eq!(rows[1].id, "episode-104");
+        assert_eq!(rows[1].number, Some(2));
+    }
+
+    #[test]
+    fn conflicting_film_blocks_and_reassigned_rows_are_stale() {
+        for body in [
+            r#"{"title":"Field","slug":"field","blocks":[
+                {"title":"Field","videoId":"101"},{"title":"Field","videoId":"102"}]}"#,
+            r#"{"title":"Field","slug":"field","blocks":[
+                {"showId":"primary","items":[{"id":"101","episodeNumber":1}]},
+                {"showId":"primary","items":[{"id":"101","episodeNumber":2}]}]}"#,
+        ] {
+            assert!(matches!(record("https://tv.example/show/field", "field", body), Err(Fail::Stale)));
+        }
     }
 }

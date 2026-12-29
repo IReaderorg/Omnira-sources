@@ -185,3 +185,56 @@ fn ambiguous_access_never_defaults_to_clear_playback() {
     ));
     assert!(matches!(read(&answer(vec![])), Err(Fail::Unavailable)));
 }
+
+#[test]
+fn approved_exchange_consumes_only_the_empty_host_acknowledgement_then_the_clear_response() {
+    let item = Selection {
+        work_key: "sendungen/field",
+        part_key: "episode-71001",
+        episode: true,
+    };
+    let mut sent = 0;
+    let mut links = Links::default();
+    exchange(item, &mut links, |request, limit| {
+        sent += 1;
+        assert!(!request.allow_redirects && !request.bearer && !request.use_cookies);
+        match (sent, request.method.as_str(), limit) {
+            (1, "GET", 64) => Ok("{}".into()),
+            (2, "POST", 524288) => Ok(answer(vec![row()]).to_string()),
+            _ => Err(Fail::Permission),
+        }
+    }).unwrap();
+    assert_eq!(sent, 2);
+    let segment = links.segment(Edition::series(), "renditions").unwrap();
+    assert_eq!(segment.tracks.len(), 1);
+    assert_eq!(segment.tracks[0].format.as_deref(), Some("hls"));
+}
+
+#[test]
+fn no_submission_after_denied_or_unredacted_bootstrap() {
+    let item = Selection { work_key: "mediathek/field", part_key: "film-71001", episode: false };
+    for first in [Err(Fail::Permission), Ok("[]".into()), Ok(r#"{"unexpected":true}"#.into())] {
+        let mut count = 0;
+        let result = exchange(item, &mut Links::default(), |_, _| {
+            count += 1;
+            first.clone()
+        });
+        assert_eq!(count, 1);
+        assert_eq!(result, Err(Fail::Permission));
+    }
+}
+
+#[test]
+fn clear_flags_do_not_override_denials_on_the_response_or_stream() {
+    let mut response = answer(vec![row()]);
+    response["data"]["attributes"]["playable"] = json!(false);
+    assert!(matches!(read(&response), Err(Fail::Unavailable)));
+    let mut denied = row();
+    denied["geoBlocked"] = json!(true);
+    assert!(matches!(read(&answer(vec![denied.clone()])), Err(Fail::Region)));
+    let mut allowed = row();
+    allowed["expiresAt"] = json!(2400000000u64);
+    let tracks = read(&answer(vec![denied, allowed])).unwrap();
+    assert_eq!(tracks.len(), 1);
+    assert_eq!(tracks[0].expires_at, Some(2400000000));
+}
