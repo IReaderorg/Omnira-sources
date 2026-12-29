@@ -1,0 +1,11 @@
+id = "org.omnira.vi.nettruyenzz"
+name = "NetTruyenZZ (unoriginal)"
+lang = "vi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://nettruyen.com.co"]
+cover_origins = ["https://nettruyen.com.co"]
+description = "NetTruyenZZ (unoriginal) · vi manga"

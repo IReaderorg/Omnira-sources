@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.nettruyenzz",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.vi.nettruyenzz",
+          "lang": "vi",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://nettruyen.com.co/",
+          "contentType": "text/html",
+          "body": "<div class=\"rank-list\"><a class=\"rank-item\" href=\"/may\"><b class=\"rank-name\">Mây</b></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://nettruyen.com.co/may",
+              "title": "Mây"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "may",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://nettruyen.com.co/may/episode/c1"
+      },
+      "responses": [
+        {
+          "url": "https://nettruyen.com.co/may",
+          "contentType": "text/html",
+          "body": "<div id=\"chapter-list\"><a class=\"chapter-row\" href=\"/may/c2\"><span class=\"chapter-title\">Hai</span></a></div><button id=\"load-more-btn\" data-page=\"2\"></button>"
+        },
+        {
+          "url": "https://nettruyen.com.co/api/series/may/chapters?p=2",
+          "contentType": "application/json",
+          "body": "{\"chapters\": [{\"slug\": \"c1\", \"chapter_index\": \"1.00\"}], \"has_more\": false}"
+        },
+        {
+          "url": "https://nettruyen.com.co/may/c1",
+          "contentType": "text/html",
+          "body": "<section class=\"pages\"><figure class=\"page\"><img data-src=\"/b\"><img src=\"/a\"></figure></section>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://nettruyen.com.co/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://nettruyen.com.co/a"
+          }
+        ]
+      }
+    }
+  ]
+}
