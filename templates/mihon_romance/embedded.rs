@@ -42,6 +42,27 @@ pub(super) fn payload(doc: &Node, keys: &[&str]) -> ResultOf<Value> {
 pub(super) fn load(url: &str) -> ResultOf<Option<Value>> {
     let Some(path) = url.strip_prefix(SITE) else { return Ok(None); };
     let data = match MODULE {
+        "dropescan" if path.starts_with("/obras/") => payload(&page(url)?,&["/ObraId","/Chapters"])?,
+        "leituramanga" if path.starts_with("/manga/") => {
+            if path.contains("/chapter/") {
+                let body = payload(&page(url)?,&["/chapter/images"])?;
+                if !readable(&body["chapter"]) { return Err(DENIED.into()); }
+                body
+            } else {
+                let body = payload(&page(url)?,&["/_id","/alternativeTitles"])?;
+                if body["contentType"] == "novel" { return Err(DENIED.into()); }
+                body
+            }
+        }
+        "plumacomics" if path.starts_with("/title/") => {
+            let doc = page(url)?;
+            let mut data = payload(&doc,&["/chapters"])?;
+            data["title"] = Value::String(need(&doc,"h1")?);
+            data["cover"] = serde_json::json!(select(&doc,"img.object-cover@src")?);
+            data["description"] = serde_json::json!(field(&doc,"div p.text-neutral-300.text-sm")?);
+            data["genres"] = serde_json::json!(terms(&doc,"a[href*='?genre=']")?);
+            data
+        }
         "iimanga" if path.starts_with("/manga/") => payload(&page(url)?,&["/slug","/title","/chapters"])?,
         "colorcitoscan" if path.starts_with("/ver/") => {
             let data = payload(&page(url)?,&["/pages","/isLocked"])?;
