@@ -91,9 +91,21 @@ pub fn details(key: &str) -> Reply<BookDetails> {
 }
 
 pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
-    document(key)?.select(".volume-list .ch-row")?.iter().rev().map(|n| {
+    let doc=document(key)?;
+    let mut alternatives=Vec::new();
+    for node in doc.select(".manga-info .manga-alt")? {
+        if let Some(heading)=label(&node,"strong")?.filter(|s|s.contains("Titoli alternativi")) {
+            let raw=node.text();
+            if let Some(aliases)=raw.strip_prefix(&heading).filter(|s|s.len()<=1024) {
+                alternatives.extend(aliases.trim_start_matches(':').split(',').map(str::to_owned));
+            }
+        }
+    }
+    let names=series_names(label(&doc,".manga-info h1.manga-title")?,alternatives);
+    doc.select(".volume-list .ch-row")?.iter().rev().map(|n| {
         let url = link(key,&first(n,"a.ch")?.attr("href").ok_or(INVALID)?)?;
         let mut row = chapter(url.split('?').next().ok_or(INVALID)?.into(),first(n,".ch-name")?.text())?;
+        row.series=names.clone();
         row.date_upload = labels(n,".ch-date")?.last().and_then(|s|upload_date(s,None,true));
         row.number = row.title.to_lowercase().split_once("capitolo ").and_then(|(_,s)|leading_number(s));
         Ok(row)

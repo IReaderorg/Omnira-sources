@@ -90,9 +90,19 @@ pub fn details(key: &str) -> Reply<BookDetails> {
 }
 
 pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
-    document(key)?.select("div.chapter_box .item")?.iter().rev().map(|node| {
+    let doc=document(key)?;
+    let mut alternate=None;
+    for field in doc.select("div.detail_listInfo div.item")? {
+        if label(&field,"div.info_label")?.is_some_and(|s|s.to_lowercase().contains("other name")) {
+            alternate=label(&field,"div.info_value")?.filter(|v|v!="Updating");
+            break;
+        }
+    }
+    let names=series_names(label(&doc,"div.detail_name > h1")?,alternate);
+    doc.select("div.chapter_box .item")?.iter().rev().map(|node| {
         let a = first(node,"a")?;
         let mut c = chapter(link(key,&a.attr("href").ok_or(INVALID)?)?,a.text())?;
+        c.series=names.clone();
         c.date_upload = label(node,"p")?.and_then(|s|upload_date(&s,None,true));
         Ok(c)
     }).collect()

@@ -111,10 +111,12 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
     let selector = if custom { "div.group_comic div.element" } else { "div.group div.element, div.list div.element" };
     let mut out = vec![];
     let (doc,reference)=dated_document(key)?;
+    let names=series_names(label(&doc,if custom {"div.title_high"} else {"h1.title"})?,None);
     for row in doc.select(selector)?.into_iter().rev() {
         let a = first(&row,"a[title]")?;
         if custom && a.text().trim().bytes().all(|b|b.is_ascii_digit()) { continue; }
         let mut c = chapter(link(key,&a.attr("href").ok_or(INVALID)?)?,a.text())?;
+        c.series=names.clone();
         c.date_upload = label(&row,"div.meta_r")?.and_then(|s|upload_date(&s,reference.as_deref(),false).or_else(|| upload_date(s.split_once(", ")?.1,reference.as_deref(),false)));
         if custom {
             let fields: Vec<_> = path(&c.key)?.trim_end_matches('/').split('/').collect();

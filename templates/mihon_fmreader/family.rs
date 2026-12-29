@@ -170,7 +170,9 @@ pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
     };
     let selector=if SLUG=="nihonkuni" {"#chapters_raw_data > a"} else {"div#list-chapters p, table.table tr, .list-chapters > a"};
     let mut rows=vec![];
-    let work=label(&doc,".manga-info h1, .manga-info h3")?;
+    let work=if SLUG=="nihonkuni" {label(&doc,".breadcrumb-item.active")?}
+        else {label(&doc,".manga-info h1, .manga-info h3")?};
+    let names=series_names(work.clone(),None);
     for row in doc.select(selector)?.into_iter().rev() {
         let anchor=if row.attr("href").is_some() {None} else {row.select_first("a")?};
         let a=anchor.as_ref().unwrap_or(&row);
@@ -180,7 +182,9 @@ pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
             work.as_ref().and_then(|v|title.strip_prefix(&format!("{v} "))).unwrap_or(&title).to_owned()
         } else {title};
         let base=if matches!(SLUG,"nihonkuni"|"rawinu") {BASE} else {key};
+        if href.trim().is_empty() || href.trim().starts_with('#') {continue;}
         let mut c=chapter(link(base,&href)?,title)?;
+        c.series=names.clone();
         c.date_upload=row.attr("data-time").or(label(&row,"time, .chapter-time, .publishedDate")?).and_then(|s|chapter_date(&s,reference.as_deref()));
         rows.push(c);
     }
