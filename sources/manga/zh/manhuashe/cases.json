@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.zh.manhuashe",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.zh.manhuashe",
+          "lang": "zh",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.311s.com/category/order/hits/page/1",
+          "contentType": "text/html",
+          "body": "<div class=\"comic-list\"><div class=\"comic-item\"><h3><a href=\"/comic_1\">雨</a></h3></div></div><div class=\"pagination\"><a class=\"on\" href=\"/1\"></a><a class=\"next\" href=\"/2\"></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.311s.com/comic_1",
+              "title": "雨"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic_1",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.311s.com/comic_1/episode/read/2"
+      },
+      "responses": [
+        {
+          "url": "https://www.311s.com/comic_1",
+          "contentType": "text/html",
+          "body": "<div id=\"chapter-list\"><div class=\"chapter-item\"><a href=\"/read/2\">二</a></div></div>"
+        },
+        {
+          "url": "https://www.311s.com/read/2",
+          "contentType": "text/html",
+          "body": "<div class=\"comic-content\"><img src=\"/b\"><img src=\"/a\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.311s.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.311s.com/a"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+id = "org.omnira.zh.mycomic"
+name = "MyComic"
+lang = "zh"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhua"]
+nsfw = true
+origins = ["https://mycomic.com"]
+cover_origins = ["https://mycomic.com"]
+description = "MyComic · zh manhua"
