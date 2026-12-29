@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! CSX 13903aa1 invokePrimeSrc and PrimeSrcServer. Use the ordinary GET
 //! contract only. Never invoke a challenge handler or forward a referrer.
-use super::{ImdbTarget, catalog};
+use super::{ImdbTarget, catalog, film};
 use crate::renditions;
 use omnira_source_sdk::{
     capabilities::Failure, content::Track, templates::playback::Links,
@@ -118,12 +118,12 @@ fn file(mut row: Value, server: &Value) -> Option<Value> {
     Some(row)
 }
 
-fn collect(
+fn proposals(
     target: &ImdbTarget<'_>,
     attempts: usize,
     links: &mut Links,
     mut get: impl FnMut(&str) -> Result<Value, Failure>,
-) -> Result<(), Failure> {
+) -> Result<Option<Track>, Failure> {
     let result = get(&listing(target))?;
     if !public(&result) {
         return Err(Failure::Unavailable);
@@ -136,6 +136,7 @@ fn collect(
     let mut seen = BTreeSet::new();
     let mut urls = BTreeSet::new();
     let mut rows = Vec::new();
+    let mut fallback = film::Fallback::default();
     for server in servers {
         if seen.len() >= attempts.min(3) {
             break;
@@ -154,6 +155,13 @@ fn collect(
         {
             return Err(Failure::Stale);
         }
+        if public(&reply)
+            && let Some(url) = reply["link"].as_str()
+            && (reply["url"].is_null() || reply["url"] == url)
+            && [server, &reply].iter().all(|row| row["expiresAt"].is_null() && row["expires_at"].is_null())
+        {
+            fallback.consider(url);
+        }
         if let Some(row) = file(reply, server)
             && let Some(url) = row["url"].as_str()
             && urls.insert(url.to_owned())
@@ -161,17 +169,23 @@ fn collect(
             rows.push(row);
         }
     }
-    super::collect(&rows, &[], links)
+    if rows.is_empty() { return fallback.unique().map(Some); }
+    super::collect(&rows, &[], links)?;
+    Ok(None)
 }
 
 pub(super) fn resolve(kind: &str, id: &str, links: &mut Links) -> Result<(), Failure> {
+    film::direct(routed(kind, id, links)?)
+}
+
+pub(super) fn routed(kind: &str, id: &str, links: &mut Links) -> Result<Option<Track>, Failure> {
     let (attempts, raw) = match id.strip_prefix("many:") {
         Some(raw) if crate::STEPS.supported() => (3, raw),
         Some(_) => return Err(Failure::Unsupported),
         None => (1, id),
     };
     let target = ImdbTarget::parse(raw).filter(|t| t.supports(kind)).ok_or(Failure::Unsupported)?;
-    collect(&target, attempts, links, fetch)
+    proposals(&target, attempts, links, fetch)
 }
 
 #[cfg(test)]
@@ -179,6 +193,37 @@ mod tests {
     use super::*;
     use omnira_source_sdk::templates::media::Edition;
     use serde_json::json;
+
+    fn collect(
+        target: &ImdbTarget<'_>, attempts: usize, links: &mut Links,
+        get: impl FnMut(&str) -> Result<Value, Failure>,
+    ) -> Result<(), Failure> {
+        film::direct(proposals(target, attempts, links, get)?)
+    }
+
+    #[test]
+    fn one_public_resolver_is_offered_only_after_all_scoped_answers() {
+        let target = ImdbTarget::parse("tt1234").unwrap();
+        let resolve = |secondary, links: &mut Links| {
+            let mut replies = [
+                Ok(json!({"servers":[{"key":"one"},{"key":"two"}]})),
+                Ok(json!({"link":"https://videzz.net/embed-Library01.html"})),
+                secondary,
+            ].into_iter();
+            proposals(&target, 2, links, |_| replies.next().unwrap())
+        };
+        for error in [Failure::RateLimited, Failure::Permission, Failure::Verification] {
+            assert!(matches!(resolve(Err(error), &mut Links::default()), Err(e) if e == error));
+        }
+        let picked = resolve(Err(Failure::Removed), &mut Links::default()).unwrap().unwrap();
+        assert_eq!(picked.deferred_key.as_deref(), Some("extract/org.omnira.en.videzzpublic/public1.Library01"));
+        let other = Ok(json!({"link":"https://videzz.net/embed-Library02.html"}));
+        assert!(matches!(resolve(other, &mut Links::default()), Err(Failure::Unavailable)));
+        let direct = Ok(json!({"link":"https://media.example.org/main.mp4"}));
+        let mut links = Links::default();
+        assert!(resolve(direct, &mut links).unwrap().is_none());
+        assert_eq!(links.segment(Edition::movie(), "main").unwrap().tracks.len(), 1);
+    }
 
     #[test]
     fn multiple_servers_stop_at_four_distinct_gets_and_no_embed_follow_up() {
