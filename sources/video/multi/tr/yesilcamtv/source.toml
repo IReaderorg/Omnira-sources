@@ -1,0 +1,11 @@
+id = "org.omnira.tr.yesilcamtv"
+name = "YesilCamTv"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://yesilcamtv.com.tr"]
+cover_origins = []
+description = "Filmler ve diziler, bölüm seçimi ve ayrı onay gerektiren oynatıcılar."
