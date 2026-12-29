@@ -1,0 +1,11 @@
+id = "org.omnira.th.bocchimanga"
+name = "BocchiManga"
+lang = "th"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://bocchi-manga.blogspot.com"]
+cover_origins = ["https://bocchi-manga.blogspot.com"]
+description = "BocchiManga · th manga"
