@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.mangamtl",
+  "cases": [
+    {
+      "name": "public-catalog",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://mtlmanga.org/manga/?m_orderby=trending",
+          "body": "<div class=\"manga-card\"><div class=\"manga-title\"><a href=\"/manga/sample/\">Synthetic series</a></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://mtlmanga.org/manga/sample/",
+              "title": "Synthetic series"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "protected-reader-denied-before-http",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://mtlmanga.org/manga/sample/first/"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      }
+    }
+  ]
+}
