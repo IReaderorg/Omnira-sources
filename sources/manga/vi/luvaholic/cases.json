@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.luvaholic",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.vi.luvaholic",
+          "lang": "vi",
+          "nsfw": false,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://luvaholic.website/",
+          "contentType": "text/html",
+          "body": "<div class=td-hot-slider><div class=comic-card onclick=\"location.href='/rain'\"><h3>Rain</h3></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://luvaholic.website/rain",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://luvaholic.website/rain/episode/rain/1"
+      },
+      "responses": [
+        {
+          "url": "https://luvaholic.website/rain",
+          "contentType": "text/html",
+          "body": "<div id=chapter-list-container><a class=chap-item href=\"/rain/1\">First</a></div>"
+        },
+        {
+          "url": "https://luvaholic.website/rain/1",
+          "contentType": "text/html",
+          "body": "<div class=td-chap-images><img src=\"/b\"><img data-src=\"/a\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://luvaholic.website/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://luvaholic.website/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "rain",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
