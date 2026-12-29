@@ -2,6 +2,7 @@
 //! Public, exact player identities. Called only for a literal link from
 //! the already selected item. No navigation or permission is performed here.
 pub mod cloud_worker;
+pub mod moviehab;
 pub mod uservideo;
 mod yourupload;
 mod gupload;
@@ -73,6 +74,8 @@ players! {
     SEEN, "seen.st", "seenst", "Seen";
     VIDS, "vids.st", "vidsst", "Vids";
     STREAMCASH, "streamcash.to", "streamcash", "Streamcash";
+    MOVIEHAB, "play.moviehab.com", "moviehabcom", "Moviehab";
+    MOVIEHAB_ASIA, "play.moviehab.asia", "moviehabasia", "Moviehab Asia";
     WIBUFILE, "wibufile.com", "wibufile", "Wibufile";
     SECVIDEO, "secvideo1.online", "secvideo1", "Secvideo1";
     FSST, "fsst.online", "fsstonline", "FsstOnline";
@@ -201,7 +204,7 @@ impl Player {
     /// must use the same named branch as the selected embed.
     pub fn listed(self, url: &str, body: &str) -> Result<Vec<Track>> {
         let key = self.asset(url).ok_or(Failure::Permission)?;
-        if [MODIPLAY, USERVIDEO, STREAMCASH].contains(&self) {
+        if [MODIPLAY, USERVIDEO, STREAMCASH, MOVIEHAB, MOVIEHAB_ASIA].contains(&self) {
             return Err(Failure::Unsupported);
         }
         if [KRAKENFILES, USERSCLOUD, HUBU].contains(&self) {

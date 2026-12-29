@@ -1,0 +1,650 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.moviehabasia",
+  "cases": [
+    {
+      "name": "multiple-visible-qualities-and-timed-text",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://play.moviehab.asia"
+      ],
+      "responses": [
+        {
+          "url": "https://play.moviehab.asia/e/River09",
+          "contentType": "text/html",
+          "body": "<title>River S02E03</title><video id=\"player\"><source src=\"/media/River.S02E03.720p.m3u8\" lang=\"hi\"><source src=\"media/River.S02E03.1080p.m3u8\"><track kind=\"captions\" src=\"cc/River.S02E03.vtt\" srclang=\"en\"><track label=\"Arabic\" src=\"cc/River.S02E03.srt\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.e.p.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Moviehab Asia",
+                      "seekable": true,
+                      "format": "hls",
+                      "adaptive": true,
+                      "label": "720p",
+                      "language": "hi"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Moviehab Asia",
+                      "seekable": true,
+                      "format": "hls",
+                      "adaptive": true,
+                      "label": "1080p"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "en"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "srt",
+                      "language": "ar"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "caption-assignment-for-selected-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://play.moviehab.asia"
+      ],
+      "responses": [
+        {
+          "url": "https://play.moviehab.asia/e/River09",
+          "contentType": "text/html",
+          "body": "<title>River S02E03</title><video id=\"player\"><source src=\"videos/River.S02E03.m3u8\" type=\"application/vnd.apple.mpegurl\"><track label=\"English\"></video><script>$('#player track').attr('src', 'cc/River.S02E03.vtt');</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.e.p.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Moviehab Asia",
+                      "seekable": true,
+                      "format": "hls",
+                      "adaptive": true,
+                      "label": "HLS"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "en"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "unrelated-assignment-keeps-the-video",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://play.moviehab.asia"
+      ],
+      "responses": [
+        {
+          "url": "https://play.moviehab.asia/e/River09",
+          "contentType": "text/html",
+          "body": "<title>River S02E03</title><video id=\"player\"><source src=\"videos/River.S02E03.m3u8\" type=\"application/vnd.apple.mpegurl\"><track label=\"English\"></video><script>$('#advert track').attr('src', 'cc/Other.vtt');</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.e.p.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Moviehab Asia",
+                      "seekable": true,
+                      "format": "hls",
+                      "adaptive": true,
+                      "label": "HLS"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "alternate-skips-unneeded-redirect-and-wrong-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://play.moviehab.asia"
+      ],
+      "responses": [
+        {
+          "url": "https://play.moviehab.asia/e/River09",
+          "contentType": "text/html",
+          "body": "<title>River S02E03</title><video id=\"player\"><source src=\"media/River09\"><source src=\"media/River.S02E04.1080p.m3u8\"><source src=\"videos/River.S02E03.m3u8\" type=\"application/vnd.apple.mpegurl\"><track srclang=\"en\" src=\"cc/River.S02E04.vtt\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.e.p.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Moviehab Asia",
+                      "seekable": true,
+                      "format": "hls",
+                      "adaptive": true,
+                      "label": "HLS"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "one-reviewed-metadata-hop",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://play.moviehab.asia"
+      ],
+      "responses": [
+        {
+          "url": "https://play.moviehab.asia/e/River09",
+          "contentType": "text/html",
+          "body": "<title>River S02E03</title><video id=\"player\"><source src=\"media/River09\" label=\"720p\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://play.moviehab.asia/media/River09",
+          "contentType": "text/html",
+          "body": "",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 302,
+          "headers": {
+            "location": "/hls/River.S02E03.m3u8"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.e.p.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Moviehab Asia",
+                      "seekable": true,
+                      "format": "hls",
+                      "adaptive": true,
+                      "label": "720p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "same-origin-absolute-playlist",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://play.moviehab.asia"
+      ],
+      "responses": [
+        {
+          "url": "https://play.moviehab.asia/e/River09",
+          "contentType": "text/html",
+          "body": "<title>River S02E03</title><video id=\"player\"><source src=\"media/River09\" label=\"720p\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://play.moviehab.asia/media/River09",
+          "contentType": "text/html",
+          "body": "",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 302,
+          "headers": {
+            "location": "https://play.moviehab.asia/hls/River.S02E03.m3u8"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.e.p.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Moviehab Asia",
+                      "seekable": true,
+                      "format": "hls",
+                      "adaptive": true,
+                      "label": "720p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "deny-other-site-redirect",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://play.moviehab.asia"
+      ],
+      "responses": [
+        {
+          "url": "https://play.moviehab.asia/e/River09",
+          "contentType": "text/html",
+          "body": "<title>River S02E03</title><video id=\"player\"><source src=\"media/River09\" label=\"720p\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://play.moviehab.asia/media/River09",
+          "contentType": "text/html",
+          "body": "",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 302,
+          "headers": {
+            "location": "https://other.example.org/hls/River.m3u8"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "deny-query-bearing-location",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://play.moviehab.asia"
+      ],
+      "responses": [
+        {
+          "url": "https://play.moviehab.asia/e/River09",
+          "contentType": "text/html",
+          "body": "<title>River S02E03</title><video id=\"player\"><source src=\"media/River09\" label=\"720p\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://play.moviehab.asia/media/River09",
+          "contentType": "text/html",
+          "body": "",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 302,
+          "headers": {
+            "location": "/hls/River.m3u8?part=2"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "second-step-requires-verification",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://play.moviehab.asia"
+      ],
+      "responses": [
+        {
+          "url": "https://play.moviehab.asia/e/River09",
+          "contentType": "text/html",
+          "body": "<title>River S02E03</title><video id=\"player\"><source src=\"media/River09\" label=\"720p\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://play.moviehab.asia/media/River09",
+          "contentType": "text/html",
+          "body": "<title>Verification</title>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 403,
+          "headers": {
+            "cf-mitigated": "challenge"
+          }
+        }
+      ],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "an-html-response-is-not-playback",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://play.moviehab.asia"
+      ],
+      "responses": [
+        {
+          "url": "https://play.moviehab.asia/e/River09",
+          "contentType": "text/html",
+          "body": "<title>River S02E03</title><video id=\"player\"><source src=\"media/River09\" label=\"720p\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://play.moviehab.asia/media/River09",
+          "contentType": "text/html",
+          "body": "<p>File removed</p>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "protected-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://play.moviehab.asia"
+      ],
+      "responses": [
+        {
+          "url": "https://play.moviehab.asia/e/River09",
+          "contentType": "text/html",
+          "body": "<video id=\"player\" data-drm=\"yes\"><source src=\"videos/River.S02E03.m3u8\" type=\"application/vnd.apple.mpegurl\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ambiguous-player-does-not-request-mirrors",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://play.moviehab.asia"
+      ],
+      "responses": [
+        {
+          "url": "https://play.moviehab.asia/e/River09",
+          "contentType": "text/html",
+          "body": "<title>River S02E03</title><video id=\"player\"><source src=\"videos/River.S02E03.m3u8\" type=\"application/vnd.apple.mpegurl\"></video><title>River S02E03</title><video id=\"player\"><source src=\"media/River09\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "foreign-and-private-controls-never-navigate",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://play.moviehab.asia"
+      ],
+      "responses": [
+        {
+          "url": "https://play.moviehab.asia/e/River09",
+          "contentType": "text/html",
+          "body": "<title>River S02E03</title><video id=\"player\"><source src=\"https://other.example.org/media/River09\"><source src=\"/login/River09\"><source src=\"../media/Other\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "reject-private-or-malformed-asset",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River/Other"
+      },
+      "grants": [
+        "https://play.moviehab.asia"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ambiguous-episode-must-not-pick-first",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://play.moviehab.asia"
+      ],
+      "responses": [
+        {
+          "url": "https://play.moviehab.asia/e/River09",
+          "contentType": "text/html",
+          "body": "<video id=\"player\"><source src=\"hls/River.S02E03.m3u8\"><source src=\"hls/River.S02E04.m3u8\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "duplicate-controls-do-not-probe-twice",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.e.p.River09"
+      },
+      "grants": [
+        "https://play.moviehab.asia"
+      ],
+      "responses": [
+        {
+          "url": "https://play.moviehab.asia/e/River09",
+          "contentType": "text/html",
+          "body": "<video id=\"player\"><source src=\"media/River09\"><source src=\"media/River09\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://play.moviehab.asia/media/River09",
+          "contentType": "text/html",
+          "body": "",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 307,
+          "headers": {
+            "location": "/hls/River.S02E03.m3u8"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.e.p.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Moviehab Asia",
+                      "seekable": true,
+                      "label": "HLS",
+                      "format": "hls",
+                      "adaptive": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
