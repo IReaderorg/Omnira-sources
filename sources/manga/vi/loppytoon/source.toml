@@ -1,0 +1,11 @@
+id = "org.omnira.vi.loppytoon"
+name = "LoppyToon"
+lang = "vi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://loppytoonn.com"]
+cover_origins = ["https://loppytoonn.com"]
+description = "LoppyToon · vi manga"
