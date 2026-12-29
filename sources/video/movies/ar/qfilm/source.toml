@@ -1,0 +1,11 @@
+id = "org.omnira.ar.qfilm"
+name = "QFilm"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie"]
+nsfw = false
+origins = ["https://a.qfilm.tv"]
+cover_origins = []
+description = "تصفّح الأفلام وصفحات المشاهدة العامة، مع روابط تشغيل مباشرة فقط."
