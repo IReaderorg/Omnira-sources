@@ -1,0 +1,11 @@
+id = "org.omnira.ko.pandatoons"
+name = "PandaToons"
+lang = "ko"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhwa"]
+nsfw = true
+origins = ["https://pandatoons.com"]
+cover_origins = ["https://pandatoons.com"]
+description = "PandaToons · ko manhwa"
