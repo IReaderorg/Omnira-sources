@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "source": "org.omnira.zh.utifa",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.zh.utifa",
+          "lang": "zh",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://bx.yaimer.com/api/manga/common/list",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"current\": 1, \"pages\": 2, \"records\": [{\"id\": 7, \"title\": \"云\", \"chapters\": [{\"id\": 8, \"title\": \"一\"}]}]}}",
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://bx.yaimer.com/manga/detail/7",
+              "title": "云"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "temporary-page",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/detail/7",
+        "part_key": "manga/detail/7/episode/8",
+        "asset_key": "image-2"
+      },
+      "responses": [
+        {
+          "url": "https://bx.yaimer.com/api/manga/common/get?id=7",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"id\": 7, \"title\": \"云\", \"chapters\": [{\"id\": 8, \"title\": \"一\"}]}}"
+        },
+        {
+          "url": "https://bx.yaimer.com/api/manga/common/getChapterList?chapterId=8",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"chapters\": [{\"url\": \"/b\"}, {\"url\": \"/a\"}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "url": "https://bx.yaimer.com/api/a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/detail/7",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

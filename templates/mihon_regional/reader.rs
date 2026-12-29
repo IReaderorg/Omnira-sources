@@ -147,6 +147,8 @@ pub fn chapter(path: &str, id: &str, title: &str, number: Option<f32>) -> Result
 
 pub enum Images {
     Direct(Vec<String>),
+    /// Same-origin temporary URLs. Resolve again when the host selects an asset.
+    Temporary(Vec<String>),
     Deferred(usize, fn(&str, &str, usize) -> ResultOf<String>),
 }
 
@@ -357,7 +359,15 @@ impl ExtendedSource for Reader {
                 }
                 edition.numbered_images(0, urls)?
             }
-            Images::Deferred(count, resolve_asset) if (1..=1024).contains(&count) => {
+            list @ (Images::Deferred(..) | Images::Temporary(_)) => {
+                let count = match &list {
+                    Images::Temporary(urls) => urls.len(),
+                    Images::Deferred(count, _) => *count,
+                    Images::Direct(_) => return Err(Failure::InvalidResponse),
+                };
+                if !(1..=1024).contains(&count) {
+                    return Err(Failure::InvalidResponse);
+                }
                 let mut pages = vec![];
                 for n in 1..=count {
                     let key = format!("image-{n}");
@@ -366,7 +376,11 @@ impl ExtendedSource for Reader {
                         if asset != &key {
                             continue;
                         }
-                        let url = resolve_asset(path, id, n).map_err(failure)?;
+                        let url = match &list {
+                            Images::Temporary(urls) => urls[n - 1].clone(),
+                            Images::Deferred(_, resolve_asset) => resolve_asset(path, id, n).map_err(failure)?,
+                            Images::Direct(_) => return Err(Failure::InvalidResponse),
+                        };
                         if !ORIGINS.contains(&origin(&url).map_err(failure)?) {
                             return Err(Failure::Permission);
                         }
@@ -381,7 +395,6 @@ impl ExtendedSource for Reader {
                 }
                 pages
             }
-            _ => return Err(Failure::InvalidResponse),
         };
         work.parts.push(edition.part(part, &row.title, segments));
         match review {
@@ -445,6 +458,10 @@ pub fn linked_images(id: &str, selector: &str, fields: &[&str], distinct: bool) 
 /// Read-only JSON queries on the declared site. Site modules supply a fixed
 /// API path, never a response-supplied address or client credentials.
 pub fn post_json(path: &str, payload: Value) -> ResultOf<Value> {
+    post_query(path, payload, None)
+}
+
+pub fn post_query(path: &str, payload: Value, from: Option<&str>) -> ResultOf<Value> {
     let url = format!("{SITE}/{path}");
     if origin(&url)? != SITE || !ORIGINS.contains(&SITE) {
         return Err(DENIED.into());
@@ -452,6 +469,11 @@ pub fn post_json(path: &str, payload: Value) -> ResultOf<Value> {
     let mut req = HostHttpRequest::post(url, payload.to_string());
     req.allow_redirects = false;
     req.use_cookies = false;
+    if let Some(source) = from {
+        if origin(source)? != SITE { return Err(DENIED.into()); }
+        req.headers.insert("X-Requested-With".into(), "XMLHttpRequest".into());
+        req.headers.insert("Referer".into(), source.to_string());
+    }
     req.headers.insert("Content-Type".into(), "application/json".into());
     req.headers.insert("Accept".into(), "application/json".into());
     serde_json::from_str(&receive(req)?).map_err(|_| BAD.into())

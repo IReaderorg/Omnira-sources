@@ -1,0 +1,117 @@
+{
+  "version": 1,
+  "source": "org.omnira.zh.manwamanhua",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.zh.manwamanhua",
+          "lang": "zh",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://manwacx.cc/api/cate/",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"total\": 1, \"list\": [{\"url\": \"/comic/4\", \"title\": \"Cloud\"}]}}",
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://manwacx.cc/comic/4",
+              "title": "Cloud"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://manwacx.cc/comic/4/episode/7"
+      },
+      "responses": [
+        {
+          "url": "https://manwacx.cc/api/comic/4/chapters",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"list\": [{\"comicId\": 4, \"id\": 7, \"sortId\": 1, \"title\": \"Cloud (台版)\", \"createTime\": 1000}]}}"
+        },
+        {
+          "url": "https://manwacx.cc/api/comic/image/7?page=1&page_size=100&image_source=",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"pagination\": {\"total_pages\": 2}, \"images\": [{\"url\": \"https://manwacx.cc/b\", \"width\": 300}, {\"width\": -1}]}}"
+        },
+        {
+          "url": "https://manwacx.cc/api/comic/image/7?page=2&page_size=100&image_source=",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"pagination\": {\"total_pages\": 2}, \"images\": [{\"url\": \"https://manwacx.cc/a\", \"width\": 200}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://manwacx.cc/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://manwacx.cc/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "protected-page",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://manwacx.cc/comic/4/episode/7"
+      },
+      "responses": [
+        {
+          "url": "https://manwacx.cc/api/comic/4/chapters",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"list\": [{\"comicId\": 4, \"id\": 7, \"sortId\": 1, \"title\": \"Cloud (台版)\", \"createTime\": 1000}]}}"
+        },
+        {
+          "url": "https://manwacx.cc/api/comic/image/7?page=1&page_size=100&image_source=",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"pagination\": {\"total_pages\": 2}, \"images\": [{\"url\": \"https://manwacx.cc/en_images/b\", \"width\": 300}, {\"width\": -1}]}}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/4",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

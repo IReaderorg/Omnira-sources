@@ -1,0 +1,11 @@
+id = "org.omnira.zh.utifa"
+name = "Utifa"
+lang = "zh"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhua"]
+nsfw = true
+origins = ["https://bx.yaimer.com"]
+cover_origins = ["https://bx.yaimer.com"]
+description = "Utifa · zh manhua"
