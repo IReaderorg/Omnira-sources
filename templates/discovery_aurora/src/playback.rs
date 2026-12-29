@@ -113,8 +113,10 @@ fn access(fields: &Value, id: &str) -> Result<()> {
         if name.eq_ignore_ascii_case("videoId") && value.as_str() != Some(id) {
             return Err(Fail::Stale);
         }
-        if matches!(name.to_ascii_lowercase().as_str(), "available" | "isavailable" | "playable" | "canplay")
-            && value == false
+        if matches!(
+            name.to_ascii_lowercase().as_str(),
+            "available" | "isavailable" | "playable" | "canplay"
+        ) && value == false
         {
             return Err(Fail::Unavailable);
         }
@@ -196,12 +198,15 @@ fn proposals(id: &str, body: &str, links: &mut Links) -> Result<()> {
         }
         // Preserve only an explicit, consistent audio tag on this clear
         // stream. A German catalog, channel or caption is not audio evidence.
-        let mut languages = ["lang", "language", "lang_code"].into_iter()
+        let mut languages = ["lang", "language", "lang_code"]
+            .into_iter()
             .filter_map(|key| media[key].as_str())
             .filter_map(europe_video::language)
-            .filter(|tag| tag.split(['-', '_']).next().is_some_and(|code| {
-                (2..=3).contains(&code.len()) && code.bytes().all(|c| c.is_ascii_alphabetic())
-            }))
+            .filter(|tag| {
+                tag.split(['-', '_']).next().is_some_and(|code| {
+                    (2..=3).contains(&code.len()) && code.bytes().all(|c| c.is_ascii_alphabetic())
+                })
+            })
             .map(|tag| tag.replace('_', "-").to_ascii_lowercase());
         let language = languages.next().filter(|tag| languages.all(|v| v == *tag));
         // Project only the reviewed video. No implicit subtitle, alternative

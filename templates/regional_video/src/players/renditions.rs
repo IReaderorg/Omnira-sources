@@ -2,22 +2,59 @@
 //! Convert a single clear player declaration to descriptors only. A
 //! manifest, subtitle or another origin still needs host review.
 use super::literal::{self, Entry, Layout, List};
-use crate::{episode, media, web::{self, Result}};
+use crate::{
+    episode, media,
+    web::{self, Result},
+};
 use omnira_source_sdk::{capabilities::Failure, content::Track};
-use std::{collections::BTreeSet, hash::{DefaultHasher, Hasher}};
+use std::{
+    collections::BTreeSet,
+    hash::{DefaultHasher, Hasher},
+};
 
 pub(super) fn blocked(raw: &str) -> bool {
-    raw.contains("18+") || raw.to_ascii_lowercase()
-        .split(|c: char| !c.is_ascii_alphanumeric())
-        .any(|s| matches!(s, "adult" | "xxx" | "nsfw" | "explicit" | "private" | "login"
-            | "trailer" | "preview" | "sample" | "teaser" | "ads" | "premium" | "session"
-            | "token" | "signed" | "protected" | "locked" | "password" | "encrypted"
-            | "drm" | "license" | "widevine" | "subscription" | "account"))
+    raw.contains("18+")
+        || raw
+            .to_ascii_lowercase()
+            .split(|c: char| !c.is_ascii_alphanumeric())
+            .any(|s| {
+                matches!(
+                    s,
+                    "adult"
+                        | "xxx"
+                        | "nsfw"
+                        | "explicit"
+                        | "private"
+                        | "login"
+                        | "trailer"
+                        | "preview"
+                        | "sample"
+                        | "teaser"
+                        | "ads"
+                        | "premium"
+                        | "session"
+                        | "token"
+                        | "signed"
+                        | "protected"
+                        | "locked"
+                        | "password"
+                        | "encrypted"
+                        | "drm"
+                        | "license"
+                        | "widevine"
+                        | "subscription"
+                        | "account"
+                )
+            })
 }
 
 fn url(origin: &str, raw: &str) -> Option<String> {
-    if raw.is_empty() || raw.len() > 2048 || raw.starts_with("//") || blocked(raw)
-        || raw.contains(['%', '?', '#', '@', '\\']) || raw.chars().any(|c| c.is_control() || c.is_whitespace())
+    if raw.is_empty()
+        || raw.len() > 2048
+        || raw.starts_with("//")
+        || blocked(raw)
+        || raw.contains(['%', '?', '#', '@', '\\'])
+        || raw.chars().any(|c| c.is_control() || c.is_whitespace())
         || raw.split('/').any(|p| matches!(p, "." | ".."))
     {
         return None;
@@ -39,9 +76,14 @@ fn identity(url: &str) -> String {
 }
 
 fn height(value: &str) -> Option<u32> {
-    media::quality(value).or_else(|| value.trim().parse::<u32>().ok().filter(|n| {
-        matches!(n, 144 | 240 | 360 | 480 | 540 | 576 | 720 | 1080 | 1440 | 2160 | 4320)
-    }))
+    media::quality(value).or_else(|| {
+        value.trim().parse::<u32>().ok().filter(|n| {
+            matches!(
+                n,
+                144 | 240 | 360 | 480 | 540 | 576 | 720 | 1080 | 1440 | 2160 | 4320
+            )
+        })
+    })
 }
 
 use crate::media::player_language as language;
@@ -53,7 +95,9 @@ fn expiry(row: &Entry<'_>) -> Option<Option<u64>> {
         (None, None) => return Some(None),
     };
     let value = value.parse::<u64>().ok()?;
-    (1..=253_402_300_799).contains(&value).then_some(Some(value))
+    (1..=253_402_300_799)
+        .contains(&value)
+        .then_some(Some(value))
 }
 
 pub(super) struct Player<'a> {
@@ -67,10 +111,22 @@ pub(super) struct Player<'a> {
 impl Player<'_> {
     pub(super) fn track(&self, row: &Entry<'_>, caption: bool) -> Option<Track> {
         let file = match (row.text("file"), row.text("src")) {
-            (Some(file), None) if caption || matches!(self.layout, Layout::Jw | Layout::Secvideo) => file,
-            (Some(file), None) if self.layout == Layout::Goodstream && file.starts_with("https://") => file,
+            (Some(file), None)
+                if caption || matches!(self.layout, Layout::Jw | Layout::Secvideo) =>
+            {
+                file
+            }
+            (Some(file), None)
+                if self.layout == Layout::Goodstream && file.starts_with("https://") =>
+            {
+                file
+            }
             (None, Some(src)) if !caption && self.layout == Layout::Vidoza => src,
-            (None, Some(src)) if !caption && self.layout == Layout::Wibu && src.starts_with("https://") => src,
+            (None, Some(src))
+                if !caption && self.layout == Layout::Wibu && src.starts_with("https://") =>
+            {
+                src
+            }
             _ => return None,
         };
         let file = url(self.origin, file)?;
@@ -84,9 +140,15 @@ impl Player<'_> {
             return None;
         }
         let id = identity(&file);
-        let explicit = row.text("language").or_else(|| row.text("lang")).or_else(|| row.text("srclang"));
+        let explicit = row
+            .text("language")
+            .or_else(|| row.text("lang"))
+            .or_else(|| row.text("srclang"));
         let mut track = if caption {
-            if !matches!(row.text("kind"), Some("captions" | "subtitles" | "caption" | "subtitle")) {
+            if !matches!(
+                row.text("kind"),
+                Some("captions" | "subtitles" | "caption" | "subtitle")
+            ) {
                 return None;
             }
             let lang = language(explicit.unwrap_or(label))?;
@@ -122,9 +184,15 @@ impl Player<'_> {
 /// omitted without displacing the video. Never use a first-row guess to
 /// choose between conflicting explicit episodes.
 pub(super) fn same_item(
-    scope: &mut episode::Coordinates, row: &Entry<'_>, track: &Track,
+    scope: &mut episode::Coordinates,
+    row: &Entry<'_>,
+    track: &Track,
 ) -> Result<bool> {
-    let file = track.url.as_deref().map(episode::filename).unwrap_or_default();
+    let file = track
+        .url
+        .as_deref()
+        .map(episode::filename)
+        .unwrap_or_default();
     let next = episode::include(*scope, row.text("label").unwrap_or_default())
         .and_then(|position| episode::include(position, file));
     if track.kind == "subtitle" {
@@ -156,7 +224,13 @@ pub(super) fn collect_scoped(
         return Err(Failure::Permission);
     }
     let scope = episode::include(scope, title).ok_or(Failure::Stale)?;
-    let player = Player { origin, name, layout, scope, fallback_height: options.fallback_height };
+    let player = Player {
+        origin,
+        name,
+        layout,
+        scope,
+        fallback_height: options.fallback_height,
+    };
     let mut selected = scope;
     let mut keys = BTreeSet::new();
     let mut files = Vec::new();
@@ -166,7 +240,8 @@ pub(super) fn collect_scoped(
         }
         for row in rows {
             if let Some(track) = player.track(&row, caption)
-                && same_item(&mut selected, &row, &track)? && keys.insert(track.key.clone())
+                && same_item(&mut selected, &row, &track)?
+                && keys.insert(track.key.clone())
             {
                 files.push(track);
             }
@@ -189,7 +264,9 @@ pub fn page_scope(body: &str) -> Result<episode::Coordinates> {
     }
     let mut scope = (None, None);
     for row in web::rows(body, "title, h1", &[("", "")], 6)? {
-        let Some(title) = web::field(&row, 0) else { continue };
+        let Some(title) = web::field(&row, 0) else {
+            continue;
+        };
         if blocked(title) {
             return Err(Failure::Permission);
         }
@@ -213,7 +290,9 @@ pub fn tracks(
     let mut chosen = None;
     let rows = super::declarations(document)?;
     for row in &rows {
-        let Some(raw) = web::field(row, 0).filter(|s| s.contains(layout.field())) else { continue };
+        let Some(raw) = web::field(row, 0).filter(|s| s.contains(layout.field())) else {
+            continue;
+        };
         let options = match literal::parse(raw, layout) {
             Err(Failure::Unavailable) => continue,
             other => other?,
@@ -233,8 +312,13 @@ mod tests {
     use super::*;
 
     fn read(script: &str, layout: Layout) -> Result<Vec<Track>> {
-        collect("https://media.example.org", "Player", layout, (Some(1), Some(2)),
-            literal::parse(script, layout)?)
+        collect(
+            "https://media.example.org",
+            "Player",
+            layout,
+            (Some(1), Some(2)),
+            literal::parse(script, layout)?,
+        )
     }
 
     #[test]
@@ -256,14 +340,23 @@ mod tests {
         assert_eq!(options[0].language.as_deref(), Some("de"));
         assert_eq!(options[0].expires_at, Some(1_900_000_000));
         assert_eq!(options[2].language.as_deref(), Some("en"));
-        assert!(options.iter().all(|t| !t.cast && !t.download && t.deferred_key.is_none()));
+        assert!(
+            options
+                .iter()
+                .all(|t| !t.cast && !t.download && t.deferred_key.is_none())
+        );
     }
 
     #[test]
     fn a_generic_title_cannot_merge_two_episodes_or_attach_an_unrelated_sidecar() {
         let select = |script| {
-            collect("https://media.example.org", "Player", Layout::Jw, (None, None),
-                literal::parse(script, Layout::Jw)?)
+            collect(
+                "https://media.example.org",
+                "Player",
+                Layout::Jw,
+                (None, None),
+                literal::parse(script, Layout::Jw)?,
+            )
         };
         let body = r#"{sources:[{file:'/River.S1E2.mp4'}],tracks:[
             {kind:'captions',file:'/other.S1E3.vtt',label:'English'},
@@ -272,15 +365,28 @@ mod tests {
         let choices = select(body).expect("video and matching subtitle");
         assert_eq!(choices.len(), 2);
         assert_eq!(choices[1].format.as_deref(), Some("srt"));
-        assert!(matches!(select("{sources:[{file:'/S1E2.mp4'},{file:'/S1E3.mp4'}]}"),
-            Err(Failure::Stale)));
+        assert!(matches!(
+            select("{sources:[{file:'/S1E2.mp4'},{file:'/S1E3.mp4'}]}"),
+            Err(Failure::Stale)
+        ));
     }
 
     #[test]
     fn no_caption_only_or_shifted_episode_success() {
-        assert!(read("{sources:[{file:'/login'}],tracks:[{kind:'captions',file:'/cc.vtt',label:'en'}]}",
-            Layout::Jw).expect("empty").is_empty());
-        assert!(matches!(read("{title:'S01E03',sourcesCode:[{src:'/ok.mp4'}]}",
-            Layout::Vidoza), Err(Failure::Stale)));
+        assert!(
+            read(
+                "{sources:[{file:'/login'}],tracks:[{kind:'captions',file:'/cc.vtt',label:'en'}]}",
+                Layout::Jw
+            )
+            .expect("empty")
+            .is_empty()
+        );
+        assert!(matches!(
+            read(
+                "{title:'S01E03',sourcesCode:[{src:'/ok.mp4'}]}",
+                Layout::Vidoza
+            ),
+            Err(Failure::Stale)
+        ));
     }
 }

@@ -3,7 +3,10 @@
 //! CineStreamExtractors.invokeAnimetoshoHttp. Only cross exact public IDs.
 //! An anime ID alone never establishes a TV season or an episode ID.
 use crate::catalog::{self, imdb_title as imdb_id};
-use omnira_source_sdk::{host::{pagination, settings}, preferences::Field};
+use omnira_source_sdk::{
+    host::{pagination, settings},
+    preferences::Field,
+};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
@@ -106,8 +109,12 @@ fn read_episodes<'de, D: serde::Deserializer<'de>>(de: D) -> Result<Vec<u32>, D:
                 if !numbers.insert(n) {
                     return Err(M::Error::custom("duplicate episode"));
                 }
-                let Some(row) = rows.next_value::<Option<Row>>()? else { continue };
-                let Some(id) = row.eid.filter(|&v| valid(v)) else { continue };
+                let Some(row) = rows.next_value::<Option<Row>>()? else {
+                    continue;
+                };
+                let Some(id) = row.eid.filter(|&v| valid(v)) else {
+                    continue;
+                };
                 if row.absolute.is_some_and(|absolute| absolute != n) {
                     continue;
                 }
@@ -128,8 +135,12 @@ fn read_episodes<'de, D: serde::Deserializer<'de>>(de: D) -> Result<Vec<u32>, D:
 fn episodes(ids: &ExternalIds, text: &str) -> Option<Vec<u32>> {
     let rows: Table = serde_json::from_str(text).ok()?;
     let mapping = rows.mappings;
-    if mapping.kitsu_id != ids.kitsu || Some(mapping.mal_id) != ids.myanimelist
-        || mapping.anilist_id.zip(ids.anilist).is_some_and(|(left,right)| left != right)
+    if mapping.kitsu_id != ids.kitsu
+        || Some(mapping.mal_id) != ids.myanimelist
+        || mapping
+            .anilist_id
+            .zip(ids.anilist)
+            .is_some_and(|(left, right)| left != right)
     {
         return None;
     }
@@ -159,7 +170,10 @@ struct Header {
 
 impl Mapping {
     pub(crate) fn episode(&self, n: u32) -> Option<u32> {
-        self.numbers.get(n.checked_sub(1)? as usize).copied().filter(|&id| valid(id))
+        self.numbers
+            .get(n.checked_sub(1)? as usize)
+            .copied()
+            .filter(|&id| valid(id))
     }
 
     pub(crate) fn for_page(id: &str, next: bool, film: bool) -> Self {
@@ -186,7 +200,9 @@ impl Mapping {
         let Some(ids) = request(&url).and_then(|text| selected(kitsu, &text)) else {
             return Self::default();
         };
-        let numbers = ids.myanimelist.filter(|&mal| use_episodes && valid(mal))
+        let numbers = ids
+            .myanimelist
+            .filter(|&mal| use_episodes && valid(mal))
             .and_then(|mal| request(&format!("{EPISODES}/mappings?mal_id={mal}")))
             .and_then(|text| episodes(&ids, &text))
             .unwrap_or_default();
@@ -204,7 +220,10 @@ impl Mapping {
         let kitsu = positive(id)?;
         let path = format!("cinestream/index/{kitsu}");
         let header = Header {
-            kitsu, anilist: self.anilist, imdb: self.imdb.clone(), count: self.numbers.len(),
+            kitsu,
+            anilist: self.anilist,
+            imdb: self.imdb.clone(),
+            count: self.numbers.len(),
         };
         // At most 29 blocks of 144 integers and one header. This fits the
         // existing 32-entry budget even for an index of 4,096 episodes.
@@ -226,7 +245,8 @@ impl Mapping {
         }
         let mut numbers = Vec::with_capacity(header.count);
         for i in 0..header.count.div_ceil(BLOCK) {
-            let (index, block): (usize, Vec<u32>) = serde_json::from_str(&fetch(3 + i as u32)?).ok()?;
+            let (index, block): (usize, Vec<u32>) =
+                serde_json::from_str(&fetch(3 + i as u32)?).ok()?;
             if index != i || block.len() != BLOCK.min(header.count - numbers.len()) {
                 return None;
             }
@@ -246,7 +266,10 @@ mod tests {
 
     #[test]
     fn identity_must_be_bound_to_the_exact_requested_title() {
-        assert_eq!(selected(42, r#"{"kitsu":42,"anilist":7300}"#).and_then(|v| v.anilist), Some(7300));
+        assert_eq!(
+            selected(42, r#"{"kitsu":42,"anilist":7300}"#).and_then(|v| v.anilist),
+            Some(7300)
+        );
         for bad in [
             r#"{"kitsu":41,"anilist":7300}"#,
             r#"{"anilist":7300}"#,
@@ -261,15 +284,22 @@ mod tests {
     fn exact_episode_ids_never_follow_row_order_or_conflicting_identifiers() {
         let ids = selected(42, r#"{"kitsu":42,"anilist":73,"myanimelist":55}"#).unwrap();
         let table = r#"{"mappings":{"mal_id":55,"kitsu_id":42,"anilist_id":73},"episodes":{"6":{"anidbEid":41},"S1":{"anidbEid":89},"2":{"anidbEid":32},"3":{"absoluteEpisodeNumber":5,"anidbEid":33}}}"#;
-        let mapping = Mapping { numbers: episodes(&ids, table).unwrap(), ..Default::default() };
+        let mapping = Mapping {
+            numbers: episodes(&ids, table).unwrap(),
+            ..Default::default()
+        };
         assert_eq!(mapping.episode(2), Some(32));
         assert_eq!(mapping.episode(6), Some(41));
         assert_eq!(mapping.episode(3), None);
         assert_eq!(mapping.episode(0), None);
-        for mismatch in [table.replace(":55", ":54"), table.replace(":42", ":43"),
-            table.replace(":73", ":74"), table.replace(":41", ":32"),
-            table.replace("\"6\"", "\"2\"")] {
-            assert!(episodes(&ids,&mismatch).is_none());
+        for mismatch in [
+            table.replace(":55", ":54"),
+            table.replace(":42", ":43"),
+            table.replace(":73", ":74"),
+            table.replace(":41", ":32"),
+            table.replace("\"6\"", "\"2\""),
+        ] {
+            assert!(episodes(&ids, &mismatch).is_none());
         }
     }
 }

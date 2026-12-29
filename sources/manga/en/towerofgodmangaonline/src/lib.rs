@@ -13,9 +13,7 @@ const KIND: &str = "manhwa";
 const DESCRIPTION: &str = "Tower Of God Manga Online · en · manhwa";
 const MATURE: bool = false;
 const LATEST: bool = false;
-const TITLES: &[(&str, &str)] = &[
-    ("Tower of God", "/manga/tower-of-god/"),
-];
+const TITLES: &[(&str, &str)] = &[("Tower of God", "/manga/tower-of-god/")];
 
 #[path = "../../../../../templates/mihon_mangacatalog/family.rs"]
 mod family;

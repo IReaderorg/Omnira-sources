@@ -1,8 +1,8 @@
 //! Apache-2.0. Adapted from Keiyoushi extensions-source@79b9d048914d
 //! src/vi/hentaicube (Dto.kt, HentaiCB.kt) and lib-multisrc/madara.
 //! Upstream Mihon IDs (attribution only): 823638192569572166.
-use mihon_madara::{Guest, Profile, Site};
 use mihon_madara::{ChapterMode, Madara};
+use mihon_madara::{Guest, Profile, Site};
 
 struct Provider;
 

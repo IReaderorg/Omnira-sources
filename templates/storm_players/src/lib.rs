@@ -17,21 +17,29 @@ pub struct Episode {
 }
 
 pub fn local<'a>(base: &str, raw: &'a str) -> Option<&'a str> {
-    let path = raw.strip_prefix(base).and_then(|v| v.strip_prefix('/'))
+    let path = raw
+        .strip_prefix(base)
+        .and_then(|v| v.strip_prefix('/'))
         .or_else(|| raw.strip_prefix('/'))
         .or_else(|| (!raw.contains(':')).then_some(raw))?;
     web::route(path).ok()
 }
 
 fn coordinates(rows: Vec<Episode>) -> Result<Vec<Episode>> {
-    if rows.is_empty() { return Err(Fail::Unavailable); }
-    if rows.len() > 1024 { return Err(Fail::InvalidResponse); }
+    if rows.is_empty() {
+        return Err(Fail::Unavailable);
+    }
+    if rows.len() > 1024 {
+        return Err(Fail::InvalidResponse);
+    }
     let mut slots = BTreeSet::new();
     let mut pages = BTreeSet::new();
     for row in &rows {
-        if !(1..=999_999).contains(&row.number) || !(1..=999_999).contains(&row.season)
+        if !(1..=999_999).contains(&row.number)
+            || !(1..=999_999).contains(&row.season)
             || text(&row.title, 256).is_none()
-            || !slots.insert((row.season, row.number)) || !pages.insert(&row.page)
+            || !slots.insert((row.season, row.number))
+            || !pages.insert(&row.page)
         {
             return Err(Fail::InvalidResponse);
         }
@@ -45,26 +53,46 @@ fn root(raw: &str) -> Result<String> {
         ("d", stem)
     } else if let Some(stem) = path.strip_suffix(".html") {
         ("h", stem)
-    } else { ("p", path) };
-    if path.len() > 156 { return Err(Fail::InvalidResponse); }
+    } else {
+        ("p", path)
+    };
+    if path.len() > 156 {
+        return Err(Fail::InvalidResponse);
+    }
     Ok(format!("{kind}.{}", path.replace('/', ".")))
 }
 
 fn path(key: &str) -> Result<String> {
     let (prefix, stem) = key.split_once('.').ok_or(Fail::Permission)?;
-    let suffix = match prefix { "d" => "/", "h" => ".html", "p" => "", _ => return Err(Fail::Permission) };
+    let suffix = match prefix {
+        "d" => "/",
+        "h" => ".html",
+        "p" => "",
+        _ => return Err(Fail::Permission),
+    };
     let path = format!("{}{suffix}", stem.replace('.', "/"));
-    if root(&path).as_deref() != Ok(key) { return Err(Fail::Permission); }
+    if root(&path).as_deref() != Ok(key) {
+        return Err(Fail::Permission);
+    }
     Ok(path)
 }
 
 fn service<S: Site>() -> Result<&'static str> {
-    S::ID.rsplit('.').next().filter(|s| !s.is_empty()).ok_or(Fail::InvalidResponse)
+    S::ID
+        .rsplit('.')
+        .next()
+        .filter(|s| !s.is_empty())
+        .ok_or(Fail::InvalidResponse)
 }
 
 fn server<S: Site>(slot: &str, path: &str) -> Result<Track> {
     let key = service::<S>()?;
-    let mut track = Track::playback_server(key, "video", S::NAME, &format!("builtin.{key}.{slot}.{}", root(path)?))?;
+    let mut track = Track::playback_server(
+        key,
+        "video",
+        S::NAME,
+        &format!("builtin.{key}.{slot}.{}", root(path)?),
+    )?;
     track.seekable = true;
     Ok(track)
 }
@@ -72,16 +100,27 @@ fn server<S: Site>(slot: &str, path: &str) -> Result<Track> {
 pub fn index<S: Site>(req: &Request, episodes: fn(&str) -> Result<Vec<Episode>>) -> Result<Page> {
     let key = &req.work_key;
     let kind = S::kind(key)?;
-    let edition = if kind == "movie" { Edition::movie() } else { Edition::series() };
+    let edition = if kind == "movie" {
+        Edition::movie()
+    } else {
+        Edition::series()
+    };
     let mut page: Page = edition.work(key, S::NAME, Vec::new()).into();
     page.work.metadata.insert(
         format!("omnira.playback.provider.{}", service::<S>()?),
-        MetadataValue { version: 1, values: BTreeMap::from([("origin".into(), S::BASE.to_string())]) },
+        MetadataValue {
+            version: 1,
+            values: BTreeMap::from([("origin".into(), S::BASE.to_string())]),
+        },
     );
     if kind == "movie" {
-        if req.cursor.is_some() { return Err(Fail::Stale); }
+        if req.cursor.is_some() {
+            return Err(Fail::Stale);
+        }
         let segment = edition.segment("main", vec![server::<S>("m", key)?]);
-        page.work.parts.push(edition.part("movie", S::NAME, vec![segment]));
+        page.work
+            .parts
+            .push(edition.part("movie", S::NAME, vec![segment]));
         return Ok(page);
     }
     let mut cursor = req.cursor.as_deref();
@@ -89,7 +128,9 @@ pub fn index<S: Site>(req: &Request, episodes: fn(&str) -> Result<Vec<Episode>>)
     for row in coordinates(episodes(key)?)? {
         let slot = format!("s{}e{}", row.season, row.number);
         if let Some(after) = cursor {
-            if after == slot { cursor = None; }
+            if after == slot {
+                cursor = None;
+            }
             continue;
         }
         if page.work.parts.len() >= 128 {
@@ -97,12 +138,26 @@ pub fn index<S: Site>(req: &Request, episodes: fn(&str) -> Result<Vec<Episode>>)
             break;
         }
         let segment = edition.segment("main", vec![server::<S>(&slot, key)?]);
-        let season = media::season(&format!("s{}", row.season), &row.season.to_string(), Some(row.season));
-        let part = edition.part_in(&season, &slot, &row.title, Some(&row.number.to_string()), vec![segment]);
-        if seasons.insert(row.season) { page.work.collections.push(season); }
+        let season = media::season(
+            &format!("s{}", row.season),
+            &row.season.to_string(),
+            Some(row.season),
+        );
+        let part = edition.part_in(
+            &season,
+            &slot,
+            &row.title,
+            Some(&row.number.to_string()),
+            vec![segment],
+        );
+        if seasons.insert(row.season) {
+            page.work.collections.push(season);
+        }
         page.work.parts.push(part);
     }
-    if cursor.is_some() || page.work.parts.is_empty() { return Err(Fail::Stale); }
+    if cursor.is_some() || page.work.parts.is_empty() {
+        return Err(Fail::Stale);
+    }
     Ok(page)
 }
 
@@ -118,21 +173,39 @@ pub struct Player {
 }
 
 impl Player {
-    pub fn selected<S: Site>(&self, req: &Request, handle: &str, provider: &str,
-        episodes: fn(&str) -> Result<Vec<Episode>>) -> Result<Page> {
-        if provider != service::<S>()? || req.cursor.is_some() { return Err(Fail::Permission); }
-        let (slot, id) = handle.strip_prefix(&format!("builtin.{provider}."))
-            .and_then(|s| s.split_once('.')).ok_or(Fail::Permission)?;
+    pub fn selected<S: Site>(
+        &self,
+        req: &Request,
+        handle: &str,
+        provider: &str,
+        episodes: fn(&str) -> Result<Vec<Episode>>,
+    ) -> Result<Page> {
+        if provider != service::<S>()? || req.cursor.is_some() {
+            return Err(Fail::Permission);
+        }
+        let (slot, id) = handle
+            .strip_prefix(&format!("builtin.{provider}."))
+            .and_then(|s| s.split_once('.'))
+            .ok_or(Fail::Permission)?;
         let work = path(id)?;
-        if !routing::ROUTING.supported() { return Err(Fail::Unavailable); }
+        if !routing::ROUTING.supported() {
+            return Err(Fail::Unavailable);
+        }
         let url = match (S::kind(&work)?, slot) {
             ("movie", "m") => format!("{}/{work}", S::BASE),
-            ("series", s) if s.starts_with('s') => coordinates(episodes(&work)?)?.into_iter()
-                .find(|row| format!("s{}e{}", row.season, row.number) == slot)
-                .ok_or(Fail::Stale)?.page,
+            ("series", s) if s.starts_with('s') => {
+                coordinates(episodes(&work)?)?
+                    .into_iter()
+                    .find(|row| format!("s{}e{}", row.season, row.number) == slot)
+                    .ok_or(Fail::Stale)?
+                    .page
+            }
             _ => return Err(Fail::Permission),
         };
-        if !url.strip_prefix(S::BASE).is_some_and(|p| p.starts_with('/') && !p.starts_with("//")) {
+        if !url
+            .strip_prefix(S::BASE)
+            .is_some_and(|p| p.starts_with('/') && !p.starts_with("//"))
+        {
             return Err(Fail::Permission);
         }
         let html = get(&url)?;
@@ -146,26 +219,39 @@ impl Player {
                 ids.insert(id);
             }
         }
-        let edition = if slot == "m" { Edition::movie() } else { Edition::series() };
+        let edition = if slot == "m" {
+            Edition::movie()
+        } else {
+            Edition::series()
+        };
         let picks = self.tracks(provider, ids)?;
         routing::selected(req, edition, S::NAME, picks)
     }
 
     fn tracks(&self, provider: &str, ids: BTreeSet<String>) -> Result<Vec<Track>> {
-        if ids.is_empty() { return Err(Fail::Unavailable); }
+        if ids.is_empty() {
+            return Err(Fail::Unavailable);
+        }
         let multiple = ids.len() > 1;
-        ids.into_iter().take(16).enumerate().map(|(index, id)| {
-            let (key, label) = if multiple {
-                (format!("{provider}.{id}"), format!("{} {}", self.name, index + 1))
-            } else {
-                (provider.to_owned(), self.name.to_owned())
-            };
-            let mut track = Track::extracted(&key, "video", &label, self.id, &id)
-                .map_err(|_| Fail::InvalidResponse)?;
-            track.server = Some(self.name.into());
-            track.seekable = true;
-            Ok(track)
-        }).collect()
+        ids.into_iter()
+            .take(16)
+            .enumerate()
+            .map(|(index, id)| {
+                let (key, label) = if multiple {
+                    (
+                        format!("{provider}.{id}"),
+                        format!("{} {}", self.name, index + 1),
+                    )
+                } else {
+                    (provider.to_owned(), self.name.to_owned())
+                };
+                let mut track = Track::extracted(&key, "video", &label, self.id, &id)
+                    .map_err(|_| Fail::InvalidResponse)?;
+                track.server = Some(self.name.into());
+                track.seekable = true;
+                Ok(track)
+            })
+            .collect()
     }
 }
 
@@ -176,27 +262,51 @@ mod tests {
     #[test]
     fn exact_player_only_and_no_address_in_handle() {
         let origin = "https://player.example.org";
-        assert_eq!(player_key(origin, "https://player.example.org/embed/xyz").as_deref(), Some("e.xyz"));
-        assert_eq!(player_key(origin, "https://player.example.org/e-42.html").as_deref(), Some("h.e-42"));
-        for url in ["https://player.example.org.evil.test/xyz", "https://player.example.org/abc?other=1",
-            "https://player.example.org/admin", "https://player.example.org/embed/a/b"]
-        { assert!(player_key(origin, url).is_none()); }
+        assert_eq!(
+            player_key(origin, "https://player.example.org/embed/xyz").as_deref(),
+            Some("e.xyz")
+        );
+        assert_eq!(
+            player_key(origin, "https://player.example.org/e-42.html").as_deref(),
+            Some("h.e-42")
+        );
+        for url in [
+            "https://player.example.org.evil.test/xyz",
+            "https://player.example.org/abc?other=1",
+            "https://player.example.org/admin",
+            "https://player.example.org/embed/a/b",
+        ] {
+            assert!(player_key(origin, url).is_none());
+        }
     }
 
     #[test]
     fn same_site_mirrors_deduplicate_without_renumbering_the_identity() {
         let site = Player {
-            name: "Player", id: "org.omnira.es.player", origin: "https://player.example.org",
-            selector: "iframe", attribute: "src",
+            name: "Player",
+            id: "org.omnira.es.player",
+            origin: "https://player.example.org",
+            selector: "iframe",
+            attribute: "src",
         };
         let ids = ["e.Public02", "e.Public01", "e.Public02"].map(String::from);
         let tracks = site.tracks("show", BTreeSet::from(ids)).unwrap();
         assert_eq!(tracks.len(), 2);
         assert_eq!(tracks[0].key, "show.e.Public01");
-        assert_eq!(tracks[1].deferred_key.as_deref(), Some("extract/org.omnira.es.player/e.Public02"));
+        assert_eq!(
+            tracks[1].deferred_key.as_deref(),
+            Some("extract/org.omnira.es.player/e.Public02")
+        );
         assert_ne!(tracks[0].label, tracks[1].label);
-        assert!(tracks.iter().all(|t| t.url.is_none() && !t.download && !t.cast));
-        assert_eq!(site.tracks("show", ["e.Public01".into()].into()).unwrap()[0].key, "show");
+        assert!(
+            tracks
+                .iter()
+                .all(|t| t.url.is_none() && !t.download && !t.cast)
+        );
+        assert_eq!(
+            site.tracks("show", ["e.Public01".into()].into()).unwrap()[0].key,
+            "show"
+        );
     }
 
     #[test]
@@ -212,7 +322,10 @@ mod tests {
     #[test]
     fn stale_or_repeated_episode_locations_are_ambiguous() {
         let entry = |number, url: &str| Episode {
-            season: 1, number, title: "Prueba".into(), page: url.into(),
+            season: 1,
+            number,
+            title: "Prueba".into(),
+            page: url.into(),
         };
         assert!(coordinates(vec![entry(1, "a"), entry(1, "b")]).is_err());
         assert!(coordinates(vec![entry(1, "a"), entry(2, "a")]).is_err());

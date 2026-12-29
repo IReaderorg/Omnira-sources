@@ -10,9 +10,9 @@ use serde_json::Value;
 use std::hash::{DefaultHasher, Hasher};
 
 mod callbacks;
-mod evidence;
 #[cfg(test)]
 mod cases;
+mod evidence;
 
 const MAX_ROWS: usize = 128;
 const MAX_TRACKS_PER_KIND: usize = 32;
@@ -20,9 +20,10 @@ const MAX_TRACKS_PER_KIND: usize = 32;
 // No headers, credentials, external player, torrent or license exchanges.
 // Skip a rejected callback without losing other renditions from this server.
 pub fn direct(row: &Value) -> bool {
-    if ["type", "kind", "role"].iter().any(|key| {
-        row[*key].as_str().is_some_and(evidence::preview)
-    }) {
+    if ["type", "kind", "role"]
+        .iter()
+        .any(|key| row[*key].as_str().is_some_and(evidence::preview))
+    {
         return false;
     }
     [row, &row["behaviorHints"]].into_iter().all(|object| {
@@ -101,7 +102,9 @@ fn format_hint(raw: &str, caption: bool) -> Option<&'static str> {
             | "audio/x-mpegurl",
         ) => Some("hls"),
         (false, "mpd" | "dash" | "application/dash+xml") => Some("dash"),
-        (true, "srt" | "application/x-subrip" | "application/srt" | "text/srt" | "text/x-srt") => Some("srt"),
+        (true, "srt" | "application/x-subrip" | "application/srt" | "text/srt" | "text/x-srt") => {
+            Some("srt")
+        }
         (true, "vtt" | "webvtt" | "text/vtt") => Some("vtt"),
         (true, "ass" | "text/x-ass") => Some("ass"),
         (true, "ssa" | "text/x-ssa") => Some("ssa"),
@@ -230,10 +233,15 @@ fn server_name(value: &Value) -> Option<&str> {
     text(value).or_else(|| {
         let raw = value.as_str().filter(|s| s.len() <= 64)?;
         let (left, right) = raw.split_once(" / ")?;
-        [left, right].iter().all(|part| {
-            (1..=40).contains(&part.len())
-                && part.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
-        }).then_some(raw)
+        [left, right]
+            .iter()
+            .all(|part| {
+                (1..=40).contains(&part.len())
+                    && part
+                        .bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
+            })
+            .then_some(raw)
     })
 }
 

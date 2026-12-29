@@ -67,14 +67,14 @@ fn books(page: u32, query: Option<&str>) -> Result<BookPage, Failure> {
 
 // Match the whole row on a fresh provider response. A successful lookup
 // for a different episode, edition or file must never replace a stale offer.
-fn matched<'a>(
-    choice: &Selected<'_>,
-    row: &'a serde_json::Value,
-) -> Result<&'a str, Failure> {
+fn matched<'a>(choice: &Selected<'_>, row: &'a serde_json::Value) -> Result<&'a str, Failure> {
     if choice.cursor.is_some() || choice.kind != Kind::Series {
         return Err(Failure::Unsupported);
     }
-    let (prefix, file) = choice.payload.rsplit_once('.').ok_or(Failure::InvalidResponse)?;
+    let (prefix, file) = choice
+        .payload
+        .rsplit_once('.')
+        .ok_or(Failure::InvalidResponse)?;
     let (id, edition) = prefix.rsplit_once('.').ok_or(Failure::InvalidResponse)?;
     let requested = Selection::payload(choice.kind, id, Some(edition))?;
     let candidate = Selection::target(
@@ -89,18 +89,20 @@ fn matched<'a>(
     Ok(actual)
 }
 
-fn direct_response(
-    choice: &Selected<'_>,
-    links: &mut Links,
-) -> Result<serde_json::Value, Failure> {
+fn direct_response(choice: &Selected<'_>, links: &mut Links) -> Result<serde_json::Value, Failure> {
     let row = embedded::assignment(DIRECT, "window.player")?;
     matched(choice, &row)?;
     for video in row["videos"].as_array().ok_or(Failure::InvalidResponse)? {
-        let height = video["height"].as_u64()
-            .and_then(|n| u32::try_from(n).ok()).ok_or(Failure::InvalidResponse)?;
+        let height = video["height"]
+            .as_u64()
+            .and_then(|n| u32::try_from(n).ok())
+            .ok_or(Failure::InvalidResponse)?;
         let src = video["src"].as_str().ok_or(Failure::InvalidResponse)?;
         let mut track = Track::file(
-            &format!("v{height}"), "video", &format!("{height}p"), src.into(),
+            &format!("v{height}"),
+            "video",
+            &format!("{height}p"),
+            src.into(),
         );
         track.width = video["width"].as_u64().and_then(|n| u32::try_from(n).ok());
         track.height = Some(height);
@@ -126,7 +128,14 @@ fn mixed<'a>(request: &'a Request, choice: &Selected<'_>) -> Result<factory::Cho
             _ => continue,
         };
         let file = mirror["file"].as_str().ok_or(Failure::InvalidResponse)?;
-        result.extractor("sub", Extractor::Host(host), key, label, file, mirror["expiry"].as_u64())?;
+        result.extractor(
+            "sub",
+            Extractor::Host(host),
+            key,
+            label,
+            file,
+            mirror["expiry"].as_u64(),
+        )?;
     }
     Ok(result)
 }
@@ -146,7 +155,10 @@ impl Cloudstream for Demo {
     }
 
     fn server_switches(&self) -> &'static [factory::ServerSwitch] {
-        &[factory::ServerSwitch { provider: "mirror", label: "Hide mirror" }]
+        &[factory::ServerSwitch {
+            provider: "mirror",
+            label: "Hide mirror",
+        }]
     }
 
     fn capabilities(&self) -> Vec<Capability> {
@@ -158,24 +170,24 @@ impl Cloudstream for Demo {
     }
 
     fn listings(&self) -> Vec<Listing> {
-        vec![Listing { id: "popular".into(), label: "Popular".into() }]
+        vec![Listing {
+            id: "popular".into(),
+            label: "Popular".into(),
+        }]
     }
 
     fn home(&self, _: &str, page: u32, _: &[FilterValue]) -> Result<BookPage, Failure> {
         books(page, None)
     }
 
-    fn search(
-        &self,
-        query: &str,
-        page: u32,
-        _: &[FilterValue],
-    ) -> Result<BookPage, Failure> {
+    fn search(&self, query: &str, page: u32, _: &[FilterValue]) -> Result<BookPage, Failure> {
         books(page, Some(query))
     }
 
     fn details(&self, url: &str) -> Result<BookDetails, Failure> {
-        let key = url.strip_prefix("https://catalog.example/").ok_or(Failure::Permission)?;
+        let key = url
+            .strip_prefix("https://catalog.example/")
+            .ok_or(Failure::Permission)?;
         Ok(BookDetails {
             key: url.into(),
             title: title(key)?.into(),
@@ -189,7 +201,12 @@ impl Cloudstream for Demo {
 
     fn work(&self, key: &str) -> Result<Work, Failure> {
         let id = key.strip_prefix("series/").ok_or(Failure::Permission)?;
-        factory::catalog_work(key, title(key)?, Kind::Series, &Ids::one(Namespace::Imdb, id)?)
+        factory::catalog_work(
+            key,
+            title(key)?,
+            Kind::Series,
+            &Ids::one(Namespace::Imdb, id)?,
+        )
     }
 
     fn episodes(&self, request: &Request) -> Result<Page, Failure> {
@@ -215,21 +232,24 @@ impl Cloudstream for Demo {
                 payload: "tt0000011.2.3.sub.e3",
             },
         ];
-        let eligible = if factory::EXTRACTOR_ROUTING.supported() { 2 } else { 1 };
+        let eligible = if factory::EXTRACTOR_ROUTING.supported() {
+            2
+        } else {
+            1
+        };
         index.push(
             "ep23",
             "Third",
-            Episode::Season { season: 2, episode: 3 },
+            Episode::Season {
+                season: 2,
+                episode: 3,
+            },
             &servers[..eligible],
         )?;
         index.finish(None)
     }
 
-    fn resolve_selected(
-        &self,
-        request: &Request,
-        choice: &Selected<'_>,
-    ) -> Result<Page, Failure> {
+    fn resolve_selected(&self, request: &Request, choice: &Selected<'_>) -> Result<Page, Failure> {
         match choice.provider {
             "direct" if factory::mixed_supported() => mixed(request, choice)?.finish("Direct"),
             "direct" => factory::collect(request, choice, "Direct", |links| {
@@ -273,9 +293,16 @@ fn factory_preserves_catalog_and_selected_link_identity() {
     let first = guest.get_book_list("popular", 1, &[]).unwrap();
     let url = &first.books[0].key;
     assert_eq!(guest.get_book_details(url).unwrap().title, "First");
-    assert!(guest.get_book_details("https://catalog.example.bad/series/tt0000011").is_err());
+    assert!(
+        guest
+            .get_book_details("https://catalog.example.bad/series/tt0000011")
+            .is_err()
+    );
     assert_eq!(guest.search("Second", 1, &[]).unwrap().books.len(), 1);
-    let mut query = Query { section: "popular".into(), ..Query::default() };
+    let mut query = Query {
+        section: "popular".into(),
+        ..Query::default()
+    };
     let page = guest.0.discover(&query).unwrap();
     assert_eq!(page.items[0].key, SERIES);
     query.cursor = page.next_cursor;
@@ -286,7 +313,10 @@ fn factory_preserves_catalog_and_selected_link_identity() {
     query.cursor = None;
     assert_eq!(guest.0.discover(&query).unwrap().items[0].key, SERIES);
 
-    let request = Request { work_key: SERIES.into(), ..Request::default() };
+    let request = Request {
+        work_key: SERIES.into(),
+        ..Request::default()
+    };
     let work = guest.content(&request).unwrap().work;
     assert!(work.parts.is_empty());
     assert_eq!(work.external_ids["imdb"], "tt0000011");
@@ -302,7 +332,10 @@ fn factory_preserves_catalog_and_selected_link_identity() {
     assert!(parse(&link, None).is_err());
     let selected = parse(&link, Some("direct")).unwrap();
     let combined = mixed(&link, &selected).unwrap();
-    assert!(matches!(combined.finish("Direct"), Err(Failure::Unsupported)));
+    assert!(matches!(
+        combined.finish("Direct"),
+        Err(Failure::Unsupported)
+    ));
     let resolved = guest.0.resolve_selected(&link, &selected).unwrap();
     assert_eq!(resolved.work.key, link.work_key);
     let tracks = &resolved.work.parts[0].segments[0].tracks;
@@ -310,13 +343,21 @@ fn factory_preserves_catalog_and_selected_link_identity() {
     assert_eq!(tracks[0].height, Some(720));
     assert_eq!(tracks[1].height, Some(1080));
     assert_eq!(tracks[2].language.as_deref(), Some("en"));
-    assert!(tracks.iter().all(|t| t.deferred_key.is_none() && !t.cast && !t.download));
+    assert!(
+        tracks
+            .iter()
+            .all(|t| t.deferred_key.is_none() && !t.cast && !t.download)
+    );
 }
 
 #[test]
 fn reject_wrong_file_cut_episode_and_service_handle() {
     let row = embedded::assignment(DIRECT, "window.player").unwrap();
-    for payload in ["tt0000011.2.4.sub.v3", "tt0000011.2.3.dub.v3", "tt0000011.2.3.sub.v4"] {
+    for payload in [
+        "tt0000011.2.4.sub.v3",
+        "tt0000011.2.3.dub.v3",
+        "tt0000011.2.3.sub.v4",
+    ] {
         let request = Request {
             work_key: format!("links.v1.builtin.direct.series.{payload}"),
             ..Request::default()
@@ -348,9 +389,13 @@ fn handoff_is_one_opaque_reference_and_no_rights() {
     ));
     for (extractor, reference) in [
         (host, "extract/host/embed.example/e3"),
-        (Extractor::Installed("org.example.embed"), "extract/org.example.embed/e3"),
+        (
+            Extractor::Installed("org.example.embed"),
+            "extract/org.example.embed/e3",
+        ),
     ] {
-        let page = handoff_page(&request, choice.kind, extractor, "mirror", "Mirror", file).unwrap();
+        let page =
+            handoff_page(&request, choice.kind, extractor, "mirror", "Mirror", file).unwrap();
         assert_eq!(page.work.key, request.work_key);
         assert_eq!(page.work.kind, "series");
         assert!(page.next_cursor.is_none());
@@ -365,7 +410,11 @@ fn handoff_is_one_opaque_reference_and_no_rights() {
         assert_eq!(track.deferred_key.as_deref(), Some(reference));
         assert!(track.url.is_none() && !track.cast && !track.download && !track.seekable);
     }
-    assert!(Extractor::Host("https://embed.example").reference(file).is_err());
+    assert!(
+        Extractor::Host("https://embed.example")
+            .reference(file)
+            .is_err()
+    );
     assert!(Extractor::Host("127.0.0.1").reference(file).is_err());
     assert!(host.reference("https://video.example/asset").is_err());
     assert!(host.reference(&"a".repeat(246)).is_err());
@@ -379,7 +428,11 @@ fn exact_match_requires_one_shared_consistent_id_and_release() {
     wanted.ids.insert(Namespace::Tmdb, "12").unwrap();
     let mut candidate = Selection::payload(Kind::Series, "tmdb.12.2.3", Some("sub")).unwrap();
     assert!(wanted.matches(&candidate));
-    assert!(wanted.unique(&[candidate.clone(), candidate.clone()], |row| row).is_err());
+    assert!(
+        wanted
+            .unique(&[candidate.clone(), candidate.clone()], |row| row)
+            .is_err()
+    );
     candidate.ids.insert(Namespace::Imdb, "tt0000012").unwrap();
     assert!(!wanted.matches(&candidate));
     assert!(Selection::target(Kind::Movie, "tt0000011:2:3", None).is_err());
@@ -391,7 +444,10 @@ fn exact_match_requires_one_shared_consistent_id_and_release() {
     assert!(!anime.matches(&other));
     other.ids.insert(Namespace::Kitsu, "12").unwrap();
     assert!(anime.matches(&other));
-    other.episode = Episode::Season { season: 1, episode: 3 };
+    other.episode = Episode::Season {
+        season: 1,
+        episode: 3,
+    };
     assert!(!anime.matches(&other));
     assert!(Episode::from_parts(Kind::Anime, None, None).is_err());
 }
@@ -411,7 +467,10 @@ fn bounded_literals_reject_ambiguous_or_executable_values() {
     assert!(embedded::literal(&format!("[{}]", "0,".repeat(8200))).is_err());
     assert!(embedded::literal(&format!("['{}']", "a".repeat(256 * 1024))).is_err());
     assert!(embedded::json(&format!("{}0{}", "[".repeat(40), "]".repeat(40))).is_err());
-    assert_eq!(embedded::literal("{data: ['a', true, null,],}").unwrap()["data"][0], "a");
+    assert_eq!(
+        embedded::literal("{data: ['a', true, null,],}").unwrap()["data"][0],
+        "a"
+    );
 }
 
 #[test]
@@ -420,7 +479,10 @@ fn stepped_lookup_requires_explicit_provider_opt_in() {
         work_key: "links.v1.builtin.mirror.steps.anime.many.kitsu.21.3".into(),
         ..Request::default()
     };
-    assert!(matches!(parse(&request, Some("mirror")), Err(Failure::Unsupported)));
+    assert!(matches!(
+        parse(&request, Some("mirror")),
+        Err(Failure::Unsupported)
+    ));
     let selection = super::parse_handle(&request, Some("mirror")).unwrap();
     assert_eq!(selection.kind, Kind::Anime);
     assert_eq!(selection.payload, "many.kitsu.21.3");

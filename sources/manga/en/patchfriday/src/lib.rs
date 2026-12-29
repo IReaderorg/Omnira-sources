@@ -8,14 +8,12 @@ const SITE: &str = "https://patchfriday.com";
 const BASE: &str = "https://patchfriday.com";
 const SLUG: &str = "patchfriday";
 const ORIGINS: &[&str] = &[SITE];
-const KIND: &str = "comic";
-const DESCRIPTION: &str = "Patch Friday · en · comic";
+const KIND: &str = "manga";
+const DESCRIPTION: &str = "Patch Friday · en · manga";
 const MATURE: bool = false;
 const LATEST: bool = false;
 
-const ARCHIVES: &[(&str,&str,&str)] = &[
-    ("/search/", "Patch Friday", "Patch Friday"),
-];
+const ARCHIVES: &[(&str, &str, &str)] = &[("/search/", "Patch Friday", "Patch Friday")];
 
 #[path = "../../../../../templates/mihon_english/comic.rs"]
 mod family;

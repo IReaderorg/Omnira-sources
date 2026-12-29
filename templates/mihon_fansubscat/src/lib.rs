@@ -4,13 +4,21 @@ use omnira_source_sdk::{simple::encode_query_component as enc, templates::catalo
 use serde_json::Value;
 use std::marker::PhantomData;
 
-pub trait Config: Default { fn site() -> &'static Site; }
+pub trait Config: Default {
+    fn site() -> &'static Site;
+}
 
 #[derive(Default)]
 pub struct Family<C: Config>(PhantomData<C>);
 
 const TYPE: Select<'static> = Select {
-    id: "type", label: "Tipus", options: &[("Tots","all"), ("One-shots","oneshot"), ("Serialitzats","serialized")],
+    id: "type",
+    label: "Tipus",
+    options: &[
+        ("Tots", "all"),
+        ("One-shots", "oneshot"),
+        ("Serialitzats", "serialized"),
+    ],
 };
 const STATE: &[(&str, i32)] = &[
     ("Completat", 1),
@@ -106,7 +114,10 @@ const THEME: &[(&str, i32)] = &[
 ];
 
 fn token(s: &str) -> bool {
-    !s.is_empty() && s.len() <= 150 && s.bytes().all(|b| b.is_ascii_alphanumeric() || b"-_".contains(&b))
+    !s.is_empty()
+        && s.len() <= 150
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"-_".contains(&b))
 }
 
 fn api(site: &Site, path: &str) -> ResultOf<Value> {
@@ -118,76 +129,138 @@ fn api(site: &Site, path: &str) -> ResultOf<Value> {
 fn book(site: &Site, row: &Value) -> ResultOf<BookItem> {
     let slug = row["slug"].as_str().filter(|s| token(s)).ok_or(INVALID)?;
     Ok(BookItem {
-        key: slug.into(), title: row["name"].as_str().ok_or(INVALID)?.into(),
+        key: slug.into(),
+        title: row["name"].as_str().ok_or(INVALID)?.into(),
         author: row["author"].as_str().map(String::from),
-        cover_url: row["thumbnail_url"].as_str().and_then(|s| site.image(s).ok()),
+        cover_url: row["thumbnail_url"]
+            .as_str()
+            .and_then(|s| site.image(s).ok()),
     })
 }
 
 fn search(site: &Site, page: u32, q: &str, fields: &[FilterValue]) -> ResultOf<String> {
-    let mut path = format!("search/{page}?type={}", TYPE.selected(fields)?.unwrap_or("all"));
-    for (param, table) in [("status",STATE), ("demographies",DEMOGRAPHY), ("genres",GENRE), ("themes",THEME)] {
-        let Some(field) = fields.iter().find(|f| f.id == param) else { continue };
-        if param == "demographies" && site.nsfw { return Err(INVALID.into()); }
-        for tag in field.value.split(',').map(str::trim).filter(|s| !s.is_empty()) {
+    let mut path = format!(
+        "search/{page}?type={}",
+        TYPE.selected(fields)?.unwrap_or("all")
+    );
+    for (param, table) in [
+        ("status", STATE),
+        ("demographies", DEMOGRAPHY),
+        ("genres", GENRE),
+        ("themes", THEME),
+    ] {
+        let Some(field) = fields.iter().find(|f| f.id == param) else {
+            continue;
+        };
+        if param == "demographies" && site.nsfw {
+            return Err(INVALID.into());
+        }
+        for tag in field
+            .value
+            .split(',')
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
             let exclude = tag.starts_with('-');
             let name = tag.trim_start_matches('-').trim();
-            let (_, id) = table.iter().find(|(s,_)| s.to_lowercase() == name.to_lowercase()).ok_or(INVALID)?;
-            if param == "genres" && *id == 34 && !site.nsfw { return Err(DENIED.into()); }
-            let suffix = match (param,exclude) {
-                ("genres" | "themes",true) => "_exclude",
-                ("genres" | "themes",false) => "_include",
-                (_,true) => return Err(INVALID.into()),
+            let (_, id) = table
+                .iter()
+                .find(|(s, _)| s.to_lowercase() == name.to_lowercase())
+                .ok_or(INVALID)?;
+            if param == "genres" && *id == 34 && !site.nsfw {
+                return Err(DENIED.into());
+            }
+            let suffix = match (param, exclude) {
+                ("genres" | "themes", true) => "_exclude",
+                ("genres" | "themes", false) => "_include",
+                (_, true) => return Err(INVALID.into()),
                 _ => "",
             };
             path.push_str(&format!("&{param}{suffix}%5B%5D={id}"));
         }
     }
-    if !q.is_empty() { path.push_str(&format!("&query={}",enc(q))); }
+    if !q.is_empty() {
+        path.push_str(&format!("&query={}", enc(q)));
+    }
     Ok(path)
 }
 
 impl<C: Config> Reader for Family<C> {
-    fn site(&self) -> &'static Site { C::site() }
+    fn site(&self) -> &'static Site {
+        C::site()
+    }
 
     fn filters(&self) -> Vec<FilterDef> {
-        let input = |id: &str, label: &str| FilterDef::Text { id: id.into(), label: label.into() };
-        let mut fields = vec![TYPE.definition(), input("status","Estat")];
-        if !self.site().nsfw { fields.push(input("demographies","Demografies")); }
-        fields.push(input("genres","Gèneres (- per excloure)"));
-        fields.push(input("themes","Temàtiques (- per excloure)"));
+        let input = |id: &str, label: &str| FilterDef::Text {
+            id: id.into(),
+            label: label.into(),
+        };
+        let mut fields = vec![TYPE.definition(), input("status", "Estat")];
+        if !self.site().nsfw {
+            fields.push(input("demographies", "Demografies"));
+        }
+        fields.push(input("genres", "Gèneres (- per excloure)"));
+        fields.push(input("themes", "Temàtiques (- per excloure)"));
         fields
     }
 
-    fn browse(&self, listing: &str, q: &str, page: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
+    fn browse(
+        &self,
+        listing: &str,
+        q: &str,
+        page: u32,
+        filters: &[FilterValue],
+    ) -> ResultOf<BookPage> {
         let path = match listing {
             "popular" => format!("popular/{page}"),
             "latest" => format!("recent/{page}"),
-            _ => search(self.site(),page,q,filters)?,
+            _ => search(self.site(), page, q, filters)?,
         };
         let rows = api(self.site(), &path)?;
-        let books = rows.as_array().ok_or(INVALID)?.iter().map(|row| book(self.site(),row))
+        let books = rows
+            .as_array()
+            .ok_or(INVALID)?
+            .iter()
+            .map(|row| book(self.site(), row))
             .collect::<ResultOf<Vec<_>>>()?;
-        Ok(BookPage { has_next_page: books.len() >= 20, books })
+        Ok(BookPage {
+            has_next_page: books.len() >= 20,
+            books,
+        })
     }
 
     fn details(&self, key: &str) -> ResultOf<BookDetails> {
-        if !token(key) { return Err(DENIED.into()); }
+        if !token(key) {
+            return Err(DENIED.into());
+        }
         let row = api(self.site(), &format!("details/{key}"))?;
         let item = book(self.site(), &row)?;
-        if item.key != key { return Err(DENIED.into()); }
+        if item.key != key {
+            return Err(DENIED.into());
+        }
         Ok(BookDetails {
-            key: key.into(), title: item.title, author: item.author, cover_url: item.cover_url,
+            key: key.into(),
+            title: item.title,
+            author: item.author,
+            cover_url: item.cover_url,
             description: row["synopsis"].as_str().map(String::from),
-            genres: row["genres"].as_str().unwrap_or("").split(',').map(str::trim)
-                .filter(|v| !v.is_empty()).map(String::from).collect(),
+            genres: row["genres"]
+                .as_str()
+                .unwrap_or("")
+                .split(',')
+                .map(str::trim)
+                .filter(|v| !v.is_empty())
+                .map(String::from)
+                .collect(),
             status: row["status"].as_str().map(String::from),
         })
     }
 
     fn chapters(&self, key: &str) -> ResultOf<Vec<ChapterItem>> {
-        if !token(key) { return Err(DENIED.into()); }
-        let rows = api(self.site(),&format!("chapters/{key}"))?;
+        if !token(key) {
+            return Err(DENIED.into());
+        }
+        let rows = api(self.site(), &format!("chapters/{key}"))?;
         let mut chapters = vec![];
         for row in rows.as_array().ok_or(INVALID)?.iter().rev() {
             let raw = row["id"].as_str().ok_or(INVALID)?;
@@ -195,8 +268,12 @@ impl<C: Config> Reader for Family<C> {
             let title = row["title"].as_str().ok_or(INVALID)?;
             let team = row["fansub"].as_str().ok_or(INVALID)?;
             chapters.push(ChapterItem {
-                key: chapter_key(key,id), title: format!("{title} [{team}]"),
-                number: row["number"].as_f64().map(|v| v as f32).filter(|n| n.is_finite()),
+                key: chapter_key(key, id),
+                title: format!("{title} [{team}]"),
+                number: row["number"]
+                    .as_f64()
+                    .map(|v| v as f32)
+                    .filter(|n| n.is_finite()),
                 date_upload: row["created"].as_i64(),
             });
         }
@@ -204,10 +281,20 @@ impl<C: Config> Reader for Family<C> {
     }
 
     fn images(&self, work: &str, key: &str) -> ResultOf<Vec<String>> {
-        if !self.chapters(work)?.iter().any(|c| c.key == key) { return Err(DENIED.into()); }
+        if !self.chapters(work)?.iter().any(|c| c.key == key) {
+            return Err(DENIED.into());
+        }
         let id = key.rsplit('/').next().ok_or(DENIED)?;
         let rows = api(self.site(), &format!("pages/{id}"))?;
-        rows.as_array().ok_or(INVALID)?.iter()
-            .map(|row| row["url"].as_str().map(String::from).ok_or_else(|| INVALID.into())).collect()
+        rows.as_array()
+            .ok_or(INVALID)?
+            .iter()
+            .map(|row| {
+                row["url"]
+                    .as_str()
+                    .map(String::from)
+                    .ok_or_else(|| INVALID.into())
+            })
+            .collect()
     }
 }

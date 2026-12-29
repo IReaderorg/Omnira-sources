@@ -1,11 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Keep published file identities distinct before Links de-duplicates by
 //! key. No network, authentication, playlist expansion or automatic retry.
-use omnira_source_sdk::{
-    capabilities::Failure,
-    content::Track,
-    templates::playback::Links,
-};
+use omnira_source_sdk::{capabilities::Failure, content::Track, templates::playback::Links};
 use std::collections::BTreeMap;
 
 /// One selected programme and edition. Submit alternate callbacks only
@@ -19,8 +15,11 @@ pub struct Alternatives {
 }
 
 fn token(value: &str) -> bool {
-    !matches!(value, "" | "." | "..") && value.len() <= 96
-        && value.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_'))
+    !matches!(value, "" | "." | "..")
+        && value.len() <= 96
+        && value
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_'))
 }
 
 impl Alternatives {
@@ -48,16 +47,18 @@ impl Alternatives {
             track.key.push('.');
             track.key.push_str(id);
         }
-        if super::normalize(&mut track).is_err()
-            || !track.url.as_deref().is_some_and(acceptable)
-        {
+        if super::normalize(&mut track).is_err() || !track.url.as_deref().is_some_and(acceptable) {
             return Ok(false);
         }
         if let Some(&position) = self.keys.get(&track.key) {
             let old = &self.rows[position];
-            if old.url == track.url && old.kind == track.kind && old.format == track.format
-                && old.language == track.language && old.edition == track.edition
-                && old.expires_at == track.expires_at && old.label == track.label
+            if old.url == track.url
+                && old.kind == track.kind
+                && old.format == track.format
+                && old.language == track.language
+                && old.edition == track.edition
+                && old.expires_at == track.expires_at
+                && old.label == track.label
             {
                 return Ok(false);
             }
@@ -118,8 +119,12 @@ mod tests {
     }
 
     fn movie(id: &str) -> Track {
-        let mut item = Track::file("hd", "video", "HD",
-            format!("https://media.example/{id}.mp4"));
+        let mut item = Track::file(
+            "hd",
+            "video",
+            "HD",
+            format!("https://media.example/{id}.mp4"),
+        );
         item.format = Some("mp4".into());
         item
     }
@@ -130,16 +135,27 @@ mod tests {
         let caption = subtitle("en", "en", "vtt", "https://media.example/main.vtt".into());
         assert_eq!(set.offer(caption.clone(), None, eligible), Ok(true));
         assert_eq!(set.offer(caption, None, eligible), Ok(false));
-        set.offer(subtitle("en", "en", "vtt", "https://media.example/cc.vtt".into()),
-            Some("cc"), eligible).unwrap();
+        set.offer(
+            subtitle("en", "en", "vtt", "https://media.example/cc.vtt".into()),
+            Some("cc"),
+            eligible,
+        )
+        .unwrap();
         set.offer(movie("original"), None, eligible).unwrap();
-        set.offer(movie("alternate"), Some("other"), eligible).unwrap();
-        set.fallback(|_| panic!("valid primary must suppress the optional lookup")).unwrap();
+        set.offer(movie("alternate"), Some("other"), eligible)
+            .unwrap();
+        set.fallback(|_| panic!("valid primary must suppress the optional lookup"))
+            .unwrap();
         let mut links = Links::default();
         set.publish(&mut links).unwrap();
         let tracks = links.segment(Edition::movie(), "main").unwrap().tracks;
-        assert_eq!(tracks.iter().map(|row| row.key.as_str()).collect::<Vec<_>>(),
-            ["en", "en.cc", "hd", "hd.other"]);
+        assert_eq!(
+            tracks
+                .iter()
+                .map(|row| row.key.as_str())
+                .collect::<Vec<_>>(),
+            ["en", "en.cc", "hd", "hd.other"]
+        );
     }
 
     #[test]
@@ -151,10 +167,16 @@ mod tests {
         set.fallback(|set| {
             set.offer(movie("fallback"), None, eligible)?;
             Ok(())
-        }).unwrap();
+        })
+        .unwrap();
         assert!(set.has_video());
-        assert_eq!(set.offer(movie("conflict"), None, eligible), Err(Failure::Stale));
-        assert_eq!(Alternatives::default().fallback(|_| Err(Failure::Permission)),
-            Err(Failure::Permission));
+        assert_eq!(
+            set.offer(movie("conflict"), None, eligible),
+            Err(Failure::Stale)
+        );
+        assert_eq!(
+            Alternatives::default().fallback(|_| Err(Failure::Permission)),
+            Err(Failure::Permission)
+        );
     }
 }

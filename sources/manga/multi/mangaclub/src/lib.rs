@@ -13,7 +13,7 @@ const KIND: &str = "manga";
 const DESCRIPTION: &str = "Manga Club · multi · manga";
 const MATURE: bool = false;
 const LATEST: bool = false;
-const LANGUAGES: &[&str] = &["ar","de","en","es","fr","id","pt-BR","ru"];
+const LANGUAGES: &[&str] = &["ar", "de", "en", "es", "fr", "id", "pt-BR", "ru"];
 
 #[path = "../../../../../templates/mihon_mangaverse/family.rs"]
 mod family;

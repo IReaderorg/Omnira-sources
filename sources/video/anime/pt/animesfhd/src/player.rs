@@ -4,7 +4,10 @@ use europe_video::format_from_url;
 use omnira_regional_video::media;
 use omnira_source_sdk::{
     content::{Page, Request},
-    templates::{media::Edition, playback::{Links, load_links}},
+    templates::{
+        media::Edition,
+        playback::{Links, load_links},
+    },
 };
 
 fn absolute(raw: &str) -> Option<String> {
@@ -32,15 +35,26 @@ fn options(json: &Value, series: u64, episode: u64, links: &mut Links) -> Result
     if !clear(json) || !clear(ep) {
         return Err(Fail::Unavailable);
     }
-    let sources = json["sources"].as_array().filter(|v| v.len() <= 128).ok_or(Fail::InvalidResponse)?;
+    let sources = json["sources"]
+        .as_array()
+        .filter(|v| v.len() <= 128)
+        .ok_or(Fail::InvalidResponse)?;
     let mut videos = vec![];
     for source in sources {
-        if source["native_video"] != true || !clear(source) || source["kind"].as_str()
-            .is_some_and(|v| matches!(v.to_ascii_lowercase().as_str(), "embed" | "iframe" | "external"))
+        if source["native_video"] != true
+            || !clear(source)
+            || source["kind"].as_str().is_some_and(|v| {
+                matches!(
+                    v.to_ascii_lowercase().as_str(),
+                    "embed" | "iframe" | "external"
+                )
+            })
         {
             continue;
         }
-        let Some(url) = source["url"].as_str().and_then(absolute) else { continue };
+        let Some(url) = source["url"].as_str().and_then(absolute) else {
+            continue;
+        };
         let mut row = source.clone();
         row["url"] = url.into();
         if source["media_kind"] == "s6" {
@@ -72,8 +86,10 @@ fn options(json: &Value, series: u64, episode: u64, links: &mut Links) -> Result
 }
 
 pub(super) fn links(req: &Request, handle: &str) -> Result<Page> {
-    let (series, ep) = handle.strip_prefix("builtin.animesfhd.")
-        .and_then(|h| h.split_once('.')).ok_or(Fail::Permission)?;
+    let (series, ep) = handle
+        .strip_prefix("builtin.animesfhd.")
+        .and_then(|h| h.split_once('.'))
+        .ok_or(Fail::Permission)?;
     let series = number(series).ok_or(Fail::Permission)?;
     let ep = number(ep).ok_or(Fail::Permission)?;
     load_links(req, Edition::anime(), "AnimesFHD", |_, _, links| {
@@ -97,18 +113,31 @@ mod tests {
             {"native_video":true,"drm":true,"url":"/restricted.mp4","audio":"legendado"}
         ]});
         let mut links = Links::default();
-        options(&data, 4, 23, &mut links).unwrap();
-        let segment = links.segment(Edition::anime(), "main").unwrap();
+        options(&data, 4, 23, &mut links).expect("eligible native video for the selected series");
+        let segment = links
+            .segment(Edition::anime(), "main")
+            .expect("native anime segment");
         assert_eq!(segment.tracks.len(), 1);
         assert_eq!(segment.tracks[0].language.as_deref(), Some("pt-BR"));
-        assert!(matches!(options(&data, 5, 23, &mut Links::default()), Err(Fail::Stale)));
+        assert!(matches!(
+            options(&data, 5, 23, &mut Links::default()),
+            Err(Fail::Stale)
+        ));
     }
 
     #[test]
     fn no_insecure_or_mixed_authority() {
-        assert_eq!(absolute("api/v/a").as_deref(), Some("https://animesfhd.net/api/v/a"));
-        for value in ["//media.example.org@other.example.org/test", "http://example.org/t.mp4",
-                      "javascript:open()", "//127.0.0.1/a", "/../other"] {
+        assert_eq!(
+            absolute("api/v/a").as_deref(),
+            Some("https://animesfhd.net/api/v/a")
+        );
+        for value in [
+            "//media.example.org@other.example.org/test",
+            "http://example.org/t.mp4",
+            "javascript:open()",
+            "//127.0.0.1/a",
+            "/../other",
+        ] {
             assert!(absolute(value).is_none());
         }
     }

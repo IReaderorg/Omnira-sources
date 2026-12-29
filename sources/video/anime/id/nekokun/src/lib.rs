@@ -18,16 +18,27 @@ use film_controls::{PASSIVE, frames::local_page};
 use std::collections::{BTreeMap, BTreeSet};
 
 fn work(raw: &str) -> Option<&str> {
-    let slug = web::route(raw).ok()?.strip_prefix("anime/")?.trim_end_matches('/');
+    let slug = web::route(raw)
+        .ok()?
+        .strip_prefix("anime/")?
+        .trim_end_matches('/');
     (!slug.contains('/') && slug.len() <= 130 && !excluded(slug)).then_some(slug)
 }
 
 fn cards(url: &str, n: u32) -> Result<BookPage> {
     let html = web::fetch::<Registration>(url)?;
-    let mut page = web::catalog::<Registration>(&html, "div.listupd article.bs", &[
-        ("div.bsx a", "href"), ("div.tt h2", ""), ("div.limit img", "src"),
-        ("div.bsx a", "title"), ("div.limit img", "data-src"),
-    ], n < 1000)?;
+    let mut page = web::catalog::<Registration>(
+        &html,
+        "div.listupd article.bs",
+        &[
+            ("div.bsx a", "href"),
+            ("div.tt h2", ""),
+            ("div.limit img", "src"),
+            ("div.bsx a", "title"),
+            ("div.limit img", "data-src"),
+        ],
+        n < 1000,
+    )?;
     page.books.retain(|v| !excluded(&v.title));
     page.has_next_page &= !page.books.is_empty();
     Ok(page)
@@ -37,7 +48,11 @@ fn target(raw: &str) -> Option<String> {
     let (slot, path) = web::route(raw).ok()?.split_once('/')?;
     let (slug, _) = path.split_once('/')?;
     let (number, shape) = slot.split_once('-')?;
-    let suffix = match shape { "p" => "", "d" => "/", _ => return None };
+    let suffix = match shape {
+        "p" => "",
+        "d" => "/",
+        _ => return None,
+    };
     let path = format!("anime/{slug}{suffix}");
     work(&path)?;
     if number != "film" {
@@ -58,13 +73,20 @@ fn index(path: &str, body: &str) -> Result<Vec<Entry>> {
     work(path).ok_or(Failure::Permission)?;
     let details = Registration::details(path, body)?;
     let info = rows(body, "div.spe span", &[("", "")], 128)?;
-    let types = info.iter().filter_map(|row| field(row, 0)?.split_once("Tipe:").map(|v| v.1.trim()))
+    let types = info
+        .iter()
+        .filter_map(|row| field(row, 0)?.split_once("Tipe:").map(|v| v.1.trim()))
         .collect::<BTreeSet<_>>();
     if types.len() > 1 || types.contains("Live Action") {
         return Err(Failure::Unsupported);
     }
     let film = types.contains("Movie");
-    let cards = rows(body, "div.eplister ul li", &[("a[href]", "href"), ("div.epl-num", "")], 512)?;
+    let cards = rows(
+        body,
+        "div.eplister ul li",
+        &[("a[href]", "href"), ("div.epl-num", "")],
+        512,
+    )?;
     let mut found = BTreeMap::new();
     let mut pages = BTreeSet::new();
     let make = |url: &str, number: Option<u32>| -> Result<Entry> {
@@ -94,12 +116,18 @@ fn index(path: &str, body: &str) -> Result<Vec<Entry>> {
         return Err(Failure::Stale);
     }
     for row in cards {
-        let Some(url) = field(&row, 0).and_then(|v| local_page::<Registration>(v, path)) else { continue };
+        let Some(url) = field(&row, 0).and_then(|v| local_page::<Registration>(v, path)) else {
+            continue;
+        };
         let n = if film {
             None
         } else {
-            let Some(index) = field(&row, 1).and_then(|v| v.parse::<u32>().ok())
-                .filter(|n| (1..=999_999).contains(n)) else { continue };
+            let Some(index) = field(&row, 1)
+                .and_then(|v| v.parse::<u32>().ok())
+                .filter(|n| (1..=999_999).contains(n))
+            else {
+                continue;
+            };
             Some(index)
         };
         if !pages.insert(url.to_owned()) || found.insert(n, make(url, n)?).is_some() {
@@ -128,15 +156,26 @@ impl Web for Registration {
     const BASE: &'static str = "https://nekokun.my.id";
     const LANG: &'static str = "id";
     const NAME: &'static str = "Nekokun";
-    const INFO: &'static str = "Pilih episode anime dan pemutar yang telah disetujui untuk menonton.";
+    const INFO: &'static str =
+        "Pilih episode anime dan pemutar yang telah disetujui untuk menonton.";
     const EXTRACTOR_ROUTING: bool = true;
     const EXTRACTOR_CHOICES: bool = true;
     const LISTS: &'static [(&'static str, &'static str)] = &[
-        ("latest", "Terbaru"), ("popular", "Populer"), ("update", "Pembaruan"),
-        ("completed", "Selesai"), ("ongoing", "Sedang Tayang"),
-        ("fantasy", "Fantasy"), ("action", "Action"), ("comedy", "Comedy"),
-        ("shounen", "Shounen"), ("adventure", "Adventure"), ("romance", "Romance"),
-        ("school", "School"), ("drama", "Drama"), ("isekai", "Isekai"), ("seinen", "Seinen"),
+        ("latest", "Terbaru"),
+        ("popular", "Populer"),
+        ("update", "Pembaruan"),
+        ("completed", "Selesai"),
+        ("ongoing", "Sedang Tayang"),
+        ("fantasy", "Fantasy"),
+        ("action", "Action"),
+        ("comedy", "Comedy"),
+        ("shounen", "Shounen"),
+        ("adventure", "Adventure"),
+        ("romance", "Romance"),
+        ("school", "School"),
+        ("drama", "Drama"),
+        ("isekai", "Isekai"),
+        ("seinen", "Seinen"),
     ];
 
     fn list(section: &str, n: u32) -> Result<BookPage> {
@@ -158,8 +197,14 @@ impl Web for Registration {
     }
 
     fn search(query: &str, n: u32) -> Result<BookPage> {
-        if excluded(query) { return Ok(web::empty()); }
-        let page = if n == 1 { String::new() } else { format!("page/{n}/") };
+        if excluded(query) {
+            return Ok(web::empty());
+        }
+        let page = if n == 1 {
+            String::new()
+        } else {
+            format!("page/{n}/")
+        };
         let q = omnira_source_sdk::simple::encode_query_component(query);
         cards(&format!("{}/{page}?s={q}", Self::BASE), n)
     }
@@ -169,9 +214,16 @@ impl Web for Registration {
     }
 
     fn details(path: &str, body: &str) -> Result<BookDetails> {
-        let info = web::info::<Self>(path, body, &[
-            ("h1.entry-title", ""), ("div.entry-content p", ""), ("div.thumb img", "src"),
-        ], Some("div.genxed a"))?;
+        let info = web::info::<Self>(
+            path,
+            body,
+            &[
+                ("h1.entry-title", ""),
+                ("div.entry-content p", ""),
+                ("div.thumb img", "src"),
+            ],
+            Some("div.genxed a"),
+        )?;
         if excluded(&info.title) || info.genres.iter().any(|g| excluded(g)) {
             return Err(Failure::Permission);
         }
@@ -179,7 +231,10 @@ impl Web for Registration {
     }
 
     fn episodes(path: &str, body: &str) -> Result<Vec<Episode>> {
-        Ok(index(path, body)?.into_iter().map(|entry| entry.episode).collect())
+        Ok(index(path, body)?
+            .into_iter()
+            .map(|entry| entry.episode)
+            .collect())
     }
 
     fn playable(raw: &str) -> bool {
@@ -192,7 +247,9 @@ impl Web for Registration {
         }
         let path = target(raw).ok_or(Failure::Permission)?;
         let body = web::fetch::<Self>(&format!("{}/{path}", Self::BASE))?;
-        let entry = index(&path, &body)?.into_iter().find(|v| v.episode.target == raw)
+        let entry = index(&path, &body)?
+            .into_iter()
+            .find(|v| v.episode.target == raw)
             .ok_or(Failure::Stale)?;
         let episode = if entry.url == path {
             body
@@ -214,8 +271,12 @@ mod tests {
     fn ordinary_literal_mirror_with_no_embedded_code_only() {
         let html = "<iframe src=\"https://player.example.org/embed/abc\"></iframe>";
         assert_eq!(frame(&STANDARD.encode(html)).as_deref(), Some(html));
-        for raw in ["<script></script>", "<iframe srcdoc='text'></iframe>",
-            "<iframe src='x' onload='other()'></iframe>", "<iframe src='x'></iframe><iframe src='y'></iframe>"] {
+        for raw in [
+            "<script></script>",
+            "<iframe srcdoc='text'></iframe>",
+            "<iframe src='x' onload='other()'></iframe>",
+            "<iframe src='x'></iframe><iframe src='y'></iframe>",
+        ] {
             assert!(frame(&STANDARD.encode(raw)).is_none());
         }
     }

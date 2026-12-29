@@ -491,6 +491,63 @@ class SourceLayoutTests(unittest.TestCase):
                 repo.build_repo(self.root / "output", BASE, "Group", release_plan=plan)
             compile_guest.assert_not_called()
 
+    def split_guests(self):
+        self.guest("novels/en/book", "test.book")
+        self.guest("manga/en/legacy", "org.omnira.en.flamecomics")
+        self.guest("manga/en/new", "test.english")
+        self.guest("manga/en/draft", "test.draft", draft=True)
+        multi = self.guest("manga/multi/mixed", "test.mixed")
+        with (multi / "source.toml").open("a", encoding="utf-8") as meta:
+            meta.write('[[variants]]\nid="test.other"\nname="Other"\nlang="es"\nversion=1\norigins=["https://fixture.invalid"]\n')
+        self.guest("manga/pt/comic", "test.portuguese")
+        payload = self.root / "artifact.wasm"
+        payload.write_bytes(wasm(b"catalog"))
+        return {f"{rows[0]['id']}.wasm": payload
+                for _, rows in repo.release_packages(repo.author_packages())}
+
+    def test_split_catalog_keeps_prior_ids_and_all_variants_with_their_packages(self):
+        files = self.split_guests()
+        output = self.root / "catalog"
+        expected = {"": {"test.book", "org.omnira.en.flamecomics"}, "manga-en": {"test.english"},
+                    "manga-asia": {"test.mixed", "test.other"}, "manga-world": {"test.portuguese"}}
+        with patch.object(repo, "MAX_RELEASES", 2):
+            repo.build_split_catalog(output, BASE + "/", "Example", shards=files)
+        for name, ids in expected.items():
+            folder = output / name
+            index = json.loads((folder / "index.json").read_bytes())
+            self.assertEqual(index, json.loads((folder / "index.min.json").read_bytes()))
+            self.assertEqual({row["id"] for row in index["sources"]}, ids)
+            for row in index["sources"]:
+                module = "test.mixed" if row["id"] == "test.other" else row["id"]
+                relative = f"wasm/{module}.wasm"
+                prefix = f"{BASE}/{name}" if name else BASE
+                self.assertEqual(row["wasm_url"], f"{prefix}/{relative}")
+                self.assertEqual(row["sha256"], hashlib.sha256((folder / relative).read_bytes()).hexdigest())
+        with self.assertRaisesRegex(ValueError, "fresh"):
+            repo.build_split_catalog(output, BASE, "Example", shards=files)
+
+    def test_split_rejects_extra_missing_oversized_and_cross_group_references(self):
+        files = self.split_guests()
+        output = self.root / "catalog"
+        for incorrect in ({}, {**files, "extra.wasm": next(iter(files.values()))}):
+            with self.assertRaisesRegex(ValueError, "Missing"):
+                repo.build_split_catalog(output, BASE, "Example", shards=incorrect)
+        with patch.object(repo, "MAX_RELEASES", 1), self.assertRaisesRegex(ValueError, "releases"):
+            repo.build_split_catalog(output, BASE, "Example", shards=files)
+        with (self.root / "sources/manga/en/new/source.toml").open("a", encoding="utf-8") as meta:
+            meta.write('dependencies=["test.book"]\n')
+        with self.assertRaisesRegex(ValueError, "dependencies"):
+            repo.build_split_catalog(output, BASE, "Example", shards=files)
+        self.assertFalse(output.exists())
+
+    def test_split_failure_in_last_catalog_leaves_no_partial_repository(self):
+        files = self.split_guests()
+        output = self.root / "catalog"
+        files["test.portuguese.wasm"] = self.root / "missing.wasm"
+        with self.assertRaises((OSError, ValueError)):
+            repo.build_split_catalog(output, BASE, "Example", shards=files)
+        self.assertFalse(output.exists())
+
     def test_unsplit_catalog_respects_host_limit_and_global_identity(self):
         self.guest("manga/en/one", "test.one")
         second = self.guest("manga/en/two", "test.two")

@@ -48,13 +48,22 @@ mod tests {
         let show = "https://sendvid.com/embed/River456";
         let anime = "https://csst.online/embed/River07";
         assert!(named(show) && named(anime));
-        let track = frame_for(show, Edition::series()).unwrap();
-        assert_eq!(track.deferred_key.as_deref(), Some("extract/org.omnira.es.sendvid/e.River456"));
+        let track = frame_for(show, Edition::series()).expect("Sendvid supports this series frame");
+        assert_eq!(
+            track.deferred_key.as_deref(),
+            Some("extract/org.omnira.es.sendvid/e.River456")
+        );
         assert!(frame_for(show, Edition::movie()).is_none());
         assert!(frame_for(show, Edition::anime()).is_none());
         assert!(frame_for(anime, Edition::series()).is_none());
         assert!(frame_for(anime, Edition::anime()).is_some());
-        assert!(frame_for("https://sendvid.com/embed/River456?alt=1", Edition::series()).is_none());
+        assert!(
+            frame_for(
+                "https://sendvid.com/embed/River456?alt=1",
+                Edition::series()
+            )
+            .is_none()
+        );
     }
 
     #[test]

@@ -10,7 +10,12 @@ pub fn direct(q: &str, domain: &str) -> ResultOf<Option<BookPage>> {
     let Some((host, rest)) = q.strip_prefix("https://").and_then(|s| s.split_once('/')) else {
         return Ok(None);
     };
-    if host.strip_prefix("www.").or_else(|| host.strip_prefix("m.")).unwrap_or(host) != domain {
+    if host
+        .strip_prefix("www.")
+        .or_else(|| host.strip_prefix("m."))
+        .unwrap_or(host)
+        != domain
+    {
         return Ok(None);
     }
     let id = decimal(rest.split('/').next().ok_or(DENIED)?)?;

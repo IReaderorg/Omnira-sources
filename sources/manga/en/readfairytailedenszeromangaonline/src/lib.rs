@@ -22,7 +22,10 @@ const TITLES: &[(&str, &str)] = &[
     ("FT Happy Adv", "/manga/fairy-tail-happys-grand-adventure/"),
     ("FT 100 Year", "/manga/fairy-tail-100-years-quest/"),
     ("FT Ice Trail", "/manga/fairy-tail-ice-trail/"),
-    ("FT x Taizai", "/manga/fairy-tail-x-nanatsu-no-taizai-christmas-special/"),
+    (
+        "FT x Taizai",
+        "/manga/fairy-tail-x-nanatsu-no-taizai-christmas-special/",
+    ),
     ("Parasyte x FT", "/manga/parasyte-x-fairy-tail/"),
     ("Gaiden 1", "/manga/fairy-tail-gaiden-raigo-issen/"),
     ("FT x Rave", "/manga/fairy-tail-x-rave/"),
@@ -33,7 +36,10 @@ const TITLES: &[(&str, &str)] = &[
     ("Gaiden 4", "/manga/fairy-tail-gaiden-raigo-issen/"),
     ("Gaiden 2", "/manga/fairy-tail-gaiden-kengami-no-souryuu/"),
     ("Gaiden 3", "/manga/fairy-tail-gaiden-road-knight/"),
-    ("FT x 7DS", "/manga/fairy-tail-x-nanatsu-no-taizai-christmas-special/"),
+    (
+        "FT x 7DS",
+        "/manga/fairy-tail-x-nanatsu-no-taizai-christmas-special/",
+    ),
 ];
 
 #[path = "../../../../../templates/mihon_mangacatalog/family.rs"]

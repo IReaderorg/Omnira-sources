@@ -14,5 +14,8 @@ pub(crate) fn index(
             chapters.push(chapter(path, &href(&link)?, &name(&link)?, None)?);
         }
     }
-    Ok(ChapterPage { chapters, has_next_page: false })
+    Ok(ChapterPage {
+        chapters,
+        has_next_page: false,
+    })
 }

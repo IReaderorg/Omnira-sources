@@ -14,12 +14,8 @@ const DESCRIPTION: &str = "Comic Border · ja · manga";
 const MATURE: bool = false;
 const LATEST: bool = false;
 const DEFAULT: &[&str] = &[];
-const GROUPS: &[(&str, &[&str])] = &[
-
-];
-const MAGAZINES: &[(&str, &str)] = &[
-
-];
+const GROUPS: &[(&str, &[&str])] = &[];
+const MAGAZINES: &[(&str, &str)] = &[];
 
 #[path = "../../../../../templates/mihon_gigaviewer/family.rs"]
 mod family;

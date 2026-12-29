@@ -9,9 +9,7 @@ impl Provider for Registration {
     const BASE: &'static str = "https://canlidizi.sbs";
     const NAME: &'static str = "CanliDizi";
     const INFO: &'static str = "Dizileri türlere göre bul ve bölümün sunucularını seç.";
-    const PREFIXES: &'static [(&'static str, &'static str)] = &[
-        ("dizi/", "series"),
-    ];
+    const PREFIXES: &'static [(&'static str, &'static str)] = &[("dizi/", "series")];
     const SEARCH: (&'static str, &'static str) = ("ara", "q");
 
     shelves!(

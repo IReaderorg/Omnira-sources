@@ -82,10 +82,12 @@ fn file(row: &Value) -> Option<&str> {
 fn filter_captions(item: &mut Value, episode: Option<(u32, u32)>) {
     if let Some(subs) = item.get_mut("subtitles").and_then(Value::as_array_mut) {
         subs.truncate(32);
-        subs.retain(|row| file(row).is_some_and(|path| {
-            !matches!(episode, Some((0, _)))
-                || matches_selection(row["title"].as_str().unwrap_or_default(), path, episode)
-        }));
+        subs.retain(|row| {
+            file(row).is_some_and(|path| {
+                !matches!(episode, Some((0, _)))
+                    || matches_selection(row["title"].as_str().unwrap_or_default(), path, episode)
+            })
+        });
     }
 }
 
@@ -160,20 +162,27 @@ fn matches_selection(title: &str, path: &str, expected: Option<(u32, u32)>) -> b
             matched = false;
         }
         let mut after_marker = false;
-        for raw in input.split(|c: char| !c.is_ascii_alphanumeric()).filter(|w| !w.is_empty()) {
+        for raw in input
+            .split(|c: char| !c.is_ascii_alphanumeric())
+            .filter(|w| !w.is_empty())
+        {
             let word = raw.to_ascii_lowercase();
-            if matches!(word.as_str(), "preview" | "trailer" | "teaser" | "sampleclip") {
+            if matches!(
+                word.as_str(),
+                "preview" | "trailer" | "teaser" | "sampleclip"
+            ) {
                 return false;
             }
             if special {
                 let n = word.bytes().take_while(u8::is_ascii_digit).count();
-                if matches!(word.as_str(), "promo" | "sample" | "clip" | "through" | "to" | "pack")
-                    || ["ep", "e", "s"].iter().any(|prefix| {
-                        word.strip_prefix(*prefix)
-                            .is_some_and(|v| v.starts_with(|c: char| c.is_ascii_digit())
-                                && !v.contains('e'))
+                if matches!(
+                    word.as_str(),
+                    "promo" | "sample" | "clip" | "through" | "to" | "pack"
+                ) || ["ep", "e", "s"].iter().any(|prefix| {
+                    word.strip_prefix(*prefix).is_some_and(|v| {
+                        v.starts_with(|c: char| c.is_ascii_digit()) && !v.contains('e')
                     })
-                    || after_marker && n > 0 && !matches!(&word[n..], "p" | "k" | "bit")
+                }) || after_marker && n > 0 && !matches!(&word[n..], "p" | "k" | "bit")
                 {
                     return false;
                 }
@@ -205,8 +214,14 @@ mod tests {
     #[test]
     fn specials_require_the_exact_file_and_scoped_captions() {
         let selected = Some((0, 3));
-        for path in ["S01E03.mp4", "S00E03-04.mp4", "S00E03.5.mp4", "S00E03/clip.mp4",
-                     "S00E03-E04.mp4", "episode.mp4"] {
+        for path in [
+            "S01E03.mp4",
+            "S00E03-04.mp4",
+            "S00E03.5.mp4",
+            "S00E03/clip.mp4",
+            "S00E03-E04.mp4",
+            "episode.mp4",
+        ] {
             assert!(!matches_selection("S00E03", path, selected), "{path}");
         }
         let mut row = json!({

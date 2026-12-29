@@ -238,7 +238,10 @@ fn labelled_media_keep_their_audio_and_caption_variants() {
         link("/adult.mp4", "Episode 03 18+", None),
     ];
     emit(SKY, Scope::Season(2, 3), &rows, &mut links).unwrap();
-    let tracks = links.segment(Edition::series(), "selection").unwrap().tracks;
+    let tracks = links
+        .segment(Edition::series(), "selection")
+        .unwrap()
+        .tracks;
     assert_eq!(tracks.len(), 5);
     assert_eq!(tracks[0].language.as_deref(), Some("hi"));
     assert_eq!(tracks[0].edition.as_deref(), Some("Dubbed"));
@@ -247,8 +250,14 @@ fn labelled_media_keep_their_audio_and_caption_variants() {
     assert!(tracks[2].language.is_none());
     assert_eq!(tracks[3].language.as_deref(), Some("hi"));
     assert_eq!(tracks[4].label, "English SDH Episode 03");
-    assert_eq!(heading(TITLE, "Quiet River (2021) Hindi Dubbed 360p HDRip", None), Some(Scope::Film));
-    assert_eq!(heading(TITLE, "Quiet River (2021) Redux Hindi Dubbed", None), None);
+    assert_eq!(
+        heading(TITLE, "Quiet River (2021) Hindi Dubbed 360p HDRip", None),
+        Some(Scope::Film)
+    );
+    assert_eq!(
+        heading(TITLE, "Quiet River (2021) Redux Hindi Dubbed", None),
+        None
+    );
     assert_eq!(heading(TITLE, "Quiet River (2021) || 18+", None), None);
 }
 
@@ -267,5 +276,13 @@ fn download_links_stop_at_the_next_section_and_ids_must_be_canonical() {
     let tracks = links.segment(Edition::movie(), "selection").unwrap().tracks;
     assert_eq!(tracks.len(), 1);
     assert_eq!(tracks[0].language.as_deref(), Some("bn"));
-    assert_eq!(imdb("tt9100101", &[vec![Some("https://www.imdb.com/title/tt9100101/../tt9100199".into())]]), Err(Failure::Stale));
+    assert_eq!(
+        imdb(
+            "tt9100101",
+            &[vec![Some(
+                "https://www.imdb.com/title/tt9100101/../tt9100199".into()
+            )]]
+        ),
+        Err(Failure::Stale)
+    );
 }

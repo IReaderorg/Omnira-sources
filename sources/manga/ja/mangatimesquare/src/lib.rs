@@ -13,7 +13,11 @@ const KIND: &str = "manga";
 const DESCRIPTION: &str = "Manga Time Square · ja · manga";
 const MATURE: bool = false;
 const LATEST: bool = true;
-const DEFAULT: &[&str] = &["12207421983452274168","12207421983452274175","12207421983452274180"];
+const DEFAULT: &[&str] = &[
+    "12207421983452274168",
+    "12207421983452274175",
+    "12207421983452274180",
+];
 const GROUPS: &[(&str, &[&str])] = &[
     ("作品一覧", DEFAULT),
     ("まんがタイム", &["12207421983452274168"]),
@@ -21,9 +25,7 @@ const GROUPS: &[(&str, &[&str])] = &[
     ("まんがタイムオリジナル", &["12207421983452274180"]),
     ("Extra", &["12207421983452274185"]),
 ];
-const MAGAZINES: &[(&str, &str)] = &[
-
-];
+const MAGAZINES: &[(&str, &str)] = &[];
 
 #[path = "../../../../../templates/mihon_gigaviewer/family.rs"]
 mod family;

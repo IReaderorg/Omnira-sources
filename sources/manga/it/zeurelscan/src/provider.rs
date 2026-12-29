@@ -13,7 +13,12 @@ pub fn catalog(mode: &str, q: &str, n: u32, _: &[FilterValue]) -> ResultOf<BookP
     if n == 1 {
         let latest = mode == "latest";
         let (route, cards, label, thumb) = if latest {
-            ("ultimi", "a.latest-row", "span.latest-title", "img.latest-thumb")
+            (
+                "ultimi",
+                "a.latest-row",
+                "span.latest-title",
+                "img.latest-thumb",
+            )
         } else {
             ("series", "a.series-card", "span.series-title", "img")
         };
@@ -32,7 +37,10 @@ pub fn catalog(mode: &str, q: &str, n: u32, _: &[FilterValue]) -> ResultOf<BookP
             }
         }
     }
-    Ok(BookPage { books, has_next_page: false })
+    Ok(BookPage {
+        books,
+        has_next_page: false,
+    })
 }
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {
@@ -44,17 +52,31 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     let mut status = None;
     for p in header.select("p")? {
         let text = p.text();
-        let Some((label, value)) = text.split_once(':') else { continue };
+        let Some((label, value)) = text.split_once(':') else {
+            continue;
+        };
         match label.trim() {
             "Autore" => author = Some(value.trim().into()),
-            "Genere" => genres = value.split(',').map(str::trim).filter(|s| !s.is_empty()).map(str::to_owned).collect(),
+            "Genere" => {
+                genres = value
+                    .split(',')
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_owned)
+                    .collect()
+            }
             "Stato" => status = Some(value.trim().into()),
             _ => {}
         }
     }
     Ok(BookDetails {
-        key, title: field(&header, "h1")?.ok_or(BAD)?, author, genres, status,
-        description: field(&header, "p.series-plot")?, cover_url: cover(attr(&doc, "img", "src")?.as_deref()),
+        key,
+        title: field(&header, "h1")?.ok_or(BAD)?,
+        author,
+        genres,
+        status,
+        description: field(&header, "p.series-plot")?,
+        cover_url: cover(attr(&doc, "img", "src")?.as_deref()),
     })
 }
 
@@ -64,7 +86,9 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
         let doc = document(&format!("{SITE}/{path}"))?;
         let mut last = 0.0_f32;
         for row in doc.select("div.chapter")? {
-            let Some(a) = row.select_first("a")? else { continue };
+            let Some(a) = row.select_first("a")? else {
+                continue;
+            };
             let text = a.text();
             let name = text.split_once('#').map_or(text.as_str(), |(_, rest)| rest);
             let (label, subtitle) = name.split_once('–').unwrap_or((name, ""));
@@ -82,7 +106,10 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
             chapters.push(chapter(path, &href(&a)?, &title, Some(last))?);
         }
     }
-    Ok(ChapterPage { chapters, has_next_page: false })
+    Ok(ChapterPage {
+        chapters,
+        has_next_page: false,
+    })
 }
 
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {

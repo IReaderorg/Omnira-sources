@@ -17,7 +17,9 @@ static SITE: Site = Site {
 struct Provider;
 
 impl mihon_kairatoon::Config for Provider {
-    fn site() -> &'static Site { &SITE }
+    fn site() -> &'static Site {
+        &SITE
+    }
 }
 
 type Extension = Guest<mihon_kairatoon::Family<Provider>>;

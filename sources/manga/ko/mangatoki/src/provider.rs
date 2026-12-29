@@ -1,19 +1,27 @@
 use crate::{IMAGE_SITE, SITE, reader::*};
 use omnira_source_sdk::{simple::encode_query_component as encode, templates::catalog::Select};
 
-const TARGET: Select<'static> = Select { id: "target", label: "검색 대상", options: &[
-    ("제목", "title"),
-    ("작가", "artist"),
-    ("캐릭터", "character"),
-    ("태그", "tag"),
-] };
-const SORT: Select<'static> = Select { id: "sort", label: "정렬", options: &[
-    ("최신순", "created_at"),
-    ("주간 BEST", "week"),
-    ("월간 BEST", "month"),
-    ("조회수순", "view"),
-    ("오래된순", "oldest"),
-] };
+const TARGET: Select<'static> = Select {
+    id: "target",
+    label: "검색 대상",
+    options: &[
+        ("제목", "title"),
+        ("작가", "artist"),
+        ("캐릭터", "character"),
+        ("태그", "tag"),
+    ],
+};
+const SORT: Select<'static> = Select {
+    id: "sort",
+    label: "정렬",
+    options: &[
+        ("최신순", "created_at"),
+        ("주간 BEST", "week"),
+        ("월간 BEST", "month"),
+        ("조회수순", "view"),
+        ("오래된순", "oldest"),
+    ],
+};
 
 pub fn filters() -> Vec<FilterDef> {
     vec![TARGET.definition(), SORT.definition()]
@@ -70,9 +78,16 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     let mut books = vec![];
     for row in array(&response["posts"])? {
         let path = format!("manga/{}", row["id"].as_u64().ok_or(BAD)?);
-        books.push(book(&path, required(&row["title"])?, thumbnail(row).as_deref())?);
+        books.push(book(
+            &path,
+            required(&row["title"])?,
+            thumbnail(row).as_deref(),
+        )?);
     }
-    Ok(BookPage { books, has_next_page: u64::from(n) * 30 < response["total"].as_u64().ok_or(BAD)? })
+    Ok(BookPage {
+        books,
+        has_next_page: u64::from(n) * 30 < response["total"].as_u64().ok_or(BAD)?,
+    })
 }
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {
@@ -85,7 +100,9 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
             let (kind, name) = tag.split_once(':').unwrap_or(("", tag));
             let value = name.replace('_', " ");
             match kind {
-                "artist" | "group" | "series" | "character" | "type" => tags.entry(kind).or_default().push(value),
+                "artist" | "group" | "series" | "character" | "type" => {
+                    tags.entry(kind).or_default().push(value)
+                }
                 "female" => genres.push(format!("{value} ♀")),
                 "male" => genres.push(format!("{value} ♂")),
                 _ => genres.push(value),
@@ -93,7 +110,12 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
         }
     }
     let mut info = vec![];
-    for (kind, label) in [("series", "Series"), ("character", "Characters"), ("group", "Groups"), ("type", "Type")] {
+    for (kind, label) in [
+        ("series", "Series"),
+        ("character", "Characters"),
+        ("group", "Groups"),
+        ("type", "Type"),
+    ] {
         if let Some(values) = tags.get(kind) {
             info.push(format!("{label}: {}", values.join(", ")));
         }
@@ -102,9 +124,15 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
         info.push(format!("Pages: {}", pages.len()));
     }
     Ok(BookDetails {
-        key: format!("{SITE}/{path}"), title: required(&row["title"])?.into(), genres,
-        author: tags.get("artist").or_else(|| tags.get("group")).map(|s| s.join(", ")),
-        description: (!info.is_empty()).then(|| info.join("\n")), status: Some("Completed".into()),
+        key: format!("{SITE}/{path}"),
+        title: required(&row["title"])?.into(),
+        genres,
+        author: tags
+            .get("artist")
+            .or_else(|| tags.get("group"))
+            .map(|s| s.join(", ")),
+        description: (!info.is_empty()).then(|| info.join("\n")),
+        status: Some("Completed".into()),
         cover_url: cover(thumbnail(&row).as_deref()),
     })
 }
@@ -117,7 +145,10 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
             chapters.push(chapter(path, id(path)?, "Chapter", None)?);
         }
     }
-    Ok(ChapterPage { chapters, has_next_page: false })
+    Ok(ChapterPage {
+        chapters,
+        has_next_page: false,
+    })
 }
 
 pub fn images(path: &str, _: &str) -> ResultOf<Images> {

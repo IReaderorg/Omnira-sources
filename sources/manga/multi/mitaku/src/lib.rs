@@ -17,11 +17,16 @@ static SITE: Site = Site {
 struct Provider;
 
 impl mihon_issue::Config for Provider {
-    fn site() -> &'static Site { &SITE }
+    fn site() -> &'static Site {
+        &SITE
+    }
     const MODE: mihon_issue::Mode = mihon_issue::Mode::Mitaku;
-    const LANG: omnira_source_sdk::templates::catalog::Select<'static> = omnira_source_sdk::templates::catalog::Select {
-        id:"lang",label:"Language",options:&[("multi","multi")],
-    };
+    const LANG: omnira_source_sdk::templates::catalog::Select<'static> =
+        omnira_source_sdk::templates::catalog::Select {
+            id: "lang",
+            label: "Language",
+            options: &[("multi", "multi")],
+        };
 }
 
 type Extension = Guest<mihon_issue::Family<Provider>>;

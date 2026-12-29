@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Keiyoushi ArvenScans, ComicLand, Mangauno, ManhwaH and Toongrab.
 // Only public collections, including the free subset of Arven's work index.
+use super::reader_helpers::cover;
 use super::*;
 use serde_json::Value;
 use omnira_source_sdk::simple::encode_query_component as encode;

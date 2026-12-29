@@ -31,8 +31,19 @@ const SECTIONS: &[(&str, &str)] = &[
 fn series_or_film(path: &str) -> Result<&'static str> {
     let slug = arabic::route(path)?.trim_end_matches('/');
     if SECTIONS.iter().any(|(_, p)| *p == slug)
-        || slug.split('/').any(|part| matches!(part,
-            "page" | "watching" | "author" | "tag" | "login" | "account" | "wp-admin" | "members"))
+        || slug.split('/').any(|part| {
+            matches!(
+                part,
+                "page"
+                    | "watching"
+                    | "author"
+                    | "tag"
+                    | "login"
+                    | "account"
+                    | "wp-admin"
+                    | "members"
+            )
+        })
     {
         return Err(Failure::Permission);
     }
@@ -44,10 +55,18 @@ fn series_or_film(path: &str) -> Result<&'static str> {
 }
 
 fn cards(body: &str, more: bool) -> Result<BookPage> {
-    arabic::cards(body, "div.box-item", &[
-        ("div.postmovie-photo a[href]", "href"), ("div.postmovie-photo a", "title"),
-        ("div.image img", "src"), ("div.image img", "data-src"), ("", ""),
-    ], more)
+    arabic::cards(
+        body,
+        "div.box-item",
+        &[
+            ("div.postmovie-photo a[href]", "href"),
+            ("div.postmovie-photo a", "title"),
+            ("div.image img", "src"),
+            ("div.image img", "data-src"),
+            ("", ""),
+        ],
+        more,
+    )
 }
 
 impl Web for Registration {
@@ -58,22 +77,32 @@ impl Web for Registration {
     const BASE: &'static str = "https://ww1.asia2tv.pw";
     const INFO: &'static str = "تصفّح الدراما الآسيوية والأفلام واختر حلقة وخادمًا عامًا بموافقة منفصلة.";
     const LISTS: &'static [(&'static str, &'static str)] = &[
-        ("asian", "الدراما الآسيوية"), ("korean", "دراما كورية"),
-        ("japanese", "دراما يابانية"), ("movies", "أفلام آسيوية"), ("complete", "دراما مكتملة"),
+        ("asian", "الدراما الآسيوية"),
+        ("korean", "دراما كورية"),
+        ("japanese", "دراما يابانية"),
+        ("movies", "أفلام آسيوية"),
+        ("complete", "دراما مكتملة"),
     ];
     const EXTRACTOR_ROUTING: bool = true;
     const EXTRACTOR_CHOICES: bool = true;
 
     fn list(section: &str, n: u32) -> Result<BookPage> {
-        let (_, rail) = SECTIONS.iter().find(|(key, _)| *key == section).ok_or(Failure::Unsupported)?;
+        let (_, rail) = SECTIONS
+            .iter()
+            .find(|(key, _)| *key == section)
+            .ok_or(Failure::Unsupported)?;
         let mut page = format!("{}/{rail}/", Self::BASE);
-        if n > 1 { page.push_str(&format!("page/{n}/")); }
+        if n > 1 {
+            page.push_str(&format!("page/{n}/"));
+        }
         let html = web::fetch::<Self>(&page)?;
         cards(&html, arabic::more(&html, n + 1)?)
     }
 
     fn search(query: &str, page: u32) -> Result<BookPage> {
-        if page != 1 || arabic::blocked(query) { return Ok(web::empty()); }
+        if page != 1 || arabic::blocked(query) {
+            return Ok(web::empty());
+        }
         let url = web::query(&format!("{}/", Self::BASE), "s", query)?;
         cards(&web::fetch::<Self>(&url)?, false)
     }
@@ -87,10 +116,18 @@ impl Web for Registration {
     }
 
     fn details(path: &str, html: &str) -> Result<BookDetails> {
-        let meta = web::info::<Self>(path, html, &[
-            ("h1 span.title", ""), ("div.getcontent p", ""), ("div.single-thumb-bg > img", "src"),
-            ("meta[property='og:title']", "content"), ("meta[property='og:image']", "content"),
-        ], Some("div.box-tags a"))?;
+        let meta = web::info::<Self>(
+            path,
+            html,
+            &[
+                ("h1 span.title", ""),
+                ("div.getcontent p", ""),
+                ("div.single-thumb-bg > img", "src"),
+                ("meta[property='og:title']", "content"),
+                ("meta[property='og:image']", "content"),
+            ],
+            Some("div.box-tags a"),
+        )?;
         if arabic::blocked(&meta.title) || meta.genres.iter().any(|s| arabic::blocked(s)) {
             return Err(Failure::Permission);
         }
@@ -99,27 +136,43 @@ impl Web for Registration {
 
     fn episodes(path: &str, body: &str) -> Result<Vec<Episode>> {
         let meta = Self::details(path, body)?;
-        let rows = web::rows(body, "div.loop-episode a[href]", &[
-            ("", "href"), ("div.titlepisode", ""),
-        ], 512)?;
+        let rows = web::rows(
+            body,
+            "div.loop-episode a[href]",
+            &[("", "href"), ("div.titlepisode", "")],
+            512,
+        )?;
         if Self::kind(path)? == "movie" {
-            if !rows.is_empty() { return Err(Failure::Stale); }
+            if !rows.is_empty() {
+                return Err(Failure::Stale);
+            }
             let watch = watch::current(body)?;
-            let mut film = arabic::film(web::path::<Self>(&watch).ok_or(Failure::Stale)?, &meta.title)?;
+            let mut film = arabic::film(
+                web::path::<Self>(&watch).ok_or(Failure::Stale)?,
+                &meta.title,
+            )?;
             film[0].target.insert_str(0, "film/");
             web::route(&film[0].target)?;
             return Ok(film);
         }
         let mut group = arabic::Episodes::default();
         for row in rows {
-            let (Some(href), Some(label)) = (web::field(&row, 0), web::field(&row, 1)) else { continue };
-            let Some(url) = arabic::url(href) else { continue };
-            let Some(n) = watch::number(label) else { continue };
+            let (Some(href), Some(label)) = (web::field(&row, 0), web::field(&row, 1)) else {
+                continue;
+            };
+            let Some(url) = arabic::url(href) else {
+                continue;
+            };
+            let Some(n) = watch::number(label) else {
+                continue;
+            };
             let season = arabic::compatible(arabic::season(&meta.title), arabic::season(label))?;
             group.add(&url, label, season, n)?;
         }
         let mut episodes = group.finish();
-        if episodes.is_empty() { return Err(Failure::Unavailable); }
+        if episodes.is_empty() {
+            return Err(Failure::Unavailable);
+        }
         for item in &mut episodes {
             let number = item.number.ok_or(Failure::InvalidResponse)?;
             let season = item.season.as_ref().map_or(0, |season| season.0);

@@ -5,7 +5,11 @@ static SITE: Site = Site {
     id: "org.omnira.multi.webtoons",
     name: "Webtoons.com",
     lang: "multi",
-    origins: &["https://www.webtoons.com", "https://m.webtoons.com", "https://webtoon-phinf.pstatic.net"],
+    origins: &[
+        "https://www.webtoons.com",
+        "https://m.webtoons.com",
+        "https://webtoon-phinf.pstatic.net",
+    ],
     nsfw: true,
     latest: false,
     direction: "ltr",

@@ -10,9 +10,9 @@ const MATURE: bool = false;
 const LATEST: bool = false;
 const API: &str = "https://api.manga.d34d.one";
 
-#[path = "../../../../../templates/mihon_regional/reader.rs"]
-pub mod reader;
 #[path = "../../../../../templates/mihon_monochrome/provider.rs"]
 mod provider;
+#[path = "../../../../../templates/mihon_regional/reader.rs"]
+pub mod reader;
 
 omnira_source_sdk::export_extended_source!(reader::Reader);

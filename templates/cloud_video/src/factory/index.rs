@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-use super::{catalog::relative_key, routing::{host_name, opaque, provider_key}};
+use super::{
+    catalog::relative_key,
+    routing::{host_name, opaque, provider_key},
+};
 use crate::identity::{Episode, Ids, Kind};
 use omnira_source_sdk::{
     capabilities::Failure,
@@ -56,7 +59,12 @@ impl Server<'_> {
             self.provider,
             "video",
             self.label,
-            &format!("builtin.{}.{prefix}{}.{}", self.provider, kind.as_str(), self.payload),
+            &format!(
+                "builtin.{}.{prefix}{}.{}",
+                self.provider,
+                kind.as_str(),
+                self.payload
+            ),
         )
     }
 }
@@ -85,15 +93,25 @@ impl Index {
             "anime" => Kind::Anime,
             _ => return Err(Failure::Unsupported),
         };
-        if !work.parts.is_empty() || !work.collections.is_empty()
-            || work.title.trim().is_empty() || work.title.len() > 512
+        if !work.parts.is_empty()
+            || !work.collections.is_empty()
+            || work.title.trim().is_empty()
+            || work.title.len() > 512
             || work.title.contains(char::is_control)
-            || work.metadata.keys().any(|key| key.starts_with("omnira.playback."))
+            || work
+                .metadata
+                .keys()
+                .any(|key| key.starts_with("omnira.playback."))
         {
             return Err(Failure::InvalidResponse);
         }
         work.metadata.remove("omnira.playback");
-        Ok(Self { kind, work, handles: BTreeSet::new(), film: false })
+        Ok(Self {
+            kind,
+            work,
+            handles: BTreeSet::new(),
+            film: false,
+        })
     }
 
     /// Add one eligible part, validating every choice before mutation.
@@ -120,10 +138,14 @@ impl Index {
     ) -> Result<(), Failure> {
         episode.validate(self.kind)?;
         relative_key(key)?;
-        if self.work.parts.len() >= 256 || title.trim().is_empty() || title.len() > 512
+        if self.work.parts.len() >= 256
+            || title.trim().is_empty()
+            || title.len() > 512
             || self.work.parts.iter().any(|part| part.key == key)
-            || servers.len() > 128 || self.handles.len() + servers.len() > 1024
-            || self.film || (episode == Episode::Movie && !self.work.parts.is_empty())
+            || servers.len() > 128
+            || self.handles.len() + servers.len() > 1024
+            || self.film
+            || (episode == Episode::Movie && !self.work.parts.is_empty())
         {
             return Err(Failure::InvalidResponse);
         }
@@ -136,9 +158,13 @@ impl Index {
         for server in servers {
             let stepped = requires_steps(server.provider, self.kind, server.payload);
             let track = server.route(self.kind, stepped)?;
-            let handle = track.deferred_key.as_deref().ok_or(Failure::InvalidResponse)?;
+            let handle = track
+                .deferred_key
+                .as_deref()
+                .ok_or(Failure::InvalidResponse)?;
             let field = format!("omnira.playback.provider.{}", server.provider);
-            if self.handles.contains(handle) || !handles.insert(handle.to_owned())
+            if self.handles.contains(handle)
+                || !handles.insert(handle.to_owned())
                 || metadata.contains_key(&field)
                 || self.work.metadata.get(&field).is_some_and(|m| {
                     m.values.get("origin").map(String::as_str) != Some(server.origin)
@@ -146,10 +172,13 @@ impl Index {
             {
                 return Err(Failure::InvalidResponse);
             }
-            metadata.insert(field, MetadataValue {
-                version: 1,
-                values: BTreeMap::from([("origin".to_owned(), server.origin.to_owned())]),
-            });
+            metadata.insert(
+                field,
+                MetadataValue {
+                    version: 1,
+                    values: BTreeMap::from([("origin".to_owned(), server.origin.to_owned())]),
+                },
+            );
             tracks.push(track);
         }
         let edition = self.kind.edition();
@@ -158,9 +187,20 @@ impl Index {
         part.number = episode.number().map(|n| n.to_string());
         if let Episode::Season { season: n, .. } = episode {
             let collection_key = format!("season.{n}");
-            if !self.work.collections.iter().any(|s| s.key == collection_key) {
-                let name = if n == 0 { "Specials".to_owned() } else { format!("Season {n}") };
-                self.work.collections.push(season(&collection_key, &name, Some(n)));
+            if !self
+                .work
+                .collections
+                .iter()
+                .any(|s| s.key == collection_key)
+            {
+                let name = if n == 0 {
+                    "Specials".to_owned()
+                } else {
+                    format!("Season {n}")
+                };
+                self.work
+                    .collections
+                    .push(season(&collection_key, &name, Some(n)));
             }
             part.collection_key = Some(collection_key);
         }
@@ -172,8 +212,14 @@ impl Index {
     }
 
     pub fn finish(self, next_cursor: Option<String>) -> Result<Page, Failure> {
-        let page = Page { work: self.work, next_cursor };
-        let request = Request { work_key: page.work.key.clone(), ..Request::default() };
+        let page = Page {
+            work: self.work,
+            next_cursor,
+        };
+        let request = Request {
+            work_key: page.work.key.clone(),
+            ..Request::default()
+        };
         validate(&request, &page)?;
         Ok(page)
     }
@@ -182,12 +228,16 @@ impl Index {
 /// Common shape checks also apply to a custom episodes implementation.
 /// More specialized rights, edition and provider checks remain with the host.
 pub(super) fn validate(request: &Request, page: &Page) -> Result<(), Failure> {
-    if page.work.key != request.work_key || page.work.title.trim().is_empty()
+    if page.work.key != request.work_key
+        || page.work.title.trim().is_empty()
         || !matches!(page.work.kind.as_str(), "movie" | "series" | "anime")
         || page.work.parts.len() > 256
         || page.next_cursor.as_deref().is_some_and(|c| {
-            c.is_empty() || c.len() > 256 || c.contains("://")
-                || c.contains(char::is_control) || Some(c) == request.cursor.as_deref()
+            c.is_empty()
+                || c.len() > 256
+                || c.contains("://")
+                || c.contains(char::is_control)
+                || Some(c) == request.cursor.as_deref()
         })
     {
         return Err(Failure::InvalidResponse);
@@ -208,10 +258,12 @@ pub(super) fn validate(request: &Request, page: &Page) -> Result<(), Failure> {
             }
             for track in &segment.tracks {
                 count += 1;
-                if count > 1024 || track.url.is_some()
-                    || track.deferred_key.as_deref().is_none_or(|k| {
-                        !k.starts_with("links.v1.") && !k.starts_with("extract/")
-                    })
+                if count > 1024
+                    || track.url.is_some()
+                    || track
+                        .deferred_key
+                        .as_deref()
+                        .is_none_or(|k| !k.starts_with("links.v1.") && !k.starts_with("extract/"))
                 {
                     return Err(Failure::Permission);
                 }

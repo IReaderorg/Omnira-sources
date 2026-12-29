@@ -17,12 +17,18 @@ static SITE: Site = Site {
 struct Provider;
 
 impl mihon_guya::Config for Provider {
-    fn site() -> &'static Site { &SITE }
+    fn site() -> &'static Site {
+        &SITE
+    }
 
     fn language(slug: &str) -> &'static str {
-        if slug.ends_with("-ES") { "es" }
-        else if slug.ends_with("-PL") { "pl" }
-        else { "en" }
+        if slug.ends_with("-ES") {
+            "es"
+        } else if slug.ends_with("-PL") {
+            "pl"
+        } else {
+            "en"
+        }
     }
 
     const LANGUAGES: &'static [&'static str] = &["en", "es", "pl"];

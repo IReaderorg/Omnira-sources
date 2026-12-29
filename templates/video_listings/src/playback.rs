@@ -110,7 +110,10 @@ impl Selection<'_> {
     /// the host. A second resolver, work, episode or step mode cannot be
     /// substituted while re-reading the publisher's response.
     pub fn require_selection(
-        self, request: &Request, resolver: &Resolver, stepped: bool,
+        self,
+        request: &Request,
+        resolver: &Resolver,
+        stepped: bool,
     ) -> Result<()> {
         let handle = request.playback_links()?.ok_or(Fail::Permission)?;
         if request.cursor.is_some() || self.handle(resolver, stepped).as_deref() != Some(handle) {
@@ -138,7 +141,10 @@ impl Selection<'_> {
         let kind = if self.episode { "s" } else { "m" };
         let path = self.work_key.replace('/', ".");
         let prefix = if stepped { "steps." } else { "" };
-        let handle = format!("builtin.{}.{prefix}{kind}.{}.{path}", resolver.key, self.part_key);
+        let handle = format!(
+            "builtin.{}.{prefix}{kind}.{}.{path}",
+            resolver.key, self.part_key
+        );
         ("links.v1.".len() + handle.len() <= 246).then_some(handle)
     }
 }
@@ -151,8 +157,14 @@ fn append_referrals(tracks: &mut Vec<Track>, referrals: Vec<Track>) -> Result<()
     }
     let mut staged: Vec<Track> = Vec::new();
     for mut track in referrals {
-        if track.kind != "video" || track.url.is_some() || track.cast || track.download
-            || track.deferred_key.as_deref().is_none_or(|key| !key.starts_with("extract/"))
+        if track.kind != "video"
+            || track.url.is_some()
+            || track.cast
+            || track.download
+            || track
+                .deferred_key
+                .as_deref()
+                .is_none_or(|key| !key.starts_with("extract/"))
         {
             return Err(Fail::Permission);
         }
@@ -160,16 +172,24 @@ fn append_referrals(tracks: &mut Vec<Track>, referrals: Vec<Track>) -> Result<()
         if tracks.iter().any(|old| old.key == track.key) {
             return Err(Fail::Stale);
         }
-        if let Some(old) = staged.iter().find(|old| {
-            old.key == track.key || old.deferred_key == track.deferred_key
-        }) {
-            if old.key != track.key || old.deferred_key != track.deferred_key
-                || old.edition != track.edition || old.language != track.language
-                || old.server != track.server || old.label != track.label
-                || old.expires_at != track.expires_at || old.codec != track.codec
-                || old.width != track.width || old.height != track.height
-                || old.format != track.format || old.bitrate != track.bitrate
-                || old.dynamic_range != track.dynamic_range || old.seekable != track.seekable
+        if let Some(old) = staged
+            .iter()
+            .find(|old| old.key == track.key || old.deferred_key == track.deferred_key)
+        {
+            if old.key != track.key
+                || old.deferred_key != track.deferred_key
+                || old.edition != track.edition
+                || old.language != track.language
+                || old.server != track.server
+                || old.label != track.label
+                || old.expires_at != track.expires_at
+                || old.codec != track.codec
+                || old.width != track.width
+                || old.height != track.height
+                || old.format != track.format
+                || old.bitrate != track.bitrate
+                || old.dynamic_range != track.dynamic_range
+                || old.seekable != track.seekable
                 || old.adaptive != track.adaptive
             {
                 return Err(Fail::Stale);
@@ -187,7 +207,8 @@ pub(super) fn choices(
     routes: Routes<'_>,
     mut offers: Option<Offers>,
 ) -> Result<()> {
-    let eligible: Vec<_> = routes.sites
+    let eligible: Vec<_> = routes
+        .sites
         .iter()
         .filter_map(|r| routes.binding(r.key))
         .collect();

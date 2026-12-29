@@ -30,22 +30,44 @@ pub(super) fn language(word: &str) -> Option<&'static str> {
 
 pub(super) fn delivery_word(word: &str) -> bool {
     let word = word.trim_matches(['(', ')', '[', ']', ',', '+']);
-    language(word).is_some() || matches!(
-        word,
-        "4k" | "hd" | "360p" | "480p" | "720p" | "1080p" | "2160p" | "web-dl"
-            | "webrip" | "hdrip" | "bluray" | "dvdrip" | "dual" | "multi" | "audio" | "dubbed"
-    )
+    language(word).is_some()
+        || matches!(
+            word,
+            "4k" | "hd"
+                | "360p"
+                | "480p"
+                | "720p"
+                | "1080p"
+                | "2160p"
+                | "web-dl"
+                | "webrip"
+                | "hdrip"
+                | "bluray"
+                | "dvdrip"
+                | "dual"
+                | "multi"
+                | "audio"
+                | "dubbed"
+        )
 }
 
 pub(super) fn excluded(text: &str) -> bool {
-    text.contains("18+") || text.split(|c: char| !c.is_ascii_alphanumeric()).any(|token| {
-        matches!(token.to_ascii_lowercase().as_str(), "adult" | "nsfw" | "xxx" | "unrated")
-    })
+    text.contains("18+")
+        || text
+            .split(|c: char| !c.is_ascii_alphanumeric())
+            .any(|token| {
+                matches!(
+                    token.to_ascii_lowercase().as_str(),
+                    "adult" | "nsfw" | "xxx" | "unrated"
+                )
+            })
 }
 
 pub(super) fn audio(label: &str) -> (Option<&'static str>, Option<&'static str>) {
     let text = label.to_ascii_lowercase();
-    let mut languages = text.split(|c: char| !c.is_ascii_alphabetic()).filter_map(language);
+    let mut languages = text
+        .split(|c: char| !c.is_ascii_alphabetic())
+        .filter_map(language);
     let first = languages.next();
     if text.contains("dual audio") {
         return (None, Some("Dual audio"));
@@ -66,7 +88,10 @@ pub(super) fn audio(label: &str) -> (Option<&'static str>, Option<&'static str>)
 fn subtitle_language(label: &str) -> Option<&'static str> {
     let text = label.to_ascii_lowercase();
     let words = text.split(|c: char| !c.is_ascii_alphabetic());
-    if !words.clone().any(|word| matches!(word, "cc" | "sdh" | "subtitles" | "captions")) {
+    if !words
+        .clone()
+        .any(|word| matches!(word, "cc" | "sdh" | "subtitles" | "captions"))
+    {
         return None;
     }
     let mut languages = words.filter_map(language);
@@ -124,10 +149,14 @@ impl Scope {
                 }
                 let (season, episode) = match word {
                     tag if tag.split_once('x').is_some_and(|(s, e)| {
-                        (1..=2).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_digit())
+                        (1..=2).contains(&s.len())
+                            && s.bytes().all(|b| b.is_ascii_digit())
                             && e.starts_with(|c: char| c.is_ascii_digit())
-                    }) => {
-                        let Some((s, e)) = tag.split_once('x') else { return false };
+                    }) =>
+                    {
+                        let Some((s, e)) = tag.split_once('x') else {
+                            return false;
+                        };
                         let (Some(s), Some(e)) = (coordinate(s), coordinate(e)) else {
                             return false;
                         };
@@ -150,9 +179,9 @@ impl Scope {
                 if season.is_none() && episode.is_none()
                     || season.is_some_and(|n| n != s)
                     || episode.is_some_and(|n| n != e)
-                    || words
-                        .peek()
-                        .is_some_and(|v| matches!(*v, "to" | "through") || v.bytes().all(|c| c.is_ascii_digit()))
+                    || words.peek().is_some_and(|v| {
+                        matches!(*v, "to" | "through") || v.bytes().all(|c| c.is_ascii_digit())
+                    })
                 {
                     return false;
                 }
@@ -205,7 +234,11 @@ pub(super) fn emit(
     rows: &[Row],
     links: &mut Links,
 ) -> Result<(), Failure> {
-    let kind = if scope == Scope::Film { "movie" } else { "series" };
+    let kind = if scope == Scope::Film {
+        "movie"
+    } else {
+        "series"
+    };
     super::super::film::direct(routed(site, kind, scope, rows, links)?)
 }
 
@@ -245,7 +278,8 @@ pub(super) fn routed(
         let path = &url[start..];
         let delivery;
         let label = if let Some(group) = heading
-            && !path.ends_with(".srt") && !path.ends_with(".vtt")
+            && !path.ends_with(".srt")
+            && !path.ends_with(".vtt")
         {
             delivery = super::steps::with_delivery(label, group);
             delivery.as_str()
@@ -256,13 +290,19 @@ pub(super) fn routed(
         // reference. A path prefix is not a title or an episode qualifier.
         let player = super::super::film::player_origin(&url);
         let asset = if player {
-            path.rsplit('/').next().unwrap_or(path)
+            path.rsplit('/')
+                .next()
+                .unwrap_or(path)
                 .trim_start_matches("embed-")
         } else {
-            path.strip_prefix("/embed-").or_else(|| path.strip_prefix("/web/embed/file/")).unwrap_or(path)
+            path.strip_prefix("/embed-")
+                .or_else(|| path.strip_prefix("/web/embed/file/"))
+                .unwrap_or(path)
         };
-        if site != super::AKWAM && mime.as_deref().is_none_or(|s| s == "text/html")
-            && scope.permits(label, "") && scope.permits(label, asset)
+        if site != super::AKWAM
+            && mime.as_deref().is_none_or(|s| s == "text/html")
+            && scope.permits(label, "")
+            && scope.permits(label, asset)
             && subtitle_language(label).is_none()
         {
             let (lang, edition) = audio(label);
@@ -274,7 +314,8 @@ pub(super) fn routed(
                     choices.offer(track, &[&hint]);
                 }
             } else if let Some(track) = crate::csx_file_players::proposed(&url) {
-                if site != super::DRIVE || scope != Scope::Film
+                if site != super::DRIVE
+                    || scope != Scope::Film
                     || matches!(track.label.as_str(), "HubCloud" | "GDFlix" | "GDLink")
                 {
                     choices.offer(track, &[&hint]);
@@ -285,7 +326,8 @@ pub(super) fn routed(
         }
         // extractMdrive is only a directory of named resolver choices.
         // An external resolver reference never grants direct delivery.
-        if player || site == super::DRIVE && scope == Scope::Film
+        if player
+            || site == super::DRIVE && scope == Scope::Film
             || matches!(site, super::MOD | super::TOP | super::hdhub::SITE)
                 && &url[..start] != site.origin
         {
@@ -362,7 +404,7 @@ pub(super) fn routed(
 #[cfg(test)]
 mod selected_tests {
     use super::*;
-    use crate::builtin::trials::regional::{DRIVE, SKY};
+    use crate::builtin::resolvers::regional::{DRIVE, SKY};
 
     fn row(label: &str, url: &str) -> Row {
         vec![Some(url.into()), Some(label.into()), None, None]
@@ -374,15 +416,36 @@ mod selected_tests {
         let good = row("Episode 3", "https://send.now/Example1");
         let wrong = row("Episode 4", "https://send.now/Other123");
         let mut links = Links::default();
-        let second = row("Episode 3 Hindi audio 720p", "https://vcloud.fit/file/Example2");
+        let second = row(
+            "Episode 3 Hindi audio 720p",
+            "https://vcloud.fit/file/Example2",
+        );
         let file = row("Episode 3", "https://media.example.org/main.mp4");
-        let choices = routed(SKY, "series", scope, &[wrong, good, second, file], &mut links).unwrap();
+        let choices = routed(
+            SKY,
+            "series",
+            scope,
+            &[wrong, good, second, file],
+            &mut links,
+        )
+        .unwrap();
         assert!(choices.direct);
         assert_eq!(choices.tracks.len(), 2);
-        assert_eq!(choices.tracks[0].deferred_key.as_deref(), Some("extract/org.omnira.en.sendnowpublic/public1.Example1"));
-        assert_eq!(choices.tracks[1].deferred_key.as_deref(), Some("extract/host/vcloud.fit/csx1.file.Example2"));
+        assert_eq!(
+            choices.tracks[0].deferred_key.as_deref(),
+            Some("extract/org.omnira.en.sendnowpublic/public1.Example1")
+        );
+        assert_eq!(
+            choices.tracks[1].deferred_key.as_deref(),
+            Some("extract/host/vcloud.fit/csx1.file.Example2")
+        );
         assert_eq!(choices.tracks[1].language.as_deref(), Some("hi"));
-        assert!(choices.tracks.iter().all(|t| t.url.is_none() && !t.download && !t.cast));
+        assert!(
+            choices
+                .tracks
+                .iter()
+                .all(|t| t.url.is_none() && !t.download && !t.cast)
+        );
     }
 
     #[test]
@@ -395,17 +458,30 @@ mod selected_tests {
         ];
         let options = routed(BOLLY, "movie", Scope::Film, &anchors, &mut Links::default()).unwrap();
         assert_eq!(options.tracks.len(), 2);
-        let dubbed = options.tracks.iter().find(|t| t.language.as_deref() == Some("hi")).unwrap();
+        let dubbed = options
+            .tracks
+            .iter()
+            .find(|t| t.language.as_deref() == Some("hi"))
+            .unwrap();
         assert_eq!(dubbed.edition.as_deref(), Some("Dubbed"));
         assert!(dubbed.label.contains("720p"));
-        assert!(options.tracks.iter().any(|t| t.language.as_deref() == Some("en")
-            && t.label.contains("1080p") && t.edition.is_none()));
+        assert!(
+            options
+                .tracks
+                .iter()
+                .any(|t| t.language.as_deref() == Some("en")
+                    && t.label.contains("1080p")
+                    && t.edition.is_none())
+        );
     }
 
     #[test]
     fn installed_frames_preserve_the_selected_work_kind_and_episode() {
         let anchors = [
-            row("Episode 3 Hindi audio 720p", "https://sendvid.com/embed/River009"),
+            row(
+                "Episode 3 Hindi audio 720p",
+                "https://sendvid.com/embed/River009",
+            ),
             row("Episode 3", "https://csst.online/embed/River009"),
             row("Episode 4", "https://sendvid.com/embed/River004"),
             row("Episode 3", "https://sendvid.com/embed/other.mp4"),
@@ -418,15 +494,34 @@ mod selected_tests {
             ("anime", "org.omnira.uk.csst", "org.omnira.es.sendvid"),
         ] {
             let mut links = Links::default();
-            let picks = routed(super::super::VEGA, kind, Scope::Episode(2, 3), &anchors, &mut links)
-                .unwrap();
+            let picks = routed(
+                super::super::VEGA,
+                kind,
+                Scope::Episode(2, 3),
+                &anchors,
+                &mut links,
+            )
+            .unwrap();
             assert!(picks.direct);
-            let handles: Vec<_> = picks.tracks.iter().filter_map(|t| t.deferred_key.as_deref()).collect();
+            let handles: Vec<_> = picks
+                .tracks
+                .iter()
+                .filter_map(|t| t.deferred_key.as_deref())
+                .collect();
             assert!(handles.iter().any(|h| h.contains(expected)));
             assert!(handles.iter().any(|h| h.contains("org.omnira.en.modiplay")));
             assert!(handles.iter().any(|h| h.contains("csx1.file.River008")));
-            assert!(!handles.iter().any(|h| h.contains(excluded) || h.contains("River004")));
-            assert!(picks.tracks.iter().all(|t| t.url.is_none() && !t.cast && !t.download));
+            assert!(
+                !handles
+                    .iter()
+                    .any(|h| h.contains(excluded) || h.contains("River004"))
+            );
+            assert!(
+                picks
+                    .tracks
+                    .iter()
+                    .all(|t| t.url.is_none() && !t.cast && !t.download)
+            );
         }
     }
 

@@ -9,10 +9,7 @@ impl Provider for Registration {
     const BASE: &'static str = "https://www.hdfilmcehennemi2.biz";
     const NAME: &'static str = "HDFilmCehennemi2";
     const INFO: &'static str = "Yıl ve türe göre filmler, dizi listeleri ve oynatıcılar.";
-    const PREFIXES: &'static [(&'static str, &'static str)] = &[
-        ("dizi/", "series"),
-        ("", "movie"),
-    ];
+    const PREFIXES: &'static [(&'static str, &'static str)] = &[("dizi/", "series"), ("", "movie")];
     const SEARCH: (&'static str, &'static str) = ("api/search", "q");
 
     shelves!(
@@ -48,27 +45,46 @@ impl Provider for Registration {
         "recommended", "Tavsiye Filmler", "kategori/tavsiye-filmleri-izle/";
     );
 
-    fn search(term: &str, page: u32) -> omnira_regional_video::web::Result<omnira_source_sdk::protocol::BookPage> {
+    fn search(
+        term: &str,
+        page: u32,
+    ) -> omnira_regional_video::web::Result<omnira_source_sdk::protocol::BookPage> {
         use bigbull_public::Channel;
         use omnira_regional_video::web;
         use omnira_source_sdk::capabilities::Failure;
         use std::collections::BTreeSet;
 
-        if page != 1 { return Ok(web::empty()); }
+        if page != 1 {
+            return Ok(web::empty());
+        }
         let (path, field) = Self::SEARCH;
         let url = web::query(&format!("{}/{path}", Self::BASE), field, term)?;
         let text = web::fetch::<Channel<Self>>(&url)?;
-        let value: serde_json::Value = serde_json::from_str(&text).map_err(|_| Failure::InvalidResponse)?;
-        let items = value["data"].as_array().filter(|r| r.len() <= 256).ok_or(Failure::InvalidResponse)?;
+        let value: serde_json::Value =
+            serde_json::from_str(&text).map_err(|_| Failure::InvalidResponse)?;
+        let items = value["data"]
+            .as_array()
+            .filter(|r| r.len() <= 256)
+            .ok_or(Failure::InvalidResponse)?;
         let mut batch = web::empty();
         let mut seen = BTreeSet::new();
         for row in items {
-            let Some(title) = row["title"].as_str().filter(|v| !v.contains(['<', '>'])
-                && !film_controls::coordinate::excluded(v)) else { continue };
-            let Some(raw) = row["slug"].as_str() else { continue };
+            let Some(title) = row["title"]
+                .as_str()
+                .filter(|v| !v.contains(['<', '>']) && !film_controls::coordinate::excluded(v))
+            else {
+                continue;
+            };
+            let Some(raw) = row["slug"].as_str() else {
+                continue;
+            };
             let href = raw.trim_matches('/');
-            let series = row["contentableType"].as_str().is_some_and(|s| s.to_ascii_lowercase().contains("series"));
-            if series != href.starts_with("dizi/") { continue; }
+            let series = row["contentableType"]
+                .as_str()
+                .is_some_and(|s| s.to_ascii_lowercase().contains("series"));
+            if series != href.starts_with("dizi/") {
+                continue;
+            }
             let poster = row["posterUrl"].as_str();
             if let Some(item) = web::item::<Channel<Self>>(href, title, poster)
                 && seen.insert(item.key.clone())

@@ -9,7 +9,8 @@ use std::collections::BTreeSet;
 
 fn version_label(version: &Value, audio: Option<&str>) -> String {
     let mut parts = Vec::new();
-    if let Some(label) = ["shortLabel", "label", "code"].into_iter()
+    if let Some(label) = ["shortLabel", "label", "code"]
+        .into_iter()
         .find_map(|field| text(version[field].as_str()?, 48))
     {
         parts.push(label);
@@ -21,7 +22,9 @@ fn version_label(version: &Value, audio: Option<&str>) -> String {
         parts.push("AD");
     }
     let mut name = parts.join(" ");
-    if let Some(code) = version["subtitleLanguage"].as_str().and_then(language)
+    if let Some(code) = version["subtitleLanguage"]
+        .as_str()
+        .and_then(language)
         .filter(|s| !matches!(*s, "und" | "none"))
     {
         name.push_str(&format!(" [{code}]"));
@@ -38,7 +41,10 @@ pub(super) fn master(stream: &Value, slot: u64, kind: &str, url: &str) -> Result
         return Ok(None);
     }
     let mut label = stream["mainQuality"]["label"]
-        .as_str().and_then(|v| text(v, 48)).unwrap_or(kind).to_owned();
+        .as_str()
+        .and_then(|v| text(v, 48))
+        .unwrap_or(kind)
+        .to_owned();
     let mut names = BTreeSet::new();
     let mut codes = BTreeSet::new();
     let mut audio = BTreeSet::new();
@@ -51,13 +57,14 @@ pub(super) fn master(stream: &Value, slot: u64, kind: &str, url: &str) -> Result
             complete = false;
         }
         let name = version_label(version, lang);
-        if !name.is_empty() && label.len() + name.len() + 4 <= 256
-            && names.insert(name.clone())
-        {
+        if !name.is_empty() && label.len() + name.len() + 4 <= 256 && names.insert(name.clone()) {
             label.push_str(" · ");
             label.push_str(&name);
         }
-        if let Some(code) = version["code"].as_str().filter(|s| identifier(s) && s.len() <= 16) {
+        if let Some(code) = version["code"]
+            .as_str()
+            .filter(|s| identifier(s) && s.len() <= 16)
+        {
             codes.insert(code);
         }
     }

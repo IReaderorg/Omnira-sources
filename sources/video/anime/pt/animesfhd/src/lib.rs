@@ -21,20 +21,41 @@ type AnimesFhd = Guest<Fhd>;
 omnira_source_sdk::export_extended_source!(AnimesFhd);
 
 fn number(raw: &str) -> Option<u64> {
-    raw.parse::<u64>().ok().filter(|v| *v > 0 && v.to_string() == raw)
+    raw.parse::<u64>()
+        .ok()
+        .filter(|v| *v > 0 && v.to_string() == raw)
 }
 
 fn id(path: &str) -> Result<u64> {
-    path.strip_prefix("serie/").and_then(number).ok_or(Fail::Permission)
+    path.strip_prefix("serie/")
+        .and_then(number)
+        .ok_or(Fail::Permission)
 }
 
 fn clear(row: &Value) -> bool {
     renditions::direct(row)
-        && ["adult", "is_adult", "premium", "protected", "requires_login", "requires_auth",
-            "paid", "is_drm", "blocked", "locked", "referrer", "is_encrypted", "token"]
-            .iter().all(|k| row[*k].is_null() || row[*k] == false)
-        && !row["genre"].as_str().is_some_and(|genres|
-            genres.split(',').any(|g| g.trim().eq_ignore_ascii_case("hentai")))
+        && [
+            "adult",
+            "is_adult",
+            "premium",
+            "protected",
+            "requires_login",
+            "requires_auth",
+            "paid",
+            "is_drm",
+            "blocked",
+            "locked",
+            "referrer",
+            "is_encrypted",
+            "token",
+        ]
+        .iter()
+        .all(|k| row[*k].is_null() || row[*k] == false)
+        && !row["genre"].as_str().is_some_and(|genres| {
+            genres
+                .split(',')
+                .any(|g| g.trim().eq_ignore_ascii_case("hentai"))
+        })
 }
 
 fn image(series: &Value) -> Option<String> {
@@ -70,14 +91,26 @@ fn listing(n: u32, limit: usize, suffix: &str) -> Result<BookPage> {
     let body: Value = decode(&get(&format!(
         "{BASE}/api/series?pagination=1&page={n}&per_page={limit}&{suffix}"
     ))?)?;
-    let rows = body["series"].as_array().filter(|v| v.len() <= limit).ok_or(Fail::InvalidResponse)?;
+    let rows = body["series"]
+        .as_array()
+        .filter(|v| v.len() <= limit)
+        .ok_or(Fail::InvalidResponse)?;
     let mut seen = BTreeSet::new();
-    let books = rows.iter().filter_map(card).filter(|v| seen.insert(v.key.clone())).collect();
-    Ok(BookPage { books, has_next_page: !rows.is_empty() && body["has_more"] == true })
+    let books = rows
+        .iter()
+        .filter_map(card)
+        .filter(|v| seen.insert(v.key.clone()))
+        .collect();
+    Ok(BookPage {
+        books,
+        has_next_page: !rows.is_empty() && body["has_more"] == true,
+    })
 }
 
 fn fetch(series: u64, page: u32) -> Result<Value> {
-    let body: Value = decode(&get(&format!("{BASE}/api/series/{series}?page={page}&per_page=200"))?)?;
+    let body: Value = decode(&get(&format!(
+        "{BASE}/api/series/{series}?page={page}&per_page=200"
+    ))?)?;
     if body["series"]["id"].as_u64() != Some(series) {
         return Err(Fail::Stale);
     }
@@ -92,10 +125,13 @@ impl Site for Fhd {
     const NAME: &'static str = "AnimesFHD";
     const LANG: &'static str = "pt";
     const BASE: &'static str = BASE;
-    const INFO: &'static str = "Animes e filmes. Episódios com opções dubladas e legendadas em português do Brasil.";
+    const INFO: &'static str =
+        "Animes e filmes. Episódios com opções dubladas e legendadas em português do Brasil.";
     const LISTS: &'static [(&'static str, &'static str)] = &[
-        ("latest", "Lançamentos"), ("popular", "Populares"),
-        ("dubbed", "Dublados"), ("film", "Filmes"),
+        ("latest", "Lançamentos"),
+        ("popular", "Populares"),
+        ("dubbed", "Dublados"),
+        ("film", "Filmes"),
     ];
 
     fn list(section: &str, page: u32) -> Result<BookPage> {
@@ -123,7 +159,9 @@ impl Site for Fhd {
         let json = fetch(id(key)?, 1)?;
         let series = &json["series"];
         let mut item = card(series).ok_or(Fail::Unavailable)?;
-        if let Some(heading) = json["seo"]["heading"].as_str().and_then(|s| text(s, 256))
+        if let Some(heading) = json["seo"]["heading"]
+            .as_str()
+            .and_then(|s| text(s, 256))
             .filter(|s| !s.contains("://"))
         {
             item.title = heading.to_owned();
@@ -133,9 +171,18 @@ impl Site for Fhd {
             title: item.title,
             author: None,
             cover_url: item.cover_url,
-            description: series["description"].as_str().and_then(|s| text(s, 16_384)).map(str::to_owned),
-            genres: series["genre"].as_str().unwrap_or_default().split(',')
-                .filter_map(|g| text(g, 96)).map(str::to_owned).take(32).collect(),
+            description: series["description"]
+                .as_str()
+                .and_then(|s| text(s, 16_384))
+                .map(str::to_owned),
+            genres: series["genre"]
+                .as_str()
+                .unwrap_or_default()
+                .split(',')
+                .filter_map(|g| text(g, 96))
+                .map(str::to_owned)
+                .take(32)
+                .collect(),
             status: None,
         })
     }

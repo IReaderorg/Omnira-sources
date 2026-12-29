@@ -11,12 +11,17 @@ use std::collections::BTreeSet;
 const MAX_PAGE: u32 = 1000;
 
 pub(super) fn relative_key(key: &str) -> Result<(), Failure> {
-    if key.is_empty() || key.len() > 256 || key.contains(['?', '#', '\\'])
-        || key.contains("://") || key.starts_with("links.v1.") || key.starts_with("extract/")
+    if key.is_empty()
+        || key.len() > 256
+        || key.contains(['?', '#', '\\'])
+        || key.contains("://")
+        || key.starts_with("links.v1.")
+        || key.starts_with("extract/")
         || key.chars().any(|c| c.is_control() || c.is_whitespace())
-        || key.trim_end_matches('/').split('/').any(|s| {
-            matches!(s, "" | "." | "..") || s.to_ascii_lowercase().contains("%2e")
-        })
+        || key
+            .trim_end_matches('/')
+            .split('/')
+            .any(|s| matches!(s, "" | "." | "..") || s.to_ascii_lowercase().contains("%2e"))
     {
         return Err(Failure::Permission);
     }
@@ -24,31 +29,39 @@ pub(super) fn relative_key(key: &str) -> Result<(), Failure> {
 }
 
 pub(super) fn book_key<'a>(manifest: &SourceManifest, url: &'a str) -> Result<&'a str, Failure> {
-    let relative = manifest.base_urls.iter()
+    let relative = manifest
+        .base_urls
+        .iter()
         .filter(|base| base.starts_with("https://"))
-        .find_map(|base| url.strip_prefix(base.trim_end_matches('/'))?.strip_prefix('/'))
+        .find_map(|base| {
+            url.strip_prefix(base.trim_end_matches('/'))?
+                .strip_prefix('/')
+        })
         .ok_or(Failure::Permission)?;
     relative_key(relative)?;
     Ok(relative)
 }
 
-fn parameters<S: Cloudstream>(
-    site: &S,
-    page: u32,
-    filters: &[FilterValue],
-) -> Result<(), Failure> {
+fn parameters<S: Cloudstream>(site: &S, page: u32, filters: &[FilterValue]) -> Result<(), Failure> {
     if !(1..=MAX_PAGE).contains(&page) || filters.len() > 128 {
         return Err(Failure::InvalidResponse);
     }
     let schema = site.filters();
     let mut seen = BTreeSet::new();
     for input in filters {
-        if !seen.insert(&input.id) || input.value.len() > 512 || input.value.contains(char::is_control) {
+        if !seen.insert(&input.id)
+            || input.value.len() > 512
+            || input.value.contains(char::is_control)
+        {
             return Err(Failure::InvalidResponse);
         }
         if !schema.iter().any(|def| match def {
-            FilterDef::Select { id, options, .. } => id == &input.id && options.contains(&input.value),
-            FilterDef::Toggle { id, .. } => id == &input.id && matches!(input.value.as_str(), "true" | "false"),
+            FilterDef::Select { id, options, .. } => {
+                id == &input.id && options.contains(&input.value)
+            }
+            FilterDef::Toggle { id, .. } => {
+                id == &input.id && matches!(input.value.as_str(), "true" | "false")
+            }
             FilterDef::Text { id, .. } => id == &input.id,
         }) {
             return Err(Failure::Unsupported);
@@ -57,11 +70,7 @@ fn parameters<S: Cloudstream>(
     Ok(())
 }
 
-fn checked(
-    manifest: &SourceManifest,
-    page: u32,
-    result: BookPage,
-) -> Result<BookPage, Failure> {
+fn checked(manifest: &SourceManifest, page: u32, result: BookPage) -> Result<BookPage, Failure> {
     if result.books.len() > 256 || (result.has_next_page && result.books.is_empty()) {
         return Err(Failure::InvalidResponse);
     }
@@ -97,11 +106,18 @@ pub fn search<S: Cloudstream>(
     page: u32,
     filters: &[FilterValue],
 ) -> Result<BookPage, Failure> {
-    if query.len() > 256 || query.contains(char::is_control) || (query.trim().is_empty() && filters.is_empty()) {
+    if query.len() > 256
+        || query.contains(char::is_control)
+        || (query.trim().is_empty() && filters.is_empty())
+    {
         return Err(Failure::InvalidResponse);
     }
     parameters(site, page, filters)?;
-    checked(&site.manifest(), page, site.search(query.trim(), page, filters)?)
+    checked(
+        &site.manifest(),
+        page,
+        site.search(query.trim(), page, filters)?,
+    )
 }
 
 /// Bridge a numbered ABI listing to the host's volatile pagination store.
@@ -112,7 +128,9 @@ pub fn paged(
     page: u32,
     fetch: impl FnOnce(Option<&str>) -> Result<(Vec<BookItem>, Option<String>), Failure>,
 ) -> Result<BookPage, Failure> {
-    if !(1..=MAX_PAGE).contains(&page) || scope.is_empty() || scope.len() > 512
+    if !(1..=MAX_PAGE).contains(&page)
+        || scope.is_empty()
+        || scope.len() > 512
         || scope.contains(char::is_control)
     {
         return Err(Failure::InvalidResponse);
@@ -126,28 +144,40 @@ pub fn paged(
         return Err(Failure::InvalidResponse);
     }
     if let Some(value) = next.as_deref() {
-        if page == MAX_PAGE || books.is_empty() || cursor.as_deref() == Some(value)
-            || value.trim().is_empty() || value.len() > 1024 || value.contains("://")
+        if page == MAX_PAGE
+            || books.is_empty()
+            || cursor.as_deref() == Some(value)
+            || value.trim().is_empty()
+            || value.len() > 1024
+            || value.contains("://")
             || value.contains(char::is_control)
         {
             return Err(Failure::InvalidResponse);
         }
         pagination::remember(scope, page + 1, value).map_err(|_| Failure::Stale)?;
     }
-    Ok(BookPage { books, has_next_page: next.is_some() })
+    Ok(BookPage {
+        books,
+        has_next_page: next.is_some(),
+    })
 }
 
 pub fn discovery_schema(listings: &[Listing]) -> Schema {
     let mut sections = Vec::new();
     for row in listings.iter().filter(|row| row.id != "search").take(31) {
         let kind = match row.id.as_str() {
-            "popular" | "latest" | "trending" | "ranking" | "recommendations" | "calendar" => row.id.as_str(),
+            "popular" | "latest" | "trending" | "ranking" | "recommendations" | "calendar" => {
+                row.id.as_str()
+            }
             _ => "home",
         };
         sections.push(Choice::new(&row.id, kind, &row.label));
     }
     sections.push(Choice::new("search", "search", "Search"));
-    Schema { sections, ..Schema::default() }
+    Schema {
+        sections,
+        ..Schema::default()
+    }
 }
 
 /// Project one item without resolving an episode or fetching details.
@@ -171,23 +201,37 @@ pub fn discovery_item<S: Cloudstream>(site: &S, book: BookItem) -> Result<Item, 
 /// Default discovery uses numbered home and title-search callbacks. Override
 /// for facets, provider cursors, external IDs, direct links and relations.
 pub fn discover<S: Cloudstream>(site: &S, query: &Query) -> Result<Page, Failure> {
-    if !query.include.is_empty() || !query.exclude.is_empty()
-        || query.book_url.is_some() || query.target.is_some() || query.variant.is_some()
-        || query.preferred_edition.is_some() || query.sort.is_some()
-        || !site.discovery_schema().sections.iter().any(|s| s.key == query.section)
+    if !query.include.is_empty()
+        || !query.exclude.is_empty()
+        || query.book_url.is_some()
+        || query.target.is_some()
+        || query.variant.is_some()
+        || query.preferred_edition.is_some()
+        || query.sort.is_some()
+        || !site
+            .discovery_schema()
+            .sections
+            .iter()
+            .any(|s| s.key == query.section)
     {
         return Err(Failure::Unsupported);
     }
     let prefix = format!("{}/", query.section);
     let n = match query.cursor.as_deref() {
         None => 1,
-        Some(cursor) => cursor.strip_prefix(&prefix)
+        Some(cursor) => cursor
+            .strip_prefix(&prefix)
             .and_then(|v| v.parse::<u32>().ok())
             .filter(|n| (2..=MAX_PAGE).contains(n))
             .ok_or(Failure::Stale)?,
     };
     let result = if query.section == "search" {
-        search(site, query.query.as_deref().ok_or(Failure::Unsupported)?, n, &[])?
+        search(
+            site,
+            query.query.as_deref().ok_or(Failure::Unsupported)?,
+            n,
+            &[],
+        )?
     } else {
         if query.query.is_some() {
             return Err(Failure::Unsupported);
@@ -204,7 +248,8 @@ pub fn discover<S: Cloudstream>(site: &S, query: &Query) -> Result<Page, Failure
         let item = site.discovery_item(book)?;
         relative_key(&item.key)?;
         book_key(&manifest, &item.book_url)?;
-        if !keys.insert(item.key.clone()) || item.title.trim().is_empty()
+        if !keys.insert(item.key.clone())
+            || item.title.trim().is_empty()
             || item.title.len() > 512
             || !matches!(item.kind.as_str(), "movie" | "series" | "anime")
         {

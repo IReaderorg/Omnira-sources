@@ -17,10 +17,13 @@ static SITE: Site = Site {
 struct Provider;
 
 impl mihon_archive::Config for Provider {
-    fn site() -> &'static Site { &SITE }
+    fn site() -> &'static Site {
+        &SITE
+    }
     const ARCHIVE: mihon_archive::Archive = mihon_archive::Archive::Elan;
     const AUTHOR: &'static str = "Joe Nobody";
-    const COVER: &'static str = "https://elan.school/wp-content/uploads/2018/11/The-Elan-School-Comic-1cNEW-1-768x1491.jpg";
+    const COVER: &'static str =
+        "https://elan.school/wp-content/uploads/2018/11/The-Elan-School-Comic-1cNEW-1-768x1491.jpg";
     const INDEX: &'static str = "/chapters/?dps_paged=1";
     const ROWS: Option<&'static str> = Some("div.listing-item > a.title");
     const IMAGES: &'static str = "img[data-orig-file]:not(a img)";

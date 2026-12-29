@@ -17,9 +17,10 @@ fn language(value: &str) -> Option<&str> {
         Some((code, tag)) => (code, Some(tag)),
         None => (value, None),
     };
-    ((2..=3).contains(&language.len()) && language.bytes().all(|c| c.is_ascii_alphabetic())
+    ((2..=3).contains(&language.len())
+        && language.bytes().all(|c| c.is_ascii_alphabetic())
         && region.is_none_or(|tag| tag.len() == 2 && tag.bytes().all(|c| c.is_ascii_alphabetic())))
-        .then_some(value)
+    .then_some(value)
 }
 
 fn tagged(path: &str) -> Option<(&str, &str)> {
@@ -40,13 +41,20 @@ pub(super) fn by_part(
     subtitles: Group<'_>,
 ) -> BTreeMap<String, Vec<Track>> {
     let mut result = BTreeMap::<String, Vec<Track>>::new();
-    if subtitles.is_empty() { return result; }
+    if subtitles.is_empty() {
+        return result;
+    }
     let mut aliases = BTreeMap::<&str, Option<&str>>::new();
     for (group, files) in groups {
         for (file, _) in files {
-            for name in [Some(file.name.as_str()), file.original.as_deref()].into_iter().flatten() {
+            for name in [Some(file.name.as_str()), file.original.as_deref()]
+                .into_iter()
+                .flatten()
+            {
                 let reference = aliases.entry(stem(name)).or_insert(Some(group.as_str()));
-                if *reference != Some(group.as_str()) { *reference = None; }
+                if *reference != Some(group.as_str()) {
+                    *reference = None;
+                }
             }
         }
     }
@@ -56,24 +64,42 @@ pub(super) fn by_part(
         let base = stem(&file.name);
         let labelled = tagged(base);
         let owners = [
-            Some(base), labelled.map(|(prefix, _)| prefix), file.original.as_deref().map(stem),
+            Some(base),
+            labelled.map(|(prefix, _)| prefix),
+            file.original.as_deref().map(stem),
         ];
-        let mut matches = owners.into_iter().flatten().filter_map(|name| aliases.get(name).copied());
+        let mut matches = owners
+            .into_iter()
+            .flatten()
+            .filter_map(|name| aliases.get(name).copied());
         let group = match matches.next() {
             Some(Some(group)) if matches.all(|other| other == Some(group)) => group,
             None if groups.len() == 1 => {
-                let Some(group) = groups.keys().next() else { continue };
+                let Some(group) = groups.keys().next() else {
+                    continue;
+                };
                 group.as_str()
-            },
+            }
             _ => continue,
         };
         let captions = result.entry(group.to_owned()).or_default();
-        if captions.len() == 8 { continue; }
-        let tag = file.language.as_ref().and_then(|v| v.as_str()).and_then(language)
-            .or_else(|| labelled.filter(|(name, _)| aliases.get(name) == Some(&Some(group))).map(|(_, tag)| tag))
+        if captions.len() == 8 {
+            continue;
+        }
+        let tag = file
+            .language
+            .as_ref()
+            .and_then(|v| v.as_str())
+            .and_then(language)
+            .or_else(|| {
+                labelled
+                    .filter(|(name, _)| aliases.get(name) == Some(&Some(group)))
+                    .map(|(_, tag)| tag)
+            })
             .unwrap_or("und");
         let key = make_unique_key(
-            format!("sub-{}", sanitize_key(&file.name, &(i + 1).to_string())), &mut keys,
+            format!("sub-{}", sanitize_key(&file.name, &(i + 1).to_string())),
+            &mut keys,
         );
         let url = format!("{SITE}/download/{id}/{}", encode_path_segments(&file.name));
         captions.push(media::subtitle(&key, tag, format, url));

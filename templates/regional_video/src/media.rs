@@ -97,11 +97,13 @@ pub(crate) fn player_language(raw: &str) -> Option<&str> {
         "русский" | "русская" | "russian" => "ru",
         "polski" | "polish" => "pl",
         "türkçe" | "turkish" => "tr",
-        _ => return language(raw).filter(|s| {
-            s.split(['-', '_']).next().is_some_and(|part| {
-                (2..=3).contains(&part.len()) && part.bytes().all(|b| b.is_ascii_alphabetic())
-            })
-        }),
+        _ => {
+            return language(raw).filter(|s| {
+                s.split(['-', '_']).next().is_some_and(|part| {
+                    (2..=3).contains(&part.len()) && part.bytes().all(|b| b.is_ascii_alphabetic())
+                })
+            });
+        }
     };
     Some(fixed)
 }
@@ -158,7 +160,9 @@ pub fn describe_choice(track: &mut Track, text: &str, multi_label: &'static str)
     if track.deferred_key.is_none() || track.kind != "video" || text.len() > 512 {
         return;
     }
-    let mut heights = text.split(|c: char| !c.is_ascii_alphanumeric()).filter_map(quality);
+    let mut heights = text
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter_map(quality);
     if let Some(first) = heights.next()
         && heights.all(|h| h == first)
         && let Some(server) = track.server.as_deref()
@@ -298,9 +302,15 @@ mod tests {
 
     #[test]
     fn service_hints_distinguish_public_choices_without_changing_destinations() {
-        let make = || crate::routing::by_origin(
-            "service-1", "File", "https://files.example.org", "csx1.file.River09",
-        ).expect("approved reference");
+        let make = || {
+            crate::routing::by_origin(
+                "service-1",
+                "File",
+                "https://files.example.org",
+                "csx1.file.River09",
+            )
+            .expect("approved reference")
+        };
         let mut file = make();
         describe_choice(&mut file, "Download [हिंदी] 1080p", "Multi Audio");
         assert_eq!(file.key, make().key);

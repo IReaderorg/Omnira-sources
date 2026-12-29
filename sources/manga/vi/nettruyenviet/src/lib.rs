@@ -19,7 +19,24 @@ const CARDS: &str = "div.items div.item";
 const NEXT: &str = "a.next-page, a[rel=next]";
 const PAGES: &str = "#chapter-content img, .reading-detail .page-chapter img, .chapter-content img, .page-chapter img";
 const API_CHAPTERS: bool = true;
-const TAGS: &[&str] = &["/tag/truyenqq","/tag/blogtruyen","/tag/teamlanhlung","/tag/tusachxinhxinh","/tag/truyengihot","/tag/tutientruyen","/tag/ungtycomics","/tag/vycomycs","/tag/baotangtruyen","/tag/dualeotruyen","/tag/fastscan","/tag/cmanga","/tag/fuhu","/tag/soaicacomic","/tag/vlogtruyen","/tag/toptruyen"];
+const TAGS: &[&str] = &[
+    "/tag/truyenqq",
+    "/tag/blogtruyen",
+    "/tag/teamlanhlung",
+    "/tag/tusachxinhxinh",
+    "/tag/truyengihot",
+    "/tag/tutientruyen",
+    "/tag/ungtycomics",
+    "/tag/vycomycs",
+    "/tag/baotangtruyen",
+    "/tag/dualeotruyen",
+    "/tag/fastscan",
+    "/tag/cmanga",
+    "/tag/fuhu",
+    "/tag/soaicacomic",
+    "/tag/vlogtruyen",
+    "/tag/toptruyen",
+];
 const SORT: &[(&str, &str)] = &[
     ("Updated", ""),
     ("New", "15"),

@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-use crate::{Registration, arabic, sites::{self, routes::Service}};
+use crate::{
+    Registration, arabic,
+    sites::{self, routes::Service},
+};
 use omnira_regional_video::web::{self, Result, Row, Web};
 use omnira_source_sdk::{
     capabilities::Failure,
@@ -11,18 +14,31 @@ use std::collections::BTreeSet;
 fn visible_frames(body: &str) -> Result<Vec<Row>> {
     let selector = format!("iframe:not([srcdoc]):not([data-premium]){}", arabic::PUBLIC);
     let mut choices = vec![];
-    for row in web::rows(body, &selector, &[("", "src"), ("", "data-src"), ("", "title")], 64)? {
+    for row in web::rows(
+        body,
+        &selector,
+        &[("", "src"), ("", "data-src"), ("", "title")],
+        64,
+    )? {
         let src = web::field(&row, 0).filter(|v| *v != "about:blank");
         let lazy = web::field(&row, 1);
-        if src.is_some() && lazy.is_some() && src != lazy { continue; }
+        if src.is_some() && lazy.is_some() && src != lazy {
+            continue;
+        }
         let Some(value) = src.or(lazy) else { continue };
-        if value.contains(['?', '#', '\\', '@']) || value.contains("id=") || arabic::blocked(value) {
+        if value.contains(['?', '#', '\\', '@']) || value.contains("id=") || arabic::blocked(value)
+        {
             continue;
         }
         let label = web::field(&row, 2);
-        if label.is_some_and(arabic::blocked) { continue; }
-        let url = if value.starts_with("//") { format!("https:{value}") }
-            else { value.to_owned() };
+        if label.is_some_and(arabic::blocked) {
+            continue;
+        }
+        let url = if value.starts_with("//") {
+            format!("https:{value}")
+        } else {
+            value.to_owned()
+        };
         choices.push(vec![Some(url), label.map(str::to_owned)]);
     }
     Ok(choices)
@@ -31,9 +47,13 @@ fn visible_frames(body: &str) -> Result<Vec<Row>> {
 fn candidates(body: &str, files: &mut Vec<Row>) -> Result<BTreeSet<String>> {
     let mut nested = BTreeSet::new();
     for row in visible_frames(body)? {
-        let Some(value) = web::field(&row, 0) else { continue };
+        let Some(value) = web::field(&row, 0) else {
+            continue;
+        };
         if let Some(url) = arabic::url(value) {
-            let Some(path) = web::path::<Registration>(&url) else { continue };
+            let Some(path) = web::path::<Registration>(&url) else {
+                continue;
+            };
             if path.split('/').any(|s| matches!(s, "trembed" | "trid")) {
                 nested.insert(url);
             }
@@ -47,12 +67,16 @@ fn candidates(body: &str, files: &mut Vec<Row>) -> Result<BTreeSet<String>> {
 }
 
 pub(super) fn open(req: &Request, edition: Edition<'_>, key: &str) -> Result<Page> {
-    if req.extraction()?.1.is_some() { return Err(Failure::Permission); }
+    if req.extraction()?.1.is_some() {
+        return Err(Failure::Permission);
+    }
     let choice = crate::coordinates::Selected::from_key(key, edition.work_kind)?;
     let url = &choice.url;
     let html = web::fetch::<Registration>(url)?;
     for row in web::rows(&html, "h1.Title, .Tags a", &[("", "")], 64)? {
-        let Some(text) = web::field(&row, 0) else { continue };
+        let Some(text) = web::field(&row, 0) else {
+            continue;
+        };
         choice.confirm(text)?;
     }
     if !web::rows(&html, ".SeasonBx", &[("", "id")], 32)?.is_empty() {
@@ -63,9 +87,18 @@ pub(super) fn open(req: &Request, edition: Edition<'_>, key: &str) -> Result<Pag
     let nested = candidates(&html, &mut files)?;
     // One explicitly linked, same-site wrapper at most. Never turn a
     // fragment, smart-player id or third-party frame into a request.
-    if nested.len() == 1 && let Some(link) = nested.first() && link != url {
+    if nested.len() == 1
+        && let Some(link) = nested.first()
+        && link != url
+    {
         let body = web::fetch::<Registration>(link)?;
         let _ = candidates(&body, &mut files)?;
     }
-    sites::choose(req, edition, &url, files, &[Service::Vidoza, Service::Videzz])
+    sites::choose(
+        req,
+        edition,
+        url,
+        files,
+        &[Service::Vidoza, Service::Videzz],
+    )
 }

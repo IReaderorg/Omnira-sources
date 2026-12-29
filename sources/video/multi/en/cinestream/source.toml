@@ -1,11 +1,11 @@
 id = "org.omnira.local.cinestream"
 name = "CineStream"
 lang = "en"
-version = 8
+version = 9
 abi = 1
 public_preview = true
 supported_types = ["movie", "series", "anime"]
 nsfw = false
-origins = ["https://v3-cinemeta.strem.io", "https://cinemeta-catalogs.strem.io", "https://anime-kitsu.strem.fun", "https://kitsu.app"]
+origins = ["https://v3-cinemeta.strem.io", "https://cinemeta-catalogs.strem.io", "https://anime-kitsu.strem.fun", "https://kitsu.app", "https://arm.haglund.dev", "https://api.ani.zip"]
 cover_origins = ["https://images.metahub.space", "https://media.kitsu.app"]
 description = "Browse movies, series and anime. Select a built-in server for eligible titles or use an optional HTTPS add-on. Only the selected server is contacted after approval."

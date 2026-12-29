@@ -33,7 +33,7 @@ const SEARCH_KEY: &str = "key";
 const SECTION: &str = ".hr-gallery-entity-group";
 const VALUE: &str = ".hr-gallery-tag";
 const LIMITED_LATEST: bool = false;
-const LANGUAGES: &[&str] = &["english","japanese","all"];
+const LANGUAGES: &[&str] = &["english", "japanese", "all"];
 
 #[path = "../../../../../templates/mihon_galleryadults/family.rs"]
 mod family;

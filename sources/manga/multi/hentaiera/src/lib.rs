@@ -33,7 +33,9 @@ const SEARCH_KEY: &str = "q";
 const SECTION: &str = "li:has(.tags_text)";
 const VALUE: &str = ".tag .item_name";
 const LIMITED_LATEST: bool = false;
-const LANGUAGES: &[&str] = &["english","japanese","spanish","french","korean","german","russian","all"];
+const LANGUAGES: &[&str] = &[
+    "english", "japanese", "spanish", "french", "korean", "german", "russian", "all",
+];
 
 #[path = "../../../../../templates/mihon_galleryadults/family.rs"]
 mod family;

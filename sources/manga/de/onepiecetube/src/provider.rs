@@ -32,7 +32,10 @@ fn data(doc: &Node) -> ResultOf<Value> {
 
 fn spin_route(row: &Value) -> ResultOf<String> {
     let route = local_path(required(&row["href"])?)?;
-    let slug = route.strip_prefix("manga/spin-off/").and_then(|s| s.split('/').next()).ok_or(BAD)?;
+    let slug = route
+        .strip_prefix("manga/spin-off/")
+        .and_then(|s| s.split('/').next())
+        .ok_or(BAD)?;
     Ok(format!("manga/spin-off/{slug}"))
 }
 
@@ -60,15 +63,22 @@ pub fn catalog(_: &str, q: &str, n: u32, _: &[FilterValue]) -> ResultOf<BookPage
     if n == 1 {
         let doc = document(&format!("{SITE}/{SPIN}"))?;
         let query = q.to_lowercase();
-        let link = [SITE, "https://onepiece-tube.com", "https://www.onepiece-tube.com"].into_iter()
-            .find_map(|site| q.strip_prefix(site).and_then(|s| s.strip_prefix("/manga/")));
+        let link = [
+            SITE,
+            "https://onepiece-tube.com",
+            "https://www.onepiece-tube.com",
+        ]
+        .into_iter()
+        .find_map(|site| q.strip_prefix(site).and_then(|s| s.strip_prefix("/manga/")));
         for item in titles(&doc, &data(&doc)?)? {
             let include = if let Some(link) = link {
                 let mut parts = link.split('/').filter(|s| !s.is_empty());
                 let list = parts.next().ok_or(DENIED)?.trim_end_matches(SUFFIX);
                 if list == "spin-off" {
                     let prefix = format!("{SITE}/manga/spin-off/");
-                    item.key.strip_prefix(&prefix).is_some_and(|s| parts.next().is_none_or(|p| p == s))
+                    item.key
+                        .strip_prefix(&prefix)
+                        .is_some_and(|s| parts.next().is_none_or(|p| p == s))
                 } else {
                     item.key == format!("{SITE}/manga/{list}{SUFFIX}")
                 }
@@ -80,11 +90,18 @@ pub fn catalog(_: &str, q: &str, n: u32, _: &[FilterValue]) -> ResultOf<BookPage
             }
         }
     }
-    Ok(BookPage { books, has_next_page: false })
+    Ok(BookPage {
+        books,
+        has_next_page: false,
+    })
 }
 
 fn listing(path: &str) -> ResultOf<(Node, Value)> {
-    let route = if path.starts_with("manga/spin-off/") { SPIN } else { path };
+    let route = if path.starts_with("manga/spin-off/") {
+        SPIN
+    } else {
+        path
+    };
     let doc = document(&format!("{SITE}/{route}"))?;
     let index = data(&doc)?;
     Ok((doc, index))
@@ -93,7 +110,9 @@ fn listing(path: &str) -> ResultOf<(Node, Value)> {
 fn entries<'a>(path: &str, data: &'a Value) -> ResultOf<Vec<&'a Value>> {
     let mut result = vec![];
     for row in array(&data["entries"])? {
-        if row["is_available"] != true || (path.starts_with("manga/spin-off/") && spin_route(row)? != path) {
+        if row["is_available"] != true
+            || (path.starts_with("manga/spin-off/") && spin_route(row)? != path)
+        {
             continue;
         }
         let route = local_path(required(&row["href"])?)?;
@@ -109,31 +128,54 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     let (doc, index) = listing(path)?;
     let key = format!("{SITE}/{path}");
     let title = if path.starts_with("manga/spin-off/") {
-        titles(&doc, &index)?.into_iter().find(|b| b.key == key).ok_or(BAD)?.title
+        titles(&doc, &index)?
+            .into_iter()
+            .find(|b| b.key == key)
+            .ok_or(BAD)?
+            .title
     } else {
         let menu = doc.select("a.dropdown-item[href$='-mangaliste']")?;
-        let item = menu.iter().find(|a| href(a).is_ok_and(|s| s == path)).ok_or(BAD)?;
+        let item = menu
+            .iter()
+            .find(|a| href(a).is_ok_and(|s| s == path))
+            .ok_or(BAD)?;
         format!("One Piece {}", item.text())
     };
     let category = &index["category"];
     let mut text = vec![];
     if let Some(raw) = category["description"].as_str() {
-        let html = raw.split('●').find(|s| s.contains(&format!("<b>{title}</b>"))).unwrap_or(raw);
+        let html = raw
+            .split('●')
+            .find(|s| s.contains(&format!("<b>{title}</b>")))
+            .unwrap_or(raw);
         text.push(Node::parse(html)?.text());
     }
     if let Some(first) = category["published"].as_str() {
         text.push(format!("Erstausgabe: {}", first.trim()));
     }
     let mut cover_url = None;
-    if let Some(row) = entries(path, &index)?.into_iter().min_by_key(|r| r["number"].as_u64())
+    if let Some(row) = entries(path, &index)?
+        .into_iter()
+        .min_by_key(|r| r["number"].as_u64())
         && let Some(href) = row["href"].as_str()
         && let Ok(Images::Direct(pages)) = images(path, &local_path(href)?)
     {
         cover_url = cover(pages.first().map(String::as_str));
     }
-    let status = doc.select("h6 + p")?.into_iter().map(|p| p.text()).find(|s| s == "laufend");
-    Ok(BookDetails { key, title, author: None, status, genres: vec![], cover_url,
-        description: (!text.is_empty()).then(|| text.join("\n\n")) })
+    let status = doc
+        .select("h6 + p")?
+        .into_iter()
+        .map(|p| p.text())
+        .find(|s| s == "laufend");
+    Ok(BookDetails {
+        key,
+        title,
+        author: None,
+        status,
+        genres: vec![],
+        cover_url,
+        description: (!text.is_empty()).then(|| text.join("\n\n")),
+    })
 }
 
 pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
@@ -157,7 +199,10 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
             chapters.push(chapter(path, &id, &title, Some(number as f32))?);
         }
     }
-    Ok(ChapterPage { chapters, has_next_page: false })
+    Ok(ChapterPage {
+        chapters,
+        has_next_page: false,
+    })
 }
 
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {

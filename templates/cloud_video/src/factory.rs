@@ -6,33 +6,33 @@
 mod catalog;
 mod choices;
 pub mod clear;
-pub mod publication;
 mod index;
+pub mod publication;
 mod routing;
 mod switches;
 
 pub use catalog::{discover, discovery_item, discovery_schema, list, paged, search};
 pub use choices::{Choices, EXTRACTOR_CHOICES, PLAYBACK_EDITIONS, mixed_supported};
 pub use index::{Index, Server, catalog_work};
-pub use switches::{PLAYBACK_SWITCHES, ServerSwitch, add_server_switches, apply_server_switches};
 pub use routing::{
-    EXTRACTOR_ROUTING, Extractor, PLAYBACK_STEPS, Selected, collect, handoff, selected, selected_for,
-    selected_listing,
+    EXTRACTOR_ROUTING, Extractor, PLAYBACK_STEPS, Selected, collect, handoff, selected,
+    selected_for, selected_listing,
 };
+pub use switches::{PLAYBACK_SWITCHES, ServerSwitch, add_server_switches, apply_server_switches};
 
 use crate::{PROVIDERS, SERVICES};
 use omnira_source_sdk::{
     ExtendedSource, Source,
     capabilities::{
-        CONTENT, Capability, DISCOVERY, Failure, PLAYBACK_INDEX, PLAYBACK_LINKS,
-        PREFERENCES, RESOLVE,
+        CONTENT, Capability, DISCOVERY, Failure, PLAYBACK_INDEX, PLAYBACK_LINKS, PREFERENCES,
+        RESOLVE,
     },
     content::{Page, Request, Work},
     discovery,
     preferences::Schema,
     protocol::{
-        BookDetails, BookItem, BookPage, ChapterPage, ChapterPageContent, FilterDef,
-        FilterValue, Listing, SourceManifest,
+        BookDetails, BookItem, BookPage, ChapterPage, ChapterPageContent, FilterDef, FilterValue,
+        Listing, SourceManifest,
     },
     templates::playback::Links,
 };
@@ -47,19 +47,9 @@ pub trait Cloudstream: Default {
         Vec::new()
     }
 
-    fn home(
-        &self,
-        section: &str,
-        page: u32,
-        filters: &[FilterValue],
-    ) -> Result<BookPage, Failure>;
+    fn home(&self, section: &str, page: u32, filters: &[FilterValue]) -> Result<BookPage, Failure>;
 
-    fn search(
-        &self,
-        query: &str,
-        page: u32,
-        filters: &[FilterValue],
-    ) -> Result<BookPage, Failure>;
+    fn search(&self, query: &str, page: u32, filters: &[FilterValue]) -> Result<BookPage, Failure>;
 
     fn details(&self, book_url: &str) -> Result<BookDetails, Failure>;
 
@@ -73,7 +63,12 @@ pub trait Cloudstream: Default {
 
     /// Match the provider-specific rule passed to Index::push_with_steps.
     /// The default admits ordinary short lookups only.
-    fn requires_steps(&self, _provider: &str, _kind: crate::identity::Kind, _payload: &str) -> bool {
+    fn requires_steps(
+        &self,
+        _provider: &str,
+        _kind: crate::identity::Kind,
+        _payload: &str,
+    ) -> bool {
         false
     }
 
@@ -132,7 +127,10 @@ pub trait Cloudstream: Default {
     }
 
     fn preferences(&self) -> Result<Schema, Failure> {
-        let mut schema = Schema { version: 1, items: vec![] };
+        let mut schema = Schema {
+            version: 1,
+            items: vec![],
+        };
         add_server_switches(&mut schema, self.server_switches())?;
         Ok(schema)
     }
@@ -165,14 +163,17 @@ pub fn capabilities() -> Vec<Capability> {
 
 /// Offline only, with no attempt to enumerate servers or look up a link.
 pub fn content<S: Cloudstream>(site: &S, request: &Request) -> Result<Page, Failure> {
-    if request.cursor.is_some() || request.part_key.is_some() || request.asset_key.is_some()
+    if request.cursor.is_some()
+        || request.part_key.is_some()
+        || request.asset_key.is_some()
         || request.playback_links()?.is_some()
     {
         return Err(Failure::Unsupported);
     }
     catalog::relative_key(&request.work_key)?;
     let work = site.work(&request.work_key)?;
-    if work.key != request.work_key || work.title.trim().is_empty()
+    if work.key != request.work_key
+        || work.title.trim().is_empty()
         || !work.parts.is_empty()
         || !matches!(work.kind.as_str(), "movie" | "series" | "anime")
     {
@@ -223,12 +224,7 @@ impl<S: Cloudstream> Source for Factory<S> {
         list(&self.0, section, page, filters).map_err(String::from)
     }
 
-    fn search(
-        &self,
-        query: &str,
-        page: u32,
-        filters: &[FilterValue],
-    ) -> Result<BookPage, String> {
+    fn search(&self, query: &str, page: u32, filters: &[FilterValue]) -> Result<BookPage, String> {
         search(&self.0, query, page, filters).map_err(String::from)
     }
 
@@ -244,7 +240,10 @@ impl<S: Cloudstream> Source for Factory<S> {
     fn get_chapters(&self, key: &str, _: Option<u32>) -> Result<ChapterPage, String> {
         catalog::book_key(&self.0.manifest(), key)?;
         // Video episodes travel through the reviewed playback index only.
-        Ok(ChapterPage { chapters: vec![], has_next_page: false })
+        Ok(ChapterPage {
+            chapters: vec![],
+            has_next_page: false,
+        })
     }
 
     fn get_chapter_content(&self, _: &str) -> Result<Vec<ChapterPageContent>, String> {
@@ -271,8 +270,12 @@ impl<S: Cloudstream> ExtendedSource for Factory<S> {
 
     fn discovery(&self, request: &discovery::Request) -> Result<discovery::Response, Failure> {
         match request {
-            discovery::Request::Schema => Ok(discovery::Response::Schema(self.0.discovery_schema())),
-            discovery::Request::Query(query) => self.0.discover(query).map(discovery::Response::Page),
+            discovery::Request::Schema => {
+                Ok(discovery::Response::Schema(self.0.discovery_schema()))
+            }
+            discovery::Request::Query(query) => {
+                self.0.discover(query).map(discovery::Response::Page)
+            }
         }
     }
 }

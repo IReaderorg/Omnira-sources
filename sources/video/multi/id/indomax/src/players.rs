@@ -18,36 +18,31 @@ pub(super) fn has_downloads() -> bool {
     !matches!(KEY, "indomax" | "klikxxi" | "ngefilm" | "pusatfilm")
 }
 
-fn visible(body: &str, pattern: &str, out: &mut Vec<Track>) -> Result<()> {
-    const CLEAR: &str = concat!(
-        ":not([hidden]):not([srcdoc]):not([onclick]):not([aria-hidden=true])",
-        ":not([data-drm]):not([data-headers]):not([data-referer]):not([data-license])",
-        ":not([data-cookie]):not([data-encrypted]):not([data-key]):not([data-password])"
-    );
-    let selector = pattern.split(", ").map(|p| format!("{p}{CLEAR}")).collect::<Vec<_>>().join(", ");
-    for row in web::rows(body, &selector, &[
-        ("", "src"), ("", "data-src"), ("", "data-litespeed-src"),
-        ("", "title"), ("", "class"),
-    ], 64)? {
-        if (3..=4).any(|i| web::field(&row, i).is_some_and(excluded))
-        {
-            continue;
-        }
-        // A lazy placeholder may disagree with the actual source. Respect
-        // the upstream attribute order; don't fall back on a rejected URL.
-        let url = if KEY == "pusatfilm" {
-            web::field(&row, 0).or_else(|| web::field(&row, 1)).or_else(|| web::field(&row, 2))
-        } else {
-            web::field(&row, 2).or_else(|| web::field(&row, 0))
-        };
-        if let Some(mut track) = url.filter(|raw| !excluded(raw)).and_then(frame) {
-            if let Some(label) = web::field(&row, 3) {
-                omnira_regional_video::media::describe_choice(&mut track, label, "Multi Audio");
-            }
-            add(out, track);
-        }
+pub(super) fn edition(target: &str) -> Edition<'static> {
+    if super::part_path(target).is_some() {
+        Edition::series()
+    } else {
+        Edition::movie()
     }
-    Ok(())
+}
+
+fn visible(body: &str, target: &str, containers: &str, out: &mut Vec<Track>) -> Result<()> {
+    // Keep the guest's attribute precedence. The first nonempty value is
+    // authoritative even if the selected service rejects it.
+    let attributes: &[&str] = if KEY == "pusatfilm" {
+        &["src", "data-src", "data-litespeed-src"]
+    } else {
+        &["data-litespeed-src", "src"]
+    };
+    controls::collect(
+        body,
+        &format!("{BASE}/{target}"),
+        NAME,
+        edition(target),
+        containers,
+        attributes,
+        out,
+    )
 }
 
 fn tab<'a>(target: &str, href: &'a str) -> Option<&'a str> {
@@ -57,7 +52,8 @@ fn tab<'a>(target: &str, href: &'a str) -> Option<&'a str> {
     }
     let (key, id) = query.split_once('=')?;
     if !matches!(key, "player" | "tab" | "server")
-        || !(1..=4).contains(&id.len()) || !id.bytes().all(|b| b.is_ascii_digit())
+        || !(1..=4).contains(&id.len())
+        || !id.bytes().all(|b| b.is_ascii_digit())
     {
         return None;
     }
@@ -67,8 +63,14 @@ fn tab<'a>(target: &str, href: &'a str) -> Option<&'a str> {
 const PLAYER: &str = "div.gmr-embed-responsive";
 
 pub(super) fn collect(body: &str, target: &str, out: &mut Vec<Track>) -> Result<Option<String>> {
-    let ajax = web::rows(body, "div#muvipro_player_content_id[data-id]", &[("", "data-id")], 8)?
-        .iter().any(|row| web::field(row, 0).is_some());
+    let ajax = web::rows(
+        body,
+        "div#muvipro_player_content_id[data-id]",
+        &[("", "data-id")],
+        8,
+    )?
+    .iter()
+    .any(|row| web::field(row, 0).is_some());
     let mut containers = PLAYER.to_owned();
     let tabs = match KEY {
         "pusatfilm" => {
@@ -76,30 +78,46 @@ pub(super) fn collect(body: &str, target: &str, out: &mut Vec<Track>) -> Result<
             false
         }
         "pusatmovie" => {
-            if ajax { containers = "div.tab-content-ajax".into(); }
+            if ajax {
+                containers = "div.tab-content-ajax".into();
+            }
             false
         }
         "wgfilm21" => {
-            for link in web::rows(body, "ul.muvipro-player-tabs li a[href^='#']:not([onclick]):not([hidden])", &[("", "href"), ("", "")], 16)? {
-                if web::field(&link, 1).is_some_and(excluded) { continue; }
-                if let Some(id) = web::field(&link, 0).and_then(|v| v.strip_prefix('#'))
-                    .filter(|s| s.starts_with(|c: char| c.is_ascii_alphabetic()) && s.len() <= 32
-                        && s.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_')))
+            for link in web::rows(
+                body,
+                "ul.muvipro-player-tabs li a[href^='#']:not([onclick]):not([hidden])",
+                &[("", "href"), ("", "")],
+                16,
+            )? {
+                if web::field(&link, 1).is_some_and(excluded) {
+                    continue;
+                }
+                if let Some(id) = web::field(&link, 0)
+                    .and_then(|v| v.strip_prefix('#'))
+                    .filter(|s| {
+                        s.starts_with(|c: char| c.is_ascii_alphabetic())
+                            && s.len() <= 32
+                            && s.bytes()
+                                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
+                    })
                 {
                     containers.push_str(&format!(", div#{id}"));
                 }
             }
             false
         }
-        "ngefilm" | "dutamovie" | "sarangfilm" | "kawanfilm"
-        | "filmkita" | "filmlokal" | "klikxxi" => !ajax,
+        "ngefilm" | "dutamovie" | "sarangfilm" | "kawanfilm" | "filmkita" | "filmlokal"
+        | "klikxxi" => !ajax,
         "indomax" | "savefilm" => true,
         _ => false,
     };
     // Keep literal public controls even if another option on the page
     // requires an unsupported AJAX operation. Never issue that operation.
     visible(body, target, &containers, out)?;
-    if !tabs { return Ok(None); }
+    if !tabs {
+        return Ok(None);
+    }
     for row in web::rows(
         body,
         concat!(
@@ -108,9 +126,12 @@ pub(super) fn collect(body: &str, target: &str, out: &mut Vec<Track>) -> Result<
             ":not([data-license]):not([data-key]):not([data-encrypted]):not([data-premium])",
             ":not([data-referer]):not([data-expires]):not([data-expiry]):not([data-expires-at])"
         ),
-        &[("", "href"), ("", "")], 32,
+        &[("", "href"), ("", "")],
+        32,
     )? {
-        if web::field(&row, 1).is_some_and(excluded) { continue; }
+        if web::field(&row, 1).is_some_and(excluded) {
+            continue;
+        }
         if let Some(query) = web::field(&row, 0).and_then(|v| tab(target, v)) {
             return Ok(Some(format!("{BASE}/{target}?{query}")));
         }
@@ -122,8 +143,14 @@ pub(super) fn collect(body: &str, target: &str, out: &mut Vec<Track>) -> Result<
 // at the same path. No fan-out or visits to third-party frames.
 pub(super) fn alternative(url: &str, target: &str, out: &mut Vec<Track>) -> Result<()> {
     let body = web::fetch::<Registration>(url)?;
-    if web::rows(&body, "h1.entry-title, div.gmr-moviedata a", &[("", "")], 96)?
-        .iter().any(|row| web::field(row, 0).is_some_and(excluded))
+    if web::rows(
+        &body,
+        "h1.entry-title, div.gmr-moviedata a",
+        &[("", "")],
+        96,
+    )?
+    .iter()
+    .any(|row| web::field(row, 0).is_some_and(excluded))
     {
         return Err(Failure::Permission);
     }
@@ -145,26 +172,50 @@ pub(super) fn alternative(url: &str, target: &str, out: &mut Vec<Track>) -> Resu
 pub(super) fn season_rows(body: &str) -> Result<Vec<web::Row>> {
     use omnira_source_sdk::host::html::Node;
     let doc = Node::parse(body).map_err(|_| Failure::InvalidResponse)?;
-    let blocks = doc.select("div.gmr-season-block").map_err(|_| Failure::InvalidResponse)?;
-    if blocks.is_empty() { return Ok(Vec::new()); }
-    if blocks.len() > 64 { return Err(Failure::InvalidResponse); }
+    let blocks = doc
+        .select("div.gmr-season-block")
+        .map_err(|_| Failure::InvalidResponse)?;
+    if blocks.is_empty() {
+        return Ok(Vec::new());
+    }
+    if blocks.len() > 64 {
+        return Err(Failure::InvalidResponse);
+    }
     let mut rows = Vec::new();
     let mut budget = 512;
     for block in blocks {
-        let title = block.select_first(".season-title").map_err(|_| Failure::InvalidResponse)?
-            .ok_or(Failure::InvalidResponse)?.text();
+        let title = block
+            .select_first(".season-title")
+            .map_err(|_| Failure::InvalidResponse)?
+            .ok_or(Failure::InvalidResponse)?
+            .text();
         let season = web::ordinal(&title, &["season", "musim"])
-            .or_else(|| super::number(title.trim())).ok_or(Failure::InvalidResponse)?;
-        let links = block.select("div.gmr-season-episodes a[href]").map_err(|_| Failure::InvalidResponse)?;
-        if links.len() > budget { return Err(Failure::InvalidResponse); }
+            .or_else(|| super::number(title.trim()))
+            .ok_or(Failure::InvalidResponse)?;
+        let links = block
+            .select("div.gmr-season-episodes a[href]")
+            .map_err(|_| Failure::InvalidResponse)?;
+        if links.len() > budget {
+            return Err(Failure::InvalidResponse);
+        }
         budget -= links.len();
         for link in links {
-            let Some(href) = link.attr("href") else { continue };
-            let Some(label) = link.attr("title") else { continue };
-            if excluded(&label) || link.text().to_ascii_lowercase().contains("batch") { continue; }
-            let Some((_, bound, episode)) = web::path::<Registration>(&href).and_then(super::part_path)
-                else { continue };
-            if bound != Some(season) || web::ordinal(&label, &["episode"]) != Some(episode)
+            let Some(href) = link.attr("href") else {
+                continue;
+            };
+            let Some(label) = link.attr("title") else {
+                continue;
+            };
+            if excluded(&label) || link.text().to_ascii_lowercase().contains("batch") {
+                continue;
+            }
+            let Some((_, bound, episode)) =
+                web::path::<Registration>(&href).and_then(super::part_path)
+            else {
+                continue;
+            };
+            if bound != Some(season)
+                || web::ordinal(&label, &["episode"]) != Some(episode)
                 || web::ordinal(&label, &["season"]).is_some_and(|n| n != season)
             {
                 return Err(Failure::Stale);
@@ -172,7 +223,9 @@ pub(super) fn season_rows(body: &str) -> Result<Vec<web::Row>> {
             rows.push(vec![Some(href), Some(label), None]);
         }
     }
-    if rows.is_empty() { return Err(Failure::Unavailable); }
+    if rows.is_empty() {
+        return Err(Failure::Unavailable);
+    }
     Ok(rows)
 }
 
@@ -183,10 +236,21 @@ mod tests {
     #[test]
     fn selector_cannot_switch_episode_or_commit_a_protected_player() {
         let target = "episode/river-episode-2/";
-        assert_eq!(tab(target, "/episode/river-episode-2/?server=1"), Some("server=1"));
-        for url in ["/episode/river-episode-3/?server=1", "/episode/river-episode-2/?server=1&next=2",
-            "https://elsewhere.example.org/episode/river-episode-2/?tab=2", "/episode/river-episode-2/?session=1"]
-        {
+        assert_eq!(edition(target).work_kind, "series");
+        assert_eq!(edition("river/").work_kind, "movie");
+        let series_only = "https://sendvid.com/embed/River456";
+        assert!(frame_for(series_only, edition(target)).is_some());
+        assert!(frame_for(series_only, edition("river/")).is_none());
+        assert_eq!(
+            tab(target, "/episode/river-episode-2/?server=1"),
+            Some("server=1")
+        );
+        for url in [
+            "/episode/river-episode-3/?server=1",
+            "/episode/river-episode-2/?server=1&next=2",
+            "https://elsewhere.example.org/episode/river-episode-2/?tab=2",
+            "/episode/river-episode-2/?session=1",
+        ] {
             assert_eq!(tab(target, url), None);
         }
         let mut tracks = Vec::new();
@@ -204,6 +268,10 @@ mod tests {
         }
         assert_eq!(tracks.len(), 2);
         assert_ne!(tracks[0].key, tracks[1].key);
-        assert!(tracks.iter().all(|t| t.url.is_none() && t.deferred_key.is_some() && !t.cast && !t.download));
+        assert!(
+            tracks
+                .iter()
+                .all(|t| t.url.is_none() && t.deferred_key.is_some() && !t.cast && !t.download)
+        );
     }
 }

@@ -1,12 +1,16 @@
 use crate::{SITE, reader::*};
 use omnira_source_sdk::{simple::encode_query_component as encode, templates::catalog::Select};
 
-const SORT: Select<'static> = Select { id: "sort", label: "並び順", options: &[
-    ("月間人気", "views_month"),
-    ("週間人気", "views_week"),
-    ("日間人気", "views_day"),
-    ("最新更新", "latest"),
-] };
+const SORT: Select<'static> = Select {
+    id: "sort",
+    label: "並び順",
+    options: &[
+        ("月間人気", "views_month"),
+        ("週間人気", "views_week"),
+        ("日間人気", "views_day"),
+        ("最新更新", "latest"),
+    ],
+};
 
 pub fn filters() -> Vec<FilterDef> {
     vec![SORT.definition()]
@@ -37,9 +41,16 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     let mut books = vec![];
     for row in array(&data["data"])? {
         let id = row["id"].as_u64().ok_or(BAD)?;
-        books.push(book(&format!("manga/{id}"), required(&row["title"])?, row["image"].as_str())?);
+        books.push(book(
+            &format!("manga/{id}"),
+            required(&row["title"])?,
+            row["image"].as_str(),
+        )?);
     }
-    Ok(BookPage { books, has_next_page: q.is_empty() && data["pagination"]["hasMore"] == true })
+    Ok(BookPage {
+        books,
+        has_next_page: q.is_empty() && data["pagination"]["hasMore"] == true,
+    })
 }
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {
@@ -60,12 +71,20 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
             }
         }
     }
-    let text = ["description", "alternative"].into_iter().filter_map(|k| row[k].as_str())
-        .filter(|s| !s.trim().is_empty()).collect::<Vec<_>>().join("\n\n");
+    let text = ["description", "alternative"]
+        .into_iter()
+        .filter_map(|k| row[k].as_str())
+        .filter(|s| !s.trim().is_empty())
+        .collect::<Vec<_>>()
+        .join("\n\n");
     Ok(BookDetails {
-        key: format!("{SITE}/{path}"), title: required(&row["title"])?.into(),
-        author: None, status: row["status"].as_str().map(str::to_owned), genres,
-        description: (!text.is_empty()).then_some(text), cover_url: cover(row["image"].as_str()),
+        key: format!("{SITE}/{path}"),
+        title: required(&row["title"])?.into(),
+        author: None,
+        status: row["status"].as_str().map(str::to_owned),
+        genres,
+        description: (!text.is_empty()).then_some(text),
+        cover_url: cover(row["image"].as_str()),
     })
 }
 
@@ -75,10 +94,18 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
         let data = xhr_json(&format!("{API}/{path}/chapters?order=desc"))?;
         for row in array(&data["data"])? {
             let id = row["id"].as_u64().ok_or(BAD)?.to_string();
-            chapters.push(chapter(path, &id, required(&row["title"])?, row["index"].as_f64().map(|x| x as f32))?);
+            chapters.push(chapter(
+                path,
+                &id,
+                required(&row["title"])?,
+                row["index"].as_f64().map(|x| x as f32),
+            )?);
         }
     }
-    Ok(ChapterPage { chapters, has_next_page: false })
+    Ok(ChapterPage {
+        chapters,
+        has_next_page: false,
+    })
 }
 
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {

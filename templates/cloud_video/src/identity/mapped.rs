@@ -25,10 +25,12 @@ impl<'a> MappedRelease<'a> {
     ) -> Result<Self, Failure> {
         native.validate()?;
         provider.validate()?;
-        if native.kind != Kind::Anime || native.ids.get(Namespace::Kitsu).is_none()
+        if native.kind != Kind::Anime
+            || native.ids.get(Namespace::Kitsu).is_none()
             || provider.ids.get(Namespace::Imdb).is_none()
             || native.ids.get(Namespace::Imdb) != provider.ids.get(Namespace::Imdb)
-            || !native.ids.agrees_with(&provider.ids) || native.edition != provider.edition
+            || !native.ids.agrees_with(&provider.ids)
+            || native.edition != provider.edition
         {
             return Err(Failure::Stale);
         }
@@ -38,28 +40,48 @@ impl<'a> MappedRelease<'a> {
             | (Episode::Season { .. }, Kind::Series, Episode::Season { .. }) => {}
             _ => return Err(Failure::Stale),
         }
-        let year = year.filter(|n| (1888..=2199).contains(n)).ok_or(Failure::Unavailable)?;
-        if title.trim() != title || title.len() > 256 || !title.chars().any(char::is_alphanumeric)
-            || title.contains(char::is_control) || title.contains(['/', '\\'])
+        let year = year
+            .filter(|n| (1888..=2199).contains(n))
+            .ok_or(Failure::Unavailable)?;
+        if title.trim() != title
+            || title.len() > 256
+            || !title.chars().any(char::is_alphanumeric)
+            || title.contains(char::is_control)
+            || title.contains(['/', '\\'])
             || language.is_some_and(|tag| {
-                tag.len() > 32 || tag.split(['-', '_']).any(|part| {
-                    part.is_empty() || part.len() > 12 || !part.bytes().all(|c| c.is_ascii_alphanumeric())
-                })
+                tag.len() > 32
+                    || tag.split(['-', '_']).any(|part| {
+                        part.is_empty()
+                            || part.len() > 12
+                            || !part.bytes().all(|c| c.is_ascii_alphanumeric())
+                    })
             })
         {
             return Err(Failure::InvalidResponse);
         }
-        Ok(Self { native, provider, title, year, language })
+        Ok(Self {
+            native,
+            provider,
+            title,
+            year,
+            language,
+        })
     }
 
     /// Match only an exact reviewed target. No locale fallback, translated
     /// alias, nearest year, ranked season or absolute episode arithmetic.
     pub fn matches(
-        &self, wanted: &Selection, title: &str, year: Option<u16>, language: Option<&str>,
+        &self,
+        wanted: &Selection,
+        title: &str,
+        year: Option<u16>,
+        language: Option<&str>,
     ) -> bool {
         wanted.ids.get(Namespace::Imdb) == self.provider.ids.get(Namespace::Imdb)
             && self.provider.matches(wanted)
-            && self.title == title && year == Some(self.year) && language == self.language
+            && self.title == title
+            && year == Some(self.year)
+            && language == self.language
     }
 }
 
@@ -76,19 +98,25 @@ mod tests {
 
     fn provider(season: u32, episode: u32, cut: &str) -> Selection {
         Selection::new(
-            Kind::Series, Ids::one(Namespace::Imdb, "tt420").unwrap(),
-            Episode::Season { season, episode }, Some(cut),
-        ).unwrap()
+            Kind::Series,
+            Ids::one(Namespace::Imdb, "tt420").unwrap(),
+            Episode::Season { season, episode },
+            Some(cut),
+        )
+        .unwrap()
     }
 
     #[test]
     fn exact_release_requires_both_sides_and_the_requested_voice() {
         let wanted = provider(4, 3, "dual");
-        let release = MappedRelease::new(
-            source(), wanted.clone(), "River", Some(2021), Some("ja"),
-        ).unwrap();
+        let release =
+            MappedRelease::new(source(), wanted.clone(), "River", Some(2021), Some("ja")).unwrap();
         assert!(release.matches(&wanted, "River", Some(2021), Some("ja")));
-        for wrong in [provider(1, 51, "dual"), provider(4, 4, "dual"), provider(4, 3, "dub")] {
+        for wrong in [
+            provider(1, 51, "dual"),
+            provider(4, 4, "dual"),
+            provider(4, 3, "dub"),
+        ] {
             assert!(!release.matches(&wrong, "River", Some(2021), Some("ja")));
         }
         assert!(!release.matches(&wanted, "River II", Some(2021), Some("ja")));

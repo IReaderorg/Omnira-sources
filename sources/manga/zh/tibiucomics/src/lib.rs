@@ -9,9 +9,9 @@ const DESCRIPTION: &str = "TIBIU漫画 · zh manhua";
 const MATURE: bool = true;
 const LATEST: bool = true;
 const BIKA: bool = false;
-#[path = "../../../../../templates/mihon_regional/reader.rs"]
-pub mod reader;
 #[path = "../../../../../templates/mihon_mccms/api.rs"]
 mod provider;
+#[path = "../../../../../templates/mihon_regional/reader.rs"]
+pub mod reader;
 
 omnira_source_sdk::export_extended_source!(reader::Reader);

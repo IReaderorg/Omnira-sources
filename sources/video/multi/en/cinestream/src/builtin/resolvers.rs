@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Explicit local replay builds only. The shipping guest cannot announce
-//! these origins or dispatch these resolvers until their live gates pass.
+//! Conditional CSX choices. Only a reviewed server gets a scoped lookup.
 pub(crate) mod anime_choices;
 mod anime_direct;
 mod anime_steps;
@@ -13,6 +12,13 @@ mod primesrc;
 mod projectfreetv;
 mod regional;
 mod tokyoinsider;
+
+// Film and anime use the same public player identities. These codecs
+// produce proposals only and include no extractor entry points or grants.
+#[path = "../../../../../../../extractors/mediafire_public/src/reference.rs"]
+mod mediafire;
+#[path = "../../../../../../../extractors/sendnow_public/src/routes.rs"]
+mod registered;
 
 use super::{ImdbTarget, anizone, collect, coordinate, get, kitsu_episode};
 use crate::catalog;
@@ -112,7 +118,8 @@ impl<'a> Offers<'a> {
             if let Some(anilist) = self.mapping.anilist.filter(|_| kitsu_episode(id).is_some()) {
                 let target = id.replace(':', ".");
                 for (key, name) in [("just4anime", "Just4Anime"), ("reanime", "Reanime")] {
-                    let route = if key == "just4anime" && crate::STEPS.supported()
+                    let route = if key == "just4anime"
+                        && crate::STEPS.supported()
                         && crate::EDITIONS.supported()
                     {
                         "steps.anime.many"
@@ -127,7 +134,9 @@ impl<'a> Offers<'a> {
                     )?);
                 }
             }
-            if let Some(mapped) = kitsu_episode(id).and_then(|episode| self.mapping.episode(episode)) {
+            if let Some(mapped) =
+                kitsu_episode(id).and_then(|episode| self.mapping.episode(episode))
+            {
                 let target = id.replace(':', ".");
                 tracks.push(Track::playback_server(
                     "animetoshohttp",
@@ -154,15 +163,18 @@ impl<'a> Offers<'a> {
             if kind != "anime" {
                 return true;
             }
-            self.mapped_catalog.zip(self.mapping.imdb.as_deref()).is_some_and(|(meta, checked)| {
-                mapped_release::match_release(meta, checked, id, row, &target, label).is_some()
-            })
+            self.mapped_catalog
+                .zip(self.mapping.imdb.as_deref())
+                .is_some_and(|(meta, checked)| {
+                    mapped_release::match_release(meta, checked, id, row, &target, label).is_some()
+                })
         });
         for site in regional::SITES {
             if !site.supports(kind)
                 || !site.eligible(kind, self.indian_production)
                 || (site.needs_title() && !titled)
-                || (site == regional::MOD && kind == "anime"
+                || (site == regional::MOD
+                    && kind == "anime"
                     && (self.mapping.imdb.as_deref() != Some(target.imdb)
                         || self.mapped_catalog.is_none_or(|meta| {
                             mapped_release::identity(meta, target.imdb, id, row, &target).is_none()
@@ -179,7 +191,9 @@ impl<'a> Offers<'a> {
                 site.key,
                 identity.replace(':', ".")
             );
-            tracks.push(Track::playback_server(site.key, "video", site.name, &handle)?);
+            tracks.push(Track::playback_server(
+                site.key, "video", site.name, &handle,
+            )?);
         }
         Ok(())
     }
@@ -290,19 +304,26 @@ mod tests {
         let meta = json!({"id":"kitsu:42","type":"series"});
         let mut offers = Offers::new(item, &meta, None).unwrap();
         let mut tracks = Vec::new();
-        offers.add(&mut tracks, "anime", "kitsu:42:2", &Value::Null, None).unwrap();
+        offers
+            .add(&mut tracks, "anime", "kitsu:42:2", &Value::Null, None)
+            .unwrap();
         assert!(tracks.is_empty());
         offers.mapping.anilist = Some(7300);
-        offers.add(&mut tracks, "anime", "kitsu:42", &Value::Null, None).unwrap();
+        offers
+            .add(&mut tracks, "anime", "kitsu:42", &Value::Null, None)
+            .unwrap();
         assert!(tracks.is_empty());
-        offers.add(&mut tracks, "anime", "kitsu:42:2", &Value::Null, None).unwrap();
+        offers
+            .add(&mut tracks, "anime", "kitsu:42:2", &Value::Null, None)
+            .unwrap();
         assert_eq!(tracks.len(), 2);
         for (track, key) in tracks.iter().zip(["just4anime", "reanime"]) {
-            let route = if key == "just4anime" && crate::STEPS.supported() && crate::EDITIONS.supported() {
-                "steps.anime.many"
-            } else {
-                "anime"
-            };
+            let route =
+                if key == "just4anime" && crate::STEPS.supported() && crate::EDITIONS.supported() {
+                    "steps.anime.many"
+                } else {
+                    "anime"
+                };
             let handle = format!("links.v1.builtin.{key}.{route}.kitsu.42.2.anilist.7300");
             assert_eq!(track.deferred_key.as_deref(), Some(handle.as_str()));
         }
@@ -314,14 +335,19 @@ mod tests {
         let meta = json!({"id":"kitsu:17","imdb_id":"tt420","type":"series","name":"River"});
         let row = json!({"id":"kitsu:17:51","episode":51,"imdbSeason":4,"imdbEpisode":3});
         let mut providers = Providers::new(true, item, &meta);
-        providers.trials.as_mut().unwrap().mapping.imdb = Some("tt420".into());
+        providers.offers.as_mut().unwrap().mapping.imdb = Some("tt420".into());
         let mut tracks = Vec::new();
-        providers.add(&mut tracks, "anime", "kitsu:17:51", Some("tt420:4:3"), &row).unwrap();
+        providers
+            .add(&mut tracks, "anime", "kitsu:17:51", Some("tt420:4:3"), &row)
+            .unwrap();
         assert!(tracks.iter().any(|t| t.key == "anizone"));
         assert!(tracks.iter().any(|t| t.key == "vaplayer"
             && t.deferred_key.as_deref() == Some("links.v1.builtin.vaplayer.anime.tt420.4.3")));
-        assert!(tracks.iter().all(|track| !regional::SITES.iter()
-            .any(|site| site.needs_title() && site.key == track.key)));
+        assert!(tracks.iter().all(|track| {
+            !regional::SITES
+                .iter()
+                .any(|site| site.needs_title() && site.key == track.key)
+        }));
     }
 
     #[test]
@@ -357,7 +383,7 @@ mod tests {
     }
 
     #[test]
-    fn trial_offers_are_per_kind_and_do_not_convert_kitsu_to_anilist() {
+    fn offers_are_per_kind_and_do_not_convert_kitsu_to_anilist() {
         let film = json!({"id":"tt41","name":"Signal","year":2022});
         assert_eq!(
             keys("meta/movie/tt41.json", &film, "tt41"),
@@ -373,7 +399,13 @@ mod tests {
         );
         assert_eq!(
             keys("meta/series/tt41.json", &film, "tt41:2:8"),
-            ["vaplayer", "archive", "primesrc", "projectfreetv", "skymovies"]
+            [
+                "vaplayer",
+                "archive",
+                "primesrc",
+                "projectfreetv",
+                "skymovies"
+            ]
         );
         assert_eq!(
             keys(

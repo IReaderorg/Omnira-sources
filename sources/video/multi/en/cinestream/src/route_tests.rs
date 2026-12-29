@@ -22,7 +22,9 @@ fn offline_catalog_and_approved_listings_are_independent_of_setup() {
         let offline = index(&request, false).unwrap().work;
         assert!(offline.parts.is_empty());
         let title = Title::parse(key).unwrap();
-        let listed = index_page(title, &meta, &[], true, false, None).unwrap().work;
+        let listed = index_page(title, &meta, &[], true, false, None)
+            .unwrap()
+            .work;
         assert_eq!(offline.key, listed.key);
         assert_eq!(offline.title, listed.title);
         assert_eq!(offline.kind, listed.kind);
@@ -80,20 +82,33 @@ fn native_specials_have_scoped_servers_and_survive_refresh() {
         special
     ]});
     let services = [(1, "player.test".to_owned())];
-    let work = index_page(title, &meta, &services, true, true, None).unwrap().work;
+    let work = index_page(title, &meta, &services, true, true, None)
+        .unwrap()
+        .work;
     assert_eq!(work.parts.len(), 2);
     assert_eq!(work.parts[0].key, "s0-e2");
     assert_eq!(work.parts[1].key, "s1-e2");
     let tracks = &work.parts[0].segments[0].tracks;
     assert_eq!(tracks.len(), 2);
-    assert_eq!(tracks[0].deferred_key.as_deref(), Some("links.v1.direct.series.tt123.0.2"));
-    assert_eq!(tracks[1].deferred_key.as_deref(), Some("links.v1.builtin.archive.series.tt123.0.2"));
+    assert_eq!(
+        tracks[0].deferred_key.as_deref(),
+        Some("links.v1.direct.series.tt123.0.2")
+    );
+    assert_eq!(
+        tracks[1].deferred_key.as_deref(),
+        Some("links.v1.builtin.archive.series.tt123.0.2")
+    );
     assert!(inline(title, "tt123:0:2", &meta).is_ok());
     meta["videos"].as_array_mut().unwrap().push(json!({
         "id":"tt123:0:2","season":0,"episode":2,"title":"Other cut"
     }));
-    assert!(matches!(inline(title, "tt123:0:2", &meta), Err(Failure::Stale)));
-    let work = index_page(title, &meta, &services, true, true, None).unwrap().work;
+    assert!(matches!(
+        inline(title, "tt123:0:2", &meta),
+        Err(Failure::Stale)
+    ));
+    let work = index_page(title, &meta, &services, true, true, None)
+        .unwrap()
+        .work;
     assert_eq!(work.parts.len(), 1);
     assert_eq!(work.parts[0].key, "s1-e2");
 }
@@ -107,8 +122,18 @@ fn season_zero_never_derives_an_absolute_or_cross_service_episode() {
     assert_eq!(anime_mapping(&ids, Some(&row)), None);
     assert!(Selection::target(Kind::Series, "tt123:0:2", None).is_err());
     let parse = |id| Selection::target_for(Kind::Series, id, Some("dub"), Seasons::WithSpecials);
-    assert!(parse("tt123:00:2").unwrap().matches(&parse("tt123:0:2").unwrap()));
-    for id in ["tt123:0", "tt123::2", "tt123:0:0", "tt123:0:2:1", "kitsu:25:2"] {
+    assert!(
+        parse("tt123:00:2")
+            .unwrap()
+            .matches(&parse("tt123:0:2").unwrap())
+    );
+    for id in [
+        "tt123:0",
+        "tt123::2",
+        "tt123:0:0",
+        "tt123:0:2:1",
+        "kitsu:25:2",
+    ] {
         assert!(parse(id).is_err());
     }
 }
@@ -124,7 +149,9 @@ fn direct_tracks_are_resolved_by_identity_and_never_serialize_transport_urls_in_
             {"url":format!("{}/hd.mp4?expires=99", catalog::META)}
         ]}
     ]});
-    let work = index_page(title, &row, &[], true, false, None).unwrap().work;
+    let work = index_page(title, &row, &[], true, false, None)
+        .unwrap()
+        .work;
     let server = &work.parts[0].segments[0].tracks[0];
     assert_eq!(
         server.deferred_key.as_deref(),
@@ -156,14 +183,20 @@ fn work_aliases_and_exact_episode_coordinates_stay_separate() {
     assert_eq!(ids["kitsu"], "25");
     assert_eq!(ids["imdb"], "tt701");
     assert_eq!(ids["tmdb"], "995");
-    let handles: Vec<_> = page.work.parts.iter()
+    let handles: Vec<_> = page
+        .work
+        .parts
+        .iter()
         .map(|part| part.segments[0].tracks[0].deferred_key.as_deref())
         .collect();
-    assert_eq!(handles, [
-        Some("links.v1.svc.1.anime.kitsu.25.4"),
-        Some("links.v1.svc.1.anime.kitsu.25.5.alt.tt701.3.7"),
-        Some("links.v1.svc.1.anime.kitsu.25.6"),
-    ]);
+    assert_eq!(
+        handles,
+        [
+            Some("links.v1.svc.1.anime.kitsu.25.4"),
+            Some("links.v1.svc.1.anime.kitsu.25.5.alt.tt701.3.7"),
+            Some("links.v1.svc.1.anime.kitsu.25.6"),
+        ]
+    );
 }
 
 #[test]
@@ -174,9 +207,16 @@ fn anime_requires_explicit_imdb_episode_mapping() {
         {"id":"kitsu:25:5","episode":5,"imdbSeason":3},
         {"id":"kitsu:26:1","episode":1}
     ]});
-    let work = index_page(title, &meta, &[(1, "player.test".into())], true, false, None)
-        .unwrap()
-        .work;
+    let work = index_page(
+        title,
+        &meta,
+        &[(1, "player.test".into())],
+        true,
+        false,
+        None,
+    )
+    .unwrap()
+    .work;
     assert_eq!(work.parts.len(), 2);
     let handle = |idx: usize| {
         work.parts[idx].segments[0].tracks[0]
@@ -218,6 +258,70 @@ fn service_handles_never_borrow_a_catalog_origin() {
         resolve(&request, handle),
         Err(Failure::Permission)
     ));
+}
+
+#[test]
+fn default_resolvers_are_proposals_and_id_lookups_are_opt_in() {
+    use omnira_source_sdk::{ExtendedSource, Source};
+
+    let guest = crate::CineStream;
+    let origins = guest.manifest().base_urls;
+    assert_eq!(
+        origins,
+        [
+            catalog::META,
+            catalog::HOME,
+            catalog::ANIME,
+            catalog::KITSU,
+            crate::crosswalk::ORIGIN,
+            crate::crosswalk::EPISODES,
+        ]
+    );
+    let switches = guest.preferences().unwrap().items;
+    assert_eq!(switches.len(), 2);
+    for (field, key) in switches
+        .iter()
+        .zip(["catalog.anime_ids", "catalog.anime_episodes"])
+    {
+        assert_eq!(field.key, key);
+        assert_eq!(field.defaults, ["false"]);
+    }
+
+    let item = Title::parse("meta/movie/tt41.json").unwrap();
+    let meta = json!({"type":"movie","id":"tt41","name":"River Light","year":2022});
+    let work = index_page(item, &meta, &[], true, true, None).unwrap().work;
+    let tracks = &work.parts[0].segments[0].tracks;
+    assert!(tracks.iter().any(|t| t.key == "projectfreetv"));
+    assert!(tracks.iter().any(|t| t.key == "primesrc"));
+    assert!(
+        !work
+            .metadata
+            .contains_key("omnira.playback.provider.anizone")
+    );
+    for track in tracks {
+        let proposal = &work.metadata[&format!("omnira.playback.provider.{}", track.key)];
+        assert!(!origins.contains(&proposal.values["origin"]));
+        assert!(track.url.is_none() && !track.download && !track.cast);
+        let request = Request {
+            work_key: track.deferred_key.clone().unwrap(),
+            ..Request::default()
+        };
+        let handle = request.playback_links().unwrap().unwrap();
+        assert!(matches!(
+            resolve(&request, handle),
+            Err(Failure::Permission)
+        ));
+    }
+    let passive = index_page(item, &meta, &[], true, false, None)
+        .unwrap()
+        .work;
+    assert!(passive.parts[0].segments.is_empty());
+    assert!(
+        passive
+            .metadata
+            .keys()
+            .all(|k| !k.starts_with("omnira.playback.provider."))
+    );
 }
 
 #[test]

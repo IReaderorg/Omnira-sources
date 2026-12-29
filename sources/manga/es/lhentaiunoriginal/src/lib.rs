@@ -1,11 +1,11 @@
 //! Apache-2.0. Adapted from Keiyoushi extensions-source@79b9d048914d
 //! src/es/lhentaiunoriginal (Filters.kt, GalleryDto.kt, LHentaiUnoriginal.kt).
-#[path = "../../../../../templates/mihon_regional/reader.rs"]
-mod reader;
-#[path = "../../../../../templates/mihon_romance/shared.rs"]
-mod shared;
 #[path = "../../../../../templates/mihon_romance/html.rs"]
 mod provider;
+#[path = "../../../../../templates/mihon_regional/reader.rs"]
+pub mod reader;
+#[path = "../../../../../templates/mihon_romance/shared.rs"]
+mod shared;
 
 const ID: &str = "org.omnira.es.lhentaiunoriginal";
 const NAME: &str = "lHentai (unoriginal)";
@@ -26,7 +26,11 @@ const CONFIG: provider::Layout = provider::Layout {
     info: ["", "", "", "", "", ""],
     chapters: ["", "", "", ""],
     images: ["", ""],
-    filters: &[("_tag", "Etiqueta (slug)"), ("_artist", "Artista (slug)"), ("_kind", "Categoría (slug)")],
+    filters: &[
+        ("_tag", "Etiqueta (slug)"),
+        ("_artist", "Artista (slug)"),
+        ("_kind", "Categoría (slug)"),
+    ],
     ascending: false,
 };
 

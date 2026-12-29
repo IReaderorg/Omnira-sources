@@ -1,15 +1,19 @@
 use crate::{SITE, reader::*};
 use omnira_source_sdk::{simple::encode_query_component as encode, templates::catalog::Select};
 
-const CATEGORY: Select<'static> = Select { id: "category", label: "Category", options: &[
-    ("All", ""),
-    ("Action", "6"),
-    ("Adult", "7"),
-    ("Adventure", "8"),
-    ("Ecchi", "11"),
-    ("Fantasy", "12"),
-    ("Harem", "14"),
-] };
+const CATEGORY: Select<'static> = Select {
+    id: "category",
+    label: "Category",
+    options: &[
+        ("All", ""),
+        ("Action", "6"),
+        ("Adult", "7"),
+        ("Adventure", "8"),
+        ("Ecchi", "11"),
+        ("Fantasy", "12"),
+        ("Harem", "14"),
+    ],
+};
 
 pub fn filters() -> Vec<FilterDef> {
     vec![CATEGORY.definition()]
@@ -32,7 +36,9 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
         }
         url.push_str(&format!("?query={}", encode(q)));
     } else {
-        if mode == "search" && let Some(id) = CATEGORY.selected(filters)?.filter(|s| !s.is_empty()) {
+        if mode == "search"
+            && let Some(id) = CATEGORY.selected(filters)?.filter(|s| !s.is_empty())
+        {
             url.push_str(&format!("category/{id}/"));
         }
         if n > 1 {
@@ -42,7 +48,9 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     let doc = document(&url)?;
     let mut books = vec![];
     for card in doc.select("article.post.manga")? {
-        let Some(link) = card.select_first(".entry-title a")? else { continue };
+        let Some(link) = card.select_first(".entry-title a")? else {
+            continue;
+        };
         let path = href(&link)?;
         validate(&path)?;
         let title = link.text();
@@ -50,7 +58,10 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
         books.push(book(&path, &title, thumbnail.as_deref())?);
     }
     let has_next_page = doc.select_first("nav.pagination a.next")?.is_some();
-    Ok(BookPage { books, has_next_page })
+    Ok(BookPage {
+        books,
+        has_next_page,
+    })
 }
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {
@@ -71,7 +82,11 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
         }
     }
     Ok(BookDetails {
-        key, author, status: None, genres, title: title.split(" - ").next().ok_or(BAD)?.into(),
+        key,
+        author,
+        status: None,
+        genres,
+        title: title.split(" - ").next().ok_or(BAD)?.into(),
         description: (!lines.is_empty()).then(|| lines.join("\n")),
         cover_url: cover(lazy(&doc, ".entry-content img")?.as_deref()),
     })
@@ -80,7 +95,11 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
 pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     crate::cards::index(path, n, ".chaplist table tbody tr td a", |a| {
         let name = a.text();
-        Ok(if name.is_empty() { "Chapter".into() } else { name })
+        Ok(if name.is_empty() {
+            "Chapter".into()
+        } else {
+            name
+        })
     })
 }
 
@@ -88,7 +107,10 @@ pub fn images(_: &str, id: &str) -> ResultOf<Images> {
     let doc = document(&format!("{SITE}/{id}"))?;
     let mut urls = vec![];
     for img in doc.select(".entry-content img")? {
-        let src = img.attr("data-src").filter(|s| !s.is_empty()).or_else(|| img.attr("src"));
+        let src = img
+            .attr("data-src")
+            .filter(|s| !s.is_empty())
+            .or_else(|| img.attr("src"));
         if let Some(value) = src.filter(|s| !s.is_empty() && !s.contains("lazy.png")) {
             urls.push(image(SITE, &value)?);
         }

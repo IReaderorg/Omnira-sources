@@ -20,7 +20,10 @@ type Guest = Video<Netzkino>;
 omnira_source_sdk::export_extended_source!(Guest);
 
 fn numeric(id: &str) -> Result<&str> {
-    if (1..=19).contains(&id.len()) && !id.starts_with('0') && id.bytes().all(|b| b.is_ascii_digit()) {
+    if (1..=19).contains(&id.len())
+        && !id.starts_with('0')
+        && id.bytes().all(|b| b.is_ascii_digit())
+    {
         Ok(id)
     } else {
         Err(Fail::Permission)
@@ -28,7 +31,11 @@ fn numeric(id: &str) -> Result<&str> {
 }
 
 fn film(path: &str) -> Result<&str> {
-    numeric(path.strip_prefix(MOVIES).and_then(|s| s.strip_suffix(".json")).ok_or(Fail::Permission)?)
+    numeric(
+        path.strip_prefix(MOVIES)
+            .and_then(|s| s.strip_suffix(".json"))
+            .ok_or(Fail::Permission)?,
+    )
 }
 
 fn path(id: &str) -> String {
@@ -37,7 +44,10 @@ fn path(id: &str) -> String {
 
 fn rated(fields: &Value) -> bool {
     fields["FSK"].as_array().is_some_and(|values| {
-        !values.is_empty() && values.iter().all(|v| matches!(v.as_str(), Some("0" | "6" | "12" | "16")))
+        !values.is_empty()
+            && values
+                .iter()
+                .all(|v| matches!(v.as_str(), Some("0" | "6" | "12" | "16")))
     })
 }
 
@@ -60,7 +70,10 @@ fn cards(body: &str, home: bool) -> Result<BookPage> {
     let mut books = Vec::new();
     let mut seen = BTreeSet::new();
     let groups = if home {
-        response["homepage_categories"].as_array().ok_or(Fail::InvalidResponse)?.as_slice()
+        response["homepage_categories"]
+            .as_array()
+            .ok_or(Fail::InvalidResponse)?
+            .as_slice()
     } else {
         std::slice::from_ref(&response)
     };
@@ -78,7 +91,10 @@ fn cards(body: &str, home: bool) -> Result<BookPage> {
             break;
         }
     }
-    Ok(BookPage { books, has_next_page: false })
+    Ok(BookPage {
+        books,
+        has_next_page: false,
+    })
 }
 
 fn load(id: &str) -> Result<Value> {
@@ -97,7 +113,9 @@ fn safe_slug(slug: &str) -> bool {
     slug.len() <= 256
         && slug.split('/').all(|s| identifier(s) && !s.contains('.'))
         && !slug.split(['/', '-', '_']).any(|part| {
-            ["preview", "teaser", "trailer"].iter().any(|w| part.eq_ignore_ascii_case(w))
+            ["preview", "teaser", "trailer"]
+                .iter()
+                .any(|w| part.eq_ignore_ascii_case(w))
         })
 }
 
@@ -124,12 +142,18 @@ fn files(fields: &Value) -> Result<Vec<&str>> {
     }
     let list = fields["Streaming"].as_array().ok_or(Fail::Unavailable)?;
     let mut seen = BTreeSet::new();
-    let items: Vec<_> = list.iter().take(128)
+    let items: Vec<_> = list
+        .iter()
+        .take(128)
         .filter_map(Value::as_str)
         .filter(|s| safe_slug(s) && seen.insert(*s))
         .take(32)
         .collect();
-    if items.is_empty() { Err(Fail::Unavailable) } else { Ok(items) }
+    if items.is_empty() {
+        Err(Fail::Unavailable)
+    } else {
+        Ok(items)
+    }
 }
 
 impl Service for Netzkino {
@@ -152,7 +176,13 @@ impl Service for Netzkino {
         if page != 1 {
             return Err(Fail::Unsupported);
         }
-        cards(&get_projected(&format!("{API}/capi-2.0a/index.json?d=www"), Self::HOME_FIELDS)?, true)
+        cards(
+            &get_projected(
+                &format!("{API}/capi-2.0a/index.json?d=www"),
+                Self::HOME_FIELDS,
+            )?,
+            true,
+        )
     }
 
     fn search(encoded: &str, page: u32) -> Result<BookPage> {
@@ -160,7 +190,13 @@ impl Service for Netzkino {
             return Err(Fail::Unsupported);
         }
         let url = format!("{API}/capi-2.0a/search?q={encoded}&d=www");
-        cards(&get_projected(&url, &["posts.id", "posts.title", "posts.custom_fields.FSK"])?, false)
+        cards(
+            &get_projected(
+                &url,
+                &["posts.id", "posts.title", "posts.custom_fields.FSK"],
+            )?,
+            false,
+        )
     }
 
     fn edition(path: &str) -> Result<Edition<'static>> {
@@ -171,14 +207,20 @@ impl Service for Netzkino {
     fn details(path: &str) -> Result<BookDetails> {
         let row = load(film(path)?)?;
         let item = card(&row).ok_or(Fail::InvalidResponse)?;
-        let director = row["custom_fields"]["Regisseur"].as_array()
-            .and_then(|list| list.first()).and_then(Value::as_str).and_then(|s| text(s, 160));
+        let director = row["custom_fields"]["Regisseur"]
+            .as_array()
+            .and_then(|list| list.first())
+            .and_then(Value::as_str)
+            .and_then(|s| text(s, 160));
         Ok(BookDetails {
             key: item.key,
             title: item.title,
             author: director.map(str::to_owned),
             cover_url: None,
-            description: row["content"].as_str().and_then(|s| text(s, 16384)).map(str::to_owned),
+            description: row["content"]
+                .as_str()
+                .and_then(|s| text(s, 16384))
+                .map(str::to_owned),
             status: None,
             genres: Vec::new(),
         })
@@ -216,7 +258,15 @@ mod tests {
     #[test]
     fn filenames_are_bound_to_the_known_delivery_origin() {
         assert!(safe_slug("abc/film-123"));
-        for bad in ["", "//bad", "https://file.example/x", "../x", "a%2Fb", "a?b", "clip-trailer"] {
+        for bad in [
+            "",
+            "//bad",
+            "https://file.example/x",
+            "../x",
+            "a%2Fb",
+            "a?b",
+            "clip-trailer",
+        ] {
             assert!(!safe_slug(bad));
         }
         assert!(film("capi-2.0a/movies/1.json").is_ok());
@@ -227,11 +277,17 @@ mod tests {
     fn no_offer_country_age_or_drm_fallback() {
         let item = json!({"Streaming":["one","../two","one","three"],"FSK":["0"],
             "drm":false,"activeCountries":[],"GEO_Availability_Exclusion":[]});
-        assert_eq!(files(&item).unwrap(), ["one", "three"]);
+        assert_eq!(
+            files(&item).expect("collect distinct public filenames from the unrestricted offer"),
+            ["one", "three"]
+        );
         for (field, value) in [
-            ("skuSvod", json!("subscription")), ("FSK", json!(["18"])),
-            ("activeCountries", json!(["DE"])), ("GEO_Availability_Exclusion", json!(["CH"])),
-            ("drm", json!(true)), ("licenseStart", json!("2030-01-01")),
+            ("skuSvod", json!("subscription")),
+            ("FSK", json!(["18"])),
+            ("activeCountries", json!(["DE"])),
+            ("GEO_Availability_Exclusion", json!(["CH"])),
+            ("drm", json!(true)),
+            ("licenseStart", json!("2030-01-01")),
         ] {
             let mut denied = item.clone();
             denied[field] = value;

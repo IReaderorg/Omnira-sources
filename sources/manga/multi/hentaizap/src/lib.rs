@@ -33,7 +33,9 @@ const SEARCH_KEY: &str = "key";
 const SECTION: &str = "div.hz-gallery-entity-group";
 const VALUE: &str = "a.hz-gallery-tag";
 const LIMITED_LATEST: bool = false;
-const LANGUAGES: &[&str] = &["english","japanese","spanish","french","korean","german","russian","all"];
+const LANGUAGES: &[&str] = &[
+    "english", "japanese", "spanish", "french", "korean", "german", "russian", "all",
+];
 
 #[path = "../../../../../templates/mihon_galleryadults/family.rs"]
 mod family;

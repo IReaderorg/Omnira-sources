@@ -31,7 +31,11 @@ fn label_valid(label: &str) -> bool {
 fn direct_valid(track: &Track) -> bool {
     matches!(track.kind.as_str(), "video" | "subtitle")
         && track.deferred_key.is_none()
-        && track.url.as_deref().and_then(renditions::candidate).is_some()
+        && track
+            .url
+            .as_deref()
+            .and_then(renditions::candidate)
+            .is_some()
         && !track.cast
         && !track.download
 }
@@ -82,7 +86,8 @@ impl<'a> Choices<'a> {
         file: &str,
         role: Option<&str>,
     ) -> Result<bool, Failure> {
-        if !opaque(file) || role.is_some_and(|name| !opaque(name))
+        if !opaque(file)
+            || role.is_some_and(|name| !opaque(name))
             || track.edition.as_deref().is_some_and(|cut| cut != group)
         {
             return Err(Failure::InvalidResponse);
@@ -161,7 +166,10 @@ impl<'a> Choices<'a> {
         track: &Track,
     ) -> Result<bool, Failure> {
         let reference = target.reference(file)?;
-        if track.kind != "video" || track.url.is_some() || track.cast || track.download
+        if track.kind != "video"
+            || track.url.is_some()
+            || track.cast
+            || track.download
             || track.deferred_key.as_deref() != Some(reference.as_str())
             || track.edition.as_deref().is_some_and(|cut| cut != group)
         {
@@ -172,9 +180,12 @@ impl<'a> Choices<'a> {
 
     fn insert(&mut self, group: &str, mut track: Track) -> Result<bool, Failure> {
         super::publication::restrict(&mut track, None)?;
-        if !opaque(group) || group == "selection" || !opaque(&track.key)
+        if !opaque(group)
+            || group == "selection"
+            || !opaque(&track.key)
             || matches!(track.key.as_str(), "selection" | "handoff")
-            || track.key == group || !label_valid(&track.label)
+            || track.key == group
+            || !label_valid(&track.label)
         {
             return Err(Failure::InvalidResponse);
         }
@@ -186,8 +197,8 @@ impl<'a> Choices<'a> {
                 if saved.key == group {
                     return Err(Failure::InvalidResponse);
                 }
-                let same_reference = track.deferred_key.is_some()
-                    && saved.deferred_key == track.deferred_key;
+                let same_reference =
+                    track.deferred_key.is_some() && saved.deferred_key == track.deferred_key;
                 if saved.key == track.key || same_reference {
                     // A repeated callback must agree on the original
                     // identity and metadata. Conflicts never replace it.
@@ -208,7 +219,8 @@ impl<'a> Choices<'a> {
             if self.groups.len() == MAX_GROUPS {
                 return Err(Failure::InvalidResponse);
             }
-            self.groups.push(self.kind.edition().segment(group, vec![track]));
+            self.groups
+                .push(self.kind.edition().segment(group, vec![track]));
         }
         self.count += 1;
         self.deferred += usize::from(deferred);
@@ -244,9 +256,12 @@ impl<'a> Choices<'a> {
         if !label_valid(title) {
             return Err(Failure::InvalidResponse);
         }
-        if self.groups.is_empty() || self.groups.iter().any(|group| {
-            !group.tracks.iter().any(|track| track.kind == "video")
-        }) {
+        if self.groups.is_empty()
+            || self
+                .groups
+                .iter()
+                .any(|group| !group.tracks.iter().any(|track| track.kind == "video"))
+        {
             return Err(Failure::Unavailable);
         }
         if (self.deferred > 0 && !supported(EXTRACTOR_ROUTING))
@@ -263,7 +278,9 @@ impl<'a> Choices<'a> {
             title.to_owned()
         };
         let part = edition.part("selection", &title, self.groups);
-        Ok(edition.work(&self.request.work_key, &title, vec![part]).into())
+        Ok(edition
+            .work(&self.request.work_key, &title, vec![part])
+            .into())
     }
 }
 

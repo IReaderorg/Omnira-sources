@@ -5187,6 +5187,7 @@ dependencies = [
 name = "source_ja_nihonkuni"
 version = "1.0.0"
 dependencies = [
+ "base64",
  "omnira_source_sdk",
  "serde_json",
 ]
@@ -5245,6 +5246,7 @@ dependencies = [
 name = "source_ja_rawinu"
 version = "1.0.0"
 dependencies = [
+ "base64",
  "omnira_source_sdk",
  "serde_json",
 ]
@@ -5253,6 +5255,7 @@ dependencies = [
 name = "source_ja_rawlh"
 version = "1.0.0"
 dependencies = [
+ "base64",
  "omnira_source_sdk",
  "serde_json",
 ]
@@ -5345,6 +5348,7 @@ dependencies = [
 name = "source_ja_welovemangaone"
 version = "1.0.0"
 dependencies = [
+ "base64",
  "omnira_source_sdk",
  "serde_json",
 ]

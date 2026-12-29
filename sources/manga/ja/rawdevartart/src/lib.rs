@@ -11,9 +11,9 @@ const LATEST: bool = true;
 const TITLE_PREFIX: &str = "g/ne";
 const READER_PREFIX: &str = "read/ne";
 
-#[path = "../../../../../templates/mihon_regional/reader.rs"]
-pub mod reader;
 #[path = "../../../../../templates/mihon_rawspa/provider.rs"]
 mod provider;
+#[path = "../../../../../templates/mihon_regional/reader.rs"]
+pub mod reader;
 
 omnira_source_sdk::export_extended_source!(reader::Reader);

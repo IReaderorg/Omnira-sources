@@ -8,14 +8,12 @@ const SITE: &str = "https://www.vixenlogic.com";
 const BASE: &str = "https://www.vixenlogic.com";
 const SLUG: &str = "vixenlogic";
 const ORIGINS: &[&str] = &[SITE];
-const KIND: &str = "comic";
-const DESCRIPTION: &str = "Vixen Logic · en · comic";
+const KIND: &str = "manga";
+const DESCRIPTION: &str = "Vixen Logic · en · manga";
 const MATURE: bool = true;
 const LATEST: bool = false;
 
-const ARCHIVES: &[(&str,&str,&str)] = &[
-    ("/archives/", "Vixen Logic", "tootaloo and foxboy83"),
-];
+const ARCHIVES: &[(&str, &str, &str)] = &[("/archives/", "Vixen Logic", "tootaloo and foxboy83")];
 
 #[path = "../../../../../templates/mihon_english/comic.rs"]
 mod family;

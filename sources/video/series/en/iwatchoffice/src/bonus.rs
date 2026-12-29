@@ -8,7 +8,10 @@ const SPECIALS: &[(&str, &str)] = &[
     ("webisodes-the-podcast", "Webisodes - The Podcast"),
     ("webisodes-the-outburst", "Webisodes - The Outburst"),
     ("webisodes-the-mentor", "Webisodes - The Mentor"),
-    ("webisodes-the-girl-next-door", "Webisodes - The Girl Next Door"),
+    (
+        "webisodes-the-girl-next-door",
+        "Webisodes - The Girl Next Door",
+    ),
     ("webisodes-the-accountants", "Webisodes - The Accountants"),
     ("webisodes-subtle-sexuality", "Webisodes - Subtle Sexuality"),
     ("webisodes-kevins-loan", "Webisodes - Kevin’s Loan"),
@@ -32,7 +35,9 @@ const SPECIALS: &[(&str, &str)] = &[
 ];
 
 pub(super) fn known(path: &str) -> bool {
-    let Some(slug) = path.strip_prefix("episode/") else { return false };
+    let Some(slug) = path.strip_prefix("episode/") else {
+        return false;
+    };
     let slug = slug.strip_suffix('/').unwrap_or(slug);
     SPECIALS.iter().any(|&(name, _)| slug == name)
 }
@@ -50,8 +55,9 @@ pub(super) fn include(page: &mut BookPage, query: &str, n: u32) {
             continue;
         }
         let path = format!("episode/{slug}");
-        let same = |key: &str| web::path::<Registration>(key)
-            .is_some_and(|item| item.trim_end_matches('/') == path);
+        let same = |key: &str| {
+            web::path::<Registration>(key).is_some_and(|item| item.trim_end_matches('/') == path)
+        };
         if n > 1 {
             page.books.retain(|book| !same(&book.key));
         } else if !page.books.iter().any(|book| same(&book.key))
@@ -60,25 +66,30 @@ pub(super) fn include(page: &mut BookPage, query: &str, n: u32) {
             page.books.push(book);
         }
     }
-    page.books.sort_by_cached_key(|book| normalized(&book.title));
+    page.books
+        .sort_by_cached_key(|book| normalized(&book.title));
 }
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use super::super::Web;
+    use super::*;
 
     #[test]
     fn only_listed_specials_are_resolvable_and_never_become_numbered_episodes() {
         for &(slug, title) in SPECIALS {
             let path = format!("episode/{slug}/");
             assert!(Registration::playable(&path));
-            let part = super::super::part(&path, title).unwrap();
+            let part = super::super::part(&path, title).expect("listed special as a playable part");
             assert_eq!(part.target, path);
             assert!(part.number.is_none() && part.season.is_none());
         }
-        for bad in ["episode/bloopers-season-1", "episode/webisodes-private/",
-                    "episode/deleted-scenes-season-0", "episode/webisodes-blackmail//"] {
+        for bad in [
+            "episode/bloopers-season-1",
+            "episode/webisodes-private/",
+            "episode/deleted-scenes-season-0",
+            "episode/webisodes-blackmail//",
+        ] {
             assert!(!Registration::playable(bad));
         }
     }

@@ -1,12 +1,12 @@
 //! ABI 1 + online illustrated adapter for single-index Mihon readers.
 //! No download rights or implicit cross-origin grants.
+pub use omnira_source_sdk::protocol::*;
 use omnira_source_sdk::{
     ExtendedSource, Source,
     capabilities::{CONTENT, Capability, Failure, ILLUSTRATED, RESOLVE},
     content::{Page, Part, Request, Segment, Track, Work},
     host::http,
 };
-pub use omnira_source_sdk::protocol::*;
 
 pub const INVALID: &str = "source.invalid_response";
 pub const DENIED: &str = "source.permission";
@@ -37,7 +37,9 @@ impl Site {
         } else {
             raw.to_owned()
         };
-        let path = self.origins.iter()
+        let path = self
+            .origins
+            .iter()
             .find_map(|base| url.strip_prefix(*base)?.strip_prefix('/'))
             .ok_or(DENIED)?;
         safe_path(path)?;
@@ -46,11 +48,14 @@ impl Site {
 }
 
 pub fn safe_path(path: &str) -> ResultOf<()> {
-    if path.is_empty() || path.len() > 2048
-        || path.contains(['\\', '#']) || path.chars().any(|c| c.is_control() || c.is_whitespace())
+    if path.is_empty()
+        || path.len() > 2048
+        || path.contains(['\\', '#'])
+        || path.chars().any(|c| c.is_control() || c.is_whitespace())
         || path.split('?').next().ok_or(DENIED)?.split('/').any(|s| {
             let s = s.to_ascii_lowercase();
-            matches!(s.as_str(), "." | "..") || ["%2e", "%2f", "%5c", "%25"].iter().any(|x| s.contains(x))
+            matches!(s.as_str(), "." | "..")
+                || ["%2e", "%2f", "%5c", "%25"].iter().any(|x| s.contains(x))
         })
     {
         return Err(DENIED.into());
@@ -63,15 +68,20 @@ pub fn get(url: &str) -> ResultOf<String> {
 }
 
 pub fn localized(url: &str, lang: &str) -> ResultOf<String> {
-    if lang.is_empty() || lang.len() > 24 || !lang.bytes().all(|b| b.is_ascii_alphabetic() || b == b'-') {
+    if lang.is_empty()
+        || lang.len() > 24
+        || !lang.bytes().all(|b| b.is_ascii_alphabetic() || b == b'-')
+    {
         return Err(DENIED.into());
     }
     let mut request = HostHttpRequest::get(url);
-    request.headers.insert("Accept-Language".into(),lang.into());
+    request
+        .headers
+        .insert("Accept-Language".into(), lang.into());
     Ok(anonymous(request)?.body)
 }
 
-pub fn response(url:&str) -> ResultOf<HostHttpResponse> {
+pub fn response(url: &str) -> ResultOf<HostHttpResponse> {
     anonymous(HostHttpRequest::get(url))
 }
 
@@ -110,17 +120,35 @@ fn failure(message: String) -> Failure {
 
 pub trait Reader: Default {
     fn site(&self) -> &'static Site;
-    fn filters(&self) -> Vec<FilterDef> { Vec::new() }
-    fn browse(&self, listing: &str, query: &str, page: u32, filters: &[FilterValue]) -> ResultOf<BookPage>;
+    fn filters(&self) -> Vec<FilterDef> {
+        Vec::new()
+    }
+    fn browse(
+        &self,
+        listing: &str,
+        query: &str,
+        page: u32,
+        filters: &[FilterValue],
+    ) -> ResultOf<BookPage>;
     fn details(&self, key: &str) -> ResultOf<BookDetails>;
     fn chapters(&self, key: &str) -> ResultOf<Vec<ChapterItem>>;
     // Return the current public chapter index when resolving a part. Never fetch a
     // caller-supplied arbitrary reader URL.
     fn images(&self, work: &str, chapter: &str) -> ResultOf<Vec<String>>;
-    fn illustrated_pages(&self, work: &str, chapter: &str) -> ResultOf<Vec<(String, Option<String>)>> {
-        Ok(self.images(work, chapter)?.into_iter().map(|url| (url,None)).collect())
+    fn illustrated_pages(
+        &self,
+        work: &str,
+        chapter: &str,
+    ) -> ResultOf<Vec<(String, Option<String>)>> {
+        Ok(self
+            .images(work, chapter)?
+            .into_iter()
+            .map(|url| (url, None))
+            .collect())
     }
-    fn language<'a>(&self, _key: &'a str) -> &'a str { self.site().lang }
+    fn language<'a>(&self, _key: &'a str) -> &'a str {
+        self.site().lang
+    }
 }
 
 pub fn chapter_key(work: &str, id: &str) -> String {
@@ -144,10 +172,15 @@ impl<R: Reader> Guest<R> {
         if images.len() > 512 {
             return Err(LIMIT.into());
         }
-        images.into_iter().map(|(url,alt)| {
-            if alt.as_ref().is_some_and(|s| s.len() > 4096) { return Err(LIMIT.into()); }
-            Ok((self.0.site().image(&url)?,alt))
-        }).collect()
+        images
+            .into_iter()
+            .map(|(url, alt)| {
+                if alt.as_ref().is_some_and(|s| s.len() > 4096) {
+                    return Err(LIMIT.into());
+                }
+                Ok((self.0.site().image(&url)?, alt))
+            })
+            .collect()
     }
 }
 
@@ -155,21 +188,35 @@ impl<R: Reader> Source for Guest<R> {
     fn manifest(&self) -> SourceManifest {
         let s = self.0.site();
         SourceManifest {
-            id: s.id.into(), name: s.name.into(), lang: s.lang.into(), version: 1,
-            nsfw: s.nsfw, base_urls: s.origins.iter().map(|v| (*v).into()).collect(),
-            supports_latest: s.latest, description: s.description.into(),
+            id: s.id.into(),
+            name: s.name.into(),
+            lang: s.lang.into(),
+            version: 1,
+            nsfw: s.nsfw,
+            base_urls: s.origins.iter().map(|v| (*v).into()).collect(),
+            supports_latest: s.latest,
+            description: s.description.into(),
         }
     }
 
     fn listings(&self) -> Vec<Listing> {
         let mut listings = vec![Listing::popular()];
-        if self.0.site().latest { listings.push(Listing::latest()); }
+        if self.0.site().latest {
+            listings.push(Listing::latest());
+        }
         listings
     }
 
-    fn filters(&self) -> Vec<FilterDef> { self.0.filters() }
+    fn filters(&self) -> Vec<FilterDef> {
+        self.0.filters()
+    }
 
-    fn get_book_list(&self, listing: &str, page: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
+    fn get_book_list(
+        &self,
+        listing: &str,
+        page: u32,
+        filters: &[FilterValue],
+    ) -> ResultOf<BookPage> {
         if listing != "popular" && !(listing == "latest" && self.0.site().latest) {
             return Err(UNSUPPORTED.into());
         }
@@ -177,30 +224,48 @@ impl<R: Reader> Source for Guest<R> {
     }
 
     fn search(&self, query: &str, page: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
-        if query.len() > 256 { return Err(LIMIT.into()); }
+        if query.len() > 256 {
+            return Err(LIMIT.into());
+        }
         self.0.browse("search", query.trim(), page, filters)
     }
 
-    fn get_book_details(&self, key: &str) -> ResultOf<BookDetails> { self.0.details(key) }
+    fn get_book_details(&self, key: &str) -> ResultOf<BookDetails> {
+        self.0.details(key)
+    }
 
     fn get_chapters(&self, key: &str, page: Option<u32>) -> ResultOf<ChapterPage> {
-        let start = page.unwrap_or(1).checked_sub(1).and_then(|i| (i as usize).checked_mul(CHAPTER_BATCH)).ok_or(INVALID)?;
+        let start = page
+            .unwrap_or(1)
+            .checked_sub(1)
+            .and_then(|i| (i as usize).checked_mul(CHAPTER_BATCH))
+            .ok_or(INVALID)?;
         let all = self.0.chapters(key)?;
         let has_next_page = all.len().saturating_sub(start) > CHAPTER_BATCH;
         let chapters = all.into_iter().skip(start).take(CHAPTER_BATCH).collect();
-        Ok(ChapterPage { chapters, has_next_page })
+        Ok(ChapterPage {
+            chapters,
+            has_next_page,
+        })
     }
 
     fn get_chapter_content(&self, key: &str) -> ResultOf<Vec<ChapterPageContent>> {
         let (work, _) = key.split_once("/chapter/").ok_or(DENIED)?;
-        Ok(self.pages(work, key)?.into_iter()
-            .map(|(url,alt)| ChapterPageContent::ImageUrl { url, alt }).collect())
+        Ok(self
+            .pages(work, key)?
+            .into_iter()
+            .map(|(url, alt)| ChapterPageContent::ImageUrl { url, alt })
+            .collect())
     }
 }
 
 impl<R: Reader> ExtendedSource for Guest<R> {
     fn capabilities(&self) -> Vec<Capability> {
-        let mut caps = vec![CONTENT.optional(), RESOLVE.optional(), ILLUSTRATED.optional()];
+        let mut caps = vec![
+            CONTENT.optional(),
+            RESOLVE.optional(),
+            ILLUSTRATED.optional(),
+        ];
         if self.0.site().lang == "multi" {
             caps.push(Capability::optional("source.illustrated.language", 1));
         }
@@ -226,32 +291,61 @@ impl<R: Reader> ExtendedSource for Guest<R> {
         let language = Some(self.0.language(key).to_string());
         let mut parts = Vec::new();
         let start = match req.cursor.as_deref() {
-            Some(value) => value.parse::<usize>().ok().filter(|n| *n > 0 && *n % CHAPTER_BATCH == 0)
+            Some(value) => value
+                .parse::<usize>()
+                .ok()
+                .filter(|n| *n > 0 && *n % CHAPTER_BATCH == 0)
                 .ok_or(Failure::InvalidResponse)?,
             None => 0,
         };
         let all = self.0.chapters(key).map_err(failure)?;
-        let take = if req.part_key.is_some() { all.len() } else { CHAPTER_BATCH };
-        let next_cursor = (all.len().saturating_sub(start) > take).then(|| (start + take).to_string());
+        let take = if req.part_key.is_some() {
+            all.len()
+        } else {
+            CHAPTER_BATCH
+        };
+        let next_cursor =
+            (all.len().saturating_sub(start) > take).then(|| (start + take).to_string());
         for chapter in all.into_iter().skip(start).take(take) {
-            if req.part_key.as_ref().is_some_and(|target| target != &chapter.key) {
+            if req
+                .part_key
+                .as_ref()
+                .is_some_and(|target| target != &chapter.key)
+            {
                 continue;
             }
             let mut segments = Vec::new();
             if req.part_key.is_some() {
-                for (i, (url,alt)) in self.pages(key, &chapter.key).map_err(failure)?.into_iter().enumerate() {
+                for (i, (url, alt)) in self
+                    .pages(key, &chapter.key)
+                    .map_err(failure)?
+                    .into_iter()
+                    .enumerate()
+                {
                     let n = i + 1;
                     segments.push(Segment {
-                        key: format!("page-{n}"), kind: "image".into(), alt,
-                        tracks: vec![Track::file(&format!("image-{n}"), "image", &format!("Page {n}"), url)],
+                        key: format!("page-{n}"),
+                        kind: "image".into(),
+                        alt,
+                        tracks: vec![Track::file(
+                            &format!("image-{n}"),
+                            "image",
+                            &format!("Page {n}"),
+                            url,
+                        )],
                         ..Segment::default()
                     });
                 }
             }
             parts.push(Part {
-                key: chapter.key, kind: "chapter".into(), title: chapter.title,
-                number: chapter.number.map(|v| v.to_string()), language: language.clone(),
-                direction: Some(site.direction.into()), segments, ..Part::default()
+                key: chapter.key,
+                kind: "chapter".into(),
+                title: chapter.title,
+                number: chapter.number.map(|v| v.to_string()),
+                language: language.clone(),
+                direction: Some(site.direction.into()),
+                segments,
+                ..Part::default()
             });
         }
         if parts.is_empty() || (req.part_key.is_some() && parts.len() != 1) {
@@ -259,8 +353,12 @@ impl<R: Reader> ExtendedSource for Guest<R> {
         }
         Ok(Page {
             work: Work {
-                key: key.clone(), title: site.name.into(), kind: site.kind.into(),
-                language, parts, ..Work::default()
+                key: key.clone(),
+                title: site.name.into(),
+                kind: site.kind.into(),
+                language,
+                parts,
+                ..Work::default()
             },
             next_cursor,
         })
@@ -271,50 +369,73 @@ pub mod links;
 pub mod time;
 
 // Next.js uses the RSC request header to negotiate a component stream.
-pub fn component_stream(url:&str)->ResultOf<String> {
-    let mut request=HostHttpRequest::get(url);
-    request.headers.insert("rsc".into(),"1".into());
+pub fn component_stream(url: &str) -> ResultOf<String> {
+    let mut request = HostHttpRequest::get(url);
+    request.headers.insert("rsc".into(), "1".into());
     Ok(anonymous(request)?.body)
 }
 
 // Anonymous read-only lookup for APIs which accept a structured POST body.
-pub fn json_lookup(site:&Site,path:&str,body:&str)->ResultOf<String> {
-    if !path.starts_with('/') || path.starts_with("//") || body.len()>65536 { return Err(DENIED.into()); }
-    let url=site.image(path)?;
-    let mut request=HostHttpRequest::post(url,body);
-    request.headers.insert("Content-Type".into(),"application/json".into());
+pub fn json_lookup(site: &Site, path: &str, body: &str) -> ResultOf<String> {
+    if !path.starts_with('/') || path.starts_with("//") || body.len() > 65536 {
+        return Err(DENIED.into());
+    }
+    let url = site.image(path)?;
+    let mut request = HostHttpRequest::post(url, body);
+    request
+        .headers
+        .insert("Content-Type".into(), "application/json".into());
     Ok(anonymous(request)?.body)
 }
 
 // Webcomics v4 negotiates language with a small numeric lang header.
-pub fn localized_lookup(site:&Site,path:&str,body:&str,lang:u8)->ResultOf<String> {
-    if !path.starts_with('/') || path.starts_with("//") || body.len()>65536 { return Err(DENIED.into()); }
-    let url=site.image(path)?;
-    let mut request=HostHttpRequest::post(url,body);
-    request.headers.insert("Content-Type".into(),"application/json".into());
-    request.headers.insert("lang".into(),lang.to_string());
+pub fn localized_lookup(site: &Site, path: &str, body: &str, lang: u8) -> ResultOf<String> {
+    if !path.starts_with('/') || path.starts_with("//") || body.len() > 65536 {
+        return Err(DENIED.into());
+    }
+    let url = site.image(path)?;
+    let mut request = HostHttpRequest::post(url, body);
+    request
+        .headers
+        .insert("Content-Type".into(), "application/json".into());
+    request.headers.insert("lang".into(), lang.to_string());
     Ok(anonymous(request)?.body)
 }
 
-pub fn form_lookup(site:&Site,path:&str,body:&str)->ResultOf<String> {
-    if !path.starts_with('/') || path.starts_with("//") || body.len()>65536 { return Err(DENIED.into()); }
-    let mut request=HostHttpRequest::post(site.image(path)?,body);
-    request.headers.insert("Content-Type".into(),"application/x-www-form-urlencoded".into());
+pub fn form_lookup(site: &Site, path: &str, body: &str) -> ResultOf<String> {
+    if !path.starts_with('/') || path.starts_with("//") || body.len() > 65536 {
+        return Err(DENIED.into());
+    }
+    let mut request = HostHttpRequest::post(site.image(path)?, body);
+    request.headers.insert(
+        "Content-Type".into(),
+        "application/x-www-form-urlencoded".into(),
+    );
     Ok(anonymous(request)?.body)
 }
 
-pub fn ajax(site:&Site,path:&str)->ResultOf<String> {
-    if !path.starts_with('/') || path.starts_with("//") { return Err(DENIED.into()); }
-    let mut request=HostHttpRequest::get(site.image(path)?);
-    request.headers.insert("X-Requested-With".into(),"XMLHttpRequest".into());
+pub fn ajax(site: &Site, path: &str) -> ResultOf<String> {
+    if !path.starts_with('/') || path.starts_with("//") {
+        return Err(DENIED.into());
+    }
+    let mut request = HostHttpRequest::get(site.image(path)?);
+    request
+        .headers
+        .insert("X-Requested-With".into(), "XMLHttpRequest".into());
     Ok(anonymous(request)?.body)
 }
 
 // Anonymous lookup for readers that explicitly request XMLHttpRequest JSON.
-pub fn ajax_json_lookup(site:&Site,path:&str,body:&str)->ResultOf<String> {
-    if !path.starts_with('/') || path.starts_with("//") || body.len()>65536 { return Err(DENIED.into()); }
-    let mut request=HostHttpRequest::post(site.image(path)?,body);
-    request.headers.insert("Content-Type".into(),"application/json".into());
-    request.headers.insert("X-Requested-With".into(),"XMLHttpRequest".into());
+pub fn ajax_json_lookup(site: &Site, path: &str, body: &str) -> ResultOf<String> {
+    if !path.starts_with('/') || path.starts_with("//") || body.len() > 65536 {
+        return Err(DENIED.into());
+    }
+    let mut request = HostHttpRequest::post(site.image(path)?, body);
+    request
+        .headers
+        .insert("Content-Type".into(), "application/json".into());
+    request
+        .headers
+        .insert("X-Requested-With".into(), "XMLHttpRequest".into());
     Ok(anonymous(request)?.body)
 }

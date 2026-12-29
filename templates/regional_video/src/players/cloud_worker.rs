@@ -14,7 +14,9 @@ pub fn item(url: &str) -> Option<&str> {
 }
 
 pub fn page(asset: &str) -> Result<String> {
-    let id = asset.strip_prefix("worker1.").filter(|v| routing::public_id(v))
+    let id = asset
+        .strip_prefix("worker1.")
+        .filter(|v| routing::public_id(v))
         .ok_or(Failure::Permission)?;
     Ok(format!("{ORIGIN}/get-links?id={id}"))
 }
@@ -24,8 +26,13 @@ pub fn page(asset: &str) -> Result<String> {
 pub fn proposed(url: &str) -> Option<Track> {
     let id = item(url)?;
     let mut track = Track::extracted(
-        &format!("worker-{id}"), "video", LABEL, SERVICE, &format!("worker1.{id}"),
-    ).ok()?;
+        &format!("worker-{id}"),
+        "video",
+        LABEL,
+        SERVICE,
+        &format!("worker1.{id}"),
+    )
+    .ok()?;
     track.server = Some(LABEL.into());
     track.seekable = true;
     Some(track)
@@ -40,18 +47,31 @@ mod tests {
         let url = format!("{ORIGIN}/get-links?id=River_009");
         let option = proposed(&url).expect("listed item");
         assert!(option.url.is_none() && !option.download && !option.cast);
-        assert_eq!(option.deferred_key, Some(format!("extract/{SERVICE}/worker1.River_009")));
+        assert_eq!(
+            option.deferred_key,
+            Some(format!("extract/{SERVICE}/worker1.River_009"))
+        );
         assert_eq!(page("worker1.River_009").expect("fixed URL"), url);
         for bad in [
-            url.replace("test-stream", "other"), url.replace("?id=", "?url="),
-            url.replace("/get-links", "/video"), format!("{url}&extra=x"),
-            url.replace("River_009", "private"), format!("{url}#more"),
-            format!("{url}%3A"), format!("{url}/x"),
+            url.replace("test-stream", "other"),
+            url.replace("?id=", "?url="),
+            url.replace("/get-links", "/video"),
+            format!("{url}&extra=x"),
+            url.replace("River_009", "private"),
+            format!("{url}#more"),
+            format!("{url}%3A"),
+            format!("{url}/x"),
         ] {
             assert!(proposed(&bad).is_none());
         }
-        for key in ["worker1.profile/next", "worker1.abc.html", "worker1./a", "worker1.login",
-            "https://other.example.org/", "worker1.River_009&redirect"] {
+        for key in [
+            "worker1.profile/next",
+            "worker1.abc.html",
+            "worker1./a",
+            "worker1.login",
+            "https://other.example.org/",
+            "worker1.River_009&redirect",
+        ] {
             assert!(page(key).is_err());
         }
     }

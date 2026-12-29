@@ -2,9 +2,14 @@
 mod servers;
 
 use europe_video::Fail;
-use omnira_regional_video::{Guest, web::{self, Episode, Hosted, Result, Web, field, rows}};
+use omnira_regional_video::{
+    Guest,
+    web::{self, Episode, Hosted, Result, Web, field, rows},
+};
 use omnira_source_sdk::{
-    protocol::{BookDetails, BookPage}, simple::encode_query_component, templates::playback::Links,
+    protocol::{BookDetails, BookPage},
+    simple::encode_query_component,
+    templates::playback::Links,
 };
 use std::collections::BTreeMap;
 
@@ -24,9 +29,12 @@ fn episode(path: &str) -> Option<(&str, u32)> {
 }
 
 fn catalog(body: &str) -> Result<BookPage> {
-    web::catalog::<Av1>(body, "main section div.grid article", &[
-        ("a", "href"), ("header h3", ""), ("div figure img", "src")
-    ], false)
+    web::catalog::<Av1>(
+        body,
+        "main section div.grid article",
+        &[("a", "href"), ("header h3", ""), ("div figure img", "src")],
+        false,
+    )
 }
 
 impl Web for Av1 {
@@ -35,20 +43,32 @@ impl Web for Av1 {
     const NAME: &'static str = "AnimeAV1";
     const LANG: &'static str = "es";
     const BASE: &'static str = "https://animeav1.com";
-    const INFO: &'static str = "Anime subtitulado y doblado para México. Selección por episodio y servidor.";
+    const INFO: &'static str =
+        "Anime subtitulado y doblado para México. Selección por episodio y servidor.";
     const LISTS: &'static [(&'static str, &'static str)] = &[
-        ("latest", "Últimos episodios"), ("films", "Películas"), ("anime", "Animes"), ("airing", "En emisión")
+        ("latest", "Últimos episodios"),
+        ("films", "Películas"),
+        ("anime", "Animes"),
+        ("airing", "En emisión"),
     ];
 
     fn list(id: &str, page: u32) -> Result<BookPage> {
-        if page != 1 { return Ok(web::empty()); }
+        if page != 1 {
+            return Ok(web::empty());
+        }
         if id == "latest" {
             let html = web::fetch::<Self>(&format!("{}/", Self::BASE))?;
             let mut entries = web::empty();
-            for row in rows(&html, "main section:nth-child(1) div.grid article", &[
-                ("a", "href"), ("header div", ""), ("div figure img", "src")
-            ], 128)? {
-                let Some((work, _)) = field(&row, 0).and_then(web::path::<Self>).and_then(episode) else { continue };
+            for row in rows(
+                &html,
+                "main section:nth-child(1) div.grid article",
+                &[("a", "href"), ("header div", ""), ("div figure img", "src")],
+                128,
+            )? {
+                let Some((work, _)) = field(&row, 0).and_then(web::path::<Self>).and_then(episode)
+                else {
+                    continue;
+                };
                 let Some(name) = field(&row, 1) else { continue };
                 if let Some(item) = web::item::<Self>(work, name, field(&row, 2))
                     && !entries.books.iter().any(|book| book.key == item.key)
@@ -64,35 +84,66 @@ impl Web for Av1 {
             "airing" => "&status=emision&order=score",
             _ => return Err(Fail::Unsupported),
         };
-        catalog(&web::fetch::<Self>(&format!("{}/catalogo?{params}", Self::BASE))?)
+        catalog(&web::fetch::<Self>(&format!(
+            "{}/catalogo?{params}",
+            Self::BASE
+        ))?)
     }
     fn search(query: &str, page: u32) -> Result<BookPage> {
-        if page != 1 { return Ok(web::empty()); }
-        let url = format!("{}/catalogo?search={}", Self::BASE, encode_query_component(query));
+        if page != 1 {
+            return Ok(web::empty());
+        }
+        let url = format!(
+            "{}/catalogo?search={}",
+            Self::BASE,
+            encode_query_component(query)
+        );
         catalog(&web::fetch::<Self>(&url)?)
     }
     fn kind(path: &str) -> Result<&'static str> {
         show(path).map(|_| "anime").ok_or(Fail::Permission)
     }
     fn details(path: &str, html: &str) -> Result<BookDetails> {
-        web::info::<Self>(path, html, &[
-            ("main article h1", ""), ("main article div.entry p", ""), ("main article figure img", "src"),
-        ], Some("main article header a.btn-line-o"))
+        web::info::<Self>(
+            path,
+            html,
+            &[
+                ("main article h1", ""),
+                ("main article div.entry p", ""),
+                ("main article figure img", "src"),
+            ],
+            Some("main article header a.btn-line-o"),
+        )
     }
     fn episodes(path: &str, html: &str) -> Result<Vec<Episode>> {
         let mut found = BTreeMap::new();
-        for row in rows(html, "main section.from-mute article a[href]", &[("", "href"), ("", "")], 512)? {
-            let Some(target) = field(&row, 0).and_then(web::path::<Self>) else { continue };
-            let Some((work, n)) = episode(target) else { continue };
-            if work != path { continue; }
-            let title = field(&row, 1).map(str::to_owned).unwrap_or_else(|| format!("Episodio {n}"));
+        for row in rows(
+            html,
+            "main section.from-mute article a[href]",
+            &[("", "href"), ("", "")],
+            512,
+        )? {
+            let Some(target) = field(&row, 0).and_then(web::path::<Self>) else {
+                continue;
+            };
+            let Some((work, n)) = episode(target) else {
+                continue;
+            };
+            if work != path {
+                continue;
+            }
+            let title = field(&row, 1)
+                .map(str::to_owned)
+                .unwrap_or_else(|| format!("Episodio {n}"));
             if let Some(ep) = web::episode::<Self>(target, &title, Some(n)) {
                 found.entry(n).or_insert(ep);
             }
         }
         Ok(found.into_values().collect())
     }
-    fn playable(path: &str) -> bool { episode(path).is_some() }
+    fn playable(path: &str) -> bool {
+        episode(path).is_some()
+    }
     fn resolve(page: &str, html: &str, links: &mut Links) -> Result<()> {
         let target = web::path::<Self>(page).ok_or(Fail::Permission)?;
         for row in rows(html, "link[rel=canonical]", &[("", "href")], 2)? {
@@ -100,7 +151,9 @@ impl Web for Av1 {
                 return Err(Fail::Stale);
             }
         }
-        for track in servers::list(html)? { links.add(track)?; }
+        for track in servers::list(html)? {
+            links.add(track)?;
+        }
         Ok(())
     }
 }

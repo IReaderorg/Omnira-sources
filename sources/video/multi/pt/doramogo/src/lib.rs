@@ -2,7 +2,10 @@
 //! Direct public playlist branch only. Never guess a proxy, substitute a
 //! missing season or probe stream URLs during catalog operations.
 use europe_video::{Fail, https};
-use omnira_regional_video::{Guest, media, web::{self, Episode, Hosted, Result, Web, field, rows}};
+use omnira_regional_video::{
+    Guest, media,
+    web::{self, Episode, Hosted, Result, Web, field, rows},
+};
 use omnira_source_sdk::{
     protocol::{BookDetails, BookPage},
     simple::encode_query_component,
@@ -31,13 +34,20 @@ fn n(raw: &str) -> Option<u32> {
 fn entry(path: &str) -> Option<Entry<'_>> {
     let mut fields = web::route(path).ok()?.trim_end_matches('/').split('/');
     let kind = fields.next()?;
-    let slug = fields.next().filter(|s| !s.contains('.') && s.starts_with(|c: char| c.is_ascii_alphanumeric()))?;
+    let slug = fields
+        .next()
+        .filter(|s| !s.contains('.') && s.starts_with(|c: char| c.is_ascii_alphanumeric()))?;
     match (kind, fields.next(), fields.next(), fields.next()) {
         ("filmes", None, None, None) => Some(Entry::Film(slug)),
         ("series", None, None, None) => Some(Entry::Series(slug)),
         ("series", Some(s), Some(e), None) => {
-            let season = n(s.strip_prefix("temporada-").or_else(|| s.strip_prefix("temporada_"))?)?;
-            let ep = n(e.strip_prefix("episodio-").or_else(|| e.strip_prefix("ep-")).or_else(|| e.strip_prefix("ep"))?)?;
+            let season = n(s
+                .strip_prefix("temporada-")
+                .or_else(|| s.strip_prefix("temporada_"))?)?;
+            let ep = n(e
+                .strip_prefix("episodio-")
+                .or_else(|| e.strip_prefix("ep-"))
+                .or_else(|| e.strip_prefix("ep"))?)?;
             Some(Entry::Episode(slug, season, ep))
         }
         _ => None,
@@ -47,23 +57,34 @@ fn entry(path: &str) -> Option<Entry<'_>> {
 fn suffix(path: &str) -> Result<String> {
     let (slug, tail) = match entry(path) {
         Some(Entry::Film(slug)) => (slug, "stream".to_owned()),
-        Some(Entry::Episode(slug, season, episode)) => (slug, format!("{season:02}-temporada/{episode:02}")),
+        Some(Entry::Episode(slug, season, episode)) => {
+            (slug, format!("{season:02}-temporada/{episode:02}"))
+        }
         _ => return Err(Fail::Permission),
     };
-    Ok(format!("/{}/{slug}/{tail}/stream.m3u8", slug[..1].to_ascii_uppercase()))
+    Ok(format!(
+        "/{}/{slug}/{tail}/stream.m3u8",
+        slug[..1].to_ascii_uppercase()
+    ))
 }
 
 fn playlists<'a>(html: &'a str, suffix: &str) -> Result<Vec<&'a str>> {
     let mut seen = BTreeSet::new();
     let mut result = Vec::new();
     for script in html.split("<script").skip(1).take(128) {
-        let Some((_, body)) = script.split_once('>') else { continue };
-        let Some((body, _)) = body.split_once("</script>") else { continue };
+        let Some((_, body)) = script.split_once('>') else {
+            continue;
+        };
+        let Some((body, _)) = body.split_once("</script>") else {
+            continue;
+        };
         if body.len() > 128 * 1024 || !body.contains("stream.m3u8") {
             continue;
         }
         let lower = body.to_ascii_lowercase();
-        if ["widevine", "licenseurl", "drm", "encrypted", "trailer"].iter().any(|flag| lower.contains(flag))
+        if ["widevine", "licenseurl", "drm", "encrypted", "trailer"]
+            .iter()
+            .any(|flag| lower.contains(flag))
         {
             continue;
         }
@@ -83,18 +104,44 @@ fn playlists<'a>(html: &'a str, suffix: &str) -> Result<Vec<&'a str>> {
 fn cards(url: &str, search: bool, n: u32) -> Result<BookPage> {
     let body = web::fetch::<Site>(url)?;
     let next = n + 1;
-    let nav = format!("a[href*='/pagina/{next}'], a[href*='pagina={next}'], a[href*='page={next}']");
+    let nav =
+        format!("a[href*='/pagina/{next}'], a[href*='pagina={next}'], a[href*='page={next}']");
     let more = !rows(&body, &nav, &[("", "href")], 64)?.is_empty();
-    let selector = if search { ".doramogo-search-result-card" } else { ".episode-card" };
+    let selector = if search {
+        ".doramogo-search-result-card"
+    } else {
+        ".episode-card"
+    };
     let mut result = web::empty();
     let mut seen = BTreeSet::new();
-    for row in rows(&body, selector, &[
-        ("a[href^='/series/'], a[href^='/filmes/']", "href"), ("#doramogo-search-result-title a, h3", ""),
-        ("img", "data-src"), ("a", "href"), ("a", "title"), ("img", "src"), ("img", "alt"),
-    ], 256)? {
-        let Some(href) = field(&row, 0).or_else(|| field(&row, 3)) else { continue };
-        let Some(title) = field(&row, 1).or_else(|| field(&row, 4)).or_else(|| field(&row, 6)) else { continue };
-        let Some(mut item) = web::item::<Site>(href, title, field(&row, 2).or_else(|| field(&row, 5))) else { continue };
+    for row in rows(
+        &body,
+        selector,
+        &[
+            ("a[href^='/series/'], a[href^='/filmes/']", "href"),
+            ("#doramogo-search-result-title a, h3", ""),
+            ("img", "data-src"),
+            ("a", "href"),
+            ("a", "title"),
+            ("img", "src"),
+            ("img", "alt"),
+        ],
+        256,
+    )? {
+        let Some(href) = field(&row, 0).or_else(|| field(&row, 3)) else {
+            continue;
+        };
+        let Some(title) = field(&row, 1)
+            .or_else(|| field(&row, 4))
+            .or_else(|| field(&row, 6))
+        else {
+            continue;
+        };
+        let Some(mut item) =
+            web::item::<Site>(href, title, field(&row, 2).or_else(|| field(&row, 5)))
+        else {
+            continue;
+        };
         if let Some(Entry::Episode(_, s, ep)) = web::path::<Site>(href).and_then(entry) {
             item.title.push_str(&format!(" · T{s} E{ep}"));
         }
@@ -112,13 +159,24 @@ impl Web for Site {
     const NAME: &'static str = "Doramogo";
     const LANG: &'static str = "pt";
     const BASE: &'static str = "https://www.doramogo.net";
-    const INFO: &'static str = "Doramas por gênero e idioma. Filmes e episódios com playlists públicas identificadas.";
+    const INFO: &'static str =
+        "Doramas por gênero e idioma. Filmes e episódios com playlists públicas identificadas.";
     const LISTS: &'static [(&'static str, &'static str)] = &[
-        ("latest", "Episódios Recentes"), ("dub", "Doramas Dublados"),
-        ("sub", "Doramas Legendados"), ("acao", "Ação"), ("aventura", "Aventura"),
-        ("comedia", "Comédia"), ("crime", "Crime"), ("drama", "Drama"),
-        ("familia", "Família"), ("fantasia", "Fantasia"), ("ficcao-cientifica", "Ficção Científica"),
-        ("misterio", "Mistério"), ("reality", "Reality Shows"), ("sci-fi", "Sci-Fi"), ("films", "Filmes"),
+        ("latest", "Episódios Recentes"),
+        ("dub", "Doramas Dublados"),
+        ("sub", "Doramas Legendados"),
+        ("acao", "Ação"),
+        ("aventura", "Aventura"),
+        ("comedia", "Comédia"),
+        ("crime", "Crime"),
+        ("drama", "Drama"),
+        ("familia", "Família"),
+        ("fantasia", "Fantasia"),
+        ("ficcao-cientifica", "Ficção Científica"),
+        ("misterio", "Mistério"),
+        ("reality", "Reality Shows"),
+        ("sci-fi", "Sci-Fi"),
+        ("films", "Filmes"),
     ];
 
     fn list(section: &str, n: u32) -> Result<BookPage> {
@@ -127,7 +185,8 @@ impl Web for Site {
             "latest" => format!("episodios?pagina={n}"),
             "dub" | "sub" => {
                 let lang = if section == "dub" { "DUB" } else { "LEG" };
-                let mut value = format!("dorama?slug=&status=&ano=&classificacao_idade=&idiomar={lang}");
+                let mut value =
+                    format!("dorama?slug=&status=&ano=&classificacao_idade=&idiomar={lang}");
                 if n > 1 {
                     value.push_str(&format!("&pagina={n}"));
                 }
@@ -167,30 +226,59 @@ impl Web for Site {
     }
 
     fn details(path: &str, html: &str) -> Result<BookDetails> {
-        web::info::<Self>(path, html, &[
-            ("h1", ""), ("#sinopse-text, #synopsis p, .synopsis-text", ""),
-            ("meta[property='og:image']", "content"), ("meta[property='og:title']", "content"), ("#w-55", "src"),
-        ], Some(".gens a"))
+        web::info::<Self>(
+            path,
+            html,
+            &[
+                ("h1", ""),
+                ("#sinopse-text, #synopsis p, .synopsis-text", ""),
+                ("meta[property='og:image']", "content"),
+                ("meta[property='og:title']", "content"),
+                ("#w-55", "src"),
+            ],
+            Some(".gens a"),
+        )
     }
 
     fn episodes(path: &str, body: &str) -> Result<Vec<Episode>> {
         let series = match entry(path) {
-            Some(Entry::Film(_)) => return web::film::<Self>(path, &Self::details(path, body)?.title),
+            Some(Entry::Film(_)) => {
+                return web::film::<Self>(path, &Self::details(path, body)?.title);
+            }
             Some(Entry::Episode(_, season, number)) => {
-                return Ok(vec![part(path, &Self::details(path, body)?.title, season, number)?]);
+                return Ok(vec![part(
+                    path,
+                    &Self::details(path, body)?.title,
+                    season,
+                    number,
+                )?]);
             }
             Some(Entry::Series(slug)) => slug,
             None => return Err(Fail::Permission),
         };
         let mut result = Vec::new();
         let mut seen = BTreeSet::new();
-        for row in rows(body, ".dorama-one-episode-item[href]", &[("", "href"), (".episode-title", "")], 512)? {
-            let Some(path) = field(&row, 0).and_then(web::path::<Self>) else { continue };
-            let Some(Entry::Episode(slug, season, number)) = entry(path) else { continue };
+        for row in rows(
+            body,
+            ".dorama-one-episode-item[href]",
+            &[("", "href"), (".episode-title", "")],
+            512,
+        )? {
+            let Some(path) = field(&row, 0).and_then(web::path::<Self>) else {
+                continue;
+            };
+            let Some(Entry::Episode(slug, season, number)) = entry(path) else {
+                continue;
+            };
             if slug != series || !seen.insert((season, number)) {
                 continue;
             }
-            result.push(part(path, field(&row, 1).unwrap_or_default(), season, number)?);
+            result.push(part(
+                path,
+                field(&row, 1).unwrap_or_default(),
+                season,
+                number,
+            )?);
         }
         Ok(result)
     }
@@ -203,12 +291,18 @@ impl Web for Site {
         let path = web::path::<Self>(page).ok_or(Fail::Permission)?;
         let mut players = BTreeSet::new();
         for url in playlists(body, &suffix(path)?)? {
-            let Some(host) = url.strip_prefix("https://").and_then(|s| s.split_once('/')).map(|pair| pair.0) else {
+            let Some(host) = url
+                .strip_prefix("https://")
+                .and_then(|s| s.split_once('/'))
+                .map(|pair| pair.0)
+            else {
                 continue;
             };
             let id = host.replace('.', "_");
-            if media::label(&id).is_some() && players.insert(id.clone())
-                && let Some(video) = media::video(url, Some("hls"), Self::NAME, None, None, None, &id)
+            if media::label(&id).is_some()
+                && players.insert(id.clone())
+                && let Some(video) =
+                    media::video(url, Some("hls"), Self::NAME, None, None, None, &id)
             {
                 links.add(video)?;
             }
@@ -218,7 +312,8 @@ impl Web for Site {
 }
 
 fn part(path: &str, title: &str, season: u32, number: u32) -> Result<Episode> {
-    let mut result = web::episode::<Site>(path, title, Some(number)).ok_or(Fail::InvalidResponse)?;
+    let mut result =
+        web::episode::<Site>(path, title, Some(number)).ok_or(Fail::InvalidResponse)?;
     result.season = Some((season, format!("Temporada {season}")));
     Ok(result)
 }
@@ -229,10 +324,21 @@ mod tests {
 
     #[test]
     fn episode_requires_real_series_and_both_numbers() {
-        assert_eq!(suffix("series/vento/temporada-2/episodio-3").unwrap(), "/V/vento/02-temporada/03/stream.m3u8");
-        assert_eq!(suffix("filmes/vento/").unwrap(), "/V/vento/stream/stream.m3u8");
-        for invalid in ["series/vento", "series/vento/episodio-3", "series/vento/temporada-2/episodio-0",
-                        "series/vento/temporada-2/episodio-3/promo", "filmes/vento?clip=trailer"] {
+        assert_eq!(
+            suffix("series/vento/temporada-2/episodio-3").expect("season and episode playlist"),
+            "/V/vento/02-temporada/03/stream.m3u8"
+        );
+        assert_eq!(
+            suffix("filmes/vento/").expect("film playlist"),
+            "/V/vento/stream/stream.m3u8"
+        );
+        for invalid in [
+            "series/vento",
+            "series/vento/episodio-3",
+            "series/vento/temporada-2/episodio-0",
+            "series/vento/temporada-2/episodio-3/promo",
+            "filmes/vento?clip=trailer",
+        ] {
             assert!(suffix(invalid).is_err());
         }
     }
@@ -243,7 +349,11 @@ mod tests {
             <script>drm: true, file:'https://protected.example.org/V/vento/02-temporada/03/stream.m3u8'</script>
             <script>file:"https://media.example.org/V/vento/02-temporada/03/stream.m3u8?nocache=7";
             file2:"https://media.example.org/V/vento/02-temporada/03/stream.m3u8?nocache=8";</script>"#;
-        let valid = playlists(data, "/V/vento/02-temporada/03/stream.m3u8").unwrap();
-        assert_eq!(valid, ["https://media.example.org/V/vento/02-temporada/03/stream.m3u8?nocache=7"]);
+        let valid = playlists(data, "/V/vento/02-temporada/03/stream.m3u8")
+            .expect("clear playlist for the selected episode");
+        assert_eq!(
+            valid,
+            ["https://media.example.org/V/vento/02-temporada/03/stream.m3u8?nocache=7"]
+        );
     }
 }

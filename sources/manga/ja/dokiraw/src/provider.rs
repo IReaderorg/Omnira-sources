@@ -1,22 +1,26 @@
 use crate::{SITE, reader::*};
 use omnira_source_sdk::{simple::encode_query_component as encode, templates::catalog::Select};
 
-const GENRE: Select<'static> = Select { id: "genre", label: "Genre", options: &[
-    ("Genre", "Genre"),
-    ("All", ""),
-    ("フルカラー", "フルカラー"),
-    ("Ecchi", "Ecchi"),
-    ("エロい", "エロい"),
-    ("コメディ", "コメディ"),
-    ("ロマンス", "ロマンス"),
-    ("アクション", "アクション"),
-    ("スポーツ", "スポーツ"),
-    ("ファンタジー", "ファンタジー"),
-    ("SF", "SF"),
-    ("異世界", "異世界"),
-    ("心理的", "心理的"),
-    ("青年", "青年"),
-] };
+const GENRE: Select<'static> = Select {
+    id: "genre",
+    label: "Genre",
+    options: &[
+        ("Genre", "Genre"),
+        ("All", ""),
+        ("フルカラー", "フルカラー"),
+        ("Ecchi", "Ecchi"),
+        ("エロい", "エロい"),
+        ("コメディ", "コメディ"),
+        ("ロマンス", "ロマンス"),
+        ("アクション", "アクション"),
+        ("スポーツ", "スポーツ"),
+        ("ファンタジー", "ファンタジー"),
+        ("SF", "SF"),
+        ("異世界", "異世界"),
+        ("心理的", "心理的"),
+        ("青年", "青年"),
+    ],
+};
 
 pub fn filters() -> Vec<FilterDef> {
     vec![GENRE.definition()]
@@ -50,7 +54,9 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     let doc = document(&url)?;
     let mut books = vec![];
     for card in doc.select("div[class*=manga-item_item]")? {
-        let Some(link) = card.select_first("a")? else { continue };
+        let Some(link) = card.select_first("a")? else {
+            continue;
+        };
         let path = href(&link)?;
         validate(&path)?;
         let title = field(&card, "h3")?.ok_or(BAD)?;
@@ -58,7 +64,10 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
         books.push(book(&path, &title, thumbnail.as_deref())?);
     }
     let has_next_page = books.len() == if mode == "popular" { 36 } else { 20 };
-    Ok(BookPage { books, has_next_page })
+    Ok(BookPage {
+        books,
+        has_next_page,
+    })
 }
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {
@@ -75,15 +84,20 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     }
     lines.extend(doc.select("div.work-break p")?.last().map(Node::text));
     Ok(BookDetails {
-        key, title: field(&doc, "div[class*=manga-detail_boxInfo] h1")?.ok_or(BAD)?,
-        author: None, status: field(&doc, "div[class*=manga-detail_boxInfo] > div")?,
-        genres, cover_url: cover(attr(&doc, "img[src*=cover]", "src")?.as_deref()),
+        key,
+        title: field(&doc, "div[class*=manga-detail_boxInfo] h1")?.ok_or(BAD)?,
+        author: None,
+        status: field(&doc, "div[class*=manga-detail_boxInfo] > div")?,
+        genres,
+        cover_url: cover(attr(&doc, "img[src*=cover]", "src")?.as_deref()),
         description: (!lines.is_empty()).then(|| lines.join("\n\n")),
     })
 }
 
 pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
-    crate::cards::index(path, n, "a:has(div[class*=manga-detail_chapter])", |a| field(a, "span")?.ok_or_else(|| BAD.into()))
+    crate::cards::index(path, n, "a:has(div[class*=manga-detail_chapter])", |a| {
+        field(a, "span")?.ok_or_else(|| BAD.into())
+    })
 }
 
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {

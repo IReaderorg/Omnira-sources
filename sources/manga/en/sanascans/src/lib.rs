@@ -17,7 +17,9 @@ static SITE: Site = Site {
 struct Provider;
 
 impl mihon_iken::Config for Provider {
-    fn site() -> &'static Site { &SITE }
+    fn site() -> &'static Site {
+        &SITE
+    }
     const HTML: bool = false;
     const NOVEL_INDEX: bool = false;
     const FILENAME_ORDER: bool = true;

@@ -29,9 +29,12 @@ fn coordinate<'a>(word: &'a str, prefixes: &[&str]) -> Option<(u32, &'a str)> {
 // a separator is descriptive metadata, not an additional episode number.
 fn range_tail(rest: &str) -> bool {
     let tail = rest.trim_start();
-    let Some(value) = ["-", "–", "—", "to ", "through ", "&", ",", "/", "+", ".", "and "]
-        .iter().find_map(|prefix| tail.strip_prefix(prefix)).map(str::trim_start)
-    else {
+    let Some(value) = [
+        "-", "–", "—", "to ", "through ", "&", ",", "/", "+", ".", "and ",
+    ]
+    .iter()
+    .find_map(|prefix| tail.strip_prefix(prefix))
+    .map(str::trim_start) else {
         return false;
     };
     let digits = value.bytes().take_while(u8::is_ascii_digit).count();
@@ -39,10 +42,14 @@ fn range_tail(rest: &str) -> bool {
         return false;
     }
     let suffix = &value[digits..];
-    !["p", "k", "mb", "gb", "bit", "fps", "hz", "ch"].iter().any(|unit| {
-        suffix.trim_start().strip_prefix(unit)
-            .is_some_and(|after| !after.starts_with(|c: char| c.is_ascii_alphanumeric()))
-    })
+    !["p", "k", "mb", "gb", "bit", "fps", "hz", "ch"]
+        .iter()
+        .any(|unit| {
+            suffix
+                .trim_start()
+                .strip_prefix(unit)
+                .is_some_and(|after| !after.starts_with(|c: char| c.is_ascii_alphanumeric()))
+        })
 }
 
 #[derive(Clone, Copy, Default)]
@@ -56,7 +63,11 @@ pub(super) struct Marker {
 impl Marker {
     fn record(&mut self, season: bool, number: u32, rest: &str) {
         self.serial = true;
-        let slot = if season { &mut self.season } else { &mut self.episode };
+        let slot = if season {
+            &mut self.season
+        } else {
+            &mut self.episode
+        };
         if (!season && number == 0)
             || slot.replace(number).is_some_and(|prior| prior != number)
             || range_tail(rest)
@@ -81,7 +92,8 @@ impl Marker {
             if b.is_ascii_digit() {
                 // Explicit season x episode form, never image dimensions.
                 let width = word.bytes().take_while(u8::is_ascii_digit).count();
-                if width <= 2 && word[width..].starts_with('x')
+                if width <= 2
+                    && word[width..].starts_with('x')
                     && let Some((episode, tail)) = coordinate(&word[width..], &["x"])
                     && !tail.starts_with(|c: char| c.is_ascii_alphanumeric())
                     && let Ok(season) = word[..width].parse()
@@ -118,7 +130,9 @@ impl Marker {
                 result.record(true, number, rest);
                 word = rest;
             }
-            if let Some((number, rest)) = coordinate(word, &["episodes", "episode", "eps", "ep", "e"]) {
+            if let Some((number, rest)) =
+                coordinate(word, &["episodes", "episode", "eps", "ep", "e"])
+            {
                 if rest.starts_with(|c: char| c.is_ascii_alphanumeric()) {
                     if coordinate(rest, &["episode", "ep", "e"]).is_some() {
                         result.serial = true;
@@ -307,8 +321,15 @@ mod marker_cases {
     #[test]
     fn bundles_and_fractional_numbers_never_resolve_as_a_single_episode_or_movie() {
         for label in [
-            "Episodes 1-3", "S01E02–E03", "Season 1 to 2 Episode 3", "Ep 2.5",
-            "E01 & 02", "S02E03E04", "Episode 2 through 5", "2x03 + 4", "S01 Special 2",
+            "Episodes 1-3",
+            "S01E02–E03",
+            "Season 1 to 2 Episode 3",
+            "Ep 2.5",
+            "E01 & 02",
+            "S02E03E04",
+            "Episode 2 through 5",
+            "2x03 + 4",
+            "S01 Special 2",
         ] {
             let mut numbers = Numbers::default();
             numbers.observe(label).unwrap();
@@ -323,7 +344,12 @@ mod marker_cases {
         for label in ["Specials", "Episode 2", "S00E00", "Special 4", "OVA 0"] {
             index.observe(label).unwrap();
         }
-        let meta = [Video { season: 0, episode: 3, title: None, name: None }];
+        let meta = [Video {
+            season: 0,
+            episode: 3,
+            title: None,
+            name: None,
+        }];
         let rows = index.entries(Some(&meta)).unwrap();
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].id, "S00E04");
@@ -333,12 +359,21 @@ mod marker_cases {
     #[test]
     fn explicit_specials_and_quality_suffixes_preserve_coordinates() {
         let mut numbers = Numbers::default();
-        for label in ["S00E01", "Special 2", "OVA 3", "02x10", "Season 2 Episode 11 - 720p"] {
+        for label in [
+            "S00E01",
+            "Special 2",
+            "OVA 3",
+            "02x10",
+            "Season 2 Episode 11 - 720p",
+        ] {
             numbers.observe(label).unwrap();
         }
         let episodes = numbers.entries(None).unwrap();
         assert_eq!(
-            episodes.iter().map(|row| row.id.as_str()).collect::<Vec<_>>(),
+            episodes
+                .iter()
+                .map(|row| row.id.as_str())
+                .collect::<Vec<_>>(),
             ["S00E01", "S00E02", "S00E03", "S02E10", "S02E11"]
         );
         assert!(!Marker::parse("Special Edition 1920x1080").serial);

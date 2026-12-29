@@ -13,7 +13,11 @@ const KIND: &str = "manga";
 const DESCRIPTION: &str = "Comic Earth Star · ja · manga";
 const MATURE: bool = false;
 const LATEST: bool = true;
-const DEFAULT: &[&str] = &["14079602755185553136","14079602755185553138","14079602755185553142"];
+const DEFAULT: &[&str] = &[
+    "14079602755185553136",
+    "14079602755185553138",
+    "14079602755185553142",
+];
 const GROUPS: &[(&str, &[&str])] = &[
     ("すべて", DEFAULT),
     ("連載中", &["14079602755185553136"]),
@@ -35,9 +39,7 @@ const GROUPS: &[(&str, &[&str])] = &[
     ("開発・開拓", &["Genre:12207421983825514389"]),
     ("動物", &["Genre:12207421983825514390"]),
 ];
-const MAGAZINES: &[(&str, &str)] = &[
-
-];
+const MAGAZINES: &[(&str, &str)] = &[];
 
 #[path = "../../../../../templates/mihon_gigaviewer/family.rs"]
 mod family;

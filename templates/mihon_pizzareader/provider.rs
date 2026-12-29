@@ -7,8 +7,14 @@ pub fn filters() -> Vec<FilterDef> {
 }
 
 pub fn validate(path: &str) -> ResultOf<()> {
-    if path.len() > 512 || path.split('/').any(|p| p.is_empty() || matches!(p, "." | "..")
-        || !p.bytes().all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b)))
+    if path.len() > 512
+        || path.split('/').any(|p| {
+            p.is_empty()
+                || matches!(p, "." | "..")
+                || !p
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b))
+        })
     {
         return Err(DENIED.into());
     }
@@ -45,21 +51,30 @@ pub fn catalog(mode: &str, q: &str, page: u32, _: &[FilterValue]) -> ResultOf<Bo
         let mut comics = array(&result["comics"])?.iter().collect::<Vec<_>>();
         if mode == "latest" {
             comics.retain(|row| !row["last_chapter"].is_null());
-            comics.sort_by(|a, b| b["last_chapter"]["published_on"].as_str()
-                .cmp(&a["last_chapter"]["published_on"].as_str()));
+            comics.sort_by(|a, b| {
+                b["last_chapter"]["published_on"]
+                    .as_str()
+                    .cmp(&a["last_chapter"]["published_on"].as_str())
+            });
             comics.truncate(10);
         }
         for row in comics {
             books.push(card(row)?);
         }
     }
-    Ok(BookPage { books, has_next_page: false })
+    Ok(BookPage {
+        books,
+        has_next_page: false,
+    })
 }
 
 fn comic(path: &str) -> ResultOf<Value> {
     // Only fetch a work route that the catalog actually published.
     let list = json(&format!("{SITE}/api/comics"))?;
-    if !array(&list["comics"])?.iter().any(|c| route(c).ok() == Some(path)) {
+    if !array(&list["comics"])?
+        .iter()
+        .any(|c| route(c).ok() == Some(path))
+    {
         return Err(DENIED.into());
     }
     let mut data = json(&format!("{SITE}/api/{path}"))?;
@@ -72,8 +87,12 @@ fn comic(path: &str) -> ResultOf<Value> {
 pub fn details(path: &str) -> ResultOf<BookDetails> {
     let row = comic(path)?;
     let item = card(&row)?;
-    let genres = row["genres"].as_array().into_iter().flatten()
-        .filter_map(|g| g["name"].as_str().map(str::to_owned)).collect();
+    let genres = row["genres"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|g| g["name"].as_str().map(str::to_owned))
+        .collect();
     let status = row["status"].as_str().and_then(|s| match s.get(..7)? {
         "In cors" | "On goin" => Some("Ongoing".into()),
         "Complet" | "Conclus" | "Conclud" => Some("Completed".into()),
@@ -81,10 +100,13 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
         _ => None,
     });
     Ok(BookDetails {
-        key: item.key, title: item.title, cover_url: item.cover_url,
+        key: item.key,
+        title: item.title,
+        cover_url: item.cover_url,
         author: row["author"].as_str().map(str::to_owned),
         description: row["description"].as_str().map(str::to_owned),
-        status, genres,
+        status,
+        genres,
     })
 }
 
@@ -98,8 +120,12 @@ pub fn chapters(path: &str, page: u32) -> ResultOf<ChapterPage> {
                 let sub = row["subchapter"].as_u64().unwrap_or(0);
                 v as f32 + format!("0.{sub}").parse::<f32>().unwrap_or_default()
             });
-            let teams = row["teams"].as_array().into_iter().flatten()
-                .filter_map(|t| t["name"].as_str()).collect::<Vec<_>>();
+            let teams = row["teams"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|t| t["name"].as_str())
+                .collect::<Vec<_>>();
             let mut title = required(&row["full_title"])?.to_owned();
             if !teams.is_empty() {
                 title.push_str(&format!(" [{}]", teams.join(", ")));
@@ -109,7 +135,10 @@ pub fn chapters(path: &str, page: u32) -> ResultOf<ChapterPage> {
         }
     }
     upload_dates(&mut chapters, &dates);
-    Ok(ChapterPage { chapters, has_next_page: false })
+    Ok(ChapterPage {
+        chapters,
+        has_next_page: false,
+    })
 }
 
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {

@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Kawanfilm public HTML branch. See NOTICE for CloudX attribution.
-mod gmr;
+pub mod gmr;
 
 const ID: &str = "org.omnira.id.kawanfilm";
 const KEY: &str = "kawanfilm";
 const NAME: &str = "Kawanfilm";
 const BASE: &str = "https://tv2.kawanfilm21.co";
-const DESCRIPTION: &str = "Telusuri film dan serial di Kawanfilm. Hanya tautan video langsung yang dapat dipilih.";
+const DESCRIPTION: &str =
+    "Telusuri film dan serial di Kawanfilm. Hanya tautan video langsung yang dapat dipilih.";
 const SERIES: bool = true;
 const HOME: &str = "article.item";
 const SEARCH: &str = "article.item";

@@ -126,7 +126,11 @@ fn detail(work: &str, episode: Option<u32>, rows: &[Row]) -> Result<String, Fail
 fn audio(label: &str) -> (Option<&'static str>, Option<&str>) {
     let mut edition = None;
     let mut spoken = None;
-    for text in label.split('[').skip(1).filter_map(|s| s.split_once(']').map(|p| p.0.trim())) {
+    for text in label
+        .split('[')
+        .skip(1)
+        .filter_map(|s| s.split_once(']').map(|p| p.0.trim()))
+    {
         let (variant, lang) = if let Some(value) = anime_direct::edition(text) {
             (value, None)
         } else if let Some((language, tag)) = text.rsplit_once(' ')
@@ -172,8 +176,10 @@ fn files(episode: Option<u32>, rows: &[Row], links: &mut Links) -> Result<(), Fa
             continue;
         }
         let (edition, lang) = audio(label);
-        streams.push(json!({"url":url,"id":id,"server":NAME,"name":label,"title":file,
-            "edition":edition,"lang":lang}));
+        streams.push(
+            json!({"url":url,"id":id,"server":NAME,"name":label,"title":file,
+            "edition":edition,"lang":lang}),
+        );
     }
     super::collect(&streams, &[], links)
 }
@@ -279,7 +285,10 @@ mod tests {
 
     #[test]
     fn retain_only_declared_audio_without_inventing_subtitle_files() {
-        assert_eq!(audio("Episode 3 [English Dub] 720p"), (Some("dub"), Some("en")));
+        assert_eq!(
+            audio("Episode 3 [English Dub] 720p"),
+            (Some("dub"), Some("en"))
+        );
         assert_eq!(audio("Episode 3 [Dual Audio]"), (Some("dual"), None));
         assert_eq!(audio("[Sub] 1080p"), (Some("sub"), None));
         assert_eq!(audio("[English Dub] [Spanish Dub]"), (None, None));

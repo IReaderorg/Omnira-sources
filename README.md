@@ -16,6 +16,15 @@ URL into **Repository HTTPS URL (index.json)**.
 https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/index.min.json
 ```
 
+The main address keeps the original sources and plugins. For additional
+manga, use **Add repository** again with the addresses you want.
+
+| Manga collection | Repository URL |
+| --- | --- |
+| English | `https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-en/index.min.json` |
+| Multilingual, Chinese, Hindi, Indonesian, Japanese, Korean, Thai and Vietnamese | `https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-asia/index.min.json` |
+| Other languages | `https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-world/index.min.json` |
+
 Choose **Save repository**, then open **Available**. Saving the address stays
 local. Choose **Review repository** for one enabled repository. For several,
 use **Refresh repositories** and review every destination before connecting.
@@ -42,7 +51,7 @@ a provider request. Keep credentials in the reader. A remote provider may requir
 an account or a working server. New protocols and native features need reader support.
 
 To update a plugin, edit its `plugins/<id>.json` file, keep its ID and kind stable,
-and increase the integer `version`. Run `python tools/build_repo.py` and
+and increase the integer `version`. Run `python tools/build_repo.py --split-catalog --out-dir NEW_DIRECTORY` and
 `python -B -m unittest discover -s tools -p test_build_repo.py`. The builder
 writes compact UTF-8 files of up to 32 KiB each and puts their URLs, sizes and
 SHA-256 digests in the optional `plugins` array of both indexes. It supports
@@ -103,7 +112,7 @@ order, error mapping and extension hooks are independently selectable.
 The host applies the same permissions and resource limits to every path.
 Use the public SDK alone for full control.
 
-`python tools/build_repo.py --gzip` additionally creates smaller
+`python tools/build_repo.py --split-catalog --out-dir NEW_DIRECTORY --gzip` additionally creates smaller
 `.wasm.gz` files when beneficial. Only serve them on the original URL
 with negotiated gzip encoding, `Vary: Accept-Encoding` and a raw fallback.
 Each digest covers the decoded module. Keep optional static PNG icons

@@ -1,11 +1,11 @@
 //! Apache-2.0. Adapted from Keiyoushi extensions-source@79b9d048914d
 //! src/ar/rocksmanga (Dto.kt, Filters.kt, RocksManga.kt).
-#[path = "../../../../../templates/mihon_regional/reader.rs"]
-mod reader;
-#[path = "../../../../../templates/mihon_romance/shared.rs"]
-mod shared;
 #[path = "../../../../../templates/mihon_romance/api.rs"]
 mod provider;
+#[path = "../../../../../templates/mihon_regional/reader.rs"]
+pub mod reader;
+#[path = "../../../../../templates/mihon_romance/shared.rs"]
+mod shared;
 
 const ID: &str = "org.omnira.ar.rocksmanga";
 const NAME: &str = "Rocks Manga";
@@ -19,12 +19,40 @@ const DESCRIPTION: &str = "Illustrated series from Rocks Manga.";
 const MODULE: &str = "rocksmanga";
 
 const CONFIG: provider::Api = provider::Api {
-    routes: ["/browse?page={page}&sort=most_viewed", "/browse?page={page}", "/browse?page={page}&search={query}"],
+    routes: [
+        "/browse?page={page}&sort=most_viewed",
+        "/browse?page={page}",
+        "/browse?page={page}&search={query}",
+    ],
     catalog: ["", "slug", "title", "cover_url", ""],
-    details: ["/manga/{work}", "/manga", "title", "cover_url", "synopsis", "authors", "status", "genres", "name"],
-    index: ["/manga/{work}", "/chapters", "number", "title", "number", "created_at", ""],
+    details: [
+        "/manga/{work}",
+        "/manga",
+        "title",
+        "cover_url",
+        "synopsis",
+        "authors",
+        "status",
+        "genres",
+        "name",
+    ],
+    index: [
+        "/manga/{work}",
+        "/chapters",
+        "number",
+        "title",
+        "number",
+        "created_at",
+        "",
+    ],
     reader: ["/manga/{work}/chapter/{chapter}", "/chapter/pages", ".", ""],
-    filters: &[("sort", "ترتيب حسب"), ("type", "النوع"), ("status", "الحالة"), ("genre", "التصنيفات"), ("genre_exclude", "استبعاد")],
+    filters: &[
+        ("sort", "ترتيب حسب"),
+        ("type", "النوع"),
+        ("status", "الحالة"),
+        ("genre", "التصنيفات"),
+        ("genre_exclude", "استبعاد"),
+    ],
     ascending: false,
 };
 

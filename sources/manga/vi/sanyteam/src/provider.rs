@@ -1,17 +1,22 @@
 use crate::{SITE, reader::*};
 use omnira_source_sdk::{simple::encode_query_component as encode, templates::catalog::Select};
 
-const SORT: Select<'static> = Select { id: "sort", label: "Sắp xếp", options: &[
-    ("Mặc định", ""),
-    ("Mới cập nhật", "modified"),
-    ("Truyện mới", "date"),
-    ("Bình luận", "comment_count"),
-    ("Tên truyện", "title"),
-] };
-const DIRECTION: Select<'static> = Select { id: "direction", label: "Thứ tự", options: &[
-    ("Giảm dần", "desc"),
-    ("Tăng dần", "asc"),
-] };
+const SORT: Select<'static> = Select {
+    id: "sort",
+    label: "Sắp xếp",
+    options: &[
+        ("Mặc định", ""),
+        ("Mới cập nhật", "modified"),
+        ("Truyện mới", "date"),
+        ("Bình luận", "comment_count"),
+        ("Tên truyện", "title"),
+    ],
+};
+const DIRECTION: Select<'static> = Select {
+    id: "direction",
+    label: "Thứ tự",
+    options: &[("Giảm dần", "desc"), ("Tăng dần", "asc")],
+};
 
 pub fn filters() -> Vec<FilterDef> {
     vec![SORT.definition(), DIRECTION.definition()]
@@ -24,7 +29,10 @@ pub fn validate(path: &str) -> ResultOf<()> {
 pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
     let mut path = "manga".to_owned();
     let mut args = vec![];
-    if let Some(raw) = q.strip_prefix(&format!("{SITE}/")).or_else(|| q.strip_prefix("https://www.teamsany.com/")) {
+    if let Some(raw) = q
+        .strip_prefix(&format!("{SITE}/"))
+        .or_else(|| q.strip_prefix("https://www.teamsany.com/"))
+    {
         let link = local_path(raw)?;
         if link.starts_with("genre/") {
             work_path(&link, "genre/")?;
@@ -50,7 +58,10 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
         }
         if let Some(sort) = SORT.selected(filters)?.filter(|s| !s.is_empty()) {
             args.push(format!("orderby={sort}"));
-            args.push(format!("order={}", DIRECTION.selected(filters)?.unwrap_or("desc")));
+            args.push(format!(
+                "order={}",
+                DIRECTION.selected(filters)?.unwrap_or("desc")
+            ));
         }
     }
     let mut url = format!("{SITE}/{path}/");
@@ -66,9 +77,18 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     for link in doc.select("div.animposx > a")? {
         let path = href(&link)?;
         validate(&path)?;
-        books.push(book(&path, &field(&link, ".title")?.ok_or(BAD)?, attr(&link, "img", "src")?.as_deref())?);
+        books.push(book(
+            &path,
+            &field(&link, ".title")?.ok_or(BAD)?,
+            attr(&link, "img", "src")?.as_deref(),
+        )?);
     }
-    Ok(BookPage { books, has_next_page: doc.select_first(".pagination a:has(.fa-caret-right)")?.is_some() })
+    Ok(BookPage {
+        books,
+        has_next_page: doc
+            .select_first(".pagination a:has(.fa-caret-right)")?
+            .is_some(),
+    })
 }
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {
@@ -80,9 +100,13 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     let mut author = None;
     lines.extend(field(&doc, ".infox .desc .entry-content")?);
     for span in doc.select(".spe span")? {
-        let Some(label) = field(&span, "b")? else { continue };
+        let Some(label) = field(&span, "b")? else {
+            continue;
+        };
         let text = span.text();
-        let value = text.trim_start_matches(&label).trim_start_matches([' ', ':']);
+        let value = text
+            .trim_start_matches(&label)
+            .trim_start_matches([' ', ':']);
         match label.as_str() {
             "Tác Giả" => author = Some(value.into()),
             "Tình Trạng" => status = Some(value.into()),
@@ -98,7 +122,11 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
         }
     }
     Ok(BookDetails {
-        key, title: field(&doc, ".infox h1.entry-title")?.ok_or(BAD)?, status, author, genres,
+        key,
+        title: field(&doc, ".infox h1.entry-title")?.ok_or(BAD)?,
+        status,
+        author,
+        genres,
         description: (!lines.is_empty()).then(|| lines.join("\n\n")),
         cover_url: cover(attr(&doc, ".infoanime .thumb img", "src")?.as_deref()),
     })
@@ -111,12 +139,18 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
         for row in doc.select("#chapter_list li")? {
             let link = row.select_first(".lchx a")?.ok_or(BAD)?;
             let number = field(&row, ".eps chapter")?.and_then(|s| {
-                s.split(|c: char| c != '.' && !c.is_ascii_digit()).next()?.parse().ok()
+                s.split(|c: char| c != '.' && !c.is_ascii_digit())
+                    .next()?
+                    .parse()
+                    .ok()
             });
             chapters.push(chapter(path, &href(&link)?, &link.text(), number)?);
         }
     }
-    Ok(ChapterPage { chapters, has_next_page: false })
+    Ok(ChapterPage {
+        chapters,
+        has_next_page: false,
+    })
 }
 
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {

@@ -85,12 +85,16 @@ jobs:
           path: batches
       - name: Assemble and validate the complete source catalog
         run: |
-          python3 tools/build_repo.py --assemble batches --shard-count 8 \
+          python3 tools/build_repo.py --assemble batches --shard-count 8 --split-catalog \
             --out-dir repo \
             --base-url "https://raw.githubusercontent.com/${{ github.repository }}/repo" \
             --repo-name "Omnira Official Sources"
           test -f repo/index.json
           test -f repo/index.min.json
+          for group in manga-en manga-asia manga-world; do
+            test -s "repo/$group/index.json"
+            test -s "repo/$group/index.min.json"
+          done
           ls -lh repo/ repo/wasm/
       - name: Upload repo/ artifact for publish
         if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')

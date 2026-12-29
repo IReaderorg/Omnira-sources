@@ -5,7 +5,10 @@ static SITE: Site = Site {
     id: "org.omnira.en.complexbowler",
     name: "Complex Bowler",
     lang: "en",
-    origins: &["https://complexbowler.neocities.org", "https://imgchest.com"],
+    origins: &[
+        "https://complexbowler.neocities.org",
+        "https://imgchest.com",
+    ],
     nsfw: false,
     latest: false,
     direction: "rtl",

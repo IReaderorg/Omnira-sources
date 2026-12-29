@@ -11,8 +11,8 @@ const LATEST: bool = true;
 #[path = "../../../../../templates/mihon_regional/turkish.rs"]
 mod series;
 const AERO: bool = false;
+mod provider;
 #[path = "../../../../../templates/mihon_regional/reader.rs"]
 pub mod reader;
-mod provider;
 
 omnira_source_sdk::export_extended_source!(reader::Reader);

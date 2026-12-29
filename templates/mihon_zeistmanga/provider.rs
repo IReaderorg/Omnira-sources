@@ -1,14 +1,22 @@
 //! Keiyoushi ZeistManga.kt, ZeistMangaDto.kt and local overrides. Apache-2.0.
 use crate::reader::*;
-use crate::{AUTHOR, BLOCK, CARD_TITLE, CARDS, CHAPTER, DESC, EXCLUDE, FILTERS, INFO, LABEL,
-    LATEST, LINK, NEW_FEED, PROFILE, SERIES, SITE, SITE_ID, STATUS, TAGS, THUMB, VALUE};
+use crate::{
+    AUTHOR, BLOCK, CARD_TITLE, CARDS, CHAPTER, DESC, EXCLUDE, FILTERS, INFO, LABEL, LATEST, LINK,
+    NEW_FEED, PROFILE, SERIES, SITE, SITE_ID, STATUS, TAGS, THUMB, VALUE,
+};
 use omnira_source_sdk::simple::encode_query_component as encode;
 
 pub fn filters() -> Vec<FilterDef> {
-    FILTERS.iter().map(|(id, choices)| FilterDef::Select {
-        id: id.to_string(), label: id.to_string(),
-        options: std::iter::once("All".to_string()).chain(choices.iter().map(|s| s.to_string())).collect(),
-    }).collect()
+    FILTERS
+        .iter()
+        .map(|(id, choices)| FilterDef::Select {
+            id: id.to_string(),
+            label: id.to_string(),
+            options: std::iter::once("All".to_string())
+                .chain(choices.iter().map(|s| s.to_string()))
+                .collect(),
+        })
+        .collect()
 }
 
 #[path = "../mihon_regional/blogger.rs"]
@@ -18,8 +26,13 @@ use blogger::{alternate, entries, local, tagged};
 
 fn post(path: &str) -> ResultOf<Value> {
     validate(path)?;
-    let response = json(&format!("{SITE}/feeds/posts/default/?alt=json&path={}", encode(&format!("/{path}"))))?;
-    let [row] = entries(&response)? else { return Err(BAD.into()) };
+    let response = json(&format!(
+        "{SITE}/feeds/posts/default/?alt=json&path={}",
+        encode(&format!("/{path}"))
+    ))?;
+    let [row] = entries(&response)? else {
+        return Err(BAD.into());
+    };
     if alternate(row)? != path {
         return Err(DENIED.into());
     }
@@ -29,18 +42,27 @@ fn post(path: &str) -> ResultOf<Value> {
 fn cards(doc: &Node, selector: &str, title: &str, anchor: &str) -> ResultOf<BookPage> {
     let mut books = vec![];
     for card in doc.select(selector)? {
-        let link = if anchor.is_empty() { card.attr("href") } else {
+        let link = if anchor.is_empty() {
+            card.attr("href")
+        } else {
             card.select_first(anchor)?.and_then(|a| a.attr("href"))
-        }.ok_or(BAD)?;
+        }
+        .ok_or(BAD)?;
         let title = card.select_first(title)?.ok_or(BAD)?.text();
         let img = card.select_first("img")?.and_then(|el| el.attr("src"));
         books.push(book(local(&link)?, &title, img.as_deref())?);
     }
-    Ok(BookPage { books, has_next_page: false })
+    Ok(BookPage {
+        books,
+        has_next_page: false,
+    })
 }
 
 pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
-    let empty = BookPage { books: vec![], has_next_page: false };
+    let empty = BookPage {
+        books: vec![],
+        has_next_page: false,
+    };
     if mode == "popular" && LATEST {
         if n != 1 {
             return Ok(empty);
@@ -86,19 +108,33 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
             continue;
         }
         let mut thumb = row["media$thumbnail"]["url"].as_str().map(str::to_string);
-        if thumb.is_none() && let Some(html) = row["content"]["$t"].as_str() {
-            thumb = Node::parse(html)?.select_first("img")?.and_then(|el| el.attr("src"));
+        if thumb.is_none()
+            && let Some(html) = row["content"]["$t"].as_str()
+        {
+            thumb = Node::parse(html)?
+                .select_first("img")?
+                .and_then(|el| el.attr("src"));
         }
-        books.push(book(alternate(row)?, required(&row["title"]["$t"])?, thumb.as_deref())?);
+        books.push(book(
+            alternate(row)?,
+            required(&row["title"]["$t"])?,
+            thumb.as_deref(),
+        )?);
     }
-    Ok(BookPage { books, has_next_page: rows.len() == 21 })
+    Ok(BookPage {
+        books,
+        has_next_page: rows.len() == 21,
+    })
 }
 
 fn text(doc: &Node, selector: &str) -> ResultOf<Option<String>> {
     if selector.is_empty() {
         return Ok(None);
     }
-    Ok(doc.select_first(selector)?.map(|el| el.text()).filter(|s| !s.trim().is_empty()))
+    Ok(doc
+        .select_first(selector)?
+        .map(|el| el.text())
+        .filter(|s| !s.trim().is_empty()))
 }
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {
@@ -118,9 +154,17 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     for line in profile.select(INFO)? {
         let label = text(&line, LABEL)?.unwrap_or_else(|| line.text());
         let value = text(&line, VALUE)?;
-        if author.is_none() && ["Author", "Autor", "Mangaka", "الكاتب", "Yazar"].iter().any(|s| label.contains(s)) {
+        if author.is_none()
+            && ["Author", "Autor", "Mangaka", "الكاتب", "Yazar"]
+                .iter()
+                .any(|s| label.contains(s))
+        {
             author = value;
-        } else if status.is_none() && ["Status", "Estado", "Durum", "الحالة"].iter().any(|s| label.contains(s)) {
+        } else if status.is_none()
+            && ["Status", "Estado", "Durum", "الحالة"]
+                .iter()
+                .any(|s| label.contains(s))
+        {
             status = value;
         } else if TAGS.is_empty() && (label.contains("Genre") || label.contains("Gênero")) {
             genres.extend(line.select("dd a")?.iter().map(Node::text));
@@ -142,8 +186,13 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
         text(&profile, DESC)?
     };
     Ok(BookDetails {
-        key, title: required(&row["title"]["$t"])?.into(),
-        author, status, description, genres, cover_url: cover(thumb.as_deref()),
+        key,
+        title: required(&row["title"]["$t"])?.into(),
+        author,
+        status,
+        description,
+        genres,
+        cover_url: cover(thumb.as_deref()),
     })
 }
 
@@ -157,18 +206,30 @@ fn feed_url(doc: &Node, path: &str) -> ResultOf<String> {
     let api = format!("{SITE}/feeds/posts/default/-");
     let category = encode(CHAPTER);
     let by_label = |s: &str| format!("{api}/{category}/{}", encode(s));
-    let attr = |selector: &str, key: &str| doc.select_first(selector)?
-        .and_then(|el| el.attr(key)).filter(|s| !s.is_empty()).ok_or_else(|| BAD.to_string());
+    let attr = |selector: &str, key: &str| {
+        doc.select_first(selector)?
+            .and_then(|el| el.attr(key))
+            .filter(|s| !s.is_empty())
+            .ok_or_else(|| BAD.to_string())
+    };
     match SITE_ID {
         "leitorreverse" | "reuomanga" | "apenasumafa" | "pinkrosa" => {
             return Ok(by_label(&attr(".chapter_get", "data-labelchapter")?));
         }
         "comicverse" => return Ok(by_label(&attr("[data-label]", "data-label")?)),
-        "aesirscans" => return Ok(by_label(attr("#chapterlist", "data-label")?.replace(['\'', ','], "").trim())),
+        "aesirscans" => {
+            return Ok(by_label(
+                attr("#chapterlist", "data-label")?
+                    .replace(['\'', ','], "")
+                    .trim(),
+            ));
+        }
         "traducoesdolipe" => {
             for script in doc.select("script")? {
                 let raw = script.outer_html();
-                if raw.contains("catNameProject") && let Some(name) = quoted(&raw, "(") {
+                if raw.contains("catNameProject")
+                    && let Some(name) = quoted(&raw, "(")
+                {
                     return Ok(by_label(name));
                 }
             }
@@ -183,13 +244,19 @@ fn feed_url(doc: &Node, path: &str) -> ResultOf<String> {
     };
     for script in doc.select(selector)? {
         if let Some(name) = quoted(&script.outer_html(), marker) {
-            return Ok(if NEW_FEED { format!("{api}/{}", encode(name)) } else { by_label(name) });
+            return Ok(if NEW_FEED {
+                format!("{api}/{}", encode(name))
+            } else {
+                by_label(name)
+            });
         }
     }
     if !NEW_FEED && let Some(el) = doc.select_first("#myUL > script[src]")? {
         let src = el.attr("src").ok_or(BAD)?;
         let route = src.split_once('?').ok_or(BAD)?.0;
-        if !route.starts_with("/feeds/posts/") || route.contains('%') && route.to_ascii_lowercase().contains("%2e") {
+        if !route.starts_with("/feeds/posts/")
+            || route.contains('%') && route.to_ascii_lowercase().contains("%2e")
+        {
             return Err(DENIED.into());
         }
         return Ok(format!("{SITE}{route}"));
@@ -217,19 +284,31 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     let mut chapters = vec![];
     // Blogger may cut a response at its byte limit before 150 entries.
     for index in 1..=n {
-        let data = json(&format!("{feed}?alt=json&start-index={start}&max-results=150"))?;
+        let data = json(&format!(
+            "{feed}?alt=json&start-index={start}&max-results=150"
+        ))?;
         let list = entries(&data)?;
-        let total = data["feed"]["openSearch$totalResults"]["$t"].as_str()
-            .and_then(|s| s.parse::<usize>().ok()).unwrap_or(list.len());
+        let total = data["feed"]["openSearch$totalResults"]["$t"]
+            .as_str()
+            .and_then(|s| s.parse::<usize>().ok())
+            .unwrap_or(list.len());
         start += list.len();
         let more = !list.is_empty() && start <= total;
         if index == n {
             for row in list.iter().filter(|r| tagged(r, CHAPTER)) {
-                chapters.push(chapter(path, alternate(row)?, required(&row["title"]["$t"])?, None)?);
+                chapters.push(chapter(
+                    path,
+                    alternate(row)?,
+                    required(&row["title"]["$t"])?,
+                    None,
+                )?);
             }
         }
         if !more || index == n {
-            return Ok(ChapterPage { chapters, has_next_page: more });
+            return Ok(ChapterPage {
+                chapters,
+                has_next_page: more,
+            });
         }
     }
     Err(BAD.into())
@@ -240,7 +319,10 @@ pub fn images(_: &str, id: &str) -> ResultOf<Images> {
     let doc = document(&format!("{SITE}/{id}"))?;
     let mut urls = vec![];
     if SITE_ID == "traducoesdolipe" {
-        let script = doc.select_first(".chapter script")?.ok_or(BAD)?.outer_html();
+        let script = doc
+            .select_first(".chapter script")?
+            .ok_or(BAD)?
+            .outer_html();
         let start = script.find("=[").ok_or(BAD)? + 1;
         let end = script[start..].find(']').ok_or(BAD)? + start;
         let raw: Vec<String> = serde_json::from_str(&script[start..=end]).map_err(|_| BAD)?;

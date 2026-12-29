@@ -8,10 +8,10 @@ const KIND: &str = "manga";
 const DESCRIPTION: &str = "KuroToon · th manga";
 const MATURE: bool = true;
 const LATEST: bool = true;
-#[path = "../../../../../templates/mihon_regional/svelte.rs"]
-mod svelte;
+mod provider;
 #[path = "../../../../../templates/mihon_regional/reader.rs"]
 pub mod reader;
-mod provider;
+#[path = "../../../../../templates/mihon_regional/svelte.rs"]
+mod svelte;
 
 omnira_source_sdk::export_extended_source!(reader::Reader);

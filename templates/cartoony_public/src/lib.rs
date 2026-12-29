@@ -14,11 +14,17 @@ const CODES: &[u8] = b"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 // Encode only the Arabic characters in provider slugs. A literal underscore
 // doubles so an ASCII title cannot alias an Arabic one. No decoded delimiter.
 pub fn target(path: &str) -> Option<String> {
-    if path.len() > 768 || path.contains('+') { return None; }
+    if path.len() > 768 || path.contains('+') {
+        return None;
+    }
     let mut chunks = path.split('%');
     chunks.next()?;
     for encoded in chunks {
-        if !encoded.as_bytes().first().is_some_and(|b| matches!(*b, b'8'..=b'9' | b'A'..=b'F' | b'a'..=b'f')) {
+        if !encoded
+            .as_bytes()
+            .first()
+            .is_some_and(|b| matches!(*b, b'8'..=b'9' | b'A'..=b'F' | b'a'..=b'f'))
+        {
             return None;
         }
     }
@@ -52,7 +58,11 @@ pub fn decode(handle: &str) -> Option<String> {
         if code == b'_' {
             output.push('_');
         } else {
-            output.push(LETTERS.chars().nth(CODES.iter().position(|c| *c == code)?)?);
+            output.push(
+                LETTERS
+                    .chars()
+                    .nth(CODES.iter().position(|c| *c == code)?)?,
+            );
         }
     }
     (target(&output)?.as_str() == handle).then_some(output)
@@ -66,7 +76,11 @@ pub fn episode<T: Web>(href: &str, title: &str, number: Option<u32>) -> Option<E
     let path = web::path::<T>(href)?;
     let handle = target(path)?;
     let name = title.trim();
-    if !T::playable(&handle) || name.is_empty() || name.len() > 512 || name.chars().any(char::is_control) {
+    if !T::playable(&handle)
+        || name.is_empty()
+        || name.len() > 512
+        || name.chars().any(char::is_control)
+    {
         return None;
     }
     Some(Episode {
@@ -84,16 +98,29 @@ pub fn add<T: Web>(links: &mut Links, raw: &str, label: Option<&str>) -> Result<
     let Some((domain, path)) = raw.strip_prefix("https://").and_then(|s| s.split_once('/')) else {
         return Ok(false);
     };
-    if raw.contains(['?', '#', '\\', '%', '@']) || raw.matches("://").count() != 1
-        || path.split('/').any(|part| matches!(part.to_ascii_lowercase().as_str(),
-            "" | "." | ".." | "embed" | "proxy" | "trailer" | "preview" | "drm" | "ads"))
+    if raw.contains(['?', '#', '\\', '%', '@'])
+        || raw.matches("://").count() != 1
+        || path.split('/').any(|part| {
+            matches!(
+                part.to_ascii_lowercase().as_str(),
+                "" | "." | ".." | "embed" | "proxy" | "trailer" | "preview" | "drm" | "ads"
+            )
+        })
     {
         return Ok(false);
     }
     let mut site = DefaultHasher::new();
     site.write(domain.as_bytes());
     let quality = label.and_then(media::quality);
-    let Some(track) = media::video(raw, None, T::NAME, quality, None, None, &site.finish().to_string()) else {
+    let Some(track) = media::video(
+        raw,
+        None,
+        T::NAME,
+        quality,
+        None,
+        None,
+        &site.finish().to_string(),
+    ) else {
         return Ok(false);
     };
     links.add(track)
@@ -133,7 +160,7 @@ impl<T: Records> omnira_regional_video::Site for Feed<T> {
     }
 
     fn search(q: &str, n: u32) -> Result<omnira_source_sdk::protocol::BookPage> {
-        T::search(q,n)
+        T::search(q, n)
     }
 
     fn kind(path: &str) -> Result<&'static str> {
@@ -145,18 +172,26 @@ impl<T: Records> omnira_regional_video::Site for Feed<T> {
         T::details(path, &T::catalog()?)
     }
 
-    fn episodes(req: &omnira_source_sdk::content::Request) -> Result<omnira_source_sdk::content::Page> {
+    fn episodes(
+        req: &omnira_source_sdk::content::Request,
+    ) -> Result<omnira_source_sdk::content::Page> {
         Self::kind(&req.work_key)?;
         T::episode_page(req, &T::selected(&req.work_key)?)
     }
 
-    fn links(req: &omnira_source_sdk::content::Request, handle:&str, key:&str) -> Result<omnira_source_sdk::content::Page> {
-        let (kind,id) = handle.strip_prefix(&format!("builtin.{}.", T::KEY))
-            .and_then(|s| s.split_once(".p.")).ok_or(Failure::Permission)?;
-        if !matches!(kind,"movie"|"series") || !id.starts_with(&format!("{kind}.")) {
+    fn links(
+        req: &omnira_source_sdk::content::Request,
+        handle: &str,
+        key: &str,
+    ) -> Result<omnira_source_sdk::content::Page> {
+        let (kind, id) = handle
+            .strip_prefix(&format!("builtin.{}.", T::KEY))
+            .and_then(|s| s.split_once(".p."))
+            .ok_or(Failure::Permission)?;
+        if !matches!(kind, "movie" | "series") || !id.starts_with(&format!("{kind}.")) {
             return Err(Failure::Permission);
         }
-        <web::Hosted<T> as omnira_regional_video::Site>::links(req,handle,key)
+        <web::Hosted<T> as omnira_regional_video::Site>::links(req, handle, key)
     }
 }
 
@@ -172,7 +207,16 @@ mod tests {
         }
         assert_eq!(target("film/%D9%81"), target("film/ف"));
         assert_ne!(target("film/_a"), target("film/ء"));
-        for value in ["episode/%2E", "movie//x", "auth/movie", "https://other.example", "login", "movie/%2Fid", "watch?id=5", "movie/%25xx"] {
+        for value in [
+            "episode/%2E",
+            "movie//x",
+            "auth/movie",
+            "https://other.example",
+            "login",
+            "movie/%2Fid",
+            "watch?id=5",
+            "movie/%25xx",
+        ] {
             assert!(target(value).is_none());
         }
         assert!(decode("movie/a_").is_none());

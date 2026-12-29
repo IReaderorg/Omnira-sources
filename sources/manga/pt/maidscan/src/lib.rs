@@ -5,7 +5,11 @@ static SITE: Site = Site {
     id: "org.omnira.pt.maidscan",
     name: "Maid Scan",
     lang: "pt",
-    origins: &["https://empreguetes.wtf", "https://api.verdinha.wtf", "https://cdn.verdinha.wtf"],
+    origins: &[
+        "https://empreguetes.wtf",
+        "https://api.verdinha.wtf",
+        "https://cdn.verdinha.wtf",
+    ],
     nsfw: true,
     latest: true,
     direction: "ltr",
@@ -17,7 +21,9 @@ static SITE: Site = Site {
 struct Provider;
 
 impl mihon_greenshit::Config for Provider {
-    fn site() -> &'static Site { &SITE }
+    fn site() -> &'static Site {
+        &SITE
+    }
     const SCAN: u64 = 3;
     const GENRE: u64 = 4;
 }

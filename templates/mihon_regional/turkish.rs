@@ -1,5 +1,9 @@
 //! Shared Keiyoushi AeroToon and Manga Diyarı series protocol (Apache-2.0).
-use crate::{AERO, SITE, provider::{GENRES, SORT, STATUS, TYPE}, reader::*};
+use crate::{
+    AERO, SITE,
+    provider::{GENRES, SORT, STATUS, TYPE},
+    reader::*,
+};
 use omnira_source_sdk::simple::encode_query_component as encode;
 
 fn key(row: &Value) -> ResultOf<String> {
@@ -22,7 +26,11 @@ pub fn validate(path: &str) -> ResultOf<()> {
 
 fn parameters(url: &mut String, q: &str, filters: &[FilterValue]) -> ResultOf<()> {
     let labels = filter_text(filters, "genre");
-    let mut wanted: std::collections::BTreeSet<_> = labels.split(',').map(str::trim).filter(|s| !s.is_empty()).collect();
+    let mut wanted: std::collections::BTreeSet<_> = labels
+        .split(',')
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .collect();
     let mut genres = vec![];
     for (name, value, _) in GENRES {
         if wanted.remove(name) || wanted.remove(value) {
@@ -39,9 +47,15 @@ fn parameters(url: &mut String, q: &str, filters: &[FilterValue]) -> ResultOf<()
         if !genres.is_empty() {
             url.push_str(&format!("genre={}&", encode(&genres.join(","))));
         }
-        url.push_str(&format!("sort={}&", SORT.selected(filters)?.unwrap_or("latest")));
+        url.push_str(&format!(
+            "sort={}&",
+            SORT.selected(filters)?.unwrap_or("latest")
+        ));
     }
-    for (key, value) in [("status", STATUS.selected(filters)?), ("type", TYPE.selected(filters)?)] {
+    for (key, value) in [
+        ("status", STATUS.selected(filters)?),
+        ("type", TYPE.selected(filters)?),
+    ] {
         if let Some(s) = value.filter(|v| !v.is_empty()) {
             url.push_str(&format!("{key}={s}&"));
         }
@@ -59,9 +73,16 @@ fn result(url: &str, group: &str) -> ResultOf<BookPage> {
         if AERO && row["type"] == "novel" {
             continue;
         }
-        books.push(book(&key(row)?, required(&row["title"])?, row["cover_url"].as_str())?);
+        books.push(book(
+            &key(row)?,
+            required(&row["title"])?,
+            row["cover_url"].as_str(),
+        )?);
     }
-    Ok(BookPage { books, has_next_page: data["hasMore"] == true })
+    Ok(BookPage {
+        books,
+        has_next_page: data["hasMore"] == true,
+    })
 }
 
 pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
@@ -72,8 +93,17 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
         let slug = parts.next().ok_or(BAD)?;
         work_path(slug, "")?;
         if AERO && kind == "tur" {
-            let (_, value, _) = GENRES.iter().find(|(_, _, s)| *s == slug).ok_or(UNSUPPORTED)?;
-            return result(&format!("{base}?sort=latest&limit=24&page={n}&genre={}", encode(value)), "series");
+            let (_, value, _) = GENRES
+                .iter()
+                .find(|(_, _, s)| *s == slug)
+                .ok_or(UNSUPPORTED)?;
+            return result(
+                &format!(
+                    "{base}?sort=latest&limit=24&page={n}&genre={}",
+                    encode(value)
+                ),
+                "series",
+            );
         }
         if !matches!(kind, "seri" | "series") {
             return Err(DENIED.into());
@@ -87,7 +117,11 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     }
     let mut url = format!("{base}?");
     if AERO {
-        let sort = if mode == "popular" { "popular" } else { SORT.selected(filters)?.unwrap_or("popular") };
+        let sort = if mode == "popular" {
+            "popular"
+        } else {
+            SORT.selected(filters)?.unwrap_or("popular")
+        };
         url.push_str(&format!("sort={sort}&limit=24&page={n}&"));
         if mode == "search" {
             parameters(&mut url, q, filters)?;
@@ -132,11 +166,19 @@ fn metadata(row: &Value) -> ResultOf<BookDetails> {
         lines.push(Node::parse(text)?.text());
     }
     lines.extend(row["alt_names"].as_str().map(str::to_owned));
-    let people = ["author", "artist"].into_iter().filter_map(|k| row[k].as_str())
-        .map(str::trim).filter(|s| !s.is_empty()).collect::<Vec<_>>().join(", ");
+    let people = ["author", "artist"]
+        .into_iter()
+        .filter_map(|k| row[k].as_str())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .collect::<Vec<_>>()
+        .join(", ");
     Ok(BookDetails {
-        key: format!("{SITE}/{}", key(row)?), title: required(&row["title"])?.into(), genres,
-        author: (!people.is_empty()).then_some(people), status: row["status"].as_str().map(str::to_owned),
+        key: format!("{SITE}/{}", key(row)?),
+        title: required(&row["title"])?.into(),
+        genres,
+        author: (!people.is_empty()).then_some(people),
+        status: row["status"].as_str().map(str::to_owned),
         description: (!lines.is_empty()).then(|| lines.join("\n\n")),
         cover_url: cover(row["cover_url"].as_str()),
     })
@@ -165,20 +207,33 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
             }
             chapters.push(chapter(path, &id.to_string(), &title, Some(number as f32))?);
         }
-        chapters.sort_by(|a, b| b.number.unwrap_or_default().total_cmp(&a.number.unwrap_or_default()));
+        chapters.sort_by(|a, b| {
+            b.number
+                .unwrap_or_default()
+                .total_cmp(&a.number.unwrap_or_default())
+        });
     }
-    Ok(ChapterPage { chapters, has_next_page: false })
+    Ok(ChapterPage {
+        chapters,
+        has_next_page: false,
+    })
 }
 
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {
     let data = xhr_json(&format!("{SITE}/api/chapters/{}", decimal(id)?))?;
     let mut pages = vec![];
     for (index, row) in array(&data["pages"])?.iter().enumerate() {
-        let order = if AERO { index as u64 } else { row["page_number"].as_u64().ok_or(BAD)? };
+        let order = if AERO {
+            index as u64
+        } else {
+            row["page_number"].as_u64().ok_or(BAD)?
+        };
         pages.push((order, image(SITE, required(&row["display_image"])?)?));
     }
     if !AERO {
         pages.sort_by_key(|(order, _)| *order);
     }
-    Ok(Images::Direct(pages.into_iter().map(|(_, url)| url).collect()))
+    Ok(Images::Direct(
+        pages.into_iter().map(|(_, url)| url).collect(),
+    ))
 }

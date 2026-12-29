@@ -68,7 +68,11 @@ impl<C: Channel> Source for Guest<C> {
         self.0.get_book_details(key)
     }
 
-    fn get_chapters(&self, key: &str, page: Option<u32>) -> std::result::Result<ChapterPage, String> {
+    fn get_chapters(
+        &self,
+        key: &str,
+        page: Option<u32>,
+    ) -> std::result::Result<ChapterPage, String> {
         self.0.get_chapters(key, page)
     }
 

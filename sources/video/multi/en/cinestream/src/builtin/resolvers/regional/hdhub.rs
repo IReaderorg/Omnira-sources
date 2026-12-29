@@ -4,8 +4,8 @@
 //! No external search, mirror selection, redirect or user-agent override.
 use super::super::{film::Choices, get};
 use super::{
-    Episode, Failure, ImdbTarget, Links, Row, Scope, Site, direct, heading,
-    imdb, page_url, preview, rows, steps, text,
+    Episode, Failure, ImdbTarget, Links, Row, Scope, Site, direct, heading, imdb, page_url,
+    preview, rows, steps, text,
 };
 
 pub(super) const SITE: Site = Site {
@@ -15,17 +15,39 @@ pub(super) const SITE: Site = Site {
 };
 
 fn visible(value: &str) -> bool {
-    value.len() <= 512 && !preview(value) && !direct::excluded(value)
-        && !value.split(|c: char| !c.is_ascii_alphanumeric()).any(|word| matches!(
-            word.to_ascii_lowercase().as_str(),
-            "hubcdn" | "greenmountmotors" | "redirect" | "password" | "premium"
-                | "login" | "unblocked" | "private" | "locked" | "pack" | "zip"
-                | "trailer" | "sample" | "batch" | "combined" | "drm" | "adult"
-        ))
+    value.len() <= 512
+        && !preview(value)
+        && !direct::excluded(value)
+        && !value
+            .split(|c: char| !c.is_ascii_alphanumeric())
+            .any(|word| {
+                matches!(
+                    word.to_ascii_lowercase().as_str(),
+                    "hubcdn"
+                        | "greenmountmotors"
+                        | "redirect"
+                        | "password"
+                        | "premium"
+                        | "login"
+                        | "unblocked"
+                        | "private"
+                        | "locked"
+                        | "pack"
+                        | "zip"
+                        | "trailer"
+                        | "sample"
+                        | "batch"
+                        | "combined"
+                        | "drm"
+                        | "adult"
+                )
+            })
 }
 
 fn title_scope(title: &str, value: &str, slot: Episode) -> Option<Scope> {
-    if !visible(value) { return None }
+    if !visible(value) {
+        return None;
+    }
     let main = value.split('~').next()?.trim();
     let scope = heading(title, main, slot)?;
     // Extra metadata must not contradict the title's season or episode.
@@ -36,17 +58,29 @@ fn title_scope(title: &str, value: &str, slot: Episode) -> Option<Scope> {
 fn select(title: &str, slot: Episode, cards: &[Row]) -> Result<Option<String>, Failure> {
     let mut article = None;
     for card in cards {
-        let [Some(href), alt, caption] = card.as_slice() else { continue };
-        let Some(label) = alt.as_deref().filter(|s| !s.trim().is_empty()).or(caption.as_deref())
-        else { continue };
+        let [Some(href), alt, caption] = card.as_slice() else {
+            continue;
+        };
+        let Some(label) = alt
+            .as_deref()
+            .filter(|s| !s.trim().is_empty())
+            .or(caption.as_deref())
+        else {
+            continue;
+        };
         if title_scope(title, label, slot).is_none()
-            || caption.as_deref().is_some_and(|s| !visible(s)) || !visible(href)
+            || caption.as_deref().is_some_and(|s| !visible(s))
+            || !visible(href)
         {
             continue;
         }
-        let Ok(url) = page_url(SITE, href) else { continue };
+        let Ok(url) = page_url(SITE, href) else {
+            continue;
+        };
         let slug = url[SITE.origin.len()..].trim_matches('/');
-        if !slug.contains('-') || slug.contains('.') { continue }
+        if !slug.contains('-') || slug.contains('.') {
+            continue;
+        }
         if article.as_ref().is_some_and(|old| old != &url) {
             return Err(Failure::Unavailable);
         }
@@ -58,15 +92,27 @@ fn select(title: &str, slot: Episode, cards: &[Row]) -> Result<Option<String>, F
 fn lookup(title: &str, slot: Episode) -> Result<String, Failure> {
     // Reserve the fourth distinct GET for the matched article.
     for n in 1..=3 {
-        let path = if n == 1 { "/".to_owned() } else { format!("/page/{n}/") };
+        let path = if n == 1 {
+            "/".to_owned()
+        } else {
+            format!("/page/{n}/")
+        };
         let body = get(&format!("{}{path}", SITE.origin))?;
-        let cards = rows(&body, "ul.recent-movies li.thumb", &[
-            ("figure a[href]", "href"), ("img.nx-poster", "alt"), ("figcaption p", ""),
-        ])?;
+        let cards = rows(
+            &body,
+            "ul.recent-movies li.thumb",
+            &[
+                ("figure a[href]", "href"),
+                ("img.nx-poster", "alt"),
+                ("figcaption p", ""),
+            ],
+        )?;
         if let Some(article) = select(title, slot, &cards)? {
             return Ok(article);
         }
-        if cards.len() < 10 { break }
+        if cards.len() < 10 {
+            break;
+        }
     }
     Err(Failure::Unavailable)
 }
@@ -76,14 +122,18 @@ fn controls(scope: Scope, items: &[Row]) -> Vec<Row> {
     let mut active = scope == Scope::Film;
     let mut hint = String::new();
     for item in items {
-        let [href, label, lang, mime, child] = item.as_slice() else { continue };
+        let [href, label, lang, mime, child] = item.as_slice() else {
+            continue;
+        };
         let label = label.as_deref().unwrap_or_default();
         let Some(href) = href else {
             // A paragraph can enclose the server or the episode heading.
             // A bare link paragraph never starts an episode by itself.
             if let Scope::Season(s, e) | Scope::Episode(s, e) = scope {
                 let exact = Scope::Season(s, e).permits(label, "");
-                if child.is_some() && !exact && visible(label)
+                if child.is_some()
+                    && !exact
+                    && visible(label)
                     && Scope::Episode(s, e).permits(label, "")
                 {
                     continue;
@@ -98,7 +148,9 @@ fn controls(scope: Scope, items: &[Row]) -> Vec<Row> {
             }
             continue;
         };
-        if !active || !visible(href) || !visible(label) { continue }
+        if !active || !visible(href) || !visible(label) {
+            continue;
+        }
         let lower = label.to_ascii_lowercase();
         let caption = href.ends_with(".vtt") || href.ends_with(".srt");
         let stream = href.ends_with(".m3u8") && lower.contains("watch");
@@ -107,21 +159,36 @@ fn controls(scope: Scope, items: &[Row]) -> Vec<Row> {
         if !caption && !stream && (href.starts_with('/') || href.starts_with(SITE.origin)) {
             continue;
         }
-        let label = if caption { label.to_owned() } else { steps::with_delivery(label, &hint) };
-        out.push(vec![Some(href.clone()), Some(label), lang.clone(), mime.clone()]);
+        let label = if caption {
+            label.to_owned()
+        } else {
+            steps::with_delivery(label, &hint)
+        };
+        out.push(vec![
+            Some(href.clone()),
+            Some(label),
+            lang.clone(),
+            mime.clone(),
+        ]);
     }
     out
 }
 
 pub(super) fn resolve(
-    kind: &str, target: &ImdbTarget<'_>, title: &str, links: &mut Links,
+    kind: &str,
+    target: &ImdbTarget<'_>,
+    title: &str,
+    links: &mut Links,
 ) -> Result<Choices, Failure> {
     if !matches!(kind, "movie" | "series") || !target.supports(kind) {
         return Err(Failure::Unsupported);
     }
     let article = lookup(title, target.episode)?;
     let body = get(&article)?;
-    imdb(target.imdb, &rows(&body, r#"a[href*="imdb.com/title/"]"#, &[("", "href")])?)?;
+    imdb(
+        target.imdb,
+        &rows(&body, r#"a[href*="imdb.com/title/"]"#, &[("", "href")])?,
+    )?;
     let titles = rows(&body, "h1.page-title, h2.kno-ecr-pt", &[("", "")])?;
     let scope = title_scope(title, text(&titles)?, target.episode).ok_or(Failure::Stale)?;
     let clear = steps::CLEAR;
@@ -135,11 +202,21 @@ pub(super) fn resolve(
             selector.push_str(&format!(", {root} a[href$='.{ext}']{clear}"));
         }
     }
-    let items = rows(&body, &selector, &[
-        ("", "href"), ("", ""), ("", "hreflang"), ("", "type"), ("a[href]", "href"),
-    ])?;
+    let items = rows(
+        &body,
+        &selector,
+        &[
+            ("", "href"),
+            ("", ""),
+            ("", "hreflang"),
+            ("", "type"),
+            ("a[href]", "href"),
+        ],
+    )?;
     let files = controls(scope, &items);
-    let exact = target.episode.map_or(Scope::Film, |(s, e)| Scope::Episode(s, e));
+    let exact = target
+        .episode
+        .map_or(Scope::Film, |(s, e)| Scope::Episode(s, e));
     direct::routed(SITE, kind, exact, &files, links)
 }
 
@@ -155,7 +232,13 @@ mod tests {
     }
 
     fn control(href: Option<&str>, label: &str) -> Row {
-        vec![href.map(str::to_owned), Some(label.into()), None, None, None]
+        vec![
+            href.map(str::to_owned),
+            Some(label.into()),
+            None,
+            None,
+            None,
+        ]
     }
 
     #[test]
@@ -170,9 +253,14 @@ mod tests {
             right.clone(),
         ];
         let article = select(TITLE, target, &cards).unwrap();
-        assert_eq!(article, Some(format!("{}/river-road-season-2/", SITE.origin)));
-        assert_eq!(select(TITLE, target, &[right, card("/copy-one/", name)]),
-                   Err(Failure::Unavailable));
+        assert_eq!(
+            article,
+            Some(format!("{}/river-road-season-2/", SITE.origin))
+        );
+        assert_eq!(
+            select(TITLE, target, &[right, card("/copy-one/", name)]),
+            Err(Failure::Unavailable)
+        );
         assert_eq!(title_scope(TITLE, name, None), None);
         assert!(!SITE.supports("anime"));
     }
@@ -195,11 +283,14 @@ mod tests {
         ];
         let files = controls(Scope::Season(2, 3), &rows);
         let mut links = Links::default();
-        let selected = direct::routed(SITE, "series", Scope::Episode(2, 3), &files, &mut links).unwrap();
+        let selected =
+            direct::routed(SITE, "series", Scope::Episode(2, 3), &files, &mut links).unwrap();
         assert!(selected.direct);
         assert_eq!(selected.tracks.len(), 1);
-        assert_eq!(selected.tracks[0].deferred_key.as_deref(),
-                   Some("extract/host/vcloud.fit/csx1.file.River003"));
+        assert_eq!(
+            selected.tracks[0].deferred_key.as_deref(),
+            Some("extract/host/vcloud.fit/csx1.file.River003")
+        );
         let group = links.segment(Edition::series(), "selection").unwrap();
         assert!(group.tracks.iter().any(|t| t.kind == "subtitle"));
         assert!(group.tracks.iter().any(|t| t.kind == "video"));

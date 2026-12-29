@@ -33,7 +33,9 @@ fn list(mode: &str, q: &str, n: u32) -> ResultOf<Option<Value>> {
         if page == n {
             return Ok(Some(data));
         }
-        let Some(next) = data["next"].as_str() else { return Ok(None) };
+        let Some(next) = data["next"].as_str() else {
+            return Ok(None);
+        };
         url = image(SITE, next)?;
         if !url.starts_with(&format!("{SITE}/_search?")) {
             return Err(DENIED.into());
@@ -50,7 +52,10 @@ pub fn catalog(mode: &str, q: &str, n: u32, _: &[FilterValue]) -> ResultOf<BookP
     }
     let mut books = vec![];
     let Some(data) = list(mode, q, n)? else {
-        return Ok(BookPage { books, has_next_page: false });
+        return Ok(BookPage {
+            books,
+            has_next_page: false,
+        });
     };
     let mut html = String::new();
     for card in array(&data["manga_cards"])? {
@@ -58,18 +63,29 @@ pub fn catalog(mode: &str, q: &str, n: u32, _: &[FilterValue]) -> ResultOf<BookP
     }
     let doc = Node::parse(&html)?;
     for card in doc.select(".site-card[data-manga-id]")? {
-        let Some(title) = field(&card, ".site-card__manga-title")? else { continue };
+        let Some(title) = field(&card, ".site-card__manga-title")? else {
+            continue;
+        };
         let path = format!("m/{}", card.attr("data-manga-id").ok_or(BAD)?);
         validate(&path)?;
-        books.push(book(&path, &title, attr(&card, "img.card-img-top", "src")?.as_deref())?);
+        books.push(book(
+            &path,
+            &title,
+            attr(&card, "img.card-img-top", "src")?.as_deref(),
+        )?);
     }
-    Ok(BookPage { books, has_next_page: data["next"].is_string() })
+    Ok(BookPage {
+        books,
+        has_next_page: data["next"].is_string(),
+    })
 }
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {
     let key = format!("{SITE}/{path}");
     let doc = document(&format!("{key}?l=en"))?;
-    let card = doc.select_first(".site-main-content > .site-card")?.ok_or(BAD)?;
+    let card = doc
+        .select_first(".site-main-content > .site-card")?
+        .ok_or(BAD)?;
     let authors: Vec<_> = card.select("h4 a")?.iter().map(Node::text).collect();
     let info = field(&card, "small")?.unwrap_or_default();
     let status = if info.contains("status: Ongoing") {
@@ -80,8 +96,11 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
         None
     };
     Ok(BookDetails {
-        key, title: field(&card, ".site-card__manga-title")?.ok_or(BAD)?,
-        author: (!authors.is_empty()).then(|| authors.join(", ")), status, genres: vec![],
+        key,
+        title: field(&card, ".site-card__manga-title")?.ok_or(BAD)?,
+        author: (!authors.is_empty()).then(|| authors.join(", ")),
+        status,
+        genres: vec![],
         description: field(&card, ".site-card__brief")?,
         cover_url: cover(attr(&card, "img.site-manga__cover-image", "src")?.as_deref()),
     })
@@ -98,9 +117,17 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
             chapters.push(chapter(path, id, &title, None)?);
         }
     }
-    Ok(ChapterPage { chapters, has_next_page: false })
+    Ok(ChapterPage {
+        chapters,
+        has_next_page: false,
+    })
 }
 
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {
-    linked_images(&format!("p/{id}"), "img.site-reader__image[data-page-image-url]", &["data-page-image-url"], false)
+    linked_images(
+        &format!("p/{id}"),
+        "img.site-reader__image[data-page-image-url]",
+        &["data-page-image-url"],
+        false,
+    )
 }

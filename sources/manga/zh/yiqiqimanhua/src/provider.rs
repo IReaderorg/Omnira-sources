@@ -1,15 +1,19 @@
 use crate::{SITE, reader::*};
 use omnira_source_sdk::{simple::encode_query_component as encode, templates::catalog::Select};
 
-const CATEGORY: Select<'static> = Select { id: "category", label: "分類", options: &[
-    ("全部", ""),
-    ("中文成人H漫畫", "30"),
-    ("日文成人H漫畫", "24"),
-    ("全彩CG", "32"),
-    ("全彩CG(中文全彩)", "36"),
-    ("全彩CG(日文全彩)", "37"),
-    ("全彩CG(純圖無字)", "35"),
-] };
+const CATEGORY: Select<'static> = Select {
+    id: "category",
+    label: "分類",
+    options: &[
+        ("全部", ""),
+        ("中文成人H漫畫", "30"),
+        ("日文成人H漫畫", "24"),
+        ("全彩CG", "32"),
+        ("全彩CG(中文全彩)", "36"),
+        ("全彩CG(日文全彩)", "37"),
+        ("全彩CG(純圖無字)", "35"),
+    ],
+};
 
 pub fn filters() -> Vec<FilterDef> {
     vec![CATEGORY.definition()]
@@ -43,10 +47,17 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     if let Some(page) = posts::lookup(q)? {
         return Ok(page);
     }
-    let id = if mode == "search" { CATEGORY.selected(filters)?.unwrap_or("") } else { "" };
+    let id = if mode == "search" {
+        CATEGORY.selected(filters)?.unwrap_or("")
+    } else {
+        ""
+    };
     let mut url = format!("{SITE}/");
     if !id.is_empty() && q.is_empty() {
-        let (_, route) = CATEGORIES.iter().find(|(value, _)| *value == id).ok_or(BAD)?;
+        let (_, route) = CATEGORIES
+            .iter()
+            .find(|(value, _)| *value == id)
+            .ok_or(BAD)?;
         url.push_str(route);
     }
     if n > 1 {
@@ -70,7 +81,10 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
         let img = src.as_deref().map(|s| s.strip_prefix("http:").unwrap_or(s));
         books.push(book(post_id(&path)?, &link.text(), img)?);
     }
-    Ok(BookPage { books, has_next_page: doc.select_first("a.next.page-numbers")?.is_some() })
+    Ok(BookPage {
+        books,
+        has_next_page: doc.select_first("a.next.page-numbers")?.is_some(),
+    })
 }
 
 fn post(id: &str) -> ResultOf<Value> {
@@ -99,9 +113,13 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
         }
     }
     Ok(BookDetails {
-        key: format!("{SITE}/{path}"), title: Node::parse(required(&data["title"]["rendered"])?)?.text(),
-        genres, cover_url: cover(pages(&data)?.first().map(String::as_str)), status: Some("Completed".into()),
-        author: None, description: None,
+        key: format!("{SITE}/{path}"),
+        title: Node::parse(required(&data["title"]["rendered"])?)?.text(),
+        genres,
+        cover_url: cover(pages(&data)?.first().map(String::as_str)),
+        status: Some("Completed".into()),
+        author: None,
+        description: None,
     })
 }
 

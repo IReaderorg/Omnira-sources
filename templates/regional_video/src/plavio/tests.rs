@@ -107,7 +107,8 @@ fn selected(input: &str) -> Vec<Track> {
 
 #[test]
 fn anonymous_mirrors_keep_their_identity_when_the_order_or_query_changes() {
-    let rows = selected(r#"{"streams":[
+    let rows = selected(
+        r#"{"streams":[
         {"name":"Fixture 2024 AniZone 720 p","url":"https://alpha.example.test/a.m3u8?v=1"},
         {"name":"Fixture 2024 AniZone 720p","url":"https://beta.example.test/b.m3u8"},
         {"name":"Fixture 2024 AniZone 720p","url":"https://alpha.example.test/a.m3u8?v=2"},
@@ -116,11 +117,14 @@ fn anonymous_mirrors_keep_their_identity_when_the_order_or_query_changes() {
         {"lang":"en","url":"https://alpha.example.test/one.vtt"},
         {"lang":"en","url":"https://beta.example.test/two.vtt"},
         {"lang":"en","url":"https://alpha.example.test/one.vtt?v=2"}
-    ]}"#);
-    let later = selected(r#"{"streams":[
+    ]}"#,
+    );
+    let later = selected(
+        r#"{"streams":[
         {"name":"Fixture 2024 AniZone 720p","url":"https://beta.example.test/b.m3u8"},
         {"name":"Fixture 2024 AniZone 720p","url":"https://alpha.example.test/a.m3u8?v=3"}
-    ]}"#);
+    ]}"#,
+    );
     assert_eq!(rows.len(), 4);
     assert_eq!(later.len(), 2);
     assert_eq!(rows[0].label, "720p");
@@ -135,7 +139,8 @@ fn anonymous_mirrors_keep_their_identity_when_the_order_or_query_changes() {
 
 #[test]
 fn provider_and_explicit_ids_take_precedence_over_mirror_and_quality_hints() {
-    let rows = selected(r#"{"streams":[
+    let rows = selected(
+        r#"{"streams":[
         {"name":"Fixture 2024 AniZone UHD","url":"https://a.example.test/film.mp4","id":"main"},
         {"name":"Fixture 2024 AniZone UHD","url":"https://b.example.test/film.mp4","id":"main"},
         {"name":"Fixture 2024 AniZone UHD","url":"https://a.example.test/alt.mp4","id":"alt"},
@@ -143,7 +148,8 @@ fn provider_and_explicit_ids_take_precedence_over_mirror_and_quality_hints() {
         {"name":"2024 Other 144 p","url":"https://a.example.test/other.mp4"},
         {"name":"Fixture 2024 AniZone 144p","url":"https://a.example.test/low.mp4"},
         {"name":"Fixture 2024 AniZone 1080 P","url":"https://a.example.test/hd.mp4"}
-    ]}"#);
+    ]}"#,
+    );
     assert_eq!(rows.len(), 4);
     assert_eq!(rows[0].key, "video:AniZone:mp4:2160p::main");
     assert_eq!(rows[1].key, "video:AniZone:mp4:2160p::alt");

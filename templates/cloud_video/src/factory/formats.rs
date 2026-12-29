@@ -4,7 +4,12 @@
 //! evidence of a media type.
 
 fn suffix(url: &str) -> Option<&str> {
-    url.split('?').next()?.rsplit('/').next()?.rsplit_once('.').map(|(_, ext)| ext)
+    url.split('?')
+        .next()?
+        .rsplit('/')
+        .next()?
+        .rsplit_once('.')
+        .map(|(_, ext)| ext)
 }
 
 pub fn file_format(url: &str) -> Option<&'static str> {
@@ -30,17 +35,24 @@ pub fn media_format(url: &str, declared: &str) -> Option<&'static str> {
     let mime = declared.split(';').next()?.trim().to_ascii_lowercase();
     let kind = match mime.as_str() {
         "" => return path,
-        "hls" | "application/vnd.apple.mpegurl" | "application/x-mpegurl"
-            | "application/mpegurl" | "audio/mpegurl" | "audio/x-mpegurl" => "hls",
+        "hls"
+        | "application/vnd.apple.mpegurl"
+        | "application/x-mpegurl"
+        | "application/mpegurl"
+        | "audio/mpegurl"
+        | "audio/x-mpegurl" => "hls",
         "mp4" | "video/mp4" => "mp4",
         "webm" | "video/webm" => "webm",
         "vtt" | "webvtt" | "text/vtt" => "vtt",
         "srt" | "text/srt" | "text/x-srt" | "application/x-subrip" => "srt",
         _ => return None,
     };
-    if suffix(url).is_some_and(|ext| matches!(ext.to_ascii_lowercase().as_str(),
-        "html" | "htm" | "json" | "zip" | "mpd" | "m4s" | "ts" | "mp3" | "m4a" | "aac"))
-    {
+    if suffix(url).is_some_and(|ext| {
+        matches!(
+            ext.to_ascii_lowercase().as_str(),
+            "html" | "htm" | "json" | "zip" | "mpd" | "m4s" | "ts" | "mp3" | "m4a" | "aac"
+        )
+    }) {
         return None;
     }
     path.is_none_or(|hint| hint == kind).then_some(kind)
@@ -52,10 +64,25 @@ mod tests {
 
     #[test]
     fn retain_master_and_reject_conflicting_or_misleading_hints() {
-        assert_eq!(media_format("https://video.example/auto", "application/vnd.apple.mpegurl"), Some("hls"));
-        assert_eq!(media_format("https://video.example/master.m3u8", "audio/mpegurl"), Some("hls"));
-        assert_eq!(media_format("https://video.example/movie.webm", ""), Some("webm"));
-        assert_eq!(media_format("https://video.example/caption", "text/vtt; charset=utf-8"), Some("vtt"));
+        assert_eq!(
+            media_format(
+                "https://video.example/auto",
+                "application/vnd.apple.mpegurl"
+            ),
+            Some("hls")
+        );
+        assert_eq!(
+            media_format("https://video.example/master.m3u8", "audio/mpegurl"),
+            Some("hls")
+        );
+        assert_eq!(
+            media_format("https://video.example/movie.webm", ""),
+            Some("webm")
+        );
+        assert_eq!(
+            media_format("https://video.example/caption", "text/vtt; charset=utf-8"),
+            Some("vtt")
+        );
         assert!(media_format("https://video.example/movie.mp4", "text/vtt").is_none());
         assert!(media_format("https://video.example/sub.webvtt", "video/mp4").is_none());
         assert!(media_format("https://video.example/embed?path=movie.mp4", "").is_none());

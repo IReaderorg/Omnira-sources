@@ -6,7 +6,8 @@ pub fn filters() -> Vec<FilterDef> {
 }
 
 fn slug(s: &str) -> ResultOf<&str> {
-    if s.is_empty() || s.len() > 256 || !s.chars().all(|c| c.is_alphanumeric() || "-_".contains(c)) {
+    if s.is_empty() || s.len() > 256 || !s.chars().all(|c| c.is_alphanumeric() || "-_".contains(c))
+    {
         return Err(DENIED.into());
     }
     Ok(s)
@@ -36,9 +37,17 @@ pub fn catalog(mode: &str, q: &str, n: u32, _: &[FilterValue]) -> ResultOf<BookP
     if q.starts_with(&format!("{SITE}/product/")) {
         if n == 1 {
             let row = details(&format!("product/{}", link(q, "/product/")?))?;
-            books.push(BookItem { key: row.key, title: row.title, author: row.author, cover_url: row.cover_url });
+            books.push(BookItem {
+                key: row.key,
+                title: row.title,
+                author: row.author,
+                cover_url: row.cover_url,
+            });
         }
-        return Ok(BookPage { books, has_next_page: false });
+        return Ok(BookPage {
+            books,
+            has_next_page: false,
+        });
     }
     let url = if listing && n == 1 {
         format!("{SITE}/product")
@@ -47,17 +56,32 @@ pub fn catalog(mode: &str, q: &str, n: u32, _: &[FilterValue]) -> ResultOf<BookP
     } else if n == 1 && !q.is_empty() {
         format!("{SITE}/?post_type=product&s={}", encode_query_component(q))
     } else {
-        return Ok(BookPage { books, has_next_page: false });
+        return Ok(BookPage {
+            books,
+            has_next_page: false,
+        });
     };
     for card in document(&url)?.select("article")? {
-        let Some(raw) = card.select_first("a[href*='/product/']")?.and_then(|a| a.attr("href")) else { continue };
+        let Some(raw) = card
+            .select_first("a[href*='/product/']")?
+            .and_then(|a| a.attr("href"))
+        else {
+            continue;
+        };
         let id = link(&raw, "/product/")?;
         if id != "store_information" {
             let src = card.select_first("img")?.and_then(|img| img.attr("src"));
-            books.push(book(&format!("product/{id}"), &title(&card)?, src.as_deref())?);
+            books.push(book(
+                &format!("product/{id}"),
+                &title(&card)?,
+                src.as_deref(),
+            )?);
         }
     }
-    Ok(BookPage { has_next_page: listing && !books.is_empty(), books })
+    Ok(BookPage {
+        has_next_page: listing && !books.is_empty(),
+        books,
+    })
 }
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {
@@ -67,10 +91,15 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     let header = doc.select_first(".work_detail header")?.ok_or(BAD)?;
     let src = header.select_first("img")?.and_then(|img| img.attr("src"));
     Ok(BookDetails {
-        key, title: title(&header)?, cover_url: cover(src.as_deref()),
+        key,
+        title: title(&header)?,
+        cover_url: cover(src.as_deref()),
         author: doc.select_first(".profile p.name")?.map(|el| el.text()),
-        description: doc.select_first(".work_detail > .description")?.map(|el| el.text()),
-        genres: vec![], status: Some("Ongoing".into()),
+        description: doc
+            .select_first(".work_detail > .description")?
+            .map(|el| el.text()),
+        genres: vec![],
+        status: Some("Ongoing".into()),
     })
 }
 
@@ -81,17 +110,31 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
         for row in doc.select(".episode ul li a")?.into_iter().rev() {
             let id = link(&row.attr("href").ok_or(BAD)?, "/story/")?;
             let name = row.select_first("span")?.ok_or(BAD)?.text();
-            let number = name.split(|c: char| !c.is_ascii_digit()).find(|s| !s.is_empty()).and_then(|s| s.parse().ok());
+            let number = name
+                .split(|c: char| !c.is_ascii_digit())
+                .find(|s| !s.is_empty())
+                .and_then(|s| s.parse().ok());
             chapters.push(chapter(path, &id, &name, number)?);
         }
-        if chapters.is_empty() && let Some(header) = doc.select_first(".work_detail header")?
-            && let Some(raw) = header.select_first("p.cover a")?.and_then(|a| a.attr("href"))
+        if chapters.is_empty()
+            && let Some(header) = doc.select_first(".work_detail header")?
+            && let Some(raw) = header
+                .select_first("p.cover a")?
+                .and_then(|a| a.attr("href"))
             && raw.contains("/story/")
         {
-            chapters.push(chapter(path, &link(&raw, "/story/")?, &title(&header)?, Some(1.0))?);
+            chapters.push(chapter(
+                path,
+                &link(&raw, "/story/")?,
+                &title(&header)?,
+                Some(1.0),
+            )?);
         }
     }
-    Ok(ChapterPage { chapters, has_next_page: false })
+    Ok(ChapterPage {
+        chapters,
+        has_next_page: false,
+    })
 }
 
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {

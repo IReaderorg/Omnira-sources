@@ -9,9 +9,7 @@ impl Provider for Registration {
     const BASE: &'static str = "https://www.diziabi.net";
     const NAME: &'static str = "DiziAbi";
     const INFO: &'static str = "Dizi araması, türler ve numaralı bölüm listesi.";
-    const PREFIXES: &'static [(&'static str, &'static str)] = &[
-        ("dizi/", "series"),
-    ];
+    const PREFIXES: &'static [(&'static str, &'static str)] = &[("dizi/", "series")];
     const SEARCH: (&'static str, &'static str) = ("ara", "q");
 
     shelves!(

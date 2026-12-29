@@ -287,7 +287,9 @@ pub trait Web: Sized {
     const STEPS: Option<steps::Handler> = None;
 
     /// Opt in per selection. A server with no extra steps keeps its legacy budget.
-    fn needs_steps(_target: &str) -> bool { true }
+    fn needs_steps(_target: &str) -> bool {
+        true
+    }
 
     /// Further restrict public GET paths to the selected provider and asset.
     fn step_path(target: &str, path: &str) -> bool {
@@ -367,7 +369,8 @@ pub(crate) fn index<T: Web>(req: &Request, entries: Vec<Episode>) -> Result<Page
             page.next_cursor = page.work.parts.last().map(|p| p.key.clone());
             break;
         }
-        let marker = if T::STEPS.is_some() && T::needs_steps(&episode.target)
+        let marker = if T::STEPS.is_some()
+            && T::needs_steps(&episode.target)
             && steps::FEATURE.supported()
         {
             "steps."
@@ -461,9 +464,14 @@ impl<T: Web> Site for Hosted<T> {
         if key != T::KEY {
             return Err(Failure::Permission);
         }
-        let raw = handle.strip_prefix(&format!("builtin.{key}.")).ok_or(Failure::Permission)?;
+        let raw = handle
+            .strip_prefix(&format!("builtin.{key}."))
+            .ok_or(Failure::Permission)?;
         let stepped = raw.strip_prefix("steps.");
-        let (kind, id) = stepped.unwrap_or(raw).split_once('.').ok_or(Failure::Permission)?;
+        let (kind, id) = stepped
+            .unwrap_or(raw)
+            .split_once('.')
+            .ok_or(Failure::Permission)?;
         let target = decode(id)?;
         if !T::playable(&target) {
             return Err(Failure::Permission);
@@ -505,7 +513,14 @@ fn add_control(tracks: &mut Vec<Track>, mut track: Track) {
     use std::hash::{DefaultHasher, Hasher};
 
     fn host(track: &Track) -> Option<&str> {
-        Some(track.url.as_deref()?.strip_prefix("https://")?.split_once('/')?.0)
+        Some(
+            track
+                .url
+                .as_deref()?
+                .strip_prefix("https://")?
+                .split_once('/')?
+                .0,
+        )
     }
 
     if let Some(first) = tracks.iter().find(|v| v.key == track.key) {
@@ -515,7 +530,9 @@ fn add_control(tracks: &mut Vec<Track>, mut track: Track) {
         }
         let mut hash = DefaultHasher::new();
         hash.write(site.as_bytes());
-        track.key.push_str(&format!(":mirror-{:016x}", hash.finish()));
+        track
+            .key
+            .push_str(&format!(":mirror-{:016x}", hash.finish()));
         if track.key.len() > 256 || tracks.iter().any(|v| v.key == track.key) {
             return;
         }
@@ -538,9 +555,18 @@ const PUBLIC_MEDIA: &str = concat!(
     ":not([data-key]):not([data-referer]):not([data-protected]):not([data-premium])"
 );
 const MEDIA_FIELDS: &[Field] = &[
-    ("", "src"), ("", "type"), ("", "size"), ("", "label"),
-    ("", "kind"), ("", "srclang"), ("", "data-quality"), ("", "res"),
-    ("", "data-src"), ("", "data-lazy-src"), ("", "title"), ("", "lang"),
+    ("", "src"),
+    ("", "type"),
+    ("", "size"),
+    ("", "label"),
+    ("", "kind"),
+    ("", "srclang"),
+    ("", "data-quality"),
+    ("", "res"),
+    ("", "data-src"),
+    ("", "data-lazy-src"),
+    ("", "title"),
+    ("", "lang"),
 ];
 
 /// Use these same scoped rows with routing::selected when the selected
@@ -550,27 +576,48 @@ pub fn html5_tracks(page: &str, body: &str, name: &str, player: &str) -> Result<
 }
 
 pub(crate) fn html5_scoped(
-    page: &str, body: &str, name: &str, player: &str, scope: crate::episode::Coordinates,
+    page: &str,
+    body: &str,
+    name: &str,
+    player: &str,
+    scope: crate::episode::Coordinates,
 ) -> Result<Vec<Track>> {
     html5_bound(page, body, name, player, scope).map(|(_, tracks)| tracks)
 }
 
 fn html5_bound(
-    page: &str, body: &str, name: &str, player: &str, scope: crate::episode::Coordinates,
+    page: &str,
+    body: &str,
+    name: &str,
+    player: &str,
+    scope: crate::episode::Coordinates,
 ) -> Result<(crate::episode::Coordinates, Vec<Track>)> {
     use crate::episode;
 
     let safe = format!("{player}{PUBLIC_MEDIA}");
     let mut sources = rows(body, &safe, MEDIA_FIELDS, 16)?;
-    let [parent] = sources.as_slice() else { return Err(Failure::Unavailable) };
+    let [parent] = sources.as_slice() else {
+        return Err(Failure::Unavailable);
+    };
     let labels = [3, 10].map(|i| field(parent, i).unwrap_or_default());
     if !labels.iter().all(|text| crate::players::public_hint(text)) {
         return Err(Failure::Unavailable);
     }
-    let scope = labels.into_iter().try_fold(scope, episode::include).ok_or(Failure::Stale)?;
-    sources.extend(rows(body, &format!("{safe} source{PUBLIC_MEDIA}"), MEDIA_FIELDS, 63)?);
+    let scope = labels
+        .into_iter()
+        .try_fold(scope, episode::include)
+        .ok_or(Failure::Stale)?;
+    sources.extend(rows(
+        body,
+        &format!("{safe} source{PUBLIC_MEDIA}"),
+        MEDIA_FIELDS,
+        63,
+    )?);
     let captions = rows(
-        body, &format!("{safe} track[src][srclang]{PUBLIC_MEDIA}"), MEDIA_FIELDS, 63,
+        body,
+        &format!("{safe} track[src][srclang]{PUBLIC_MEDIA}"),
+        MEDIA_FIELDS,
+        63,
     )?;
     if sources.len() + captions.len() > 64 {
         return Err(Failure::InvalidResponse);
@@ -580,16 +627,23 @@ fn html5_bound(
 }
 
 fn media_controls(
-    page: &str, name: &str, scope: crate::episode::Coordinates, sources: &[Row],
+    page: &str,
+    name: &str,
+    scope: crate::episode::Coordinates,
+    sources: &[Row],
 ) -> Result<(crate::episode::Coordinates, Vec<Track>)> {
     use crate::episode;
 
     let mut chosen = scope;
     let mut candidates = Vec::new();
     for row in sources {
-        let mut values = [0, 8, 9].into_iter().filter_map(|i| field(row, i))
+        let mut values = [0, 8, 9]
+            .into_iter()
+            .filter_map(|i| field(row, i))
             .filter(|s| *s != "about:blank");
-        let Some(url) = values.next().and_then(|src| direct_url(page, src)) else { continue };
+        let Some(url) = values.next().and_then(|src| direct_url(page, src)) else {
+            continue;
+        };
         if values.any(|v| direct_url(page, v).as_deref() != Some(url.as_str())) {
             continue;
         }
@@ -599,12 +653,16 @@ fn media_controls(
             continue;
         }
         let Some(bound) = [label, title, episode::filename(&url)]
-            .into_iter().try_fold(scope, episode::include)
-        else { continue };
+            .into_iter()
+            .try_fold(scope, episode::include)
+        else {
+            continue;
+        };
         let mime = field(row, 1);
         let track = match (field(row, 4), field(row, 5)) {
-            (Some("captions" | "subtitles") | None, Some(lang)) =>
-                media::player_language(lang).and_then(|tag| media::caption(&url, tag, mime)),
+            (Some("captions" | "subtitles") | None, Some(lang)) => {
+                media::player_language(lang).and_then(|tag| media::caption(&url, tag, mime))
+            }
             (None, None) => {
                 let quality = [2, 3, 6, 7, 10]
                     .into_iter()
@@ -616,7 +674,9 @@ fn media_controls(
                 let (hint, multi) = media::audio_hint(&format!("{label} {title}"));
                 let lang = field(row, 11).and_then(media::player_language).or(hint);
                 let mut file = media::video(&url, mime, name, quality, None, lang, "");
-                if let Some(video) = file.as_mut() && multi {
+                if let Some(video) = file.as_mut()
+                    && multi
+                {
                     video.edition = Some("Multi Audio".into());
                 }
                 file
@@ -654,7 +714,10 @@ pub fn option_tracks(page: &str, rows: &[Row], name: &str) -> Result<Vec<Track>>
 }
 
 pub(crate) fn option_tracks_scoped(
-    page: &str, rows: &[Row], name: &str, scope: crate::episode::Coordinates,
+    page: &str,
+    rows: &[Row],
+    name: &str,
+    scope: crate::episode::Coordinates,
 ) -> Result<Vec<Track>> {
     use crate::episode;
 
@@ -673,8 +736,11 @@ pub(crate) fn option_tracks_scoped(
             continue;
         }
         let Some(bound) = [text, quality_label, episode::filename(&url)]
-            .into_iter().try_fold(scope, episode::include)
-        else { continue };
+            .into_iter()
+            .try_fold(scope, episode::include)
+        else {
+            continue;
+        };
         let label = media::label(text).unwrap_or(name);
         let quality = media::quality(quality_label).or_else(|| media::quality(text));
         let (audio, multi) = media::audio_hint(text);

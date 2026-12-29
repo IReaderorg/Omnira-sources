@@ -7,7 +7,8 @@ const ID: &str = "org.omnira.id.klikxxi";
 const KEY: &str = "klikxxi";
 const NAME: &str = "KlikXXi";
 const BASE: &str = "https://klikxxi.shop";
-const DESCRIPTION: &str = "Telusuri film dan serial di KlikXXi. Pilih pemutar publik yang didukung untuk setiap episode.";
+const DESCRIPTION: &str =
+    "Telusuri film dan serial di KlikXXi. Pilih pemutar publik yang didukung untuk setiap episode.";
 const SERIES: bool = true;
 const HOME: &str = "article.item-infinite";
 const SEARCH: &str = "article.item-infinite";

@@ -9,9 +9,9 @@ const DESCRIPTION: &str = "Sekte Doujin · id manga";
 const MATURE: bool = true;
 const LATEST: bool = true;
 const TRAILING_SLASH: bool = false;
-#[path = "../../../../../templates/mihon_regional/reader.rs"]
-pub mod reader;
 #[path = "../../../../../templates/mihon_regional/bootstrap.rs"]
 mod provider;
+#[path = "../../../../../templates/mihon_regional/reader.rs"]
+pub mod reader;
 
 omnira_source_sdk::export_extended_source!(reader::Reader);

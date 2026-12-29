@@ -10,9 +10,9 @@ const MATURE: bool = false;
 const LATEST: bool = true;
 const PROFILE: &str = "onma";
 
-#[path = "../../../../../templates/mihon_regional/reader.rs"]
-pub mod reader;
 #[path = "../../../../../templates/mihon_mmrcms/provider.rs"]
 mod provider;
+#[path = "../../../../../templates/mihon_regional/reader.rs"]
+pub mod reader;
 
 omnira_source_sdk::export_extended_source!(reader::Reader);

@@ -13,7 +13,10 @@ type Sample = Arte<Local>;
 #[test]
 fn malformed_rights_cannot_turn_into_an_open_window() {
     let data = serde_json::json!({"data":{"attributes":{"rights":{"begin":false}}}});
-    assert!(matches!(player_window(&data, Default::default()), Err(Fail::InvalidResponse)));
+    assert!(matches!(
+        player_window(&data, Default::default()),
+        Err(Fail::InvalidResponse)
+    ));
 }
 
 #[test]
@@ -215,28 +218,44 @@ fn config_rejects_other_locales_and_pairs_master_audio_with_caption_languages() 
         ]}}}"#;
     assert!(matches!(config("de", "A-001", body), Err(Fail::Stale)));
     let data = config("fr", "A-001", body).unwrap();
-    assert_eq!(display_title(&data["data"]["attributes"]["metadata"]).unwrap(), "Série – Finale");
+    assert_eq!(
+        display_title(&data["data"]["attributes"]["metadata"]).unwrap(),
+        "Série – Finale"
+    );
     let mut links = Links::default();
     add_streams(&data, None, &mut links).unwrap();
-    let tracks = links.segment(Edition::movie(), "renditions").unwrap().tracks;
+    let tracks = links
+        .segment(Edition::movie(), "renditions")
+        .unwrap()
+        .tracks;
     assert_eq!(tracks.len(), 2);
     assert_ne!(tracks[0].key, tracks[1].key);
     assert!(tracks[0].label.contains("de [fr] CC"));
     assert!(tracks[0].label.contains("fr AD"));
-    assert!(tracks.iter().all(|track| track.adaptive && track.language.is_none()));
+    assert!(
+        tracks
+            .iter()
+            .all(|track| track.adaptive && track.language.is_none())
+    );
     assert!(!Sample::supports("RC-001", true));
 }
 
 #[test]
 fn only_available_local_episode_genres_and_consistent_coordinates_are_used() {
-    let data: Collection = decode(r#"{"code":"RC-1","language":"fr","metadata":{"title":"A"},
+    let data: Collection = decode(
+        r#"{"code":"RC-1","language":"fr","metadata":{"title":"A"},
         "zones":[{"slug":"saison-1","content":{"data":[
             {"title":"A (1/3)","genre":{"label":"Nature"},"url":"/fr/videos/A-1/"},
             {"title":"Gone","availability":{"hasVideoStreams":false},
              "genre":{"label":"Expired"},"url":"/fr/videos/B/"},
             {"title":"Foreign","genre":{"label":"Foreign"},"url":"/it/videos/C/"},
             {"title":"A (2/3)","genre":{"genreName":"Nature"},"url":"/fr/videos/A-1/"}
-        ]}}]}"#).unwrap();
+        ]}}]}"#,
+    )
+    .unwrap();
     assert_eq!(genres(&data, "fr"), ["Nature"]);
-    assert!(matches!(episodes("fr", "RC-1", data, |_| panic!("complete")), Err(Fail::Stale)));
+    assert!(matches!(
+        episodes("fr", "RC-1", data, |_| panic!("complete")),
+        Err(Fail::Stale)
+    ));
 }

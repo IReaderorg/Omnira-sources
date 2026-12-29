@@ -13,7 +13,12 @@ const KIND: &str = "manga";
 const DESCRIPTION: &str = "Our Feel · ja · manga";
 const MATURE: bool = false;
 const LATEST: bool = true;
-const DEFAULT: &[&str] = &["2550668105997034151","2550668105997034166","2550912965173938828","2550668105997034155"];
+const DEFAULT: &[&str] = &[
+    "2550668105997034151",
+    "2550668105997034166",
+    "2550912965173938828",
+    "2550668105997034155",
+];
 const GROUPS: &[(&str, &[&str])] = &[
     ("作品一覧", DEFAULT),
     ("OUR FEEL作品", &["2550668105997034151"]),
@@ -22,9 +27,7 @@ const GROUPS: &[(&str, &[&str])] = &[
     ("出張掲載", &["2550912965173938828"]),
     ("終了作品", &["2550668105997034155"]),
 ];
-const MAGAZINES: &[(&str, &str)] = &[
-
-];
+const MAGAZINES: &[(&str, &str)] = &[];
 
 #[path = "../../../../../templates/mihon_gigaviewer/family.rs"]
 mod family;

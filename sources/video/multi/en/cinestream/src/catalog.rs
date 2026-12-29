@@ -63,7 +63,6 @@ pub(super) const INDEX_FIELDS: &[&str] = &[
     "meta.title",
     "meta.aliases",
     "meta.year",
-    #[cfg(feature = "csx-trials")]
     "meta.country",
     "meta.releaseInfo",
     "meta.released",
@@ -102,7 +101,8 @@ pub(super) const DIRECT_FIELDS: &[&str] = &[
 
 pub(super) fn imdb_title(id: &str) -> bool {
     id.strip_prefix("tt").is_some_and(|digits| {
-        (1..=12).contains(&digits.len()) && digits.bytes().all(|b| b.is_ascii_digit())
+        (1..=12).contains(&digits.len())
+            && digits.bytes().all(|b| b.is_ascii_digit())
             && digits.bytes().any(|b| b != b'0')
     })
 }

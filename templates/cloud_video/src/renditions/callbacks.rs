@@ -20,37 +20,60 @@ fn language(row: &Value) -> Option<&str> {
         return Some(lang);
     }
     // VaPlayer can send the full display name and a separate code.
-    row["lang_code"].as_str().filter(|code| {
-        code.len() <= 32 && code.split(['-', '_']).all(|part| {
-            (1..=12).contains(&part.len()) && part.bytes().all(|c| c.is_ascii_alphanumeric())
+    row["lang_code"]
+        .as_str()
+        .filter(|code| {
+            code.len() <= 32
+                && code.split(['-', '_']).all(|part| {
+                    (1..=12).contains(&part.len())
+                        && part.bytes().all(|c| c.is_ascii_alphanumeric())
+                })
         })
-    }).or(Some(lang))
+        .or(Some(lang))
 }
 
 fn discriminator(track: &Track, row: &Value) -> u64 {
     let publisher = row["id"].as_str().filter(|id| {
-        id.len() <= 96 && id.bytes().all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+        id.len() <= 96
+            && id
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
     });
     // Keep the established keys for service IDs and caption labels. Only
     // otherwise indistinguishable video files may need a public basename.
     let name = if track.kind == "video" && row["id"].is_null() {
-        track.url.as_deref().and_then(|s| s.split('?').next()?.rsplit('/').next())
-            .filter(|s| s.len() <= 96 && s.bytes().all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b)))
+        track
+            .url
+            .as_deref()
+            .and_then(|s| s.split('?').next()?.rsplit('/').next())
+            .filter(|s| {
+                s.len() <= 96
+                    && s.bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+            })
     } else {
         None
     };
     let role = if track.kind == "subtitle" {
-        row["kind"].as_str().filter(|name| matches!(*name, "captions" | "subtitles" | "forced"))
+        row["kind"]
+            .as_str()
+            .filter(|name| matches!(*name, "captions" | "subtitles" | "forced"))
     } else {
         None
     };
-    let group = format!("{}:{}", track.server.as_deref().unwrap_or_default(), role.unwrap_or_default());
+    let group = format!(
+        "{}:{}",
+        track.server.as_deref().unwrap_or_default(),
+        role.unwrap_or_default()
+    );
     variant(track, publisher.or(name), Some(&group))
 }
 
 fn stage<'a>(rows: &mut Vec<Entry<'a>>, row: &'a Value, track: Track) {
     let id = discriminator(&track, row);
-    let same = rows.iter_mut().find(|v| v.track.key == track.key && v.variant == id);
+    let same = rows
+        .iter_mut()
+        .find(|v| v.track.key == track.key && v.variant == id);
     if let Some(old) = same {
         if old.track.url == track.url {
             // A repeated URL may add subtitles. Prefer the latest explicit
@@ -74,7 +97,11 @@ fn stage<'a>(rows: &mut Vec<Entry<'a>>, row: &'a Value, track: Track) {
         return;
     }
     if rows.len() < MAX_TRACKS_PER_KIND {
-        rows.push(Entry { track, variant: id, sources: vec![row] });
+        rows.push(Entry {
+            track,
+            variant: id,
+            sources: vec![row],
+        });
     }
 }
 
@@ -101,13 +128,25 @@ fn stable_keys(rows: &mut [Entry<'_>]) {
 }
 
 fn videos<'a>(streams: &'a [Value], origins: Origins<'_>) -> Vec<Entry<'a>> {
-    let playable: Vec<_> = streams.iter().take(MAX_ROWS).filter_map(|row| {
-        let (url, format, expires) = file(row, origins, false)?;
-        let (_, path) = url.strip_prefix("https://")?.split_once('/')?;
-        Some((row, url, format, expires, &url[..url.len() - path.len() - 1]))
-    }).collect();
+    let playable: Vec<_> = streams
+        .iter()
+        .take(MAX_ROWS)
+        .filter_map(|row| {
+            let (url, format, expires) = file(row, origins, false)?;
+            let (_, path) = url.strip_prefix("https://")?.split_once('/')?;
+            Some((
+                row,
+                url,
+                format,
+                expires,
+                &url[..url.len() - path.len() - 1],
+            ))
+        })
+        .collect();
     let mut rows = Vec::new();
-    let Some(first) = playable.first() else { return rows };
+    let Some(first) = playable.first() else {
+        return rows;
+    };
     let mirrors = playable.iter().any(|item| item.4 != first.4);
     for (row, url, format, expires, origin) in playable {
         let label = quality(row).unwrap_or_else(|| format.to_ascii_uppercase());
@@ -120,9 +159,17 @@ fn videos<'a>(streams: &'a [Value], origins: Origins<'_>) -> Vec<Entry<'a>> {
         track.language = language(row).map(str::to_owned);
         track.edition = text(&row["edition"]).map(str::to_owned);
         track.server = server_name(&row["server"]).map(str::to_owned);
-        track.bitrate = row["bitrate"].as_u64().and_then(|n| u32::try_from(n).ok()).filter(|n| *n > 0);
-        track.codec = row["codec"].as_str().filter(|s| !s.is_empty() && s.len() <= 64)
-            .filter(|s| s.bytes().all(|c| c.is_ascii_alphanumeric() || b"._-".contains(&c)))
+        track.bitrate = row["bitrate"]
+            .as_u64()
+            .and_then(|n| u32::try_from(n).ok())
+            .filter(|n| *n > 0);
+        track.codec = row["codec"]
+            .as_str()
+            .filter(|s| !s.is_empty() && s.len() <= 64)
+            .filter(|s| {
+                s.bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || b"._-".contains(&c))
+            })
             .map(str::to_owned);
         if let Some((w, h)) = dimensions(row) {
             track.width = Some(w);
@@ -142,7 +189,10 @@ struct Parent<'a> {
 }
 
 fn caption(
-    row: &Value, origins: Origins<'_>, accepted: &[Parent<'_>], parent: Option<&Parent<'_>>,
+    row: &Value,
+    origins: Origins<'_>,
+    accepted: &[Parent<'_>],
+    parent: Option<&Parent<'_>>,
 ) -> Option<Track> {
     let (url, format, expires) = file(row, origins, true)?;
     let requested = text(&row["edition"]);
@@ -172,13 +222,21 @@ fn caption(
         track.label = label.to_owned();
     }
     track.edition = first.edition.clone();
-    track.server = named.or_else(|| parent.and_then(|p| p.server.as_deref())).map(str::to_owned);
-    track.expires_at = expires.into_iter().chain(parent.and_then(|p| p.expires_at)).min();
+    track.server = named
+        .or_else(|| parent.and_then(|p| p.server.as_deref()))
+        .map(str::to_owned);
+    track.expires_at = expires
+        .into_iter()
+        .chain(parent.and_then(|p| p.expires_at))
+        .min();
     Some(track)
 }
 
 pub(super) fn collect(
-    streams: &[Value], subtitles: &[Value], origins: Origins<'_>, links: &mut Links,
+    streams: &[Value],
+    subtitles: &[Value],
+    origins: Origins<'_>,
+    links: &mut Links,
 ) -> Result<(), Failure> {
     let mut accepted = Vec::new();
     let rows = videos(streams, origins);
@@ -187,8 +245,10 @@ pub(super) fn collect(
     }
     for Entry { track, sources, .. } in rows {
         let parent = Parent {
-            edition: track.edition.clone(), server: track.server.clone(),
-            expires_at: track.expires_at, sources,
+            edition: track.edition.clone(),
+            server: track.server.clone(),
+            expires_at: track.expires_at,
+            sources,
         };
         if links.add(track)? {
             accepted.push(parent);
@@ -207,7 +267,9 @@ pub(super) fn collect(
     }
     for parent in &accepted {
         for source in &parent.sources {
-            let Some(rows) = source["subtitles"].as_array() else { continue };
+            let Some(rows) = source["subtitles"].as_array() else {
+                continue;
+            };
             for row in rows.iter().take(MAX_TRACKS_PER_KIND) {
                 if let Some(track) = caption(row, origins, &accepted, Some(parent)) {
                     stage(&mut captions, row, track);

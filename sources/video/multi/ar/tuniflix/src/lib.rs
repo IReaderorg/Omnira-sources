@@ -3,11 +3,11 @@
 //! Code references and rights limitations in NOTICE.
 #[path = "../../fivetv/src/arabic.rs"]
 pub mod arabic;
+mod coordinates;
+mod player;
+mod seasons;
 #[path = "../../egydead/src/sites.rs"]
 pub mod sites;
-mod seasons;
-mod player;
-mod coordinates;
 
 use omnira_regional_video::{
     Guest, Site,
@@ -26,28 +26,44 @@ struct Catalog;
 fn cards(html: &str, next: Option<u32>) -> Result<BookPage> {
     let mut page = web::empty();
     let mut seen = std::collections::BTreeSet::new();
-    for row in web::rows(html, "article.TPost.B", &[
-        ("a[href]", "href"), (".Title", ""), (".Image img", "data-src"),
-        (".Image img", "src"), (".TpTv", ""), ("", ""),
-    ], 256)? {
-        let (Some(url), Some(name)) = (web::field(&row, 0).and_then(arabic::url), web::field(&row, 1))
-            else { continue };
+    for row in web::rows(
+        html,
+        "article.TPost.B",
+        &[
+            ("a[href]", "href"),
+            (".Title", ""),
+            (".Image img", "data-src"),
+            (".Image img", "src"),
+            (".TpTv", ""),
+            ("", ""),
+        ],
+        256,
+    )? {
+        let (Some(url), Some(name)) = (
+            web::field(&row, 0).and_then(arabic::url),
+            web::field(&row, 1),
+        ) else {
+            continue;
+        };
         // An ambiguous title card must not become a film selection.
-        if arabic::blocked(name) || web::field(&row, 5).is_some_and(arabic::blocked)
-            || web::field(&row, 4).is_some_and(|s| s.to_ascii_lowercase().contains("serie")) && !url.contains("/serie/")
+        if arabic::blocked(name)
+            || web::field(&row, 5).is_some_and(arabic::blocked)
+            || web::field(&row, 4).is_some_and(|s| s.to_ascii_lowercase().contains("serie"))
+                && !url.contains("/serie/")
         {
             continue;
         }
         let cover = web::field(&row, 2).or_else(|| web::field(&row, 3));
         if let Some(item) = web::item::<Registration>(&url, name, cover)
-            && seen.insert(item.key.clone()) {
+            && seen.insert(item.key.clone())
+        {
             page.books.push(item);
         }
     }
     if let Some(n) = next {
         let selector = format!("a[rel='next'], a[href$='/page/{n}'], a[href$='/page/{n}/']");
-        page.has_next_page = !page.books.is_empty()
-            && !web::rows(html, &selector, &[("", "href")], 16)?.is_empty();
+        page.has_next_page =
+            !page.books.is_empty() && !web::rows(html, &selector, &[("", "href")], 16)?.is_empty();
     }
     Ok(page)
 }
@@ -60,8 +76,10 @@ impl Web for Registration {
     const BASE: &'static str = "https://tuniflix.site";
     const INFO: &'static str = "تصفّح الأفلام والمسلسلات واختر الموسم والحلقة وخادمًا عامًا متاحًا.";
     const LISTS: &'static [(&'static str, &'static str)] = &[
-        ("movies", "أفلام"), ("series", "مسلسلات"),
-        ("tunisian-movies", "أفلام تونسية"), ("arabic-movies", "أفلام عربية"),
+        ("movies", "أفلام"),
+        ("series", "مسلسلات"),
+        ("tunisian-movies", "أفلام تونسية"),
+        ("arabic-movies", "أفلام عربية"),
         ("turkish-series", "مسلسلات تركية"),
     ];
 
@@ -76,22 +94,40 @@ impl Web for Registration {
     }
 
     fn search(query: &str, page: u32) -> Result<BookPage> {
-        if page != 1 || arabic::blocked(query) { return Ok(web::empty()); }
+        if page != 1 || arabic::blocked(query) {
+            return Ok(web::empty());
+        }
         let url = web::query(&format!("{}/", Self::BASE), "s", query)?;
         cards(&web::fetch::<Self>(&url)?, None)
     }
 
-    fn catalog_path(path: &str) -> Result<&str> { arabic::route(path) }
+    fn catalog_path(path: &str) -> Result<&str> {
+        arabic::route(path)
+    }
 
     fn kind(raw: &str) -> Result<&'static str> {
         let path = arabic::route(raw)?.trim_end_matches('/');
-        if path.split('/').any(|s| matches!(s, "page" | "tag" | "tg" | "feed" | "category"
-            | "wp-content" | "wp-json" | "author" | "admin" | "members"))
-        {
+        if path.split('/').any(|s| {
+            matches!(
+                s,
+                "page"
+                    | "tag"
+                    | "tg"
+                    | "feed"
+                    | "category"
+                    | "wp-content"
+                    | "wp-json"
+                    | "author"
+                    | "admin"
+                    | "members"
+            )
+        }) {
             return Err(Failure::Permission);
         }
         if let Some(slug) = path.strip_prefix("serie/") {
-            if slug.is_empty() || slug.contains('/') { return Err(Failure::InvalidResponse); }
+            if slug.is_empty() || slug.contains('/') {
+                return Err(Failure::InvalidResponse);
+            }
             return Ok("series");
         }
         if matches!(path, "movies" | "series" | "serie") || path.matches('/').count() > 1 {
@@ -101,10 +137,18 @@ impl Web for Registration {
     }
 
     fn details(path: &str, html: &str) -> Result<BookDetails> {
-        let info = web::info::<Self>(path, html, &[
-            ("h1.Title", ""), (".Description p", ""), (".Image img.TPostBg", "src"),
-            ("meta[property='og:title']", "content"), (".Image img", "src"),
-        ], Some(".Tags a"))?;
+        let info = web::info::<Self>(
+            path,
+            html,
+            &[
+                ("h1.Title", ""),
+                (".Description p", ""),
+                (".Image img.TPostBg", "src"),
+                ("meta[property='og:title']", "content"),
+                (".Image img", "src"),
+            ],
+            Some(".Tags a"),
+        )?;
         if arabic::blocked(&info.title) || info.genres.iter().any(|s| arabic::blocked(s)) {
             return Err(Failure::Permission);
         }
@@ -148,11 +192,21 @@ impl Site for Catalog {
     const EXTRACTOR_ROUTING: bool = true;
     const EXTRACTOR_CHOICES: bool = true;
 
-    fn list(key: &str, n: u32) -> Result<BookPage> { Registration::list(key, n) }
-    fn search(q: &str, n: u32) -> Result<BookPage> { Registration::search(q, n) }
-    fn kind(path: &str) -> Result<&'static str> { Registration::kind(path) }
-    fn details(path: &str) -> Result<BookDetails> { Hosted::<Registration>::details(path) }
-    fn episodes(req: &Request) -> Result<Page> { seasons::page(req) }
+    fn list(key: &str, n: u32) -> Result<BookPage> {
+        Registration::list(key, n)
+    }
+    fn search(q: &str, n: u32) -> Result<BookPage> {
+        Registration::search(q, n)
+    }
+    fn kind(path: &str) -> Result<&'static str> {
+        Registration::kind(path)
+    }
+    fn details(path: &str) -> Result<BookDetails> {
+        Hosted::<Registration>::details(path)
+    }
+    fn episodes(req: &Request) -> Result<Page> {
+        seasons::page(req)
+    }
     fn links(req: &Request, handle: &str, key: &str) -> Result<Page> {
         Hosted::<Registration>::links(req, handle, key)
     }

@@ -1,6 +1,6 @@
 //! Reader and chapter layout shared by the two Keiyoushi qTcms variants.
-use crate::{SITE, reader::*};
 use super::{INDEX, NUMBERED};
+use crate::{SITE, reader::*};
 
 pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     let mut chapters = vec![];
@@ -17,14 +17,20 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
             chapters.push(chapter(path, &route, &title, number)?);
         }
     }
-    Ok(ChapterPage { chapters, has_next_page: false })
+    Ok(ChapterPage {
+        chapters,
+        has_next_page: false,
+    })
 }
 
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {
     let doc = document(&format!("{SITE}/{id}"))?;
     let mut urls = vec![];
     for img in doc.select("#m_r_imgbox_0 img[data-src]")? {
-        let n = img.attr("data-index").and_then(|s| s.parse::<i32>().ok()).unwrap_or(0);
+        let n = img
+            .attr("data-index")
+            .and_then(|s| s.parse::<i32>().ok())
+            .unwrap_or(0);
         urls.push((n, image(SITE, &img.attr("data-src").ok_or(BAD)?)?));
     }
     if NUMBERED {

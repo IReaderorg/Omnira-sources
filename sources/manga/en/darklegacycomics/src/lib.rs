@@ -5,7 +5,10 @@ static SITE: Site = Site {
     id: "org.omnira.en.darklegacycomics",
     name: "Dark Legacy Comics",
     lang: "en",
-    origins: &["https://www.darklegacycomics.com", "https://images2.imgbox.com"],
+    origins: &[
+        "https://www.darklegacycomics.com",
+        "https://images2.imgbox.com",
+    ],
     nsfw: false,
     latest: false,
     direction: "ltr",

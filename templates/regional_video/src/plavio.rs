@@ -575,7 +575,10 @@ impl Mirrors {
     }
 
     fn separate(&self, track: &mut Track) {
-        if self.sites.get(&track.key).is_some_and(|sites| sites.len() > 1)
+        if self
+            .sites
+            .get(&track.key)
+            .is_some_and(|sites| sites.len() > 1)
             && let Some((site, _)) = track
                 .url
                 .as_deref()

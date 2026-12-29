@@ -17,7 +17,9 @@ static SITE: Site = Site {
 struct Provider;
 
 impl mihon_episodes::Config for Provider {
-    fn site() -> &'static Site { &SITE }
+    fn site() -> &'static Site {
+        &SITE
+    }
     const MODE: mihon_episodes::Mode = mihon_episodes::Mode::Susu;
 }
 

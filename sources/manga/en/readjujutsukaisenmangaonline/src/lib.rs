@@ -18,8 +18,14 @@ const TITLES: &[(&str, &str)] = &[
     ("Jujutsu Kaisen 0", "/manga/jujutsu-kaisen-0/"),
     ("JJK Colored", "/manga/jujutsu-kaisen-colored/"),
     ("Fan Scan", "/manga/jujutsu-kaisen-fan-scan/"),
-    ("JJK Light Novel", "/manga/jujutsu-kaisen-first-light-novel/"),
-    ("2nd Light Novel", "/manga/jujutsu-kaisen-second-light-novel/"),
+    (
+        "JJK Light Novel",
+        "/manga/jujutsu-kaisen-first-light-novel/",
+    ),
+    (
+        "2nd Light Novel",
+        "/manga/jujutsu-kaisen-second-light-novel/",
+    ),
     ("No.9", "/manga/no-9/"),
     ("Fanbook", "/manga/jujutsu-kaisen-official-fanbook/"),
 ];

@@ -1,16 +1,26 @@
 use crate::{SITE, reader::*};
 use omnira_source_sdk::{simple::encode_query_component as encode, templates::catalog::Select};
 
-const SORT: Select<'static> = Select { id: "sort", label: "Sort By", options: &[
-    ("All", ""),
-    ("新着順", "last_episode_published_at"),
-    ("閲覧数順", "total_view_count"),
-    ("スキ！数順", "loves_count"),
-    ("担当希望数順", "editor_requests_count"),
-] };
+const SORT: Select<'static> = Select {
+    id: "sort",
+    label: "Sort By",
+    options: &[
+        ("All", ""),
+        ("新着順", "last_episode_published_at"),
+        ("閲覧数順", "total_view_count"),
+        ("スキ！数順", "loves_count"),
+        ("担当希望数順", "editor_requests_count"),
+    ],
+};
 
 pub fn filters() -> Vec<FilterDef> {
-    vec![SORT.definition(), FilterDef::Text { id: "taxonomy".into(), label: "Tag / Genre".into() }]
+    vec![
+        SORT.definition(),
+        FilterDef::Text {
+            id: "taxonomy".into(),
+            label: "Tag / Genre".into(),
+        },
+    ]
 }
 
 pub fn validate(path: &str) -> ResultOf<()> {
@@ -20,7 +30,10 @@ pub fn validate(path: &str) -> ResultOf<()> {
 fn taxonomy(name: &str) -> ResultOf<String> {
     for (route, key) in [("official_tags", "tag"), ("comic_genres", "genre")] {
         let data = xhr_json(&format!("{SITE}/api/{route}.json"))?;
-        if array(&data["data"])?.iter().any(|row| row["attributes"]["name"] == name) {
+        if array(&data["data"])?
+            .iter()
+            .any(|row| row["attributes"]["name"] == name)
+        {
             return Ok(format!("{key}={}", encode(name)));
         }
     }
@@ -58,7 +71,11 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     }
     let data = &response["data"];
     let refs = &data["relationships"];
-    let rows = if refs["comics"].is_null() { &refs["episodes"] } else { &refs["comics"] };
+    let rows = if refs["comics"].is_null() {
+        &refs["episodes"]
+    } else {
+        &refs["comics"]
+    };
     let mut books = vec![];
     let mut seen = std::collections::BTreeSet::new();
     for row in array(&rows["data"])? {
@@ -70,15 +87,20 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
         let attrs = &comic["attributes"];
         let path = format!("comics/{}", required(&attrs["dir_name"])?);
         validate(&path)?;
-        let src = relation(item, "thumbnail_image").and_then(|id| by_id.get(id))
+        let src = relation(item, "thumbnail_image")
+            .and_then(|id| by_id.get(id))
             .and_then(|v| v["attributes"]["url"].as_str());
         if seen.insert(path.clone()) {
             books.push(book(&path, required(&attrs["title"])?, src)?);
         }
     }
     let page = &data["attributes"];
-    let more = page["current_page"].as_u64().ok_or(BAD)? < page["total_page"].as_u64().ok_or(BAD)?;
-    Ok(BookPage { books, has_next_page: more })
+    let more =
+        page["current_page"].as_u64().ok_or(BAD)? < page["total_page"].as_u64().ok_or(BAD)?;
+    Ok(BookPage {
+        books,
+        has_next_page: more,
+    })
 }
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {
@@ -103,10 +125,20 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
         }
     }
     Ok(BookDetails {
-        key: format!("{SITE}/{path}"), title: required(&attrs["title"])?.into(), genres, cover_url,
+        key: format!("{SITE}/{path}"),
+        title: required(&attrs["title"])?.into(),
+        genres,
+        cover_url,
         author: (!authors.is_empty()).then(|| authors.join(", ")),
         description: attrs["outline"].as_str().map(str::to_owned),
-        status: Some(if attrs["finished"] == true { "Completed" } else { "Ongoing" }.into()),
+        status: Some(
+            if attrs["finished"] == true {
+                "Completed"
+            } else {
+                "Ongoing"
+            }
+            .into(),
+        ),
     })
 }
 
@@ -123,15 +155,26 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
             if let Some(title) = attrs["title"].as_str().filter(|s| !s.is_empty()) {
                 name.push_str(&format!(" - {title}"));
             }
-            chapters.push(chapter(path, &format!("{key}/{order}"), &name, Some(order as f32))?);
+            chapters.push(chapter(
+                path,
+                &format!("{key}/{order}"),
+                &name,
+                Some(order as f32),
+            )?);
         }
     }
-    Ok(ChapterPage { chapters, has_next_page: false })
+    Ok(ChapterPage {
+        chapters,
+        has_next_page: false,
+    })
 }
 
 pub fn images(path: &str, id: &str) -> ResultOf<Images> {
     let (_, order) = id.split_once('/').ok_or(DENIED)?;
-    let response = xhr_json(&format!("{SITE}/api/{path}/episodes/{}/viewer.json", decimal(order)?))?;
+    let response = xhr_json(&format!(
+        "{SITE}/api/{path}/episodes/{}/viewer.json",
+        decimal(order)?
+    ))?;
     let mut pages = std::collections::BTreeMap::new();
     for row in array(&response["episode_pages"])? {
         let n = row["order_index"].as_u64().ok_or(BAD)?;

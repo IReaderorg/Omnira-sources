@@ -8,10 +8,10 @@ const KIND: &str = "manga";
 const DESCRIPTION: &str = "Hentai-One · ja manga";
 const MATURE: bool = true;
 const LATEST: bool = true;
-#[path = "../../../../../templates/mihon_regional/next.rs"]
+#[path = "../../../../../templates/mihon_regional/next_props.rs"]
 mod next;
+mod provider;
 #[path = "../../../../../templates/mihon_regional/reader.rs"]
 pub mod reader;
-mod provider;
 
 omnira_source_sdk::export_extended_source!(reader::Reader);

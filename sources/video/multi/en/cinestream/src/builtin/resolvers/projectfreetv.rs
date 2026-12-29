@@ -346,7 +346,9 @@ fn proposals(
         if !belongs(s, target, false) {
             return false;
         }
-        let Ok(until) = film::deadline(&[&watch, s]) else { return false };
+        let Ok(until) = film::deadline(&[&watch, s]) else {
+            return false;
+        };
         if let Some(url) = s["stream"].as_str()
             && (s["url"].is_null() || s["url"] == url)
         {
@@ -393,7 +395,12 @@ mod tests {
     use serde_json::json;
 
     fn collect(
-        watch: Value, id: &str, target: &ImdbTarget<'_>, title: &str, stamp: u16, links: &mut Links,
+        watch: Value,
+        id: &str,
+        target: &ImdbTarget<'_>,
+        title: &str,
+        stamp: u16,
+        links: &mut Links,
     ) -> Result<(), Failure> {
         film::direct(proposals(watch, id, target, title, stamp, links)?)
     }
@@ -411,7 +418,10 @@ mod tests {
         let picked = proposals(body.clone(), "show-2", &id, "North", stamp, &mut links).unwrap();
         assert_eq!(picked.tracks.len(), 1);
         let track = &picked.tracks[0];
-        assert_eq!(track.deferred_key.as_deref(), Some("extract/org.omnira.en.vidozapublic/public1.Target03"));
+        assert_eq!(
+            track.deferred_key.as_deref(),
+            Some("extract/org.omnira.en.vidozapublic/public1.Target03")
+        );
         assert!(track.url.is_none() && !track.cast && !track.download);
         let mut direct = body;
         direct["streams"].as_array_mut().unwrap().push(json!({
@@ -550,12 +560,12 @@ mod tests {
         let project = |rev: u8, reverse: bool| {
             let mut rows = vec![
                 json!({"e":3, "stream":format!("https://movie.example.org/primary/720p.mp4?r={rev}"),
-                       "lang":"it", "subtitles":[
-                           {"lang":"it", "label":"Italian", "url":"https://cc.example.org/it.vtt"},
-                           {"lang":"it", "label":"Italian CC", "url":"https://cc.example.org/cc.vtt"},
-                           {"lang":"es", "e":4, "url":"https://cc.example.org/other.vtt"},
-                           {"lang":"fr", "season":1, "url":"https://cc.example.org/old.vtt"}
-                       ]}),
+                "lang":"it", "subtitles":[
+                    {"lang":"it", "label":"Italian", "url":"https://cc.example.org/it.vtt"},
+                    {"lang":"it", "label":"Italian CC", "url":"https://cc.example.org/cc.vtt"},
+                    {"lang":"es", "e":4, "url":"https://cc.example.org/other.vtt"},
+                    {"lang":"fr", "season":1, "url":"https://cc.example.org/old.vtt"}
+                ]}),
                 json!({"e":"3", "stream":"https://movie.example.org/alternate/720p.mp4", "lang":"it"}),
                 json!({"e":3, "stream":"https://movie.example.org/primary/720p.mp4", "lang":"de"}),
             ];
@@ -563,8 +573,19 @@ mod tests {
                 rows.reverse();
             }
             let mut links = Links::default();
-            collect(json!({"streams":rows}), "id", &id, "Title", stamp, &mut links).unwrap();
-            links.segment(Edition::series(), "selection").unwrap().tracks
+            collect(
+                json!({"streams":rows}),
+                "id",
+                &id,
+                "Title",
+                stamp,
+                &mut links,
+            )
+            .unwrap();
+            links
+                .segment(Edition::series(), "selection")
+                .unwrap()
+                .tracks
         };
         let first = project(1, false);
         let next = project(2, true);

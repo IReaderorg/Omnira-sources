@@ -21,7 +21,8 @@ const TITLE: &str = ".entry-title, .ts-breadcrumb li:last-child span";
 const GENRES: &str = "div.gnr a, .mgen a, .seriestugenre a";
 const SUMMARY: &str = ".desc, .entry-content[itemprop=description]";
 const POSTER: &str = ".infomanga > div[itemprop=image] img, .thumb img";
-const CHAPTERS: &str = "div.bxcl li, div.cl li, #chapterlist li, ul li:has(div.chbox):has(div.eph-num)";
+const CHAPTERS: &str =
+    "div.bxcl li, div.cl li, #chapterlist li, ul li:has(div.chbox):has(div.eph-num)";
 const PAGES: &str = "div#readerarea img";
 const DYNAMIC: bool = false;
 

@@ -25,7 +25,10 @@ fn slug(path: &str) -> Option<&str> {
 }
 
 fn words(text: &str) -> String {
-    text.to_lowercase().chars().map(|c| if c.is_alphanumeric() { c } else { ' ' }).collect()
+    text.to_lowercase()
+        .chars()
+        .map(|c| if c.is_alphanumeric() { c } else { ' ' })
+        .collect()
 }
 
 fn cards(body: &str, section: Option<&str>, query: Option<&str>) -> Result<BookPage> {
@@ -34,22 +37,40 @@ fn cards(body: &str, section: Option<&str>, query: Option<&str>) -> Result<BookP
     } else {
         "a[href^='/anime/']"
     };
-    let data = rows(body, selector,
-        &[("", "href"), ("p", ""), ("img", "src"), ("img", "alt"), ("", "")], 512)?;
+    let data = rows(
+        body,
+        selector,
+        &[
+            ("", "href"),
+            ("p", ""),
+            ("img", "src"),
+            ("img", "alt"),
+            ("", ""),
+        ],
+        512,
+    )?;
     let mut page = web::empty();
     let mut active = section.is_none();
     let mut seen = BTreeSet::new();
     for row in data {
         let Some(link) = field(&row, 0) else {
-            active = section.is_some_and(|s| field(&row, 4)
-                .is_some_and(|heading| heading.to_lowercase().contains(s)));
+            active = section.is_some_and(|s| {
+                field(&row, 4).is_some_and(|heading| heading.to_lowercase().contains(s))
+            });
             continue;
         };
         if !active || (field(&row, 2).is_none() && field(&row, 3).is_none()) {
             continue;
         }
-        let Some(key) = link.strip_prefix("/anime/").and_then(|s| s.split(['/', '?']).next()) else { continue };
-        let Some(name) = field(&row, 1).or_else(|| field(&row, 3)) else { continue };
+        let Some(key) = link
+            .strip_prefix("/anime/")
+            .and_then(|s| s.split(['/', '?']).next())
+        else {
+            continue;
+        };
+        let Some(name) = field(&row, 1).or_else(|| field(&row, 3)) else {
+            continue;
+        };
         if let Some(q) = query {
             let norm = words(&format!("{name} {key}"));
             if !q.split_whitespace().all(|s| norm.contains(s)) {
@@ -67,8 +88,13 @@ fn cards(body: &str, section: Option<&str>, query: Option<&str>) -> Result<BookP
 
 fn number(segment: &str) -> Option<u32> {
     let first = segment.find(|c: char| c.is_ascii_digit())?;
-    let digits = segment[first..].split(|c: char| !c.is_ascii_digit()).next()?;
-    if segment[first + digits.len()..].bytes().any(|b| b.is_ascii_digit()) {
+    let digits = segment[first..]
+        .split(|c: char| !c.is_ascii_digit())
+        .next()?;
+    if segment[first + digits.len()..]
+        .bytes()
+        .any(|b| b.is_ascii_digit())
+    {
         return None;
     }
     digits.parse().ok().filter(|v| *v <= 999_999)
@@ -86,7 +112,8 @@ impl Web for Union {
     const NAME: &'static str = "AnimeUnion";
     const LANG: &'static str = "it";
     const BASE: &'static str = "https://animeunion.tv";
-    const INFO: &'static str = "Anime, film e OVA. Versioni doppiate e sottotitolate indicate dal catalogo.";
+    const INFO: &'static str =
+        "Anime, film e OVA. Versioni doppiate e sottotitolate indicate dal catalogo.";
     const LISTS: &'static [(&'static str, &'static str)] = &[
         ("latest", "Ultimi episodi rilasciati"),
         ("popular", "Più viste oggi"),
@@ -128,32 +155,50 @@ impl Web for Union {
     }
 
     fn details(path: &str, body: &str) -> Result<BookDetails> {
-        web::info::<Self>(path, body, &[("h1", ""), ("p.whitespace-pre-line", "")],
-            Some("a[href^='/anime/genere/']"))
+        web::info::<Self>(
+            path,
+            body,
+            &[("h1", ""), ("p.whitespace-pre-line", "")],
+            Some("a[href^='/anime/genere/']"),
+        )
     }
 
     fn episodes(path: &str, body: &str) -> Result<Vec<Episode>> {
         let selected = slug(path).ok_or(Fail::Permission)?;
+        let links = rows(
+            body,
+            "a[href^='/anime/']:not(.group)",
+            &[
+                ("", "href"),
+                ("span.text-primary", ""),
+                ("div.flex-1 span", ""),
+                ("img", "src"),
+                ("img", "alt"),
+            ],
+            512,
+        )?;
         let mut seen = BTreeSet::new();
         let mut episodes = vec![];
-        for row in rows(body, "a[href^='/anime/']:not(.group)",
-            &[("", "href"), ("span.text-primary", ""), ("div.flex-1 span", ""),
-              ("img", "src"), ("img", "alt")], 512)?
-        {
-            if field(&row, 3).is_some() || field(&row, 4).is_some() {
+        for row in &links {
+            if field(row, 3).is_some() || field(row, 4).is_some() {
                 continue;
             }
-            let Some(url) = field(&row, 0).and_then(|s| s.split('?').next()) else { continue };
-            let Some((series, n)) = url.strip_prefix('/').and_then(target) else { continue };
+            let Some(url) = field(row, 0).and_then(|s| s.split('?').next()) else {
+                continue;
+            };
+            let Some((series, n)) = url.strip_prefix('/').and_then(target) else {
+                continue;
+            };
             if series != selected || !seen.insert(url) {
                 continue;
             }
-            if let Some(given) = field(&row, 1).and_then(|s| s.parse::<u32>().ok())
+            if let Some(given) = field(row, 1).and_then(|s| s.parse::<u32>().ok())
                 && given != n
             {
                 return Err(Fail::Stale);
             }
-            let label = field(&row, 2).and_then(|v| text(v, 256))
+            let label = field(row, 2)
+                .and_then(|v| text(v, 256))
                 .map_or_else(|| format!("Episodio {n}"), str::to_owned);
             if let Some(ep) = web::episode::<Self>(url, &label, Some(n)) {
                 episodes.push(ep);
@@ -189,8 +234,14 @@ mod tests {
     fn article_and_episode_are_distinct_identities() {
         assert_eq!(slug("anime/fiume"), Some("fiume"));
         assert_eq!(target("anime/fiume/ep-2"), Some(("fiume", 2)));
-        for raw in ["anime/genere/1", "anime/fiume/1?lang=dub", "anime/fiume/1/2",
-                    "anime/fiume/../2", "anime/fiume/1-2", "anime/fiume"] {
+        for raw in [
+            "anime/genere/1",
+            "anime/fiume/1?lang=dub",
+            "anime/fiume/1/2",
+            "anime/fiume/../2",
+            "anime/fiume/1-2",
+            "anime/fiume",
+        ] {
             assert!(target(raw).is_none());
         }
     }

@@ -17,7 +17,9 @@ static SITE: Site = Site {
 struct Provider;
 
 impl mihon_ezmanhwa::Config for Provider {
-    fn site() -> &'static Site { &SITE }
+    fn site() -> &'static Site {
+        &SITE
+    }
     const GENRES: &'static [(&'static str, &'static str)] = &[
         ("All", ""),
         ("Isekai", "isekai"),

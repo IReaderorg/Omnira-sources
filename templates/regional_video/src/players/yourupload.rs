@@ -1,12 +1,21 @@
 // SPDX-License-Identifier: Apache-2.0
 //! The declared file on a single public Yourupload player. Never run
 //! expressions, follow another host or synthesize the player's Referer.
-use super::{YOURUPLOAD, declarations, literal::{self, Layout}, page_scope, renditions};
-use crate::{episode, media, web::{self, Result}};
+use super::{
+    YOURUPLOAD, declarations,
+    literal::{self, Layout},
+    page_scope, renditions,
+};
+use crate::{
+    episode, media,
+    web::{self, Result},
+};
 use omnira_source_sdk::{capabilities::Failure, content::Track};
 
 fn options(text: &str, scope: episode::Coordinates, height: Option<u32>) -> Result<Vec<Track>> {
-    let Some((name, value)) = text.split_once('=') else { return Err(Failure::Unavailable) };
+    let Some((name, value)) = text.split_once('=') else {
+        return Err(Failure::Unavailable);
+    };
     if name.trim() != "var jwplayerOptions" || !value.trim_start().starts_with('{') {
         return Err(Failure::Unavailable);
     }
@@ -15,7 +24,13 @@ fn options(text: &str, scope: episode::Coordinates, height: Option<u32>) -> Resu
         return Err(Failure::Unavailable);
     }
     config.fallback_height = height;
-    renditions::collect(YOURUPLOAD.origin, YOURUPLOAD.name, Layout::Goodstream, scope, config)
+    renditions::collect(
+        YOURUPLOAD.origin,
+        YOURUPLOAD.name,
+        Layout::Goodstream,
+        scope,
+        config,
+    )
 }
 
 pub(super) fn listed(body: &str) -> Result<Vec<Track>> {
@@ -27,7 +42,9 @@ pub(super) fn listed(body: &str) -> Result<Vec<Track>> {
         _ => return Err(Failure::InvalidResponse),
     };
     let scripts = declarations(body)?;
-    let mut choices = scripts.iter().filter_map(|r| web::field(r, 0))
+    let mut choices = scripts
+        .iter()
+        .filter_map(|r| web::field(r, 0))
         .filter(|s| s.starts_with("var jwplayerOptions"));
     let script = choices.next().ok_or(Failure::Unavailable)?;
     if choices.next().is_some() {
@@ -47,8 +64,18 @@ mod tests {
         assert_eq!(tracks.len(), 1);
         assert_eq!(tracks[0].label, "720p");
         let file = src.replace("main.mp4", "main.1080p.mp4");
-        assert_eq!(options(&file, (None, None), Some(720)).expect("explicit quality")[0].label, "1080p");
-        assert!(options("var jwplayerOptions = {file: makeUrl()}", (None, None), None).is_err());
+        assert_eq!(
+            options(&file, (None, None), Some(720)).expect("explicit quality")[0].label,
+            "1080p"
+        );
+        assert!(
+            options(
+                "var jwplayerOptions = {file: makeUrl()}",
+                (None, None),
+                None
+            )
+            .is_err()
+        );
         assert!(options(&src.replace("jwplayerOptions", "other"), (None, None), None).is_err());
     }
 }

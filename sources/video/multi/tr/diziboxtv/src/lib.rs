@@ -9,10 +9,8 @@ impl Provider for Registration {
     const BASE: &'static str = "https://diziboxtv.com";
     const NAME: &'static str = "DiziBoxTv";
     const INFO: &'static str = "Açıkça listelenmiş filmler, sezonlar ve bölümler.";
-    const PREFIXES: &'static [(&'static str, &'static str)] = &[
-        ("dizi/", "series"),
-        ("film/", "movie"),
-    ];
+    const PREFIXES: &'static [(&'static str, &'static str)] =
+        &[("dizi/", "series"), ("film/", "movie")];
     const SEARCH: (&'static str, &'static str) = ("ara", "q");
     const EPISODE_QUERY: bool = true;
 

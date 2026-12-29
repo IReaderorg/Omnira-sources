@@ -102,7 +102,10 @@ impl<'a> Selection<'a> {
                 continue;
             };
             for tag in types.iter().filter_map(|v| kind(v.as_str()?)) {
-                if self.server.is_some_and(|selected| selected != (provider, tag)) {
+                if self
+                    .server
+                    .is_some_and(|selected| selected != (provider, tag))
+                {
                     continue;
                 }
                 let rank = match tag {
@@ -118,24 +121,37 @@ impl<'a> Selection<'a> {
             }
         }
         if available.is_empty() {
-            return Err(if self.server.is_some() { Failure::Stale } else { Failure::Unavailable });
+            return Err(if self.server.is_some() {
+                Failure::Stale
+            } else {
+                Failure::Unavailable
+            });
         }
-        Ok(available.into_iter().map(|((_, provider, kind), id)| Server {
-            code: provider.into(),
-            kind,
-            episode_id: id.map(str::to_owned),
-        }).collect())
+        Ok(available
+            .into_iter()
+            .map(|((_, provider, kind), id)| Server {
+                code: provider.into(),
+                kind,
+                episode_id: id.map(str::to_owned),
+            })
+            .collect())
     }
 
     fn choose(&self, doc: &Value) -> Result<Server, Failure> {
-        self.declared(doc)?.into_iter().next().ok_or(Failure::Unavailable)
+        self.declared(doc)?
+            .into_iter()
+            .next()
+            .ok_or(Failure::Unavailable)
     }
 
     fn availability(&self) -> String {
         format!("{ORIGIN}/api/v1/meta/availability/{}/servers", self.anilist)
     }
 
-    fn editions(&self, mut get: impl FnMut(&str) -> Result<Value, Failure>) -> Result<Vec<Segment>, Failure> {
+    fn editions(
+        &self,
+        mut get: impl FnMut(&str) -> Result<Value, Failure>,
+    ) -> Result<Vec<Segment>, Failure> {
         if self.server.is_some() {
             return Err(Failure::InvalidResponse);
         }
@@ -151,8 +167,11 @@ impl<'a> Selection<'a> {
         }
         let mut groups = Vec::new();
         let mut error = Failure::Unavailable;
-        for index in alternates.iter().copied()
-            .chain((0..servers.len()).filter(|i| !alternates.contains(i))).take(3)
+        for index in alternates
+            .iter()
+            .copied()
+            .chain((0..servers.len()).filter(|i| !alternates.contains(i)))
+            .take(3)
         {
             let server = &servers[index];
             let doc = match get(&self.sources_url(server)) {
@@ -278,8 +297,12 @@ impl<'a> Selection<'a> {
             };
             // Restrictions were checked on the original row. Forward expiry
             // without inheriting any embedded player, headers or proxy.
-            let variant = row["server"].as_str().and_then(code)
-                .filter(|s| s.len() + server.code.len() <= 60 && !s.eq_ignore_ascii_case(&server.code))
+            let variant = row["server"]
+                .as_str()
+                .and_then(code)
+                .filter(|s| {
+                    s.len() + server.code.len() <= 60 && !s.eq_ignore_ascii_case(&server.code)
+                })
                 .map(|s| format!("{} / {s}", server.code));
             let name = variant.as_deref().unwrap_or(&server.code);
             let mut stream = json!({"url":url,"id":id,"quality":row["quality"],
@@ -299,9 +322,12 @@ impl<'a> Selection<'a> {
                 let url = row["url"].as_str()?;
                 let id = anime_direct::media_id(url)?;
                 let label = row["language"].as_str().and_then(renditions::caption_label);
-                let lang = row["lang"].as_str().and_then(anime_direct::language)
-                    .or_else(|| label.and_then(anime_direct::language)).unwrap_or("und");
-                let expires = row.get("expiresAt").or_else(||row.get("expires_at"));
+                let lang = row["lang"]
+                    .as_str()
+                    .and_then(anime_direct::language)
+                    .or_else(|| label.and_then(anime_direct::language))
+                    .unwrap_or("und");
+                let expires = row.get("expiresAt").or_else(|| row.get("expires_at"));
                 Some(json!({"url":url, "id":id, "lang":lang, "label":label,
                     "format":row["format"],"expiresAt":expires}))
             })
@@ -363,20 +389,22 @@ mod tests {
     fn named_editions_share_one_lookup_and_keep_caption_sets_separate() {
         let selected = Selection::parse("kitsu:42:2:anilist:7300").unwrap();
         let mut urls = Vec::new();
-        let parts = selected.editions(|url| {
-            urls.push(url.to_owned());
-            match urls.len() {
-                1 => Ok(sample()),
-                2 => Ok(json!({"data":{"episode":{"number":2},"type":"sub",
+        let parts = selected
+            .editions(|url| {
+                urls.push(url.to_owned());
+                match urls.len() {
+                    1 => Ok(sample()),
+                    2 => Ok(json!({"data":{"episode":{"number":2},"type":"sub",
                     "sources":[{"url":"https://a.example.org/ep2.mp4","quality":"720p"}],
                     "subtitles":[{"url":"https://a.example.org/sub.vtt","lang":"en"}]}})),
-                3 => Err(Failure::Removed),
-                4 => Ok(json!({"data":{"episode":{"number":2},"type":"dub",
+                    3 => Err(Failure::Removed),
+                    4 => Ok(json!({"data":{"episode":{"number":2},"type":"dub",
                     "sources":[{"url":"https://b.example.org/ep2.mp4","quality":"720p"}],
                     "subtitles":[{"url":"https://b.example.org/sub.vtt","lang":"de"}]}})),
-                _ => panic!("exceeded selected lookup"),
-            }
-        }).unwrap();
+                    _ => panic!("exceeded selected lookup"),
+                }
+            })
+            .unwrap();
         assert_eq!(parts.len(), 2);
         assert_eq!(urls.len(), 4);
         assert_eq!(parts[0].key, "alpha.sub");
@@ -390,20 +418,25 @@ mod tests {
     fn preserve_earlier_media_but_stop_on_denial_and_never_expand_a_pinned_pair() {
         let mut count = 0;
         let selected = Selection::parse("kitsu:42:2:anilist:7300").unwrap();
-        let parts = selected.editions(|_| {
-            count += 1;
-            match count {
-                1 => Ok(sample()),
-                2 => Ok(json!({"data":{"episode":{"number":2},"type":"sub",
+        let parts = selected
+            .editions(|_| {
+                count += 1;
+                match count {
+                    1 => Ok(sample()),
+                    2 => Ok(json!({"data":{"episode":{"number":2},"type":"sub",
                     "sources":[{"url":"https://a.example.org/ep2.mp4"}]}})),
-                3 => Err(Failure::Verification),
-                _ => panic!("no follow-up after verification"),
-            }
-        }).unwrap();
+                    3 => Err(Failure::Verification),
+                    _ => panic!("no follow-up after verification"),
+                }
+            })
+            .unwrap();
         assert_eq!(parts.len(), 1);
         assert_eq!(count, 3);
         let chosen = Selection::parse("kitsu:42:2:anilist:7300:server:dub:dub").unwrap();
-        assert!(matches!(chosen.editions(|_| panic!("explicit choice")), Err(Failure::InvalidResponse)));
+        assert!(matches!(
+            chosen.editions(|_| panic!("explicit choice")),
+            Err(Failure::InvalidResponse)
+        ));
     }
 
     #[test]

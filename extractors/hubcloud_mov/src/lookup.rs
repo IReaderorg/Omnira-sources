@@ -2,9 +2,12 @@
 //! One independently installed extractor per exact origin. No transport
 //! follows a redirect. No additional file service is contacted here.
 use crate::{
-    SITE, controls::{self, View}, page, result::{Results, is_local, service},
+    SITE,
+    controls::{self, View},
+    page,
+    result::{Results, is_local, service},
 };
-use omnira_regional_video::{routing, web::Result};
+use omnira_regional_video::{routing, web::Result as WebResult};
 use omnira_source_sdk::{
     ExtendedSource, Source,
     capabilities::{Capability, Failure, HTML_ROWS, RESOLVE, UTILITIES},
@@ -30,20 +33,26 @@ impl Source for FileService {
             nsfw: false,
             base_urls: vec![SITE.origin.into()],
             supports_latest: false,
-            description: format!("Resolve a selected public {} item under a separate site grant.", SITE.name),
+            description: format!(
+                "Resolve a selected public {} item under a separate site grant.",
+                SITE.name
+            ),
         }
     }
 }
 
-fn redirect(request: &Request, response: HostHttpResponse) -> Result<Page> {
+fn redirect(request: &Request, response: HostHttpResponse) -> WebResult<Page> {
     if !matches!(response.status, 301 | 302 | 303 | 307 | 308) {
         page::content(response)?;
         return Err(Failure::Unavailable);
     }
     // No navigation, custom cookies, or unapproved same-origin continuation.
     // Only a single already recognised public file link can be proposed.
-    let mut locations = response.headers.iter()
-        .filter(|(k, _)| k.eq_ignore_ascii_case("location")).map(|(_, v)| v.as_str());
+    let mut locations = response
+        .headers
+        .iter()
+        .filter(|(k, _)| k.eq_ignore_ascii_case("location"))
+        .map(|(_, v)| v.as_str());
     let next = locations.next().ok_or(Failure::Permission)?;
     if next.len() > 512 || locations.next().is_some() || is_local(SITE.origin, next) {
         return Err(Failure::Permission);
@@ -57,12 +66,16 @@ impl ExtendedSource for FileService {
         let mut features = extractor::required();
         features.extend([RESOLVE.required(), routing::ROUTING.optional()]);
         if SITE.family != Family::Redirect {
-            features.extend([UTILITIES.required(), HTML_ROWS.required(), routing::CHOICES.optional()]);
+            features.extend([
+                UTILITIES.required(),
+                HTML_ROWS.required(),
+                routing::CHOICES.optional(),
+            ]);
         }
         features
     }
 
-    fn resolve(&self, request: &Request) -> Result<Page> {
+    fn resolve(&self, request: &Request) -> WebResult<Page> {
         let (key, cursor) = request.extraction()?;
         if cursor.is_some() {
             return Err(Failure::Unsupported);

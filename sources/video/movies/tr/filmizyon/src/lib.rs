@@ -9,9 +9,7 @@ impl Provider for Registration {
     const BASE: &'static str = "https://www.filmizyon.net";
     const NAME: &'static str = "Filmizyon";
     const INFO: &'static str = "Film türleri, arama ve izinli oynatıcı seçenekleri.";
-    const PREFIXES: &'static [(&'static str, &'static str)] = &[
-        ("film/", "movie"),
-    ];
+    const PREFIXES: &'static [(&'static str, &'static str)] = &[("film/", "movie")];
     const SEARCH: (&'static str, &'static str) = ("", "s");
 
     shelves!(

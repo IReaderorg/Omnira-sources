@@ -3,8 +3,7 @@
 //! identity. Only a reviewed load_links invocation receives a provider key.
 mod anizone;
 mod archive;
-#[cfg(feature = "csx-trials")]
-pub(super) mod trials;
+pub(super) mod resolvers;
 mod vaplayer;
 
 use crate::catalog;
@@ -65,8 +64,7 @@ impl<'a> ImdbTarget<'a> {
 pub(super) struct Providers<'a> {
     pub(super) enabled: bool,
     anime_title: Option<&'a str>,
-    #[cfg(feature = "csx-trials")]
-    pub(super) trials: Option<trials::Offers<'a>>,
+    pub(super) offers: Option<resolvers::Offers<'a>>,
 }
 
 impl<'a> Providers<'a> {
@@ -88,9 +86,8 @@ impl<'a> Providers<'a> {
         Self {
             enabled,
             anime_title: anime_title.filter(|_| meta["type"] != "movie"),
-            #[cfg(feature = "csx-trials")]
-            trials: enabled
-                .then(|| trials::Offers::new(item, meta, anime_title))
+            offers: enabled
+                .then(|| resolvers::Offers::new(item, meta, anime_title))
                 .flatten(),
         }
     }
@@ -101,7 +98,7 @@ impl<'a> Providers<'a> {
         kind: &str,
         id: &str,
         mapped: Option<&str>,
-        _row: &Value,
+        row: &Value,
     ) -> Result<(), Failure> {
         if !self.enabled {
             return Ok(());
@@ -111,7 +108,9 @@ impl<'a> Providers<'a> {
                 .is_some_and(|t| matches!(t.episode, Some((0, _))))
         {
             tracks.push(Track::playback_server(
-                "archive", "video", archive::NAME,
+                "archive",
+                "video",
+                archive::NAME,
                 &format!("builtin.archive.series.{}", id.replace(':', ".")),
             )?);
             return Ok(());
@@ -139,9 +138,8 @@ impl<'a> Providers<'a> {
                 )?);
             }
         }
-        #[cfg(feature = "csx-trials")]
-        if let Some(offers) = &self.trials {
-            offers.add(tracks, kind, id, _row, mapped)?;
+        if let Some(offers) = &self.offers {
+            offers.add(tracks, kind, id, row, mapped)?;
         }
         Ok(())
     }
@@ -155,9 +153,8 @@ impl<'a> Providers<'a> {
             ("archive", archive::ORIGIN, None),
             ("anizone", anizone::ORIGIN, self.anime_title),
         ]
-        .into_iter();
-        #[cfg(feature = "csx-trials")]
-        let servers = servers.chain(self.trials.iter().flat_map(trials::Offers::descriptions));
+        .into_iter()
+        .chain(self.offers.iter().flat_map(resolvers::Offers::descriptions));
         for (key, origin, title) in servers {
             if !work
                 .parts
@@ -243,10 +240,7 @@ pub(super) fn resolve(
             let name = settings::get("playback.title").ok_or(Failure::Permission)?;
             anizone::resolve(&name, episode, links)
         }
-        #[cfg(feature = "csx-trials")]
-        _ => trials::resolve(provider, kind, id, links),
-        #[cfg(not(feature = "csx-trials"))]
-        _ => Err(Failure::Unsupported),
+        _ => resolvers::resolve(provider, kind, id, links),
     }
 }
 

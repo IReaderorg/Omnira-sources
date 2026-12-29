@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Kitsu can return thousands of videos in one response. Decode coordinates
 //! without a JSON map per row, then materialize only the selected page.
-use super::{MAX_ROWS, PAGE_PARTS, Title, builtin, catalog, episode_coordinates, offset, project_index};
+use super::{
+    MAX_ROWS, PAGE_PARTS, Title, builtin, catalog, episode_coordinates, offset, project_index,
+};
 use omnira_source_sdk::{capabilities::Failure, content::Page};
 use serde::{Deserialize, Deserializer, de};
 use serde_json::{Map, Value};
@@ -124,25 +126,26 @@ pub(super) fn page(
     // Both decoders have already checked the returned work identity here.
     // Apply any explicitly reviewed mapping before counting server choices.
     let render = |meta: &Value, local_cursor: Option<&str>, window: Option<(usize, usize)>| {
-        let options = builtin::Providers::new(providers, item, meta);
-        #[cfg(feature = "csx-trials")]
-        let options = {
-            let mut options = options;
-            if let Some(offers) = &mut options.trials {
-                offers.mapping = crate::crosswalk::Mapping::for_page(
-                    item.id, cursor.is_some(), meta["type"] == "movie",
-                );
-                if !meta["imdb_id"].is_null()
-                    && meta["imdb_id"].as_str().is_none_or(|native| {
-                        !catalog::imdb_title(native)
-                            || offers.mapping.imdb.as_deref().is_some_and(|other| native != other)
-                    })
-                {
-                    offers.mapping = Default::default();
-                }
+        let mut options = builtin::Providers::new(providers, item, meta);
+        if let Some(offers) = &mut options.offers {
+            offers.mapping = crate::crosswalk::Mapping::for_page(
+                item.id,
+                cursor.is_some(),
+                meta["type"] == "movie",
+            );
+            if !meta["imdb_id"].is_null()
+                && meta["imdb_id"].as_str().is_none_or(|native| {
+                    !catalog::imdb_title(native)
+                        || offers
+                            .mapping
+                            .imdb
+                            .as_deref()
+                            .is_some_and(|other| native != other)
+                })
+            {
+                offers.mapping = Default::default();
             }
-            options
-        };
+        }
         let mut result = project_index(item, meta, services, true, &options, local_cursor)?;
         if let Some((start, total)) = window {
             // Season and choice limits can shorten a page. Advance by emitted rows.
@@ -152,9 +155,9 @@ pub(super) fn page(
                 result.next_cursor = Some(format!("{end}.{}", last.key));
             }
         }
-        #[cfg(feature = "csx-trials")]
-        if cursor.is_none() && result.next_cursor.is_some()
-            && let Some(offers) = options.trials
+        if cursor.is_none()
+            && result.next_cursor.is_some()
+            && let Some(offers) = options.offers
         {
             let _ = offers.mapping.remember(item.id);
         }
@@ -183,9 +186,8 @@ pub(super) fn page(
     let mut seen = BTreeSet::new();
     let mut order = Vec::with_capacity(meta.videos.len());
     for (i, v) in meta.videos.iter().enumerate() {
-        let Some((s, n)) = episode_coordinates(
-            item, &v.id, &v.season, &v.episode, &v.number, &v.kind,
-        )
+        let Some((s, n)) =
+            episode_coordinates(item, &v.id, &v.season, &v.episode, &v.number, &v.kind)
         else {
             continue;
         };

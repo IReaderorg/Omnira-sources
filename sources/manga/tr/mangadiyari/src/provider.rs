@@ -1,29 +1,47 @@
 use crate::reader::*;
 use omnira_source_sdk::templates::catalog::Select;
 
-pub(crate) const SORT: Select<'static> = Select { id: "sort", label: "Sıralama", options: &[
-    ("Son Güncellenen", "latest"),
-    ("En Popüler", "popular"),
-    ("En Yüksek Puan", "rating"),
-    ("A-Z", "title"),
-] };
-pub(crate) const TYPE: Select<'static> = Select { id: "type", label: "Tür", options: &[
-    ("Tümü", ""),
-    ("Manga", "manga"),
-    ("Manhwa", "manhwa"),
-    ("Manhua", "manhua"),
-    ("Çizgi Roman", "comic"),
-] };
-pub(crate) const STATUS: Select<'static> = Select { id: "status", label: "Durum", options: &[
-    ("Tümü", ""),
-    ("Devam Ediyor", "ongoing"),
-    ("Tamamlandı", "completed"),
-    ("Ara Verildi", "hiatus"),
-] };
+pub(crate) const SORT: Select<'static> = Select {
+    id: "sort",
+    label: "Sıralama",
+    options: &[
+        ("Son Güncellenen", "latest"),
+        ("En Popüler", "popular"),
+        ("En Yüksek Puan", "rating"),
+        ("A-Z", "title"),
+    ],
+};
+pub(crate) const TYPE: Select<'static> = Select {
+    id: "type",
+    label: "Tür",
+    options: &[
+        ("Tümü", ""),
+        ("Manga", "manga"),
+        ("Manhwa", "manhwa"),
+        ("Manhua", "manhua"),
+        ("Çizgi Roman", "comic"),
+    ],
+};
+pub(crate) const STATUS: Select<'static> = Select {
+    id: "status",
+    label: "Durum",
+    options: &[
+        ("Tümü", ""),
+        ("Devam Ediyor", "ongoing"),
+        ("Tamamlandı", "completed"),
+        ("Ara Verildi", "hiatus"),
+    ],
+};
 
 pub fn filters() -> Vec<FilterDef> {
-    vec![SORT.definition(), TYPE.definition(), STATUS.definition(),
-        FilterDef::Text { id: "genre".into(), label: "Kategoriler (virgülle ayırın)".into() },
+    vec![
+        SORT.definition(),
+        TYPE.definition(),
+        STATUS.definition(),
+        FilterDef::Text {
+            id: "genre".into(),
+            label: "Kategoriler (virgülle ayırın)".into(),
+        },
     ]
 }
 

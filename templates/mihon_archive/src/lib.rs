@@ -5,7 +5,19 @@ use omnira_source_sdk::host::html::Node;
 use std::{collections::HashSet, marker::PhantomData};
 
 #[derive(Clone, Copy, PartialEq)]
-pub enum Archive { Oots, Existential, Qc, Swords, Gunner, Egs, Mega, Loading, Dark, Elan, Blastwave }
+pub enum Archive {
+    Oots,
+    Existential,
+    Qc,
+    Swords,
+    Gunner,
+    Egs,
+    Mega,
+    Loading,
+    Dark,
+    Elan,
+    Blastwave,
+}
 
 pub trait Config: Default {
     fn site() -> &'static Site;
@@ -22,41 +34,73 @@ pub struct Family<C: Config>(PhantomData<C>);
 
 fn relative(base: &str, path: &str, link: &str) -> ResultOf<String> {
     let raw = link.trim();
-    if raw.is_empty() { return Err(INVALID.into()); }
-    if raw.starts_with("//") { return Ok(format!("https:{raw}")); }
-    if raw.starts_with("https://") { return Ok(raw.into()); }
-    if raw.contains(':') { return Err(DENIED.into()); }
-    if raw.starts_with('/') { return Ok(format!("{base}{raw}")); }
+    if raw.is_empty() {
+        return Err(INVALID.into());
+    }
+    if raw.starts_with("//") {
+        return Ok(format!("https:{raw}"));
+    }
+    if raw.starts_with("https://") {
+        return Ok(raw.into());
+    }
+    if raw.contains(':') {
+        return Err(DENIED.into());
+    }
+    if raw.starts_with('/') {
+        return Ok(format!("{base}{raw}"));
+    }
     let dir = path.rsplit_once('/').map(|p| p.0).unwrap_or("");
     Ok(format!("{base}{dir}/{raw}"))
 }
 
 fn local(base: &str, url: &str) -> ResultOf<String> {
-    let path = url.strip_prefix(base).filter(|s| s.starts_with('/')).ok_or(DENIED)?;
+    let path = url
+        .strip_prefix(base)
+        .filter(|s| s.starts_with('/'))
+        .ok_or(DENIED)?;
     safe_path(path)?;
-    if path.starts_with("//") || path.contains(['~', '#']) { return Err(DENIED.into()); }
+    if path.starts_with("//") || path.contains(['~', '#']) {
+        return Err(DENIED.into());
+    }
     Ok(path.into())
 }
 
 fn chapter(work: &str, path: String, title: String, number: Option<f32>) -> (ChapterItem, String) {
-    let id = path.trim_start_matches('/').replace('?', "~").replace('=', "_");
-    (ChapterItem {
-        key: chapter_key(work, &id), title, number: number.filter(|v| v.is_finite()), date_upload: None,
-    }, path)
+    let id = path
+        .trim_start_matches('/')
+        .replace('?', "~")
+        .replace('=', "_");
+    (
+        ChapterItem {
+            key: chapter_key(work, &id),
+            title,
+            number: number.filter(|v| v.is_finite()),
+            date_upload: None,
+        },
+        path,
+    )
 }
 
 impl<C: Config> Family<C> {
     fn works(&self) -> Vec<BookItem> {
         let site = C::site();
         let rows = if C::ARCHIVE == Archive::Egs {
-            vec![("comic", ""), ("egsnp", ": NewsPaper"), ("sketchbook", " Sketchbook")]
+            vec![
+                ("comic", ""),
+                ("egsnp", ": NewsPaper"),
+                ("sketchbook", " Sketchbook"),
+            ]
         } else {
             vec![(site.id.rsplit('.').next().unwrap_or(site.id), "")]
         };
-        rows.into_iter().map(|(key, suffix)| BookItem {
-            key: key.into(), title: format!("{}{suffix}", site.name),
-            author: Some(C::AUTHOR.into()), cover_url: Some(C::COVER.into()),
-        }).collect()
+        rows.into_iter()
+            .map(|(key, suffix)| BookItem {
+                key: key.into(),
+                title: format!("{}{suffix}", site.name),
+                author: Some(C::AUTHOR.into()),
+                cover_url: Some(C::COVER.into()),
+            })
+            .collect()
     }
 
     fn index(&self, work: &str) -> ResultOf<Vec<(ChapterItem, String)>> {
@@ -64,17 +108,24 @@ impl<C: Config> Family<C> {
         let base = C::site().base();
         let mut index = if C::ARCHIVE == Archive::Egs {
             format!("/{work}/archive")
-        } else { C::INDEX.to_owned() };
+        } else {
+            C::INDEX.to_owned()
+        };
         let mut result = vec![];
         let mut visited = HashSet::new();
         let mut seen = HashSet::new();
         loop {
-            if visited.len() >= 12 || !visited.insert(index.clone()) { return Err(LIMIT.into()); }
+            if visited.len() >= 12 || !visited.insert(index.clone()) {
+                return Err(LIMIT.into());
+            }
             let body = get(&format!("{base}{index}"))?;
             let Some(selector) = C::ROWS else {
-                let rows: Vec<serde_json::Value> = serde_json::from_str(&body).map_err(|_| INVALID)?;
+                let rows: Vec<serde_json::Value> =
+                    serde_json::from_str(&body).map_err(|_| INVALID)?;
                 for row in rows {
-                    if !matches!(row["section"].as_str(), Some("comic" | "game" | "art")) { continue; }
+                    if !matches!(row["section"].as_str(), Some("comic" | "game" | "art")) {
+                        continue;
+                    }
                     let url = relative(base, &index, row["url"].as_str().ok_or(INVALID)?)?;
                     let title = row["title"].as_str().ok_or(INVALID)?;
                     result.push(chapter(work, local(base, &url)?, title.into(), None));
@@ -82,7 +133,12 @@ impl<C: Config> Family<C> {
                 break;
             };
             let doc = Node::parse(&body)?;
-            if C::ARCHIVE == Archive::Mega && !doc.select("div.content h2")?.iter().any(|n| n.text().contains("Comics by Date")) {
+            if C::ARCHIVE == Archive::Mega
+                && !doc
+                    .select("div.content h2")?
+                    .iter()
+                    .any(|n| n.text().contains("Comics by Date"))
+            {
                 return Err(INVALID.into());
             }
             for link in doc.select(selector)? {
@@ -90,19 +146,27 @@ impl<C: Config> Family<C> {
                 let raw = match C::ARCHIVE {
                     Archive::Blastwave => {
                         let value = link.attr("value").ok_or(INVALID)?;
-                        if value.parse::<u32>().is_err() { continue; }
+                        if value.parse::<u32>().is_err() {
+                            continue;
+                        }
                         format!("/index.php?nro={value}")
                     }
                     Archive::Gunner => {
                         let value = link.attr("value").ok_or(INVALID)?;
-                        if value.parse::<u32>().is_err() { continue; }
+                        if value.parse::<u32>().is_err() {
+                            continue;
+                        }
                         title = format!("{title} ({value})");
                         format!("/?p={value}")
                     }
                     Archive::Egs => {
                         let value = link.attr("value").ok_or(INVALID)?;
-                        if !value.starts_with(&format!("{work}/")) { continue; }
-                        if let Some((_, label)) = title.split_once(" - ") { title = label.to_owned(); }
+                        if !value.starts_with(&format!("{work}/")) {
+                            continue;
+                        }
+                        if let Some((_, label)) = title.split_once(" - ") {
+                            title = label.to_owned();
+                        }
                         format!("/{value}")
                     }
                     Archive::Swords => {
@@ -112,14 +176,21 @@ impl<C: Config> Family<C> {
                     _ => link.attr("href").ok_or(INVALID)?,
                 };
                 let path = local(base, &relative(base, &index, &raw)?)?;
-                if !seen.insert(path.clone()) { continue; }
+                if !seen.insert(path.clone()) {
+                    continue;
+                }
                 let number = match C::ARCHIVE {
                     Archive::Existential | Archive::Mega => path.rsplit('/').next(),
                     Archive::Blastwave | Archive::Gunner | Archive::Qc => path.rsplit('=').next(),
-                    Archive::Oots => path.rsplit_once("oots").and_then(|(_, s)| s.strip_suffix(".html")),
-                    Archive::Dark => title.split_once("Dark Science #").and_then(|(_, s)| s.split_whitespace().next()),
+                    Archive::Oots => path
+                        .rsplit_once("oots")
+                        .and_then(|(_, s)| s.strip_suffix(".html")),
+                    Archive::Dark => title
+                        .split_once("Dark Science #")
+                        .and_then(|(_, s)| s.split_whitespace().next()),
                     _ => None,
-                }.and_then(|s| s.parse().ok());
+                }
+                .and_then(|s| s.parse().ok());
                 result.push(chapter(work, path, title, number));
             }
             let next = match C::ARCHIVE {
@@ -127,35 +198,67 @@ impl<C: Config> Family<C> {
                 Archive::Dark => "#nav-below .nav-previous > a",
                 _ => break,
             };
-            let Some(a) = doc.select_first(next)? else { break };
-            index = local(base, &relative(base, &index, &a.attr("href").ok_or(INVALID)?)?)?;
+            let Some(a) = doc.select_first(next)? else {
+                break;
+            };
+            index = local(
+                base,
+                &relative(base, &index, &a.attr("href").ok_or(INVALID)?)?,
+            )?;
         }
-        if result.is_empty() { return Err(INVALID.into()); }
-        if matches!(C::ARCHIVE, Archive::Qc | Archive::Existential | Archive::Dark | Archive::Loading | Archive::Egs) {
+        if result.is_empty() {
+            return Err(INVALID.into());
+        }
+        if matches!(
+            C::ARCHIVE,
+            Archive::Qc | Archive::Existential | Archive::Dark | Archive::Loading | Archive::Egs
+        ) {
             result.reverse();
         }
         if C::ARCHIVE == Archive::Blastwave {
-            result.sort_by(|(a,_),(b,_)| a.number.unwrap_or_default().total_cmp(&b.number.unwrap_or_default()));
+            result.sort_by(|(a, _), (b, _)| {
+                a.number
+                    .unwrap_or_default()
+                    .total_cmp(&b.number.unwrap_or_default())
+            });
         }
         Ok(result)
     }
 }
 
 impl<C: Config> Reader for Family<C> {
-    fn site(&self) -> &'static Site { C::site() }
+    fn site(&self) -> &'static Site {
+        C::site()
+    }
 
     fn browse(&self, _: &str, query: &str, page: u32, _: &[FilterValue]) -> ResultOf<BookPage> {
         let query = query.to_lowercase();
-        let books = self.works().into_iter().filter(|b| page == 1 && b.title.to_lowercase().contains(&query)).collect();
-        Ok(BookPage { books, has_next_page: false })
+        let books = self
+            .works()
+            .into_iter()
+            .filter(|b| page == 1 && b.title.to_lowercase().contains(&query))
+            .collect();
+        Ok(BookPage {
+            books,
+            has_next_page: false,
+        })
     }
 
     fn details(&self, key: &str) -> ResultOf<BookDetails> {
-        let item = self.works().into_iter().find(|b| b.key == key).ok_or(DENIED)?;
+        let item = self
+            .works()
+            .into_iter()
+            .find(|b| b.key == key)
+            .ok_or(DENIED)?;
         Ok(BookDetails {
-            key: item.key, title: item.title, author: item.author, cover_url: item.cover_url,
-            description: Some(C::site().description.into()), genres: vec![],
-            status: (!matches!(C::ARCHIVE, Archive::Swords | Archive::Blastwave)).then(|| "Ongoing".into()),
+            key: item.key,
+            title: item.title,
+            author: item.author,
+            cover_url: item.cover_url,
+            description: Some(C::site().description.into()),
+            genres: vec![],
+            status: (!matches!(C::ARCHIVE, Archive::Swords | Archive::Blastwave))
+                .then(|| "Ongoing".into()),
         })
     }
 
@@ -164,13 +267,26 @@ impl<C: Config> Reader for Family<C> {
     }
 
     fn images(&self, work: &str, key: &str) -> ResultOf<Vec<String>> {
-        let (_, path) = self.index(work)?.into_iter().find(|(c, _)| c.key == key).ok_or(DENIED)?;
+        let (_, path) = self
+            .index(work)?
+            .into_iter()
+            .find(|(c, _)| c.key == key)
+            .ok_or(DENIED)?;
         let base = C::site().base();
         let doc = Node::parse(&get(&format!("{base}{path}"))?)?;
         let mut pages = vec![];
         for img in doc.select(C::IMAGES)? {
             pages.push(relative(base, &path, &img.attr("src").ok_or(INVALID)?)?);
-            if matches!(C::ARCHIVE, Archive::Dark | Archive::Swords | Archive::Blastwave | Archive::Loading | Archive::Oots) { break; }
+            if matches!(
+                C::ARCHIVE,
+                Archive::Dark
+                    | Archive::Swords
+                    | Archive::Blastwave
+                    | Archive::Loading
+                    | Archive::Oots
+            ) {
+                break;
+            }
         }
         Ok(pages)
     }

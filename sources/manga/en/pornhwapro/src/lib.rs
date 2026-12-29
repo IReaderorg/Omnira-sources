@@ -11,11 +11,11 @@ const LATEST: bool = true;
 const TYPES: &[&str] = &["Manga", "Manhwa", "Doujinshi", "Artist CG"];
 const LIST: &str = "manhwa-list";
 const SINGLE_ROUTE: bool = true;
-const STATUSES: &[(&str, &str)] = &[("All", ""),];
+const STATUSES: &[(&str, &str)] = &[("All", "")];
 
-#[path = "../../../../../templates/mihon_regional/reader.rs"]
-pub mod reader;
 #[path = "../../../../../templates/mihon_qwikkomik/provider.rs"]
 mod provider;
+#[path = "../../../../../templates/mihon_regional/reader.rs"]
+pub mod reader;
 
 omnira_source_sdk::export_extended_source!(reader::Reader);

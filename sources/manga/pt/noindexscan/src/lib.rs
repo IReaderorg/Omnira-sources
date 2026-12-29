@@ -1,8 +1,8 @@
 //! Apache-2.0. Adapted from Keiyoushi extensions-source@79b9d048914d
 //! src/pt/noindexscan (Filters.kt, HanamiHeaven.kt) and lib-multisrc/madara.
 //! Upstream Mihon IDs (attribution only): 987786689720213769.
-use mihon_madara::{Guest, Profile, Site};
 use mihon_madara::Madara;
+use mihon_madara::{Guest, Profile, Site};
 
 struct Provider;
 

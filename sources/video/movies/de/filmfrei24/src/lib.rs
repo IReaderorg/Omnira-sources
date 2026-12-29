@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! GermanProviders/FilmFrei24. The site looks up a film by its title.
 //! Keep its immutable catalog ID and fail when that title isn't unique.
-use europe_video::{Fail, Programme, Result, Service, Video, decode, format_from_url, get,
-    get_projected, https, identifier, text, video};
+use europe_video::{
+    Fail, Programme, Result, Service, Video, decode, format_from_url, get, get_projected, https,
+    identifier, text, video,
+};
 use omnira_cloud_video::renditions;
 use omnira_source_sdk::{
     protocol::{BookDetails, BookItem, BookPage},
@@ -45,7 +47,9 @@ fn valid(id: &str) -> bool {
 }
 
 fn movie(path: &str) -> Result<&str> {
-    path.strip_prefix("film/").filter(|id| valid(id)).ok_or(Fail::Permission)
+    path.strip_prefix("film/")
+        .filter(|id| valid(id))
+        .ok_or(Fail::Permission)
 }
 
 fn cover(s: &str) -> Option<String> {
@@ -63,8 +67,12 @@ fn cover(s: &str) -> Option<String> {
 
 impl Film {
     fn available(&self) -> bool {
-        self.t == "f" && self.soon == 0 && valid(&self.id) && self.adult != Some(true)
-            && text(&self.title, 256) == Some(self.title.as_str()) && !self.title.contains("://")
+        self.t == "f"
+            && self.soon == 0
+            && valid(&self.id)
+            && self.adult != Some(true)
+            && text(&self.title, 256) == Some(self.title.as_str())
+            && !self.title.contains("://")
     }
 
     fn item(&self) -> BookItem {
@@ -89,15 +97,22 @@ fn selected(data: &Catalog, id: &str) -> Result<usize> {
     if !valid(id) {
         return Err(Fail::Permission);
     }
-    let n = data.films.iter().position(|f| f.id == id).ok_or(Fail::Removed)?;
+    let n = data
+        .films
+        .iter()
+        .position(|f| f.id == id)
+        .ok_or(Fail::Removed)?;
     let current = &data.films[n];
     if !current.available() {
         return Err(Fail::Unavailable);
     }
     let title = current.title.to_lowercase();
-    if data.films.iter().enumerate().any(|(i, f)| {
-        i != n && (f.id == id || f.title.trim().to_lowercase() == title)
-    }) {
+    if data
+        .films
+        .iter()
+        .enumerate()
+        .any(|(i, f)| i != n && (f.id == id || f.title.trim().to_lowercase() == title))
+    {
         return Err(Fail::Stale);
     }
     Ok(n)
@@ -109,16 +124,24 @@ fn selection(id: &str) -> Result<(Film, Value)> {
     let film = data.films.swap_remove(n);
     drop(data);
     let name = encode_query_component(&film.title);
-    let reply: Value = decode(&get(&format!("{ROOT}/beta/api.php?q=play&type=f&id={name}"))?)?;
+    let reply: Value = decode(&get(&format!(
+        "{ROOT}/beta/api.php?q=play&type=f&id={name}"
+    ))?)?;
     if reply["ok"] != true {
         return Err(Fail::Unavailable);
     }
-    if reply["id"].as_str() != Some(film.id.as_str()) || reply["type"] != "f" || reply["title"].as_str() != Some(film.title.as_str()) {
+    if reply["id"].as_str() != Some(film.id.as_str())
+        || reply["type"] != "f"
+        || reply["title"].as_str() != Some(film.title.as_str())
+    {
         return Err(Fail::Stale);
     }
     if let (Some(year), Some(sub)) = (film.year.as_deref(), reply["sub"].as_str())
-        && year.len() == 4 && year.bytes().all(|c| c.is_ascii_digit())
-        && let Some(date) = sub.get(..4).filter(|s| s.bytes().all(|c| c.is_ascii_digit()))
+        && year.len() == 4
+        && year.bytes().all(|c| c.is_ascii_digit())
+        && let Some(date) = sub
+            .get(..4)
+            .filter(|s| s.bytes().all(|c| c.is_ascii_digit()))
         && date != year
     {
         return Err(Fail::Stale);
@@ -127,17 +150,38 @@ fn selection(id: &str) -> Result<(Film, Value)> {
 }
 
 fn direct(reply: &Value) -> Result<(&str, &'static str)> {
-    if reply["ready"] != true || !renditions::direct(reply)
-        || ["locked", "adult", "premium", "protected", "requiresLogin", "token"]
-            .iter().any(|f| !reply[*f].is_null() && reply[*f] != false)
+    if reply["ready"] != true
+        || !renditions::direct(reply)
+        || [
+            "locked",
+            "adult",
+            "premium",
+            "protected",
+            "requiresLogin",
+            "token",
+        ]
+        .iter()
+        .any(|f| !reply[*f].is_null() && reply[*f] != false)
     {
         return Err(Fail::Unavailable);
     }
-    let src = reply["src"].as_str().and_then(https).ok_or(Fail::Unavailable)?;
+    let src = reply["src"]
+        .as_str()
+        .and_then(https)
+        .ok_or(Fail::Unavailable)?;
     let format = format_from_url(src)
-        .filter(|f| matches!(*f, "mp4" | "hls" | "webm")).ok_or(Fail::Unavailable)?;
-    if src.split('?').next().unwrap_or_default().split(|c: char| !c.is_ascii_alphanumeric())
-        .any(|s| ["trailer", "preview", "teaser"].iter().any(|t| t.eq_ignore_ascii_case(s)))
+        .filter(|f| matches!(*f, "mp4" | "hls" | "webm"))
+        .ok_or(Fail::Unavailable)?;
+    if src
+        .split('?')
+        .next()
+        .unwrap_or_default()
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .any(|s| {
+            ["trailer", "preview", "teaser"]
+                .iter()
+                .any(|t| t.eq_ignore_ascii_case(s))
+        })
     {
         return Err(Fail::Unavailable);
     }
@@ -152,18 +196,33 @@ fn page(data: &Catalog, section: &str, query: Option<&str>, n: u32) -> BookPage 
         rows.sort_by_key(|f| std::cmp::Reverse(f.votes.unwrap_or_default()));
     } else if section == "popular" {
         let by_id: BTreeMap<_, _> = rows.iter().map(|&f| (f.id.as_str(), f)).collect();
-        rows = data.top10.iter().take(10)
-            .filter_map(|k| by_id.get(k.strip_prefix("f:")?).copied()).collect();
+        rows = data
+            .top10
+            .iter()
+            .take(10)
+            .filter_map(|k| by_id.get(k.strip_prefix("f:")?).copied())
+            .collect();
     } else if section != "films" {
-        let genre = FilmFrei::SECTIONS.iter().find(|(id, _)| *id == section).map(|(_, g)| *g);
+        let genre = FilmFrei::SECTIONS
+            .iter()
+            .find(|(id, _)| *id == section)
+            .map(|(_, g)| *g);
         rows.retain(|f| f.genres.iter().flatten().any(|v| Some(v.as_str()) == genre));
     }
     let mut seen = BTreeSet::new();
-    let mut books: Vec<_> = rows.into_iter().filter(|f| seen.insert(&f.id))
-        .skip((n as usize - 1) * 72).take(73).map(Film::item).collect();
+    let mut books: Vec<_> = rows
+        .into_iter()
+        .filter(|f| seen.insert(&f.id))
+        .skip((n as usize - 1) * 72)
+        .take(73)
+        .map(Film::item)
+        .collect();
     let has_next_page = books.len() > 72;
     books.truncate(72);
-    BookPage { books, has_next_page }
+    BookPage {
+        books,
+        has_next_page,
+    }
 }
 
 impl Service for FilmFrei {
@@ -173,14 +232,28 @@ impl Service for FilmFrei {
     const DESCRIPTION: &'static str =
         "Filme nach Beliebtheit und Genre. Nur direkte Wiedergabe nach Auswahl.";
     const SECTIONS: &'static [(&'static str, &'static str)] = &[
-        ("popular", "Beliebt"), ("films", "Filme"), ("action", "Action"),
-        ("drama", "Drama"), ("comedy", "Komödie"), ("family", "Familie"),
-        ("animation", "Animation"), ("thriller", "Thriller"),
-        ("documentary", "Dokumentation"), ("horror", "Horror"),
+        ("popular", "Beliebt"),
+        ("films", "Filme"),
+        ("action", "Action"),
+        ("drama", "Drama"),
+        ("comedy", "Komödie"),
+        ("family", "Familie"),
+        ("animation", "Animation"),
+        ("thriller", "Thriller"),
+        ("documentary", "Dokumentation"),
+        ("horror", "Horror"),
     ];
     const HOME_FIELDS: &'static [&'static str] = &[
-        "top10", "films.t", "films.id", "films.soon", "films.title", "films.year",
-        "films.genres", "films.votes", "films.card", "films.adult",
+        "top10",
+        "films.t",
+        "films.id",
+        "films.soon",
+        "films.title",
+        "films.year",
+        "films.genres",
+        "films.votes",
+        "films.card",
+        "films.adult",
     ];
     const ORIGINS: &'static [&'static str] = &[ROOT];
     const PROVIDER: &'static str = "filmfrei24";
@@ -208,9 +281,17 @@ impl Service for FilmFrei {
             title: card.title,
             cover_url: reply["poster"].as_str().and_then(cover).or(card.cover_url),
             author: None,
-            genres: film.genres.unwrap_or_default().into_iter()
-                .filter(|g| text(g, 96).is_some()).take(32).collect(),
-            description: reply["desc"].as_str().and_then(|d| text(d, 16_384)).map(str::to_owned),
+            genres: film
+                .genres
+                .unwrap_or_default()
+                .into_iter()
+                .filter(|g| text(g, 96).is_some())
+                .take(32)
+                .collect(),
+            description: reply["desc"]
+                .as_str()
+                .and_then(|d| text(d, 16_384))
+                .map(str::to_owned),
             status: None,
         })
     }
@@ -240,11 +321,17 @@ mod tests {
     #[test]
     fn title_lookup_cannot_pick_a_remake_or_an_unreleased_film() {
         let sample = json!({"id":"x", "t":"f","title":"Test","soon":0});
-        let mut data: Catalog = decode(&json!({"films":[sample,{"id":"y","t":"f","title":"TEST","soon":1}]}).to_string()).unwrap();
+        let mut data: Catalog = decode(
+            &json!({"films":[sample,{"id":"y","t":"f","title":"TEST","soon":1}]}).to_string(),
+        )
+        .expect("decode the catalog containing a same-title upcoming film");
         assert!(matches!(selected(&data, "x"), Err(Fail::Stale)));
         assert!(matches!(selected(&data, "y"), Err(Fail::Unavailable)));
         data.films.pop();
-        assert_eq!(selected(&data, "x").unwrap(), 0);
+        assert_eq!(
+            selected(&data, "x").expect("select the sole remaining released film"),
+            0
+        );
         assert!(movie("film/../other").is_err());
         assert!(movie("film/test?x").is_err());
     }
@@ -252,8 +339,12 @@ mod tests {
     #[test]
     fn only_ready_clear_media_is_proposed() {
         let mut data = json!({"ready":true,"src":"https://vod.example.org/movie.m3u8"});
-        assert_eq!(direct(&data).unwrap().1, "hls");
-        for value in ["https://video.example.org/preview.mp4", "https://video.example.org/embed", "http://video.example.org/video.mp4"] {
+        assert_eq!(direct(&data).expect("read the ready HLS stream").1, "hls");
+        for value in [
+            "https://video.example.org/preview.mp4",
+            "https://video.example.org/embed",
+            "http://video.example.org/video.mp4",
+        ] {
             data["src"] = value.into();
             assert!(direct(&data).is_err());
         }

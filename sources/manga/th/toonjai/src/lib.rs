@@ -8,12 +8,12 @@ const KIND: &str = "manhwa";
 const DESCRIPTION: &str = "Toonjai · th manhwa";
 const MATURE: bool = true;
 const LATEST: bool = true;
-#[path = "../../../../../templates/mihon_regional/next.rs"]
-pub mod next;
 #[path = "../../../../../templates/mihon_regional/thai_episodes.rs"]
 mod episodes;
+#[path = "../../../../../templates/mihon_regional/next.rs"]
+pub mod next;
+mod provider;
 #[path = "../../../../../templates/mihon_regional/reader.rs"]
 pub mod reader;
-mod provider;
 
 omnira_source_sdk::export_extended_source!(reader::Reader);

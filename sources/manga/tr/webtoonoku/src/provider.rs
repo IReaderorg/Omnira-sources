@@ -1,19 +1,33 @@
 use crate::{SITE, reader::*};
 use omnira_source_sdk::{simple::encode_query_component as encode, templates::catalog::Select};
 
-const ORDER: Select<'static> = Select { id: "order", label: "Sıralama", options: &[
-    ("Popüler", "popular"),
-    ("En Yeniler", "latest"),
-    ("Puan", "rating"),
-    ("A-Z", "title"),
-    ("Z-A", "title-desc"),
-] };
+const ORDER: Select<'static> = Select {
+    id: "order",
+    label: "Sıralama",
+    options: &[
+        ("Popüler", "popular"),
+        ("En Yeniler", "latest"),
+        ("Puan", "rating"),
+        ("A-Z", "title"),
+        ("Z-A", "title-desc"),
+    ],
+};
 
 pub fn filters() -> Vec<FilterDef> {
-    vec![ORDER.definition(),
-        FilterDef::Text { id: "status".into(), label: "Durum".into() },
-        FilterDef::Text { id: "type".into(), label: "Tip".into() },
-        FilterDef::Text { id: "genre".into(), label: "Türler".into() },
+    vec![
+        ORDER.definition(),
+        FilterDef::Text {
+            id: "status".into(),
+            label: "Durum".into(),
+        },
+        FilterDef::Text {
+            id: "type".into(),
+            label: "Tip".into(),
+        },
+        FilterDef::Text {
+            id: "genre".into(),
+            label: "Türler".into(),
+        },
     ]
 }
 
@@ -73,26 +87,46 @@ const GENRE: &[(&str, &str)] = &[
     ("Yapay Zeka Çeviri", "yapay-zeka-ceviri"),
 ];
 
-pub fn validate(path: &str) -> ResultOf<()> { work_path(path, "manhwa/") }
+pub fn validate(path: &str) -> ResultOf<()> {
+    work_path(path, "manhwa/")
+}
 
 pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
     if q.starts_with(&format!("{SITE}/")) {
         let path = local_path(q)?;
         let raw = path.trim_end_matches('/');
-        let slug = raw.strip_prefix("manhwa/").or_else(|| raw.rsplit_once("-chapter-").map(|p| p.0)).ok_or(DENIED)?;
+        let slug = raw
+            .strip_prefix("manhwa/")
+            .or_else(|| raw.rsplit_once("-chapter-").map(|p| p.0))
+            .ok_or(DENIED)?;
         let path = format!("manhwa/{slug}/");
         validate(&path)?;
         return Ok(one_book(details(&path)?));
     }
-    let page = if n > 1 { format!("page/{n}/") } else { String::new() };
-    let order = if mode == "latest" || !q.is_empty() { "latest" } else { ORDER.selected(filters)?.unwrap_or("popular") };
+    let page = if n > 1 {
+        format!("page/{n}/")
+    } else {
+        String::new()
+    };
+    let order = if mode == "latest" || !q.is_empty() {
+        "latest"
+    } else {
+        ORDER.selected(filters)?.unwrap_or("popular")
+    };
     let mut url = format!("{SITE}/manhwa/{page}?order={order}");
     if !q.is_empty() {
         url.push_str(&format!("&s={}", encode(q.trim())));
     } else {
         for (key, options) in [("status", STATUS), ("type", TYPE), ("genre", GENRE)] {
-            for term in filter_text(filters, key).split(',').map(str::trim).filter(|s| !s.is_empty()) {
-                let (_, value) = options.iter().find(|(label, v)| *label == term || *v == term).ok_or(UNSUPPORTED)?;
+            for term in filter_text(filters, key)
+                .split(',')
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+            {
+                let (_, value) = options
+                    .iter()
+                    .find(|(label, v)| *label == term || *v == term)
+                    .ok_or(UNSUPPORTED)?;
                 url.push_str(&format!("&{key}%5B%5D={}", encode(value)));
             }
         }
@@ -103,9 +137,16 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
         let a = card.select_first(".manga-title a")?.ok_or(BAD)?;
         let path = format!("{}/", href(&a)?.trim_end_matches('/'));
         validate(&path)?;
-        books.push(book(&path, &a.text(), attr(&card, ".manga-thumb img", "data-src")?.as_deref())?);
+        books.push(book(
+            &path,
+            &a.text(),
+            attr(&card, ".manga-thumb img", "data-src")?.as_deref(),
+        )?);
     }
-    Ok(BookPage { books, has_next_page: doc.select_first("a.next.page-numbers")?.is_some() })
+    Ok(BookPage {
+        books,
+        has_next_page: doc.select_first("a.next.page-numbers")?.is_some(),
+    })
 }
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {
@@ -115,15 +156,27 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     let mut status = None;
     for row in doc.select(".info-item")? {
         let label = field(&row, ".info-label")?.unwrap_or_default();
-        let Some(value) = field(&row, ".info-value")?.filter(|s| s != "-") else { continue };
-        if label.contains("Yazar") || label.contains("Sanatçı") { people.push(value); }
-        else if label.contains("Durum") { status = Some(value); }
+        let Some(value) = field(&row, ".info-value")?.filter(|s| s != "-") else {
+            continue;
+        };
+        if label.contains("Yazar") || label.contains("Sanatçı") {
+            people.push(value);
+        } else if label.contains("Durum") {
+            status = Some(value);
+        }
     }
     Ok(BookDetails {
-        key, title: field(&doc, "h1.manga-title-main")?.ok_or(BAD)?, status,
+        key,
+        title: field(&doc, "h1.manga-title-main")?.ok_or(BAD)?,
+        status,
         author: (!people.is_empty()).then(|| people.join(", ")),
-        genres: doc.select(".manga-genres a")?.iter().map(|a| a.text()).collect(),
-        description: field(&doc, ".synopsis-content")?, cover_url: cover(attr(&doc, ".manga-cover-img", "data-src")?.as_deref()),
+        genres: doc
+            .select(".manga-genres a")?
+            .iter()
+            .map(|a| a.text())
+            .collect(),
+        description: field(&doc, ".synopsis-content")?,
+        cover_url: cover(attr(&doc, ".manga-cover-img", "data-src")?.as_deref()),
     })
 }
 
@@ -137,12 +190,25 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
         work_path(id, "")?;
         if seen.insert(id.to_string()) {
             let number = a.attr("data-chapter").and_then(|s| s.parse().ok());
-            chapters.push(chapter(path, id, &field(&a, ".chapter-num")?.ok_or(BAD)?, number)?);
+            chapters.push(chapter(
+                path,
+                id,
+                &field(&a, ".chapter-num")?.ok_or(BAD)?,
+                number,
+            )?);
         }
     }
-    Ok(ChapterPage { chapters, has_next_page: false })
+    Ok(ChapterPage {
+        chapters,
+        has_next_page: false,
+    })
 }
 
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {
-    linked_images(&format!("{id}/"), "#readerImages img[data-src]", &["data-src"], false)
+    linked_images(
+        &format!("{id}/"),
+        "#readerImages img[data-src]",
+        &["data-src"],
+        false,
+    )
 }

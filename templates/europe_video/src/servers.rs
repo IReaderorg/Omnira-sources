@@ -23,11 +23,15 @@ pub struct Server {
 impl Server {
     fn check(&self) -> Result<()> {
         if !(1..=32).contains(&self.key.len())
-            || !self.key.bytes().all(|b| {
-                b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'_' | b'-')
-            })
+            || !self
+                .key
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'_' | b'-'))
             || text(self.label, 256) != Some(self.label)
-            || self.origin.strip_prefix("https://").is_none_or(|host| host.contains('/'))
+            || self
+                .origin
+                .strip_prefix("https://")
+                .is_none_or(|host| host.contains('/'))
             || https(&format!("{}/{}", self.origin, self.key)).is_none()
         {
             return Err(Fail::InvalidResponse);
@@ -43,7 +47,8 @@ impl Server {
         let handle = format!("builtin.{}.{kind}.{id}", self.key);
         let mut track = Track::playback_server(self.key, "video", self.label, &handle)?;
         track.seekable = true;
-        work.metadata.entry(format!("omnira.playback.provider.{}", self.key))
+        work.metadata
+            .entry(format!("omnira.playback.provider.{}", self.key))
             .or_insert_with(|| MetadataValue {
                 version: 1,
                 values: BTreeMap::from([("origin".to_owned(), self.origin.to_owned())]),
@@ -99,18 +104,28 @@ impl Registry {
         respond: fn(&Request, Server, &str, bool) -> Result<Page>,
     ) -> Result<Page> {
         let handle = request.playback_links()?.ok_or(Fail::Permission)?;
-        let mut fields = handle.strip_prefix("builtin.").ok_or(Fail::Permission)?.splitn(3, '.');
+        let mut fields = handle
+            .strip_prefix("builtin.")
+            .ok_or(Fail::Permission)?
+            .splitn(3, '.');
         let key = fields.next().ok_or(Fail::Permission)?;
         let series = match fields.next() {
             Some("m") => false,
             Some("s") => true,
             _ => return Err(Fail::Permission),
         };
-        let id = fields.next().filter(|id| identifier(id)).ok_or(Fail::Permission)?;
+        let id = fields
+            .next()
+            .filter(|id| identifier(id))
+            .ok_or(Fail::Permission)?;
         if approved != Some(key) {
             return Err(Fail::Permission);
         }
-        let server = self.0.iter().find(|s| s.key == key).ok_or(Fail::Permission)?;
+        let server = self
+            .0
+            .iter()
+            .find(|s| s.key == key)
+            .ok_or(Fail::Permission)?;
         if !(server.supports)(id, series) {
             return Err(Fail::Permission);
         }
@@ -118,9 +133,15 @@ impl Registry {
             return Err(Fail::Stale);
         }
         let mut page = respond(request, *server, id, series)?;
-        let edition = if series { Edition::series() } else { Edition::movie() };
-        if page.work.key != request.work_key || page.work.kind != edition.work_kind
-            || page.work.parts.len() != 1 || page.work.parts[0].kind != edition.part_kind
+        let edition = if series {
+            Edition::series()
+        } else {
+            Edition::movie()
+        };
+        if page.work.key != request.work_key
+            || page.work.kind != edition.work_kind
+            || page.work.parts.len() != 1
+            || page.work.parts[0].kind != edition.part_kind
             || page.next_cursor.is_some()
         {
             return Err(Fail::Stale);
@@ -132,13 +153,12 @@ impl Registry {
 
 /// Default callback for independently replaceable public server plans.
 /// Use this for the ordinary branches of a custom selected response.
-pub fn direct(
-    request: &Request,
-    server: Server,
-    id: &str,
-    series: bool,
-) -> Result<Page> {
-    let edition = if series { Edition::series() } else { Edition::movie() };
+pub fn direct(request: &Request, server: Server, id: &str, series: bool) -> Result<Page> {
+    let edition = if series {
+        Edition::series()
+    } else {
+        Edition::movie()
+    };
     playback::load_links(request, edition, server.label, |_, _, links| {
         (server.load)(id, series, links)?;
         Ok(None)

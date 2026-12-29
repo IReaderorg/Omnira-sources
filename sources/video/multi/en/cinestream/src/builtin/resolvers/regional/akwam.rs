@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! CSX CineStream invokeAkwam and the public watch flow independently
 //! described by cs-ar/Akwam. Requests belong to one selected stepped server.
+use super::super::get;
 use super::{
     AKWAM, Failure, ImdbTarget, Links, Row, Scope, coordinate, direct, emit, imdb, preview, rows,
     split_title, text, utilities,
 };
-use super::super::get;
 
 // Match public paths, never transplant a path from another authority. Arabic
 // slugs are accepted literally or as UTF-8 escapes, never as path controls.
@@ -31,11 +31,23 @@ fn slug(value: &str) -> bool {
         decoded.push(byte);
     }
     std::str::from_utf8(&decoded).is_ok_and(|s| {
-        s.chars().all(|c| c.is_alphanumeric() || matches!(c, '-' | '_'))
+        s.chars()
+            .all(|c| c.is_alphanumeric() || matches!(c, '-' | '_'))
             && !matches!(
                 s.to_ascii_lowercase().as_str(),
-                "login" | "logout" | "auth" | "admin" | "register" | "account" | "search"
-                    | "oauth" | "settings" | "session" | "redirect" | "password" | "api"
+                "login"
+                    | "logout"
+                    | "auth"
+                    | "admin"
+                    | "register"
+                    | "account"
+                    | "search"
+                    | "oauth"
+                    | "settings"
+                    | "session"
+                    | "redirect"
+                    | "password"
+                    | "api"
             )
     })
 }
@@ -85,7 +97,8 @@ fn words(label: &str) -> Vec<String> {
             _ => v.to_ascii_lowercase(),
         })
         .collect();
-    clean.split(|v: char| !v.is_alphanumeric())
+    clean
+        .split(|v: char| !v.is_alphanumeric())
         .filter(|v| !v.is_empty())
         .map(str::to_owned)
         .collect()
@@ -121,9 +134,10 @@ fn season_at(words: &[String]) -> Option<u32> {
 
 fn season(label: &str) -> Option<u32> {
     let words = words(label);
-    let mut at = words.iter().enumerate().filter(|(_, v)| {
-        matches!(v.as_str(), "season" | "الموسم" | "موسم")
-    });
+    let mut at = words
+        .iter()
+        .enumerate()
+        .filter(|(_, v)| matches!(v.as_str(), "season" | "الموسم" | "موسم"));
     let (i, _) = at.next()?;
     if at.next().is_some() {
         return None;
@@ -147,14 +161,17 @@ fn select_episode(choices: &[Row], s: u32, e: u32) -> Result<String, Failure> {
             continue;
         }
         let parts = words(label);
-        if parts.iter().any(|w| matches!(w.as_str(), "season" | "الموسم" | "موسم"))
+        if parts
+            .iter()
+            .any(|w| matches!(w.as_str(), "season" | "الموسم" | "موسم"))
             && season(label) != Some(s)
         {
             continue;
         }
-        let mut episodes = parts.iter().enumerate().filter(|(_, v)| {
-            matches!(v.as_str(), "episode" | "الحلقة" | "حلقة")
-        });
+        let mut episodes = parts
+            .iter()
+            .enumerate()
+            .filter(|(_, v)| matches!(v.as_str(), "episode" | "الحلقة" | "حلقة"));
         let Some((index, _)) = episodes.next() else {
             continue;
         };
@@ -186,7 +203,9 @@ fn watch_rows(media: &[Row]) -> Vec<Row> {
         let file = src.to_ascii_lowercase();
         let subtitle = file.ends_with(".vtt") || file.ends_with(".srt");
         if subtitle != lang.is_some()
-            || kind.as_deref().is_some_and(|k| !subtitle || !matches!(k, "captions" | "subtitles"))
+            || kind
+                .as_deref()
+                .is_some_and(|k| !subtitle || !matches!(k, "captions" | "subtitles"))
         {
             continue;
         }
@@ -195,7 +214,8 @@ fn watch_rows(media: &[Row]) -> Vec<Row> {
         } else {
             let size = size.as_deref().and_then(coordinate).filter(|n| *n <= 9999);
             size.map(|value| format!("{value}p"))
-                .or_else(|| name.clone()).or_else(|| Some(AKWAM.name.into()))
+                .or_else(|| name.clone())
+                .or_else(|| Some(AKWAM.name.into()))
         };
         tracks.push(vec![Some(src.clone()), label, lang.clone(), mime.clone()]);
     }
@@ -210,7 +230,14 @@ fn watch(html: &str, scope: Scope, links: &mut Links) -> Result<(), Failure> {
     let media = rows(
         html,
         &format!("{player} source[src]{CLEAR}, {player} track[src][srclang]{CLEAR}"),
-        &[("", "src"), ("", "size"), ("", "label"), ("", "type"), ("", "srclang"), ("", "kind")],
+        &[
+            ("", "src"),
+            ("", "size"),
+            ("", "label"),
+            ("", "type"),
+            ("", "srclang"),
+            ("", "kind"),
+        ],
     )?;
     emit(AKWAM, scope, &watch_rows(&media), links)
 }
@@ -227,15 +254,29 @@ pub(super) fn resolve(
     if name.len() > 256 || preview(name) || direct::excluded(name) {
         return Err(Failure::Unavailable);
     }
-    let kind = if target.episode.is_some() { "series" } else { "movie" };
+    let kind = if target.episode.is_some() {
+        "series"
+    } else {
+        "movie"
+    };
     let query = utilities::query(&format!("{}/search", AKWAM.origin), "q", name)
         .map_err(|_| Failure::InvalidResponse)?;
-    let search = get(&format!("{query}&section={kind}&year={year}&rating=0&formats=0&quality=0"))?;
+    let search = get(&format!(
+        "{query}&section={kind}&year={year}&rating=0&formats=0&quality=0"
+    ))?;
     let article = next(&search, "a.box[href]", Some(kind))?.ok_or(Failure::Unavailable)?;
     let body = get(&article)?;
-    imdb(target.imdb, &rows(&body, r#"a[href*="imdb.com/title/"]"#, &[("", "href")])?)?;
+    imdb(
+        target.imdb,
+        &rows(&body, r#"a[href*="imdb.com/title/"]"#, &[("", "href")])?,
+    )?;
     let headings = rows(&body, "h1.entry-title", &[("", "")])?;
-    if headings.iter().flatten().flatten().any(|v| direct::excluded(v) || preview(v)) {
+    if headings
+        .iter()
+        .flatten()
+        .flatten()
+        .any(|v| direct::excluded(v) || preview(v))
+    {
         return Err(Failure::Unavailable);
     }
     if let Some((s, e)) = target.episode {
@@ -313,31 +354,56 @@ mod tests {
         let candidates = [
             vec![Some("/episode/31".into()), Some("الحلقة ٣١".into())],
             vec![Some("/episode/3".into()), Some("الحلقة ٣".into())],
-            vec![Some("/episode/23".into()), Some("Season 1 Episode 03".into())],
+            vec![
+                Some("/episode/23".into()),
+                Some("Season 1 Episode 03".into()),
+            ],
             vec![Some("/episode/35".into()), Some("Episode 03-05".into())],
         ];
-        assert_eq!(select_episode(&candidates, 2, 3).as_deref(), Ok("https://ak.sv/episode/3"));
+        assert_eq!(
+            select_episode(&candidates, 2, 3).as_deref(),
+            Ok("https://ak.sv/episode/3")
+        );
         assert_eq!(select_episode(&candidates, 2, 5), Err(Failure::Unavailable));
         let conflicting = [
             candidates[1].clone(),
             vec![Some("/episode/4".into()), Some("Episode 3".into())],
         ];
-        assert_eq!(select_episode(&conflicting, 2, 3), Err(Failure::Unavailable));
+        assert_eq!(
+            select_episode(&conflicting, 2, 3),
+            Err(Failure::Unavailable)
+        );
     }
 
     #[test]
     fn watch_keeps_labelled_mirrors_and_only_explicit_subtitle_tracks() {
         let src = |name: &str| {
-            vec![Some(format!("https://{name}.example.org/q.mp4")), Some("720".into()), None,
-                 Some("video/mp4".into()), None, None]
+            vec![
+                Some(format!("https://{name}.example.org/q.mp4")),
+                Some("720".into()),
+                None,
+                Some("video/mp4".into()),
+                None,
+                None,
+            ]
         };
         let cc = |kind: &str| {
-            vec![Some("/ar.vtt".to_owned()), None, Some("Arabic".into()), None,
-                 Some("ar".into()), Some(kind.into())]
+            vec![
+                Some("/ar.vtt".to_owned()),
+                None,
+                Some("Arabic".into()),
+                None,
+                Some("ar".into()),
+                Some(kind.into()),
+            ]
         };
         let mut links = Links::default();
         let media = [
-            src("first"), src("second"), src("first"), cc("chapters"), cc("captions"),
+            src("first"),
+            src("second"),
+            src("first"),
+            cc("chapters"),
+            cc("captions"),
         ];
         let files = watch_rows(&media);
         assert_eq!(files.len(), 4);

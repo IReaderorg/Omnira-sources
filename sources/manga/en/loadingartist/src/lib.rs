@@ -17,7 +17,9 @@ static SITE: Site = Site {
 struct Provider;
 
 impl mihon_archive::Config for Provider {
-    fn site() -> &'static Site { &SITE }
+    fn site() -> &'static Site {
+        &SITE
+    }
     const ARCHIVE: mihon_archive::Archive = mihon_archive::Archive::Loading;
     const AUTHOR: &'static str = "Loading Artist";
     const COVER: &'static str = "https://loadingartist.com/img/bg/logo-text_dark.png";

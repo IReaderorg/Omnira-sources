@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 use film_controls::{Feed, Portal};
-use omnira_regional_video::{Guest, web::{Field, Hosted}};
+use omnira_regional_video::{
+    Guest,
+    web::{Field, Hosted},
+};
 
 struct SouthFreak;
 impl Portal for SouthFreak {
@@ -24,10 +27,13 @@ impl Portal for SouthFreak {
     ];
     const CARDS: &'static str = "div.thumb figure";
     const FIELDS: &'static [Field] = &[
-        ("figcaption a[href]", "href"), ("figcaption a[href]", ""), ("img[src]", "src"),
+        ("figcaption a[href]", "href"),
+        ("figcaption a[href]", ""),
+        ("img[src]", "src"),
     ];
     const DETAILS: &'static [Field] = &[
-        ("h1.page-title .material-text", ""), ("main.page-body p", ""),
+        ("h1.page-title .material-text", ""),
+        ("main.page-body p", ""),
         ("main.page-body .poster img, main.page-body img[src]", "src"),
     ];
     const HEADINGS: Option<&'static str> = Some(concat!(

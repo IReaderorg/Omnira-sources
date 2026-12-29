@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-use crate::{Feed, Portal, coordinate::{Slot, excluded, kind}, registry};
+use crate::{
+    Feed, Portal,
+    coordinate::{Slot, excluded, kind},
+    registry,
+};
 use omnira_regional_video::{
     media, routing,
     web::{self, Result, field, rows},
@@ -40,9 +44,16 @@ fn local<T: Portal>(url: &str) -> Option<String> {
 fn reference<T: Portal>(url: &str) -> Option<Track> {
     use crate::services::Service;
     let track = registry::proposed(url).or_else(|| {
-        [Service::Vidoza, Service::Videzz, Service::FourShared, Service::SendNow, Service::VikingFile]
-            .into_iter().filter(|s| T::PLAYERS.contains(&s.label()))
-            .find_map(|s| s.proposed(url).ok())
+        [
+            Service::Vidoza,
+            Service::Videzz,
+            Service::FourShared,
+            Service::SendNow,
+            Service::VikingFile,
+        ]
+        .into_iter()
+        .filter(|s| T::PLAYERS.contains(&s.label()))
+        .find_map(|s| s.proposed(url).ok())
     })?;
     T::PLAYERS.contains(&track.label.as_str()).then_some(track)
 }
@@ -53,7 +64,12 @@ pub fn buttons<T: Portal>(body: &str) -> Result<Vec<web::Row>> {
         Some(headers) => format!("{headers},{links}"),
         None => links,
     };
-    rows(body, &selector, &[("", "href"), ("", ""), ("a[href]", "href")], 512)
+    rows(
+        body,
+        &selector,
+        &[("", "href"), ("", ""), ("a[href]", "href")],
+        512,
+    )
 }
 
 pub(crate) fn group<T: Portal>(
@@ -62,7 +78,8 @@ pub(crate) fn group<T: Portal>(
     body: &str,
 ) -> Result<BTreeMap<Slot, Vec<Offer>>> {
     let kind = kind(path)?;
-    let base = Slot::parse(path).and_then(|slot| slot.constrain(Slot::parse(title)?))
+    let base = Slot::parse(path)
+        .and_then(|slot| slot.constrain(Slot::parse(title)?))
         .ok_or(Failure::Stale)?;
     if kind == "movie" && !base.matches(kind) {
         return Err(Failure::Stale);
@@ -89,7 +106,10 @@ pub(crate) fn group<T: Portal>(
             };
             if place.season.is_some() {
                 section = base;
-                if let Some(new) = base.constrain(Slot { episode: None, ..place }) {
+                if let Some(new) = base.constrain(Slot {
+                    episode: None,
+                    ..place
+                }) {
                     section = new;
                 } else {
                     current = None;
@@ -106,13 +126,20 @@ pub(crate) fn group<T: Portal>(
             }
             continue;
         };
-        let Some(tag) = Slot::parse(label) else { continue };
-        let Some(slot) = current.and_then(|bound| bound.constrain(tag)) else { continue };
+        let Some(tag) = Slot::parse(label) else {
+            continue;
+        };
+        let Some(slot) = current.and_then(|bound| bound.constrain(tag)) else {
+            continue;
+        };
         if !slot.matches(kind) {
             continue;
         }
         let local = if T::DIRECTORY.is_some_and(|(prefix, _)| prefix.is_empty()) {
-            if field(&row, 3) != Some("directory") || kind != "movie" || path == web::path::<Feed<T>>(url).unwrap_or("") {
+            if field(&row, 3) != Some("directory")
+                || kind != "movie"
+                || path == web::path::<Feed<T>>(url).unwrap_or("")
+            {
                 None
             } else {
                 local::<T>(url)
@@ -151,7 +178,9 @@ fn push<T: Portal>(choices: &mut Vec<Track>, url: &str, text: &str) {
     if choices.len() == 16 {
         return;
     }
-    let Some(mut track) = reference::<T>(url) else { return };
+    let Some(mut track) = reference::<T>(url) else {
+        return;
+    };
     if choices.iter().any(|v| v.deferred_key == track.deferred_key) {
         return;
     }
@@ -173,12 +202,15 @@ pub(crate) fn choices<T: Portal>(slot: Slot, offers: Vec<Offer>) -> Result<Vec<T
     // Never spend a second request on a third-party link. One explicit
     // same-origin directory may supplement a selection. Do not scan mirrors.
     let fallback_only = T::DIRECTORY.is_some_and(|(prefix, _)| prefix.is_empty());
-    if tracks.len() < 16 && (!fallback_only || tracks.is_empty())
+    if tracks.len() < 16
+        && (!fallback_only || tracks.is_empty())
         && let Some(dir) = offers.iter().find(|v| v.directory)
     {
         let body = match web::fetch::<Feed<T>>(&dir.url) {
             Ok(body) => body,
-            Err(Failure::Unavailable | Failure::Network | Failure::Removed) if !tracks.is_empty() => {
+            Err(Failure::Unavailable | Failure::Network | Failure::Removed)
+                if !tracks.is_empty() =>
+            {
                 return Ok(tracks);
             }
             Err(e) => return Err(e),

@@ -33,7 +33,7 @@ const SEARCH_KEY: &str = "q";
 const SECTION: &str = "ul";
 const VALUE: &str = "a";
 const LIMITED_LATEST: bool = true;
-const LANGUAGES: &[&str] = &["english","japanese","chinese","korean","all"];
+const LANGUAGES: &[&str] = &["english", "japanese", "chinese", "korean", "all"];
 
 #[path = "../../../../../templates/mihon_galleryadults/family.rs"]
 mod family;

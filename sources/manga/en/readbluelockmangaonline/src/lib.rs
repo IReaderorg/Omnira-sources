@@ -16,10 +16,22 @@ const LATEST: bool = false;
 const TITLES: &[(&str, &str)] = &[
     ("Blue Lock", "/manga/blue-lock/"),
     ("Blue Lock: Episode Nagi", "/manga/blue-lock-episode-nagi/"),
-    ("Another Blue Lock: Episode Omotesando", "/manga/another-blue-lock-episode-omotesando/"),
-    ("Another Blue Lock: Episode Harajuku", "/manga/another-blue-lock-episode-harajuku/"),
-    ("Blue Lock Full Color Selection", "/manga/blue-lock-full-color-selection/"),
-    ("Blue Lock Character Book EGOIST BIBLE", "/manga/blue-lock-character-book-egoist-bible/"),
+    (
+        "Another Blue Lock: Episode Omotesando",
+        "/manga/another-blue-lock-episode-omotesando/",
+    ),
+    (
+        "Another Blue Lock: Episode Harajuku",
+        "/manga/another-blue-lock-episode-harajuku/",
+    ),
+    (
+        "Blue Lock Full Color Selection",
+        "/manga/blue-lock-full-color-selection/",
+    ),
+    (
+        "Blue Lock Character Book EGOIST BIBLE",
+        "/manga/blue-lock-character-book-egoist-bible/",
+    ),
     ("Blue Lock Light Novel", "/manga/blue-lock-light-novel/"),
     ("Super Ball Girls", "/manga/super-ball-girls/"),
     ("Jagaaaaaan", "/manga/jagaaaaaan/"),
@@ -27,7 +39,10 @@ const TITLES: &[(&str, &str)] = &[
     ("We Did It", "/manga/bokutachi-ga-yarimashita/"),
     ("Billion Dogs", "/manga/billion-dogs/"),
     ("Like God Says", "/manga/kamisama-no-iutoori/"),
-    ("As The Gods Will - The Second Series", "/manga/kamisama-no-iutoori-ii/"),
+    (
+        "As The Gods Will - The Second Series",
+        "/manga/kamisama-no-iutoori-ii/",
+    ),
     ("As The Gods Will Zero", "/manga/kamisama-no-iutoori-0/"),
     ("Dolly Kill Kill", "/manga/dolly-kill-kill/"),
     ("Tesla Note", "/manga/tesla-note/"),

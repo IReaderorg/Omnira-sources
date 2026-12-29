@@ -7,14 +7,21 @@ pub struct Table(Vec<Value>);
 impl Table {
     pub fn load(route: &str, last_only: bool) -> ResultOf<Self> {
         let url = format!("{SITE}/{route}");
-        let mut response = if last_only { xhr_json(&url)? } else { json(&url)? };
-        let node = response["nodes"].as_array_mut().and_then(|nodes| {
-            if last_only {
-                nodes.last_mut()
-            } else {
-                nodes.iter_mut().rev().find(|node| node["type"] == "data")
-            }
-        }).ok_or(BAD)?;
+        let mut response = if last_only {
+            xhr_json(&url)?
+        } else {
+            json(&url)?
+        };
+        let node = response["nodes"]
+            .as_array_mut()
+            .and_then(|nodes| {
+                if last_only {
+                    nodes.last_mut()
+                } else {
+                    nodes.iter_mut().rev().find(|node| node["type"] == "data")
+                }
+            })
+            .ok_or(BAD)?;
         Self::from_node(node)
     }
 

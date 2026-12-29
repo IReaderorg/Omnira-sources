@@ -7,7 +7,10 @@ use super::{
     mediafire, reference,
     services::{self, Service},
 };
-use omnira_regional_video::{episode, media, routing, web::{self, Result}};
+use omnira_regional_video::{
+    episode, media, routing,
+    web::{self, Result},
+};
 use omnira_source_sdk::{
     capabilities::Failure,
     content::{Page, Request, Track},
@@ -24,22 +27,33 @@ pub fn service(url: &str) -> Option<Track> {
     }
     if let Some(asset) = mediafire::asset(url) {
         let mut track = Track::extracted(
-            &format!("mf-{}", reference::identity(url)), "video",
-            mediafire::LABEL, mediafire::SERVICE, &asset,
-        ).ok()?;
+            &format!("mf-{}", reference::identity(url)),
+            "video",
+            mediafire::LABEL,
+            mediafire::SERVICE,
+            &asset,
+        )
+        .ok()?;
         track.server = Some(mediafire::LABEL.to_owned());
         track.seekable = true;
         return Some(track);
     }
-    services::km_route(url).or_else(|| {
-        [Service::FourShared, Service::Vidoza, Service::Videzz]
-            .into_iter().find(|v| v.code(url).is_some())
-    })?.proposed(url).ok()
+    services::km_route(url)
+        .or_else(|| {
+            [Service::FourShared, Service::Vidoza, Service::Videzz]
+                .into_iter()
+                .find(|v| v.code(url).is_some())
+        })?
+        .proposed(url)
+        .ok()
 }
 
 fn listed_service(site: reference::Site, entry: &Entry) -> Option<Track> {
-    if site.family == reference::Family::Hub && site.origin.starts_with("https://hubcloud.")
-        && entry.file.is_none() && entry.next.is_none() && services::public_player_origin(&entry.url)
+    if site.family == reference::Family::Hub
+        && site.origin.starts_with("https://hubcloud.")
+        && entry.file.is_none()
+        && entry.next.is_none()
+        && services::public_player_origin(&entry.url)
     {
         if entry.text.to_ascii_lowercase().contains("gofile") {
             return None;
@@ -67,12 +81,28 @@ fn local_entry(origin: &str, url: &str, stage: View) -> bool {
         None if stage == View::Index => return false,
         None => path,
     };
-    web::route(path).is_ok() && !excluded(path)
-        && !path.split('/').any(|s| matches!(
-            s.to_ascii_lowercase().as_str(),
-            "redirect" | "verify" | "token" | "checkout" | "captcha" | "admin" | "callback"
-                | "pay" | "bot" | "api" | "signin" | "r" | "out" | "link" | "go"
-        ))
+    web::route(path).is_ok()
+        && !excluded(path)
+        && !path.split('/').any(|s| {
+            matches!(
+                s.to_ascii_lowercase().as_str(),
+                "redirect"
+                    | "verify"
+                    | "token"
+                    | "checkout"
+                    | "captcha"
+                    | "admin"
+                    | "callback"
+                    | "pay"
+                    | "bot"
+                    | "api"
+                    | "signin"
+                    | "r"
+                    | "out"
+                    | "link"
+                    | "go"
+            )
+        })
 }
 
 fn rendition(origin: &str, entry: &Entry, name: &str, label: &str) -> Option<Track> {
@@ -153,14 +183,24 @@ impl Results {
         else {
             // A linked local listing changed episode. Keep any separately
             // identified peers, never attach the new listing to them.
-            return if self.has_alternative() { Ok(()) } else { Err(Failure::Stale) };
+            return if self.has_alternative() {
+                Ok(())
+            } else {
+                Err(Failure::Stale)
+            };
         };
-        let title = if page.name.is_empty() { hint } else { &page.name };
+        let title = if page.name.is_empty() {
+            hint
+        } else {
+            &page.name
+        };
         let mut binding = scope;
         let mut pending = Vec::new();
         let mut local = Vec::new();
         for entry in page.options {
-            let Some(candidate) = episode::include(scope, &entry.text) else { continue };
+            let Some(candidate) = episode::include(scope, &entry.text) else {
+                continue;
+            };
             let (track, evidence) = if !is_local(site.origin, &entry.url)
                 && entry.language.is_none()
                 && let Some(mut track) = listed_service(site, &entry)
@@ -185,7 +225,11 @@ impl Results {
                 // Stage the complete listing before merging it into an
                 // earlier, separately identified set of public mirrors.
                 let Some(next) = episode::merge(binding, evidence) else {
-                    return if self.has_alternative() { Ok(()) } else { Err(Failure::Stale) };
+                    return if self.has_alternative() {
+                        Ok(())
+                    } else {
+                        Err(Failure::Stale)
+                    };
                 };
                 binding = next;
             }
@@ -193,7 +237,8 @@ impl Results {
         }
         self.binding = binding;
         for (key, evidence) in local {
-            self.local.entry(key)
+            self.local
+                .entry(key)
                 .and_modify(|seen| *seen = seen.and_then(|pos| episode::merge(pos, evidence)))
                 .or_insert(Some(evidence));
         }
@@ -219,8 +264,11 @@ impl Results {
         }
         // A preceding page may have named a subtitle before the video
         // itself supplied the missing episode. Never let a caption select it.
-        self.tracks.retain(|track| self.captions.get(&track.key)
-            .is_none_or(|&evidence| episode::merge(binding, evidence).is_some()));
+        self.tracks.retain(|track| {
+            self.captions
+                .get(&track.key)
+                .is_none_or(|&evidence| episode::merge(binding, evidence).is_some())
+        });
         Ok(())
     }
 
@@ -237,7 +285,11 @@ mod tests {
     #[test]
     fn no_fabricated_query_or_unapproved_page() {
         let root = "https://gdflix.io";
-        assert!(local_entry(root, "https://gdflix.io/path/File09?type=2", View::Index));
+        assert!(local_entry(
+            root,
+            "https://gdflix.io/path/File09?type=2",
+            View::Index
+        ));
         for (url, stage) in [
             ("https://gdflix.io/path/File09?type=3", View::Index),
             ("https://gdflix.io/path/File09?type=2", View::Cloud),
@@ -254,21 +306,44 @@ mod tests {
     fn local_continuation_keeps_button_coordinates_including_repeated_labels() {
         let listing = |text: &str| Entry {
             url: format!("{}/server/River09", crate::SITE.origin),
-            text: text.into(), file: None, next: Some(View::Servers),
-            mime: None, language: None,
+            text: text.into(),
+            file: None,
+            next: Some(View::Servers),
+            mime: None,
+            language: None,
         };
         let mut result = Results::default();
         let first = vec![listing("Season 2"), listing("Episode 3")];
-        result.add(crate::SITE, Collection { name: String::new(), options: first }, "").unwrap();
+        result
+            .add(
+                crate::SITE,
+                Collection {
+                    name: String::new(),
+                    options: first,
+                },
+                "",
+            )
+            .unwrap();
         let (_, _, scope) = result.continuation().expect("one coherent server");
         assert_eq!(scope, (Some(2), Some(3)));
-        let different = Collection { name: "S02E4".into(), options: Vec::new() };
+        let different = Collection {
+            name: "S02E4".into(),
+            options: Vec::new(),
+        };
         assert!(matches!(
-            result.add_bound(crate::SITE, different, "", scope), Err(Failure::Stale)
+            result.add_bound(crate::SITE, different, "", scope),
+            Err(Failure::Stale)
         ));
-        result.add(crate::SITE, Collection {
-            name: String::new(), options: vec![listing("Episode 4")],
-        }, "").unwrap();
+        result
+            .add(
+                crate::SITE,
+                Collection {
+                    name: String::new(),
+                    options: vec![listing("Episode 4")],
+                },
+                "",
+            )
+            .unwrap();
         assert!(result.continuation().is_none());
     }
 
@@ -276,54 +351,98 @@ mod tests {
     fn a_mirror_or_sidecar_cannot_replace_the_selected_episode() {
         let entry = |ext: &str, file, number: u32| Entry {
             url: format!("https://cdn.example.org/quiet.S02E{number}.{ext}"),
-            file: Some(file), text: "720p".into(), next: None, mime: None,
+            file: Some(file),
+            text: "720p".into(),
+            next: None,
+            mime: None,
             language: (ext == "vtt").then(|| "en".to_owned()),
         };
         let mut result = Results::default();
-        result.add(crate::SITE, Collection {
-            name: "Quiet S2E3".into(),
-            options: vec![
-                entry("mp4", "FSL", 3), entry("mp4", "FSL", 4),
-                entry("vtt", "Caption", 4), entry("vtt", "Caption", 3),
-            ],
-        }, "").expect("retained selection");
+        result
+            .add(
+                crate::SITE,
+                Collection {
+                    name: "Quiet S2E3".into(),
+                    options: vec![
+                        entry("mp4", "FSL", 3),
+                        entry("mp4", "FSL", 4),
+                        entry("vtt", "Caption", 4),
+                        entry("vtt", "Caption", 3),
+                    ],
+                },
+                "",
+            )
+            .expect("retained selection");
         assert_eq!(result.tracks.len(), 2);
-        assert!(result.tracks.iter().all(|t| t.url.as_deref().is_some_and(|v| v.contains("S02E3."))));
-        let next = Collection { name: "Quiet S2E4".into(), options: vec![entry("mp4", "FSL", 4)] };
-        assert!(matches!(result.add(crate::SITE, next, "Quiet S2E3"), Err(Failure::Stale)));
+        assert!(
+            result
+                .tracks
+                .iter()
+                .all(|t| t.url.as_deref().is_some_and(|v| v.contains("S02E3.")))
+        );
+        let next = Collection {
+            name: "Quiet S2E4".into(),
+            options: vec![entry("mp4", "FSL", 4)],
+        };
+        assert!(matches!(
+            result.add(crate::SITE, next, "Quiet S2E3"),
+            Err(Failure::Stale)
+        ));
     }
 
     #[test]
     fn caption_order_cannot_select_an_episode_or_merge_a_mixed_second_listing() {
         let entry = |ext: &str, file, number: u32| Entry {
             url: format!("https://cdn.example.org/quiet.S02E{number}.{ext}"),
-            file: Some(file), text: "720p".into(), next: None, mime: None,
+            file: Some(file),
+            text: "720p".into(),
+            next: None,
+            mime: None,
             language: (ext == "vtt").then(|| "en".to_owned()),
         };
         let mut result = Results::default();
-        result.add(crate::SITE, Collection {
-            name: "Quiet".into(),
-            options: vec![
-                entry("vtt", "Caption", 4), entry("mp4", "FSL", 3),
-                entry("vtt", "Caption", 3),
-            ],
-        }, "").expect("video selects the sidecar");
+        result
+            .add(
+                crate::SITE,
+                Collection {
+                    name: "Quiet".into(),
+                    options: vec![
+                        entry("vtt", "Caption", 4),
+                        entry("mp4", "FSL", 3),
+                        entry("vtt", "Caption", 3),
+                    ],
+                },
+                "",
+            )
+            .expect("video selects the sidecar");
         assert_eq!(result.tracks.len(), 2);
-        assert!(result.tracks.iter().all(|t| t.url.as_deref().is_some_and(|v| v.contains("S02E3."))));
+        assert!(
+            result
+                .tracks
+                .iter()
+                .all(|t| t.url.as_deref().is_some_and(|v| v.contains("S02E3.")))
+        );
         let mut ambiguous = Results::default();
         let collection = Collection {
             name: "Quiet".into(),
             options: vec![entry("mp4", "FSL", 3), entry("mp4", "FSL", 4)],
         };
-        assert!(matches!(ambiguous.add(crate::SITE, collection, ""), Err(Failure::Stale)));
+        assert!(matches!(
+            ambiguous.add(crate::SITE, collection, ""),
+            Err(Failure::Stale)
+        ));
         assert!(ambiguous.tracks.is_empty());
     }
 
     #[test]
     fn preserve_distinct_direct_mirrors_without_claiming_cookies_or_rights() {
         let mut e = Entry {
-            next: None, file: Some("FSL"), text: "FSL Server".into(),
-            url: "https://one.example.org/film.720p.mp4".into(), language: None, mime: None,
+            next: None,
+            file: Some("FSL"),
+            text: "FSL Server".into(),
+            url: "https://one.example.org/film.720p.mp4".into(),
+            language: None,
+            mime: None,
         };
         let a = rendition("HubCloud", &e, "Hindi", "FSL").expect("first file");
         e.url = e.url.replace("one.", "two.");

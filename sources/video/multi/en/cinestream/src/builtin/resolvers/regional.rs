@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! CSX CineStream v487, 13903aa1. See the private regional registration list.
+//! CSX CineStream v487, 13903aa1. See NOTICE.
 //! Public, direct branches only. A search result identifies an article;
 //! neither an article nor a host wrapper is a playable rendition.
 mod akwam;
@@ -9,9 +9,9 @@ mod fibwatch;
 mod hdhub;
 mod mod_pages;
 mod steps;
-mod ultra;
 #[cfg(test)]
 mod tests;
+mod ultra;
 
 use super::{
     ImdbTarget,
@@ -85,8 +85,20 @@ pub(super) const MOD: Site = Site {
     origin: "https://moviesleech.rest",
 };
 pub(super) const SITES: [Site; 14] = [
-    SKY, MLS, BOLLY, AKWAM, VEGA, ROG, DRIVE, ultra::SITE, fibwatch::SITE,
-    articles::MOVIES4U, articles::UHD, TOP, MOD, hdhub::SITE,
+    SKY,
+    MLS,
+    BOLLY,
+    AKWAM,
+    VEGA,
+    ROG,
+    DRIVE,
+    ultra::SITE,
+    fibwatch::SITE,
+    articles::MOVIES4U,
+    articles::UHD,
+    TOP,
+    MOD,
+    hdhub::SITE,
 ];
 
 /// Native CineStream chooses between VegaMovies and RogMovies from the
@@ -96,12 +108,16 @@ pub(super) fn indian_production(meta: &Value) -> Option<bool> {
     if country.is_empty() || country.len() > 512 || country.chars().any(char::is_control) {
         return None;
     }
-    if country.split([',', ';', '/', '|']).any(|s| s.trim().eq_ignore_ascii_case("India")) {
+    if country
+        .split([',', ';', '/', '|'])
+        .any(|s| s.trim().eq_ignore_ascii_case("India"))
+    {
         return Some(true);
     }
     if country.split([',', ';', '/', '|']).any(|s| {
         let part = s.trim().to_ascii_lowercase();
-        part.len() < 3 || matches!(part.as_str(), "unknown" | "null" | "n/a")
+        part.len() < 3
+            || matches!(part.as_str(), "unknown" | "null" | "n/a")
             || part.split_whitespace().any(|w| w == "india")
     }) {
         return None;
@@ -111,8 +127,16 @@ pub(super) fn indian_production(meta: &Value) -> Option<bool> {
 
 impl Site {
     pub(super) fn needs_title(self) -> bool {
-        matches!(self, SKY | MLS | AKWAM | ultra::SITE | fibwatch::SITE
-            | articles::MOVIES4U | articles::UHD | hdhub::SITE)
+        matches!(
+            self,
+            SKY | MLS
+                | AKWAM
+                | ultra::SITE
+                | fibwatch::SITE
+                | articles::MOVIES4U
+                | articles::UHD
+                | hdhub::SITE
+        )
     }
 
     pub(super) fn eligible(self, kind: &str, india: Option<bool>) -> bool {
@@ -124,9 +148,18 @@ impl Site {
     }
 
     pub(super) fn stepped(self, kind: &str) -> bool {
-        matches!(self, AKWAM | VEGA | ROG | DRIVE | TOP | MOD | fibwatch::SITE
-            | articles::MOVIES4U | hdhub::SITE)
-            || self == BOLLY && kind != "movie"
+        matches!(
+            self,
+            AKWAM
+                | VEGA
+                | ROG
+                | DRIVE
+                | TOP
+                | MOD
+                | fibwatch::SITE
+                | articles::MOVIES4U
+                | hdhub::SITE
+        ) || self == BOLLY && kind != "movie"
     }
 
     pub(super) fn supports(self, kind: &str) -> bool {
@@ -351,7 +384,11 @@ fn lookup(site: Site, target: &ImdbTarget<'_>, title: Option<&str>) -> Result<St
             (MOD, Some((season, _))) => format!("{}%20{season}", target.imdb),
             _ => target.imdb.to_owned(),
         };
-        let selector = if site == BOLLY { "div > article > a" } else { "#content_box article > a" };
+        let selector = if site == BOLLY {
+            "div > article > a"
+        } else {
+            "#content_box article > a"
+        };
         rows(
             &super::get(&format!("{}/search/{query}", site.origin))?,
             &format!("{selector}{}", steps::CLEAR),
@@ -427,10 +464,21 @@ pub(super) fn routed(
         return fibwatch::resolve(&target, title.as_deref().ok_or(Failure::Permission)?, links);
     }
     if site == hdhub::SITE {
-        return hdhub::resolve(kind, &target, title.as_deref().ok_or(Failure::Permission)?, links);
+        return hdhub::resolve(
+            kind,
+            &target,
+            title.as_deref().ok_or(Failure::Permission)?,
+            links,
+        );
     }
     if matches!(site, articles::UHD | articles::MOVIES4U) {
-        return articles::resolve(site, kind, &target, title.as_deref().ok_or(Failure::Permission)?, links);
+        return articles::resolve(
+            site,
+            kind,
+            &target,
+            title.as_deref().ok_or(Failure::Permission)?,
+            links,
+        );
     }
     if site.stepped(kind) && (site != BOLLY || target.episode.is_some()) {
         return steps::resolve(site, kind, &target, links);

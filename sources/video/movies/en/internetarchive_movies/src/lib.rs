@@ -96,7 +96,11 @@ fn public_item(id: &str, envelope: &MetadataEnvelope) -> Result<(), Failure> {
     {
         return Err(Failure::Permission);
     }
-    if envelope.metadata.get("identifier").is_some_and(|v| v.as_str() != Some(id)) {
+    if envelope
+        .metadata
+        .get("identifier")
+        .is_some_and(|v| v.as_str() != Some(id))
+    {
         return Err(Failure::Stale);
     }
     Ok(())
@@ -551,7 +555,9 @@ fn build_playback_page(
         };
 
         let segment = edition.segment("main", tracks);
-        let numbers = (!is_single).then(|| episodes::numbers(&part_title)).flatten();
+        let numbers = (!is_single)
+            .then(|| episodes::numbers(&part_title))
+            .flatten();
         let collection_key = numbers.and_then(|(s, _)| s).map(|n| {
             let season = seasons.entry(n).or_insert_with(|| {
                 media::season(&format!("s{n}"), &format!("Season {n}"), Some(n))
@@ -793,14 +799,22 @@ mod tests {
                 {"name":"First.fr.vtt","private":"true"}, {"name":"unattached.vtt"},
                 {"name":"other.vtt","original":"Second.mp4","language":"uk"}
             ]
-        })).unwrap();
-        let request = Request { work_key:"details/serial".into(), ..Default::default() };
-        let page = build_playback_page(&request, "serial", &env).unwrap();
+        }))
+        .expect("serial metadata with public and private sidecars");
+        let request = Request {
+            work_key: "details/serial".into(),
+            ..Default::default()
+        };
+        let page = build_playback_page(&request, "serial", &env).expect("two-episode serial index");
         let first = &page.work.parts[0].segments[0].tracks;
         assert_eq!(first.len(), 2);
         assert_eq!(first[1].language.as_deref(), Some("es"));
-        let part = Request { part_key: Some("ep-second".into()), ..request };
-        let refreshed = build_playback_page(&part, "serial", &env).unwrap();
+        let part = Request {
+            part_key: Some("ep-second".into()),
+            ..request
+        };
+        let refreshed =
+            build_playback_page(&part, "serial", &env).expect("reselected second episode");
         let second = &refreshed.work.parts[0].segments[0].tracks;
         assert_eq!(second.len(), 3);
         assert_eq!(second[1].language.as_deref(), Some("pt-BR"));
@@ -810,12 +824,20 @@ mod tests {
 
     #[test]
     fn restricted_or_replaced_metadata_never_yields_tracks() {
-        let req = Request { work_key:"details/film".into(), ..Default::default() };
+        let req = Request {
+            work_key: "details/film".into(),
+            ..Default::default()
+        };
         for (metadata, error) in [
             (json!({"identifier":"other"}), Failure::Stale),
-            (json!({"access-restricted-item":"true"}), Failure::Permission),
+            (
+                json!({"access-restricted-item":"true"}),
+                Failure::Permission,
+            ),
         ] {
-            let env = serde_json::from_value(json!({"metadata":metadata, "files":[{"name":"film.mp4"}]})).unwrap();
+            let env =
+                serde_json::from_value(json!({"metadata":metadata, "files":[{"name":"film.mp4"}]}))
+                    .expect("well-formed metadata for the access or identity denial case");
             assert!(matches!(build_playback_page(&req, "film", &env), Err(err) if err == error));
         }
     }
@@ -827,9 +849,15 @@ mod tests {
                 {"name":"Rain.S01E03.mp4"}, {"name":"Rain.S02E03.mp4"},
                 {"name":"Rain.S02E03_512kb.mp4","original":"Rain.S02E03.mp4"}
             ]
-        })).unwrap();
-        let request = Request { work_key:"details/rain".into(), ..Default::default() };
-        let work = build_playback_page(&request, "rain", &env).unwrap().work;
+        }))
+        .expect("two seasons with a derived quality variant");
+        let request = Request {
+            work_key: "details/rain".into(),
+            ..Default::default()
+        };
+        let work = build_playback_page(&request, "rain", &env)
+            .expect("season index with separate episodes and renditions")
+            .work;
         assert_eq!(work.parts.len(), 2);
         assert_eq!(work.collections.len(), 2);
         assert_eq!(work.parts[0].collection_key.as_deref(), Some("s1"));

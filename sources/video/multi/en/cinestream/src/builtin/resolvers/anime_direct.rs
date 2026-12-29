@@ -23,11 +23,10 @@ pub(super) fn number(v: &Value) -> Option<u32> {
 }
 
 pub(super) fn code(s: &str) -> Option<&str> {
-    (
-        (1..=40).contains(&s.len())
-            && s.bytes()
-                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
-    ).then_some(s)
+    ((1..=40).contains(&s.len())
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_')))
+    .then_some(s)
 }
 
 pub(super) fn clear(row: &Value) -> bool {
@@ -86,9 +85,10 @@ pub(super) fn language(s: &str) -> Option<&str> {
             ((2..=3).contains(&primary.len())
                 && primary.bytes().all(|b| b.is_ascii_alphabetic())
                 && s.len() <= 24
-                && parts.all(|part| (2..=8).contains(&part.len())
-                    && part.bytes().all(|b| b.is_ascii_alphanumeric())))
-                .then_some(s)
+                && parts.all(|part| {
+                    (2..=8).contains(&part.len()) && part.bytes().all(|b| b.is_ascii_alphanumeric())
+                }))
+            .then_some(s)
         }
     }
 }

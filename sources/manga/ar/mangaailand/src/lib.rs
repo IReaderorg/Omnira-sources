@@ -1,6 +1,9 @@
 //! Rust adaptation of Keiyoushi extensions-source@79b9d048914d49008d943dbc4aacd8e6dea07af5 src/ar/mangaailand and lib-multisrc/zeistmanga (Apache-2.0).
 const SITE: &str = "https://manga-ai-land.blogspot.com";
-const ORIGINS: &[&str] = &["https://manga-ai-land.blogspot.com", "https://blogger.googleusercontent.com"];
+const ORIGINS: &[&str] = &[
+    "https://manga-ai-land.blogspot.com",
+    "https://blogger.googleusercontent.com",
+];
 const LANGUAGE: &str = "ar";
 const NAME: &str = "Manga Ai Land";
 const ID: &str = "org.omnira.ar.mangaailand";
@@ -24,17 +27,70 @@ const BLOCK: &str = "div.check-box div.separator";
 const CHAPTER: &str = "فصل";
 const SITE_ID: &str = "mangaailand";
 const NEW_FEED: bool = false;
-const SERIES: &[&str] = &["Series", "Manga", "Manhwa", "Manhua", "Doujinshi", "Web Novel (JP)", "Web Novel (KR)", "Web Novel (CN)"];
+const SERIES: &[&str] = &[
+    "Series",
+    "Manga",
+    "Manhwa",
+    "Manhua",
+    "Doujinshi",
+    "Web Novel (JP)",
+    "Web Novel (KR)",
+    "Web Novel (CN)",
+];
 const EXCLUDE: &[&str] = &["Anime", "Novel", "Novela", "فصل"];
 const FILTERS: &[(&str, &[&str])] = &[
-    ("Status", &["Ongoing", "Completed", "Dropped", "Upcoming", "Hiatus", "Cancelled"]),
-    ("Type", &["Manga", "Manhua", "Manhwa", "Novel", "Web Novel (JP)", "Web Novel (KR)", "Web Novel (CN)", "Doujinshi"]),
-    ("Genre", &["تراجيدي", "تاريخي", "أكشن", "خيالي", "جيشي", "تشويق", "سينين", "سحري", "دراما", "عصابات", "عسكري", "شونين", "مغامرة", "فنون قتالية", "غموض", "وحوش", "نجاة", "نفسي"]),
+    (
+        "Status",
+        &[
+            "Ongoing",
+            "Completed",
+            "Dropped",
+            "Upcoming",
+            "Hiatus",
+            "Cancelled",
+        ],
+    ),
+    (
+        "Type",
+        &[
+            "Manga",
+            "Manhua",
+            "Manhwa",
+            "Novel",
+            "Web Novel (JP)",
+            "Web Novel (KR)",
+            "Web Novel (CN)",
+            "Doujinshi",
+        ],
+    ),
+    (
+        "Genre",
+        &[
+            "تراجيدي",
+            "تاريخي",
+            "أكشن",
+            "خيالي",
+            "جيشي",
+            "تشويق",
+            "سينين",
+            "سحري",
+            "دراما",
+            "عصابات",
+            "عسكري",
+            "شونين",
+            "مغامرة",
+            "فنون قتالية",
+            "غموض",
+            "وحوش",
+            "نجاة",
+            "نفسي",
+        ],
+    ),
 ];
 
-#[path = "../../../../../templates/mihon_regional/reader.rs"]
-pub mod reader;
 #[path = "../../../../../templates/mihon_zeistmanga/provider.rs"]
 mod provider;
+#[path = "../../../../../templates/mihon_regional/reader.rs"]
+pub mod reader;
 
 omnira_source_sdk::export_extended_source!(reader::Reader);

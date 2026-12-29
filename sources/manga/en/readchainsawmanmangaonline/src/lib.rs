@@ -25,7 +25,10 @@ const TITLES: &[(&str, &str)] = &[
     ("Goodbye, Eri", "/manga/sayonara-eri-goodbye-eri/"),
     ("22-26", "/manga/22-26-fujimoto-tatsuki-tanpenshuu/"),
     ("Chainsaw Man Colored", "/manga/chainsaw-man-colored/"),
-    ("Chainsaw Man: Buddy Stories", "/manga/chainsaw-man-buddy-stories/"),
+    (
+        "Chainsaw Man: Buddy Stories",
+        "/manga/chainsaw-man-buddy-stories/",
+    ),
 ];
 
 #[path = "../../../../../templates/mihon_mangacatalog/family.rs"]

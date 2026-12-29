@@ -79,16 +79,23 @@ struct Qualities {
 
 fn slug(value: &str) -> bool {
     (1..=112).contains(&value.len())
-        && value.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
+        && value
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
 }
 
 fn code(path: &str) -> Result<&str> {
-    path.strip_prefix("projects/").filter(|s| slug(s)).ok_or(Fail::Permission)
+    path.strip_prefix("projects/")
+        .filter(|s| slug(s))
+        .ok_or(Fail::Permission)
 }
 
 impl Release {
     fn public(&self) -> bool {
-        self.id != 0 && slug(&self.code) && self.adult == Some(false) && self.restricted == Some(false)
+        self.id != 0
+            && slug(&self.code)
+            && self.adult == Some(false)
+            && self.restricted == Some(false)
     }
 
     fn item(&self) -> Option<BookItem> {
@@ -99,7 +106,9 @@ impl Release {
         let name = [&names.ukr, &names.eng, &names.romaji]
             .into_iter()
             .find_map(|n| text(n.as_deref()?, 256))?;
-        let cover = self.images.as_ref()
+        let cover = self
+            .images
+            .as_ref()
             .and_then(|v| v.poster.as_deref())
             .filter(|id| slug(id))
             .map(|id| format!("{ART}/{id}?width=640&format=webp"));
@@ -148,7 +157,10 @@ fn listing(raw: &str, page: u32) -> Result<BookPage> {
             Some(_) => {}
         }
     }
-    Ok(BookPage { books, has_next_page: !result.last && page < 1000 })
+    Ok(BookPage {
+        books,
+        has_next_page: !result.last && page < 1000,
+    })
 }
 
 fn release(slug: &str) -> Result<Release> {
@@ -182,7 +194,9 @@ impl Episode {
             ("fhd", "Full HD", q.and_then(|q| q.fhd.as_deref())),
             ("hd", "HD", q.and_then(|q| q.hd.as_deref())),
         ] {
-            let Some(url) = url.and_then(https) else { continue };
+            let Some(url) = url.and_then(https) else {
+                continue;
+            };
             if format_from_url(url) != Some("hls") || !seen.insert(url) {
                 continue;
             }
@@ -200,13 +214,21 @@ impl Episode {
 
 fn index(req: &Request, item: &Release) -> Result<Page> {
     let edition = Edition::anime();
-    let rows: Vec<_> = item.episodes()?.into_iter().filter(|ep| ep.tracks().is_ok()).collect();
+    let rows: Vec<_> = item
+        .episodes()?
+        .into_iter()
+        .filter(|ep| ep.tracks().is_ok())
+        .collect();
     if rows.is_empty() {
         return Err(Fail::Unavailable);
     }
     let cursor = |row: &Episode| format!("{}.{}.{}", item.id, row.id, row.number);
     let start = if let Some(last) = &req.cursor {
-        let n = rows.iter().position(|row| cursor(row) == *last).ok_or(Fail::Stale)? + 1;
+        let n = rows
+            .iter()
+            .position(|row| cursor(row) == *last)
+            .ok_or(Fail::Stale)?
+            + 1;
         if n >= rows.len() {
             return Err(Fail::Stale);
         }
@@ -218,31 +240,53 @@ fn index(req: &Request, item: &Release) -> Result<Page> {
     let mut parts = Vec::new();
     for row in &rows[start..end] {
         let mut track = Track::playback_server(
-            "unimay", "video", Unimay::NAME,
+            "unimay",
+            "video",
+            Unimay::NAME,
             &format!("builtin.unimay.{}.{}", item.code, cursor(row)),
         )?;
         track.seekable = true;
-        let title = row.title.as_deref().and_then(|n| text(n, 256))
+        let title = row
+            .title
+            .as_deref()
+            .and_then(|n| text(n, 256))
             .map_or_else(|| format!("Епізод {}", row.number), str::to_owned);
         let mut part = edition.part(
-            &format!("ep-{}-{}", item.id, row.id), &title, vec![edition.segment("video", vec![track])],
+            &format!("ep-{}-{}", item.id, row.id),
+            &title,
+            vec![edition.segment("video", vec![track])],
         );
         part.number = Some(row.number.to_string());
         parts.push(part);
     }
     let mut work = edition.work(&req.work_key, Unimay::NAME, parts);
-    work.metadata.insert("omnira.playback.provider.unimay".into(), MetadataValue {
-        version: 1,
-        values: BTreeMap::from([("origin".into(), API.into())]),
-    });
-    Ok(Page { work, next_cursor: (end < rows.len()).then(|| cursor(rows[end - 1])) })
+    work.metadata.insert(
+        "omnira.playback.provider.unimay".into(),
+        MetadataValue {
+            version: 1,
+            values: BTreeMap::from([("origin".into(), API.into())]),
+        },
+    );
+    Ok(Page {
+        work,
+        next_cursor: (end < rows.len()).then(|| cursor(rows[end - 1])),
+    })
 }
 
 fn selected(handle: &str, links: &mut Links) -> Result<()> {
-    let mut fields = handle.strip_prefix("builtin.unimay.").ok_or(Fail::Permission)?.split('.');
+    let mut fields = handle
+        .strip_prefix("builtin.unimay.")
+        .ok_or(Fail::Permission)?
+        .split('.');
     let slug = fields.next().filter(|v| slug(v)).ok_or(Fail::Permission)?;
     let mut positive = || {
-        fields.next().and_then(|s| s.parse::<u64>().ok().filter(|n| *n > 0 && n.to_string() == s))
+        fields
+            .next()
+            .and_then(|s| {
+                s.parse::<u64>()
+                    .ok()
+                    .filter(|n| *n > 0 && n.to_string() == s)
+            })
             .ok_or(Fail::Permission)
     };
     let (show, id, number) = (positive()?, positive()?, positive()?);
@@ -253,8 +297,11 @@ fn selected(handle: &str, links: &mut Links) -> Result<()> {
     if item.id != show {
         return Err(Fail::Stale);
     }
-    let row = item.episodes()?.into_iter()
-        .find(|row| row.id == id && u64::from(row.number) == number).ok_or(Fail::Stale)?;
+    let row = item
+        .episodes()?
+        .into_iter()
+        .find(|row| row.id == id && u64::from(row.number) == number)
+        .ok_or(Fail::Stale)?;
     for track in row.tracks()? {
         links.add(track)?;
     }
@@ -266,7 +313,8 @@ impl Site for Unimay {
     const NAME: &'static str = "Unimay";
     const LANG: &'static str = "uk";
     const BASE: &'static str = SITE;
-    const INFO: &'static str = "Українське озвучення аніме від Unimay. Лише відкриті епізоди без обмежень.";
+    const INFO: &'static str =
+        "Українське озвучення аніме від Unimay. Лише відкриті епізоди без обмежень.";
     const LISTS: &'static [(&'static str, &'static str)] = &[("projects", "Наші проєкти")];
 
     fn origins() -> Vec<String> {
@@ -274,12 +322,24 @@ impl Site for Unimay {
     }
 
     fn list(_: &str, page: u32) -> Result<BookPage> {
-        listing(&get(&format!("{API}/v1/release/search?page_size=10&page={}", page - 1))?, page)
+        listing(
+            &get(&format!(
+                "{API}/v1/release/search?page_size=10&page={}",
+                page - 1
+            ))?,
+            page,
+        )
     }
 
     fn search(query: &str, page: u32) -> Result<BookPage> {
         let encoded = encode_query_component(query);
-        listing(&get(&format!("{API}/v1/release/search?title={encoded}&page={}", page - 1))?, page)
+        listing(
+            &get(&format!(
+                "{API}/v1/release/search?title={encoded}&page={}",
+                page - 1
+            ))?,
+            page,
+        )
     }
 
     fn kind(path: &str) -> Result<&'static str> {
@@ -296,8 +356,13 @@ impl Site for Unimay {
             author: None,
             description: item.description.filter(|d| text(d, 16_384).is_some()),
             status: None,
-            genres: item.genres.unwrap_or_default().into_iter()
-                .filter(|g| text(g, 96).is_some()).take(32).collect(),
+            genres: item
+                .genres
+                .unwrap_or_default()
+                .into_iter()
+                .filter(|g| text(g, 96).is_some())
+                .take(32)
+                .collect(),
         })
     }
 
@@ -328,7 +393,7 @@ mod tests {
             {"id":2,"code":"b","restricted":false,"names":{"ukr":"Б"}},
             {"id":3,"code":"bad?x=2","adult":false,"restricted":false,"names":{"ukr":"В"}}
         ]});
-        let page = listing(&body.to_string(), 1).unwrap();
+        let page = listing(&body.to_string(), 1).expect("read the first page of releases");
         assert_eq!(page.books.len(), 1);
         assert!(page.has_next_page);
         assert!(listing(&body.to_string(), 2).is_err());
@@ -337,15 +402,21 @@ mod tests {
 
     #[test]
     fn a_bad_master_never_promotes_an_embed_or_grants_downloads() {
-        let mut ep: Episode = decode(&json!({
-            "id":3,"number":5,"premium":false,
-            "hls":{"master":"https://embed.example.org/watch?movie=.m3u8","qualities":{
-                "hd":"https://media.example.org/track.m3u8",
-                "fhd":"https://media.example.org/track.m3u8",
-                "qhd":"http://other.example.org/track.m3u8"
-            }}
-        }).to_string()).unwrap();
-        let tracks = ep.tracks().unwrap();
+        let mut ep: Episode = decode(
+            &json!({
+                "id":3,"number":5,"premium":false,
+                "hls":{"master":"https://embed.example.org/watch?movie=.m3u8","qualities":{
+                    "hd":"https://media.example.org/track.m3u8",
+                    "fhd":"https://media.example.org/track.m3u8",
+                    "qhd":"http://other.example.org/track.m3u8"
+                }}
+            })
+            .to_string(),
+        )
+        .expect("decode the episode with an invalid master and public variants");
+        let tracks = ep
+            .tracks()
+            .expect("retain the clear HLS variant without the invalid master");
         assert_eq!(tracks.len(), 1);
         assert!(tracks[0].adaptive && !tracks[0].download && !tracks[0].cast);
         ep.premium = Some(true);
@@ -360,7 +431,8 @@ mod tests {
             json!([{"id":1,"number":2},{"id":1,"number":1}]),
             json!([{"id":1,"number":2},{"id":2,"number":2}]),
         ] {
-            let item: Release = decode(&json!({"code":"x","id":1,"playlist":playlist}).to_string()).unwrap();
+            let item: Release = decode(&json!({"code":"x","id":1,"playlist":playlist}).to_string())
+                .expect("decode a release with duplicate playlist coordinates");
             assert!(matches!(item.episodes(), Err(Fail::Stale)));
         }
     }

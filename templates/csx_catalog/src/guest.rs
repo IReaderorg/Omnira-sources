@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The shared listing owner binds the provider to one work and part before
 //! this site-specific callback can load any article or publish new routes.
-use super::{Articles, Profile, Resolver, Selection, Site, article, cards, details, hits, playback};
+use super::{
+    Articles, Profile, Resolver, Selection, Site, article, cards, details, hits, playback,
+};
 use europe_video::{Fail, Result, get};
 use omnira_cloud_video::factory::{EXTRACTOR_CHOICES, PLAYBACK_EDITIONS};
 use omnira_source_sdk::{

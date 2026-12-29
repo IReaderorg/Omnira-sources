@@ -1,14 +1,18 @@
 use crate::{SITE, reader::*};
 use omnira_source_sdk::{simple::encode_query_component as encode, templates::catalog::Select};
 
-const LIST: Select<'static> = Select { id: "list", label: "List", options: &[
-    ("人気 TOP100", "articles/rank"),
-    ("トレンド TOP100", "articles/trend"),
-    ("エロ漫画", "categories/4"),
-    ("エロ同人誌", "categories/2"),
-    ("アーティストCG", "categories/1"),
-    ("画像集", "categories/6"),
-] };
+const LIST: Select<'static> = Select {
+    id: "list",
+    label: "List",
+    options: &[
+        ("人気 TOP100", "articles/rank"),
+        ("トレンド TOP100", "articles/trend"),
+        ("エロ漫画", "categories/4"),
+        ("エロ同人誌", "categories/2"),
+        ("アーティストCG", "categories/1"),
+        ("画像集", "categories/6"),
+    ],
+};
 
 pub fn filters() -> Vec<FilterDef> {
     vec![LIST.definition()]
@@ -34,7 +38,10 @@ fn source_list(raw: &str, n: u32) -> ResultOf<(String, u32)> {
         if let Some(page) = pair.strip_prefix("page=") {
             start = page.parse().map_err(|_| BAD)?;
         } else if let Some(q) = pair.strip_prefix("keyword=")
-            && key == "search" && !q.contains(['?', '#']) && !list.contains('?') {
+            && key == "search"
+            && !q.contains(['?', '#'])
+            && !list.contains('?')
+        {
             list.push_str(&format!("?keyword={q}"));
         }
     }
@@ -70,9 +77,16 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     for link in doc.select(".gallery-list > a.gallery-item")? {
         let path = href(&link)?;
         validate(&path)?;
-        books.push(book(&path, &field(&link, ".gallery-item-ttl")?.ok_or(BAD)?, attr(&link, "img", "src")?.as_deref())?);
+        books.push(book(
+            &path,
+            &field(&link, ".gallery-item-ttl")?.ok_or(BAD)?,
+            attr(&link, "img", "src")?.as_deref(),
+        )?);
     }
-    Ok(BookPage { books, has_next_page: doc.select_first("a.next")?.is_some() })
+    Ok(BookPage {
+        books,
+        has_next_page: doc.select_first("a.next")?.is_some(),
+    })
 }
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {
@@ -97,8 +111,12 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
         }
     }
     Ok(BookDetails {
-        key, title: field(&doc, "h1.detail-ttl")?.ok_or(BAD)?, genres,
-        description: Some(lines.join("\n")), author: group.or(artist), status: Some("Completed".into()),
+        key,
+        title: field(&doc, "h1.detail-ttl")?.ok_or(BAD)?,
+        genres,
+        description: Some(lines.join("\n")),
+        author: group.or(artist),
+        status: Some("Completed".into()),
         cover_url: cover(pages.first().and_then(|img| img.attr("src")).as_deref()),
     })
 }

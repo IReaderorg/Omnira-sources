@@ -24,7 +24,9 @@ pub fn catalog(mode: &str, q: &str, n: u32, _: &[FilterValue]) -> ResultOf<BookP
     let doc = document(&url)?;
     let mut books = vec![];
     for card in doc.select("div.story_item")? {
-        let Some(link) = card.select_first("div.mg_name a")? else { continue };
+        let Some(link) = card.select_first("div.mg_name a")? else {
+            continue;
+        };
         let path = href(&link)?;
         validate(&path)?;
         let title = link.text();
@@ -32,7 +34,10 @@ pub fn catalog(mode: &str, q: &str, n: u32, _: &[FilterValue]) -> ResultOf<BookP
         books.push(book(&path, &title, thumbnail.as_deref())?);
     }
     let has_next_page = doc.select_first("a[title='Last Page']")?.is_some();
-    Ok(BookPage { books, has_next_page })
+    Ok(BookPage {
+        books,
+        has_next_page,
+    })
 }
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {
@@ -53,7 +58,9 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
         }
     }
     Ok(BookDetails {
-        key, title: field(&doc, "div.detail_name > h1")?.ok_or(BAD)?, genres,
+        key,
+        title: field(&doc, "div.detail_name > h1")?.ok_or(BAD)?,
+        genres,
         author: (!authors.is_empty()).then(|| authors.join(", ")),
         status: field(&doc, "div:has(.lnr-leaf) + .info_value")?,
         description: field(&doc, ".detail_reviewContent")?,
@@ -62,7 +69,9 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
 }
 
 pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
-    crate::cards::index(path, n, "div.chapter_box .item a.chapter_num", |a| Ok(a.text().trim_start_matches('#').trim().into()))
+    crate::cards::index(path, n, "div.chapter_box .item a.chapter_num", |a| {
+        Ok(a.text().trim_start_matches('#').trim().into())
+    })
 }
 
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {
@@ -71,9 +80,15 @@ pub fn images(_: &str, id: &str) -> ResultOf<Images> {
     let mut found = None;
     for script in doc.select("script")? {
         let raw = script.outer_html();
-        let Some((_, rest)) = raw.split_once("CHAPTER_ID") else { continue };
-        let Some(value) = rest.trim_start().strip_prefix('=') else { continue };
-        let Some((id, _)) = value.split_once(';') else { continue };
+        let Some((_, rest)) = raw.split_once("CHAPTER_ID") else {
+            continue;
+        };
+        let Some(value) = rest.trim_start().strip_prefix('=') else {
+            continue;
+        };
+        let Some((id, _)) = value.split_once(';') else {
+            continue;
+        };
         found = Some(decimal(id.trim())?.to_owned());
         break;
     }

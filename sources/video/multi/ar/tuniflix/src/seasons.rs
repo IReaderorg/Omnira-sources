@@ -3,7 +3,10 @@
 //! read the series and the selected season, never every season at once.
 use crate::{Registration, arabic};
 use omnira_regional_video::web::{self, Episode, Result, Web};
-use omnira_source_sdk::{capabilities::Failure, content::{Page, Request}};
+use omnira_source_sdk::{
+    capabilities::Failure,
+    content::{Page, Request},
+};
 use std::{
     collections::{BTreeMap, BTreeSet},
     hash::{DefaultHasher, Hash, Hasher},
@@ -15,41 +18,77 @@ fn season_links(html: &str) -> Result<Vec<Group>> {
     let mut by_url = BTreeMap::new();
     let mut used = BTreeSet::new();
     let mut groups = vec![];
-    for row in web::rows(html, ".SeasonBx .Title a[href]", &[("", "href"), ("", "")], 64)? {
-        let link = web::field(&row, 0).and_then(arabic::url).ok_or(Failure::Permission)?;
+    for row in web::rows(
+        html,
+        ".SeasonBx .Title a[href]",
+        &[("", "href"), ("", "")],
+        64,
+    )? {
+        let link = web::field(&row, 0)
+            .and_then(arabic::url)
+            .ok_or(Failure::Permission)?;
         let text = web::field(&row, 1).unwrap_or_default();
-        if arabic::blocked(text) { return Err(Failure::Permission); }
+        if arabic::blocked(text) {
+            return Err(Failure::Permission);
+        }
         let number = arabic::season(text).or_else(|| arabic::digits(text));
         if let Some(old) = by_url.insert(link.clone(), number) {
-            if old != number { return Err(Failure::Stale); }
+            if old != number {
+                return Err(Failure::Stale);
+            }
             continue;
         }
-        if let Some(n) = number && !used.insert(n) { return Err(Failure::Stale); }
+        if let Some(n) = number
+            && !used.insert(n)
+        {
+            return Err(Failure::Stale);
+        }
         groups.push((number, link));
     }
-    if groups.is_empty() { return Err(Failure::Unavailable); }
-    if groups.iter().all(|g| g.0.is_some()) { groups.sort_by_key(|g| g.0); }
+    if groups.is_empty() {
+        return Err(Failure::Unavailable);
+    }
+    if groups.iter().all(|g| g.0.is_some()) {
+        groups.sort_by_key(|g| g.0);
+    }
     Ok(groups)
 }
 
 pub(super) fn entries(title: &str, html: &str) -> Result<Vec<Episode>> {
-    let season = arabic::season(title).filter(|n| (1..=999_999).contains(n))
+    let season = arabic::season(title)
+        .filter(|n| (1..=999_999).contains(n))
         .ok_or(Failure::Unavailable)?;
     let mut episodes = arabic::Episodes::default();
-    for row in web::rows(html, ".TPTblCn table tr", &[
-        (".Num", ""), (".MvTbTtl a", "href"), (".MvTbTtl a", ""), ("a[href]", "href"),
-    ], 512)? {
-        let Some(href) = web::field(&row, 1).or_else(|| web::field(&row, 3)) else { continue };
+    for row in web::rows(
+        html,
+        ".TPTblCn table tr",
+        &[
+            (".Num", ""),
+            (".MvTbTtl a", "href"),
+            (".MvTbTtl a", ""),
+            ("a[href]", "href"),
+        ],
+        512,
+    )? {
+        let Some(href) = web::field(&row, 1).or_else(|| web::field(&row, 3)) else {
+            continue;
+        };
         let url = arabic::url(href).ok_or(Failure::Permission)?;
-        let n = web::field(&row, 0).and_then(arabic::digits).ok_or(Failure::InvalidResponse)?;
+        let n = web::field(&row, 0)
+            .and_then(arabic::digits)
+            .ok_or(Failure::InvalidResponse)?;
         let label = web::field(&row, 2).unwrap_or_default();
-        if arabic::blocked(label) { continue; }
+        if arabic::blocked(label) {
+            continue;
+        }
         arabic::compatible(Some(n), arabic::episode(label))?;
         arabic::compatible(Some(season), arabic::season(label))?;
         episodes.add(&url, label, Some(season), n)?;
     }
     let mut entries = episodes.finish();
-    if entries.is_empty() { return Err(Failure::Unavailable); }
+    if entries.is_empty() {
+        return Err(Failure::Unavailable);
+    }
     for e in &mut entries {
         let number = e.number.ok_or(Failure::InvalidResponse)?;
         e.target = format!("e{season}-{number}/{}", e.target);
@@ -80,7 +119,9 @@ pub(super) fn page(req: &Request) -> Result<Page> {
     let kind = Registration::kind(path)?;
     let root = format!("{}/{path}", Registration::BASE);
     let html = web::fetch::<Registration>(&root)?;
-    if kind == "movie" { return Registration::episode_page(req, &html); }
+    if kind == "movie" {
+        return Registration::episode_page(req, &html);
+    }
     Registration::details(path, &html)?;
     let groups = season_links(&html)?;
     let signature = fingerprint(path, &groups);
@@ -89,10 +130,20 @@ pub(super) fn page(req: &Request) -> Result<Page> {
         None => (0, None),
     };
     let (expected, link) = groups.get(i).ok_or(Failure::Stale)?;
-    if link == &root { return Err(Failure::Stale); }
+    if link == &root {
+        return Err(Failure::Stale);
+    }
     let body = web::fetch::<Registration>(link)?;
-    let mut page = Registration::episode_page(&Request { cursor: after, ..req.clone() }, &body)?;
-    if page.work.collections.len() != 1 || expected.is_some_and(|n| page.work.collections[0].key != format!("s{n}")) {
+    let mut page = Registration::episode_page(
+        &Request {
+            cursor: after,
+            ..req.clone()
+        },
+        &body,
+    )?;
+    if page.work.collections.len() != 1
+        || expected.is_some_and(|n| page.work.collections[0].key != format!("s{n}"))
+    {
         return Err(Failure::Stale);
     }
     page.next_cursor = match page.next_cursor {

@@ -9,22 +9,43 @@ pub const SERVICE: &str = "org.omnira.en.mediafirepublic";
 pub const LABEL: &str = "MediaFire";
 
 pub fn permitted_name(name: &str) -> bool {
-    let Some((stem, ext)) = name.rsplit_once('.') else { return false };
-    if !matches!(ext, "mp4" | "webm") || stem.is_empty() || name.len() > 114
-        || stem.starts_with('.') || stem.ends_with('.') || stem.contains("..")
-        || !stem.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_' | b'.'))
+    let Some((stem, ext)) = name.rsplit_once('.') else {
+        return false;
+    };
+    if !matches!(ext, "mp4" | "webm")
+        || stem.is_empty()
+        || name.len() > 114
+        || stem.starts_with('.')
+        || stem.ends_with('.')
+        || stem.contains("..")
+        || !stem
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_' | b'.'))
     {
         return false;
     }
-    !stem.to_ascii_lowercase().split(['-', '_', '.']).any(|part| {
-        matches!(part, "trailer" | "preview" | "sample" | "premium" | "drm"
-            | "adult" | "xxx" | "nsfw" | "unrated" | "uncensored")
-    })
+    !stem
+        .to_ascii_lowercase()
+        .split(['-', '_', '.'])
+        .any(|part| {
+            matches!(
+                part,
+                "trailer"
+                    | "preview"
+                    | "sample"
+                    | "premium"
+                    | "drm"
+                    | "adult"
+                    | "xxx"
+                    | "nsfw"
+                    | "unrated"
+                    | "uncensored"
+            )
+        })
 }
 
 fn id(raw: &str) -> Option<&str> {
-    ((6..=32).contains(&raw.len()) && raw.bytes().all(|b| b.is_ascii_alphanumeric()))
-        .then_some(raw)
+    ((6..=32).contains(&raw.len()) && raw.bytes().all(|b| b.is_ascii_alphanumeric())).then_some(raw)
 }
 
 pub fn asset(href: &str) -> Option<String> {
@@ -67,16 +88,27 @@ mod tests {
 
     #[test]
     fn exact_public_page_and_no_other_origin_or_premium_form() {
-        for tail in ["file/River09", "file/River09/", "file/River09/quiet.720p.mp4/file"] {
+        for tail in [
+            "file/River09",
+            "file/River09/",
+            "file/River09/quiet.720p.mp4/file",
+        ] {
             let url = format!("{BASE}/{tail}");
-            let key = asset(&url).unwrap();
+            let key = asset(&url).expect("public file link yields an opaque asset");
             assert!(!key.contains(['/', '?', ':']));
-            assert_eq!(selected(&key).unwrap().page, url);
+            assert_eq!(
+                selected(&key).expect("restore exact public file page").page,
+                url
+            );
         }
         for path in [
-            "file_premium/River09", "file/River09?dl=1", "file/River09/a.mp4/file/extra",
-            "file/River09/../file", "file/River09/adult.mp4/file",
-            "file/River09/trailer.mp4/file", "file/River09/video%2emp4/file",
+            "file_premium/River09",
+            "file/River09?dl=1",
+            "file/River09/a.mp4/file/extra",
+            "file/River09/../file",
+            "file/River09/adult.mp4/file",
+            "file/River09/trailer.mp4/file",
+            "file/River09/video%2emp4/file",
         ] {
             assert!(asset(&format!("{BASE}/{path}")).is_none());
         }

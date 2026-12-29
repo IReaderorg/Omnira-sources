@@ -15,9 +15,18 @@ const MATURE: bool = false;
 const LATEST: bool = false;
 const TITLES: &[(&str, &str)] = &[
     ("Sakamoto Days", "/manga/sakamoto-days/"),
-    ("Sakamoto Days Digital Colored Comics", "/manga/sakamoto-days-digital-colored-comics/"),
-    ("Sakamoto Days: Assassin's Method", "/manga/sakamoto-days-assassins-method/"),
-    ("Sakamoto Days Official Fan Book", "/manga/sakamoto-days-official-fan-book/"),
+    (
+        "Sakamoto Days Digital Colored Comics",
+        "/manga/sakamoto-days-digital-colored-comics/",
+    ),
+    (
+        "Sakamoto Days: Assassin's Method",
+        "/manga/sakamoto-days-assassins-method/",
+    ),
+    (
+        "Sakamoto Days Official Fan Book",
+        "/manga/sakamoto-days-official-fan-book/",
+    ),
     ("Sakamoto Holidays", "/manga/sakamoto-holidays/"),
     ("Garaku", "/manga/garaku/"),
     ("Locker Room", "/manga/locker-room/"),

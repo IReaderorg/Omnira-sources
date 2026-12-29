@@ -1,11 +1,11 @@
 //! Apache-2.0. Adapted from Keiyoushi extensions-source@79b9d048914d
 //! src/pt/mangaonline (MangaOnline.kt).
-#[path = "../../../../../templates/mihon_regional/reader.rs"]
-mod reader;
-#[path = "../../../../../templates/mihon_romance/shared.rs"]
-mod shared;
 #[path = "../../../../../templates/mihon_romance/html.rs"]
 mod provider;
+#[path = "../../../../../templates/mihon_regional/reader.rs"]
+pub mod reader;
+#[path = "../../../../../templates/mihon_romance/shared.rs"]
+mod shared;
 
 const ID: &str = "org.omnira.pt.mangaonline";
 const NAME: &str = "Manga Online";
@@ -23,8 +23,20 @@ const CONFIG: provider::Layout = provider::Layout {
     cards: [".manga-card-modern, .manga-card", "a@href", "h3", "img@src"],
     next: "a.next.page-numbers",
     prefix: "manga/",
-    info: ["h1.manga-title", "img.manga-cover-image@src", ".synopsis-content", "", "", ".manga-tag"],
-    chapters: [".chapters-list li.chapter-item", "a.chapter-link@href", ".chapter-number", ".chapter-date"],
+    info: [
+        "h1.manga-title",
+        "img.manga-cover-image@src",
+        ".synopsis-content",
+        "",
+        "",
+        ".manga-tag",
+    ],
+    chapters: [
+        ".chapters-list li.chapter-item",
+        "a.chapter-link@href",
+        ".chapter-number",
+        ".chapter-date",
+    ],
     images: ["img.chapter-image", "src"],
     filters: &[],
     ascending: false,

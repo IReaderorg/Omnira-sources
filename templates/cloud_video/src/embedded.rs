@@ -42,8 +42,7 @@ pub fn rows(
     if !(1..=MAX_RESULTS as u32).contains(&limit)
         || !(1..=16).contains(&fields.len())
         || fields.iter().any(|(child, attr)| {
-            child.len() > 512 || attr.len() > 128
-                || child.contains('\0') || attr.contains('\0')
+            child.len() > 512 || attr.len() > 128 || child.contains('\0') || attr.contains('\0')
         })
     {
         return Err(Failure::InvalidResponse);
@@ -143,7 +142,9 @@ pub fn script(html: &str, selector: &str) -> Result<String, Failure> {
         return Err(Failure::Permission);
     }
     let markup = script.outer_html();
-    let rest = markup.strip_prefix("<script").ok_or(Failure::InvalidResponse)?;
+    let rest = markup
+        .strip_prefix("<script")
+        .ok_or(Failure::InvalidResponse)?;
     if !rest.starts_with('>') && !rest.starts_with(char::is_whitespace) {
         return Err(Failure::InvalidResponse);
     }
@@ -157,7 +158,8 @@ pub fn script(html: &str, selector: &str) -> Result<String, Failure> {
         } else if matches!(ch, '\'' | '"') {
             quote = Some(ch);
         } else if ch == '>' {
-            let body = rest[offset + 1..].strip_suffix("</script>")
+            let body = rest[offset + 1..]
+                .strip_suffix("</script>")
                 .ok_or(Failure::InvalidResponse)?;
             bounded(body, MAX_CONFIG)?;
             return Ok(body.to_owned());

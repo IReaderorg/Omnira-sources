@@ -5,7 +5,12 @@ static SITE: Site = Site {
     id: "org.omnira.multi.wporncomics",
     name: "W Porn Comics",
     lang: "multi",
-    origins: &["https://wporncomics.com", "https://es.wporncomics.com", "https://de.wporncomics.com", "https://pt.wporncomics.com"],
+    origins: &[
+        "https://wporncomics.com",
+        "https://es.wporncomics.com",
+        "https://de.wporncomics.com",
+        "https://pt.wporncomics.com",
+    ],
     nsfw: true,
     latest: true,
     direction: "ltr",
@@ -17,11 +22,16 @@ static SITE: Site = Site {
 struct Provider;
 
 impl mihon_issue::Config for Provider {
-    fn site() -> &'static Site { &SITE }
+    fn site() -> &'static Site {
+        &SITE
+    }
     const MODE: mihon_issue::Mode = mihon_issue::Mode::Wpc;
-    const LANG: omnira_source_sdk::templates::catalog::Select<'static> = omnira_source_sdk::templates::catalog::Select {
-        id:"lang",label:"Language",options:&[("en","en"),("es","es"),("de","de"),("pt-BR","pt-BR")],
-    };
+    const LANG: omnira_source_sdk::templates::catalog::Select<'static> =
+        omnira_source_sdk::templates::catalog::Select {
+            id: "lang",
+            label: "Language",
+            options: &[("en", "en"), ("es", "es"), ("de", "de"), ("pt-BR", "pt-BR")],
+        };
 }
 
 type Extension = Guest<mihon_issue::Family<Provider>>;

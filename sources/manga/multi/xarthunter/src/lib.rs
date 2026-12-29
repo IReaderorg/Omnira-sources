@@ -9,9 +9,9 @@ const DESCRIPTION: &str = "XArt Hunter · multi manga";
 const MATURE: bool = true;
 const LATEST: bool = true;
 
-#[path = "../../../../../templates/mihon_regional/reader.rs"]
-pub mod reader;
 #[path = "../../../../../templates/mihon_masonry/provider.rs"]
 mod provider;
+#[path = "../../../../../templates/mihon_regional/reader.rs"]
+pub mod reader;
 
 omnira_source_sdk::export_extended_source!(reader::Reader);

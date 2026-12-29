@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 use film_controls::{Feed, Portal};
-use omnira_regional_video::{Guest, web::{Field, Hosted, Result, Row, field, rows}};
+use omnira_regional_video::{
+    Guest,
+    web::{Field, Hosted, Result, Row, field, rows},
+};
 
 struct Registration;
 impl Portal for Registration {
@@ -9,7 +12,8 @@ impl Portal for Registration {
     const NAME: &'static str = "MoviPK";
     const LANG: &'static str = "en";
     const BASE: &'static str = "https://www.movi.pk";
-    const INFO: &'static str = "Choose a listed film or episode, then approve a supported file service separately.";
+    const INFO: &'static str =
+        "Choose a listed film or episode, then approve a supported file service separately.";
     const LISTS: &'static [(&'static str, &'static str)] = &[
         ("featured", "Featured"),
         ("latest", "Latest"),
@@ -24,43 +28,81 @@ impl Portal for Registration {
     const ALLOW_SUBFOLDERS: bool = true;
     const HOME: &'static str = "movies/";
     const SECTION: &'static str = "genre";
-    const NEXT: &'static str = ".pagination a[rel=next],.pagination li.active + li a,link[rel=next]";
+    const NEXT: &'static str =
+        ".pagination a[rel=next],.pagination li.active + li a,link[rel=next]";
     const FULL_PAGE: Option<usize> = Some(20);
     const CARDS: &'static str = ".ml-mask.jt";
     const FIELDS: &'static [Field] = &[
-        ("a[href]", "href"), ("a[href]", "oldtitle"), ("img", "data-original"),
-        (".mli-info h2", ""), ("img", "data-src"), ("a[href]", "title"),
-        ("img", "data-lazy-src"), ("img", "src"), ("", "href"), ("", "oldtitle"), ("", "title"),
+        ("a[href]", "href"),
+        ("a[href]", "oldtitle"),
+        ("img", "data-original"),
+        (".mli-info h2", ""),
+        ("img", "data-src"),
+        ("a[href]", "title"),
+        ("img", "data-lazy-src"),
+        ("img", "src"),
+        ("", "href"),
+        ("", "oldtitle"),
+        ("", "title"),
     ];
     const DETAILS: &'static [Field] = &[
-        (".mvic-desc > h3,h1", ""), ("p.f-desc", ""), (".mvi-content img[itemprop=image]", "data-original"),
-        ("h1", ""), (".mvi-content img[itemprop=image],img.hidden.lazyload,img.hidden[itemprop=image]", "src"),
+        (".mvic-desc > h3,h1", ""),
+        ("p.f-desc", ""),
+        (".mvi-content img[itemprop=image]", "data-original"),
+        ("h1", ""),
+        (
+            ".mvi-content img[itemprop=image],img.hidden.lazyload,img.hidden[itemprop=image]",
+            "src",
+        ),
     ];
     const TAGS: Option<&'static str> = Some(".mvici-left a[href*='/genre/']");
     const ANCHORS: &'static str = "div.btn-group.embed-selector a.lnk-lnk[href]";
     const PLAYERS: &'static [&'static str] = &["Vidoza", "Videzz", "4Shared"];
 
     fn controls(body: &str) -> Result<Vec<Row>> {
-        let open = ":not([data-locked]):not([data-premium]):not(.locked):not(.premium):not(.disabled)";
+        let open =
+            ":not([data-locked]):not([data-premium]):not(.locked):not(.premium):not(.disabled)";
         let passive = film_controls::PASSIVE;
-        let query = format!("div.btn-group.embed-selector{open}{passive} a.lnk-lnk[href]{open}{passive}");
-        let rows_live = rows(body, &query, &[("", "href"), (".lnk-dl", ""), ("", ""), ("", "title")], 512)?;
+        let query =
+            format!("div.btn-group.embed-selector{open}{passive} a.lnk-lnk[href]{open}{passive}");
+        let rows_live = rows(
+            body,
+            &query,
+            &[("", "href"), (".lnk-dl", ""), ("", ""), ("", "title")],
+            512,
+        )?;
         if !rows_live.is_empty() {
-            return Ok(rows_live.iter().filter_map(|row| {
-                control(field(row, 0)?, [field(row, 1), field(row, 2), field(row, 3)])
-            }).collect());
+            return Ok(rows_live
+                .iter()
+                .filter_map(|row| {
+                    control(
+                        field(row, 0)?,
+                        [field(row, 1), field(row, 2), field(row, 3)],
+                    )
+                })
+                .collect());
         }
         // No title/episode inference from the frame. Do not replace domains
         // or turn a /v/ URL into an embed. Only accept an installed service.
         if !rows(body, Self::ANCHORS, &[("", "href")], 512)?.is_empty() {
             return Ok(Vec::new());
         }
-        let frames = format!("#player2{open}{passive} iframe:not([srcdoc]):not(.ad){open}{passive}");
-        Ok(rows(body, &frames, &[("", "data-src"), ("", "src"), ("", "title")], 32)?
-            .into_iter().filter_map(|row| {
-                let url = field(&row, 0).filter(|s| *s != "about:blank").or_else(|| field(&row, 1))?;
-                control(url, [Some(field(&row, 2).unwrap_or("Player")), None, None])
-            }).collect())
+        let frames =
+            format!("#player2{open}{passive} iframe:not([srcdoc]):not(.ad){open}{passive}");
+        Ok(rows(
+            body,
+            &frames,
+            &[("", "data-src"), ("", "src"), ("", "title")],
+            32,
+        )?
+        .into_iter()
+        .filter_map(|row| {
+            let url = field(&row, 0)
+                .filter(|s| *s != "about:blank")
+                .or_else(|| field(&row, 1))?;
+            control(url, [Some(field(&row, 2).unwrap_or("Player")), None, None])
+        })
+        .collect())
     }
 }
 
@@ -102,12 +144,35 @@ mod tests {
     #[test]
     fn keep_control_metadata_and_reject_incompatible_episode_labels() {
         let address = "//media.example.test/embed-example.html";
-        let row = control(address, [Some("Ep 2"), Some("Ep 2 Hindi 720p"), Some("S1E2")]).unwrap();
-        assert_eq!(field(&row, 0), Some("https://media.example.test/embed-example.html"));
-        assert!(field(&row, 1).unwrap().contains("Hindi 720p"));
-        for bad in ["Episode 3", "Season 2 Episode 4", "Locked", "Trailer", "Episode 2-5"] {
+        let row = control(
+            address,
+            [Some("Ep 2"), Some("Ep 2 Hindi 720p"), Some("S1E2")],
+        )
+        .expect("compatible labels for the selected episode");
+        assert_eq!(
+            field(&row, 0),
+            Some("https://media.example.test/embed-example.html")
+        );
+        assert!(
+            field(&row, 1)
+                .expect("episode control label")
+                .contains("Hindi 720p")
+        );
+        for bad in [
+            "Episode 3",
+            "Season 2 Episode 4",
+            "Locked",
+            "Trailer",
+            "Episode 2-5",
+        ] {
             assert!(control(address, [Some("Ep 2"), Some(bad), None]).is_none());
         }
-        assert!(control("http://media.example.test/file", [Some("Episode 2"), None, None]).is_none());
+        assert!(
+            control(
+                "http://media.example.test/file",
+                [Some("Episode 2"), None, None]
+            )
+            .is_none()
+        );
     }
 }

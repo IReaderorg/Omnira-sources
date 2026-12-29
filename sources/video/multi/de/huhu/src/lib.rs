@@ -24,15 +24,34 @@ fn decimal(v: &str) -> bool {
 }
 
 fn path(raw: &str) -> Result<(&str, &str)> {
-    raw.split_once('/').filter(|(kind, id)| matches!(*kind, "series" | "movie") && decimal(id))
+    raw.split_once('/')
+        .filter(|(kind, id)| matches!(*kind, "series" | "movie") && decimal(id))
         .ok_or(Fail::Permission)
 }
 
 fn visible(row: &Value) -> bool {
-    renditions::direct(row) && ["adult", "premium", "locked", "isAdult", "protected",
-        "requiresLogin", "requiresAuth", "paid", "geoBlocked", "isDrm", "cookie", "requestHeaders",
-        "isEncrypted", "proxyHeaders", "authorization", "referrer", "requiresSubscription"]
-        .iter().all(|f| row[*f].is_null() || row[*f] == false)
+    renditions::direct(row)
+        && [
+            "adult",
+            "premium",
+            "locked",
+            "isAdult",
+            "protected",
+            "requiresLogin",
+            "requiresAuth",
+            "paid",
+            "geoBlocked",
+            "isDrm",
+            "cookie",
+            "requestHeaders",
+            "isEncrypted",
+            "proxyHeaders",
+            "authorization",
+            "referrer",
+            "requiresSubscription",
+        ]
+        .iter()
+        .all(|f| row[*f].is_null() || row[*f] == false)
 }
 
 fn poster(v: &Value) -> Option<String> {
@@ -51,7 +70,10 @@ fn id(v: &Value) -> Option<&str> {
 }
 
 fn right_kind(v: &Value, kind: &str) -> bool {
-    matches!((kind, v["type"].as_str()), ("series", Some("series")) | ("movie", Some("movie" | "video")))
+    matches!(
+        (kind, v["type"].as_str()),
+        ("series", Some("series")) | ("movie", Some("movie" | "video"))
+    )
 }
 
 fn catalog(kind: &str, mode: &str) -> Result<Vec<BookItem>> {
@@ -60,22 +82,30 @@ fn catalog(kind: &str, mode: &str) -> Result<Vec<BookItem>> {
         "series" => "series/series",
         _ => return Err(Fail::Unsupported),
     };
-    let json: Value = decode(&get(&format!("{API}/tmdb/catalog/{suffix}.json?{mode}&language=de"))?)?;
-    let items = json["items"].as_array().filter(|items| items.len() <= 256).ok_or(Fail::InvalidResponse)?;
+    let json: Value = decode(&get(&format!(
+        "{API}/tmdb/catalog/{suffix}.json?{mode}&language=de"
+    ))?)?;
+    let items = json["items"]
+        .as_array()
+        .filter(|items| items.len() <= 256)
+        .ok_or(Fail::InvalidResponse)?;
     let mut seen = BTreeSet::new();
-    Ok(items.iter().filter_map(|row| {
-        let id = id(row)?;
-        let name = title(row)?;
-        if !right_kind(row, kind) || !visible(row) || !seen.insert(id) {
-            return None;
-        }
-        Some(BookItem {
-            key: format!("{API}/{kind}/{id}"),
-            title: name.into(),
-            cover_url: poster(row),
-            author: None,
+    Ok(items
+        .iter()
+        .filter_map(|row| {
+            let id = id(row)?;
+            let name = title(row)?;
+            if !right_kind(row, kind) || !visible(row) || !seen.insert(id) {
+                return None;
+            }
+            Some(BookItem {
+                key: format!("{API}/{kind}/{id}"),
+                title: name.into(),
+                cover_url: poster(row),
+                author: None,
+            })
         })
-    }).collect())
+        .collect())
 }
 
 fn details(value: &str) -> Result<Value> {
@@ -94,7 +124,9 @@ fn details(value: &str) -> Result<Value> {
 }
 
 fn season_id(raw: &str) -> bool {
-    raw.starts_with("season_") && raw.len() <= 88 && !raw.contains('.')
+    raw.starts_with("season_")
+        && raw.len() <= 88
+        && !raw.contains('.')
         && raw.split(':').all(identifier)
 }
 
@@ -106,7 +138,9 @@ fn episode_ref(raw: &str) -> Option<String> {
 }
 
 fn selected(handle: &str) -> Result<(Edition<'static>, String)> {
-    let (kind, id) = handle.strip_prefix("builtin.huhu.").and_then(|s| s.split_once('.'))
+    let (kind, id) = handle
+        .strip_prefix("builtin.huhu.")
+        .and_then(|s| s.split_once('.'))
         .ok_or(Fail::Permission)?;
     match kind {
         "m" if decimal(id) => Ok((Edition::movie(), format!("tmdb:{id}"))),
@@ -121,7 +155,12 @@ fn selected(handle: &str) -> Result<(Edition<'static>, String)> {
     }
 }
 
-fn choice(edition: Edition<'_>, key: &str, label: &str, reference: &str) -> Result<omnira_source_sdk::content::Part> {
+fn choice(
+    edition: Edition<'_>,
+    key: &str,
+    label: &str,
+    reference: &str,
+) -> Result<omnira_source_sdk::content::Part> {
     let handle = format!("builtin.huhu.{reference}");
     let track = Track::playback_server("server-huhu", "video", Huhu::NAME, &handle)?;
     Ok(edition.part(key, label, vec![edition.segment("video", vec![track])]))
@@ -134,17 +173,29 @@ fn num(value: &Value) -> Option<u32> {
 fn episodes(info: &Value, req: &Request) -> Result<Page> {
     let (kind, id) = path(&req.work_key)?;
     let film = kind == "movie";
-    let edition = if film { Edition::movie() } else { Edition::series() };
+    let edition = if film {
+        Edition::movie()
+    } else {
+        Edition::series()
+    };
     let mut work = edition.work(&req.work_key, Huhu::NAME, vec![]);
-    work.metadata.insert("omnira.playback.provider.huhu".into(), MetadataValue {
-        version: 1,
-        values: BTreeMap::from([("origin".into(), PLAYER.into())]),
-    });
+    work.metadata.insert(
+        "omnira.playback.provider.huhu".into(),
+        MetadataValue {
+            version: 1,
+            values: BTreeMap::from([("origin".into(), PLAYER.into())]),
+        },
+    );
     if film {
         if req.cursor.is_some() {
             return Err(Fail::Stale);
         }
-        work.parts.push(choice(edition, "film", title(info).ok_or(Fail::Unavailable)?, &format!("m.{id}"))?);
+        work.parts.push(choice(
+            edition,
+            "film",
+            title(info).ok_or(Fail::Unavailable)?,
+            &format!("m.{id}"),
+        )?);
         return Ok(work.into());
     }
 
@@ -152,7 +203,9 @@ fn episodes(info: &Value, req: &Request) -> Result<Page> {
     let mut seasons = vec![];
     let mut seen = BTreeSet::new();
     for item in info["catalogs"].as_array().ok_or(Fail::Unavailable)?.iter() {
-        let Some(raw) = item["id"].as_str().filter(|s| season_id(s)) else { continue };
+        let Some(raw) = item["id"].as_str().filter(|s| season_id(s)) else {
+            continue;
+        };
         if !visible(item) || item["count"] == 0 {
             continue;
         }
@@ -163,23 +216,38 @@ fn episodes(info: &Value, req: &Request) -> Result<Page> {
     }
     let pos = match req.cursor.as_deref() {
         None => 0,
-        Some(key) => seasons.iter().position(|s| s.0.replace(':', ".") == key).ok_or(Fail::Stale)?,
+        Some(key) => seasons
+            .iter()
+            .position(|s| s.0.replace(':', ".") == key)
+            .ok_or(Fail::Stale)?,
     };
     let &(catalog, expected) = seasons.get(pos).ok_or(Fail::Unavailable)?;
     let body: Value = decode(&get(&format!("{API}/tmdb/catalog/video/{catalog}.json"))?)?;
-    let rows = body["items"].as_array().filter(|v| v.len() <= 256).ok_or(Fail::InvalidResponse)?;
+    let rows = body["items"]
+        .as_array()
+        .filter(|v| v.len() <= 256)
+        .ok_or(Fail::InvalidResponse)?;
     let mut ids = BTreeSet::new();
     let mut numbers = BTreeSet::new();
     let mut current = expected;
     for row in rows.iter().filter(|r| visible(r)) {
-        let Some(ref_id) = row["id"].as_str().and_then(episode_ref) else { continue };
-        let (Some(s), Some(n)) = (num(&row["season"]), num(&row["episode"])) else { continue };
+        let Some(ref_id) = row["id"].as_str().and_then(episode_ref) else {
+            continue;
+        };
+        let (Some(s), Some(n)) = (num(&row["season"]), num(&row["episode"])) else {
+            continue;
+        };
         if current.is_some_and(|v| v != s) || !ids.insert(ref_id.clone()) || !numbers.insert(n) {
             return Err(Fail::Stale);
         }
         current = Some(s);
         let label = title(row).map_or_else(|| format!("Folge {n}"), str::to_owned);
-        let mut part = choice(edition, &format!("episode-{ref_id}"), &label, &format!("s.{ref_id}"))?;
+        let mut part = choice(
+            edition,
+            &format!("episode-{ref_id}"),
+            &label,
+            &format!("s.{ref_id}"),
+        )?;
         part.collection_key = Some(format!("season-{s}"));
         part.number = Some(n.to_string());
         work.parts.push(part);
@@ -188,7 +256,8 @@ fn episodes(info: &Value, req: &Request) -> Result<Page> {
         return Err(Fail::Unavailable);
     }
     let s = current.ok_or(Fail::Unavailable)?;
-    work.collections.push(season(&format!("season-{s}"), &s.to_string(), Some(s)));
+    work.collections
+        .push(season(&format!("season-{s}"), &s.to_string(), Some(s)));
     let next_cursor = seasons.get(pos + 1).map(|(k, _)| k.replace(':', "."));
     Ok(Page { work, next_cursor })
 }
@@ -196,27 +265,37 @@ fn episodes(info: &Value, req: &Request) -> Result<Page> {
 // Never treat a multi-language label as a promise that each audio track
 // exists. Let the media player obtain individual tracks from the playlist.
 fn offers(json: &Value, expected: &str) -> Result<Vec<Value>> {
-    if !json["id"].is_null() && json["id"].as_str() != Some(expected)
-    {
+    if !json["id"].is_null() && json["id"].as_str() != Some(expected) {
         return Err(Fail::Stale);
     }
     if !visible(json) {
         return Err(Fail::Unavailable);
     }
-    let sources = json["sources"].as_array().filter(|a| a.len() <= 128)
+    let sources = json["sources"]
+        .as_array()
+        .filter(|a| a.len() <= 128)
         .ok_or(Fail::InvalidResponse)?;
     let mut result = vec![];
     for row in sources.iter().filter(|s| visible(s)) {
-        let Some(url) = row["url"].as_str().and_then(https) else { continue };
+        let Some(url) = row["url"].as_str().and_then(https) else {
+            continue;
+        };
         if renditions::candidate(url).is_none() {
             continue;
         }
-        let Some(server) = row["name"].as_str().and_then(|s| text(s, 48))
-            .filter(|s| s.chars().all(|c| c.is_alphanumeric() || " _-".contains(c))) else { continue };
+        let Some(server) = row["name"]
+            .as_str()
+            .and_then(|s| text(s, 48))
+            .filter(|s| s.chars().all(|c| c.is_alphanumeric() || " _-".contains(c)))
+        else {
+            continue;
+        };
         let mut src = row.clone();
         src["server"] = server.into();
         if !row["languages"].is_null() {
-            for key in ["lang", "language", "lang_code"] { src[key] = Value::Null; }
+            for key in ["lang", "language", "lang_code"] {
+                src[key] = Value::Null;
+            }
         }
         if let Some([v]) = row["languages"].as_array().map(Vec::as_slice)
             && let Some(tag) = v.as_str().and_then(language)
@@ -236,12 +315,21 @@ impl Site for Huhu {
     const BASE: &'static str = API;
     const EXTRACTOR_ROUTING: bool = true;
     const EXTRACTOR_CHOICES: bool = true;
-    const INFO: &'static str = "Filme und Serien auf Deutsch mit separat zu bestätigender Wiedergabe.";
-    const LISTS: &'static [(&'static str, &'static str)] = &[("movie", "Filme"), ("series", "Serien")];
+    const INFO: &'static str =
+        "Filme und Serien auf Deutsch mit separat zu bestätigender Wiedergabe.";
+    const LISTS: &'static [(&'static str, &'static str)] =
+        &[("movie", "Filme"), ("series", "Serien")];
 
     fn list(section: &str, page: u32) -> Result<BookPage> {
-        let books = if page == 1 { catalog(section, "sort=trending")? } else { vec![] };
-        Ok(BookPage { books, has_next_page: false })
+        let books = if page == 1 {
+            catalog(section, "sort=trending")?
+        } else {
+            vec![]
+        };
+        Ok(BookPage {
+            books,
+            has_next_page: false,
+        })
     }
 
     fn search(query: &str, page: u32) -> Result<BookPage> {
@@ -256,11 +344,18 @@ impl Site for Huhu {
             }
             books.truncate(256);
         }
-        Ok(BookPage { books, has_next_page: false })
+        Ok(BookPage {
+            books,
+            has_next_page: false,
+        })
     }
 
     fn kind(key: &str) -> Result<&'static str> {
-        Ok(if path(key)?.0 == "movie" { "movie" } else { "series" })
+        Ok(if path(key)?.0 == "movie" {
+            "movie"
+        } else {
+            "series"
+        })
     }
 
     fn details(key: &str) -> Result<BookDetails> {
@@ -271,9 +366,18 @@ impl Site for Huhu {
             author: None,
             cover_url: poster(&info),
             status: None,
-            genres: info["genres"].as_array().into_iter().flatten()
-                .filter_map(|v| text(v.as_str()?, 96)).map(str::to_owned).take(32).collect(),
-            description: info["description"].as_str().and_then(|s| text(s, 16_384)).map(str::to_owned),
+            genres: info["genres"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|v| text(v.as_str()?, 96))
+                .map(str::to_owned)
+                .take(32)
+                .collect(),
+            description: info["description"]
+                .as_str()
+                .and_then(|s| text(s, 16_384))
+                .map(str::to_owned),
         })
     }
 
@@ -290,8 +394,11 @@ impl Site for Huhu {
         let mut sources = offers(&result, &id)?;
         let until = german_players::expiry(&result).ok_or(Fail::InvalidResponse)?;
         let allow = routing::ROUTING.supported();
-        sources.retain(|source| source["url"].as_str()
-            .is_some_and(|s| german_players::supported(s, edition, allow)));
+        sources.retain(|source| {
+            source["url"]
+                .as_str()
+                .is_some_and(|s| german_players::supported(s, edition, allow))
+        });
         german_players::selected(req, edition, Self::NAME, sources, until)
     }
 }
@@ -304,8 +411,16 @@ mod tests {
     #[test]
     fn references_round_trip_without_admitting_urls() {
         for id in ["tmdb:12:2:3", "video_3", "part-25"] {
-            let uri = format!("builtin.huhu.s.{}", episode_ref(id).unwrap());
-            assert_eq!(selected(&uri).unwrap().1, id);
+            let uri = format!(
+                "builtin.huhu.s.{}",
+                episode_ref(id).expect("encode a supported episode reference")
+            );
+            assert_eq!(
+                selected(&uri)
+                    .expect("recover the original episode identifier")
+                    .1,
+                id
+            );
         }
         for id in ["a.b", "a::b", "https://other.example", "a?x", "b%2Fc", ""] {
             assert!(episode_ref(id).is_none());
@@ -322,7 +437,8 @@ mod tests {
             {"name":"Drei", "requiresLogin":true,"url":"https://vidoza.net/embed-Alpha003.html"}
         ]});
         assert!(matches!(offers(&raw, "tmdb:12:2:4"), Err(Fail::Stale)));
-        let available = offers(&raw, "tmdb:12:2:3").unwrap();
+        let available =
+            offers(&raw, "tmdb:12:2:3").expect("collect offers for season two episode three");
         assert_eq!(available.len(), 2);
         assert_eq!(available[0]["lang"], "de");
         assert!(available[1]["lang"].is_null());
@@ -335,7 +451,8 @@ mod tests {
             {"name":"Zwei","languages":["de","en"],"url":"https://media.example.org/movie.m3u8"},
             {"name":"Drei","premium":true,"url":"https://media.example.org/locked.mp4"}
         ]});
-        let rows = offers(&raw, "tmdb:123").unwrap();
+        let rows =
+            offers(&raw, "tmdb:123").expect("filter restricted offers for the selected film");
         assert_eq!(rows.len(), 2);
         assert_eq!(rows[0]["lang"], "de");
         assert!(rows[1]["lang"].is_null());

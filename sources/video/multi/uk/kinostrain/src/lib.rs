@@ -4,12 +4,18 @@
 mod nuxt;
 
 use europe_video::{Fail, Result, decode, get, https, identifier, text};
-use omnira_regional_video::{Guest, Site, web::{self, rows, field}};
+use omnira_regional_video::{
+    Guest, Site,
+    web::{self, field, rows},
+};
 use omnira_source_sdk::{
     content::{MetadataValue, Page, Request, Track},
     protocol::{BookDetails, BookItem, BookPage},
     simple::encode_query_component,
-    templates::{media::{self, Edition}, playback::load_links},
+    templates::{
+        media::{self, Edition},
+        playback::load_links,
+    },
 };
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -43,7 +49,8 @@ impl<'a> Work<'a> {
             return Some(Self::Movie(name));
         }
         let (name, n) = raw.split_once("/season-")?;
-        Some(Self::Series(name, number(n)?)).filter(|_| slug(name))
+        let season = number(n)?;
+        slug(name).then_some(Self::Series(name, season))
     }
 
     fn path(self) -> String {
@@ -54,16 +61,26 @@ impl<'a> Work<'a> {
     }
 
     fn slug(self) -> &'a str {
-        match self { Self::Movie(s) | Self::Series(s, _) => s }
+        match self {
+            Self::Movie(s) | Self::Series(s, _) => s,
+        }
     }
 
     fn edition(self) -> Edition<'static> {
-        match self { Self::Movie(_) => Edition::movie(), Self::Series(..) => Edition::series() }
+        match self {
+            Self::Movie(_) => Edition::movie(),
+            Self::Series(..) => Edition::series(),
+        }
     }
 
     fn from_href(url: &'a str) -> Option<Self> {
         let local = url.strip_prefix(BASE).unwrap_or(url);
-        Self::parse(local.strip_prefix('/').unwrap_or(local).trim_end_matches('/'))
+        Self::parse(
+            local
+                .strip_prefix('/')
+                .unwrap_or(local)
+                .trim_end_matches('/'),
+        )
     }
 
     fn id(self, episode: u32) -> String {
@@ -79,7 +96,10 @@ impl<'a> Work<'a> {
         let slug = pieces.next().filter(|s| slug(s))?;
         let result = match kind {
             "movie" => (Self::Movie(slug), 0),
-            "series" => (Self::Series(slug, number(pieces.next()?)?), number(pieces.next()?)?),
+            "series" => (
+                Self::Series(slug, number(pieces.next()?)?),
+                number(pieces.next()?)?,
+            ),
             _ => return None,
         };
         pieces.next().is_none().then_some(result)
@@ -88,7 +108,9 @@ impl<'a> Work<'a> {
 
 fn image(src: &str) -> Option<String> {
     let path = src.strip_prefix(BASE).unwrap_or(src).strip_prefix('/')?;
-    if path.contains(['?', '#']) || path.starts_with('/') { return None; }
+    if path.contains(['?', '#']) || path.starts_with('/') {
+        return None;
+    }
     https(&format!("{BASE}/{path}")).map(str::to_owned)
 }
 
@@ -97,21 +119,42 @@ fn insert(page: &mut BookPage, work: Work<'_>, name: &str, poster: Option<&str>)
     let key = format!("{BASE}/{}", work.path());
     if !page.books.iter().any(|book| book.key == key) {
         page.books.push(BookItem {
-            key, title: title.into(), author: None, cover_url: poster.and_then(image),
+            key,
+            title: title.into(),
+            author: None,
+            cover_url: poster.and_then(image),
         });
     }
 }
 
 fn details(path: &str, html: &str) -> Result<BookDetails> {
-    let body = nuxt::script(html, &["type=\"application/ld+json\"", "type='application/ld+json'"])?;
+    let body = nuxt::script(
+        html,
+        &["type=\"application/ld+json\"", "type='application/ld+json'"],
+    )?;
     let info: Value = decode(body)?;
-    let title = info["name"].as_str().and_then(|v| text(v, 512)).ok_or(Fail::InvalidResponse)?;
-    let genres = info["genre"].as_array().into_iter().flatten().take(24)
-        .filter_map(|name| text(name.as_str()?, 96).map(str::to_owned)).collect();
+    let title = info["name"]
+        .as_str()
+        .and_then(|v| text(v, 512))
+        .ok_or(Fail::InvalidResponse)?;
+    let genres = info["genre"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .take(24)
+        .filter_map(|name| text(name.as_str()?, 96).map(str::to_owned))
+        .collect();
     Ok(BookDetails {
-        key: format!("{BASE}/{path}"), title: title.into(), author: None, genres,
-        description: info["description"].as_str().and_then(|s| text(s, 8192)).map(str::to_owned),
-        cover_url: info["image"].as_str().and_then(image), status: None,
+        key: format!("{BASE}/{path}"),
+        title: title.into(),
+        author: None,
+        genres,
+        description: info["description"]
+            .as_str()
+            .and_then(|s| text(s, 8192))
+            .map(str::to_owned),
+        cover_url: info["image"].as_str().and_then(image),
+        status: None,
     })
 }
 
@@ -123,18 +166,29 @@ impl Site for Kino {
     const INFO: &'static str = "Фільми, серіали та аніме українською. Лише відкриті HLS-джерела.";
     const HTML: bool = true;
     const LISTS: &'static [(&'static str, &'static str)] = &[
-        ("trends", "В тренді"), ("trends-movies", "В тренді фільми"),
-        ("trends-serials", "В тренді серіали"), ("trends-cartoon-movies", "В тренді мультфільми"),
-        ("trends-cartoon-series", "В тренді мультсеріали"), ("trends-anime", "В тренді аніме"),
-        ("all", "Все"), ("movies", "Фільми"), ("serials", "Серіали"),
-        ("cartoon-movies", "Мультфільми"), ("cartoon-series", "Мультсеріали"), ("anime", "Аніме"),
+        ("trends", "В тренді"),
+        ("trends-movies", "В тренді фільми"),
+        ("trends-serials", "В тренді серіали"),
+        ("trends-cartoon-movies", "В тренді мультфільми"),
+        ("trends-cartoon-series", "В тренді мультсеріали"),
+        ("trends-anime", "В тренді аніме"),
+        ("all", "Все"),
+        ("movies", "Фільми"),
+        ("serials", "Серіали"),
+        ("cartoon-movies", "Мультфільми"),
+        ("cartoon-series", "Мультсеріали"),
+        ("anime", "Аніме"),
     ];
 
-    fn origins() -> Vec<String> { vec![BASE.into(), API.into()] }
+    fn origins() -> Vec<String> {
+        vec![BASE.into(), API.into()]
+    }
 
     fn list(section: &str, page: u32) -> Result<BookPage> {
         let trending = section.starts_with("trends");
-        if trending && page > 1 { return Ok(web::empty()); }
+        if trending && page > 1 {
+            return Ok(web::empty());
+        }
         let url = if trending {
             format!("{BASE}/{}", section.replacen("trends-", "trends/", 1))
         } else {
@@ -142,14 +196,29 @@ impl Site for Kino {
             format!("{BASE}/{dir}?page={page}")
         };
         let body = get(&url)?;
-        let (selector, target) = if trending { ("div.grid > a", "") } else { ("div.grid > article", "a") };
+        let (selector, target) = if trending {
+            ("div.grid > a", "")
+        } else {
+            ("div.grid > article", "a")
+        };
         let mut found = web::empty();
-        let data = rows(&body, selector, &[
-            (target, "href"), ("h3.text-foreground", ""), (target, ""), (target, "aria-label"),
-            ("img", "alt"), ("img", "src"),
-        ], 128)?;
+        let data = rows(
+            &body,
+            selector,
+            &[
+                (target, "href"),
+                ("h3.text-foreground", ""),
+                (target, ""),
+                (target, "aria-label"),
+                ("img", "alt"),
+                ("img", "src"),
+            ],
+            128,
+        )?;
         for row in data {
-            let Some(work) = field(&row, 0).and_then(Work::from_href) else { continue };
+            let Some(work) = field(&row, 0).and_then(Work::from_href) else {
+                continue;
+            };
             if let Some(name) = (1..=4).find_map(|i| field(&row, i)) {
                 insert(&mut found, work, name, field(&row, 5));
             }
@@ -159,15 +228,32 @@ impl Site for Kino {
     }
 
     fn search(query: &str, page: u32) -> Result<BookPage> {
-        if page != 1 { return Ok(web::empty()); }
-        let json: Value = decode(&get(&format!("{API}/api/search?q={}&limit=10", encode_query_component(query)))?)?;
+        if page != 1 {
+            return Ok(web::empty());
+        }
+        let json: Value = decode(&get(&format!(
+            "{API}/api/search?q={}&limit=10",
+            encode_query_component(query)
+        ))?)?;
         let mut found = web::empty();
-        for data in json["data"].as_array().ok_or(Fail::InvalidResponse)?.iter().take(10) {
-            let Some(slug) = data["slug"].as_str().filter(|s| slug(s)) else { continue };
-            let Some(name) = data["name"].as_str() else { continue };
+        for data in json["data"]
+            .as_array()
+            .ok_or(Fail::InvalidResponse)?
+            .iter()
+            .take(10)
+        {
+            let Some(slug) = data["slug"].as_str().filter(|s| slug(s)) else {
+                continue;
+            };
+            let Some(name) = data["name"].as_str() else {
+                continue;
+            };
             let work = if data["type"] == "movie" {
                 Work::Movie(slug)
-            } else if let Some(n) = data["firstReadySeason"]["number"].as_u64().filter(|n| (1..=999_999).contains(n)) {
+            } else if let Some(n) = data["firstReadySeason"]["number"]
+                .as_u64()
+                .filter(|n| (1..=999_999).contains(n))
+            {
                 Work::Series(slug, n as u32)
             } else {
                 continue;
@@ -196,7 +282,9 @@ impl Site for Kino {
     }
 
     fn links(req: &Request, handle: &str, provider: &str) -> Result<Page> {
-        if provider != KEY { return Err(Fail::Permission); }
+        if provider != KEY {
+            return Err(Fail::Permission);
+        }
         let (work, n) = Work::selected(handle).ok_or(Fail::Permission)?;
         load_links(req, work.edition(), Self::NAME, |_, _, links| {
             let html = get(&format!("{BASE}/{}", work.path()))?;
@@ -216,7 +304,12 @@ fn index(req: &Request, anchor: Work<'_>, initial: String) -> Result<Page> {
         Work::Movie(_) => return Err(Fail::Stale),
         Work::Series(name, base) => {
             let mut available = BTreeSet::from([base]);
-            for row in rows(&initial, "div.seasons-grid a.season-item", &[("", "href")], 128)? {
+            for row in rows(
+                &initial,
+                "div.seasons-grid a.season-item",
+                &[("", "href")],
+                128,
+            )? {
                 if let Some(Work::Series(s, n)) = field(&row, 0).and_then(Work::from_href)
                     && s == name
                 {
@@ -225,29 +318,58 @@ fn index(req: &Request, anchor: Work<'_>, initial: String) -> Result<Page> {
             }
             let (season, after) = if let Some(cursor) = req.cursor.as_deref() {
                 let (s, e) = cursor.split_once('.').ok_or(Fail::Stale)?;
-                let season = number(s).filter(|n| available.contains(n)).ok_or(Fail::Stale)?;
-                (season, if e == "0" { None } else { Some(number(e).ok_or(Fail::Stale)?) })
+                let season = number(s)
+                    .filter(|n| available.contains(n))
+                    .ok_or(Fail::Stale)?;
+                (
+                    season,
+                    if e == "0" {
+                        None
+                    } else {
+                        Some(number(e).ok_or(Fail::Stale)?)
+                    },
+                )
             } else {
                 (*available.first().ok_or(Fail::Stale)?, None)
             };
-            (Work::Series(name, season), after, available.into_iter().find(|n| *n > season))
+            (
+                Work::Series(name, season),
+                after,
+                available.into_iter().find(|n| *n > season),
+            )
         }
     };
-    let html = if current == anchor { initial } else { get(&format!("{BASE}/{}", current.path()))? };
+    let html = if current == anchor {
+        initial
+    } else {
+        get(&format!("{BASE}/{}", current.path()))?
+    };
     let items = nuxt::parts(&html, current, None)?;
-    if after.is_some_and(|e| !items.titles.contains_key(&e)) { return Err(Fail::Stale); }
+    if after.is_some_and(|e| !items.titles.contains_key(&e)) {
+        return Err(Fail::Stale);
+    }
     let edition = current.edition();
     let mut page: Page = edition.work(&req.work_key, Kino::NAME, vec![]).into();
-    page.work.metadata.insert(format!("omnira.playback.provider.{KEY}"), MetadataValue {
-        version: 1, values: BTreeMap::from([("origin".into(), BASE.into())]),
-    });
+    page.work.metadata.insert(
+        format!("omnira.playback.provider.{KEY}"),
+        MetadataValue {
+            version: 1,
+            values: BTreeMap::from([("origin".into(), BASE.into())]),
+        },
+    );
     if let Work::Series(_, s) = current {
-        page.work.collections.push(media::season(&format!("s{s}"), &format!("Сезон {s}"), Some(s)));
+        page.work.collections.push(media::season(
+            &format!("s{s}"),
+            &format!("Сезон {s}"),
+            Some(s),
+        ));
     }
     let mut last = None;
     page.next_cursor = next.map(|n| format!("{n}.0"));
     for (n, title) in items.titles {
-        if after.is_some_and(|i| n <= i) { continue; }
+        if after.is_some_and(|i| n <= i) {
+            continue;
+        }
         if page.work.parts.len() == 128 {
             if let (Work::Series(_, s), Some(previous)) = (current, last) {
                 page.next_cursor = Some(format!("{s}.{previous}"));
@@ -266,7 +388,9 @@ fn index(req: &Request, anchor: Work<'_>, initial: String) -> Result<Page> {
         page.work.parts.push(part);
         last = Some(n);
     }
-    if page.work.parts.is_empty() { return Err(Fail::Stale); }
+    if page.work.parts.is_empty() {
+        return Err(Fail::Stale);
+    }
     Ok(page)
 }
 
@@ -281,9 +405,11 @@ mod tests {
 
     #[test]
     fn select_by_stable_coordinates_only() {
-        let (work, ep) = Work::selected("builtin.kinostrain.series.rain.2.3").unwrap();
+        let (work, ep) = Work::selected("builtin.kinostrain.series.rain.2.3")
+            .expect("decode the season two episode three selection");
         assert_eq!(work.path(), "rain/season-2");
-        let parts = nuxt::parts(DATA, work, Some(ep)).unwrap();
+        let parts = nuxt::parts(DATA, work, Some(ep))
+            .expect("resolve the selected episode from the Nuxt table");
         assert_eq!(parts.titles[&3], "Clouds");
         assert_eq!(parts.selected.len(), 1);
         assert_eq!(parts.selected[0].server.as_deref(), Some("Voice UA"));
@@ -298,7 +424,12 @@ mod tests {
         let ambiguous = DATA.replace("\"content-abc\":1", "\"content-abc\":1,\"content-def\":1");
         assert!(nuxt::parts(&ambiguous, Work::Series("rain", 2), Some(3)).is_err());
         let protected = DATA.replace("\"link\":14", "\"link\":14,\"drm\":true");
-        assert!(nuxt::parts(&protected, Work::Series("rain", 2), Some(3)).unwrap().selected.is_empty());
+        assert!(
+            nuxt::parts(&protected, Work::Series("rain", 2), Some(3))
+                .expect("read the Nuxt table while excluding the protected link")
+                .selected
+                .is_empty()
+        );
         let cyclic = DATA.replace("\"seasons\":3", "\"seasons\":2");
         assert!(nuxt::parts(&cyclic, Work::Series("rain", 2), None).is_err());
     }

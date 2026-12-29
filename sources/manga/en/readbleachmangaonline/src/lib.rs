@@ -15,11 +15,23 @@ const MATURE: bool = false;
 const LATEST: bool = false;
 const TITLES: &[(&str, &str)] = &[
     ("Bleach", "/manga/bleach/"),
-    ("Bleach Digital Colored Comics", "/manga/bleach-digital-colored-comics/"),
+    (
+        "Bleach Digital Colored Comics",
+        "/manga/bleach-digital-colored-comics/",
+    ),
     ("Bleach: The Unforgivens", "/manga/bleach-the-unforgivens/"),
-    ("Bleach: Can't Fear Your Own World", "/manga/bleach-cant-fear-your-own-world/"),
-    ("Bleach Unmasked Short Stories", "/manga/bleach-unmasked-short-stories/"),
-    ("Bleach One Shot: Burn the Witch", "/manga/bleach-one-shot-burn-the-witch/"),
+    (
+        "Bleach: Can't Fear Your Own World",
+        "/manga/bleach-cant-fear-your-own-world/",
+    ),
+    (
+        "Bleach Unmasked Short Stories",
+        "/manga/bleach-unmasked-short-stories/",
+    ),
+    (
+        "Bleach One Shot: Burn the Witch",
+        "/manga/bleach-one-shot-burn-the-witch/",
+    ),
     ("Zombie Powder", "/manga/zombie-powder/"),
 ];
 

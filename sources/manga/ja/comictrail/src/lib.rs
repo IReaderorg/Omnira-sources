@@ -13,16 +13,18 @@ const KIND: &str = "manga";
 const DESCRIPTION: &str = "Comic Trail · ja · manga";
 const MATURE: bool = false;
 const LATEST: bool = true;
-const DEFAULT: &[&str] = &["13933686331794204743","13933686331794204744","13933686331794204745"];
+const DEFAULT: &[&str] = &[
+    "13933686331794204743",
+    "13933686331794204744",
+    "13933686331794204745",
+];
 const GROUPS: &[(&str, &[&str])] = &[
     ("連載作品", DEFAULT),
     ("連載中", &["13933686331794204743"]),
     ("連載終了", &["13933686331794204744"]),
     ("読切", &["13933686331794204745"]),
 ];
-const MAGAZINES: &[(&str, &str)] = &[
-
-];
+const MAGAZINES: &[(&str, &str)] = &[];
 
 #[path = "../../../../../templates/mihon_gigaviewer/family.rs"]
 mod family;

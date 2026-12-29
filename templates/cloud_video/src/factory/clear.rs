@@ -26,23 +26,33 @@ fn valid_text(s: &str, max: usize) -> bool {
 pub fn normalize(track: &mut Track) -> Result<(), Failure> {
     if !matches!(track.kind.as_str(), "video" | "subtitle")
         || track.url.as_deref().is_none_or(|url| {
-            !url.starts_with("https://") || url.len() > 4096
-                || url.contains(char::is_control) || url.contains(char::is_whitespace)
-        }) || track.deferred_key.is_some()
-        || track.cast || track.download
+            !url.starts_with("https://")
+                || url.len() > 4096
+                || url.contains(char::is_control)
+                || url.contains(char::is_whitespace)
+        })
+        || track.deferred_key.is_some()
+        || track.cast
+        || track.download
     {
         return Err(Failure::Permission);
     }
-    if !valid_text(&track.key, 256) || !valid_text(&track.label, 256)
-        || track.key.contains("//") || track.key.split('/').any(|part| matches!(part, "." | ".."))
+    if !valid_text(&track.key, 256)
+        || !valid_text(&track.label, 256)
+        || track.key.contains("//")
+        || track.key.split('/').any(|part| matches!(part, "." | ".."))
         || track.expires_at.is_some_and(|time| time > 253_402_300_799)
         || track.format.as_deref().is_some_and(|s| !valid_text(s, 64))
-        || track.edition.as_deref().is_some_and(|s| !valid_text(s, 256))
+        || track
+            .edition
+            .as_deref()
+            .is_some_and(|s| !valid_text(s, 256))
         || track.server.as_deref().is_some_and(|s| !valid_text(s, 256))
         || track.language.as_deref().is_some_and(|lang| {
-            lang.len() > 64 || lang.split(['-', '_']).any(|part| {
-                part.is_empty() || !part.bytes().all(|b| b.is_ascii_alphanumeric())
-            })
+            lang.len() > 64
+                || lang
+                    .split(['-', '_'])
+                    .any(|part| part.is_empty() || !part.bytes().all(|b| b.is_ascii_alphanumeric()))
         })
     {
         return Err(Failure::InvalidResponse);
@@ -61,16 +71,23 @@ pub fn normalize(track: &mut Track) -> Result<(), Failure> {
     }
     // The stream may be sound even when an optional metadata field is
     // unusable. Retain its original URL, rights, edition and expiry.
-    if track.codec.as_deref().is_some_and(|codec| !valid_text(codec, 64)) {
+    if track
+        .codec
+        .as_deref()
+        .is_some_and(|codec| !valid_text(codec, 64))
+    {
         track.codec = None;
     }
     if track.bitrate == Some(0) {
         track.bitrate = None;
     }
-    if !matches!((track.width, track.height),
-        (Some(1..=65536), Some(1..=65536)) | (None, None))
-    {
-        if track.kind == "video" && let Some(h @ 1..=65536) = track.height {
+    if !matches!(
+        (track.width, track.height),
+        (Some(1..=65536), Some(1..=65536)) | (None, None)
+    ) {
+        if track.kind == "video"
+            && let Some(h @ 1..=65536) = track.height
+        {
             let quality = format!("{h}p");
             let label = format!("{} · {quality}", track.label);
             if !track.label.to_ascii_lowercase().contains(&quality) && label.len() <= 256 {
@@ -114,7 +131,11 @@ pub fn retain_direct(page: &mut Page, acceptable: impl Fn(&str) -> bool) -> Resu
         }
         if set.has_video() {
             segment.tracks = set.into_tracks();
-            if segment.tracks.iter().any(|row| !keys.insert(row.key.clone())) {
+            if segment
+                .tracks
+                .iter()
+                .any(|row| !keys.insert(row.key.clone()))
+            {
                 return Err(Failure::InvalidResponse);
             }
         }
@@ -138,12 +159,21 @@ mod tests {
     #[test]
     fn one_bad_caption_does_not_remove_the_master_and_its_audio() {
         let edition = Edition::series();
-        let mut master = Track::file("master", "video", "Original",
-            "https://media.example/playlist.m3u8".into());
+        let mut master = Track::file(
+            "master",
+            "video",
+            "Original",
+            "https://media.example/playlist.m3u8".into(),
+        );
         master.format = Some("hls".into());
         master.height = Some(720);
         master.expires_at = Some(2_400_000_000);
-        let captions = subtitle("cc", "de", "vtt", "https://captions.example/item.vtt".into());
+        let captions = subtitle(
+            "cc",
+            "de",
+            "vtt",
+            "https://captions.example/item.vtt".into(),
+        );
         let wrong = subtitle("bad", "de", "vtt", "http://other.example/bad.vtt".into());
         let segment = edition.segment("renditions", vec![master, wrong, captions]);
         let part = edition.part("selection", "Field", vec![segment]);

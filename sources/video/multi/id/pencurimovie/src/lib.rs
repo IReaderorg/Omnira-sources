@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Pencurimovie from CloudX-V2 d59a0061. The plain data-src branch
 //! remains usable without a second origin request or an automatic redirect.
-#[path = "../../indomax/src/player_reference.rs"]
-pub mod reference;
 #[path = "../../indomax/src/controls.rs"]
 pub mod controls;
+#[path = "../../indomax/src/player_reference.rs"]
+pub mod reference;
 
 use omnira_regional_video::{
     Guest, routing,
@@ -26,25 +26,60 @@ fn excluded(text: &str) -> bool {
     lower.contains("18+")
         || lower.contains("18-plus")
         || lower.split(|c: char| !c.is_alphanumeric()).any(|word| {
-            matches!(word, "adult" | "semi" | "erotic" | "erotica" | "erotis" | "dewasa"
-                | "nsfw" | "xxx" | "uncensored" | "unrated" | "trailer" | "preview"
-                | "teaser" | "sample" | "premium" | "locked" | "drm")
+            matches!(
+                word,
+                "adult"
+                    | "semi"
+                    | "erotic"
+                    | "erotica"
+                    | "erotis"
+                    | "dewasa"
+                    | "nsfw"
+                    | "xxx"
+                    | "uncensored"
+                    | "unrated"
+                    | "trailer"
+                    | "preview"
+                    | "teaser"
+                    | "sample"
+                    | "premium"
+                    | "locked"
+                    | "drm"
+            )
         })
 }
 
 fn cards(body: &str, more: bool) -> Result<BookPage> {
     let mut page = web::empty();
     let mut seen = BTreeSet::new();
-    for row in web::rows(body, "div.ml-item", &[
-        ("a[href]", "href"), ("a", "oldtitle"), ("h2", ""),
-        ("img", "src"), ("img", "data-original"), ("img", "data-src"), ("img", "data-lazy-src"),
-        ("", ""), ("span.mli-eps", ""),
-    ], 256)? {
-        let Some(href) = web::field(&row, 0) else { continue };
-        let Some(name) = web::field(&row, 1).or_else(|| web::field(&row, 2)) else { continue };
-        if excluded(name) || web::field(&row, 7).is_some_and(excluded) { continue; }
+    for row in web::rows(
+        body,
+        "div.ml-item",
+        &[
+            ("a[href]", "href"),
+            ("a", "oldtitle"),
+            ("h2", ""),
+            ("img", "src"),
+            ("img", "data-original"),
+            ("img", "data-src"),
+            ("img", "data-lazy-src"),
+            ("", ""),
+            ("span.mli-eps", ""),
+        ],
+        256,
+    )? {
+        let Some(href) = web::field(&row, 0) else {
+            continue;
+        };
+        let Some(name) = web::field(&row, 1).or_else(|| web::field(&row, 2)) else {
+            continue;
+        };
+        if excluded(name) || web::field(&row, 7).is_some_and(excluded) {
+            continue;
+        }
         let title = name.split('(').next().unwrap_or_default().trim();
-        let cover = (3..=6).filter_map(|i| web::field(&row, i))
+        let cover = (3..=6)
+            .filter_map(|i| web::field(&row, i))
             .find(|v| !v.starts_with("data:"));
         if let Some(item) = web::item::<Registration>(href, title, cover)
             && (web::field(&row, 8).is_none() || item.key.contains("/series/"))
@@ -60,17 +95,26 @@ fn cards(body: &str, more: bool) -> Result<BookPage> {
 fn offers(html: &str, path: &str, edition: Edition<'_>) -> Result<Vec<Track>> {
     let mut tracks = Vec::new();
     controls::collect(
-        html, &format!("{}/{path}", Registration::BASE), Registration::NAME,
-        edition, "div.movieplay", &["data-src"], &mut tracks,
+        html,
+        &format!("{}/{path}", Registration::BASE),
+        Registration::NAME,
+        edition,
+        "div.movieplay",
+        &["data-src"],
+        &mut tracks,
     )?;
     if tracks.is_empty() {
-        return Err(if routing::ROUTING.supported() { Failure::Unavailable } else { Failure::Unsupported });
+        return Err(if routing::ROUTING.supported() {
+            Failure::Unavailable
+        } else {
+            Failure::Unsupported
+        });
     }
     Ok(tracks)
 }
 
 fn coordinates(label: &str, season: u32, episode: u32) -> Result<()> {
-    for (markers, expected) in [(["Season","Musim"], season), (["Episode","Ep"], episode)] {
+    for (markers, expected) in [(["Season", "Musim"], season), (["Episode", "Ep"], episode)] {
         if web::ordinal(label, &markers).is_some_and(|n| n != expected) {
             return Err(Failure::Stale);
         }
@@ -80,42 +124,73 @@ fn coordinates(label: &str, season: u32, episode: u32) -> Result<()> {
 
 fn show(body: &str) -> Result<Vec<Episode>> {
     let doc = Node::parse(body).map_err(|_| Failure::InvalidResponse)?;
-    let sections = doc.select("div.tvseason").map_err(|_| Failure::InvalidResponse)?;
-    if sections.len() > 64 { return Err(Failure::InvalidResponse); }
+    let sections = doc
+        .select("div.tvseason")
+        .map_err(|_| Failure::InvalidResponse)?;
+    if sections.len() > 64 {
+        return Err(Failure::InvalidResponse);
+    }
     let mut entries = BTreeMap::<(u32, u32), Episode>::new();
     let mut targets = BTreeSet::new();
     let mut remaining = 512;
     for section in sections {
-        let heading = section.select_first("strong").map_err(|_| Failure::InvalidResponse)?
-            .ok_or(Failure::InvalidResponse)?.text();
+        let heading = section
+            .select_first("strong")
+            .map_err(|_| Failure::InvalidResponse)?
+            .ok_or(Failure::InvalidResponse)?
+            .text();
         let season = web::ordinal(&heading, &["Season", "Musim"])
-            .filter(|v| (1..=999_999).contains(v)).ok_or(Failure::InvalidResponse)?;
-        let nodes = section.select("div.les-content a[href]").map_err(|_| Failure::InvalidResponse)?;
-        if nodes.len() > remaining { return Err(Failure::InvalidResponse); }
+            .filter(|v| (1..=999_999).contains(v))
+            .ok_or(Failure::InvalidResponse)?;
+        let nodes = section
+            .select("div.les-content a[href]")
+            .map_err(|_| Failure::InvalidResponse)?;
+        if nodes.len() > remaining {
+            return Err(Failure::InvalidResponse);
+        }
         remaining -= nodes.len();
         for node in nodes {
             let label = node.text();
-            let Some(n) = web::ordinal(&label, &["Episode"]).filter(|v| (1..=999_999).contains(v)) else {
+            let Some(n) = web::ordinal(&label, &["Episode"]).filter(|v| (1..=999_999).contains(v))
+            else {
                 continue;
             };
             coordinates(&label, season, n)?;
-            let Some(href) = node.attr("href") else { continue };
-            let Some(path) = web::path::<Registration>(&href) else { continue };
-            if excluded(&label) || excluded(path) || label.len() > 512 { continue; }
+            let Some(href) = node.attr("href") else {
+                continue;
+            };
+            let Some(path) = web::path::<Registration>(&href) else {
+                continue;
+            };
+            if excluded(&label) || excluded(path) || label.len() > 512 {
+                continue;
+            }
             coordinates(path, season, n)?;
             let target = format!("e{season}-{n}/{path}");
             web::route(&target)?;
             if let Some(old) = entries.get(&(season, n)) {
-                if old.target != target { return Err(Failure::Stale); }
+                if old.target != target {
+                    return Err(Failure::Stale);
+                }
                 continue;
             }
-            if !targets.insert(path.to_owned()) { return Err(Failure::Stale); }
-            entries.insert((season, n), Episode {
-                target, title: label, number: Some(n), season: Some((season, format!("Season {season}"))),
-            });
+            if !targets.insert(path.to_owned()) {
+                return Err(Failure::Stale);
+            }
+            entries.insert(
+                (season, n),
+                Episode {
+                    target,
+                    title: label,
+                    number: Some(n),
+                    season: Some((season, format!("Season {season}"))),
+                },
+            );
         }
     }
-    if entries.is_empty() { return Err(Failure::Unavailable); }
+    if entries.is_empty() {
+        return Err(Failure::Unavailable);
+    }
     Ok(entries.into_values().collect())
 }
 
@@ -123,14 +198,22 @@ type Point = Option<(u32, u32)>;
 
 fn decode(target: &str) -> Option<(&str, Point)> {
     web::route(target).ok()?;
-    if excluded(target) { return None; }
+    if excluded(target) {
+        return None;
+    }
     let (mode, path) = target.split_once('/')?;
     if mode == "film" {
         return (Registration::kind(path).ok()? == "movie").then_some((path, None));
     }
     let (s, n) = mode.strip_prefix('e')?.split_once('-')?;
-    let season = s.parse::<u32>().ok().filter(|n| (1..=999_999).contains(n))?;
-    let number = n.parse::<u32>().ok().filter(|n| (1..=999_999).contains(n))?;
+    let season = s
+        .parse::<u32>()
+        .ok()
+        .filter(|n| (1..=999_999).contains(n))?;
+    let number = n
+        .parse::<u32>()
+        .ok()
+        .filter(|n| (1..=999_999).contains(n))?;
     if mode != format!("e{season}-{number}") || coordinates(path, season, number).is_err() {
         return None;
     }
@@ -143,19 +226,29 @@ impl Web for Registration {
     const NAME: &'static str = "Pencurimovie";
     const LANG: &'static str = "id";
     const BASE: &'static str = "https://ww11.pencurimovie.sbs";
-    const INFO: &'static str = "Telusuri film dan serial menurut musim. Pilih pemutar publik tanpa pengalihan otomatis.";
+    const INFO: &'static str =
+        "Telusuri film dan serial menurut musim. Pilih pemutar publik tanpa pengalihan otomatis.";
     const EXTRACTOR_ROUTING: bool = true;
     const EXTRACTOR_CHOICES: bool = true;
     const LISTS: &'static [(&'static str, &'static str)] = &[
-        ("movies", "Film terbaru"), ("series", "Serial TV"), ("most-rating", "Rating tertinggi"),
-        ("top-imdb", "Teratas IMDb"), ("malaysia", "Malaysia"), ("indonesia", "Indonesia"),
-        ("india", "India"), ("japan", "Jepang"), ("thailand", "Thailand"), ("china", "Tiongkok"),
+        ("movies", "Film terbaru"),
+        ("series", "Serial TV"),
+        ("most-rating", "Rating tertinggi"),
+        ("top-imdb", "Teratas IMDb"),
+        ("malaysia", "Malaysia"),
+        ("indonesia", "Indonesia"),
+        ("india", "India"),
+        ("japan", "Jepang"),
+        ("thailand", "Thailand"),
+        ("china", "Tiongkok"),
     ];
 
     fn list(id: &str, n: u32) -> Result<BookPage> {
         let path = match id {
             "movies" | "series" | "most-rating" | "top-imdb" => id.to_owned(),
-            "malaysia" | "indonesia" | "india" | "japan" | "thailand" | "china" => format!("country/{id}"),
+            "malaysia" | "indonesia" | "india" | "japan" | "thailand" | "china" => {
+                format!("country/{id}")
+            }
             _ => return Err(Failure::Unsupported),
         };
         let url = format!("{}/{path}/page/{n}", Self::BASE);
@@ -163,29 +256,47 @@ impl Web for Registration {
     }
 
     fn search(query: &str, n: u32) -> Result<BookPage> {
-        if n != 1 || excluded(query) { return Ok(web::empty()); }
+        if n != 1 || excluded(query) {
+            return Ok(web::empty());
+        }
         let url = web::query(&format!("{}/", Self::BASE), "s", query)?;
         cards(&web::fetch::<Self>(&url)?, false)
     }
 
     fn kind(path: &str) -> Result<&'static str> {
         let value = web::route(path)?.trim_end_matches('/');
-        if excluded(value) || value.split('/').any(|s| matches!(s, "episode" | "page" | "country" | "tag")) {
+        if excluded(value)
+            || value
+                .split('/')
+                .any(|s| matches!(s, "episode" | "page" | "country" | "tag"))
+        {
             return Err(Failure::Permission);
         }
         match value.split_once('/') {
             Some(("series", title)) if !title.contains('/') => Ok("series"),
             Some(("movie" | "movies", title)) if !title.contains('/') => Ok("movie"),
-            None if !value.contains("series") && !matches!(value, "movies" | "most-rating" | "top-imdb") => Ok("movie"),
+            None if !value.contains("series")
+                && !matches!(value, "movies" | "most-rating" | "top-imdb") =>
+            {
+                Ok("movie")
+            }
             _ => Err(Failure::InvalidResponse),
         }
     }
 
     fn details(path: &str, body: &str) -> Result<BookDetails> {
-        let meta = web::info::<Self>(path, body, &[
-            ("div.mvic-desc h3", ""), ("div.desc p.f-desc", ""), ("meta[property='og:image']", "content"),
-            ("meta[property='og:title']", "content"), ("div.mvic-desc img", "src"),
-        ], Some("div.mvic-info a[href*='/genre/']"))?;
+        let meta = web::info::<Self>(
+            path,
+            body,
+            &[
+                ("div.mvic-desc h3", ""),
+                ("div.desc p.f-desc", ""),
+                ("meta[property='og:image']", "content"),
+                ("meta[property='og:title']", "content"),
+                ("div.mvic-desc img", "src"),
+            ],
+            Some("div.mvic-info a[href*='/genre/']"),
+        )?;
         if excluded(&meta.title) || meta.genres.iter().any(|v| excluded(v)) {
             return Err(Failure::Permission);
         }
@@ -194,8 +305,10 @@ impl Web for Registration {
 
     fn episodes(path: &str, body: &str) -> Result<Vec<Episode>> {
         let meta = Self::details(path, body)?;
-        if Self::kind(path)? == "series" { return show(body); }
-        if !web::rows(body, "div.tvseason", &[("","class")], 1)?.is_empty() {
+        if Self::kind(path)? == "series" {
+            return show(body);
+        }
+        if !web::rows(body, "div.tvseason", &[("", "class")], 1)?.is_empty() {
             return Err(Failure::Stale);
         }
         offers(body, path, Edition::movie())?;
@@ -214,9 +327,16 @@ impl Web for Registration {
         }
         let body = web::fetch::<Self>(&format!("{}/{path}", Self::BASE))?;
         if let Some((season, episode)) = bound {
-            for row in web::rows(&body, "div.mvic-desc h3, div.les-content a.active", &[("", "")], 8)? {
+            for row in web::rows(
+                &body,
+                "div.mvic-desc h3, div.les-content a.active",
+                &[("", "")],
+                8,
+            )? {
                 if let Some(title) = web::field(&row, 0) {
-                    if excluded(title) { return Err(Failure::Permission); }
+                    if excluded(title) {
+                        return Err(Failure::Permission);
+                    }
                     coordinates(title, season, episode)?;
                 }
             }
@@ -238,7 +358,10 @@ mod tests {
 
     #[test]
     fn only_canonical_public_targets_carry_a_coordinate() {
-        assert_eq!(decode("e2-9/watch/river/"), Some(("watch/river/", Some((2, 9)))));
+        assert_eq!(
+            decode("e2-9/watch/river/"),
+            Some(("watch/river/", Some((2, 9))))
+        );
         assert!(decode("film/series/river/").is_none());
         assert!(decode("e2-9/watch/season-3-episode-9/").is_none());
         assert!(decode("e02-9/watch/other").is_none());

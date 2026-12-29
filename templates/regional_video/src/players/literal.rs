@@ -39,18 +39,34 @@ pub struct Entry<'a> {
 
 impl<'a> Entry<'a> {
     pub(super) fn listed(data: &[(&'a str, Option<&'a str>)]) -> Self {
-        let fields = data.iter().filter_map(|&(key, value)| {
-            Some((key, Value { raw: value?, quoted: true }))
-        }).collect();
-        Self { fields, unsupported: false }
+        let fields = data
+            .iter()
+            .filter_map(|&(key, value)| {
+                Some((
+                    key,
+                    Value {
+                        raw: value?,
+                        quoted: true,
+                    },
+                ))
+            })
+            .collect();
+        Self {
+            fields,
+            unsupported: false,
+        }
     }
 
     pub fn text(&self, key: &str) -> Option<&'a str> {
-        self.fields.iter().find_map(|&(k, v)| (k == key && v.quoted).then_some(v.raw))
+        self.fields
+            .iter()
+            .find_map(|&(k, v)| (k == key && v.quoted).then_some(v.raw))
     }
 
     pub fn get(&self, key: &str) -> Option<&'a str> {
-        self.fields.iter().find_map(|&(k, v)| (k == key).then_some(v.raw))
+        self.fields
+            .iter()
+            .find_map(|&(k, v)| (k == key).then_some(v.raw))
     }
 }
 
@@ -66,13 +82,17 @@ struct Cursor<'a>(&'a str);
 
 impl<'a> Cursor<'a> {
     fn consume(&mut self, c: char) -> bool {
-        let Some(tail) = self.0.trim_start().strip_prefix(c) else { return false };
+        let Some(tail) = self.0.trim_start().strip_prefix(c) else {
+            return false;
+        };
         self.0 = tail.trim_start();
         true
     }
 
     fn need(&mut self, c: char) -> Result<()> {
-        self.consume(c).then_some(()).ok_or(Failure::InvalidResponse)
+        self.consume(c)
+            .then_some(())
+            .ok_or(Failure::InvalidResponse)
     }
 
     fn quoted(&mut self) -> Result<&'a str> {
@@ -95,7 +115,11 @@ impl<'a> Cursor<'a> {
         let key = if self.0.starts_with(['"', '\'']) {
             self.quoted()?
         } else {
-            let len = self.0.bytes().take_while(|b| b.is_ascii_alphanumeric() || *b == b'_').count();
+            let len = self
+                .0
+                .bytes()
+                .take_while(|b| b.is_ascii_alphanumeric() || *b == b'_')
+                .count();
             let (name, tail) = self.0.split_at(len);
             self.0 = tail.trim_start();
             name
@@ -109,17 +133,25 @@ impl<'a> Cursor<'a> {
 
     fn scalar(&mut self) -> Result<Value<'a>> {
         if self.0.starts_with(['"', '\'']) {
-            return Ok(Value { raw: self.quoted()?, quoted: true });
+            return Ok(Value {
+                raw: self.quoted()?,
+                quoted: true,
+            });
         }
         let len = self.0.bytes().take_while(u8::is_ascii_alphanumeric).count();
         let (value, tail) = self.0.split_at(len);
-        if value.is_empty() || value.len() > 20 || !(matches!(value, "true" | "false" | "null")
-            || value.bytes().all(|v| v.is_ascii_digit()))
+        if value.is_empty()
+            || value.len() > 20
+            || !(matches!(value, "true" | "false" | "null")
+                || value.bytes().all(|v| v.is_ascii_digit()))
         {
             return Err(Failure::Unavailable);
         }
         self.0 = tail.trim_start();
-        Ok(Value { raw: value, quoted: false })
+        Ok(Value {
+            raw: value,
+            quoted: false,
+        })
     }
 
     fn entry(&mut self) -> Result<Entry<'a>> {
@@ -131,9 +163,22 @@ impl<'a> Cursor<'a> {
                 return Err(Failure::InvalidResponse);
             }
             let value = self.scalar()?;
-            if !matches!(key, "file" | "src" | "kind" | "type" | "res" | "label" | "height"
-                | "language" | "lang" | "srclang" | "default" | "expiresAt" | "expires_at")
-            {
+            if !matches!(
+                key,
+                "file"
+                    | "src"
+                    | "kind"
+                    | "type"
+                    | "res"
+                    | "label"
+                    | "height"
+                    | "language"
+                    | "lang"
+                    | "srclang"
+                    | "default"
+                    | "expiresAt"
+                    | "expires_at"
+            ) {
                 // An unrecognized control may require extra rights. Ignore the
                 // entire row, including its file, without losing usable peers.
                 row.unsupported = true;
@@ -171,7 +216,9 @@ impl<'a> Cursor<'a> {
 
 fn identifier(raw: &str) -> bool {
     (1..=64).contains(&raw.len())
-        && raw.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-'))
+        && raw
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-'))
 }
 
 fn configuration<'a>(text: &'a str, layout: Layout) -> Result<Cursor<'a>> {
@@ -180,17 +227,23 @@ fn configuration<'a>(text: &'a str, layout: Layout) -> Result<Cursor<'a>> {
         return Err(Failure::InvalidResponse);
     }
     let object = if layout == Layout::Secvideo && text.contains("new Playerjs(") {
-        let (before, tail) = text.split_once("new Playerjs(").ok_or(Failure::Unavailable)?;
+        let (before, tail) = text
+            .split_once("new Playerjs(")
+            .ok_or(Failure::Unavailable)?;
         let before = before.trim();
         if !before.is_empty() {
             let assignment = before.strip_suffix('=').ok_or(Failure::Unavailable)?.trim();
-            let name = ["const ", "var ", "let "].into_iter()
-                .find_map(|kw| assignment.strip_prefix(kw)).unwrap_or(assignment);
+            let name = ["const ", "var ", "let "]
+                .into_iter()
+                .find_map(|kw| assignment.strip_prefix(kw))
+                .unwrap_or(assignment);
             if !identifier(name) {
                 return Err(Failure::Unavailable);
             }
         }
-        tail.strip_suffix(')').map(str::trim).ok_or(Failure::Unavailable)?
+        tail.strip_suffix(')')
+            .map(str::trim)
+            .ok_or(Failure::Unavailable)?
     } else if text.starts_with('{') {
         text
     } else if let Some(script) = text.strip_prefix("jwplayer(") {
@@ -199,13 +252,20 @@ fn configuration<'a>(text: &'a str, layout: Layout) -> Result<Cursor<'a>> {
             return Err(Failure::Unavailable);
         }
         cursor.need(')')?;
-        cursor.0.strip_prefix(".setup(").and_then(|v| v.strip_suffix(')'))
-            .map(str::trim).ok_or(Failure::Unavailable)?
+        cursor
+            .0
+            .strip_prefix(".setup(")
+            .and_then(|v| v.strip_suffix(')'))
+            .map(str::trim)
+            .ok_or(Failure::Unavailable)?
     } else {
         let (name, object) = text.split_once('=').ok_or(Failure::Unavailable)?;
         let name = name.trim();
-        let id = ["const ", "var ", "let "].into_iter().find_map(|kw| name.strip_prefix(kw))
-            .unwrap_or(name).trim();
+        let id = ["const ", "var ", "let "]
+            .into_iter()
+            .find_map(|kw| name.strip_prefix(kw))
+            .unwrap_or(name)
+            .trim();
         if !identifier(id) || !object.trim_start().starts_with('{') {
             return Err(Failure::Unavailable);
         }
@@ -226,17 +286,23 @@ fn labelled(text: &str, caption: bool) -> Result<Vec<Entry<'_>>> {
         if i >= 32 {
             return Err(Failure::InvalidResponse);
         }
-        let Some((tag, path)) = raw.trim().strip_prefix('[').and_then(|v| v.split_once(']'))
-            else { continue };
+        let Some((tag, path)) = raw.trim().strip_prefix('[').and_then(|v| v.split_once(']')) else {
+            continue;
+        };
         let tag = tag.trim();
         let path = path.trim();
-        if tag.is_empty() || tag.len() > 128 || tag.contains(['[', ':', '/', '@', '?'])
-            || !path.starts_with("https://") || path.contains(['[', ']'])
+        if tag.is_empty()
+            || tag.len() > 128
+            || tag.contains(['[', ':', '/', '@', '?'])
+            || !path.starts_with("https://")
+            || path.contains(['[', ']'])
         {
             continue;
         }
         rows.push(Entry::listed(&[
-            ("file", Some(path)), ("label", Some(tag)), ("kind", caption.then_some("subtitles")),
+            ("file", Some(path)),
+            ("label", Some(tag)),
+            ("kind", caption.then_some("subtitles")),
         ]));
     }
     Ok(rows)
@@ -261,10 +327,12 @@ pub fn parse(text: &str, layout: Layout) -> Result<List<'_>> {
                 result.video = cursor.entries()?;
             }
             "sourcesCode" if layout == Layout::Vidoza => result.video = cursor.entries()?,
-            "file" | "src" | "type" | "label" | "language" | "lang" | "res" | "expiresAt" | "expires_at"
-                if matches!(layout, Layout::Goodstream | Layout::Wibu) => {
-                    single.fields.push((key, cursor.scalar()?));
-                }
+            "file" | "src" | "type" | "label" | "language" | "lang" | "res" | "expiresAt"
+            | "expires_at"
+                if matches!(layout, Layout::Goodstream | Layout::Wibu) =>
+            {
+                single.fields.push((key, cursor.scalar()?));
+            }
             "file" if layout == Layout::Secvideo => {
                 result.video = labelled(cursor.bounded_string(32768)?, false)?;
             }
@@ -279,9 +347,22 @@ pub fn parse(text: &str, layout: Layout) -> Result<List<'_>> {
             "tracks" if layout != Layout::Secvideo => result.captions = cursor.entries()?,
             "title" => result.title = Some(cursor.quoted()?),
             // Scalar display options convey neither permission nor identity.
-            "poster" | "image" | "width" | "height" | "aspectratio" | "controls" | "autostart"
-            | "stretching" | "preload" | "primary" | "playbackRateControls" | "mute"
-            | "volume" | "repeat" | "displaytitle" | "displaydescription" => {
+            "poster"
+            | "image"
+            | "width"
+            | "height"
+            | "aspectratio"
+            | "controls"
+            | "autostart"
+            | "stretching"
+            | "preload"
+            | "primary"
+            | "playbackRateControls"
+            | "mute"
+            | "volume"
+            | "repeat"
+            | "displaytitle"
+            | "displaydescription" => {
                 cursor.scalar()?;
             }
             "drm" | "license" | "key" | "headers" | "skinToken" | "encrypted" | "protected"
@@ -297,7 +378,8 @@ pub fn parse(text: &str, layout: Layout) -> Result<List<'_>> {
         cursor.need(',')?;
     }
     if !single.fields.is_empty() {
-        if fields.contains(&"sources") || single.text(layout.field()).is_none()
+        if fields.contains(&"sources")
+            || single.text(layout.field()).is_none()
             || single.get("src").is_some() && single.get("file").is_some()
         {
             return Err(Failure::InvalidResponse);
@@ -326,10 +408,20 @@ mod tests {
         assert_eq!(listed.video[1].text("label"), Some("480p"));
         assert_eq!(listed.captions[0].text("label"), Some("English"));
         assert!(parse(raw, Layout::Jw).is_err());
-        assert!(parse("new Playerjs({file:'[480p]https://media.example.org/a.mp4'+value});",
-            Layout::Secvideo).is_err());
-        assert!(parse("new Playerjs({file:'https://media.example.org/a.mp4'});",
-            Layout::Secvideo).is_err());
+        assert!(
+            parse(
+                "new Playerjs({file:'[480p]https://media.example.org/a.mp4'+value});",
+                Layout::Secvideo
+            )
+            .is_err()
+        );
+        assert!(
+            parse(
+                "new Playerjs({file:'https://media.example.org/a.mp4'});",
+                Layout::Secvideo
+            )
+            .is_err()
+        );
     }
 
     #[test]
@@ -357,7 +449,10 @@ mod tests {
         assert_eq!(raw.video[0].text("file"), Some("/watch.mp4"));
         assert_eq!(raw.captions[0].text("kind"), Some("captions"));
         let source = r#"var options = {sourcesCode:[{src:"/quiet.mp4",res:720}]};"#;
-        assert_eq!(parse(source, Layout::Vidoza).expect("file").video[0].get("res"), Some("720"));
+        assert_eq!(
+            parse(source, Layout::Vidoza).expect("file").video[0].get("res"),
+            Some("720")
+        );
         assert!(parse(source, Layout::Jw).is_err());
     }
 

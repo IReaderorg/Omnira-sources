@@ -3,9 +3,7 @@
 //! contract only. Never invoke a challenge handler or forward a referrer.
 use super::{ImdbTarget, catalog, film};
 use crate::renditions;
-use omnira_source_sdk::{
-    capabilities::Failure, content::Track, templates::playback::Links,
-};
+use omnira_source_sdk::{capabilities::Failure, content::Track, templates::playback::Links};
 use serde_json::Value;
 use std::collections::BTreeSet;
 use std::hash::{DefaultHasher, Hasher};
@@ -13,11 +11,7 @@ use std::hash::{DefaultHasher, Hasher};
 pub(super) const KEY: &str = "primesrc";
 pub(super) const ORIGIN: &str = "https://primesrc.me";
 
-pub(super) fn offer(
-    kind: &str,
-    id: &str,
-    mapped: Option<&str>,
-) -> Result<Option<Track>, Failure> {
+pub(super) fn offer(kind: &str, id: &str, mapped: Option<&str>) -> Result<Option<Track>, Failure> {
     let Some(identity) = (if kind == "anime" { mapped } else { Some(id) }) else {
         return Ok(None);
     };
@@ -43,9 +37,11 @@ fn listing(target: &ImdbTarget<'_>) -> String {
 
 fn fetch(url: &str) -> Result<Value, Failure> {
     let reply = catalog::anonymous_get(url)?;
-    if reply.headers.iter().any(|(k, v)| {
-        k.eq_ignore_ascii_case("cf-mitigated") && v.eq_ignore_ascii_case("challenge")
-    }) || reply.body.contains("<title>Just a moment...</title>")
+    if reply
+        .headers
+        .iter()
+        .any(|(k, v)| k.eq_ignore_ascii_case("cf-mitigated") && v.eq_ignore_ascii_case("challenge"))
+        || reply.body.contains("<title>Just a moment...</title>")
         || reply.body.contains("challenges.cloudflare.com/turnstile")
     {
         return Err(Failure::Verification);
@@ -58,18 +54,35 @@ fn fetch(url: &str) -> Result<Value, Failure> {
 }
 
 fn public(row: &Value) -> bool {
-    row.is_object() && renditions::direct(row)
-        && ["error", "locked", "token", "authorization", "requiresLogin", "premium",
-            "password", "challenge", "protected", "referrer", "cookie", "external"]
-            .iter().all(|field| row[*field].is_null() || row[*field] == false)
+    row.is_object()
+        && renditions::direct(row)
+        && [
+            "error",
+            "locked",
+            "token",
+            "authorization",
+            "requiresLogin",
+            "premium",
+            "password",
+            "challenge",
+            "protected",
+            "referrer",
+            "cookie",
+            "external",
+        ]
+        .iter()
+        .all(|field| row[*field].is_null() || row[*field] == false)
         && row.get("success").is_none_or(|ok| ok == true)
 }
 
 fn same_target(row: &Value, target: &ImdbTarget<'_>) -> bool {
     let matches = |v: &Value, n: Option<u32>| {
-        v.is_null() || n.is_some_and(|n| v == n || v.as_str().and_then(super::coordinate) == Some(n))
+        v.is_null()
+            || n.is_some_and(|n| v == n || v.as_str().and_then(super::coordinate) == Some(n))
     };
-    ["imdb", "imdb_id"].iter().all(|f| row[*f].is_null() || row[*f] == target.imdb)
+    ["imdb", "imdb_id"]
+        .iter()
+        .all(|f| row[*f].is_null() || row[*f] == target.imdb)
         && matches(&row["season"], target.episode.map(|p| p.0))
         && matches(&row["episode"], target.episode.map(|p| p.1))
 }
@@ -79,7 +92,8 @@ fn same_target(row: &Value, target: &ImdbTarget<'_>) -> bool {
 fn selector(server: &Value) -> Option<&str> {
     server["key"].as_str().filter(|s| {
         (1..=64).contains(&s.len())
-            && s.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-')
+            && s.bytes()
+                .all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-')
     })
 }
 
@@ -93,13 +107,16 @@ fn file(mut row: Value, server: &Value) -> Option<Value> {
     let path = url[origin.len()..].split('?').next()?;
     let name = path.rsplit('/').next()?;
     let ext = name.rsplit_once('.')?.1;
-    if !["mp4", "m4v", "webm", "m3u8", "mpd"].iter().any(|v| ext.eq_ignore_ascii_case(v))
+    if !["mp4", "m4v", "webm", "m3u8", "mpd"]
+        .iter()
+        .any(|v| ext.eq_ignore_ascii_case(v))
         || super::anizone::preview(path)
         || row.get("url").is_some_and(|v| !v.is_null() && *v != link)
     {
         return None;
     }
-    let label = server["name"].as_str()
+    let label = server["name"]
+        .as_str()
         .and_then(renditions::caption_label)
         .filter(|v| v.len() <= 48 && v.chars().all(|c| c.is_alphanumeric() || " _-".contains(c)))
         .unwrap_or("PrimeSrc");
@@ -135,8 +152,10 @@ fn proposals(
     if !same_target(&result, target) {
         return Err(Failure::Stale);
     }
-    let servers = result["servers"].as_array()
-        .filter(|rows| rows.len() <= 128).ok_or(Failure::InvalidResponse)?;
+    let servers = result["servers"]
+        .as_array()
+        .filter(|rows| rows.len() <= 128)
+        .ok_or(Failure::InvalidResponse)?;
     let mut seen = BTreeSet::new();
     let mut urls = BTreeSet::new();
     let mut rows = Vec::new();
@@ -148,21 +167,23 @@ fn proposals(
         if !public(server) || !same_target(server, target) {
             continue;
         }
-        let Some(key) = selector(server).filter(|key| seen.insert(*key)) else { continue };
+        let Some(key) = selector(server).filter(|key| seen.insert(*key)) else {
+            continue;
+        };
         let mut reply = match get(&format!("{ORIGIN}/api/v1/l?key={key}")) {
             Ok(reply) => reply,
             Err(Failure::Removed) => continue,
             Err(e) => return Err(e),
         };
-        if !same_target(&reply, target)
-            || reply.get("key").is_some_and(|k| k != key)
-        {
+        if !same_target(&reply, target) || reply.get("key").is_some_and(|k| k != key) {
             return Err(Failure::Stale);
         }
         if !public(&reply) {
             continue;
         }
-        let Ok(until) = film::deadline(&[&result, server, &reply]) else { continue };
+        let Ok(until) = film::deadline(&[&result, server, &reply]) else {
+            continue;
+        };
         if let Some(url) = reply["link"].as_str()
             && (reply["url"].is_null() || reply["url"] == url)
         {
@@ -194,7 +215,9 @@ pub(super) fn routed(kind: &str, id: &str, links: &mut Links) -> Result<film::Ch
         Some(_) => return Err(Failure::Unsupported),
         None => (1, id),
     };
-    let target = ImdbTarget::parse(raw).filter(|t| t.supports(kind)).ok_or(Failure::Unsupported)?;
+    let target = ImdbTarget::parse(raw)
+        .filter(|t| t.supports(kind))
+        .ok_or(Failure::Unsupported)?;
     proposals(&target, attempts, links, fetch)
 }
 
@@ -205,7 +228,9 @@ mod tests {
     use serde_json::json;
 
     fn collect(
-        target: &ImdbTarget<'_>, attempts: usize, links: &mut Links,
+        target: &ImdbTarget<'_>,
+        attempts: usize,
+        links: &mut Links,
         get: impl FnMut(&str) -> Result<Value, Failure>,
     ) -> Result<(), Failure> {
         film::direct(proposals(target, attempts, links, get)?)
@@ -219,15 +244,23 @@ mod tests {
                 Ok(json!({"servers":[{"key":"one"},{"key":"two"}]})),
                 Ok(json!({"link":"https://videzz.net/embed-Library01.html"})),
                 secondary,
-            ].into_iter();
+            ]
+            .into_iter();
             proposals(&target, 2, links, |_| replies.next().unwrap())
         };
-        for error in [Failure::RateLimited, Failure::Permission, Failure::Verification] {
+        for error in [
+            Failure::RateLimited,
+            Failure::Permission,
+            Failure::Verification,
+        ] {
             assert!(matches!(resolve(Err(error), &mut Links::default()), Err(e) if e == error));
         }
         let picked = resolve(Err(Failure::Removed), &mut Links::default()).unwrap();
         assert_eq!(picked.tracks.len(), 1);
-        assert_eq!(picked.tracks[0].deferred_key.as_deref(), Some("extract/org.omnira.en.videzzpublic/public1.Library01"));
+        assert_eq!(
+            picked.tracks[0].deferred_key.as_deref(),
+            Some("extract/org.omnira.en.videzzpublic/public1.Library01")
+        );
         let other = Ok(json!({"link":"https://videzz.net/embed-Library02.html"}));
         let two = resolve(other, &mut Links::default()).unwrap();
         assert_eq!(two.tracks.len(), 2);
@@ -240,7 +273,14 @@ mod tests {
         assert!(mixed.direct);
         assert_eq!(mixed.tracks.len(), 1);
         assert_eq!(mixed.tracks[0].key, picked.tracks[0].key);
-        assert_eq!(links.segment(Edition::movie(), "main").unwrap().tracks.len(), 1);
+        assert_eq!(
+            links
+                .segment(Edition::movie(), "main")
+                .unwrap()
+                .tracks
+                .len(),
+            1
+        );
     }
 
     #[test]
@@ -261,13 +301,17 @@ mod tests {
                 4 => Ok(json!({"link":"https://video.example.org/main.m3u8"})),
                 _ => panic!("request budget"),
             }
-        }).unwrap();
-        assert_eq!(urls, [
-            format!("{ORIGIN}/api/v1/s?imdb=tt1234&season=2&episode=1&type=tv"),
-            format!("{ORIGIN}/api/v1/l?key=first"),
-            format!("{ORIGIN}/api/v1/l?key=second"),
-            format!("{ORIGIN}/api/v1/l?key=last"),
-        ]);
+        })
+        .unwrap();
+        assert_eq!(
+            urls,
+            [
+                format!("{ORIGIN}/api/v1/s?imdb=tt1234&season=2&episode=1&type=tv"),
+                format!("{ORIGIN}/api/v1/l?key=first"),
+                format!("{ORIGIN}/api/v1/l?key=second"),
+                format!("{ORIGIN}/api/v1/l?key=last"),
+            ]
+        );
         let tracks = links.segment(Edition::series(), "main").unwrap().tracks;
         assert_eq!(tracks.len(), 1);
         assert_eq!(tracks[0].label, "1080p");
@@ -277,7 +321,11 @@ mod tests {
     #[test]
     fn anonymous_fallback_stops_on_permission_and_verification() {
         let target = ImdbTarget::parse("tt1234").unwrap();
-        for error in [Failure::Permission, Failure::Verification, Failure::RateLimited] {
+        for error in [
+            Failure::Permission,
+            Failure::Verification,
+            Failure::RateLimited,
+        ] {
             let mut calls = 0;
             let result = collect(&target, 3, &mut Links::default(), |_| {
                 calls += 1;
@@ -298,9 +346,12 @@ mod tests {
         let mut replies = [
             json!({"servers":[{"key":"a"},{"key":"b"}]}),
             json!({"link":"https://media.example.org/x.mp4","drm":true}),
-        ].into_iter();
+        ]
+        .into_iter();
         assert_eq!(
-            collect(&target, 1, &mut Links::default(), |_| Ok(replies.next().unwrap())),
+            collect(&target, 1, &mut Links::default(), |_| Ok(replies
+                .next()
+                .unwrap())),
             Err(Failure::Unavailable)
         );
         assert!(!same_target(&json!({"season":1}), &target));

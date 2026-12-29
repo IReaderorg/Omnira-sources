@@ -3,6 +3,105 @@
   "source": "org.omnira.local.cinestream",
   "cases": [
     {
+      "name": "movie-server-index-without-resolver-grants",
+      "request": {
+        "op": "resolve", "version": 1, "role": "playback_index",
+        "work_key": "meta/movie/tt9100041.json"
+      },
+      "grants": ["https://v3-cinemeta.strem.io"],
+      "responses": [{
+        "url": "https://v3-cinemeta.strem.io/meta/movie/tt9100041.json",
+        "contentType": "application/json",
+        "body": "{\"meta\":{\"type\":\"movie\",\"id\":\"tt9100041\",\"name\":\"River Light\",\"year\":2022,\"country\":\"Canada\"}}",
+        "expectRequest": {"cookie": false, "credential": "none"}
+      }],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "meta/movie/tt9100041.json",
+          "parts": [{"key": "film", "segments": [{"key": "main", "tracks": [
+            {"key": "vaplayer"},
+            {"key": "archive"},
+            {"key": "primesrc", "deferred_key": "links.v1.builtin.primesrc.steps.movie.many.tt9100041"},
+            {"key": "projectfreetv", "deferred_key": "links.v1.builtin.projectfreetv.movie.tt9100041.y2022"},
+            {"key": "skymovies"},
+            {"key": "mlsbd"},
+            {"key": "bollyflix"},
+            {"key": "akwam"},
+            {"key": "vegamovies"},
+            {"key": "moviesdrive"},
+            {"key": "4khdhub", "deferred_key": "links.v1.builtin.4khdhub.movie.tt9100041"},
+            {"key": "fibwatch", "deferred_key": "links.v1.builtin.fibwatch.steps.movie.tt9100041"},
+            {"key": "movies4u", "deferred_key": "links.v1.builtin.movies4u.steps.movie.tt9100041"},
+            {"key": "uhdmovies", "deferred_key": "links.v1.builtin.uhdmovies.movie.tt9100041"},
+            {"key": "moviesmod", "deferred_key": "links.v1.builtin.moviesmod.steps.movie.tt9100041"},
+            {"key": "hdhub4u", "deferred_key": "links.v1.builtin.hdhub4u.steps.movie.tt9100041"}
+          ]}]}]
+        }
+      }
+    },
+    {
+      "name": "series-server-index-keeps-country-and-episode",
+      "request": {
+        "op": "resolve", "version": 1, "role": "playback_index",
+        "work_key": "meta/series/tt9100042.json"
+      },
+      "grants": ["https://v3-cinemeta.strem.io"],
+      "responses": [{
+        "url": "https://v3-cinemeta.strem.io/meta/series/tt9100042.json",
+        "contentType": "application/json",
+        "body": "{\"meta\":{\"type\":\"series\",\"id\":\"tt9100042\",\"name\":\"River Light\",\"year\":2022,\"country\":\"India\",\"videos\":[{\"id\":\"tt9100042:2:3\",\"season\":2,\"episode\":3,\"firstAired\":\"2024-02-01\"}]}}",
+        "expectRequest": {"cookie": false, "credential": "none"}
+      }],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "meta/series/tt9100042.json",
+          "parts": [{"key": "s2-e3", "segments": [{"key": "main", "tracks": [
+            {"key": "vaplayer"},
+            {"key": "archive"},
+            {"key": "primesrc"},
+            {"key": "projectfreetv", "deferred_key": "links.v1.builtin.projectfreetv.series.tt9100042.2.3.y2024"},
+            {"key": "skymovies"},
+            {"key": "bollyflix"},
+            {"key": "akwam"},
+            {"key": "rogmovies", "deferred_key": "links.v1.builtin.rogmovies.steps.series.tt9100042.2.3"},
+            {"key": "moviesdrive"},
+            {"key": "movies4u"},
+            {"key": "topmovies", "deferred_key": "links.v1.builtin.topmovies.steps.series.tt9100042.2.3"},
+            {"key": "hdhub4u"}
+          ]}]}]
+        }
+      }
+    },
+    {
+      "name": "anime-native-server-index-without-crosswalk",
+      "request": {
+        "op": "resolve", "version": 1, "role": "playback_index",
+        "work_key": "anime/42/"
+      },
+      "grants": ["https://anime-kitsu.strem.fun"],
+      "responses": [{
+        "url": "https://anime-kitsu.strem.fun/meta/anime/kitsu%3A42.json",
+        "contentType": "application/json",
+        "body": "{\"meta\":{\"type\":\"series\",\"id\":\"kitsu:42\",\"name\":\"River Light\",\"year\":2022,\"videos\":[{\"id\":\"kitsu:42:2\",\"season\":1,\"episode\":2}]}}",
+        "expectRequest": {"cookie": false, "credential": "none"}
+      }],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "anime/42/",
+          "parts": [{"key": "s1-e2", "segments": [{"key": "main", "tracks": [
+            {"key": "anizone"},
+            {"key": "tokyoinsider"},
+            {"key": "anineko"},
+            {"key": "anidb", "deferred_key": "links.v1.builtin.anidb.steps.anime.kitsu.42.2.y2022"},
+            {"key": "anikoto", "deferred_key": "links.v1.builtin.anikoto.steps.anime.kitsu.42.2.y2022"}
+          ]}]}]
+        }
+      }
+    },
+    {
       "name": "unreviewed-provider",
       "request": {
         "op": "resolve",

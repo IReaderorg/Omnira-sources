@@ -1,42 +1,45 @@
 use crate::{SITE, reader::*};
 use omnira_source_sdk::{simple::encode_query_component as encode, templates::catalog::Select};
 
-const TAG: Select<'static> = Select { id: "tag", label: "分类", options: &[
-    ("全部", "全部"),
-    ("青春", "青春"),
-    ("性感", "性感"),
-    ("长腿", "长腿"),
-    ("多人", "多人"),
-    ("御姐", "御姐"),
-    ("巨乳", "巨乳"),
-    ("新婚", "新婚"),
-    ("媳妇", "媳妇"),
-    ("暧昧", "暧昧"),
-    ("清纯", "清纯"),
-    ("调教", "调教"),
-    ("少妇", "少妇"),
-    ("风骚", "风骚"),
-    ("同居", "同居"),
-    ("淫乱", "淫乱"),
-    ("好友", "好友"),
-    ("女神", "女神"),
-    ("诱惑", "诱惑"),
-    ("偷情", "偷情"),
-    ("出轨", "出轨"),
-    ("正妹", "正妹"),
-    ("家教", "家教"),
-] };
-const AREA: Select<'static> = Select { id: "area", label: "地区", options: &[
-    ("全部", "-1"),
-    ("韩国", "1"),
-    ("日本", "2"),
-    ("台湾", "3"),
-] };
-const END: Select<'static> = Select { id: "end", label: "进度", options: &[
-    ("全部", "-1"),
-    ("连载中", "0"),
-    ("已完结", "1"),
-] };
+const TAG: Select<'static> = Select {
+    id: "tag",
+    label: "分类",
+    options: &[
+        ("全部", "全部"),
+        ("青春", "青春"),
+        ("性感", "性感"),
+        ("长腿", "长腿"),
+        ("多人", "多人"),
+        ("御姐", "御姐"),
+        ("巨乳", "巨乳"),
+        ("新婚", "新婚"),
+        ("媳妇", "媳妇"),
+        ("暧昧", "暧昧"),
+        ("清纯", "清纯"),
+        ("调教", "调教"),
+        ("少妇", "少妇"),
+        ("风骚", "风骚"),
+        ("同居", "同居"),
+        ("淫乱", "淫乱"),
+        ("好友", "好友"),
+        ("女神", "女神"),
+        ("诱惑", "诱惑"),
+        ("偷情", "偷情"),
+        ("出轨", "出轨"),
+        ("正妹", "正妹"),
+        ("家教", "家教"),
+    ],
+};
+const AREA: Select<'static> = Select {
+    id: "area",
+    label: "地区",
+    options: &[("全部", "-1"), ("韩国", "1"), ("日本", "2"), ("台湾", "3")],
+};
+const END: Select<'static> = Select {
+    id: "end",
+    label: "进度",
+    options: &[("全部", "-1"), ("连载中", "0"), ("已完结", "1")],
+};
 
 pub fn filters() -> Vec<FilterDef> {
     vec![TAG.definition(), AREA.definition(), END.definition()]
@@ -50,7 +53,10 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     let mut books = vec![];
     let query = !q.is_empty();
     if query && n > 1 {
-        return Ok(BookPage { books, has_next_page: false });
+        return Ok(BookPage {
+            books,
+            has_next_page: false,
+        });
     }
     if query && let Some(page) = links::from_link(q, &["ikanmh.xyz", "ikanmh.cc", "jjmhw12.top"])? {
         return Ok(page);
@@ -77,8 +83,14 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
         ("ul.manga-list-2 > li", "img[data-original]")
     };
     for item in doc.select(selector)? {
-        let link = if query { None } else { item.select_first(".manga-list-2-title a[href]")? };
-        let Some(link) = link.or(item.select_first("a[href]")?) else { continue };
+        let link = if query {
+            None
+        } else {
+            item.select_first(".manga-list-2-title a[href]")?
+        };
+        let Some(link) = link.or(item.select_first("a[href]")?) else {
+            continue;
+        };
         let title = if query {
             field(&item, "p.book-list-info-title")?
         } else if link.text().is_empty() {
@@ -89,10 +101,20 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
         let Some(title) = title else { continue };
         let path = href(&link)?;
         validate(&path)?;
-        books.push(book(&path, &title, attr(&item, cover_selector, "data-original")?.as_deref())?);
+        books.push(book(
+            &path,
+            &title,
+            attr(&item, cover_selector, "data-original")?.as_deref(),
+        )?);
     }
-    let more = !query && doc.select_first("div.pagination a.paginate-btn[title='下一页']")?.is_some();
-    Ok(BookPage { books, has_next_page: more })
+    let more = !query
+        && doc
+            .select_first("div.pagination a.paginate-btn[title='下一页']")?
+            .is_some();
+    Ok(BookPage {
+        books,
+        has_next_page: more,
+    })
 }
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {
@@ -100,10 +122,17 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     let doc = document(&key)?;
     let author = links::information(&doc, "作者")?;
     Ok(BookDetails {
-        key, title: field(&doc, "p.detail-main-info-title")?.ok_or(BAD)?, author,
+        key,
+        title: field(&doc, "p.detail-main-info-title")?.ok_or(BAD)?,
+        author,
         cover_url: cover(attr(&doc, ".detail-main-cover img", "data-original")?.as_deref()),
-        description: field(&doc, "p.detail-desc")?, status: field(&doc, "span.detail-list-title-1")?,
-        genres: doc.select("p.detail-main-info-class a")?.iter().map(Node::text).collect(),
+        description: field(&doc, "p.detail-desc")?,
+        status: field(&doc, "span.detail-list-title-1")?,
+        genres: doc
+            .select("p.detail-main-info-class a")?
+            .iter()
+            .map(Node::text)
+            .collect(),
     })
 }
 
@@ -111,17 +140,28 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     let mut chapters = vec![];
     if n == 1 {
         let doc = document(&format!("{SITE}/{path}"))?;
-        for a in doc.select("ul#detail-list-select a.chapteritem")?.iter().rev() {
+        for a in doc
+            .select("ul#detail-list-select a.chapteritem")?
+            .iter()
+            .rev()
+        {
             let id = href(a)?;
             work_path(&id, "chapter/")?;
             let label = a.text();
             let number = label.split_once('第').and_then(|(_, s)| {
-                s.chars().take_while(char::is_ascii_digit).collect::<String>().parse().ok()
+                s.chars()
+                    .take_while(char::is_ascii_digit)
+                    .collect::<String>()
+                    .parse()
+                    .ok()
             });
             chapters.push(chapter(path, &id, &label, number)?);
         }
     }
-    Ok(ChapterPage { chapters, has_next_page: false })
+    Ok(ChapterPage {
+        chapters,
+        has_next_page: false,
+    })
 }
 
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {

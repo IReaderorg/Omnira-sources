@@ -17,7 +17,9 @@ static SITE: Site = Site {
 struct Provider;
 
 impl mihon_archive::Config for Provider {
-    fn site() -> &'static Site { &SITE }
+    fn site() -> &'static Site {
+        &SITE
+    }
     const ARCHIVE: mihon_archive::Archive = mihon_archive::Archive::Oots;
     const AUTHOR: &'static str = "Rich Burlew";
     const COVER: &'static str = "https://i.giantitp.com/redesign/Icon_Comics_OOTS.gif";

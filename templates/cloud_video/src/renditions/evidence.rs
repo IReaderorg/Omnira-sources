@@ -9,9 +9,12 @@ pub(super) fn preview(raw: &str) -> bool {
 
 pub(super) fn handler(name: &str) -> bool {
     name.rsplit_once('.').is_some_and(|(stem, ext)| {
-        !stem.is_empty() && !stem.contains('.') && matches!(
-            ext.to_ascii_lowercase().as_str(), "php" | "aspx" | "ashx" | "cgi" | "do" | "jsp"
-        )
+        !stem.is_empty()
+            && !stem.contains('.')
+            && matches!(
+                ext.to_ascii_lowercase().as_str(),
+                "php" | "aspx" | "ashx" | "cgi" | "do" | "jsp"
+            )
     })
 }
 
@@ -25,28 +28,47 @@ pub(super) fn public_file(row: &Value, url: &str, caption: bool) -> bool {
     }
     for piece in path.split('/') {
         let part = piece.to_ascii_lowercase();
-        if matches!(part.as_str(), "." | ".." | "login" | "embed" | "iframe" | "proxy" | "redirect")
-            || part.contains("%2e") || part.contains("%5c")
+        if matches!(
+            part.as_str(),
+            "." | ".." | "login" | "embed" | "iframe" | "proxy" | "redirect"
+        ) || part.contains("%2e")
+            || part.contains("%5c")
         {
             return false;
         }
     }
     if query.split('&').any(|pair| {
         let (key, value) = pair.split_once('=').unwrap_or((pair, ""));
-        key.contains('%') || matches!(key.to_ascii_lowercase().as_str(),
-            "headers" | "cookie" | "authorization" | "password" | "api_key" | "referer"
-                | "referrer" | "target" | "redirect" | "redirect_uri" | "proxy" | "url")
-            || value.starts_with("//") || value.contains("://")
+        key.contains('%')
+            || matches!(
+                key.to_ascii_lowercase().as_str(),
+                "headers"
+                    | "cookie"
+                    | "authorization"
+                    | "password"
+                    | "api_key"
+                    | "referer"
+                    | "referrer"
+                    | "target"
+                    | "redirect"
+                    | "redirect_uri"
+                    | "proxy"
+                    | "url"
+            )
+            || value.starts_with("//")
+            || value.contains("://")
     }) {
         return false;
     }
     // Standalone audio cannot be a provider's primary video. A declared
     // audio/mpegurl playlist stays intact with its in-band audio groups.
     for field in ["kind", "type", "role"] {
-        let Some(value) = row[field].as_str() else { continue };
+        let Some(value) = row[field].as_str() else {
+            continue;
+        };
         match value.trim().to_ascii_lowercase().as_str() {
             "audio" | "html" | "embed" | "json" | "iframe" | "external" | "redirect"
-                | "torrent" => return false,
+            | "torrent" => return false,
             "video" if caption => return false,
             "caption" | "captions" | "subtitle" | "subtitles" if !caption => return false,
             _ => {}
@@ -97,7 +119,9 @@ pub(super) fn expiry(row: &Value) -> Option<Option<u64>> {
         if row[key].is_null() {
             continue;
         }
-        let time = row[key].as_u64().filter(|n| (1..=253_402_300_799).contains(n))?;
+        let time = row[key]
+            .as_u64()
+            .filter(|n| (1..=253_402_300_799).contains(n))?;
         end = Some(end.map_or(time, |old: u64| old.min(time)));
     }
     Some(end)

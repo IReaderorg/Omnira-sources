@@ -5,7 +5,10 @@ static SITE: Site = Site {
     id: "org.omnira.en.mlbblore",
     name: "MLBB Lore Comics",
     lang: "en",
-    origins: &["https://play.mobilelegends.com", "https://api.mobilelegends.com"],
+    origins: &[
+        "https://play.mobilelegends.com",
+        "https://api.mobilelegends.com",
+    ],
     nsfw: false,
     latest: true,
     direction: "ltr",

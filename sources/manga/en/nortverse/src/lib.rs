@@ -8,14 +8,12 @@ const SITE: &str = "https://nortverse.com";
 const BASE: &str = "https://nortverse.com";
 const SLUG: &str = "nortverse";
 const ORIGINS: &[&str] = &[SITE];
-const KIND: &str = "comic";
-const DESCRIPTION: &str = "Nortverse · en · comic";
+const KIND: &str = "manga";
+const DESCRIPTION: &str = "Nortverse · en · manga";
 const MATURE: bool = true;
 const LATEST: bool = false;
 
-const ARCHIVES: &[(&str,&str,&str)] = &[
-    ("/comic/", "Nortverse", "nortuet"),
-];
+const ARCHIVES: &[(&str, &str, &str)] = &[("/comic/", "Nortverse", "nortuet")];
 
 #[path = "../../../../../templates/mihon_english/comic.rs"]
 mod family;

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Public catalogs and readers ported from the corresponding Keiyoushi src/en modules.
+use super::reader_helpers::cover;
 use super::*;
 use serde_json::Value;
 use omnira_source_sdk::simple::encode_query_component as encode;

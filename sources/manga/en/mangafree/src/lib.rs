@@ -1,8 +1,8 @@
 //! Apache-2.0. Adapted from Keiyoushi extensions-source@79b9d048914d
 //! src/en/mangafree (Eggplants.kt) and lib-multisrc/madara.
 //! Upstream Mihon IDs (attribution only): 3386549954655095711.
-use mihon_madara::{Guest, Profile, Site};
 use mihon_madara::{ChapterMode, Madara};
+use mihon_madara::{Guest, Profile, Site};
 
 struct Provider;
 

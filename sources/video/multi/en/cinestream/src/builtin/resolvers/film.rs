@@ -2,28 +2,25 @@
 //! ProjectFreeTV/PrimeSrc call loadExtractor on a returned URL in CSX.
 //! Here a selected server may propose independently reviewed public
 //! players. No returned URL is ever fetched by CineStream.
-use super::{primesrc, projectfreetv, regional};
+use super::{mediafire, primesrc, projectfreetv, regional, registered};
 use omnira_regional_video::{media, routing};
-use serde_json::Value;
-use std::hash::{DefaultHasher, Hasher};
 use omnira_source_sdk::{
     capabilities::Failure,
     content::{Page, Request, Track},
     host::settings,
     templates::{media::Edition, playback::Links},
 };
-
-#[path = "../../../../../../../../extractors/sendnow_public/src/routes.rs"]
-mod registered;
-#[path = "../../../../../../../../extractors/mediafire_public/src/reference.rs"]
-mod mediafire;
+use serde_json::Value;
+use std::hash::{DefaultHasher, Hasher};
 
 /// Match the registered player before treating the path as media. An
 /// unsupported edition or malformed asset on this host is not a file.
 pub(super) fn player_origin(url: &str) -> bool {
     let relay = omnira_regional_video::players::MODIPLAY;
     registered::public_player_origin(url)
-        || url.strip_prefix(relay.origin).is_some_and(|p| p.starts_with('/'))
+        || url
+            .strip_prefix(relay.origin)
+            .is_some_and(|p| p.starts_with('/'))
 }
 
 pub(super) fn player(url: &str, kind: &str) -> Option<Track> {
@@ -51,21 +48,29 @@ pub(super) fn player(url: &str, kind: &str) -> Option<Track> {
 
 fn proposal(url: &str) -> Option<Track> {
     use registered::Service;
-    if url.len() > 512 || url.contains(['?', '#', '%', '\\'])
-        || !url.starts_with("https://") || super::anizone::preview(url)
+    if url.len() > 512
+        || url.contains(['?', '#', '%', '\\'])
+        || !url.starts_with("https://")
+        || super::anizone::preview(url)
     {
         return None;
     }
     if let Some(asset) = mediafire::asset(url) {
         let page = mediafire::selected(&asset).ok()?;
-        if page.page != url || page.id.is_empty()
+        if page.page != url
+            || page.id.is_empty()
             || page.name.is_some_and(|n| !mediafire::permitted_name(n))
         {
             return None;
         }
         let mut track = Track::extracted(
-            "mediafire", "video", mediafire::LABEL, mediafire::SERVICE, &asset,
-        ).ok()?;
+            "mediafire",
+            "video",
+            mediafire::LABEL,
+            mediafire::SERVICE,
+            &asset,
+        )
+        .ok()?;
         track.server = Some(mediafire::LABEL.into());
         track.seekable = true;
         return Some(track);
@@ -74,7 +79,8 @@ fn proposal(url: &str) -> Option<Track> {
         return Some(track);
     }
     let site = registered::km_route(url).or_else(|| {
-        [Service::Vidoza, Service::Videzz, Service::FourShared].into_iter()
+        [Service::Vidoza, Service::Videzz, Service::FourShared]
+            .into_iter()
             .find(|svc| svc.code(url).is_some())
     })?;
     let track = site.proposed(url).ok()?;
@@ -93,7 +99,8 @@ pub(super) fn deadline(rows: &[&Value]) -> Result<Option<u64>, Failure> {
             if row[key].is_null() {
                 continue;
             }
-            let value = row[key].as_u64()
+            let value = row[key]
+                .as_u64()
                 .filter(|s| (1..=253_402_300_799).contains(s))
                 .ok_or(Failure::InvalidResponse)?;
             until = Some(until.map_or(value, |old: u64| old.min(value)));
@@ -116,11 +123,17 @@ impl Choices {
 
     pub(super) fn offer(&mut self, mut track: Track, rows: &[&Value]) {
         let Ok(until) = deadline(rows) else { return };
-        let Some(handle) = track.deferred_key.as_deref() else { return };
+        let Some(handle) = track.deferred_key.as_deref() else {
+            return;
+        };
         if track.url.is_some() || track.kind != "video" || track.cast || track.download {
             return;
         }
-        if let Some(old) = self.tracks.iter_mut().find(|t| t.deferred_key == track.deferred_key) {
+        if let Some(old) = self
+            .tracks
+            .iter_mut()
+            .find(|t| t.deferred_key == track.deferred_key)
+        {
             old.expires_at = old.expires_at.into_iter().chain(until).min();
             return;
         }
@@ -133,16 +146,30 @@ impl Choices {
         identity.write(handle.as_bytes());
         track.key = format!("resolver-{:016x}", identity.finish());
         track.expires_at = until;
-        if let Some(n) = rows.iter().find_map(|r| r["quality"].as_str().and_then(media::quality)) {
+        if let Some(n) = rows
+            .iter()
+            .find_map(|r| r["quality"].as_str().and_then(media::quality))
+        {
             track.label.push_str(&format!(" {n}p"));
         }
-        if let Some(lang) = rows.iter().find_map(|row| {
-            row["lang"].as_str().or_else(|| row["language"].as_str()).and_then(media::language)
-        }).filter(|s| (2..=3).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_alphabetic())) {
+        if let Some(lang) = rows
+            .iter()
+            .find_map(|row| {
+                row["lang"]
+                    .as_str()
+                    .or_else(|| row["language"].as_str())
+                    .and_then(media::language)
+            })
+            .filter(|s| (2..=3).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_alphabetic()))
+        {
             track.language = Some(lang.to_ascii_lowercase());
-            track.label.push_str(&format!(" {}", lang.to_ascii_uppercase()));
+            track
+                .label
+                .push_str(&format!(" {}", lang.to_ascii_uppercase()));
         }
-        if let Some(edition) = rows.iter().find_map(|r| r["edition"].as_str())
+        if let Some(edition) = rows
+            .iter()
+            .find_map(|r| r["edition"].as_str())
             .filter(|e| matches!(*e, "Dual audio" | "Multi audio" | "Dubbed"))
         {
             track.edition = Some(edition.to_owned());
@@ -157,11 +184,15 @@ impl Choices {
             return Err(Failure::Unavailable);
         }
         self.direct = direct;
-        self.tracks.sort_by(|a, b| a.label.cmp(&b.label).then(a.key.cmp(&b.key)));
+        self.tracks
+            .sort_by(|a, b| a.label.cmp(&b.label).then(a.key.cmp(&b.key)));
         // Opaque handles stay out of UI labels even on identical mirrors.
         let mut from = 0;
         while from < self.tracks.len() {
-            let count = self.tracks[from..].iter().take_while(|t| t.label == self.tracks[from].label).count();
+            let count = self.tracks[from..]
+                .iter()
+                .take_while(|t| t.label == self.tracks[from].label)
+                .count();
             if count > 1 {
                 for (i, track) in self.tracks[from..from + count].iter_mut().enumerate() {
                     track.label.push_str(&format!(" {}", i + 1));
@@ -174,7 +205,11 @@ impl Choices {
 }
 
 pub(super) fn direct(selected: Choices) -> Result<(), Failure> {
-    if selected.direct { Ok(()) } else { Err(Failure::Unavailable) }
+    if selected.direct {
+        Ok(())
+    } else {
+        Err(Failure::Unavailable)
+    }
 }
 
 /// Called after the standard registry has validated steps and the handle.
@@ -186,10 +221,15 @@ pub(crate) fn selected(
     id: &str,
     edition: Edition<'_>,
 ) -> Result<Page, Failure> {
-    if request.cursor.is_some() { return Err(Failure::Stale); }
+    if request.cursor.is_some() {
+        return Err(Failure::Stale);
+    }
     if settings::get("playback.provider").as_deref() != Some(provider)
-        || !request.playback_links()?.is_some_and(|h| h.strip_prefix("builtin.")
-            .and_then(|v| v.split_once('.')).is_some_and(|(k, _)| k == provider))
+        || !request.playback_links()?.is_some_and(|h| {
+            h.strip_prefix("builtin.")
+                .and_then(|v| v.split_once('.'))
+                .is_some_and(|(k, _)| k == provider)
+        })
     {
         return Err(Failure::Permission);
     }
@@ -219,12 +259,16 @@ mod tests {
     fn repeats_keep_the_first_deadline_and_distinct_players_keep_their_identities() {
         let mut options = Choices::default();
         for expiry in [2_100_000_000_u64, 2_000_000_000, 2_200_000_000] {
-            options.consider("https://vidoza.net/embed-UnitCase1.html", &[
-                &serde_json::json!({"expiresAt":expiry,"lang":"it","quality":"720p"}),
-            ]);
+            options.consider(
+                "https://vidoza.net/embed-UnitCase1.html",
+                &[&serde_json::json!({"expiresAt":expiry,"lang":"it","quality":"720p"})],
+            );
         }
         let track = &options.tracks[0];
-        assert_eq!(track.deferred_key.as_deref(), Some("extract/org.omnira.en.vidozapublic/public1.UnitCase1"));
+        assert_eq!(
+            track.deferred_key.as_deref(),
+            Some("extract/org.omnira.en.vidozapublic/public1.UnitCase1")
+        );
         assert_eq!(track.expires_at, Some(2_000_000_000));
         assert_eq!(track.language.as_deref(), Some("it"));
         assert!(track.label.ends_with("720p IT"));
@@ -244,10 +288,16 @@ mod tests {
     #[test]
     fn repeated_site_labels_remain_distinct_and_bounded_without_disclosing_asset_keys() {
         let mut options = Choices::default();
-        options.consider("https://vidoza.net/embed-NoExpiry.html", &[&serde_json::json!({"expiresAt":"bad"})]);
+        options.consider(
+            "https://vidoza.net/embed-NoExpiry.html",
+            &[&serde_json::json!({"expiresAt":"bad"})],
+        );
         assert!(options.tracks.is_empty());
         for index in 10..40 {
-            options.consider(&format!("https://vidoza.net/embed-UnitCase{index}.html"), &[]);
+            options.consider(
+                &format!("https://vidoza.net/embed-UnitCase{index}.html"),
+                &[],
+            );
         }
         let picks = options.finish(true).unwrap();
         assert_eq!(picks.tracks.len(), 16);
@@ -262,9 +312,12 @@ mod tests {
     #[test]
     fn rejects_foreign_queries_private_files_and_rewritten_player_addresses() {
         for url in [
-            "https://send.now.invalid/Unit01", "https://vikingfile.com/f/Unit01?ref=123",
-            "http://one.kmcloud.lol/s/Unit01", "https://www.mediafire.com/file/Unit01/trailer.mp4/file",
-            "https://www.4shared.com/file/Unit01", "https://player.example.org/embed-UnitCase1.html",
+            "https://send.now.invalid/Unit01",
+            "https://vikingfile.com/f/Unit01?ref=123",
+            "http://one.kmcloud.lol/s/Unit01",
+            "https://www.mediafire.com/file/Unit01/trailer.mp4/file",
+            "https://www.4shared.com/file/Unit01",
+            "https://player.example.org/embed-UnitCase1.html",
         ] {
             assert!(proposal(url).is_none());
         }

@@ -1,26 +1,34 @@
 use crate::{SITE, reader::*};
 use omnira_source_sdk::{simple::encode_query_component as encode, templates::catalog::Select};
 
-const SORT: Select<'static> = Select { id: "sort", label: "Sıralama", options: &[
-    ("En Çok Okunan", "popular"),
-    ("En Yeni", "latest"),
-    ("Biten Seriler", "completed"),
-    ("Eskiden Yeniye", "oldest"),
-] };
-const GENRE: Select<'static> = Select { id: "genre", label: "Türler", options: &[
-    ("Tümü", ""),
-    ("+18", "+18"),
-    ("Aksiyon", "Aksiyon"),
-    ("Cinsellik", "Cinsellik"),
-    ("Drama", "Drama"),
-    ("Kavga", "Kavga"),
-    ("Manhwa", "Manhwa"),
-    ("Romantik", "Romantik"),
-    ("Smut", "Smut"),
-    ("Tarih", "Tarih"),
-    ("Yaoi", "Yaoi"),
-    ("Yetişkin", "Yetişkin"),
-] };
+const SORT: Select<'static> = Select {
+    id: "sort",
+    label: "Sıralama",
+    options: &[
+        ("En Çok Okunan", "popular"),
+        ("En Yeni", "latest"),
+        ("Biten Seriler", "completed"),
+        ("Eskiden Yeniye", "oldest"),
+    ],
+};
+const GENRE: Select<'static> = Select {
+    id: "genre",
+    label: "Türler",
+    options: &[
+        ("Tümü", ""),
+        ("+18", "+18"),
+        ("Aksiyon", "Aksiyon"),
+        ("Cinsellik", "Cinsellik"),
+        ("Drama", "Drama"),
+        ("Kavga", "Kavga"),
+        ("Manhwa", "Manhwa"),
+        ("Romantik", "Romantik"),
+        ("Smut", "Smut"),
+        ("Tarih", "Tarih"),
+        ("Yaoi", "Yaoi"),
+        ("Yetişkin", "Yetişkin"),
+    ],
+};
 
 pub fn filters() -> Vec<FilterDef> {
     vec![SORT.definition(), GENRE.definition()]
@@ -45,20 +53,35 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     } else if mode == "latest" {
         format!("{SITE}/latest.php?page={n}")
     } else {
-        format!("{SITE}/latest.php?page={n}&sort={}", SORT.selected(filters)?.unwrap_or("popular"))
+        format!(
+            "{SITE}/latest.php?page={n}&sort={}",
+            SORT.selected(filters)?.unwrap_or("popular")
+        )
     };
     let doc = document(&url)?;
     let mut books = vec![];
     for card in doc.select(".recent-grid .recent-card")? {
-        let Some(link) = card.select_first("a")? else { continue };
+        let Some(link) = card.select_first("a")? else {
+            continue;
+        };
         let path = href(&link)?;
         validate(&path)?;
         let title = field(&card, ".recent-card-body a .recent-card-title")?.ok_or(BAD)?;
-        let thumbnail = attr(&card, "img.recent-card-img", "data-src")?.or(attr(&card, "img.recent-card-img", "src")?);
+        let thumbnail = attr(&card, "img.recent-card-img", "data-src")?.or(attr(
+            &card,
+            "img.recent-card-img",
+            "src",
+        )?);
         books.push(book(&path, &title, thumbnail.as_deref())?);
     }
-    let has_next_page = doc.select("a.page-link")?.iter().any(|a| a.text().contains("İleri"));
-    Ok(BookPage { books, has_next_page })
+    let has_next_page = doc
+        .select("a.page-link")?
+        .iter()
+        .any(|a| a.text().contains("İleri"));
+    Ok(BookPage {
+        books,
+        has_next_page,
+    })
 }
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {
@@ -68,22 +91,40 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     for row in doc.select("*:has(> div + *)")? {
         let values = row.select(":scope > *")?;
         for pair in values.windows(2) {
-            if matches!(pair[0].text().trim().trim_end_matches(':'), "Yazar" | "Çizer") { people.push(pair[1].text()); }
+            if matches!(
+                pair[0].text().trim().trim_end_matches(':'),
+                "Yazar" | "Çizer"
+            ) {
+                people.push(pair[1].text());
+            }
         }
     }
     Ok(BookDetails {
-        key, title: field(&doc, "div.info-col h1")?.ok_or(BAD)?,
-        author: (!people.is_empty()).then(|| people.join(", ")), status: field(&doc, ".status-badge")?,
+        key,
+        title: field(&doc, "div.info-col h1")?.ok_or(BAD)?,
+        author: (!people.is_empty()).then(|| people.join(", ")),
+        status: field(&doc, ".status-badge")?,
         description: field(&doc, "div.info-col .manga-summary-box")?,
-        genres: doc.select("a[href*='genre.php'] span")?.iter().map(|a| a.text()).collect(),
+        genres: doc
+            .select("a[href*='genre.php'] span")?
+            .iter()
+            .map(|a| a.text())
+            .collect(),
         cover_url: cover(attr(&doc, "img.manga-cover-big", "src")?.as_deref()),
     })
 }
 
 pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
-    crate::cards::index(path, n, "#chapterList a.chapter-grid-item-new", |a| field(a, "div > span")?.ok_or_else(|| BAD.into()))
+    crate::cards::index(path, n, "#chapterList a.chapter-grid-item-new", |a| {
+        field(a, "div > span")?.ok_or_else(|| BAD.into())
+    })
 }
 
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {
-    linked_images(id, "img[alt*='Manga Sayfası'], img[alt*='Resmi']", &["data-src", "data-lazy-src", "src"], true)
+    linked_images(
+        id,
+        "img[alt*='Manga Sayfası'], img[alt*='Resmi']",
+        &["data-src", "data-lazy-src", "src"],
+        true,
+    )
 }

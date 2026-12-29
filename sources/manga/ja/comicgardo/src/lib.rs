@@ -19,9 +19,7 @@ const GROUPS: &[(&str, &[&str])] = &[
     ("アンソロジー・読切", &["2551460909910482483"]),
     ("連載終了作品", &["10834108156664921091"]),
 ];
-const MAGAZINES: &[(&str, &str)] = &[
-
-];
+const MAGAZINES: &[(&str, &str)] = &[];
 
 #[path = "../../../../../templates/mihon_gigaviewer/family.rs"]
 mod family;

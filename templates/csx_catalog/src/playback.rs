@@ -7,13 +7,13 @@ mod scan;
 
 pub(super) use refresh::refresh;
 
-use super::{Profile, Resolver, Selection, Site, article, details, episodes::{Marker, Numbers}, same_site};
-use europe_video::{Fail, Result, format_from_url, get, https, language, video};
-use omnira_source_sdk::{
-    content::Track,
-    host::html::Node,
-    templates::playback::Links,
+use super::{
+    Profile, Resolver, Selection, Site, article, details,
+    episodes::{Marker, Numbers},
+    same_site,
 };
+use europe_video::{Fail, Result, format_from_url, get, https, language, video};
+use omnira_source_sdk::{content::Track, host::html::Node, templates::playback::Links};
 use std::collections::BTreeMap;
 use video_listings::{Entries, ListingDetails, Offers};
 
@@ -39,9 +39,13 @@ pub const fn pages_binding<S: Site>() -> Resolver {
     Resolver {
         key: PAGES,
         supports: |item| {
-            article(item.work_key) && item.episode != (item.part_key == "film")
+            article(item.work_key)
+                && item.episode != (item.part_key == "film")
                 && "links.v1.builtin.article-pages.steps.s.".len()
-                    + item.part_key.len() + 1 + item.work_key.len() <= 246
+                    + item.part_key.len()
+                    + 1
+                    + item.work_key.len()
+                    <= 246
         },
         ..binding::<S>()
     }
@@ -74,7 +78,9 @@ impl Targets {
             (&mut self.media, 64)
         };
         if track.kind == "video"
-            && let Some(i) = list.iter().position(|old| old.kind == "video" && base(old) == key)
+            && let Some(i) = list
+                .iter()
+                .position(|old| old.kind == "video" && base(old) == key)
         {
             let previous = &list[i];
             if previous.edition == track.edition || track.edition.is_none() {
@@ -120,7 +126,8 @@ pub(super) fn index<S: Site>(
     for (key, links) in targets {
         let row = offers.entry(key).or_default();
         let choices = if mixed { links.reviewed.len() } else { 0 };
-        if !links.overflow && links.media.len() + choices <= 64
+        if !links.overflow
+            && links.media.len() + choices <= 64
             && (links.has_video() || choices > 1)
         {
             if links.pages.len() <= 1 {
@@ -146,7 +153,12 @@ fn selected<S: Site>(item: Selection<'_>, links: &mut Links) -> Result<()> {
     Ok(())
 }
 
-fn read<S: Site>(path: &str, selected: Option<&str>, routing: bool, steps: bool) -> Result<(ListingDetails, Articles)> {
+fn read<S: Site>(
+    path: &str,
+    selected: Option<&str>,
+    routing: bool,
+    steps: bool,
+) -> Result<(ListingDetails, Articles)> {
     if !article(path) {
         return Err(Fail::Permission);
     }
@@ -172,14 +184,28 @@ fn target(root: &str, href: &str) -> Option<String> {
 
 fn allowed(value: &str) -> bool {
     value.len() <= 2048
-        && !value.split(|c: char| !c.is_ascii_alphanumeric()).any(|word| {
-            matches!(
-                word.to_ascii_lowercase().as_str(),
-                "trailer" | "preview" | "promo" | "sample" | "teaser" | "clip"
-                    | "zip" | "pack" | "premium"
-                    | "private" | "login" | "subscribe" | "paid" | "locked" | "drm"
-            )
-        })
+        && !value
+            .split(|c: char| !c.is_ascii_alphanumeric())
+            .any(|word| {
+                matches!(
+                    word.to_ascii_lowercase().as_str(),
+                    "trailer"
+                        | "preview"
+                        | "promo"
+                        | "sample"
+                        | "teaser"
+                        | "clip"
+                        | "zip"
+                        | "pack"
+                        | "premium"
+                        | "private"
+                        | "login"
+                        | "subscribe"
+                        | "paid"
+                        | "locked"
+                        | "drm"
+                )
+            })
 }
 
 fn part_key(entries: &Entries, label: &str) -> Result<Option<String>> {
@@ -218,10 +244,16 @@ fn rendition(url: &str, label: &str, language_tag: Option<&str>, service: &str) 
         track.format = Some(format.into());
         track
     } else {
-        let height = label.split(|c: char| !c.is_ascii_alphanumeric()).find_map(|word| {
-            let h = word.strip_suffix(['p', 'P'])?.parse::<u32>().ok()?;
-            matches!(h, 144 | 240 | 360 | 480 | 540 | 720 | 1080 | 1440 | 2160 | 4320).then_some(h)
-        });
+        let height = label
+            .split(|c: char| !c.is_ascii_alphanumeric())
+            .find_map(|word| {
+                let h = word.strip_suffix(['p', 'P'])?.parse::<u32>().ok()?;
+                matches!(
+                    h,
+                    144 | 240 | 360 | 480 | 540 | 720 | 1080 | 1440 | 2160 | 4320
+                )
+                .then_some(h)
+            });
         let title = height.map_or_else(|| service.to_owned(), |h| format!("{service} {h}p"));
         let mut track = video(&key, &title, url, format).ok()?;
         track.height = height;
@@ -229,20 +261,25 @@ fn rendition(url: &str, label: &str, language_tag: Option<&str>, service: &str) 
     };
     track.language = language_tag.and_then(language).map(str::to_owned);
     if track.kind == "video" {
-        let mut codecs = label.split(|c: char| !c.is_ascii_alphanumeric())
+        let mut codecs = label
+            .split(|c: char| !c.is_ascii_alphanumeric())
             .filter_map(|s| match s.to_ascii_lowercase().as_str() {
                 "x264" | "h264" | "avc" => Some("h264"),
                 "x265" | "h265" | "hevc" => Some("h265"),
                 "av1" => Some("av1"),
                 _ => None,
             });
-        if let Some(first) = codecs.next() && codecs.all(|codec| codec == first) {
+        if let Some(first) = codecs.next()
+            && codecs.all(|codec| codec == first)
+        {
             track.codec = Some(first.to_owned());
         }
     }
     // No query field is treated as a file ID. Distinguish the same public
     // endpoint only by explicit quality, language and codec evidence.
-    if url.contains('?') && (track.language.is_some() || track.height.is_some() || track.codec.is_some()) {
+    if url.contains('?')
+        && (track.language.is_some() || track.height.is_some() || track.codec.is_some())
+    {
         let variant = europe_video::publication::variant(&track, None, None);
         track.key.push_str(&format!("-v{variant:016x}"));
     }

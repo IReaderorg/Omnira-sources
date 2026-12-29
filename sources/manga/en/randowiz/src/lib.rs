@@ -8,14 +8,22 @@ const SITE: &str = "https://randowis.com";
 const BASE: &str = "https://randowis.com";
 const SLUG: &str = "randowiz";
 const ORIGINS: &[&str] = &[SITE];
-const KIND: &str = "comic";
-const DESCRIPTION: &str = "Randowiz · en · comic";
+const KIND: &str = "manga";
+const DESCRIPTION: &str = "Randowiz · en · manga";
 const MATURE: bool = false;
 const LATEST: bool = false;
 
-const ARCHIVES: &[(&str,&str,&str)] = &[
-    ("/category/we-live-in-an-mmo/", "Randowiz: We live in an MMO!?", "Randowiz"),
-    ("/category/short-comics/", "Randowiz: Short comics", "Randowiz"),
+const ARCHIVES: &[(&str, &str, &str)] = &[
+    (
+        "/category/we-live-in-an-mmo/",
+        "Randowiz: We live in an MMO!?",
+        "Randowiz",
+    ),
+    (
+        "/category/short-comics/",
+        "Randowiz: Short comics",
+        "Randowiz",
+    ),
     ("/category/art/", "Randowiz: Illustations", "Randowiz"),
 ];
 

@@ -8,14 +8,12 @@ const SITE: &str = "https://www.visionhaze.com";
 const BASE: &str = "https://www.visionhaze.com";
 const SLUG: &str = "visionhaze";
 const ORIGINS: &[&str] = &[SITE];
-const KIND: &str = "comic";
-const DESCRIPTION: &str = "Vision Haze · en · comic";
+const KIND: &str = "manga";
+const DESCRIPTION: &str = "Vision Haze · en · manga";
 const MATURE: bool = false;
 const LATEST: bool = false;
 
-const ARCHIVES: &[(&str,&str,&str)] = &[
-    ("/archive/", "Vision Haze", "Yttrium"),
-];
+const ARCHIVES: &[(&str, &str, &str)] = &[("/archive/", "Vision Haze", "Yttrium")];
 
 #[path = "../../../../../templates/mihon_english/comic.rs"]
 mod family;

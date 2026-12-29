@@ -7,7 +7,8 @@ const ID: &str = "org.omnira.id.ngefilm";
 const KEY: &str = "ngefilm";
 const NAME: &str = "Ngefilm";
 const BASE: &str = "https://new30.ngefilm.site";
-const DESCRIPTION: &str = "Telusuri film dan serial di Ngefilm. Pilih pemutar publik yang didukung untuk setiap episode.";
+const DESCRIPTION: &str =
+    "Telusuri film dan serial di Ngefilm. Pilih pemutar publik yang didukung untuk setiap episode.";
 const SERIES: bool = true;
 const HOME: &str = "article.item-infinite";
 const SEARCH: &str = "article.item-infinite";

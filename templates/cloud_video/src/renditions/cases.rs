@@ -22,11 +22,14 @@ fn declared_handlers_use_only_compatible_publisher_evidence() {
         assert!(!offered(std::slice::from_ref(&row), &[MEDIA]));
         row[field] = json!(value);
         assert!(offered(std::slice::from_ref(&row), &[MEDIA]));
-        let items = tracks(&[row], &[
-            json!({"url":"https://cdn.test/subtitle.ashx","type":"text/vtt","lang":"en"}),
-            json!({"url":"https://cdn.test/second","format":"text/x-srt","lang":"en"}),
-            json!({"url":"https://other.test/third","format":"vtt"}),
-        ]);
+        let items = tracks(
+            &[row],
+            &[
+                json!({"url":"https://cdn.test/subtitle.ashx","type":"text/vtt","lang":"en"}),
+                json!({"url":"https://cdn.test/second","format":"text/x-srt","lang":"en"}),
+                json!({"url":"https://other.test/third","format":"vtt"}),
+            ],
+        );
         assert_eq!(items[0].format.as_deref(), Some(expected));
         assert_eq!(items[1].format.as_deref(), Some("vtt"));
         assert_eq!(items[2].format.as_deref(), Some("srt"));
@@ -63,7 +66,10 @@ fn rejected_rows_cannot_supply_nested_captions_or_expire_an_independent_callback
     let result = tracks(&rows, &[]);
     assert_eq!(result.len(), 2);
     assert_eq!(result[0].key, "video:mp4::::MP4:A");
-    assert_eq!(result[0].url.as_deref(), Some("https://cdn.test/asset.mp4?v=2"));
+    assert_eq!(
+        result[0].url.as_deref(),
+        Some("https://cdn.test/asset.mp4?v=2")
+    );
     assert_eq!(result[1].language.as_deref(), Some("fr"));
     assert_eq!(result[1].expires_at, Some(2_400_000_000));
 }
@@ -77,18 +83,25 @@ fn same_language_captions_remain_bound_to_their_audio_edition() {
         json!({"url":"https://cdn.test/sub.m3u8","lang":"ja","edition":"sub","server":"A",
             "subtitles":[{"url":"https://cdn.test/sub.vtt","lang":"en","label":"English"}]}),
     ];
-    let result = tracks(&rows, &[
-        json!({"url":"https://cdn.test/ambiguous.vtt","lang":"en"}),
-        json!({"url":"https://cdn.test/cc.srt","lang":"en","edition":"dub","label":"English CC"}),
-        json!({"url":"https://cdn.test/unrelated.vtt","edition":"dual"}),
-    ]);
+    let result = tracks(
+        &rows,
+        &[
+            json!({"url":"https://cdn.test/ambiguous.vtt","lang":"en"}),
+            json!({"url":"https://cdn.test/cc.srt","lang":"en","edition":"dub","label":"English CC"}),
+            json!({"url":"https://cdn.test/unrelated.vtt","edition":"dual"}),
+        ],
+    );
     assert_eq!(result.len(), 5);
     assert!(result[..2].iter().all(|t| t.adaptive && t.kind == "video"));
     assert_eq!(result[2].edition.as_deref(), Some("dub"));
     assert_eq!(result[3].edition.as_deref(), Some("dub"));
     assert_eq!(result[4].edition.as_deref(), Some("sub"));
     assert_ne!(result[3].key, result[4].key);
-    assert!(result[2..].iter().all(|t| t.language.as_deref() == Some("en")));
+    assert!(
+        result[2..]
+            .iter()
+            .all(|t| t.language.as_deref() == Some("en"))
+    );
 }
 
 #[test]
@@ -97,8 +110,22 @@ fn same_quality_mirrors_keep_their_keys_after_reordering_and_query_rotation() {
         json!({"url": format!("{MEDIA}/{name}.mp4?v={version}"),
                "quality":"1080p","codec":codec,"server":"Site / Main"})
     };
-    let a = tracks(&[make("a", 1, "h264"), make("a", 1, "h265"), make("b", 1, "h264")], &[]);
-    let b = tracks(&[make("b", 2, "h264"), make("a", 2, "h265"), make("a", 2, "h264")], &[]);
+    let a = tracks(
+        &[
+            make("a", 1, "h264"),
+            make("a", 1, "h265"),
+            make("b", 1, "h264"),
+        ],
+        &[],
+    );
+    let b = tracks(
+        &[
+            make("b", 2, "h264"),
+            make("a", 2, "h265"),
+            make("a", 2, "h264"),
+        ],
+        &[],
+    );
     assert_eq!(a.len(), 3);
     assert_eq!(b.len(), 3);
     for (first, second) in a.iter().zip(b.iter().rev()) {
@@ -115,7 +142,13 @@ fn a_repeated_collector_cannot_mask_the_previous_selection() {
     let mut links = Links::default();
     let rows = [json!({"url":"https://cdn.test/movie.mp4","id":7})];
     collect(&rows, &[], &[MEDIA], &mut links).unwrap();
-    collect(&rows, &[json!({"url":"https://cdn.test/foreign.vtt"})], &[MEDIA], &mut links).unwrap();
+    collect(
+        &rows,
+        &[json!({"url":"https://cdn.test/foreign.vtt"})],
+        &[MEDIA],
+        &mut links,
+    )
+    .unwrap();
     let tracks = links.segment(Edition::movie(), "video").unwrap().tracks;
     assert_eq!(tracks.len(), 1);
     assert_eq!(tracks[0].key, "video:mp4::::MP4:7");

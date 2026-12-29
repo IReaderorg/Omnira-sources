@@ -1,6 +1,6 @@
 //! Common booklist site links, adapted from Keiyoushi Ikanmh and Woaimanhua (Apache-2.0).
-use crate::{SITE, reader::*};
 use crate::provider::details;
+use crate::{SITE, reader::*};
 
 pub fn validate(path: &str) -> ResultOf<()> {
     work_path(path, "book/")
@@ -16,7 +16,10 @@ pub fn from_link(q: &str, sites: &[&str]) -> ResultOf<Option<BookPage>> {
     let path = if route.starts_with("chapter/") {
         work_path(route, "chapter/")?;
         let doc = document(&format!("{SITE}/{route}"))?;
-        href(&doc.select_first("a.view-fix-bottom-bar-item[href^='/book/']")?.ok_or(BAD)?)?
+        href(
+            &doc.select_first("a.view-fix-bottom-bar-item[href^='/book/']")?
+                .ok_or(BAD)?,
+        )?
     } else {
         route.to_owned()
     };

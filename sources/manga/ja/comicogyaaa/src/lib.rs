@@ -13,7 +13,7 @@ const KIND: &str = "manga";
 const DESCRIPTION: &str = "Comic Ogyaaa · ja · manga";
 const MATURE: bool = false;
 const LATEST: bool = true;
-const DEFAULT: &[&str] = &["2550912965179775890","2550912965179775891"];
+const DEFAULT: &[&str] = &["2550912965179775890", "2550912965179775891"];
 const GROUPS: &[(&str, &[&str])] = &[
     ("作品一覧", DEFAULT),
     ("日常系", &["Genre:2550912965179776778"]),
@@ -24,9 +24,7 @@ const GROUPS: &[(&str, &[&str])] = &[
     ("アクション", &["Genre:2550912965179776779"]),
     ("ホラー・サスペンス", &["Genre:2550912965179776784"]),
 ];
-const MAGAZINES: &[(&str, &str)] = &[
-
-];
+const MAGAZINES: &[(&str, &str)] = &[];
 
 #[path = "../../../../../templates/mihon_gigaviewer/family.rs"]
 mod family;

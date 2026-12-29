@@ -8,14 +8,12 @@ const SITE: &str = "https://www.oglaf.com";
 const BASE: &str = "https://www.oglaf.com";
 const SLUG: &str = "oglaf";
 const ORIGINS: &[&str] = &[SITE];
-const KIND: &str = "comic";
-const DESCRIPTION: &str = "Oglaf · en · comic";
+const KIND: &str = "manga";
+const DESCRIPTION: &str = "Oglaf · en · manga";
 const MATURE: bool = true;
 const LATEST: bool = false;
 
-const ARCHIVES: &[(&str,&str,&str)] = &[
-    ("/archive/", "Oglaf", "Trudy Cooper & Doug Bayne"),
-];
+const ARCHIVES: &[(&str, &str, &str)] = &[("/archive/", "Oglaf", "Trudy Cooper & Doug Bayne")];
 
 #[path = "../../../../../templates/mihon_english/comic.rs"]
 mod family;

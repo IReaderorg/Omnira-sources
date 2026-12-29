@@ -13,9 +13,7 @@ const KIND: &str = "manga";
 const DESCRIPTION: &str = "Read Ichi the Witch Manga Online · en · manga";
 const MATURE: bool = false;
 const LATEST: bool = false;
-const TITLES: &[(&str, &str)] = &[
-    ("Ichi the Witch", "/manga/ichi-the-witch/"),
-];
+const TITLES: &[(&str, &str)] = &[("Ichi the Witch", "/manga/ichi-the-witch/")];
 
 #[path = "../../../../../templates/mihon_mangacatalog/family.rs"]
 mod family;

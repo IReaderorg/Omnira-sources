@@ -4,13 +4,25 @@
 use crate::{LIST, ORIGINS, SINGLE_ROUTE, SITE, STATUSES, TYPES, reader::*};
 use omnira_source_sdk::{simple::encode_query_component as encode, templates::catalog::Select};
 
-const STATUS: Select<'static> = Select { id: "status", label: "Status", options: STATUSES };
+const STATUS: Select<'static> = Select {
+    id: "status",
+    label: "Status",
+    options: STATUSES,
+};
 
 pub fn filters() -> Vec<FilterDef> {
     let mut filters = vec![
-        FilterDef::Text { id: "genre".into(), label: "Genre".into() },
-        FilterDef::Select { id: "type".into(), label: "Type".into(),
-            options: std::iter::once("All".to_string()).chain(TYPES.iter().map(|s| s.to_string())).collect() },
+        FilterDef::Text {
+            id: "genre".into(),
+            label: "Genre".into(),
+        },
+        FilterDef::Select {
+            id: "type".into(),
+            label: "Type".into(),
+            options: std::iter::once("All".to_string())
+                .chain(TYPES.iter().map(|s| s.to_string()))
+                .collect(),
+        },
     ];
     if STATUSES.len() > 1 {
         filters.push(STATUS.definition());
@@ -19,8 +31,12 @@ pub fn filters() -> Vec<FilterDef> {
 }
 
 fn slug(s: &str) -> ResultOf<&str> {
-    if s.is_empty() || s.len() > 256 || !s.chars().all(|c| c.is_alphanumeric() || "-_%".contains(c))
-        || ["%2e", "%2f", "%5c", "%25"].iter().any(|tag| s.to_lowercase().contains(tag))
+    if s.is_empty()
+        || s.len() > 256
+        || !s.chars().all(|c| c.is_alphanumeric() || "-_%".contains(c))
+        || ["%2e", "%2f", "%5c", "%25"]
+            .iter()
+            .any(|tag| s.to_lowercase().contains(tag))
     {
         return Err(DENIED.into());
     }
@@ -28,7 +44,11 @@ fn slug(s: &str) -> ResultOf<&str> {
 }
 
 fn route(kind: &str) -> String {
-    if SINGLE_ROUTE { "manhwa".to_string() } else { kind.to_lowercase() }
+    if SINGLE_ROUTE {
+        "manhwa".to_string()
+    } else {
+        kind.to_lowercase()
+    }
 }
 
 pub fn validate(path: &str) -> ResultOf<()> {
@@ -51,14 +71,22 @@ impl Table {
 
     fn card(&self, row: &Value) -> ResultOf<BookItem> {
         let title = self.text(row, "title").ok_or(BAD)?;
-        let path = format!("{}/{}", route(self.text(row, "type").ok_or(BAD)?), slug(self.text(row, "slug").ok_or(BAD)?)?);
+        let path = format!(
+            "{}/{}",
+            route(self.text(row, "type").ok_or(BAD)?),
+            slug(self.text(row, "slug").ok_or(BAD)?)?
+        );
         validate(&path)?;
         let poster = self.text(row, "poster").and_then(|s| s.split('?').next());
         book(&path, title, poster)
     }
 
     fn series(&self, path: &str) -> ResultOf<&Value> {
-        let row = self.loaders()?.into_iter().find(|r| r.get("slug").is_some()).ok_or(BAD)?;
+        let row = self
+            .loaders()?
+            .into_iter()
+            .find(|r| r.get("slug").is_some())
+            .ok_or(BAD)?;
         if self.card(row)?.key != format!("{SITE}/{path}") {
             return Err(DENIED.into());
         }
@@ -67,13 +95,19 @@ impl Table {
 }
 
 fn filter_route(filters: &[FilterValue]) -> ResultOf<String> {
-    if let Some(f) = filters.iter().find(|f| f.id == "genre" && !f.value.trim().is_empty()) {
+    if let Some(f) = filters
+        .iter()
+        .find(|f| f.id == "genre" && !f.value.trim().is_empty())
+    {
         let table = Table::load("tax/genre/", None)?;
         for loader in table.loaders()?.into_iter().filter(|v| v.is_array()) {
             for r in array(loader)? {
                 let row = table.at(r)?;
                 if table.text(row, "name") == Some(f.value.trim()) {
-                    return Ok(format!("tax/genre/{}", slug(table.text(row, "slug").ok_or(BAD)?)?));
+                    return Ok(format!(
+                        "tax/genre/{}",
+                        slug(table.text(row, "slug").ok_or(BAD)?)?
+                    ));
                 }
             }
         }
@@ -82,7 +116,11 @@ fn filter_route(filters: &[FilterValue]) -> ResultOf<String> {
     if let Some(f) = filters.iter().find(|f| f.id == "type" && f.value != "All") {
         return Ok(format!("type/{}", encode(&f.value.to_lowercase())));
     }
-    Ok(STATUS.selected(filters)?.filter(|s| !s.is_empty()).unwrap_or(LIST).into())
+    Ok(STATUS
+        .selected(filters)?
+        .filter(|s| !s.is_empty())
+        .unwrap_or(LIST)
+        .into())
 }
 
 pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
@@ -94,7 +132,10 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
             let table = Table::load(&format!("{path}/"), None)?;
             books.push(table.card(table.series(&path)?)?);
         }
-        return Ok(BookPage { books, has_next_page: false });
+        return Ok(BookPage {
+            books,
+            has_next_page: false,
+        });
     }
     let path = match mode {
         "popular" => "popular/".into(),
@@ -109,7 +150,10 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
             books.push(table.card(table.at(r)?)?);
         }
         let total = table.at(&page["totalPages"])?.as_u64().ok_or(BAD)?;
-        return Ok(BookPage { books, has_next_page: u64::from(n) < total });
+        return Ok(BookPage {
+            books,
+            has_next_page: u64::from(n) < total,
+        });
     }
     for loader in loaders.into_iter().filter(|v| v.is_array()) {
         for index in array(loader)? {
@@ -125,7 +169,10 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
             }
         }
     }
-    Ok(BookPage { has_next_page: books.len() >= n as usize * 18, books })
+    Ok(BookPage {
+        has_next_page: books.len() >= n as usize * 18,
+        books,
+    })
 }
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {
@@ -137,7 +184,9 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     if let Ok(values) = table.at(&row["taxonomy_relation"]) {
         for r in array(values)? {
             let tag = table.at(&table.at(r)?["taxonomy"])?;
-            let Some(name) = table.text(tag, "name").filter(|s| *s != "Unknown") else { continue };
+            let Some(name) = table.text(tag, "name").filter(|s| *s != "Unknown") else {
+                continue;
+            };
             match table.text(tag, "type") {
                 Some("author") => authors.push(name),
                 Some("genre") if !genres.iter().any(|g| g == name) => genres.push(name.into()),
@@ -146,7 +195,10 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
         }
     }
     Ok(BookDetails {
-        key: card.key, title: card.title, cover_url: card.cover_url, genres,
+        key: card.key,
+        title: card.title,
+        cover_url: card.cover_url,
+        genres,
         author: (!authors.is_empty()).then(|| authors.join(", ")),
         description: table.text(row, "synopsis").map(str::to_owned),
         status: table.text(row, "status").map(str::to_owned),
@@ -172,18 +224,34 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
             }
             let date = table.text(table.at(r)?, "created_at").unwrap_or_default();
             dates.push(date.trim_start_matches('\u{6}').to_owned());
-            chapters.push(chapter(path, &value, &format!("Chapter {value}"), Some(num))?);
+            chapters.push(chapter(
+                path,
+                &value,
+                &format!("Chapter {value}"),
+                Some(num),
+            )?);
         }
         upload_dates(&mut chapters, &dates);
-        chapters.sort_by(|a, b| b.number.partial_cmp(&a.number).unwrap_or(std::cmp::Ordering::Equal));
+        chapters.sort_by(|a, b| {
+            b.number
+                .partial_cmp(&a.number)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
         chapters.dedup_by(|a, b| a.number == b.number);
     }
-    Ok(ChapterPage { chapters, has_next_page: false })
+    Ok(ChapterPage {
+        chapters,
+        has_next_page: false,
+    })
 }
 
 pub fn images(path: &str, id: &str) -> ResultOf<Images> {
     let table = Table::load(&format!("{path}/chapter-{id}/"), None)?;
-    let data = table.loaders()?.into_iter().find_map(|v| v.get("data")).ok_or(BAD)?;
+    let data = table
+        .loaders()?
+        .into_iter()
+        .find_map(|v| v.get("data"))
+        .ok_or(BAD)?;
     let list = table.at(&table.at(data)?["chapters"])?;
     let ch = table.at(array(list)?.first().ok_or(BAD)?)?;
     let images = table.at(&ch["images"])?.as_object().ok_or(BAD)?;

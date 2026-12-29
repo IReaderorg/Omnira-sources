@@ -7,7 +7,10 @@ pub(crate) fn chapters(path: &str, page: u32, name: &str) -> ResultOf<ChapterPag
     } else {
         vec![]
     };
-    Ok(ChapterPage { chapters, has_next_page: false })
+    Ok(ChapterPage {
+        chapters,
+        has_next_page: false,
+    })
 }
 
 pub(crate) fn gallery(path: &str, title: &str, selector: &str, attr: &str) -> ResultOf<Images> {

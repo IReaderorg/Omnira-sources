@@ -14,22 +14,22 @@ const DESCRIPTION: &str = "Arc-Relight · en · manga";
 const MATURE: bool = false;
 const LATEST: bool = true;
 const CATEGORIES: &[&str] = &[
-        "4-Koma",
-        "Chaos;Head",
-        "Collection",
-        "Comedy",
-        "Drama",
-        "Jubilee",
-        "Mystery",
-        "Psychological",
-        "Robotics;Notes",
-        "Romance",
-        "Sci-Fi",
-        "Seinen",
-        "Shounen",
-        "Steins;Gate",
-        "Supernatural",
-        "Tragedy",
+    "4-Koma",
+    "Chaos;Head",
+    "Collection",
+    "Comedy",
+    "Drama",
+    "Jubilee",
+    "Mystery",
+    "Psychological",
+    "Robotics;Notes",
+    "Romance",
+    "Sci-Fi",
+    "Seinen",
+    "Shounen",
+    "Steins;Gate",
+    "Supernatural",
+    "Tragedy",
 ];
 
 #[path = "../../../../../templates/mihon_mangadventure/family.rs"]

@@ -1,20 +1,25 @@
 use crate::{SITE, reader::*};
 use omnira_source_sdk::{simple::encode_query_component as encode, templates::catalog::Select};
 
-const STATUS: Select<'static> = Select { id: "status", label: "状态", options: &[
-    ("全部", "0"),
-    ("连载", "1"),
-    ("完结", "2"),
-] };
-const SORT: Select<'static> = Select { id: "sort", label: "排序", options: &[
-    ("最新", "id"),
-    ("热门", "hits"),
-    ("更新", "addtime"),
-] };
+const STATUS: Select<'static> = Select {
+    id: "status",
+    label: "状态",
+    options: &[("全部", "0"), ("连载", "1"), ("完结", "2")],
+};
+const SORT: Select<'static> = Select {
+    id: "sort",
+    label: "排序",
+    options: &[("最新", "id"), ("热门", "hits"), ("更新", "addtime")],
+};
 
 pub fn filters() -> Vec<FilterDef> {
-    vec![STATUS.definition(), SORT.definition(),
-        FilterDef::Text { id: "genre".into(), label: "题材".into() },
+    vec![
+        STATUS.definition(),
+        SORT.definition(),
+        FilterDef::Text {
+            id: "genre".into(),
+            label: "题材".into(),
+        },
     ]
 }
 
@@ -67,30 +72,48 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
         let link = card.select_first("a.comic-card__link")?.ok_or(BAD)?;
         let path = href(&link)?;
         validate(&path)?;
-        books.push(book(&path, &field(&link, ".comic-card__title")?.ok_or(BAD)?,
-            attr(&link, "img.comic-card__image", "data-src")?.as_deref())?);
+        books.push(book(
+            &path,
+            &field(&link, ".comic-card__title")?.ok_or(BAD)?,
+            attr(&link, "img.comic-card__image", "data-src")?.as_deref(),
+        )?);
     }
     let has_next_page = doc.select(".pagination-wrapper a")?.iter().any(|a| {
         let text = a.text();
         text.contains("下一页") || text.contains('>')
     });
-    Ok(BookPage { books, has_next_page })
+    Ok(BookPage {
+        books,
+        has_next_page,
+    })
 }
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {
     let key = format!("{SITE}/{path}");
     let doc = document(&key)?;
     let info = doc.select(".mint-work-info p")?;
-    let author = info.first().map(|p| p.text().trim_end_matches(" 著").to_owned());
+    let author = info
+        .first()
+        .map(|p| p.text().trim_end_matches(" 著").to_owned());
     let mut status = None;
     let mut genres = vec![];
     if let Some(row) = info.get(1) {
         status = field(row, ".mint-tag")?;
-        genres.extend(row.text().split_whitespace().filter(|s| Some(*s) != status.as_deref()).map(str::to_owned));
+        genres.extend(
+            row.text()
+                .split_whitespace()
+                .filter(|s| Some(*s) != status.as_deref())
+                .map(str::to_owned),
+        );
     }
     Ok(BookDetails {
-        key, title: field(&doc, "#mintWorkTitle")?.ok_or(BAD)?, author, genres, status,
-        description: field(&doc, "#mintIntroPanel > div")?, cover_url: None,
+        key,
+        title: field(&doc, "#mintWorkTitle")?.ok_or(BAD)?,
+        author,
+        genres,
+        status,
+        description: field(&doc, "#mintIntroPanel > div")?,
+        cover_url: None,
     })
 }
 
@@ -101,11 +124,19 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
         for (i, a) in links.iter().enumerate() {
             let title = a.text();
             if !title.contains("APP") {
-                chapters.push(chapter(path, &href(a)?, &title, Some((links.len() - i) as f32))?);
+                chapters.push(chapter(
+                    path,
+                    &href(a)?,
+                    &title,
+                    Some((links.len() - i) as f32),
+                )?);
             }
         }
     }
-    Ok(ChapterPage { chapters, has_next_page: false })
+    Ok(ChapterPage {
+        chapters,
+        has_next_page: false,
+    })
 }
 
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {

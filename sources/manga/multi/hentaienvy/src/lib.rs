@@ -33,7 +33,9 @@ const SEARCH_KEY: &str = "key";
 const SECTION: &str = "div.hnv-gallery-entity-group";
 const VALUE: &str = "a.hnv-gallery-tag";
 const LIMITED_LATEST: bool = true;
-const LANGUAGES: &[&str] = &["english","japanese","spanish","french","korean","german","russian","all"];
+const LANGUAGES: &[&str] = &[
+    "english", "japanese", "spanish", "french", "korean", "german", "russian", "all",
+];
 
 #[path = "../../../../../templates/mihon_galleryadults/family.rs"]
 mod family;

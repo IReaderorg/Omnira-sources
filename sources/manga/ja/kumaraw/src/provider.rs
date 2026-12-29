@@ -22,7 +22,11 @@ pub fn catalog(mode: &str, q: &str, n: u32, _: &[FilterValue]) -> ResultOf<BookP
     };
     let doc = document(&url)?;
     let selectors: &[&str] = if mode == "popular" {
-        &["div#top_day div.story_item", "div#top_month div.story_item", "div#top_all div.story_item"]
+        &[
+            "div#top_day div.story_item",
+            "div#top_month div.story_item",
+            "div#top_all div.story_item",
+        ]
     } else {
         &["div.recoment_box div.story_item"]
     };
@@ -35,11 +39,18 @@ pub fn catalog(mode: &str, q: &str, n: u32, _: &[FilterValue]) -> ResultOf<BookP
             validate(&path)?;
             if seen.insert(path.clone()) {
                 let src = attr(&row, "img", "src")?;
-                books.push(book(&path, &a.text(), src.as_deref().and_then(|s| s.split('?').next()))?);
+                books.push(book(
+                    &path,
+                    &a.text(),
+                    src.as_deref().and_then(|s| s.split('?').next()),
+                )?);
             }
         }
     }
-    Ok(BookPage { books, has_next_page: mode == "latest" && doc.select_first(".pagination a[rel='next']")?.is_some() })
+    Ok(BookPage {
+        books,
+        has_next_page: mode == "latest" && doc.select_first(".pagination a[rel='next']")?.is_some(),
+    })
 }
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {
@@ -51,14 +62,22 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     let mut aliases = vec![];
     for row in doc.select(".detail_listInfo > .item")? {
         let label = field(&row, ".info_label")?.unwrap_or_default();
-        let Some(value) = field(&row, ".info_label + .info_value")?.filter(|s| s != "Updating" && s != "-") else { continue };
+        let Some(value) =
+            field(&row, ".info_label + .info_value")?.filter(|s| s != "Updating" && s != "-")
+        else {
+            continue;
+        };
         if label.contains("著者") {
             author = Some(value);
         } else if label.contains("雑誌") || label.contains("ビュー") {
             info.push(format!("{label} {value}"));
         } else if label.contains("ほかの名前") {
             for name in value.split(',').map(str::trim) {
-                if !name.is_empty() && name != title && name != "Updating" && !aliases.iter().any(|s| s == name) {
+                if !name.is_empty()
+                    && name != title
+                    && name != "Updating"
+                    && !aliases.iter().any(|s| s == name)
+                {
                     aliases.push(name.to_owned());
                 }
             }
@@ -72,9 +91,17 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
         info.push(format!("ほかの名前：\n{}", aliases.join("\n")));
     }
     Ok(BookDetails {
-        key, title, author, description: (!info.is_empty()).then(|| info.join("\n\n")),
-        genres: doc.select(".detail_listInfo a[href*='/genres/']")?.iter().map(Node::text).collect(),
-        cover_url: cover(attr(&doc, ".detail_avatar img", "src")?.as_deref()), status: None,
+        key,
+        title,
+        author,
+        description: (!info.is_empty()).then(|| info.join("\n\n")),
+        genres: doc
+            .select(".detail_listInfo a[href*='/genres/']")?
+            .iter()
+            .map(Node::text)
+            .collect(),
+        cover_url: cover(attr(&doc, ".detail_avatar img", "src")?.as_deref()),
+        status: None,
     })
 }
 
@@ -87,15 +114,26 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
 
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {
     let doc = document(&format!("{SITE}/{id}"))?;
-    let raw = doc.select("script")?.iter().find_map(|el| {
-        let script = el.outer_html();
-        let rest = script.split_once("slides_p_path")?.1.trim_start().strip_prefix('=')?;
-        rest.split_once(';').map(|(list, _)| list.trim().to_string())
-    }).ok_or(BAD)?;
+    let raw = doc
+        .select("script")?
+        .iter()
+        .find_map(|el| {
+            let script = el.outer_html();
+            let rest = script
+                .split_once("slides_p_path")?
+                .1
+                .trim_start()
+                .strip_prefix('=')?;
+            rest.split_once(';')
+                .map(|(list, _)| list.trim().to_string())
+        })
+        .ok_or(BAD)?;
     let body = raw.strip_suffix(']').ok_or(BAD)?.trim_end();
     let list = format!("{}]", body.strip_suffix(',').unwrap_or(body));
     let slides: Vec<String> = serde_json::from_str(&list).map_err(|_| BAD)?;
-    if slides.len() > 1024 { return Err(LIMIT.into()); }
+    if slides.len() > 1024 {
+        return Err(LIMIT.into());
+    }
     let mut urls = vec![];
     for encoded in slides {
         let url = crate::text64::decode(&encoded)?;

@@ -8,10 +8,26 @@ const KIND: &str = "manga";
 const DESCRIPTION: &str = "龙禁漫 · zh manga";
 const MATURE: bool = true;
 const LATEST: bool = true;
-const ALIASES: &[&str] = &["https://long52.com", "https://long92.org", "https://long91.xyz", "https://long91.org", "https://long91.com", "https://long7.org", "https://long5.org", "https://longjm.org", "https://52longjm.com", "https://long9.xyz", "https://long6.xyz", "https://long82.com", "https://long81.com", "https://long7.xyz", "https://longjm.com"];
+const ALIASES: &[&str] = &[
+    "https://long52.com",
+    "https://long92.org",
+    "https://long91.xyz",
+    "https://long91.org",
+    "https://long91.com",
+    "https://long7.org",
+    "https://long5.org",
+    "https://longjm.org",
+    "https://52longjm.com",
+    "https://long9.xyz",
+    "https://long6.xyz",
+    "https://long82.com",
+    "https://long81.com",
+    "https://long7.xyz",
+    "https://longjm.com",
+];
 
+mod provider;
 #[path = "../../../../../templates/mihon_regional/reader.rs"]
 pub mod reader;
-mod provider;
 
 omnira_source_sdk::export_extended_source!(reader::Reader);

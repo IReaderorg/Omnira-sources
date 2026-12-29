@@ -1061,7 +1061,8 @@ def shard_files(root: Path, count: int) -> dict[str, Path]:
 
 def write_package(out_dir: Path, base_url: str, repo_name: str, *, gzip_transfer: bool,
                   release_plan: Path | None = None, source_dirs: list[Path] | None = None,
-                  shards: dict[str, Path] | None = None, plan: dict | None = None) -> int:
+                  shards: dict[str, Path] | None = None, plan: dict | None = None,
+                  include_plugins: bool = False) -> int:
     base_url = base_url.rstrip("/")
     if plan is None:
         plan = read_release_plan(release_plan) if release_plan else {}
@@ -1104,7 +1105,7 @@ def write_package(out_dir: Path, base_url: str, repo_name: str, *, gzip_transfer
     plugins = ROOT / "plugins"
     plugin_entries = (
         package_plugins(plugins, base_url, destination=out_dir / "plugins")
-        if selected is None and "packages" not in plan and os.path.lexists(plugins) else []
+        if (selected is None or include_plugins) and "packages" not in plan and os.path.lexists(plugins) else []
     )
 
     entries: list[dict] = []
@@ -1205,6 +1206,67 @@ def write_package(out_dir: Path, base_url: str, repo_name: str, *, gzip_transfer
     return len(entries)
 
 
+# Keep the original manga identities at the primary URL, including variants.
+# Use stable directories rather than numeric slices that shift with every addition.
+PRIMARY_MANGA = {
+    "org.omnira.en.flamecomics", "org.omnira.en.manhwaz", "org.omnira.local.ubunchu",
+    "org.omnira.local.keep", "org.omnira.local.commons", "org.omnira.local.commons.archive",
+    "org.omnira.local.mangadex", "org.omnira.local.taddyink",
+}
+
+
+def catalog_group(folder: Path, rows: list[dict]) -> str:
+    if not folder.is_relative_to(ROOT / "sources" / "manga") or any(
+        row["id"] in PRIMARY_MANGA for row in rows
+    ):
+        return ""
+    language = folder.parent.name
+    if language == "en":
+        return "manga-en"
+    if language in {"multi", "zh", "ja", "ko", "hi", "id", "vi", "th"}:
+        return "manga-asia"
+    return "manga-world"
+
+
+def build_split_catalog(out_dir: Path, base_url: str, repo_name: str, *, gzip_transfer: bool = False,
+                        shards: dict[str, Path] | None = None) -> None:
+    """Build all groups in a fresh directory and expose them in one rename."""
+    out_dir = Path(os.path.abspath(out_dir))
+    if check_output(out_dir) or target_directory().resolve().is_relative_to(out_dir):
+        raise ValueError("Choose a fresh catalog directory outside the Cargo build")
+    groups = {"": [], "manga-en": [], "manga-asia": [], "manga-world": []}
+    packages = release_packages(author_packages())
+    for folder, rows in packages:
+        groups[catalog_group(folder, rows)].append((folder, rows))
+    if shards is not None and set(shards) != {f"{rows[0]['id']}.wasm" for _, rows in packages}:
+        raise ValueError("Missing or unexpected source artifact")
+    for name, group in groups.items():
+        ids = {row["id"] for _, rows in group for row in rows}
+        if not ids or len(ids) > MAX_RELEASES:
+            raise ValueError(f"Expected 1 to {MAX_RELEASES} releases in {name or 'main'}")
+        if any(dep not in ids for _, rows in group for row in rows for dep in row.get("dependencies", [])):
+            raise ValueError(f"Keep dependencies in the same catalog as their source in {name or 'main'}")
+
+    out_dir.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".source-catalog-", dir=out_dir.parent) as scratch:
+        staged = Path(scratch) / "repo"
+        for name, group in groups.items():
+            base = base_url.rstrip("/") + (f"/{name}" if name else "")
+            files = None
+            if shards is not None:
+                keys = [f"{rows[0]['id']}.wasm" for _, rows in group]
+                files = {key: shards[key] for key in keys}
+            target = staged / name
+            write_package(target, base, f"{repo_name} · {name}" if name else repo_name,
+                          gzip_transfer=gzip_transfer, source_dirs=[folder for folder, _ in group],
+                          shards=files, include_plugins=not name)
+            check_output(target)
+            index = json.loads(bounded_file(target / "index.json", MAX_INDEX_BYTES))
+            if [row["id"] for row in index["sources"]] != [row["id"] for _, rows in group for row in rows]:
+                raise ValueError("Source identities changed during packaging")
+        rename_package(staged, out_dir)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Package Omnira Rust WASM sources and optional plugins.")
     parser.add_argument("--out-dir", type=Path, default=ROOT / "repo")
@@ -1220,11 +1282,17 @@ def main() -> int:
     mode.add_argument("--shard", type=int, help="Build a zero-based optimized guest batch")
     mode.add_argument("--assemble", type=Path, help="Directory of same-run guest artifacts")
     parser.add_argument("--shard-count", type=int, default=1)
+    parser.add_argument("--split-catalog", action="store_true", help="Stage all v1 groups in a new directory")
     args = parser.parse_args()
+    if args.split_catalog and (args.shard is not None or args.release_plan or args.previous_index):
+        parser.error("--split-catalog requires a fresh full build or --assemble, without a plan or previous index")
     if args.shard is not None:
         build_shard(args.out_dir, args.shard, args.shard_count)
         return 0
     shards = shard_files(args.assemble, args.shard_count) if args.assemble else None
+    if args.split_catalog:
+        build_split_catalog(args.out_dir, args.base_url, args.repo_name, gzip_transfer=args.gzip, shards=shards)
+        return 0
     build_repo(args.out_dir, args.base_url, args.repo_name, gzip_transfer=args.gzip,
                release_plan=args.release_plan, previous_index=args.previous_index, shards=shards)
     return 0

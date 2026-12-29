@@ -32,15 +32,34 @@ const SITE: Resolver = Resolver {
     },
 };
 
-fn choices(work: &mut Work, sites: &[Resolver], exchange: bool, offers: Option<Offers>) -> Result<()> {
-    super::choices(work, Routes { sites, exchange, stepped: &[], steps: false }, offers)
+fn choices(
+    work: &mut Work,
+    sites: &[Resolver],
+    exchange: bool,
+    offers: Option<Offers>,
+) -> Result<()> {
+    super::choices(
+        work,
+        Routes {
+            sites,
+            exchange,
+            stepped: &[],
+            steps: false,
+        },
+        offers,
+    )
 }
 
 fn select(request: &Request, approved: Option<&str>, sites: &[Resolver]) -> Result<Page> {
     selected(
         request,
         request.playback_links()?.expect("server handle"),
-        Routes { sites, exchange: false, stepped: &[], steps: false },
+        Routes {
+            sites,
+            exchange: false,
+            stepped: &[],
+            steps: false,
+        },
         approved,
         |path| match path {
             "shows/field/" | "field" => Ok(()),
@@ -53,18 +72,31 @@ fn select(request: &Request, approved: Option<&str>, sites: &[Resolver]) -> Resu
 #[test]
 fn stepped_selection_is_negotiated_and_the_prefix_cannot_be_swapped() {
     let sites = [SITE];
-    let routes = |steps| Routes { sites: &sites, exchange: false, stepped: &["public"], steps };
+    let routes = |steps| Routes {
+        sites: &sites,
+        exchange: false,
+        stepped: &["public"],
+        steps,
+    };
     let series = Edition::series();
-    let mut work = series.work("shows/field/", "Show", vec![
-        series.part("S02E01", "Episode", vec![])
-    ]);
+    let mut work = series.work(
+        "shows/field/",
+        "Show",
+        vec![series.part("S02E01", "Episode", vec![])],
+    );
     super::choices(&mut work, routes(false), None).expect("no stepped support");
     assert!(work.parts[0].segments.is_empty());
     super::choices(&mut work, routes(true), None).expect("supported");
-    let key = work.parts[0].segments[0].tracks[0].deferred_key.as_ref().expect("handle");
+    let key = work.parts[0].segments[0].tracks[0]
+        .deferred_key
+        .as_ref()
+        .expect("handle");
     assert_eq!(key, "links.v1.builtin.public.steps.s.S02E01.shows.field.");
     let replay = |key: &str, supported| {
-        let request = Request { work_key: key.into(), ..Request::default() };
+        let request = Request {
+            work_key: key.into(),
+            ..Request::default()
+        };
         selected(
             &request,
             request.playback_links()?.expect("server handle"),
@@ -75,7 +107,10 @@ fn stepped_selection_is_negotiated_and_the_prefix_cannot_be_swapped() {
         )
     };
     assert!(matches!(replay(key, false), Err(Fail::Permission)));
-    assert!(matches!(replay(&key.replace(".steps.", "."), true), Err(Fail::Permission)));
+    assert!(matches!(
+        replay(&key.replace(".steps.", "."), true),
+        Err(Fail::Permission)
+    ));
     assert!(replay(key, true).is_ok());
 }
 
@@ -91,7 +126,11 @@ fn published_offers_are_bound_to_parts_before_exposing_a_server() {
         ],
     );
     let mut offers = Offers::new();
-    offers.entry("S01E01".into()).or_default().providers.insert("public");
+    offers
+        .entry("S01E01".into())
+        .or_default()
+        .providers
+        .insert("public");
     choices(&mut work, &[SITE], false, Some(offers)).expect("no matching part");
     assert!(work.parts.iter().all(|p| p.segments.is_empty()));
     assert!(work.metadata.is_empty());
@@ -110,18 +149,31 @@ fn published_offers_are_bound_to_parts_before_exposing_a_server() {
     let tracks = &work.parts[1].segments[0].tracks;
     assert_eq!(tracks.len(), 2);
     assert_eq!(tracks[1].key, "alternate");
-    assert!(tracks.iter().all(|t| !t.download && !t.cast && t.url.is_none()));
+    assert!(
+        tracks
+            .iter()
+            .all(|t| !t.download && !t.cast && t.url.is_none())
+    );
 }
 
 #[test]
 fn distinct_index_referrals_survive_but_rebinding_is_atomic() {
     let make = |key: &str, file: &str| {
-        let mut row = Track::deferred(key, "video", key, format!("extract/host/cdn.example.org/{file}"));
+        let mut row = Track::deferred(
+            key,
+            "video",
+            key,
+            format!("extract/host/cdn.example.org/{file}"),
+        );
         row.expires_at = Some(2_200_000_000);
         row
     };
     let mut rows = Vec::new();
-    append_referrals(&mut rows, vec![make("a", "one"), make("b", "two"), make("a", "one")]).unwrap();
+    append_referrals(
+        &mut rows,
+        vec![make("a", "one"), make("b", "two"), make("a", "one")],
+    )
+    .unwrap();
     assert_eq!(rows.len(), 2);
     assert_eq!(rows[1].expires_at, Some(2_200_000_000));
     assert!(matches!(

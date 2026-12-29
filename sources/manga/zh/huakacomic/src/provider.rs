@@ -1,18 +1,22 @@
 use crate::{SITE, reader::*};
 use omnira_source_sdk::{simple::encode_query_component as encode, templates::catalog::Select};
 
-const SORT: Select<'static> = Select { id: "sort", label: "排序", options: &[
-    ("相关度", ""),
-    ("最近更新", "latest"),
-    ("最多阅读", "most_read"),
-    ("最多收藏", "most_bookmarked"),
-    ("最多点赞", "most_liked"),
-] };
-const FINISHED: Select<'static> = Select { id: "finished", label: "连载状态", options: &[
-    ("全部", ""),
-    ("连载中", "false"),
-    ("完结", "true"),
-] };
+const SORT: Select<'static> = Select {
+    id: "sort",
+    label: "排序",
+    options: &[
+        ("相关度", ""),
+        ("最近更新", "latest"),
+        ("最多阅读", "most_read"),
+        ("最多收藏", "most_bookmarked"),
+        ("最多点赞", "most_liked"),
+    ],
+};
+const FINISHED: Select<'static> = Select {
+    id: "finished",
+    label: "连载状态",
+    options: &[("全部", ""), ("连载中", "false"), ("完结", "true")],
+};
 
 const LANGUAGES: &[(&str, &str)] = &[
     ("zh_cn", "简体中文"),
@@ -25,11 +29,22 @@ const LANGUAGES: &[(&str, &str)] = &[
 
 pub fn filters() -> Vec<FilterDef> {
     let mut fields = vec![SORT.definition(), FINISHED.definition()];
-    for (id, label) in [("categories", "分类（逗号分隔）"), ("tags", "标签（逗号分隔）"), ("translationTeams", "汉化组（逗号分隔）")] {
-        fields.push(FilterDef::Text { id: id.into(), label: label.into() });
+    for (id, label) in [
+        ("categories", "分类（逗号分隔）"),
+        ("tags", "标签（逗号分隔）"),
+        ("translationTeams", "汉化组（逗号分隔）"),
+    ] {
+        fields.push(FilterDef::Text {
+            id: id.into(),
+            label: label.into(),
+        });
     }
     for &(id, name) in LANGUAGES {
-        fields.push(FilterDef::Select { id: id.into(), label: name.into(), options: vec!["不限".into(), "选择".into()] });
+        fields.push(FilterDef::Select {
+            id: id.into(),
+            label: name.into(),
+            options: vec!["不限".into(), "选择".into()],
+        });
     }
     fields
 }
@@ -45,7 +60,11 @@ pub fn validate(path: &str) -> ResultOf<()> {
 }
 
 fn comic_id(raw: &str) -> ResultOf<&str> {
-    if raw.len() != 24 || !raw.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase()) {
+    if raw.len() != 24
+        || !raw
+            .bytes()
+            .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+    {
         return Err(DENIED.into());
     }
     Ok(raw)
@@ -53,7 +72,10 @@ fn comic_id(raw: &str) -> ResultOf<&str> {
 
 fn lookup(code: &str) -> ResultOf<String> {
     let response = xhr_json(&format!("{SITE}/api/bff/comic-search?query={code}"))?;
-    let item = array(&response["data"]["comics"])?.iter().find(|v| v["huaCode"] == code).ok_or("source.removed")?;
+    let item = array(&response["data"]["comics"])?
+        .iter()
+        .find(|v| v["huaCode"] == code)
+        .ok_or("source.removed")?;
     Ok(comic_id(required(&item["id"])?)?.into())
 }
 
@@ -74,7 +96,11 @@ fn listing(mode: &str, q: &str, filters: &[FilterValue]) -> ResultOf<String> {
                     }
                 }
             } else {
-                for term in filter_text(filters, key).split([',', '，']).map(str::trim).filter(|s| !s.is_empty()) {
+                for term in filter_text(filters, key)
+                    .split([',', '，'])
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                {
                     args.push(format!("{key}={}", encode(term)));
                 }
             }
@@ -83,18 +109,31 @@ fn listing(mode: &str, q: &str, filters: &[FilterValue]) -> ResultOf<String> {
     let sort = match mode {
         "popular" => "most_read",
         "latest" => "updated",
-        _ => SORT.selected(filters)?.filter(|s| !s.is_empty()).unwrap_or(if q.is_empty() { "most_read" } else { "relevance" }),
+        _ => SORT
+            .selected(filters)?
+            .filter(|s| !s.is_empty())
+            .unwrap_or(if q.is_empty() {
+                "most_read"
+            } else {
+                "relevance"
+            }),
     };
     if args.is_empty() {
         Ok(format!("{SITE}/api/bff/comics?pageSize=25&sort={sort}"))
     } else {
-        Ok(format!("{SITE}/api/bff/comic-search?pageSize=25&sort={sort}&{}", args.join("&")))
+        Ok(format!(
+            "{SITE}/api/bff/comic-search?pageSize=25&sort={sort}&{}",
+            args.join("&")
+        ))
     }
 }
 
 // Rebuild each cursor chain within the operation. Never accept continuation
 // data from an arbitrary work or a previous set of filters.
-fn visit(base: String, mut consume: impl FnMut(&Value, u32, bool) -> ResultOf<bool>) -> ResultOf<()> {
+fn visit(
+    base: String,
+    mut consume: impl FnMut(&Value, u32, bool) -> ResultOf<bool>,
+) -> ResultOf<()> {
     let mut url = base.clone();
     let mut seen = std::collections::BTreeSet::new();
     for page in 1..=8 {
@@ -116,7 +155,9 @@ fn visit(base: String, mut consume: impl FnMut(&Value, u32, bool) -> ResultOf<bo
 fn card(row: &Value) -> ResultOf<BookItem> {
     let path = format!("zh-CN/comics/{}", required(&row["huaCode"])?);
     validate(&path)?;
-    let src = row["thumbnailUrl"].as_str().map(|s| s.replace("_thumb.", "_read."));
+    let src = row["thumbnailUrl"]
+        .as_str()
+        .map(|s| s.replace("_thumb.", "_read."));
     let mut item = book(&path, required(&row["title"])?, src.as_deref())?;
     let authors = texts(&row["authors"])?;
     item.author = (!authors.is_empty()).then(|| authors.join(", "));
@@ -129,7 +170,11 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     {
         let part = tail.split('/').next().ok_or(DENIED)?;
         let path = format!("zh-CN/comics/{part}");
-        return Ok(one_book(if comic_id(part).is_ok() { by_id(part)? } else { details(&path)? }));
+        return Ok(one_book(if comic_id(part).is_ok() {
+            by_id(part)?
+        } else {
+            details(&path)?
+        }));
     }
     let mut books = vec![];
     let mut has_next_page = false;
@@ -143,14 +188,20 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
         has_next_page = more;
         Ok(false)
     })?;
-    Ok(BookPage { books, has_next_page })
+    Ok(BookPage {
+        books,
+        has_next_page,
+    })
 }
 
 fn texts(value: &Value) -> ResultOf<Vec<String>> {
     if value.is_null() {
         return Ok(vec![]);
     }
-    array(value)?.iter().map(|v| required(v).map(str::to_owned)).collect()
+    array(value)?
+        .iter()
+        .map(|v| required(v).map(str::to_owned))
+        .collect()
 }
 
 fn by_id(id: &str) -> ResultOf<BookDetails> {
@@ -170,14 +221,34 @@ fn by_id(id: &str) -> ResultOf<BookDetails> {
     info.extend(row["description"].as_str().map(str::to_owned));
     info.push(format!("花号 {}", required(&row["huaCode"])?));
     info.extend(texts(&row["translationTeams"])?);
-    info.extend(response["data"]["creator"]["displayName"].as_str().map(str::to_owned));
+    info.extend(
+        response["data"]["creator"]["displayName"]
+            .as_str()
+            .map(str::to_owned),
+    );
     for lang in texts(&row["languages"])? {
-        info.push(LANGUAGES.iter().find(|(code, _)| *code == lang).map_or(lang, |(_, name)| name.to_string()));
+        info.push(
+            LANGUAGES
+                .iter()
+                .find(|(code, _)| *code == lang)
+                .map_or(lang, |(_, name)| name.to_string()),
+        );
     }
     Ok(BookDetails {
-        key: item.key, title: item.title, author: item.author, cover_url: item.cover_url, genres,
+        key: item.key,
+        title: item.title,
+        author: item.author,
+        cover_url: item.cover_url,
+        genres,
         description: Some(info.join("\n\n")),
-        status: Some(if row["finished"] == true { "Completed" } else { "Ongoing" }.into()),
+        status: Some(
+            if row["finished"] == true {
+                "Completed"
+            } else {
+                "Ongoing"
+            }
+            .into(),
+        ),
     })
 }
 
@@ -202,12 +273,18 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
             Ok(true)
         })?;
     }
-    Ok(ChapterPage { chapters, has_next_page: false })
+    Ok(ChapterPage {
+        chapters,
+        has_next_page: false,
+    })
 }
 
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {
     let mut urls = vec![];
-    let url = format!("{SITE}/api/bff/comic-pages?episodeId={}&pageSize=25&mediaSize=read_hd", encode(id));
+    let url = format!(
+        "{SITE}/api/bff/comic-pages?episodeId={}&pageSize=25&mediaSize=read_hd",
+        encode(id)
+    );
     visit(url, |data, _, _| {
         for page in array(&data["pages"])? {
             let src = required(&page["mediaUrl"])?;

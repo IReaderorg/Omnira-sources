@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Anonymous public REST readers derived from the Keiyoushi src/en providers.
+use super::reader_helpers::cover;
 use super::*;
 use serde_json::Value;
 use omnira_source_sdk::simple::encode_query_component as encode;

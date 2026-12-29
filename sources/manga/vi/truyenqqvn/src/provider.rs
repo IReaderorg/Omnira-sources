@@ -1,20 +1,31 @@
 use crate::{SITE, reader::*};
 use omnira_source_sdk::{simple::encode_query_component as encode, templates::catalog::Select};
 
-const LIST: Select<'static> = Select { id: "list", label: "Danh sách", options: &[
-    ("Truyện hot", "/truyen-hot"),
-    ("Truyện mới", "/truyen-moi"),
-    ("Truyện full", "/truyen-full"),
-] };
+const LIST: Select<'static> = Select {
+    id: "list",
+    label: "Danh sách",
+    options: &[
+        ("Truyện hot", "/truyen-hot"),
+        ("Truyện mới", "/truyen-moi"),
+        ("Truyện full", "/truyen-full"),
+    ],
+};
 
 pub fn filters() -> Vec<FilterDef> {
-    vec![LIST.definition(),
-        FilterDef::Text { id: "genre".into(), label: "Thể loại".into() },
+    vec![
+        LIST.definition(),
+        FilterDef::Text {
+            id: "genre".into(),
+            label: "Thể loại".into(),
+        },
     ]
 }
 
 pub fn validate(path: &str) -> ResultOf<()> {
-    if matches!(path.trim_end_matches('/'), "tim-kiem" | "truyen-hot" | "truyen-moi" | "truyen-full" | "the-loai") {
+    if matches!(
+        path.trim_end_matches('/'),
+        "tim-kiem" | "truyen-hot" | "truyen-moi" | "truyen-full" | "the-loai"
+    ) {
         return Err(DENIED.into());
     }
     work_path(path, "")
@@ -24,7 +35,12 @@ fn genre(label: &str) -> ResultOf<String> {
     let doc = document(&format!("{SITE}/"))?;
     for link in doc.select("a[href*='/the-loai/']")? {
         let Ok(path) = href(&link) else { continue };
-        let Some(slug) = path.strip_prefix("the-loai/").and_then(|s| s.split('/').next()) else { continue };
+        let Some(slug) = path
+            .strip_prefix("the-loai/")
+            .and_then(|s| s.split('/').next())
+        else {
+            continue;
+        };
         if slug == label || link.text().trim() == label {
             work_path(slug, "")?;
             return Ok(format!("/the-loai/{slug}"));
@@ -58,13 +74,21 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
         let a = item.select_first(".info h3 a")?.ok_or(BAD)?;
         let path = href(&a)?;
         validate(&path)?;
-        books.push(book(&path, &a.text(), attr(&item, ".cover img", "src")?.as_deref())?);
+        books.push(book(
+            &path,
+            &a.text(),
+            attr(&item, ".cover img", "src")?.as_deref(),
+        )?);
     }
     let target = format!("page={}", n + 1);
     let has_next_page = doc.select(".pagination a")?.iter().any(|a| {
-        a.attr("href").is_some_and(|s| s.split(['?', '&', '#']).any(|pair| pair == target))
+        a.attr("href")
+            .is_some_and(|s| s.split(['?', '&', '#']).any(|pair| pair == target))
     });
-    Ok(BookPage { books, has_next_page })
+    Ok(BookPage {
+        books,
+        has_next_page,
+    })
 }
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {
@@ -78,10 +102,17 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
         }
     }
     Ok(BookDetails {
-        key, title: field(&doc, "h1[itemprop=name]")?.ok_or(BAD)?, author,
+        key,
+        title: field(&doc, "h1[itemprop=name]")?.ok_or(BAD)?,
+        author,
         cover_url: cover(attr(&doc, ".book-info .poster img", "src")?.as_deref()),
-        description: field(&doc, "[itemprop=description]")?, status: field(&doc, ".label-status")?,
-        genres: doc.select(".book-meta a[href*='/the-loai/']")?.iter().map(Node::text).collect(),
+        description: field(&doc, "[itemprop=description]")?,
+        status: field(&doc, ".label-status")?,
+        genres: doc
+            .select(".book-meta a[href*='/the-loai/']")?
+            .iter()
+            .map(Node::text)
+            .collect(),
     })
 }
 
@@ -94,7 +125,10 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
             chapters.push(chapter(path, &href(&link)?, &link.text(), None)?);
         }
     }
-    Ok(ChapterPage { chapters, has_next_page: false })
+    Ok(ChapterPage {
+        chapters,
+        has_next_page: false,
+    })
 }
 
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {

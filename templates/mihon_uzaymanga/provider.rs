@@ -3,85 +3,101 @@ use crate::{CDN, SITE, reader::*};
 use omnira_source_sdk::{simple::encode_query_component, templates::catalog::Select};
 
 const FILTERS: &[Select<'static>] = &[
-    Select { id: "sort", label: "Sıralama", options: &[
-        ("En Yeni", "new"),
-        ("En Popüler", "popular"),
-        ("A-Z", "name"),
-        ("Son Güncelleme", "update"),
-    ] },
-    Select { id: "category", label: "Kategori", options: &[
-        ("Seçiniz...", ""),
-        ("Aksiyon", "aksiyon"),
-        ("Avcı", "avci"),
-        ("Bebek", "bebek"),
-        ("Büyü", "buyu"),
-        ("Canavar", "canavar"),
-        ("Çete", "cete"),
-        ("Cin", "cin"),
-        ("Cin-serisi", "cin-serisi"),
-        ("Doğaüstü", "dogaustu"),
-        ("Doktor", "doktor"),
-        ("Dövüş", "dovus"),
-        ("Dövüş-sanatları", "dovus-sanatlari"),
-        ("Dram", "dram"),
-        ("Drama", "drama"),
-        ("Ecchi", "ecchi"),
-        ("Fantastik", "fantastik"),
-        ("Fantezi", "fantezi"),
-        ("Geçmişe-dönme", "gecmise-donme"),
-        ("Geri-dönüş", "geri-donus"),
-        ("Gizem", "gizem"),
-        ("Harem", "harem"),
-        ("Hayattan-kesitler", "hayattan-kesitler"),
-        ("Intikam", "intikam"),
-        ("Isekai", "isekai"),
-        ("Komedi", "komedi"),
-        ("Kule", "kule"),
-        ("Macera", "macera"),
-        ("Manhua", "manhua"),
-        ("Manhwa", "manhwa"),
-        ("Mature", "mature"),
-        ("Murim", "murim"),
-        ("Okul", "okul"),
-        ("Okul-hayatı", "okul-hayati"),
-        ("Oyun", "oyun"),
-        ("Peri", "peri"),
-        ("Reankarnasyon", "reankarnasyon"),
-        ("Reankarne", "reankarne"),
-        ("Romantik", "romantik"),
-        ("Romantizm", "romantizm"),
-        ("Sanal-gerçeklik", "sanal-gerceklik"),
-        ("Sci-fi", "sci-fi"),
-        ("Seinen", "seinen"),
-        ("Şeytani", "seytani"),
-        ("Shounen", "shounen"),
-        ("Şiddet", "siddet"),
-        ("Sistem", "sistem"),
-        ("Spor", "spor"),
-        ("Super-güç", "super-guc"),
-        ("Tarihi", "tarihi"),
-        ("Trajedi", "trajedi"),
-        ("Uzay Manga", "uzay-manga"),
-        ("Webtoon", "webtoon"),
-        ("Yetişkin", "yetiskin"),
-        ("Yıldız", "yildiz"),
-        ("Zindan", "zindan"),
-        ("Zindanlar", "zindanlar"),
-        ("Zorbalar", "zorbalar"),
-    ] },
-    Select { id: "status", label: "Durum", options: &[
-        ("Seçiniz...", ""),
-        ("Devam Ediyor", "1"),
-        ("Tamamlandı", "2"),
-        ("Durduruldu", "3"),
-    ] },
-    Select { id: "country", label: "Ülke", options: &[
-        ("Seçiniz...", ""),
-        ("Japonya", "1"),
-        ("Güney Kore", "2"),
-        ("Çin", "3"),
-        ("Diğer", "4"),
-    ] },
+    Select {
+        id: "sort",
+        label: "Sıralama",
+        options: &[
+            ("En Yeni", "new"),
+            ("En Popüler", "popular"),
+            ("A-Z", "name"),
+            ("Son Güncelleme", "update"),
+        ],
+    },
+    Select {
+        id: "category",
+        label: "Kategori",
+        options: &[
+            ("Seçiniz...", ""),
+            ("Aksiyon", "aksiyon"),
+            ("Avcı", "avci"),
+            ("Bebek", "bebek"),
+            ("Büyü", "buyu"),
+            ("Canavar", "canavar"),
+            ("Çete", "cete"),
+            ("Cin", "cin"),
+            ("Cin-serisi", "cin-serisi"),
+            ("Doğaüstü", "dogaustu"),
+            ("Doktor", "doktor"),
+            ("Dövüş", "dovus"),
+            ("Dövüş-sanatları", "dovus-sanatlari"),
+            ("Dram", "dram"),
+            ("Drama", "drama"),
+            ("Ecchi", "ecchi"),
+            ("Fantastik", "fantastik"),
+            ("Fantezi", "fantezi"),
+            ("Geçmişe-dönme", "gecmise-donme"),
+            ("Geri-dönüş", "geri-donus"),
+            ("Gizem", "gizem"),
+            ("Harem", "harem"),
+            ("Hayattan-kesitler", "hayattan-kesitler"),
+            ("Intikam", "intikam"),
+            ("Isekai", "isekai"),
+            ("Komedi", "komedi"),
+            ("Kule", "kule"),
+            ("Macera", "macera"),
+            ("Manhua", "manhua"),
+            ("Manhwa", "manhwa"),
+            ("Mature", "mature"),
+            ("Murim", "murim"),
+            ("Okul", "okul"),
+            ("Okul-hayatı", "okul-hayati"),
+            ("Oyun", "oyun"),
+            ("Peri", "peri"),
+            ("Reankarnasyon", "reankarnasyon"),
+            ("Reankarne", "reankarne"),
+            ("Romantik", "romantik"),
+            ("Romantizm", "romantizm"),
+            ("Sanal-gerçeklik", "sanal-gerceklik"),
+            ("Sci-fi", "sci-fi"),
+            ("Seinen", "seinen"),
+            ("Şeytani", "seytani"),
+            ("Shounen", "shounen"),
+            ("Şiddet", "siddet"),
+            ("Sistem", "sistem"),
+            ("Spor", "spor"),
+            ("Super-güç", "super-guc"),
+            ("Tarihi", "tarihi"),
+            ("Trajedi", "trajedi"),
+            ("Uzay Manga", "uzay-manga"),
+            ("Webtoon", "webtoon"),
+            ("Yetişkin", "yetiskin"),
+            ("Yıldız", "yildiz"),
+            ("Zindan", "zindan"),
+            ("Zindanlar", "zindanlar"),
+            ("Zorbalar", "zorbalar"),
+        ],
+    },
+    Select {
+        id: "status",
+        label: "Durum",
+        options: &[
+            ("Seçiniz...", ""),
+            ("Devam Ediyor", "1"),
+            ("Tamamlandı", "2"),
+            ("Durduruldu", "3"),
+        ],
+    },
+    Select {
+        id: "country",
+        label: "Ülke",
+        options: &[
+            ("Seçiniz...", ""),
+            ("Japonya", "1"),
+            ("Güney Kore", "2"),
+            ("Çin", "3"),
+            ("Diğer", "4"),
+        ],
+    },
 ];
 
 pub fn filters() -> Vec<FilterDef> {
@@ -89,7 +105,12 @@ pub fn filters() -> Vec<FilterDef> {
 }
 
 fn slug(value: &str) -> ResultOf<&str> {
-    if value.is_empty() || value.len() > 200 || !value.chars().all(|c| c.is_alphanumeric() || "-_".contains(c)) {
+    if value.is_empty()
+        || value.len() > 200
+        || !value
+            .chars()
+            .all(|c| c.is_alphanumeric() || "-_".contains(c))
+    {
         return Err(DENIED.into());
     }
     Ok(value)
@@ -136,7 +157,10 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
             let table = series(&path)?;
             books.push(table.card(table.work(&path)?)?);
         }
-        return Ok(BookPage { books, has_next_page: false });
+        return Ok(BookPage {
+            books,
+            has_next_page: false,
+        });
     }
     let route = if mode == "latest" {
         format!("__data.json?page={n}")
@@ -161,8 +185,17 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     let table = Table::load(&route, false)?;
     let (list, has_next_page) = if mode == "latest" {
         let last = table.root("lastEpisodes")?;
-        let page = |field: &str| table.at(&last[field]).ok().and_then(Value::as_u64).unwrap_or(1);
-        (array(table.at(&last["data"])?)?, page("currentPage") < page("totalPage"))
+        let page = |field: &str| {
+            table
+                .at(&last[field])
+                .ok()
+                .and_then(Value::as_u64)
+                .unwrap_or(1)
+        };
+        (
+            array(table.at(&last["data"])?)?,
+            page("currentPage") < page("totalPage"),
+        )
     } else {
         let list = array(table.root("series")?)?;
         (list, list.len() == 20)
@@ -171,11 +204,17 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     for index in list {
         books.push(table.card(table.at(index)?)?);
     }
-    Ok(BookPage { books, has_next_page })
+    Ok(BookPage {
+        books,
+        has_next_page,
+    })
 }
 
 fn series(path: &str) -> ResultOf<Table> {
-    Table::load(&format!("{path}/__data.json?x-sveltekit-invalidated=001"), false)
+    Table::load(
+        &format!("{path}/__data.json?x-sveltekit-invalidated=001"),
+        false,
+    )
 }
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {
@@ -197,8 +236,13 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
         }
     }
     Ok(BookDetails {
-        key: item.key, title: item.title, cover_url: item.cover_url, author: None,
-        description: table.string(row, "description").map(str::to_owned), status, genres,
+        key: item.key,
+        title: item.title,
+        cover_url: item.cover_url,
+        author: None,
+        description: table.string(row, "description").map(str::to_owned),
+        status,
+        genres,
     })
 }
 
@@ -211,23 +255,40 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
         for pos in array(table.at(&row["SeriesEpisode"])?)? {
             let ep = table.at(pos)?;
             let id = slug(table.string(ep, "slug").ok_or(BAD)?)?;
-            let order = table.at(&ep["order"]).ok().and_then(|v| match v {
-                Value::Number(num) => Some(num.to_string()),
-                Value::String(s) => Some(s.clone()),
-                _ => None,
-            }).unwrap_or_default();
+            let order = table
+                .at(&ep["order"])
+                .ok()
+                .and_then(|v| match v {
+                    Value::Number(num) => Some(num.to_string()),
+                    Value::String(s) => Some(s.clone()),
+                    _ => None,
+                })
+                .unwrap_or_default();
             let order = order.strip_suffix(".0").unwrap_or(&order);
             let mut name = format!("Bölüm {order}").trim_end().to_string();
-            if let Some(title) = table.string(ep, "name").filter(|s| *s != order && !s.is_empty()) {
-                name = if order.is_empty() { title.into() } else { format!("{name} - {title}") };
+            if let Some(title) = table
+                .string(ep, "name")
+                .filter(|s| *s != order && !s.is_empty())
+            {
+                name = if order.is_empty() {
+                    title.into()
+                } else {
+                    format!("{name} - {title}")
+                };
             }
-            let created = table.at(&ep["createdDate"]).ok().and_then(|date| date[1].as_str());
+            let created = table
+                .at(&ep["createdDate"])
+                .ok()
+                .and_then(|date| date[1].as_str());
             dates.push(created.unwrap_or_default().to_owned());
             chapters.push(chapter(path, id, &name, order.parse().ok())?);
         }
     }
     upload_dates(&mut chapters, &dates);
-    Ok(ChapterPage { chapters, has_next_page: false })
+    Ok(ChapterPage {
+        chapters,
+        has_next_page: false,
+    })
 }
 
 pub fn images(path: &str, id: &str) -> ResultOf<Images> {

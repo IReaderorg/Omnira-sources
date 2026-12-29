@@ -3,18 +3,26 @@ use crate::{BIKA, SITE, reader::*};
 use omnira_source_sdk::{simple::encode_query_component as encode, templates::catalog::Select};
 
 const SORT: Select<'static> = Select {
-    id: "sort", label: "排序",
+    id: "sort",
+    label: "排序",
     options: &[("人气", "hits"), ("最新", "addtime"), ("评分", "score")],
 };
 
 const STATUS: Select<'static> = Select {
-    id: "status", label: "状态",
+    id: "status",
+    label: "状态",
     options: &[("全部", ""), ("连载", "连载"), ("完结", "完结")],
 };
 
 pub fn filters() -> Vec<FilterDef> {
     if BIKA {
-        vec![SORT.definition(), FilterDef::Text { id: "genre".into(), label: "题材".into() }]
+        vec![
+            SORT.definition(),
+            FilterDef::Text {
+                id: "genre".into(),
+                label: "题材".into(),
+            },
+        ]
     } else {
         vec![STATUS.definition(), SORT.definition()]
     }
@@ -42,7 +50,11 @@ pub fn validate(path: &str) -> ResultOf<()> {
 
 fn direct(q: &str) -> ResultOf<Option<BookPage>> {
     let link = q.strip_prefix(&format!("{SITE}/")).or_else(|| {
-        if BIKA { q.strip_prefix("https://www.bikamanhua.com/") } else { None }
+        if BIKA {
+            q.strip_prefix("https://www.bikamanhua.com/")
+        } else {
+            None
+        }
     });
     let Some(raw) = link else { return Ok(None) };
     let mut path = local_path(raw)?;
@@ -85,13 +97,22 @@ fn search(q: &str, n: u32) -> ResultOf<BookPage> {
     for link in doc.select(".cate-rows .item > a.main")? {
         let path = href(&link)?;
         validate(&path)?;
-        books.push(book(&path, &field(&link, ".title")?.ok_or(BAD)?, attr(&link, "img", "src")?.as_deref())?);
+        books.push(book(
+            &path,
+            &field(&link, ".title")?.ok_or(BAD)?,
+            attr(&link, "img", "src")?.as_deref(),
+        )?);
     }
     let has_next_page = doc.select(".fetch-status a.page")?.iter().any(|a| {
-        a.text() == "下一页" && a.attr("href").and_then(|s| s.rsplit('/').next()?.parse::<u32>().ok())
-            .is_some_and(|page| page > n)
+        a.text() == "下一页"
+            && a.attr("href")
+                .and_then(|s| s.rsplit('/').next()?.parse::<u32>().ok())
+                .is_some_and(|page| page > n)
     });
-    Ok(BookPage { books, has_next_page })
+    Ok(BookPage {
+        books,
+        has_next_page,
+    })
 }
 
 pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
@@ -105,7 +126,10 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     if !q.is_empty() {
         url.push_str(&format!("&key={}", encode(q)));
     }
-    if mode == "search" && !BIKA && let Some(status) = STATUS.selected(filters)?.filter(|s| !s.is_empty()) {
+    if mode == "search"
+        && !BIKA
+        && let Some(status) = STATUS.selected(filters)?.filter(|s| !s.is_empty())
+    {
         url.push_str(&format!("&serialize={}", encode(status)));
     }
     let order = match mode {
@@ -123,11 +147,22 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     for row in array(&data["data"])? {
         let path = clean(required(&row["url"])?)?;
         validate(&path)?;
-        let mut item = book(&path, &unescape(required(&row["name"])?)?, row["pic"].as_str())?;
-        item.author = row["author"].as_str().filter(|s| !s.is_empty()).map(unescape).transpose()?;
+        let mut item = book(
+            &path,
+            &unescape(required(&row["name"])?)?,
+            row["pic"].as_str(),
+        )?;
+        item.author = row["author"]
+            .as_str()
+            .filter(|s| !s.is_empty())
+            .map(unescape)
+            .transpose()?;
         books.push(item);
     }
-    Ok(BookPage { has_next_page: books.len() >= 30, books })
+    Ok(BookPage {
+        has_next_page: books.len() >= 30,
+        books,
+    })
 }
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {
@@ -140,8 +175,12 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
             genres.extend(tag.text().split_whitespace().map(str::to_owned));
         }
         return Ok(BookDetails {
-            key, title: field(&hero, ".title")?.ok_or(BAD)?, status: None, genres,
-            author: field(&doc, ".book-container__author")?.map(|s| s.trim_start_matches("作者：").into()),
+            key,
+            title: field(&hero, ".title")?.ok_or(BAD)?,
+            status: None,
+            genres,
+            author: field(&doc, ".book-container__author")?
+                .map(|s| s.trim_start_matches("作者：").into()),
             description: field(&doc, ".book-container__detail")?,
             cover_url: cover(attr(&hero, "img.bg", "src")?.as_deref()),
         });
@@ -154,12 +193,25 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
         if clean(required(&row["url"])?)? != path {
             continue;
         }
-        let genres = array(&row["tags"])?.iter().map(|v| unescape(required(v)?)).collect::<ResultOf<Vec<_>>>()?;
+        let genres = array(&row["tags"])?
+            .iter()
+            .map(|v| unescape(required(v)?))
+            .collect::<ResultOf<Vec<_>>>()?;
         return Ok(BookDetails {
-            key, title: unescape(required(&row["name"])?)?, genres,
-            author: row["author"].as_str().filter(|s| !s.is_empty()).map(unescape).transpose()?,
+            key,
+            title: unescape(required(&row["name"])?)?,
+            genres,
+            author: row["author"]
+                .as_str()
+                .filter(|s| !s.is_empty())
+                .map(unescape)
+                .transpose()?,
             status: row["serialize"].as_str().map(str::to_owned),
-            description: row["content"].as_str().map(unescape).transpose()?.map(|s| s.replace("\"br /\"", "\n")),
+            description: row["content"]
+                .as_str()
+                .map(unescape)
+                .transpose()?
+                .map(|s| s.replace("\"br /\"", "\n")),
             cover_url: cover(row["pic"].as_str()),
         });
     }
@@ -191,7 +243,9 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
             for link in links.into_iter().rev() {
                 let route = href(&link)?;
                 let (series, id) = bika_ids(&route)?;
-                if parent != series { return Err(DENIED.into()); }
+                if parent != series {
+                    return Err(DENIED.into());
+                }
                 dates.push(calendar.get(id).cloned().unwrap_or_default());
                 chapters.push(chapter(path, &route, &link.text(), None)?);
             }
@@ -202,13 +256,18 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
         for row in array(&response["data"])?.iter().rev() {
             let link = local_path(required(&row["link"])?)?;
             let title = unescape(required(&row["name"])?)?;
-            let date = required(&row["addtime"]).map(|s| format!("{s}T00:00:00+08:00")).unwrap_or_default();
+            let date = required(&row["addtime"])
+                .map(|s| format!("{s}T00:00:00+08:00"))
+                .unwrap_or_default();
             dates.push(date);
             chapters.push(chapter(path, &link, &title, None)?);
         }
     }
     upload_dates(&mut chapters, &dates);
-    Ok(ChapterPage { chapters, has_next_page: false })
+    Ok(ChapterPage {
+        chapters,
+        has_next_page: false,
+    })
 }
 
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {
@@ -216,14 +275,22 @@ pub fn images(_: &str, id: &str) -> ResultOf<Images> {
         return linked_images(id, "img[data-original]", &["data-original"], false);
     }
     let cid = decimal(id.rsplit('/').next().ok_or(BAD)?)?;
-    let data = chapter_json(&format!("{SITE}/index.php/api/data/pic?cid={cid}"), &format!("{SITE}/{id}"))?;
+    let data = chapter_json(
+        &format!("{SITE}/index.php/api/data/pic?cid={cid}"),
+        &format!("{SITE}/{id}"),
+    )?;
     if data["code"] != 1 {
         return Err(DENIED.into());
     }
     let mut pages = vec![];
     for item in array(&data["data"])? {
-        pages.push((item["xid"].as_u64().ok_or(BAD)?, image(SITE, required(&item["img"])?)?));
+        pages.push((
+            item["xid"].as_u64().ok_or(BAD)?,
+            image(SITE, required(&item["img"])?)?,
+        ));
     }
     pages.sort_by_key(|(xid, _)| *xid);
-    Ok(Images::Direct(pages.into_iter().map(|(_, url)| url).collect()))
+    Ok(Images::Direct(
+        pages.into_iter().map(|(_, url)| url).collect(),
+    ))
 }

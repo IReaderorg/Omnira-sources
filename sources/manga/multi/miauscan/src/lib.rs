@@ -21,7 +21,8 @@ const TITLE: &str = ".entry-title, .ts-breadcrumb li:last-child span";
 const GENRES: &str = ".mgen a";
 const SUMMARY: &str = ".lm4-summary-full";
 const POSTER: &str = "img.lm4-poster-image";
-const CHAPTERS: &str = "div.bxcl li, div.cl li, #chapterlist li, ul li:has(div.chbox):has(div.eph-num)";
+const CHAPTERS: &str =
+    "div.bxcl li, div.cl li, #chapterlist li, ul li:has(div.chbox):has(div.eph-num)";
 const PAGES: &str = "div#readerarea img";
 const DYNAMIC: bool = false;
 

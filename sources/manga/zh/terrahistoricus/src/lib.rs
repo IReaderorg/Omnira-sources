@@ -9,8 +9,8 @@ const DESCRIPTION: &str = "泰拉记事社 · zh manhua";
 const MATURE: bool = false;
 const LATEST: bool = true;
 
+mod provider;
 #[path = "../../../../../templates/mihon_regional/reader.rs"]
 pub mod reader;
-mod provider;
 
 omnira_source_sdk::export_extended_source!(reader::Reader);

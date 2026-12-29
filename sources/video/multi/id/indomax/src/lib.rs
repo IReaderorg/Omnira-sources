@@ -7,7 +7,8 @@ const ID: &str = "org.omnira.id.indomax";
 const KEY: &str = "indomax";
 const NAME: &str = "Indomax";
 const BASE: &str = "https://idmxl.ink";
-const DESCRIPTION: &str = "Telusuri film dan serial di Indomax. Pilih pemutar publik yang didukung untuk setiap episode.";
+const DESCRIPTION: &str =
+    "Telusuri film dan serial di Indomax. Pilih pemutar publik yang didukung untuk setiap episode.";
 const SERIES: bool = true;
 const HOME: &str = "article.item-infinite";
 const SEARCH: &str = "article.item-infinite";

@@ -33,12 +33,18 @@ impl ResponseTime {
             return Self::default();
         }
         let header = |name: &str| {
-            let mut values = reply.headers.iter().filter(|(k, _)| k.eq_ignore_ascii_case(name));
+            let mut values = reply
+                .headers
+                .iter()
+                .filter(|(k, _)| k.eq_ignore_ascii_case(name));
             let (_, value) = values.next()?;
             values.next().is_none().then_some(value.as_str())
         };
         let age = header("age").map_or(0, |s| s.trim().parse().unwrap_or(u64::MAX));
-        Self { issued: header("date").and_then(seconds), age }
+        Self {
+            issued: header("date").and_then(seconds),
+            age,
+        }
     }
 
     /// Beginning is inclusive. Expiry is exclusive. Cached age may
@@ -60,14 +66,21 @@ impl ResponseTime {
         if rows.len() > 4096 {
             return Err(Failure::InvalidResponse);
         }
-        let dates: Vec<_> = rows.iter().flat_map(|&(a, b)| [a, b]).flatten()
-            .map(|s| if s.len() <= 128 { s } else { "" }).collect();
+        let dates: Vec<_> = rows
+            .iter()
+            .flat_map(|&(a, b)| [a, b])
+            .flatten()
+            .map(|s| if s.len() <= 128 { s } else { "" })
+            .collect();
         if dates.is_empty() {
             return Ok(vec![true; rows.len()]);
         }
         if self.issued.is_none() || !CATALOG_DATES.supported() {
             // An older host can still present entries with no time window.
-            return Ok(rows.iter().map(|(a, b)| a.is_none() && b.is_none()).collect());
+            return Ok(rows
+                .iter()
+                .map(|(a, b)| a.is_none() && b.is_none())
+                .collect());
         }
         let times = utilities::dates(&dates, None).map_err(|_| Failure::InvalidResponse)?;
         if times.len() != dates.len() {
@@ -108,7 +121,12 @@ impl ResponseTime {
 /// Restrict both direct and delegated callbacks. Never extend the
 /// publisher's narrower deadline or publish an invalid sentinel value.
 pub fn restrict(track: &mut Track, deadline: Option<u64>) -> Result<(), Failure> {
-    if track.expires_at.into_iter().chain(deadline).any(|v| v == 0 || v > LAST_SECOND) {
+    if track
+        .expires_at
+        .into_iter()
+        .chain(deadline)
+        .any(|v| v == 0 || v > LAST_SECOND)
+    {
         return Err(Failure::Expired);
     }
     track.expires_at = track.expires_at.into_iter().chain(deadline).min();
@@ -119,16 +137,31 @@ pub fn restrict(track: &mut Track, deadline: Option<u64>) -> Result<(), Failure>
 /// only a public ID and a provider quality/role code. URL, query, expiry,
 /// translated labels and row position never participate in this key.
 pub fn variant(track: &Track, file: Option<&str>, role: Option<&str>) -> u64 {
-    let size = format!("{}/{}/{}", track.width.unwrap_or(0), track.height.unwrap_or(0),
-        track.bitrate.unwrap_or(0));
+    let size = format!(
+        "{}/{}/{}",
+        track.width.unwrap_or(0),
+        track.height.unwrap_or(0),
+        track.bitrate.unwrap_or(0)
+    );
     let fields = [
-        file, role, Some(track.kind.as_str()), track.edition.as_deref(), track.language.as_deref(),
-        track.format.as_deref(), track.codec.as_deref(), track.dynamic_range.as_deref(), Some(&size),
+        file,
+        role,
+        Some(track.kind.as_str()),
+        track.edition.as_deref(),
+        track.language.as_deref(),
+        track.format.as_deref(),
+        track.codec.as_deref(),
+        track.dynamic_range.as_deref(),
+        Some(&size),
     ];
     let mut hash = 0xcbf29ce484222325_u64;
     for field in fields {
         let field = field.unwrap_or_default();
-        for b in (field.len() as u64).to_le_bytes().into_iter().chain(field.bytes()) {
+        for b in (field.len() as u64)
+            .to_le_bytes()
+            .into_iter()
+            .chain(field.bytes())
+        {
             hash = (hash ^ u64::from(b)).wrapping_mul(0x100000001b3);
         }
     }
@@ -143,10 +176,17 @@ mod tests {
     fn missing_response_time_never_unlocks_a_dated_selection() {
         let clock = ResponseTime::default();
         assert_eq!(clock.bounds(None, None), Ok(None));
-        assert_eq!(clock.windows(&[(None, None), (Some("2026-01-01"), None)]).unwrap(),
-            vec![true, false]);
+        assert_eq!(
+            clock
+                .windows(&[(None, None), (Some("2026-01-01"), None)])
+                .unwrap(),
+            vec![true, false]
+        );
         assert_eq!(clock.bounds(None, Some(800)), Err(Failure::Unavailable));
-        let cached = ResponseTime { issued: Some(700), age: 20 };
+        let cached = ResponseTime {
+            issued: Some(700),
+            age: 20,
+        };
         assert_eq!(cached.bounds(Some(710), None), Err(Failure::Unavailable));
         assert_eq!(cached.bounds(Some(700), Some(720)), Err(Failure::Expired));
         assert_eq!(cached.bounds(Some(700), Some(721)), Ok(Some(721)));

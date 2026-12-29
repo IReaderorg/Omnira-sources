@@ -10,7 +10,10 @@ use omnira_source_sdk::{
 };
 use serde::Deserialize;
 use serde_json::Value;
-use std::{collections::{BTreeMap, BTreeSet}, marker::PhantomData};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    marker::PhantomData,
+};
 
 mod versions;
 
@@ -139,7 +142,10 @@ struct Overview {
     zones: Vec<Zone>,
 }
 
-fn apply_dates(content: &mut Content, clock: europe_video::publication::ResponseTime) -> Result<()> {
+fn apply_dates(
+    content: &mut Content,
+    clock: europe_video::publication::ResponseTime,
+) -> Result<()> {
     let mut windows = Vec::new();
     for card in &content.data {
         if let Some(a) = &card.availability {
@@ -147,8 +153,11 @@ fn apply_dates(content: &mut Content, clock: europe_video::publication::Response
         }
     }
     let allowed = clock.windows(&windows)?;
-    for (availability, ok) in content.data.iter_mut()
-        .filter_map(|card| card.availability.as_mut()).zip(allowed)
+    for (availability, ok) in content
+        .data
+        .iter_mut()
+        .filter_map(|card| card.availability.as_mut())
+        .zip(allowed)
     {
         if !ok {
             availability.available = Some(false);
@@ -158,7 +167,9 @@ fn apply_dates(content: &mut Content, clock: europe_video::publication::Response
 }
 
 fn feed(
-    lang: &str, body: &str, search_page: Option<u32>,
+    lang: &str,
+    body: &str,
+    search_page: Option<u32>,
     clock: europe_video::publication::ResponseTime,
 ) -> Result<BookPage> {
     let mut data: Overview = decode(body)?;
@@ -214,15 +225,22 @@ struct Collection {
 
 fn matches_locale(value: Option<&str>, lang: &str) -> bool {
     value.is_none_or(|code| {
-        code.split(['-', '_']).next().is_some_and(|part| part.eq_ignore_ascii_case(lang))
+        code.split(['-', '_'])
+            .next()
+            .is_some_and(|part| part.eq_ignore_ascii_case(lang))
     })
 }
 
 fn genres(data: &Collection, lang: &str) -> Vec<String> {
     let mut unique = BTreeSet::new();
-    data.zones.iter()
-        .filter(|zone| zone.display_options.as_ref().and_then(|d| d.template.as_deref())
-            != Some("single-collectionContent"))
+    data.zones
+        .iter()
+        .filter(|zone| {
+            zone.display_options
+                .as_ref()
+                .and_then(|d| d.template.as_deref())
+                != Some("single-collectionContent")
+        })
         .filter_map(|zone| zone.content.as_ref())
         .flat_map(|content| &content.data)
         .filter_map(|card| {
@@ -232,7 +250,9 @@ fn genres(data: &Collection, lang: &str) -> Vec<String> {
             }
             let genre = card.genre.as_ref()?;
             [genre.label.as_deref(), genre.genre_name.as_deref()]
-                .into_iter().flatten().find_map(|s| text(s, 96))
+                .into_iter()
+                .flatten()
+                .find_map(|s| text(s, 96))
         })
         .filter(|name| unique.insert(*name))
         .take(32)
@@ -243,7 +263,11 @@ fn genres(data: &Collection, lang: &str) -> Vec<String> {
 fn collection(lang: &str, id: &str) -> Result<Collection> {
     let (body, clock) = europe_video::get_timed(&format!("{}/collections/{id}", web(lang)))?;
     let mut data: Collection = decode(&body)?;
-    for content in data.zones.iter_mut().filter_map(|zone| zone.content.as_mut()) {
+    for content in data
+        .zones
+        .iter_mut()
+        .filter_map(|zone| zone.content.as_mut())
+    {
         apply_dates(content, clock)?;
     }
     if data.code != id || !matches_locale(data.language.as_deref(), lang) {
@@ -401,13 +425,17 @@ fn config(lang: &str, id: &str, body: &str) -> Result<Value> {
     let meta = &attrs["metadata"];
     if meta["providerId"].as_str() != Some(id)
         || !matches_locale(meta["language"].as_str(), lang)
-        || meta["link"]["url"].as_str()
+        || meta["link"]["url"]
+            .as_str()
             .is_some_and(|url| url.contains("/videos/") && program(lang, url) != Some(id))
     {
         return Err(Fail::Stale);
     }
-    if attrs["live"] != false || protected(attrs) || protected(&attrs["rights"])
-        || protected(meta) || attrs["availability"]["hasVideoStreams"] == false
+    if attrs["live"] != false
+        || protected(attrs)
+        || protected(&attrs["rights"])
+        || protected(meta)
+        || attrs["availability"]["hasVideoStreams"] == false
     {
         return Err(Fail::Unavailable);
     }
@@ -419,7 +447,8 @@ fn player_id(id: &str) -> bool {
 }
 
 fn player_window(
-    data: &Value, clock: europe_video::publication::ResponseTime,
+    data: &Value,
+    clock: europe_video::publication::ResponseTime,
 ) -> Result<Option<u64>> {
     let rights = &data["data"]["attributes"]["rights"];
     if rights.is_null() {
@@ -440,7 +469,8 @@ fn load_config(lang: &str, id: &str) -> Result<(Value, Option<u64>)> {
     if !player_id(id) {
         return Err(Fail::Permission);
     }
-    let (body, clock) = europe_video::get_timed(&format!("{API}/api/player/v2/config/{lang}/{id}"))?;
+    let (body, clock) =
+        europe_video::get_timed(&format!("{API}/api/player/v2/config/{lang}/{id}"))?;
     let data = config(lang, id, &body)?;
     let end = player_window(&data, clock)?;
     Ok((data, end))
@@ -473,17 +503,31 @@ fn add_streams(data: &Value, deadline: Option<u64>, links: &mut Links) -> Result
             continue;
         };
         let numeric_id = stream["externalId"].as_u64().map(|n| n.to_string());
-        let role = stream["mainQuality"]["code"].as_str().and_then(|s| text(s, 48))
-            .or_else(|| stream["mainQuality"]["label"].as_str().and_then(|s| text(s, 48)));
-        files.offer_variant(track, stream["externalId"].as_str().or(numeric_id.as_deref()), role);
+        let role = stream["mainQuality"]["code"]
+            .as_str()
+            .and_then(|s| text(s, 48))
+            .or_else(|| {
+                stream["mainQuality"]["label"]
+                    .as_str()
+                    .and_then(|s| text(s, 48))
+            });
+        files.offer_variant(
+            track,
+            stream["externalId"].as_str().or(numeric_id.as_deref()),
+            role,
+        );
     }
     files.publish(links)
 }
 
 fn display_title(meta: &Value) -> Result<String> {
-    let title = meta["title"].as_str().and_then(|s| text(s, 256)).ok_or(Fail::InvalidResponse)?;
+    let title = meta["title"]
+        .as_str()
+        .and_then(|s| text(s, 256))
+        .ok_or(Fail::InvalidResponse)?;
     if let Some(second) = meta["subtitle"].as_str().and_then(|s| text(s, 200))
-        && second != title && title.len() + second.len() + 5 <= 256
+        && second != title
+        && title.len() + second.len() + 5 <= 256
     {
         return Ok(format!("{title} – {second}"));
     }
@@ -542,8 +586,16 @@ impl<L: Language> Service for Arte<L> {
         } else {
             let (data, _) = load_config(L::CODE, id)?;
             let meta = &data["data"]["attributes"]["metadata"];
-            let cover = meta["images"].as_array().into_iter().flatten().take(16)
-                .find_map(|image| picture(Some(&Image { url: Some(image["url"].as_str()?.into()) })));
+            let cover = meta["images"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .take(16)
+                .find_map(|image| {
+                    picture(Some(&Image {
+                        url: Some(image["url"].as_str()?.into()),
+                    }))
+                });
             (
                 display_title(meta)?,
                 meta["description"].as_str().map(str::to_owned),

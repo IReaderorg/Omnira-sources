@@ -3,7 +3,10 @@
 //! iframe is an independent proposal. It is never fetched here.
 #[path = "../../../../../../extractors/sendnow_public/src/routes.rs"]
 pub mod services;
-use omnira_regional_video::{media, routing, web::{Result, Web}};
+use omnira_regional_video::{
+    media, routing,
+    web::{Result, Web},
+};
 use omnira_source_sdk::{
     capabilities::Failure,
     content::{Page, Request, Track},
@@ -15,35 +18,45 @@ pub fn controls(selectors: &str) -> String {
         ":not([srcdoc]):not([data-cookie]):not([data-referer]):not([data-key])",
         ":not([data-password]):not([data-premium])"
     );
-    selectors.split(", ").map(|s| format!("{s}{CLEAR}")).collect::<Vec<_>>().join(", ")
+    selectors
+        .split(", ")
+        .map(|s| format!("{s}{CLEAR}"))
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 #[derive(Default)]
 pub struct Choices {
     pub direct: Links,
     mirrors: Vec<Track>,
-    typed: Vec<(String,String)>,
+    typed: Vec<(String, String)>,
 }
 
 impl Choices {
     // True also on a malformed URL for a known service. It must not
     // accidentally go to the player as if it were a direct file.
     pub fn registered(&mut self, url: &str, label: Option<&str>) -> bool {
-        if !services::public_player_origin(url) { return false; }
+        if !services::public_player_origin(url) {
+            return false;
+        }
         // These two registrations constrain the work kind. Wait for
         // the approved edition rather than recasting a film as a series.
-        if url.len() <= 220 && !url.contains(['?', '#', '@', '%', '\\'])
+        if url.len() <= 220
+            && !url.contains(['?', '#', '@', '%', '\\'])
             && (url.starts_with("https://sendvid.com/") || url.starts_with("https://csst.online/"))
         {
-            if self.typed.len() < 16 && !self.typed.iter().any(|(listed,_)|listed==url) {
-                let name = label.filter(|s|s.len()<=128).unwrap_or_default();
-                self.typed.push((url.to_owned(),name.to_owned()));
+            if self.typed.len() < 16 && !self.typed.iter().any(|(listed, _)| listed == url) {
+                let name = label.filter(|s| s.len() <= 128).unwrap_or_default();
+                self.typed.push((url.to_owned(), name.to_owned()));
             }
             return true;
         }
         if self.mirrors.len() < 16
             && let Some(mut track) = services::public_player(url)
-            && !self.mirrors.iter().any(|t| t.deferred_key == track.deferred_key)
+            && !self
+                .mirrors
+                .iter()
+                .any(|t| t.deferred_key == track.deferred_key)
         {
             if let Some(name) = label {
                 media::describe_choice(&mut track, name, "Multi Audio");
@@ -54,12 +67,17 @@ impl Choices {
     }
 
     fn tracks(mut self, edition: Edition<'_>) -> Result<Vec<Track>> {
-        for (url,label) in self.typed {
-            if let Some(mut track) = services::public_player_for(&url,edition)
-                && !self.mirrors.iter().any(|old|old.deferred_key == track.deferred_key)
+        for (url, label) in self.typed {
+            if let Some(mut track) = services::public_player_for(&url, edition)
+                && !self
+                    .mirrors
+                    .iter()
+                    .any(|old| old.deferred_key == track.deferred_key)
             {
-                if self.mirrors.len() >= 16 {return Err(Failure::InvalidResponse);}
-                media::describe_choice(&mut track,&label,"Multi Audio");
+                if self.mirrors.len() >= 16 {
+                    return Err(Failure::InvalidResponse);
+                }
+                media::describe_choice(&mut track, &label, "Multi Audio");
                 self.mirrors.push(track);
             }
         }
@@ -70,7 +88,8 @@ impl Choices {
         };
         tracks.retain(|t| !t.url.as_deref().is_some_and(services::public_player_origin));
         if !tracks.iter().any(|t| t.kind == "video") {
-            if self.mirrors.is_empty() || !routing::ROUTING.supported()
+            if self.mirrors.is_empty()
+                || !routing::ROUTING.supported()
                 || self.mirrors.len() > 1 && !routing::CHOICES.supported()
             {
                 return Err(Failure::Unavailable);
@@ -105,17 +124,45 @@ mod tests {
     fn sendvid_is_an_explicit_series_choice_only() {
         let make = || {
             let mut offers = Choices::default();
-            assert!(offers.registered("https://sendvid.com/embed/River456",None));
-            let file = media::video("https://media.example.org/story.mp4",None,"River",
-                None,None,None,"file").unwrap();
-            offers.direct.add(file).unwrap();
+            assert!(offers.registered("https://sendvid.com/embed/River456", None));
+            let file = media::video(
+                "https://media.example.org/story.mp4",
+                None,
+                "River",
+                None,
+                None,
+                None,
+                "file",
+            )
+            .expect("direct MP4 test track");
+            offers
+                .direct
+                .add(file)
+                .expect("add direct fallback before selecting a series");
             offers
         };
-        let series = make().tracks(Edition::series()).unwrap();
-        assert_eq!(series.len(),2);
-        assert_eq!(series[1].deferred_key.as_deref(),Some("extract/org.omnira.es.sendvid/e.River456"));
-        assert_eq!(make().tracks(Edition::movie()).unwrap().len(),1);
-        assert_eq!(make().tracks(Edition::anime()).unwrap().len(),1);
+        let series = make()
+            .tracks(Edition::series())
+            .expect("series with direct and Sendvid choices");
+        assert_eq!(series.len(), 2);
+        assert_eq!(
+            series[1].deferred_key.as_deref(),
+            Some("extract/org.omnira.es.sendvid/e.River456")
+        );
+        assert_eq!(
+            make()
+                .tracks(Edition::movie())
+                .expect("movie keeps the direct track")
+                .len(),
+            1
+        );
+        assert_eq!(
+            make()
+                .tracks(Edition::anime())
+                .expect("anime keeps the direct track")
+                .len(),
+            1
+        );
     }
 
     #[test]
@@ -124,14 +171,27 @@ mod tests {
         assert!(choices.registered("https://vidoza.net/unsafe.mp4", None));
         assert!(choices.mirrors.is_empty());
         assert!(!choices.registered("https://media.example.org/story.mp4", None));
-        let track = media::video("https://media.example.org/story.mp4", None, "River",
-            Some(720), None, None, "one").unwrap();
-        choices.direct.add(track).unwrap();
+        let track = media::video(
+            "https://media.example.org/story.mp4",
+            None,
+            "River",
+            Some(720),
+            None,
+            None,
+            "one",
+        )
+        .expect("direct 720p MP4 track");
+        choices
+            .direct
+            .add(track)
+            .expect("retain direct video alongside mirrors");
         let video = "https://vidoza.net/embed-River107.html";
         assert!(choices.registered(video, Some("720p")));
         assert!(choices.registered(video, Some("duplicate")));
         assert!(choices.registered("https://videzz.net/embed-River107.html", None));
-        let tracks = choices.tracks(Edition::movie()).unwrap();
+        let tracks = choices
+            .tracks(Edition::movie())
+            .expect("direct movie with two distinct mirrors");
         assert_eq!(tracks.len(), 3);
         assert!(tracks[0].url.is_some());
         assert_eq!(tracks[1].label, "Vidoza 720p");
@@ -139,5 +199,3 @@ mod tests {
         assert!(tracks.iter().all(|t| !t.cast && !t.download));
     }
 }
-
-

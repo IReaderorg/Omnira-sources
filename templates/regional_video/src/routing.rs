@@ -14,19 +14,37 @@ pub const CHOICES: Feature = Feature::new("host.extractor_choices", 1);
 fn opaque(word: &str) -> bool {
     !matches!(word, "" | "." | "..")
         && word.len() <= 246
-        && word.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_' | b'.'))
+        && word
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_' | b'.'))
 }
 
 fn valid_host(host: &str) -> bool {
-    host.len() <= 253 && host.contains('.')
+    host.len() <= 253
+        && host.contains('.')
         && host.rsplit('.').next().is_some_and(|s| {
-            s.len() >= 2 && s.bytes().all(|b| b.is_ascii_lowercase())
-                && !matches!(s, "internal" | "local" | "localhost" | "home" | "lan" | "onion"
-                    | "invalid" | "test" | "arpa")
+            s.len() >= 2
+                && s.bytes().all(|b| b.is_ascii_lowercase())
+                && !matches!(
+                    s,
+                    "internal"
+                        | "local"
+                        | "localhost"
+                        | "home"
+                        | "lan"
+                        | "onion"
+                        | "invalid"
+                        | "test"
+                        | "arpa"
+                )
         })
         && host.split('.').all(|s| {
-            !s.is_empty() && s.len() <= 63 && !s.starts_with('-') && !s.ends_with('-')
-                && s.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
+            !s.is_empty()
+                && s.len() <= 63
+                && !s.starts_with('-')
+                && !s.ends_with('-')
+                && s.bytes()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
         })
 }
 
@@ -34,12 +52,20 @@ fn reference(value: &str) -> bool {
     if value.len() > 256 {
         return false;
     }
-    let Some((target, rest)) = value.strip_prefix("extract/").and_then(|v| v.split_once('/'))
-        else { return false };
+    let Some((target, rest)) = value
+        .strip_prefix("extract/")
+        .and_then(|v| v.split_once('/'))
+    else {
+        return false;
+    };
     if target == "host" {
-        return rest.split_once('/').is_some_and(|(host, asset)| valid_host(host) && opaque(asset));
+        return rest
+            .split_once('/')
+            .is_some_and(|(host, asset)| valid_host(host) && opaque(asset));
     }
-    target.len() <= 120 && opaque(target) && target.as_bytes()[0].is_ascii_alphanumeric()
+    target.len() <= 120
+        && opaque(target)
+        && target.as_bytes()[0].is_ascii_alphanumeric()
         && opaque(rest)
 }
 
@@ -58,16 +84,47 @@ pub fn file_link(origin: &str, url: &str) -> Option<String> {
 /// Only an individual public file ID, never a URL, route or account selector.
 pub fn public_id(id: &str) -> bool {
     (3..=96).contains(&id.len())
-        && id.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
         && id.bytes().any(|b| b.is_ascii_alphanumeric())
-        && !id.to_ascii_lowercase().split(['-', '_']).any(|part| matches!(
-            part,
-            "private" | "premium" | "locked" | "paid" | "login" | "logout" | "registration"
-                | "register" | "access" | "secret" | "session" | "account" | "auth" | "oauth"
-                | "user" | "admin" | "password" | "token" | "invite" | "billing" | "trial"
-                | "xxx" | "adult" | "explicit" | "nsfw" | "trailer" | "preview" | "teaser"
-                | "sample" | "drm" | "encrypted" | "license"
-        ))
+        && !id.to_ascii_lowercase().split(['-', '_']).any(|part| {
+            matches!(
+                part,
+                "private"
+                    | "premium"
+                    | "locked"
+                    | "paid"
+                    | "login"
+                    | "logout"
+                    | "registration"
+                    | "register"
+                    | "access"
+                    | "secret"
+                    | "session"
+                    | "account"
+                    | "auth"
+                    | "oauth"
+                    | "user"
+                    | "admin"
+                    | "password"
+                    | "token"
+                    | "invite"
+                    | "billing"
+                    | "trial"
+                    | "xxx"
+                    | "adult"
+                    | "explicit"
+                    | "nsfw"
+                    | "trailer"
+                    | "preview"
+                    | "teaser"
+                    | "sample"
+                    | "drm"
+                    | "encrypted"
+                    | "license"
+            )
+        })
 }
 
 /// Only encode a real anchor from a selected item. Some public link pages
@@ -88,13 +145,47 @@ pub fn relay_link(origin: &str, url: &str) -> Option<String> {
     } else {
         ("p", path)
     };
-    if !public_id(slug) || slug.to_ascii_lowercase().split(['-', '_']).any(|s| matches!(
-        s, "register" | "sign" | "signup" | "signin" | "settings" | "invite" | "profile"
-            | "subscribe" | "payment" | "dashboard" | "api" | "admin" | "hidden" | "captcha"
-            | "redirect" | "callback" | "verify" | "wordpress" | "wp" | "support"
-            | "privacy" | "contact" | "about" | "search" | "home" | "category" | "post"
-            | "archive" | "download" | "confirm" | "access" | "reset" | "trial" | "unlock"
-    )) {
+    if !public_id(slug)
+        || slug.to_ascii_lowercase().split(['-', '_']).any(|s| {
+            matches!(
+                s,
+                "register"
+                    | "sign"
+                    | "signup"
+                    | "signin"
+                    | "settings"
+                    | "invite"
+                    | "profile"
+                    | "subscribe"
+                    | "payment"
+                    | "dashboard"
+                    | "api"
+                    | "admin"
+                    | "hidden"
+                    | "captcha"
+                    | "redirect"
+                    | "callback"
+                    | "verify"
+                    | "wordpress"
+                    | "wp"
+                    | "support"
+                    | "privacy"
+                    | "contact"
+                    | "about"
+                    | "search"
+                    | "home"
+                    | "category"
+                    | "post"
+                    | "archive"
+                    | "download"
+                    | "confirm"
+                    | "access"
+                    | "reset"
+                    | "trial"
+                    | "unlock"
+            )
+        })
+    {
         return None;
     }
     Some(format!("relay1.{shape}.{slug}"))
@@ -123,8 +214,12 @@ pub fn relay_page(origin: &str, key: &str) -> Result<String> {
 pub fn by_origin(key: &str, label: &str, origin: &str, asset: &str) -> Result<Track> {
     let host = origin.strip_prefix("https://").ok_or(Failure::Permission)?;
     let value = format!("extract/host/{host}/{asset}");
-    if !opaque(key) || key == "handoff" || !valid_host(host) || !opaque(asset)
-        || !reference(&value) || crate::media::label(label).is_none()
+    if !opaque(key)
+        || key == "handoff"
+        || !valid_host(host)
+        || !opaque(asset)
+        || !reference(&value)
+        || crate::media::label(label).is_none()
     {
         return Err(Failure::Permission);
     }
@@ -158,15 +253,29 @@ pub fn handoff(request: &Request, edition: Edition<'_>, track: Track) -> Result<
 }
 
 fn proposal(track: Track) -> Result<Track> {
-    if !opaque(&track.key) || track.url.is_some() || track.kind != "video"
+    if !opaque(&track.key)
+        || track.url.is_some()
+        || track.kind != "video"
         || crate::media::label(&track.label).is_none()
-        || track.server.as_deref().is_some_and(|s| crate::media::label(s).is_none())
-        || track.language.as_deref().is_some_and(|s| crate::media::language(s).is_none())
-        || track.edition.as_deref().is_some_and(|s| s.len() > 64 || s.contains([':', '/', '?']))
+        || track
+            .server
+            .as_deref()
+            .is_some_and(|s| crate::media::label(s).is_none())
+        || track
+            .language
+            .as_deref()
+            .is_some_and(|s| crate::media::language(s).is_none())
+        || track
+            .edition
+            .as_deref()
+            .is_some_and(|s| s.len() > 64 || s.contains([':', '/', '?']))
     {
         return Err(Failure::Permission);
     }
-    let value = track.deferred_key.filter(|v| reference(v)).ok_or(Failure::Permission)?;
+    let value = track
+        .deferred_key
+        .filter(|v| reference(v))
+        .ok_or(Failure::Permission)?;
     let mut next = Track::deferred(&track.key, "video", &track.label, value);
     next.server = track.server.or(Some(track.label));
     next.seekable = track.seekable;
@@ -188,9 +297,13 @@ fn assemble(
     use std::collections::BTreeSet;
 
     let (key, cursor) = request.extraction()?;
-    if cursor.is_some() || !opaque(key) || key.starts_with("links.v1.svc.")
+    if cursor.is_some()
+        || !opaque(key)
+        || key.starts_with("links.v1.svc.")
         || !matches!(edition.work_kind, "movie" | "series" | "anime")
-        || edition.primary != "video" || title.trim().is_empty() || title.len() > 256
+        || edition.primary != "video"
+        || title.trim().is_empty()
+        || title.len() > 256
     {
         return Err(Failure::Permission);
     }
@@ -210,9 +323,14 @@ fn assemble(
             services.push(proposal(track)?);
         } else {
             if !matches!(track.kind.as_str(), "video" | "subtitle")
-                || track.key.is_empty() || track.key.len() > 256
-                || track.label.trim().is_empty() || track.label.len() > 256
-                || track.url.as_deref().is_none_or(|s| !s.starts_with("https://") || s.len() > 4096)
+                || track.key.is_empty()
+                || track.key.len() > 256
+                || track.label.trim().is_empty()
+                || track.label.len() > 256
+                || track
+                    .url
+                    .as_deref()
+                    .is_none_or(|s| !s.starts_with("https://") || s.len() > 4096)
                 || direct.len() >= 64
             {
                 return Err(Failure::InvalidResponse);
@@ -264,21 +382,38 @@ mod tests {
 
     #[test]
     fn service_and_public_host_references_are_both_strictly_scoped() {
-        assert!(reference("extract/org.omnira.en.sendnowpublic/public1.River09"));
-        let t = by_origin("film-3", "File", "https://files.example.org", "csx1.file.River09")
-            .expect("valid public file reference");
-        assert_eq!(t.deferred_key.as_deref(), Some("extract/host/files.example.org/csx1.file.River09"));
+        assert!(reference(
+            "extract/org.omnira.en.sendnowpublic/public1.River09"
+        ));
+        let t = by_origin(
+            "film-3",
+            "File",
+            "https://files.example.org",
+            "csx1.file.River09",
+        )
+        .expect("valid public file reference");
+        assert_eq!(
+            t.deferred_key.as_deref(),
+            Some("extract/host/files.example.org/csx1.file.River09")
+        );
         assert!(t.url.is_none() && !t.download && !t.cast);
         for v in [
             "extract/org.omnira.en.sendnowpublic/https://files.example.org/item",
-            "extract/host/files.example.org/../secret", "extract/host/127.0.0.1/asset",
-            "extract/host/files.example.org:8443/asset", "extract/host/LOCAL/asset",
-            "extract/host/files.example.org/asset?x=1", "extract/host/public.example.org/",
-            "extract/host/files.example.org/.", "extract/host/files.example.org/a/b",
+            "extract/host/files.example.org/../secret",
+            "extract/host/127.0.0.1/asset",
+            "extract/host/files.example.org:8443/asset",
+            "extract/host/LOCAL/asset",
+            "extract/host/files.example.org/asset?x=1",
+            "extract/host/public.example.org/",
+            "extract/host/files.example.org/.",
+            "extract/host/files.example.org/a/b",
         ] {
             assert!(!reference(v));
         }
-        assert!(!reference(&format!("extract/org.omnira.one/{}", "x".repeat(240))));
+        assert!(!reference(&format!(
+            "extract/org.omnira.one/{}",
+            "x".repeat(240)
+        )));
         assert!(by_origin("handoff", "File", "https://files.example.org", "asset").is_err());
     }
 
@@ -291,34 +426,69 @@ mod tests {
             ("River09.html", "relay1.h.River09"),
             ("file/River09", "csx1.file.River09"),
         ] {
-            assert_eq!(relay_link(origin, &format!("{origin}/{path}")).as_deref(), Some(key));
-            assert_eq!(relay_page(origin, key).expect("listed public link"), format!("{origin}/{path}"));
+            assert_eq!(
+                relay_link(origin, &format!("{origin}/{path}")).as_deref(),
+                Some(key)
+            );
+            assert_eq!(
+                relay_page(origin, key).expect("listed public link"),
+                format!("{origin}/{path}")
+            );
         }
-        for path in ["", "River09?x=1", "../River09", "River09/login", "login", "wp-admin",
-            "private-item", "oauth", "River09.js", "River%2f09", "River09//", "api/name"]
-        {
+        for path in [
+            "",
+            "River09?x=1",
+            "../River09",
+            "River09/login",
+            "login",
+            "wp-admin",
+            "private-item",
+            "oauth",
+            "River09.js",
+            "River%2f09",
+            "River09//",
+            "api/name",
+        ] {
             assert!(relay_link(origin, &format!("{origin}/{path}")).is_none());
         }
     }
 
     fn server(n: usize) -> Track {
-        let mut item = by_origin(&format!("server-{n}"), "Mirror", "https://files.example.org",
-            &format!("csx1.file.River{n}")).expect("explicit public reference");
+        let mut item = by_origin(
+            &format!("server-{n}"),
+            "Mirror",
+            "https://files.example.org",
+            &format!("csx1.file.River{n}"),
+        )
+        .expect("explicit public reference");
         item.expires_at = Some(1_900_000_000);
         item
     }
 
     fn track() -> Track {
-        Track::file("direct", "video", "720p", "https://cdn.example.org/quiet.mp4".into())
+        Track::file(
+            "direct",
+            "video",
+            "720p",
+            "https://cdn.example.org/quiet.mp4".into(),
+        )
     }
 
     fn request() -> Request {
-        Request { work_key: "links.v1.builtin.demo.series.s1e3".into(), ..Request::default() }
+        Request {
+            work_key: "links.v1.builtin.demo.series.s1e3".into(),
+            ..Request::default()
+        }
     }
 
     #[test]
     fn negotiated_choices_keep_direct_video_caption_and_reviewable_mirrors() {
-        let caption = Track::file("cc", "subtitle", "en", "https://cc.example.org/quiet.vtt".into());
+        let caption = Track::file(
+            "cc",
+            "subtitle",
+            "en",
+            "https://cc.example.org/quiet.vtt".into(),
+        );
         let rows = vec![server(1), track(), caption, server(2)];
         let p = assemble(&request(), Edition::series(), "Title", rows, true, true)
             .expect("selected alternatives");
@@ -327,31 +497,57 @@ mod tests {
         let part = &p.work.parts[0];
         assert_eq!(part.key, "selection");
         let tracks = &part.segments[0].tracks;
-        assert_eq!(tracks.iter().map(|t| t.key.as_str()).collect::<Vec<_>>(),
-            ["direct", "cc", "server-1", "server-2"]);
+        assert_eq!(
+            tracks.iter().map(|t| t.key.as_str()).collect::<Vec<_>>(),
+            ["direct", "cc", "server-1", "server-2"]
+        );
         assert_eq!(tracks[2].expires_at, Some(1_900_000_000));
         assert!(tracks[2].url.is_none() && !tracks[2].cast && !tracks[2].download);
     }
 
     #[test]
     fn legacy_clients_keep_direct_or_single_handoff_without_choosing_among_servers() {
-        let direct = assemble(&request(), Edition::movie(), "Title",
-            vec![server(1), track(), server(2)], true, false).expect("legacy direct");
+        let direct = assemble(
+            &request(),
+            Edition::movie(),
+            "Title",
+            vec![server(1), track(), server(2)],
+            true,
+            false,
+        )
+        .expect("legacy direct");
         assert_eq!(direct.work.parts[0].segments[0].tracks.len(), 1);
         assert_eq!(direct.work.parts[0].segments[0].tracks[0].key, "direct");
-        let single = assemble(&request(), Edition::movie(), "Title", vec![server(1)], true, false)
-            .expect("single review");
+        let single = assemble(
+            &request(),
+            Edition::movie(),
+            "Title",
+            vec![server(1)],
+            true,
+            false,
+        )
+        .expect("single review");
         assert_eq!(single.work.parts[0].segments[0].key, "handoff");
         for (routing, choices) in [(false, false), (true, false), (false, true)] {
-            assert!(matches!(assemble(&request(), Edition::movie(), "Title",
-                vec![server(1), server(2)], routing, choices), Err(Failure::Unavailable)));
+            assert!(matches!(
+                assemble(
+                    &request(),
+                    Edition::movie(),
+                    "Title",
+                    vec![server(1), server(2)],
+                    routing,
+                    choices
+                ),
+                Err(Failure::Unavailable)
+            ));
         }
     }
 
     #[test]
     fn no_cross_scope_duplicate_or_rights_broadening() {
         let mut q = request();
-        let offer = |req: &Request, rows| assemble(req, Edition::anime(), "Title", rows, true, true);
+        let offer =
+            |req: &Request, rows| assemble(req, Edition::anime(), "Title", rows, true, true);
         assert!(offer(&q, vec![server(1), server(1)]).is_err());
         let mut illegal = server(1);
         illegal.download = true;
@@ -359,8 +555,16 @@ mod tests {
         let mut illegal = server(1);
         illegal.url = Some("https://files.example.org/another.mp4".into());
         assert!(offer(&q, vec![illegal]).is_err());
-        assert_eq!(offer(&q, (0..17).map(server).collect()).expect("bounded").work.parts[0]
-            .segments[0].tracks.len(), 16);
+        assert_eq!(
+            offer(&q, (0..17).map(server).collect())
+                .expect("bounded")
+                .work
+                .parts[0]
+                .segments[0]
+                .tracks
+                .len(),
+            16
+        );
         q.cursor = Some("more".into());
         assert!(offer(&q, vec![server(1)]).is_err());
         q.cursor = None;

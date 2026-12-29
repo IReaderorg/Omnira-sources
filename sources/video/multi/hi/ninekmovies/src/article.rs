@@ -31,15 +31,23 @@ impl Portal for NineK {
         ("tv-shows", "TV Shows"),
     ];
     const FULL_PAGE: Option<usize> = Some(10);
-    const CARDS: &'static str = "article.loop-entry,article.kt-blocks-post-grid-item,article.type-post";
+    const CARDS: &'static str =
+        "article.loop-entry,article.kt-blocks-post-grid-item,article.type-post";
     const FIELDS: &'static [Field] = &[
-        (LINK, "href"), (LINK, ""), ("img", "data-src"), (LINK, "aria-label"),
-        ("img", "data-lazy-src"), ("img", "alt"), ("img", "src"),
+        (LINK, "href"),
+        (LINK, ""),
+        ("img", "data-src"),
+        (LINK, "aria-label"),
+        ("img", "data-lazy-src"),
+        ("img", "alt"),
+        ("img", "src"),
     ];
     const DETAILS: &'static [Field] = &[
-        ("h1.entry-title,h1.page-title", ""), (".entry-content p", ""),
+        ("h1.entry-title,h1.page-title", ""),
+        (".entry-content p", ""),
         ("div.post-thumbnail img,.entry-content img", "src"),
-        ("h1", ""), ("meta[property='og:image']", "content"),
+        ("h1", ""),
+        ("meta[property='og:image']", "content"),
     ];
     const TAGS: Option<&'static str> = Some(".entry-taxonomies a[rel=tag]");
     const ANCHORS: &'static str = ".entry-content a[href]";

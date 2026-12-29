@@ -18,10 +18,7 @@ impl Profile for Provider {
     };
 
     fn reader() -> Self::Family {
-        Manhuarm {
-            mtl: true,
-            ..Default::default()
-        }
+        Manhuarm { mtl: true }
     }
 }
 

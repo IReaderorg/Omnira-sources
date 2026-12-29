@@ -28,9 +28,26 @@ fn excluded(text: &str) -> bool {
     lower.contains("18+")
         || lower.contains("18-plus")
         || lower.split(|c: char| !c.is_alphanumeric()).any(|word| {
-            matches!(word, "adult" | "semi" | "erotic" | "erotica" | "erotis" | "dewasa"
-                | "nsfw" | "xxx" | "uncensored" | "unrated" | "trailer" | "preview"
-                | "teaser" | "sample" | "premium" | "locked" | "drm")
+            matches!(
+                word,
+                "adult"
+                    | "semi"
+                    | "erotic"
+                    | "erotica"
+                    | "erotis"
+                    | "dewasa"
+                    | "nsfw"
+                    | "xxx"
+                    | "uncensored"
+                    | "unrated"
+                    | "trailer"
+                    | "preview"
+                    | "teaser"
+                    | "sample"
+                    | "premium"
+                    | "locked"
+                    | "drm"
+            )
         })
 }
 
@@ -42,34 +59,52 @@ fn cards(url: &str, selector: &str, next: Option<u32>) -> Result<BookPage> {
         &html,
         selector,
         &[
-            (if KEY == "klikxxi" { "div.content-thumbnail a" } else { "h2.entry-title > a" }, "href"),
+            (
+                if KEY == "klikxxi" {
+                    "div.content-thumbnail a"
+                } else {
+                    "h2.entry-title > a"
+                },
+                "href",
+            ),
             ("h2.entry-title > a", ""),
             ("div.content-thumbnail img, img.wp-post-image", "data-src"),
             ("div.content-thumbnail img, img.wp-post-image", "src"),
-            ("", "class"), ("", ""), ("a[href*='/semi-']", "href"),
+            ("", "class"),
+            ("", ""),
+            ("a[href*='/semi-']", "href"),
         ],
         256,
     )? {
         let (Some(href), Some(title)) = (web::field(&row, 0), web::field(&row, 1)) else {
             continue;
         };
-        if excluded(title) || [4, 5].into_iter().any(|i| web::field(&row, i).is_some_and(excluded))
+        if excluded(title)
+            || [4, 5]
+                .into_iter()
+                .any(|i| web::field(&row, i).is_some_and(excluded))
             || web::field(&row, 6).is_some()
         {
             continue;
         }
         if let Some(item) = web::item::<Registration>(
-            href, title, web::field(&row, 2).or_else(|| web::field(&row, 3)),
+            href,
+            title,
+            web::field(&row, 2).or_else(|| web::field(&row, 3)),
         ) && seen.insert(item.key.clone())
         {
             page.books.push(item);
         }
     }
     if let Some(n) = next {
-        page.has_next_page = !page.books.is_empty() && !web::rows(
-            &html, &format!("a[rel=next], a.next.page-numbers, a[href$='/page/{n}/']"),
-            &[("", "href")], 16,
-        )?.is_empty();
+        page.has_next_page = !page.books.is_empty()
+            && !web::rows(
+                &html,
+                &format!("a[rel=next], a.next.page-numbers, a[href$='/page/{n}/']"),
+                &[("", "href")],
+                16,
+            )?
+            .is_empty();
     }
     Ok(page)
 }
@@ -100,15 +135,27 @@ fn part_path(path: &str) -> Option<(&str, Option<u32>, u32)> {
 }
 
 fn grouped(path: &str, rows: &[Row]) -> Result<Vec<Episode>> {
-    let slug = path.strip_prefix("tv/").ok_or(Failure::Stale)?.trim_end_matches('/');
+    let slug = path
+        .strip_prefix("tv/")
+        .ok_or(Failure::Stale)?
+        .trim_end_matches('/');
     let mut by_episode = BTreeMap::new();
     for row in rows {
-        let Some(href) = web::field(row, 0) else { continue };
-        let Some(target) = web::path::<Registration>(href) else { continue };
-        let Some((parent, season, number)) = part_path(target) else { continue };
-        let Some(label) = web::field(row, 1).or_else(|| web::field(row, 2)) else { continue };
+        let Some(href) = web::field(row, 0) else {
+            continue;
+        };
+        let Some(target) = web::path::<Registration>(href) else {
+            continue;
+        };
+        let Some((parent, season, number)) = part_path(target) else {
+            continue;
+        };
+        let Some(label) = web::field(row, 1).or_else(|| web::field(row, 2)) else {
+            continue;
+        };
         let label = label.strip_prefix("Permalink to ").unwrap_or(label);
-        if parent != slug || excluded(label)
+        if parent != slug
+            || excluded(label)
             || web::ordinal(label, &["episode"]).is_some_and(|n| n != number)
             || web::ordinal(label, &["season"]).is_some_and(|n| Some(n) != season)
         {
@@ -150,7 +197,9 @@ fn offers(body: &str, target: &str, selected: bool) -> Result<Vec<Track>> {
             // Commit its choices only after the complete tab was accepted.
             let mut more = Vec::new();
             if players::alternative(&url, target, &mut more).is_ok() {
-                for track in more { players::add(&mut output, track); }
+                for track in more {
+                    players::add(&mut output, track);
+                }
             }
         }
     }
@@ -170,21 +219,39 @@ fn downloads(body: &str, edition: Edition<'_>, output: &mut Vec<Track>) -> Resul
             ":not([data-premium]):not([data-expiry]):not([data-expires]):not([data-expires-at])",
             ":not([expires]):not([data-token]):not([data-protected]):not([data-referrer])"
         ),
-        &[("", "href"), ("", ""), ("", "type"), ("", "hreflang"), ("", "title")],
+        &[
+            ("", "href"),
+            ("", ""),
+            ("", "type"),
+            ("", "hreflang"),
+            ("", "title"),
+        ],
         64,
     )?;
     for row in entries {
-        let Some(raw) = web::field(&row, 0) else { continue };
-        let label = web::field(&row, 1).or_else(|| web::field(&row, 4)).unwrap_or_default();
-        if raw.starts_with("//") || raw.contains(['?', '#', '%', '\\'])
+        let Some(raw) = web::field(&row, 0) else {
+            continue;
+        };
+        let label = web::field(&row, 1)
+            .or_else(|| web::field(&row, 4))
+            .unwrap_or_default();
+        if raw.starts_with("//")
+            || raw.contains(['?', '#', '%', '\\'])
             || raw.split('/').any(|part| matches!(part, "." | ".."))
-            || excluded(raw) || excluded(label)
+            || excluded(raw)
+            || excluded(label)
         {
             continue;
         }
-        let url = if raw.starts_with('/') { format!("{BASE}{raw}") } else { raw.to_owned() };
+        let url = if raw.starts_with('/') {
+            format!("{BASE}{raw}")
+        } else {
+            raw.to_owned()
+        };
         if players::named(&url) {
-            if routing::ROUTING.supported() && let Some(mut track) = players::frame_for(&url, edition) {
+            if routing::ROUTING.supported()
+                && let Some(mut track) = players::frame_for(&url, edition)
+            {
                 media::describe_choice(&mut track, label, "Multi Audio");
                 players::add(output, track);
             }
@@ -201,10 +268,12 @@ fn downloads(body: &str, edition: Edition<'_>, output: &mut Vec<Track>) -> Resul
             players::add(output, cc);
         } else {
             let (language, multi) = media::audio_hint(label);
-            if let Some(mut track) = media::video(
-                &url, mime, NAME, media::quality(label), None, language, &id,
-            ) {
-                if multi { track.edition = Some("Multi Audio".into()); }
+            if let Some(mut track) =
+                media::video(&url, mime, NAME, media::quality(label), None, language, &id)
+            {
+                if multi {
+                    track.edition = Some("Multi Audio".into());
+                }
                 players::add(output, track);
             }
         }
@@ -224,7 +293,10 @@ impl Web for Registration {
     const LISTS: &'static [(&'static str, &'static str)] = crate::LISTS;
 
     fn list(section: &str, n: u32) -> Result<BookPage> {
-        let i = LISTS.iter().position(|(id, _)| *id == section).ok_or(Failure::Unsupported)?;
+        let i = LISTS
+            .iter()
+            .position(|(id, _)| *id == section)
+            .ok_or(Failure::Unsupported)?;
         let path = PATHS.get(i).ok_or(Failure::InvalidResponse)?;
         let url = format!("{BASE}/{}", path.replace("%d", &n.to_string()));
         cards(&url, HOME, Some(n + 1))
@@ -249,17 +321,27 @@ impl Web for Registration {
         }
         match slug.split_once('/') {
             Some(("tv", name)) if SERIES && !name.contains('/') => Ok("series"),
-            None if !matches!(slug, "page" | "category" | "genre" | "country" | "search" | "tv") => Ok("movie"),
+            None if !matches!(
+                slug,
+                "page" | "category" | "genre" | "country" | "search" | "tv"
+            ) =>
+            {
+                Ok("movie")
+            }
             _ => Err(Failure::InvalidResponse),
         }
     }
 
     fn details(path: &str, body: &str) -> Result<BookDetails> {
         let info = web::info::<Self>(
-            path, body,
+            path,
+            body,
             &[
                 ("h1.entry-title", ""),
-                ("div[itemprop=description] p, .entry-content-single p, div.gmr-moviedata p", ""),
+                (
+                    "div[itemprop=description] p, .entry-content-single p, div.gmr-moviedata p",
+                    "",
+                ),
                 ("div.gmr-movie-data figure img", "data-src"),
                 ("h1.entry-title", ""),
                 ("div.gmr-movie-data figure img", "src"),
@@ -277,18 +359,24 @@ impl Web for Registration {
         if KEY == "klikxxi" {
             let seasons = players::season_rows(html)?;
             if !seasons.is_empty() {
-                if Self::kind(path)? != "series" { return Err(Failure::Stale); }
+                if Self::kind(path)? != "series" {
+                    return Err(Failure::Stale);
+                }
                 return grouped(path, &seasons);
             }
-            if Self::kind(path)? == "series" { return Err(Failure::Unavailable); }
+            if Self::kind(path)? == "series" {
+                return Err(Failure::Unavailable);
+            }
         }
         if Self::kind(path)? == "movie" {
             offers(html, path, false)?;
             return web::film::<Self>(path, &info.title);
         }
         let entries = web::rows(
-            html, "div.vid-episodes a[href], div.gmr-listseries a[href]",
-            &[("", "href"), ("", "title"), ("", "")], 512,
+            html,
+            "div.vid-episodes a[href], div.gmr-listseries a[href]",
+            &[("", "href"), ("", "title"), ("", "")],
+            512,
         )?;
         grouped(path, &entries)
     }
@@ -299,7 +387,11 @@ impl Web for Registration {
     }
 
     fn selection(req: &Request, edition: Edition<'_>, target: &str) -> Result<Page> {
-        let kind = if part_path(target).is_some() { "series" } else { Self::kind(target)? };
+        let kind = if part_path(target).is_some() {
+            "series"
+        } else {
+            Self::kind(target)?
+        };
         if edition.work_kind != kind {
             return Err(Failure::Permission);
         }
@@ -329,12 +421,16 @@ mod tests {
             return;
         }
         let row = |path: &str| vec![Some(path.to_owned()), Some("Quiet River".into()), None];
-        let items = grouped("tv/quiet-river/", &[
-            row("episode/quiet-river-extended-episode-1/"),
-            row("episode/quiet-river-season-2-episode-7/"),
-            row("episode/quiet-river-season-2-episode-3/"),
-            row("//other.example.org/episode/quiet-river-season-2-episode-4/"),
-        ]).unwrap();
+        let items = grouped(
+            "tv/quiet-river/",
+            &[
+                row("episode/quiet-river-extended-episode-1/"),
+                row("episode/quiet-river-season-2-episode-7/"),
+                row("episode/quiet-river-season-2-episode-3/"),
+                row("//other.example.org/episode/quiet-river-season-2-episode-4/"),
+            ],
+        )
+        .expect("group the matching season two episodes");
         assert_eq!(items.len(), 2);
         assert_eq!(items[0].number, Some(3));
         assert_eq!(items[1].number, Some(7));
@@ -342,7 +438,13 @@ mod tests {
 
     #[test]
     fn malformed_and_mature_routes_fail_closed() {
-        for route in ["login", "../admin", "semi-film/", "preview/", "/outside/film/"] {
+        for route in [
+            "login",
+            "../admin",
+            "semi-film/",
+            "preview/",
+            "/outside/film/",
+        ] {
             assert!(!Registration::playable(route));
         }
     }

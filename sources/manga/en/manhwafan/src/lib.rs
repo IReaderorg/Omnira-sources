@@ -22,7 +22,6 @@ impl Profile for Provider {
         ZinMangaArt {
             home: true,
             legacy_chapter_slug: true,
-            ..Default::default()
         }
     }
 }

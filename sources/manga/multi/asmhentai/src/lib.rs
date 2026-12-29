@@ -33,7 +33,7 @@ const SEARCH_KEY: &str = "q";
 const SECTION: &str = ".tags";
 const VALUE: &str = ".tag_list a";
 const LIMITED_LATEST: bool = true;
-const LANGUAGES: &[&str] = &["english","japanese","chinese","all"];
+const LANGUAGES: &[&str] = &["english", "japanese", "chinese", "all"];
 
 #[path = "../../../../../templates/mihon_galleryadults/family.rs"]
 mod family;

@@ -1,203 +1,242 @@
 use crate::{SITE, reader::*};
 use omnira_source_sdk::{simple::encode_query_component as encode, templates::catalog::Select};
 
-const SORT: Select<'static> = Select { id: "sort", label: "Сортувати за", options: &[
-    ("За кількістю переглядів", "viewsCount"),
-    ("По новизні", "createdAt"),
-    ("За датою виходу", "releaseYear"),
-    ("За кількістю вподобайок", "likesCount"),
-    ("За останніми оновленнями", "lastChapterCreatedAt"),
-    ("Мальопис", "MANGA_UA"),
-    ("Манґа", "MANGA"),
-    ("Манхва", "MANHVA"),
-    ("Маньхва", "MANHUA"),
-    ("Вебкомікс", "WESTERN_COMICS"),
-    ("Комікс", "COMICS"),
-    ("Роман", "RANOBE"),
-    ("Інше", "OTHER"),
-    ("Скоро", "COMING_SOON"),
-    ("Перекладається", "ONGOING"),
-    ("Призупинено", "PAUSED"),
-    ("Завершено", "FINISHED"),
-    ("Скоро", "COMING_SOON"),
-    ("Видається", "ONGOING"),
-    ("Призупинено", "PAUSED"),
-    ("Завершено", "FINISHED"),
-    ("0+", "0"),
-    ("16+", "16"),
-    ("18+", "18"),
-    ("Апокаліпсис", "Апокаліпсис"),
-    ("Бойовик", "Бойовик"),
-    ("Бойові мистецтва", "Бойові мистецтва"),
-    ("Ваншот", "Ваншот"),
-    ("Вестерн", "Вестерн"),
-    ("Героїчне фентезі", "Героїчне фентезі"),
-    ("Готика", "Готика"),
-    ("Ґідверс", "Ґідверс"),
-    ("Детектив", "Детектив"),
-    ("Джьосей", "Джьосей"),
-    ("Доджінші", "Доджінші"),
-    ("Драма", "Драма"),
-    ("Екшн", "Екшн"),
-    ("Еротика", "Еротика"),
-    ("Еччі", "Еччі"),
-    ("Жахи", "Жахи"),
-    ("Ісекай", "Ісекай"),
-    ("Історія", "Історія"),
-    ("Йонкома", "Йонкома"),
-    ("Комедія", "Комедія"),
-    ("Махо-шьоджьо", "Махо-шьоджьо"),
-    ("Махо-шьонен", "Махо-шьонен"),
-    ("Меха", "Меха"),
-    ("Містика", "Містика"),
-    ("Надприродне", "Надприродне"),
-    ("Наукова фантастика", "Наукова фантастика"),
-    ("Омегаверс", "Омегаверс"),
-    ("Пародія", "Пародія"),
-    ("Повсякденність", "Повсякденність"),
-    ("Постапокаліпсис", "Постапокаліпсис"),
-    ("Пригоди", "Пригоди"),
-    ("Психологія", "Психологія"),
-    ("Романтика", "Романтика"),
-    ("Сейнен", "Сейнен"),
-    ("Сентай", "Сентай"),
-    ("Спокон", "Спокон"),
-    ("Темне фентезі", "Темне фентезі"),
-    ("Трагедія", "Трагедія"),
-    ("Триллер", "Триллер"),
-    ("Фантастика", "Фантастика"),
-    ("Фентезі", "Фентезі"),
-    ("Філософія", "Філософія"),
-    ("Шьоджьо", "Шьоджьо"),
-    ("Шьоджьо-ай", "Шьоджьо-ай"),
-    ("Шьонен", "Шьонен"),
-    ("Шьонен-ай", "Шьонен-ай"),
-    ("Юрі", "Юрі"),
-    ("Яой", "Яой"),
-    ("Авторський роман", "Авторський роман"),
-    ("Альфа/Альфа", "Альфа/Альфа"),
-    ("Альфа/Бета", "Альфа/Бета"),
-    ("Альфа/Омега", "Альфа/Омега"),
-    ("Аристократія", "Аристократія"),
-    ("Артефакти", "Артефакти"),
-    ("БДСМ", "БДСМ"),
-    ("Бета/Альфа", "Бета/Альфа"),
-    ("Божевілля", "Божевілля"),
-    ("Бої ", "Бої "),
-    ("Бої на мечах", "Бої на мечах"),
-    ("Бойовик", "Бойовик"),
-    ("Вагітність", "Вагітність"),
-    ("Вампіри", "Вампіри"),
-    ("Виживання", "Виживання"),
-    ("Від друзів до коханців", "Від друзів до коханців"),
-    ("Від ненависті до кохання", "Від ненависті до кохання"),
-    ("Війна", "Війна"),
-    ("Віртуальна реальність", "Віртуальна реальність"),
-    ("Вороги", "Вороги"),
-    ("Втрата пам'яті", "Втрата пам'яті"),
-    ("Гарем", "Гарем"),
-    ("ГГ жінка", "ГГ жінка"),
-    ("ГГ розумний", "ГГ розумний"),
-    ("ГГ чоловік", "ГГ чоловік"),
-    ("Гендерна інтрига", "Гендерна інтрига"),
-    ("Гільдії", "Гільдії"),
-    ("Гобліни", "Гобліни"),
-    ("Демони", "Демони"),
-    ("Діти", "Діти"),
-    ("Для дітей", "Для дітей"),
-    ("Дорослі стосунки", "Дорослі стосунки"),
-    ("Дружба", "Дружба"),
-    ("Друзі дитинства", "Друзі дитинства"),
-    ("Екшн", "Екшн"),
-    ("Ельфи", "Ельфи"),
-    ("Епізод життя", "Епізод життя"),
-    ("Еспер", "Еспер"),
-    ("Жорстокість", "Жорстокість"),
-    ("Західний сетинг", "Західний сетинг"),
-    ("Звіролюди", "Звіролюди"),
-    ("Злочин", "Злочин"),
-    ("Зміна статі", "Зміна статі"),
-    ("Ігри", "Ігри"),
-    ("Імперії", "Імперії"),
-    ("Казка", "Казка"),
-    ("Кіберпанк", "Кіберпанк"),
-    ("Космос", "Космос"),
-    ("Кохання", "Кохання"),
-    ("Кулінарія", "Кулінарія"),
-    ("Культивація", "Культивація"),
-    ("Лікарня", "Лікарня"),
-    ("Любовний трикутник", "Любовний трикутник"),
-    ("Магія", "Магія"),
-    ("Мафія", "Мафія"),
-    ("Медицина", "Медицина"),
-    ("Міфічні істоти", "Міфічні істоти"),
-    ("Молодший семе", "Молодший семе"),
-    ("Молодший уке", "Молодший уке"),
-    ("Монстри", "Монстри"),
-    ("Музика", "Музика"),
-    ("Насилля", "Насилля"),
-    ("Нерозділене кохання", "Нерозділене кохання"),
-    ("Нещасливий фінал", "Нещасливий фінал"),
-    ("Обмін тілами", "Обмін тілами"),
-    ("Одержимість ", "Одержимість "),
-    ("Однолітки", "Однолітки"),
-    ("Омега/Бета", "Омега/Бета"),
-    ("Омега/Омега", "Омега/Омега"),
-    ("Палкий секс", "Палкий секс"),
-    ("Парапсихологія", "Парапсихологія"),
-    ("Перше кохання", "Перше кохання"),
-    ("Підземелля", "Підземелля"),
-    ("Побут", "Побут"),
-    ("Подорожі у часі", "Подорожі у часі"),
-    ("Політика", "Політика"),
-    ("Поліція", "Поліція"),
-    ("Пригоди", "Пригоди"),
-    ("Реінкарнація", "Реінкарнація"),
-    ("Різниця у віці", "Різниця у віці"),
-    ("Різниця у розмірах", "Різниця у розмірах"),
-    ("Рольові ігри", "Рольові ігри"),
-    ("Самураї", "Самураї"),
-    ("Система", "Система"),
-    ("Спорт", "Спорт"),
-    ("Старший семе", "Старший семе"),
-    ("Старший уке", "Старший уке"),
-    ("Суперсила", "Суперсила"),
-    ("Сучасність", "Сучасність"),
-    ("Східний сетинг", "Східний сетинг"),
-    ("Тварини", "Тварини"),
-    ("Університет", "Університет"),
-    ("Фетиш", "Фетиш"),
-    ("Цундере", "Цундере"),
-    ("Чарівники", "Чарівники"),
-    ("Чоловіча вагітність", "Чоловіча вагітність"),
-    ("Чудовиська", "Чудовиська"),
-    ("Школа", "Школа"),
-    ("Шоу-бізнес", "Шоу-бізнес"),
-    ("Щасливий фінал", "Щасливий фінал"),
-    ("Якудза", "Якудза"),
-    ("Яндере", "Яндере"),
-] };
-const ORDER: Select<'static> = Select { id: "order", label: "Напрям", options: &[
-    ("За спаданням", "DESC"),
-    ("За зростанням", "ASC"),
-] };
-const LANGUAGE: Select<'static> = Select { id: "language", label: "Мова назви", options: &[
-    ("Українська", "ua"),
-    ("Англійська", "eng"),
-] };
+const SORT: Select<'static> = Select {
+    id: "sort",
+    label: "Сортувати за",
+    options: &[
+        ("За кількістю переглядів", "viewsCount"),
+        ("По новизні", "createdAt"),
+        ("За датою виходу", "releaseYear"),
+        ("За кількістю вподобайок", "likesCount"),
+        ("За останніми оновленнями", "lastChapterCreatedAt"),
+        ("Мальопис", "MANGA_UA"),
+        ("Манґа", "MANGA"),
+        ("Манхва", "MANHVA"),
+        ("Маньхва", "MANHUA"),
+        ("Вебкомікс", "WESTERN_COMICS"),
+        ("Комікс", "COMICS"),
+        ("Роман", "RANOBE"),
+        ("Інше", "OTHER"),
+        ("Скоро", "COMING_SOON"),
+        ("Перекладається", "ONGOING"),
+        ("Призупинено", "PAUSED"),
+        ("Завершено", "FINISHED"),
+        ("Скоро", "COMING_SOON"),
+        ("Видається", "ONGOING"),
+        ("Призупинено", "PAUSED"),
+        ("Завершено", "FINISHED"),
+        ("0+", "0"),
+        ("16+", "16"),
+        ("18+", "18"),
+        ("Апокаліпсис", "Апокаліпсис"),
+        ("Бойовик", "Бойовик"),
+        ("Бойові мистецтва", "Бойові мистецтва"),
+        ("Ваншот", "Ваншот"),
+        ("Вестерн", "Вестерн"),
+        ("Героїчне фентезі", "Героїчне фентезі"),
+        ("Готика", "Готика"),
+        ("Ґідверс", "Ґідверс"),
+        ("Детектив", "Детектив"),
+        ("Джьосей", "Джьосей"),
+        ("Доджінші", "Доджінші"),
+        ("Драма", "Драма"),
+        ("Екшн", "Екшн"),
+        ("Еротика", "Еротика"),
+        ("Еччі", "Еччі"),
+        ("Жахи", "Жахи"),
+        ("Ісекай", "Ісекай"),
+        ("Історія", "Історія"),
+        ("Йонкома", "Йонкома"),
+        ("Комедія", "Комедія"),
+        ("Махо-шьоджьо", "Махо-шьоджьо"),
+        ("Махо-шьонен", "Махо-шьонен"),
+        ("Меха", "Меха"),
+        ("Містика", "Містика"),
+        ("Надприродне", "Надприродне"),
+        ("Наукова фантастика", "Наукова фантастика"),
+        ("Омегаверс", "Омегаверс"),
+        ("Пародія", "Пародія"),
+        ("Повсякденність", "Повсякденність"),
+        ("Постапокаліпсис", "Постапокаліпсис"),
+        ("Пригоди", "Пригоди"),
+        ("Психологія", "Психологія"),
+        ("Романтика", "Романтика"),
+        ("Сейнен", "Сейнен"),
+        ("Сентай", "Сентай"),
+        ("Спокон", "Спокон"),
+        ("Темне фентезі", "Темне фентезі"),
+        ("Трагедія", "Трагедія"),
+        ("Триллер", "Триллер"),
+        ("Фантастика", "Фантастика"),
+        ("Фентезі", "Фентезі"),
+        ("Філософія", "Філософія"),
+        ("Шьоджьо", "Шьоджьо"),
+        ("Шьоджьо-ай", "Шьоджьо-ай"),
+        ("Шьонен", "Шьонен"),
+        ("Шьонен-ай", "Шьонен-ай"),
+        ("Юрі", "Юрі"),
+        ("Яой", "Яой"),
+        ("Авторський роман", "Авторський роман"),
+        ("Альфа/Альфа", "Альфа/Альфа"),
+        ("Альфа/Бета", "Альфа/Бета"),
+        ("Альфа/Омега", "Альфа/Омега"),
+        ("Аристократія", "Аристократія"),
+        ("Артефакти", "Артефакти"),
+        ("БДСМ", "БДСМ"),
+        ("Бета/Альфа", "Бета/Альфа"),
+        ("Божевілля", "Божевілля"),
+        ("Бої ", "Бої "),
+        ("Бої на мечах", "Бої на мечах"),
+        ("Бойовик", "Бойовик"),
+        ("Вагітність", "Вагітність"),
+        ("Вампіри", "Вампіри"),
+        ("Виживання", "Виживання"),
+        ("Від друзів до коханців", "Від друзів до коханців"),
+        ("Від ненависті до кохання", "Від ненависті до кохання"),
+        ("Війна", "Війна"),
+        ("Віртуальна реальність", "Віртуальна реальність"),
+        ("Вороги", "Вороги"),
+        ("Втрата пам'яті", "Втрата пам'яті"),
+        ("Гарем", "Гарем"),
+        ("ГГ жінка", "ГГ жінка"),
+        ("ГГ розумний", "ГГ розумний"),
+        ("ГГ чоловік", "ГГ чоловік"),
+        ("Гендерна інтрига", "Гендерна інтрига"),
+        ("Гільдії", "Гільдії"),
+        ("Гобліни", "Гобліни"),
+        ("Демони", "Демони"),
+        ("Діти", "Діти"),
+        ("Для дітей", "Для дітей"),
+        ("Дорослі стосунки", "Дорослі стосунки"),
+        ("Дружба", "Дружба"),
+        ("Друзі дитинства", "Друзі дитинства"),
+        ("Екшн", "Екшн"),
+        ("Ельфи", "Ельфи"),
+        ("Епізод життя", "Епізод життя"),
+        ("Еспер", "Еспер"),
+        ("Жорстокість", "Жорстокість"),
+        ("Західний сетинг", "Західний сетинг"),
+        ("Звіролюди", "Звіролюди"),
+        ("Злочин", "Злочин"),
+        ("Зміна статі", "Зміна статі"),
+        ("Ігри", "Ігри"),
+        ("Імперії", "Імперії"),
+        ("Казка", "Казка"),
+        ("Кіберпанк", "Кіберпанк"),
+        ("Космос", "Космос"),
+        ("Кохання", "Кохання"),
+        ("Кулінарія", "Кулінарія"),
+        ("Культивація", "Культивація"),
+        ("Лікарня", "Лікарня"),
+        ("Любовний трикутник", "Любовний трикутник"),
+        ("Магія", "Магія"),
+        ("Мафія", "Мафія"),
+        ("Медицина", "Медицина"),
+        ("Міфічні істоти", "Міфічні істоти"),
+        ("Молодший семе", "Молодший семе"),
+        ("Молодший уке", "Молодший уке"),
+        ("Монстри", "Монстри"),
+        ("Музика", "Музика"),
+        ("Насилля", "Насилля"),
+        ("Нерозділене кохання", "Нерозділене кохання"),
+        ("Нещасливий фінал", "Нещасливий фінал"),
+        ("Обмін тілами", "Обмін тілами"),
+        ("Одержимість ", "Одержимість "),
+        ("Однолітки", "Однолітки"),
+        ("Омега/Бета", "Омега/Бета"),
+        ("Омега/Омега", "Омега/Омега"),
+        ("Палкий секс", "Палкий секс"),
+        ("Парапсихологія", "Парапсихологія"),
+        ("Перше кохання", "Перше кохання"),
+        ("Підземелля", "Підземелля"),
+        ("Побут", "Побут"),
+        ("Подорожі у часі", "Подорожі у часі"),
+        ("Політика", "Політика"),
+        ("Поліція", "Поліція"),
+        ("Пригоди", "Пригоди"),
+        ("Реінкарнація", "Реінкарнація"),
+        ("Різниця у віці", "Різниця у віці"),
+        ("Різниця у розмірах", "Різниця у розмірах"),
+        ("Рольові ігри", "Рольові ігри"),
+        ("Самураї", "Самураї"),
+        ("Система", "Система"),
+        ("Спорт", "Спорт"),
+        ("Старший семе", "Старший семе"),
+        ("Старший уке", "Старший уке"),
+        ("Суперсила", "Суперсила"),
+        ("Сучасність", "Сучасність"),
+        ("Східний сетинг", "Східний сетинг"),
+        ("Тварини", "Тварини"),
+        ("Університет", "Університет"),
+        ("Фетиш", "Фетиш"),
+        ("Цундере", "Цундере"),
+        ("Чарівники", "Чарівники"),
+        ("Чоловіча вагітність", "Чоловіча вагітність"),
+        ("Чудовиська", "Чудовиська"),
+        ("Школа", "Школа"),
+        ("Шоу-бізнес", "Шоу-бізнес"),
+        ("Щасливий фінал", "Щасливий фінал"),
+        ("Якудза", "Якудза"),
+        ("Яндере", "Яндере"),
+    ],
+};
+const ORDER: Select<'static> = Select {
+    id: "order",
+    label: "Напрям",
+    options: &[("За спаданням", "DESC"), ("За зростанням", "ASC")],
+};
+const LANGUAGE: Select<'static> = Select {
+    id: "language",
+    label: "Мова назви",
+    options: &[("Українська", "ua"), ("Англійська", "eng")],
+};
 
 pub fn filters() -> Vec<FilterDef> {
-    vec![SORT.definition(), ORDER.definition(), LANGUAGE.definition(),
-        FilterDef::Text { id: "categories".into(), label: "Категорії".into() },
-        FilterDef::Text { id: "status".into(), label: "Статус тайтлу".into() },
-        FilterDef::Text { id: "translationStatus".into(), label: "Статус перекладу".into() },
-        FilterDef::Text { id: "ageLimit".into(), label: "Вікові обмеження".into() },
-        FilterDef::Text { id: "genres".into(), label: "Жанри".into() },
-        FilterDef::Text { id: "excludeGenres".into(), label: "Виключити жанри".into() },
-        FilterDef::Text { id: "tags".into(), label: "Теги".into() },
-        FilterDef::Text { id: "excludeTags".into(), label: "Виключити теги".into() },
-        FilterDef::Text { id: "releaseYearFrom".into(), label: "Рік від".into() },
-        FilterDef::Text { id: "releaseYearTo".into(), label: "Рік до".into() },
+    vec![
+        SORT.definition(),
+        ORDER.definition(),
+        LANGUAGE.definition(),
+        FilterDef::Text {
+            id: "categories".into(),
+            label: "Категорії".into(),
+        },
+        FilterDef::Text {
+            id: "status".into(),
+            label: "Статус тайтлу".into(),
+        },
+        FilterDef::Text {
+            id: "translationStatus".into(),
+            label: "Статус перекладу".into(),
+        },
+        FilterDef::Text {
+            id: "ageLimit".into(),
+            label: "Вікові обмеження".into(),
+        },
+        FilterDef::Text {
+            id: "genres".into(),
+            label: "Жанри".into(),
+        },
+        FilterDef::Text {
+            id: "excludeGenres".into(),
+            label: "Виключити жанри".into(),
+        },
+        FilterDef::Text {
+            id: "tags".into(),
+            label: "Теги".into(),
+        },
+        FilterDef::Text {
+            id: "excludeTags".into(),
+            label: "Виключити теги".into(),
+        },
+        FilterDef::Text {
+            id: "releaseYearFrom".into(),
+            label: "Рік від".into(),
+        },
+        FilterDef::Text {
+            id: "releaseYearTo".into(),
+            label: "Рік до".into(),
+        },
     ]
 }
 
@@ -1114,7 +1153,9 @@ pub fn validate(path: &str) -> ResultOf<()> {
 
 fn storage(item: &str) -> ResultOf<String> {
     let url = image(IMAGES, item)?;
-    if origin(&url)? != IMAGES { return Err(DENIED.into()); }
+    if origin(&url)? != IMAGES {
+        return Err(DENIED.into());
+    }
     Ok(url)
 }
 
@@ -1125,15 +1166,22 @@ fn values(filters: &[FilterValue], id: &str, choices: &[(&str, &str)]) -> Result
         values.extend(choices.iter().map(|v| v.1));
     } else {
         for name in text.split(',').map(str::trim).filter(|s| !s.is_empty()) {
-            let item = choices.iter().find(|&&(label, code)| label == name || code == name).ok_or(UNSUPPORTED)?;
-            if !values.contains(&item.1) { values.push(item.1); }
+            let item = choices
+                .iter()
+                .find(|&&(label, code)| label == name || code == name)
+                .ok_or(UNSUPPORTED)?;
+            if !values.contains(&item.1) {
+                values.push(item.1);
+            }
         }
     }
     Ok(encode(&values.join(",")))
 }
 
 fn card(row: &Value, english: bool) -> ResultOf<BookItem> {
-    if row["category"] == "RANOBE" { return Err(UNSUPPORTED.into()); }
+    if row["category"] == "RANOBE" {
+        return Err(UNSUPPORTED.into());
+    }
     let path = format!("titles/{}", row["id"].as_u64().ok_or(BAD)?);
     validate(&path)?;
     let mut title = required(&row["name"])?;
@@ -1146,58 +1194,101 @@ fn card(row: &Value, english: bool) -> ResultOf<BookItem> {
 
 pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
     if let Some(raw) = q.strip_prefix(&format!("{SITE}/titles/")) {
-        let path = format!("titles/{}", decimal(raw.split(['/', '?']).next().ok_or(DENIED)?)?);
+        let path = format!(
+            "titles/{}",
+            decimal(raw.split(['/', '?']).next().ok_or(DENIED)?)?
+        );
         return Ok(one_book(details(&path)?));
     }
-    if !q.is_empty() && q.chars().count() < 2 { return Err(UNSUPPORTED.into()); }
-    let sort = if mode == "latest" { "lastChapterCreatedAt" } else { SORT.selected(filters)?.unwrap_or("viewsCount") };
+    if !q.is_empty() && q.chars().count() < 2 {
+        return Err(UNSUPPORTED.into());
+    }
+    let sort = if mode == "latest" {
+        "lastChapterCreatedAt"
+    } else {
+        SORT.selected(filters)?.unwrap_or("viewsCount")
+    };
     let order = ORDER.selected(filters)?.unwrap_or("DESC");
-    let mut url = format!("{API}/titles?limit=15&offset={}&sortBy={sort}&order={order}", (n - 1) * 15);
+    let mut url = format!(
+        "{API}/titles?limit=15&offset={}&sortBy={sort}&order={order}",
+        (n - 1) * 15
+    );
     for (id, choices) in [
-        ("categories", CATEGORIES), ("status", STATUS), ("translationStatus", TRANSLATION),
-        ("ageLimit", AGES), ("genres", GENRES), ("excludeGenres", GENRES), ("tags", TAGS), ("excludeTags", TAGS),
+        ("categories", CATEGORIES),
+        ("status", STATUS),
+        ("translationStatus", TRANSLATION),
+        ("ageLimit", AGES),
+        ("genres", GENRES),
+        ("excludeGenres", GENRES),
+        ("tags", TAGS),
+        ("excludeTags", TAGS),
     ] {
         let value = values(filters, id, choices)?;
-        if !value.is_empty() { url.push_str(&format!("&{id}={value}")); }
+        if !value.is_empty() {
+            url.push_str(&format!("&{id}={value}"));
+        }
     }
     for key in ["releaseYearFrom", "releaseYearTo"] {
         let value = filter_text(filters, key);
         if !value.is_empty() {
             let year = value.parse::<u16>().map_err(|_| UNSUPPORTED)?;
-            if !(1980..=9999).contains(&year) { return Err(UNSUPPORTED.into()); }
+            if !(1980..=9999).contains(&year) {
+                return Err(UNSUPPORTED.into());
+            }
             url.push_str(&format!("&{key}={year}"));
         }
     }
-    if !q.is_empty() { url.push_str(&format!("&name={}", encode(q))); }
+    if !q.is_empty() {
+        url.push_str(&format!("&name={}", encode(q)));
+    }
     let english = LANGUAGE.selected(filters)? == Some("eng");
     let data = xhr_json(&url)?;
     let mut books = vec![];
-    for row in array(&data["data"])?.iter().filter(|v| v["category"] != "RANOBE") {
+    for row in array(&data["data"])?
+        .iter()
+        .filter(|v| v["category"] != "RANOBE")
+    {
         books.push(card(row, english)?);
     }
-    Ok(BookPage { books, has_next_page: data["meta"]["hasNextPage"].as_bool().ok_or(BAD)? })
+    Ok(BookPage {
+        books,
+        has_next_page: data["meta"]["hasNextPage"].as_bool().ok_or(BAD)?,
+    })
 }
 
 fn names(row: &Value, key: &str) -> Vec<String> {
-    row[key].as_array().into_iter().flatten().filter_map(|v| v["name"].as_str().map(str::to_string)).collect()
+    row[key]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|v| v["name"].as_str().map(str::to_string))
+        .collect()
 }
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {
     let row = xhr_json(&format!("{API}/{path}"))?;
     let item = card(&row, false)?;
     let mut genres = vec![];
-    if let Some(age) = row["ageLimit"].as_u64().filter(|n| *n > 0) { genres.push(format!("{age}+")); }
+    if let Some(age) = row["ageLimit"].as_u64().filter(|n| *n > 0) {
+        genres.push(format!("{age}+"));
+    }
     genres.extend(names(&row, "genres"));
     genres.extend(names(&row, "tags"));
     let authors = names(&row, "writers");
     let mut description = vec![];
     for key in ["engName", "originalName", "description"] {
-        if let Some(text) = row[key].as_str().filter(|s| !s.is_empty() && *s != item.title && !description.contains(s)) {
+        if let Some(text) = row[key]
+            .as_str()
+            .filter(|s| !s.is_empty() && *s != item.title && !description.contains(s))
+        {
             description.push(text);
         }
     }
     Ok(BookDetails {
-        key: item.key, title: item.title, cover_url: item.cover_url, genres,
+        key: item.key,
+        title: item.title,
+        cover_url: item.cover_url,
+        genres,
         author: (!authors.is_empty()).then(|| authors.join(", ")),
         status: row["translationStatus"].as_str().map(str::to_owned),
         description: (!description.is_empty()).then(|| description.join("\n\n")),
@@ -1213,15 +1304,36 @@ fn label(raw: &str, fallback: u64) -> ResultOf<(String, Option<f32>, f64)> {
         _ => return Err(BAD.into()),
     };
     let mut words = vec![];
-    if !part.is_empty() { words.push(format!("Том {part}")); }
-    if !number.is_empty() { words.push(format!("Розділ {number}{}", if name.is_empty() { "" } else { ":" })); }
-    if !name.is_empty() { words.push(name.to_owned()); }
+    if !part.is_empty() {
+        words.push(format!("Том {part}"));
+    }
+    if !number.is_empty() {
+        words.push(format!(
+            "Розділ {number}{}",
+            if name.is_empty() { "" } else { ":" }
+        ));
+    }
+    if !name.is_empty() {
+        words.push(name.to_owned());
+    }
     let numeric = number.parse::<f64>().ok().filter(|v| v.is_finite());
-    let sort = if let Ok(volume) = part.parse::<u32>() && volume > 0 {
-        let prefix = if number.split('.').next().is_some_and(|s| s.len() == 1) { "0" } else { "" };
+    let sort = if let Ok(volume) = part.parse::<u32>()
+        && volume > 0
+    {
+        let prefix = if number.split('.').next().is_some_and(|s| s.len() == 1) {
+            "0"
+        } else {
+            ""
+        };
         format!("{volume}{prefix}{number}").parse().ok()
-    } else { numeric };
-    Ok((words.join(" "), numeric.map(|v| v as f32), sort.filter(|v| *v > 0.0).unwrap_or(fallback as f64)))
+    } else {
+        numeric
+    };
+    Ok((
+        words.join(" "),
+        numeric.map(|v| v as f32),
+        sort.filter(|v| *v > 0.0).unwrap_or(fallback as f64),
+    ))
 }
 
 pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
@@ -1229,7 +1341,9 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
     let mut rows = vec![];
     for row in array(&data)? {
         let parent = row["titleId"].as_u64().ok_or(BAD)?;
-        if format!("titles/{parent}") != path { return Err(DENIED.into()); }
+        if format!("titles/{parent}") != path {
+            return Err(DENIED.into());
+        }
         let id = row["id"].as_u64().ok_or(BAD)?;
         let (title, number, order) = label(required(&row["name"])?, id)?;
         let mut item = chapter(path, &format!("{path}/{id}"), &title, number)?;
@@ -1237,20 +1351,29 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
         rows.push((order, item));
     }
     rows.sort_by(|a, b| b.0.total_cmp(&a.0));
-    Ok(ChapterPage { chapters: rows.into_iter().map(|(_, item)| item).collect(), has_next_page: false })
+    Ok(ChapterPage {
+        chapters: rows.into_iter().map(|(_, item)| item).collect(),
+        has_next_page: false,
+    })
 }
 
 pub fn images(path: &str, id: &str) -> ResultOf<Images> {
     let number = decimal(id.strip_prefix(&format!("{path}/")).ok_or(DENIED)?)?;
     let data = xhr_json(&format!("{API}/chapters/{number}"))?;
-    if data["id"].as_u64().ok_or(BAD)?.to_string() != number ||
-        format!("titles/{}", data["titleId"].as_u64().ok_or(BAD)?) != path {
+    if data["id"].as_u64().ok_or(BAD)?.to_string() != number
+        || format!("titles/{}", data["titleId"].as_u64().ok_or(BAD)?) != path
+    {
         return Err(DENIED.into());
     }
     let mut pages = std::collections::BTreeMap::new();
     for row in array(&data["pages"])? {
         let index = row["order"].as_u64().ok_or(BAD)?;
-        if pages.insert(index, storage(required(&row["content"])?)?).is_some() { return Err(BAD.into()); }
+        if pages
+            .insert(index, storage(required(&row["content"])?)?)
+            .is_some()
+        {
+            return Err(BAD.into());
+        }
     }
     Ok(Images::Direct(pages.into_values().collect()))
 }

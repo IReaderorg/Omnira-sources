@@ -5,7 +5,11 @@ static SITE: Site = Site {
     id: "org.omnira.pt.vegitoons",
     name: "Vegitoons",
     lang: "pt",
-    origins: &["https://vegitoons.black", "https://api.vegitoons.black", "https://cdn.vegitoons.black"],
+    origins: &[
+        "https://vegitoons.black",
+        "https://api.vegitoons.black",
+        "https://cdn.vegitoons.black",
+    ],
     nsfw: true,
     latest: true,
     direction: "ltr",
@@ -17,7 +21,9 @@ static SITE: Site = Site {
 struct Provider;
 
 impl mihon_greenshit::Config for Provider {
-    fn site() -> &'static Site { &SITE }
+    fn site() -> &'static Site {
+        &SITE
+    }
     const SCAN: u64 = 1;
     const GENRE: u64 = 1;
 }

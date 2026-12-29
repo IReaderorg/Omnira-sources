@@ -1,11 +1,11 @@
 //! Apache-2.0. Adapted from Keiyoushi extensions-source@79b9d048914d
 //! src/es/mantrazscan (ChapterDatesDto.kt, GenreFilter.kt, MantrazScan.kt).
-#[path = "../../../../../templates/mihon_regional/reader.rs"]
-mod reader;
-#[path = "../../../../../templates/mihon_romance/shared.rs"]
-mod shared;
 #[path = "../../../../../templates/mihon_romance/html.rs"]
 mod provider;
+#[path = "../../../../../templates/mihon_regional/reader.rs"]
+pub mod reader;
+#[path = "../../../../../templates/mihon_romance/shared.rs"]
+mod shared;
 
 const ID: &str = "org.omnira.es.mantrazscan";
 const NAME: &str = "Mantraz Scan";
@@ -20,10 +20,22 @@ const MODULE: &str = "mantrazscan";
 
 const CONFIG: provider::Layout = provider::Layout {
     routes: ["/explorar/{paged}", "", "/explorar/{paged}?q={query}"],
-    cards: ["div.s-card", "a.s-card-imglink@href", "a.s-card-title", "img@src"],
+    cards: [
+        "div.s-card",
+        "a.s-card-imglink@href",
+        "a.s-card-title",
+        "img@src",
+    ],
     next: "a[href*='/explorar/page/{next}/']",
     prefix: "manga/",
-    info: ["h1", ".series-cover img@src", ".series-desc", "", "", "a.genre-tag"],
+    info: [
+        "h1",
+        ".series-cover img@src",
+        ".series-desc",
+        "",
+        "",
+        "a.genre-tag",
+    ],
     chapters: ["a.ch-row", "@href", "", ""],
     images: ["", ""],
     filters: &[("genero", "Género")],

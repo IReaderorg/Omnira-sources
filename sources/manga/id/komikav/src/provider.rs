@@ -1,16 +1,24 @@
 use crate::{SITE, reader::*};
 use omnira_source_sdk::{simple::encode_query_component as encode, templates::catalog::Select};
 
-const TYPE: Select<'static> = Select { id: "type", label: "Type", options: &[
-    ("Any", ""),
-    ("Manga", "manga"),
-    ("Manhwa", "manhwa"),
-    ("Manhua", "manhua"),
-] };
+const TYPE: Select<'static> = Select {
+    id: "type",
+    label: "Type",
+    options: &[
+        ("Any", ""),
+        ("Manga", "manga"),
+        ("Manhwa", "manhwa"),
+        ("Manhua", "manhua"),
+    ],
+};
 
 pub fn filters() -> Vec<FilterDef> {
-    vec![TYPE.definition(),
-        FilterDef::Text { id: "genre".into(), label: "Genre".into() },
+    vec![
+        TYPE.definition(),
+        FilterDef::Text {
+            id: "genre".into(),
+            label: "Genre".into(),
+        },
     ]
 }
 
@@ -22,7 +30,10 @@ fn genre(name: &str) -> ResultOf<String> {
     let doc = document(&format!("{SITE}/tax/genre/"))?;
     for a in doc.select("a[href^='/tax/genre/']")? {
         let path = href(&a)?;
-        let slug = path.strip_prefix("tax/genre/").ok_or(BAD)?.trim_end_matches('/');
+        let slug = path
+            .strip_prefix("tax/genre/")
+            .ok_or(BAD)?
+            .trim_end_matches('/');
         if a.text().eq_ignore_ascii_case(name) || slug == name {
             work_path(slug, "")?;
             return Ok(format!("tax/genre/{slug}/"));
@@ -59,12 +70,19 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
             continue;
         }
         let img = a.select_first("img")?.ok_or(BAD)?;
-        books.push(book(&path, &img.attr("alt").ok_or(BAD)?, img.attr("data-src").as_deref())?);
+        books.push(book(
+            &path,
+            &img.attr("alt").ok_or(BAD)?,
+            img.attr("data-src").as_deref(),
+        )?);
         if seen.len() == end {
             break;
         }
     }
-    Ok(BookPage { books, has_next_page: seen.len() >= end })
+    Ok(BookPage {
+        books,
+        has_next_page: seen.len() >= end,
+    })
 }
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {
@@ -86,8 +104,11 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
         }
     }
     Ok(BookDetails {
-        key, title: field(&doc, "h1.font-kghappy")?.ok_or(BAD)?, genres,
-        author: (!authors.is_empty()).then(|| authors.join(", ")), status: field(&doc, "div.rounded-r-full")?,
+        key,
+        title: field(&doc, "h1.font-kghappy")?.ok_or(BAD)?,
+        genres,
+        author: (!authors.is_empty()).then(|| authors.join(", ")),
+        status: field(&doc, "div.rounded-r-full")?,
         cover_url: cover(attr(&doc, "meta[property='og:image']", "content")?.as_deref()),
         description: field(&doc, "div.mt-4.w-full > p")?.map(|s| s.replace("&#x20;", "")),
     })

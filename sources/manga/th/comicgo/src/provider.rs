@@ -1,101 +1,139 @@
 use crate::{SITE, reader::*};
 use omnira_source_sdk::{simple::encode_query_component as encode, templates::catalog::Select};
 
-const SORT: Select<'static> = Select { id: "sort", label: "เรียงตาม", options: &[
-    ("เกี่ยวข้อง", "relevance"),
-    ("อัปเดตล่าสุด", "latest"),
-    ("ยอดนิยม", "popular"),
-    ("คะแนน", "rating"),
-    ("บุ๊กมาร์ก", "bookmarks"),
-    ("จำนวนตอน", "chapters"),
-    ("ทั้งหมด", ""),
-    ("กำลังอัปเดต", "ongoing"),
-    ("จบแล้ว", "completed"),
-    ("พักการอัปเดต", "hiatus"),
-    ("ยกเลิก", "cancelled"),
-    ("เร็วๆ นี้", "upcoming"),
-    ("ทั้งหมด", ""),
-    ("10+", "10"),
-    ("50+", "50"),
-    ("100+", "100"),
-    ("ทั้งหมด", ""),
-    ("7+", "7"),
-    ("8+", "8"),
-    ("9+", "9"),
-    ("มีครบทุกแนว", "all"),
-    ("อย่างน้อย 1 แนว", "any"),
-    ("manga", "มังงะ"),
-    ("manhwa", "มังฮวา"),
-    ("manhua", "มังฮัว"),
-] };
-const STATUS: Select<'static> = Select { id: "status", label: "สถานะ", options: &[
-    ("ทั้งหมด", ""),
-    ("กำลังอัปเดต", "ongoing"),
-    ("จบแล้ว", "completed"),
-    ("พักการอัปเดต", "hiatus"),
-    ("ยกเลิก", "cancelled"),
-    ("เร็วๆ นี้", "upcoming"),
-    ("ทั้งหมด", ""),
-    ("10+", "10"),
-    ("50+", "50"),
-    ("100+", "100"),
-    ("ทั้งหมด", ""),
-    ("7+", "7"),
-    ("8+", "8"),
-    ("9+", "9"),
-    ("มีครบทุกแนว", "all"),
-    ("อย่างน้อย 1 แนว", "any"),
-    ("manga", "มังงะ"),
-    ("manhwa", "มังฮวา"),
-    ("manhua", "มังฮัว"),
-] };
-const MINCHAPTERS: Select<'static> = Select { id: "minChapters", label: "จำนวนตอนขั้นต่ำ", options: &[
-    ("ทั้งหมด", ""),
-    ("10+", "10"),
-    ("50+", "50"),
-    ("100+", "100"),
-    ("ทั้งหมด", ""),
-    ("7+", "7"),
-    ("8+", "8"),
-    ("9+", "9"),
-    ("มีครบทุกแนว", "all"),
-    ("อย่างน้อย 1 แนว", "any"),
-    ("manga", "มังงะ"),
-    ("manhwa", "มังฮวา"),
-    ("manhua", "มังฮัว"),
-] };
-const MINRATING: Select<'static> = Select { id: "minRating", label: "คะแนนขั้นต่ำ", options: &[
-    ("ทั้งหมด", ""),
-    ("7+", "7"),
-    ("8+", "8"),
-    ("9+", "9"),
-    ("มีครบทุกแนว", "all"),
-    ("อย่างน้อย 1 แนว", "any"),
-    ("manga", "มังงะ"),
-    ("manhwa", "มังฮวา"),
-    ("manhua", "มังฮัว"),
-] };
-const TAXAMATCH: Select<'static> = Select { id: "taxaMatch", label: "การจับคู่แนวที่เลือก", options: &[
-    ("มีครบทุกแนว", "all"),
-    ("อย่างน้อย 1 แนว", "any"),
-    ("manga", "มังงะ"),
-    ("manhwa", "มังฮวา"),
-    ("manhua", "มังฮัว"),
-] };
-const SELFTRANSLATED: Select<'static> = Select { id: "selfTranslated", label: "เฉพาะแปลเอง", options: &[
-    ("ทั้งหมด", ""),
-    ("ใช่", "1"),
-] };
-const ADULTONLY: Select<'static> = Select { id: "adultOnly", label: "เฉพาะเนื้อหาผู้ใหญ่ 18+", options: &[
-    ("ทั้งหมด", ""),
-    ("ใช่", "1"),
-] };
+const SORT: Select<'static> = Select {
+    id: "sort",
+    label: "เรียงตาม",
+    options: &[
+        ("เกี่ยวข้อง", "relevance"),
+        ("อัปเดตล่าสุด", "latest"),
+        ("ยอดนิยม", "popular"),
+        ("คะแนน", "rating"),
+        ("บุ๊กมาร์ก", "bookmarks"),
+        ("จำนวนตอน", "chapters"),
+        ("ทั้งหมด", ""),
+        ("กำลังอัปเดต", "ongoing"),
+        ("จบแล้ว", "completed"),
+        ("พักการอัปเดต", "hiatus"),
+        ("ยกเลิก", "cancelled"),
+        ("เร็วๆ นี้", "upcoming"),
+        ("ทั้งหมด", ""),
+        ("10+", "10"),
+        ("50+", "50"),
+        ("100+", "100"),
+        ("ทั้งหมด", ""),
+        ("7+", "7"),
+        ("8+", "8"),
+        ("9+", "9"),
+        ("มีครบทุกแนว", "all"),
+        ("อย่างน้อย 1 แนว", "any"),
+        ("manga", "มังงะ"),
+        ("manhwa", "มังฮวา"),
+        ("manhua", "มังฮัว"),
+    ],
+};
+const STATUS: Select<'static> = Select {
+    id: "status",
+    label: "สถานะ",
+    options: &[
+        ("ทั้งหมด", ""),
+        ("กำลังอัปเดต", "ongoing"),
+        ("จบแล้ว", "completed"),
+        ("พักการอัปเดต", "hiatus"),
+        ("ยกเลิก", "cancelled"),
+        ("เร็วๆ นี้", "upcoming"),
+        ("ทั้งหมด", ""),
+        ("10+", "10"),
+        ("50+", "50"),
+        ("100+", "100"),
+        ("ทั้งหมด", ""),
+        ("7+", "7"),
+        ("8+", "8"),
+        ("9+", "9"),
+        ("มีครบทุกแนว", "all"),
+        ("อย่างน้อย 1 แนว", "any"),
+        ("manga", "มังงะ"),
+        ("manhwa", "มังฮวา"),
+        ("manhua", "มังฮัว"),
+    ],
+};
+const MINCHAPTERS: Select<'static> = Select {
+    id: "minChapters",
+    label: "จำนวนตอนขั้นต่ำ",
+    options: &[
+        ("ทั้งหมด", ""),
+        ("10+", "10"),
+        ("50+", "50"),
+        ("100+", "100"),
+        ("ทั้งหมด", ""),
+        ("7+", "7"),
+        ("8+", "8"),
+        ("9+", "9"),
+        ("มีครบทุกแนว", "all"),
+        ("อย่างน้อย 1 แนว", "any"),
+        ("manga", "มังงะ"),
+        ("manhwa", "มังฮวา"),
+        ("manhua", "มังฮัว"),
+    ],
+};
+const MINRATING: Select<'static> = Select {
+    id: "minRating",
+    label: "คะแนนขั้นต่ำ",
+    options: &[
+        ("ทั้งหมด", ""),
+        ("7+", "7"),
+        ("8+", "8"),
+        ("9+", "9"),
+        ("มีครบทุกแนว", "all"),
+        ("อย่างน้อย 1 แนว", "any"),
+        ("manga", "มังงะ"),
+        ("manhwa", "มังฮวา"),
+        ("manhua", "มังฮัว"),
+    ],
+};
+const TAXAMATCH: Select<'static> = Select {
+    id: "taxaMatch",
+    label: "การจับคู่แนวที่เลือก",
+    options: &[
+        ("มีครบทุกแนว", "all"),
+        ("อย่างน้อย 1 แนว", "any"),
+        ("manga", "มังงะ"),
+        ("manhwa", "มังฮวา"),
+        ("manhua", "มังฮัว"),
+    ],
+};
+const SELFTRANSLATED: Select<'static> = Select {
+    id: "selfTranslated",
+    label: "เฉพาะแปลเอง",
+    options: &[("ทั้งหมด", ""), ("ใช่", "1")],
+};
+const ADULTONLY: Select<'static> = Select {
+    id: "adultOnly",
+    label: "เฉพาะเนื้อหาผู้ใหญ่ 18+",
+    options: &[("ทั้งหมด", ""), ("ใช่", "1")],
+};
 
 pub fn filters() -> Vec<FilterDef> {
-    vec![SORT.definition(), STATUS.definition(), MINCHAPTERS.definition(), MINRATING.definition(), TAXAMATCH.definition(), SELFTRANSLATED.definition(), ADULTONLY.definition(),
-        FilterDef::Text { id: "types".into(), label: "ประเภท".into() },
-        FilterDef::Text { id: "taxa".into(), label: "แนว".into() },
-        FilterDef::Text { id: "excludeTaxa".into(), label: "ยกเว้นแนว".into() },
+    vec![
+        SORT.definition(),
+        STATUS.definition(),
+        MINCHAPTERS.definition(),
+        MINRATING.definition(),
+        TAXAMATCH.definition(),
+        SELFTRANSLATED.definition(),
+        ADULTONLY.definition(),
+        FilterDef::Text {
+            id: "types".into(),
+            label: "ประเภท".into(),
+        },
+        FilterDef::Text {
+            id: "taxa".into(),
+            label: "แนว".into(),
+        },
+        FilterDef::Text {
+            id: "excludeTaxa".into(),
+            label: "ยกเว้นแนว".into(),
+        },
     ]
 }
 
@@ -104,14 +142,24 @@ pub fn validate(path: &str) -> ResultOf<()> {
 }
 
 fn search_filters(url: &mut String, filters: &[FilterValue]) -> ResultOf<()> {
-    for def in [SORT, STATUS, MINCHAPTERS, MINRATING, SELFTRANSLATED, ADULTONLY, TAXAMATCH] {
+    for def in [
+        SORT,
+        STATUS,
+        MINCHAPTERS,
+        MINRATING,
+        SELFTRANSLATED,
+        ADULTONLY,
+        TAXAMATCH,
+    ] {
         let default = match def.id {
             "sort" => "relevance",
             "taxaMatch" => "all",
             _ => "",
         };
         let value = def.selected(filters)?.unwrap_or(default);
-        if !value.is_empty() { url.push_str(&format!("&{}={value}", def.id)); }
+        if !value.is_empty() {
+            url.push_str(&format!("&{}={value}", def.id));
+        }
     }
     let types = filter_text(filters, "types");
     if !types.is_empty() {
@@ -136,8 +184,15 @@ fn search_filters(url: &mut String, filters: &[FilterValue]) -> ResultOf<()> {
     let options = array(&data["items"])?;
     for key in keys {
         let mut values = vec![];
-        for term in filter_text(filters, key).split(',').map(str::trim).filter(|s| !s.is_empty()) {
-            let opt = options.iter().find(|v| v["slug"] == term || v["name"] == term).ok_or(UNSUPPORTED)?;
+        for term in filter_text(filters, key)
+            .split(',')
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
+            let opt = options
+                .iter()
+                .find(|v| v["slug"] == term || v["name"] == term)
+                .ok_or(UNSUPPORTED)?;
             values.push(required(&opt["slug"])?);
         }
         url.push_str(&format!("&{key}={}", encode(&values.join(","))));
@@ -182,12 +237,17 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     for hit in array(&data["hits"])? {
         books.push(item(&hit["comic"])?);
     }
-    Ok(BookPage { books, has_next_page: u64::from(n) < data["totalPages"].as_u64().ok_or(BAD)? })
+    Ok(BookPage {
+        books,
+        has_next_page: u64::from(n) < data["totalPages"].as_u64().ok_or(BAD)?,
+    })
 }
 
 fn comic(slug: &str) -> ResultOf<Value> {
     let data = xhr_json(&format!("{SITE}/api/v1/comics/{slug}"))?;
-    if data["comic"]["slug"] != slug { return Err(DENIED.into()); }
+    if data["comic"]["slug"] != slug {
+        return Err(DENIED.into());
+    }
     Ok(data)
 }
 
@@ -197,10 +257,20 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     let card = item(row)?;
     let mut genres = vec![];
     genres.extend(row["type"].as_str().map(str::to_string));
-    let taxa = if row["taxa"].is_null() { &row["genres"] } else { &row["taxa"] };
-    for taxon in array(taxa)? { genres.push(required(&taxon["name"])?.into()); }
+    let taxa = if row["taxa"].is_null() {
+        &row["genres"]
+    } else {
+        &row["taxa"]
+    };
+    for taxon in array(taxa)? {
+        genres.push(required(&taxon["name"])?.into());
+    }
     Ok(BookDetails {
-        key: card.key, title: card.title, author: card.author, cover_url: card.cover_url, genres,
+        key: card.key,
+        title: card.title,
+        author: card.author,
+        cover_url: card.cover_url,
+        genres,
         description: row["description"].as_str().map(str::to_string),
         status: row["status"].as_str().map(str::to_string),
     })
@@ -211,20 +281,31 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     let list = if n == 1 {
         comic(slug)?["chapters"].take()
     } else {
-        xhr_json(&format!("{SITE}/api/v1/comics/{slug}/chapters?order=desc&page={n}"))?
+        xhr_json(&format!(
+            "{SITE}/api/v1/comics/{slug}/chapters?order=desc&page={n}"
+        ))?
     };
     let more = u64::from(n) < list["totalPages"].as_u64().ok_or(BAD)?;
     let mut chapters = vec![];
     for row in array(&list["items"])? {
-        if row["access"]["gated"].as_bool().ok_or(DENIED)? { continue; }
+        if row["access"]["gated"].as_bool().ok_or(DENIED)? {
+            continue;
+        }
         let id = required(&row["slug"])?;
         work_path(id, "")?;
         let number = row["number"].as_f64().ok_or(BAD)?;
         let raw = row["title"].as_str().unwrap_or("");
-        let title = if raw.starts_with("ตอนที่ ") { raw.to_string() } else { format!("ตอนที่ {number} {raw}") };
+        let title = if raw.starts_with("ตอนที่ ") {
+            raw.to_string()
+        } else {
+            format!("ตอนที่ {number} {raw}")
+        };
         chapters.push(chapter(path, id, &title, Some(number as f32))?);
     }
-    Ok(ChapterPage { chapters, has_next_page: more })
+    Ok(ChapterPage {
+        chapters,
+        has_next_page: more,
+    })
 }
 
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {
@@ -236,5 +317,9 @@ pub fn images(_: &str, id: &str) -> ResultOf<Images> {
         transient |= url.contains('?');
         urls.push(url);
     }
-    if transient { Ok(Images::Temporary(urls)) } else { Ok(Images::Direct(urls)) }
+    if transient {
+        Ok(Images::Temporary(urls))
+    } else {
+        Ok(Images::Direct(urls))
+    }
 }

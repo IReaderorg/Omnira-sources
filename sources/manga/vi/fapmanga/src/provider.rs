@@ -2,7 +2,10 @@ use crate::{SITE, reader::*};
 use omnira_source_sdk::simple::encode_query_component as encode;
 
 pub fn filters() -> Vec<FilterDef> {
-    vec![FilterDef::Text { id: "genre".into(), label: "Thể loại".into() }]
+    vec![FilterDef::Text {
+        id: "genre".into(),
+        label: "Thể loại".into(),
+    }]
 }
 
 pub fn validate(path: &str) -> ResultOf<()> {
@@ -21,10 +24,14 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
         format!("{SITE}/?s={}", encode(q))
     } else if !genre.is_empty() {
         let doc = document(&format!("{SITE}/the-loai"))?;
-        let a = doc.select(".tag-cloud a.badge")?.into_iter().find(|a| {
-            let text = a.text();
-            text.split('(').next().unwrap_or_default().trim() == genre
-        }).ok_or(UNSUPPORTED)?;
+        let a = doc
+            .select(".tag-cloud a.badge")?
+            .into_iter()
+            .find(|a| {
+                let text = a.text();
+                text.split('(').next().unwrap_or_default().trim() == genre
+            })
+            .ok_or(UNSUPPORTED)?;
         let path = href(&a)?;
         work_path(&path, "the-loai/")?;
         format!("{SITE}/{path}")
@@ -40,31 +47,54 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     let doc = document(&url)?;
     let mut books = vec![];
     for card in doc.select("article.manga-card")? {
-        let Some(link) = card.select_first("a.manga-card-link")? else { continue };
+        let Some(link) = card.select_first("a.manga-card-link")? else {
+            continue;
+        };
         let path = href(&link)?;
         validate(&path)?;
-        let title = link.attr("title").filter(|s| !s.is_empty()).or(field(&link, ".title")?).ok_or(BAD)?;
+        let title = link
+            .attr("title")
+            .filter(|s| !s.is_empty())
+            .or(field(&link, ".title")?)
+            .ok_or(BAD)?;
         let thumbnail = attr(&card, "img", "src")?;
         books.push(book(&path, &title, thumbnail.as_deref())?);
     }
-    let has_next_page = doc.select_first(".pagination a[rel=next], .pagination a[title=Sau]")?.is_some();
-    Ok(BookPage { books, has_next_page })
+    let has_next_page = doc
+        .select_first(".pagination a[rel=next], .pagination a[title=Sau]")?
+        .is_some();
+    Ok(BookPage {
+        books,
+        has_next_page,
+    })
 }
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {
     let key = format!("{SITE}/{path}");
     let doc = document(&key)?;
     Ok(BookDetails {
-        key, title: field(&doc, ".manga-hero-info h1")?.ok_or(BAD)?, author: None, status: None,
-        description: field(&doc, ".manga-hero-desc")?, cover_url: cover(attr(&doc, ".manga-hero-cover img", "src")?.as_deref()),
-        genres: doc.select(".manga-hero-tags a")?.iter().map(|a| a.text()).collect(),
+        key,
+        title: field(&doc, ".manga-hero-info h1")?.ok_or(BAD)?,
+        author: None,
+        status: None,
+        description: field(&doc, ".manga-hero-desc")?,
+        cover_url: cover(attr(&doc, ".manga-hero-cover img", "src")?.as_deref()),
+        genres: doc
+            .select(".manga-hero-tags a")?
+            .iter()
+            .map(|a| a.text())
+            .collect(),
     })
 }
 
 pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     crate::cards::index(path, n, "#chapterList .chapter-list-item[href]", |a| {
         let label = field(a, ".chapter-list-title")?.ok_or(BAD)?;
-        Ok(if label == "Đọc ngay" { "Oneshot".into() } else { label })
+        Ok(if label == "Đọc ngay" {
+            "Oneshot".into()
+        } else {
+            label
+        })
     })
 }
 

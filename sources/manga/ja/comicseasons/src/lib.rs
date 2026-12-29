@@ -54,9 +54,7 @@ const GROUPS: &[(&str, &[&str])] = &[
     ("モフモフ", &["Genre:2550912964583261986"]),
     ("家族", &["Genre:2550912964583261995"]),
 ];
-const MAGAZINES: &[(&str, &str)] = &[
-
-];
+const MAGAZINES: &[(&str, &str)] = &[];
 
 #[path = "../../../../../templates/mihon_gigaviewer/family.rs"]
 mod family;

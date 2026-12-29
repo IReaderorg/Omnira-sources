@@ -17,10 +17,13 @@ static SITE: Site = Site {
 struct Provider;
 
 impl mihon_archive::Config for Provider {
-    fn site() -> &'static Site { &SITE }
+    fn site() -> &'static Site {
+        &SITE
+    }
     const ARCHIVE: mihon_archive::Archive = mihon_archive::Archive::Dark;
     const AUTHOR: &'static str = "Sen (A. Senna Diaz)";
-    const COVER: &'static str = "https://dresdencodak.com/wp-content/uploads/2019/03/DC_CastIcon_Kimiko.png";
+    const COVER: &'static str =
+        "https://dresdencodak.com/wp-content/uploads/2019/03/DC_CastIcon_Kimiko.png";
     const INDEX: &'static str = "/category/darkscience/";
     const ROWS: Option<&'static str> = Some("#content article header > h2 > a");
     const IMAGES: &'static str = "article.post img.aligncenter";

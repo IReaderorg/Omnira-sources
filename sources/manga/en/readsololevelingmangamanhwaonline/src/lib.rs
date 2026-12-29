@@ -14,10 +14,22 @@ const DESCRIPTION: &str = "Read Solo Leveling Manga Manhwa Online · en · manhw
 const MATURE: bool = false;
 const LATEST: bool = false;
 const TITLES: &[(&str, &str)] = &[
-    ("Solo Leveling Manhwa", "/series/SLorg72dcac4836cc453fb76/solo-leveling"),
-    ("Solo Leveling Light Novel", "/series/zKg8ulFDA2yxKstH3RGsWEOb/solo-leveling-light-novel"),
-    ("Solo Leveling : Ragnarok", "/series/SLorg4bc753da1b92d602b39/solo-leveling-ragnarok"),
-    ("SL: Ragnarok Novel", "/series/OnSYBIWKqQkHjInP8nUAwuy6/solo-leveling-ragnarok-novel"),
+    (
+        "Solo Leveling Manhwa",
+        "/series/SLorg72dcac4836cc453fb76/solo-leveling",
+    ),
+    (
+        "Solo Leveling Light Novel",
+        "/series/zKg8ulFDA2yxKstH3RGsWEOb/solo-leveling-light-novel",
+    ),
+    (
+        "Solo Leveling : Ragnarok",
+        "/series/SLorg4bc753da1b92d602b39/solo-leveling-ragnarok",
+    ),
+    (
+        "SL: Ragnarok Novel",
+        "/series/OnSYBIWKqQkHjInP8nUAwuy6/solo-leveling-ragnarok-novel",
+    ),
 ];
 
 #[path = "../../../../../templates/mihon_mangacatalog/family.rs"]

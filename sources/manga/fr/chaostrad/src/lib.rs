@@ -1,11 +1,11 @@
 //! Apache-2.0. Adapted from Keiyoushi extensions-source@79b9d048914d
 //! src/fr/chaostrad (ChaosTrad.kt).
-#[path = "../../../../../templates/mihon_regional/reader.rs"]
-mod reader;
-#[path = "../../../../../templates/mihon_romance/shared.rs"]
-mod shared;
 #[path = "../../../../../templates/mihon_romance/html.rs"]
 mod provider;
+#[path = "../../../../../templates/mihon_regional/reader.rs"]
+pub mod reader;
+#[path = "../../../../../templates/mihon_romance/shared.rs"]
+mod shared;
 
 const ID: &str = "org.omnira.fr.chaostrad";
 const NAME: &str = "ChaosTrad";
@@ -20,10 +20,22 @@ const MODULE: &str = "chaostrad";
 
 const CONFIG: provider::Layout = provider::Layout {
     routes: ["/comics", "/comics", "/comics"],
-    cards: ["div.series-row", "a.btn-pill--series@href", "@data-title", "img.chapter-thumb__image@src"],
+    cards: [
+        "div.series-row",
+        "a.btn-pill--series@href",
+        "@data-title",
+        "img.chapter-thumb__image@src",
+    ],
     next: "",
     prefix: "comics/",
-    info: ["h1.sl-hero__title, h1.navbar-title", "a.sl-card img@src", ".sl-hero__desc", "", "", ""],
+    info: [
+        "h1.sl-hero__title, h1.navbar-title",
+        "a.sl-card img@src",
+        ".sl-hero__desc",
+        "",
+        "",
+        "",
+    ],
     chapters: ["a.sl-card", "@href", ".sl-card__number", ".sl-card__date"],
     images: ["div.page-container[data-src]", "data-src"],
     filters: &[],

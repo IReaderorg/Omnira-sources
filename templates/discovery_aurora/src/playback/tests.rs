@@ -229,7 +229,8 @@ fn approved_exchange_consumes_only_the_empty_host_acknowledgement_then_the_clear
             (2, "POST", 524288) => Ok(answer(vec![row()]).to_string()),
             _ => Err(Fail::Permission),
         }
-    }).unwrap();
+    })
+    .unwrap();
     assert_eq!(sent, 2);
     let segment = links.segment(Edition::series(), "renditions").unwrap();
     assert_eq!(segment.tracks.len(), 1);
@@ -238,8 +239,16 @@ fn approved_exchange_consumes_only_the_empty_host_acknowledgement_then_the_clear
 
 #[test]
 fn no_submission_after_denied_or_unredacted_bootstrap() {
-    let item = Selection { work_key: "mediathek/field", part_key: "film-71001", episode: false };
-    for first in [Err(Fail::Permission), Ok("[]".into()), Ok(r#"{"unexpected":true}"#.into())] {
+    let item = Selection {
+        work_key: "mediathek/field",
+        part_key: "film-71001",
+        episode: false,
+    };
+    for first in [
+        Err(Fail::Permission),
+        Ok("[]".into()),
+        Ok(r#"{"unexpected":true}"#.into()),
+    ] {
         let mut count = 0;
         let result = exchange(item, &mut Links::default(), |_, _| {
             count += 1;
@@ -257,7 +266,10 @@ fn clear_flags_do_not_override_denials_on_the_response_or_stream() {
     assert!(matches!(read(&response), Err(Fail::Unavailable)));
     let mut denied = row();
     denied["geoBlocked"] = json!(true);
-    assert!(matches!(read(&answer(vec![denied.clone()])), Err(Fail::Region)));
+    assert!(matches!(
+        read(&answer(vec![denied.clone()])),
+        Err(Fail::Region)
+    ));
     let mut allowed = row();
     allowed["expiresAt"] = json!(2400000000u64);
     let tracks = read(&answer(vec![denied, allowed])).unwrap();

@@ -5,13 +5,12 @@
 // changing the version of the standalone published SDK.
 #[path = "../../cloud_video/src/factory/clear.rs"]
 mod clear;
+mod files;
 #[path = "../../cloud_video/src/factory/publication.rs"]
 pub mod publication;
-mod files;
 mod servers;
-pub use files::BroadcastFiles;
 pub use clear::{Alternatives, file_format as format_from_url, media_format};
-pub use servers::{Server, direct};
+pub use files::BroadcastFiles;
 pub use omnira_source_sdk::capabilities::Failure as Fail;
 use omnira_source_sdk::{
     ExtendedSource, Source,
@@ -28,10 +27,8 @@ use omnira_source_sdk::{
         playback::Links,
     },
 };
-use std::{
-    collections::BTreeSet,
-    marker::PhantomData,
-};
+pub use servers::{Server, direct};
+use std::{collections::BTreeSet, marker::PhantomData};
 
 pub type Result<T> = std::result::Result<T, Fail>;
 
@@ -180,7 +177,10 @@ impl<T: Service> ExtendedSource for Video<T> {
             capabilities.push(JSON_PROJECTION.optional());
         }
         for feature in T::OPTIONAL_FEATURES {
-            if !capabilities.iter().any(|item| item.id == feature.id && item.version == feature.version) {
+            if !capabilities
+                .iter()
+                .any(|item| item.id == feature.id && item.version == feature.version)
+            {
                 capabilities.push(feature.optional());
             }
         }
@@ -216,7 +216,8 @@ impl<T: Service> ExtendedSource for Video<T> {
             T::selected_response,
         )?;
         if page.work.parts[0].segments.len() > 1
-            && (!T::OPTIONAL_FEATURES.contains(&PLAYBACK_EDITIONS) || !PLAYBACK_EDITIONS.supported())
+            && (!T::OPTIONAL_FEATURES.contains(&PLAYBACK_EDITIONS)
+                || !PLAYBACK_EDITIONS.supported())
         {
             return Err(Fail::Unsupported);
         }
@@ -253,10 +254,15 @@ pub fn index<T: Service>(
         return Err(Fail::Unavailable);
     }
     let movie = edition.work_kind == "movie";
-    if request.part_key.is_some() || request.asset_key.is_some()
+    if request.part_key.is_some()
+        || request.asset_key.is_some()
         || edition.primary != "video"
-        || !matches!((edition.work_kind, edition.part_kind), ("movie", "movie") | ("series", "episode"))
-        || rows.len() > 1024 || (movie && rows.len() != 1)
+        || !matches!(
+            (edition.work_kind, edition.part_kind),
+            ("movie", "movie") | ("series", "episode")
+        )
+        || rows.len() > 1024
+        || (movie && rows.len() != 1)
     {
         return Err(Fail::InvalidResponse);
     }
@@ -327,7 +333,8 @@ pub fn get_timed(url: &str) -> Result<(String, publication::ResponseTime)> {
 /// Preserve the response date when the host projects a large public
 /// catalogue. A refused projection is never retried without its mask.
 pub fn get_timed_projected(
-    url: &str, paths: &[&str],
+    url: &str,
+    paths: &[&str],
 ) -> Result<(String, publication::ResponseTime)> {
     let mask = (!paths.is_empty() && JSON_PROJECTION.supported()).then_some(paths);
     let mut time = publication::ResponseTime::default();
@@ -548,37 +555,60 @@ mod index_cases {
         const ORIGINS: &'static [&'static str] = &["https://station.example"];
         const PROVIDER: &'static str = "public";
         const RESOLVER: &'static str = "https://station.example";
-        fn browse(_: &str, _: u32) -> Result<BookPage> { panic!("offline index") }
-        fn search(_: &str, _: u32) -> Result<BookPage> { panic!("offline index") }
-        fn details(_: &str) -> Result<BookDetails> { panic!("offline index") }
-        fn edition(_: &str) -> Result<Edition<'static>> { Ok(Edition::series()) }
-        fn programmes(_: &str) -> Result<Vec<Programme>> { panic!("offline index") }
-        fn supports(id: &str, _: bool) -> bool { id != "item0" }
-        fn selected(_: &str, _: bool, _: &mut Links) -> Result<()> { panic!("no selected server") }
+        fn browse(_: &str, _: u32) -> Result<BookPage> {
+            panic!("offline index")
+        }
+        fn search(_: &str, _: u32) -> Result<BookPage> {
+            panic!("offline index")
+        }
+        fn details(_: &str) -> Result<BookDetails> {
+            panic!("offline index")
+        }
+        fn edition(_: &str) -> Result<Edition<'static>> {
+            Ok(Edition::series())
+        }
+        fn programmes(_: &str) -> Result<Vec<Programme>> {
+            panic!("offline index")
+        }
+        fn supports(id: &str, _: bool) -> bool {
+            id != "item0"
+        }
+        fn selected(_: &str, _: bool, _: &mut Links) -> Result<()> {
+            panic!("no selected server")
+        }
     }
 
     fn episodes() -> Vec<Programme> {
-        (0..257).map(|n| Programme {
-            id: format!("item{n}"),
-            title: format!("Episode {n}"),
-            number: Some(n),
-            season: Some(0),
-        }).collect()
+        (0..257)
+            .map(|n| Programme {
+                id: format!("item{n}"),
+                title: format!("Episode {n}"),
+                number: Some(n),
+                season: Some(0),
+            })
+            .collect()
     }
 
     #[test]
     fn reject_id_reuse_across_page_boundary_before_publishing_any_choice() {
         let mut rows = episodes();
         rows[256].id = rows[0].id.clone();
-        let request = Request { work_key: "show".into(), ..Request::default() };
+        let request = Request {
+            work_key: "show".into(),
+            ..Request::default()
+        };
         assert!(matches!(
-            index::<Station>(&request, Edition::series(), rows), Err(Fail::InvalidResponse)
+            index::<Station>(&request, Edition::series(), rows),
+            Err(Fail::InvalidResponse)
         ));
     }
 
     #[test]
     fn explicitly_unsupported_items_stay_visible_without_fabricating_a_server() {
-        let mut request = Request { work_key: "show".into(), ..Request::default() };
+        let mut request = Request {
+            work_key: "show".into(),
+            ..Request::default()
+        };
         let first = index::<Station>(&request, Edition::series(), episodes()).unwrap();
         assert!(first.work.parts[0].segments.is_empty());
         assert_eq!(first.work.parts[0].number.as_deref(), Some("0"));
@@ -586,11 +616,15 @@ mod index_cases {
         let last = index::<Station>(&request, Edition::series(), episodes()).unwrap();
         assert_eq!(last.work.collections[0].number, Some(0));
         let selected = &last.work.parts[0].segments[0].tracks[0];
-        assert_eq!(selected.deferred_key.as_deref(), Some("links.v1.builtin.public.s.item256"));
+        assert_eq!(
+            selected.deferred_key.as_deref(),
+            Some("links.v1.builtin.public.s.item256")
+        );
         let mut shifted = episodes();
         shifted.swap(254, 255);
         assert!(matches!(
-            index::<Station>(&request, Edition::series(), shifted), Err(Fail::Stale)
+            index::<Station>(&request, Edition::series(), shifted),
+            Err(Fail::Stale)
         ));
     }
 

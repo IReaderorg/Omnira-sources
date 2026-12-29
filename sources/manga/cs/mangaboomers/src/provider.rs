@@ -2,12 +2,23 @@ use crate::{SITE, reader::*};
 use serde_json::json;
 
 pub fn filters() -> Vec<FilterDef> {
-    [("genres", "Žánry (oddělené čárkami)"), ("type", "Typ"), ("state", "Stav překladu")]
-        .into_iter().map(|(id, label)| FilterDef::Text { id: id.into(), label: label.into() }).collect()
+    [
+        ("genres", "Žánry (oddělené čárkami)"),
+        ("type", "Typ"),
+        ("state", "Stav překladu"),
+    ]
+    .into_iter()
+    .map(|(id, label)| FilterDef::Text {
+        id: id.into(),
+        label: label.into(),
+    })
+    .collect()
 }
 
 fn id(path: &str) -> ResultOf<u32> {
-    decimal(path.strip_prefix("read?m=").ok_or(DENIED)?)?.parse().map_err(|_| DENIED.into())
+    decimal(path.strip_prefix("read?m=").ok_or(DENIED)?)?
+        .parse()
+        .map_err(|_| DENIED.into())
 }
 
 pub fn validate(path: &str) -> ResultOf<()> {
@@ -23,7 +34,9 @@ fn genres(filters: &[FilterValue]) -> ResultOf<Vec<Value>> {
     let tags = array(&options["tags"])?;
     let mut result = vec![];
     for name in selected.split(',').map(|s| s.trim().to_lowercase()) {
-        let tag = tags.iter().find(|t| t["name"].as_str().is_some_and(|s| s.to_lowercase() == name))
+        let tag = tags
+            .iter()
+            .find(|t| t["name"].as_str().is_some_and(|s| s.to_lowercase() == name))
             .ok_or(UNSUPPORTED)?;
         result.push(json!({"id": tag["id"].as_u64().ok_or(BAD)?}));
     }
@@ -33,7 +46,10 @@ fn genres(filters: &[FilterValue]) -> ResultOf<Vec<Value>> {
 pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
     let mut books = vec![];
     if n > 1 {
-        return Ok(BookPage { books, has_next_page: false });
+        return Ok(BookPage {
+            books,
+            has_next_page: false,
+        });
     }
     if let Some(raw) = q.strip_prefix(&format!("{SITE}/read?m=")) {
         let path = format!("read?m={}", raw.split('&').next().ok_or(DENIED)?);
@@ -49,15 +65,25 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
         let option = filter_text(filters, key);
         mode != "search" || option.is_empty() || value.as_str().map(str::trim) == Some(option)
     };
-    for row in array(if mode == "search" { &data["mangas"] } else { &data })? {
+    for row in array(if mode == "search" {
+        &data["mangas"]
+    } else {
+        &data
+    })? {
         let name = required(&row["name"])?;
-        if name.to_lowercase().contains(&query) && matches("type", &row["type"]) && matches("state", &row["translateState"]) {
+        if name.to_lowercase().contains(&query)
+            && matches("type", &row["type"])
+            && matches("state", &row["translateState"])
+        {
             let path = format!("read?m={}", row["id"].as_u64().ok_or(BAD)?);
             validate(&path)?;
             books.push(book(&path, name, row["thumbnail"].as_str())?);
         }
     }
-    Ok(BookPage { books, has_next_page: false })
+    Ok(BookPage {
+        books,
+        has_next_page: false,
+    })
 }
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {
@@ -72,12 +98,23 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
             genres.push(required(&item["name"])?.to_string());
         }
     }
-    let value = |key: &str| data[key].as_str().map(str::trim).filter(|s| !s.is_empty()).map(str::to_owned);
+    let value = |key: &str| {
+        data[key]
+            .as_str()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned)
+    };
     genres.extend(value("type"));
     let mut text = vec![];
     if let Some(body) = value("description") {
         let doc = Node::parse(&body)?;
-        text.extend(doc.select("p")?.iter().map(Node::text).filter(|s| !s.is_empty()));
+        text.extend(
+            doc.select("p")?
+                .iter()
+                .map(Node::text)
+                .filter(|s| !s.is_empty()),
+        );
         if text.is_empty() {
             text.push(doc.text());
         }
@@ -88,9 +125,13 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
         text.push(format!("Stav originálu: {state}"));
     }
     Ok(BookDetails {
-        key: format!("{SITE}/{path}"), title: required(&data["name"])?.into(), author: value("author"),
-        description: (!text.is_empty()).then(|| text.join("\n\n")), cover_url: cover(data["thumbnail"].as_str()),
-        genres, status: value("translateState"),
+        key: format!("{SITE}/{path}"),
+        title: required(&data["name"])?.into(),
+        author: value("author"),
+        description: (!text.is_empty()).then(|| text.join("\n\n")),
+        cover_url: cover(data["thumbnail"].as_str()),
+        genres,
+        status: value("translateState"),
     })
 }
 
@@ -103,17 +144,28 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
                 let key = row["id"].as_u64().ok_or(BAD)?.to_string();
                 let raw = required(&row["nameFixed"])?;
                 let number = raw.parse::<f32>().ok();
-                let name = if number.is_some() { format!("{raw}. kapitola") } else { raw.into() };
+                let name = if number.is_some() {
+                    format!("{raw}. kapitola")
+                } else {
+                    raw.into()
+                };
                 chapters.push(chapter(path, &key, &name, number)?);
             }
         }
         chapters.reverse();
     }
-    Ok(ChapterPage { chapters, has_next_page: false })
+    Ok(ChapterPage {
+        chapters,
+        has_next_page: false,
+    })
 }
 
 pub fn images(path: &str, part: &str) -> ResultOf<Images> {
-    let data = xhr_json(&format!("{SITE}/api/pagedata?mangaId={}&chapterId={}", id(path)?, decimal(part)?))?;
+    let data = xhr_json(&format!(
+        "{SITE}/api/pagedata?mangaId={}&chapterId={}",
+        id(path)?,
+        decimal(part)?
+    ))?;
     let mut urls = vec![];
     for page in array(&data["pages"])? {
         urls.push(image(SITE, required(&page["image"])?)?);

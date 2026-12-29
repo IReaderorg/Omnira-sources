@@ -16,11 +16,23 @@ pub fn catalog(mode: &str, q: &str, n: u32, _: &[FilterValue]) -> ResultOf<BookP
         validate(&path)?;
         if n == 1 {
             let row = details(&path)?;
-            books.push(BookItem { key: row.key, title: row.title, author: row.author, cover_url: row.cover_url });
+            books.push(BookItem {
+                key: row.key,
+                title: row.title,
+                author: row.author,
+                cover_url: row.cover_url,
+            });
         }
-        return Ok(BookPage { books, has_next_page: false });
+        return Ok(BookPage {
+            books,
+            has_next_page: false,
+        });
     }
-    let page = if n > 1 { format!("page/{n}/") } else { String::new() };
+    let page = if n > 1 {
+        format!("page/{n}/")
+    } else {
+        String::new()
+    };
     let url = match mode {
         "popular" => format!("{SITE}/manga/{page}?sort=popular"),
         "latest" => format!("{SITE}/manga/{page}"),
@@ -33,23 +45,35 @@ pub fn catalog(mode: &str, q: &str, n: u32, _: &[FilterValue]) -> ResultOf<BookP
         let title = field(&row, ".card__title")?.ok_or(BAD)?;
         books.push(book(&path, &title, attr(&row, "img", "src")?.as_deref())?);
     }
-    Ok(BookPage { books, has_next_page: doc.select_first("a[rel=next]")?.is_some() })
+    Ok(BookPage {
+        books,
+        has_next_page: doc.select_first("a[rel=next]")?.is_some(),
+    })
 }
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {
     let key = format!("{SITE}/{path}");
     let doc = document(&key)?;
-    let status = if doc.select_first(".thead__badges .badge--ongoing")?.is_some() {
+    let status = if doc
+        .select_first(".thead__badges .badge--ongoing")?
+        .is_some()
+    {
         Some("Ongoing".into())
-    } else if doc.select_first(".thead__badges .badge--completed")?.is_some() {
+    } else if doc
+        .select_first(".thead__badges .badge--completed")?
+        .is_some()
+    {
         Some("Completed".into())
     } else {
         None
     };
     Ok(BookDetails {
-        key, title: field(&doc, "h1.thead__title")?.ok_or(BAD)?,
-        author: None, cover_url: cover(attr(&doc, ".thead__cover img", "src")?.as_deref()),
-        description: field(&doc, "#syn-body")?, genres: doc.select(".tgenres a")?.iter().map(Node::text).collect(),
+        key,
+        title: field(&doc, "h1.thead__title")?.ok_or(BAD)?,
+        author: None,
+        cover_url: cover(attr(&doc, ".thead__cover img", "src")?.as_deref()),
+        description: field(&doc, "#syn-body")?,
+        genres: doc.select(".tgenres a")?.iter().map(Node::text).collect(),
         status,
     })
 }
@@ -59,10 +83,18 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     if n == 1 {
         let doc = document(&format!("{SITE}/{path}"))?;
         for row in doc.select("a.chapter-row")? {
-            chapters.push(chapter(path, &href(&row)?, &field(&row, ".chapter-row__l")?.ok_or(BAD)?, None)?);
+            chapters.push(chapter(
+                path,
+                &href(&row)?,
+                &field(&row, ".chapter-row__l")?.ok_or(BAD)?,
+                None,
+            )?);
         }
     }
-    Ok(ChapterPage { chapters, has_next_page: false })
+    Ok(ChapterPage {
+        chapters,
+        has_next_page: false,
+    })
 }
 
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {

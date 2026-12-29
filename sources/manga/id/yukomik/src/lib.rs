@@ -8,14 +8,29 @@ const KIND: &str = "manhwa";
 const DESCRIPTION: &str = "YuKomik · id manhwa";
 const MATURE: bool = true;
 const LATEST: bool = true;
-const TYPES: &[&str] = &["Manga", "Manhwa", "Manhua", "Doujinshi", "Eroge", "Webtoon", "Comic"];
+const TYPES: &[&str] = &[
+    "Manga",
+    "Manhwa",
+    "Manhua",
+    "Doujinshi",
+    "Eroge",
+    "Webtoon",
+    "Comic",
+];
 const LIST: &str = "comic-list";
 const SINGLE_ROUTE: bool = false;
-const STATUSES: &[(&str, &str)] = &[("All", ""),("Ongoing", "status/on-going"),("Completed", "status/end"),("Hiatus", "status/hiatus"),("Upcoming", "status/upcoming"),("Cancelled", "status/canceled")];
+const STATUSES: &[(&str, &str)] = &[
+    ("All", ""),
+    ("Ongoing", "status/on-going"),
+    ("Completed", "status/end"),
+    ("Hiatus", "status/hiatus"),
+    ("Upcoming", "status/upcoming"),
+    ("Cancelled", "status/canceled"),
+];
 
-#[path = "../../../../../templates/mihon_regional/reader.rs"]
-pub mod reader;
 #[path = "../../../../../templates/mihon_qwikkomik/provider.rs"]
 mod provider;
+#[path = "../../../../../templates/mihon_regional/reader.rs"]
+pub mod reader;
 
 omnira_source_sdk::export_extended_source!(reader::Reader);

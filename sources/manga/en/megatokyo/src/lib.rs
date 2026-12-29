@@ -17,7 +17,9 @@ static SITE: Site = Site {
 struct Provider;
 
 impl mihon_archive::Config for Provider {
-    fn site() -> &'static Site { &SITE }
+    fn site() -> &'static Site {
+        &SITE
+    }
     const ARCHIVE: mihon_archive::Archive = mihon_archive::Archive::Mega;
     const AUTHOR: &'static str = "Fred Gallagher";
     const COVER: &'static str = "https://i.ibb.co/yWQM1gY/megatokyo.png";

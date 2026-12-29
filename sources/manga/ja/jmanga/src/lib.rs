@@ -14,15 +14,27 @@ const DESCRIPTION: &str = "Jmanga · ja · manga";
 const MATURE: bool = true;
 const LATEST: bool = true;
 const OPTIONS: &[(&str, &[(&str, &str)])] = &[
-    ("sort", &[("default", "default"), ("latest-updated", "latest-updated"), ("most-viewed", "most-viewed"), ("title-az", "title-az"), ("title-za", "title-za")]),
-    ("type", &[
-        ("全て", "all"),
-        ("Raw Manga", "Raw Manga"),
-        ("女性マンガ", "女性マンガ"),
-        ("少女マンガ", "少女マンガ"),
-        ("少年マンガ", "少年マンガ"),
-        ("青年マンガ", "青年マンガ"),
-    ]),
+    (
+        "sort",
+        &[
+            ("default", "default"),
+            ("latest-updated", "latest-updated"),
+            ("most-viewed", "most-viewed"),
+            ("title-az", "title-az"),
+            ("title-za", "title-za"),
+        ],
+    ),
+    (
+        "type",
+        &[
+            ("全て", "all"),
+            ("Raw Manga", "Raw Manga"),
+            ("女性マンガ", "女性マンガ"),
+            ("少女マンガ", "少女マンガ"),
+            ("少年マンガ", "少年マンガ"),
+            ("青年マンガ", "青年マンガ"),
+        ],
+    ),
 ];
 
 #[path = "../../../../../templates/mihon_mangareader/family.rs"]

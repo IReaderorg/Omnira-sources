@@ -47,8 +47,10 @@ fn append(schema: &mut Schema, switches: &[ServerSwitch]) -> Result<(), Failure>
     let mut pending = Vec::with_capacity(switches.len());
     for entry in switches {
         let key = entry.key();
-        if !provider_key(entry.provider) || !keys.insert(key.clone())
-            || entry.label.trim().is_empty() || entry.label.len() > 128
+        if !provider_key(entry.provider)
+            || !keys.insert(key.clone())
+            || entry.label.trim().is_empty()
+            || entry.label.len() > 128
             || entry.label.contains(char::is_control)
         {
             return Err(Failure::InvalidResponse);
@@ -83,7 +85,8 @@ fn apply(
     if switches.len() > 32 || switches.iter().any(|s| !provider_key(s.provider)) {
         return Err(Failure::InvalidResponse);
     }
-    let hidden: BTreeSet<_> = switches.iter()
+    let hidden: BTreeSet<_> = switches
+        .iter()
         .filter(|s| read(&s.key()).as_deref() == Some("true"))
         .map(|s| s.provider)
         .collect();
@@ -94,7 +97,9 @@ fn apply(
         part.segments.retain_mut(|segment| {
             let previous = segment.tracks.len();
             segment.tracks.retain(|track| {
-                !track.deferred_key.as_deref()
+                !track
+                    .deferred_key
+                    .as_deref()
                     .and_then(|key| key.strip_prefix("links.v1.builtin."))
                     .and_then(|tail| tail.split_once('.'))
                     .is_some_and(|(key, _)| hidden.contains(key))
@@ -105,7 +110,8 @@ fn apply(
     }
     for provider in hidden {
         for field in ["provider", "context", "exchange"] {
-            work.metadata.remove(&format!("omnira.playback.{field}.{provider}"));
+            work.metadata
+                .remove(&format!("omnira.playback.{field}.{provider}"));
         }
     }
     Ok(())
@@ -116,11 +122,17 @@ mod tests {
     use super::*;
     use omnira_source_sdk::{content::Track, templates::media::Edition};
 
-    const HIDE: ServerSwitch = ServerSwitch { provider: "public", label: "Hide public server" };
+    const HIDE: ServerSwitch = ServerSwitch {
+        provider: "public",
+        label: "Hide public server",
+    };
 
     #[test]
     fn versioned_switches_are_atomic_and_opt_in() {
-        let mut schema = Schema { version: 3, items: vec![] };
+        let mut schema = Schema {
+            version: 3,
+            items: vec![],
+        };
         assert!(append(&mut schema, &[HIDE, HIDE]).is_err());
         assert!(schema.items.is_empty());
         append(&mut schema, &[HIDE]).unwrap();
@@ -133,14 +145,25 @@ mod tests {
     #[test]
     fn hiding_one_provider_preserves_parts_and_separate_extractor_offers() {
         let edition = Edition::series();
-        let offer = Track::playback_server("public", "video", "Public", "builtin.public.s.E2.field").unwrap();
-        let independent = Track::deferred("other", "video", "Other", "extract/org.example.test/v2".into());
+        let offer =
+            Track::playback_server("public", "video", "Public", "builtin.public.s.E2.field")
+                .unwrap();
+        let independent = Track::deferred(
+            "other",
+            "video",
+            "Other",
+            "extract/org.example.test/v2".into(),
+        );
         let first = edition.segment("first", vec![offer.clone()]);
         let second = edition.segment("second", vec![offer, independent]);
-        let mut work = edition.work("field", "Field", vec![
-            edition.part("E1", "First", vec![first]),
-            edition.part("E2", "Second", vec![second]),
-        ]);
+        let mut work = edition.work(
+            "field",
+            "Field",
+            vec![
+                edition.part("E1", "First", vec![first]),
+                edition.part("E2", "Second", vec![second]),
+            ],
+        );
         apply(&mut work, &[HIDE], |_| Some("1".into())).unwrap();
         assert_eq!(work.parts[1].segments[0].tracks.len(), 2);
         apply(&mut work, &[HIDE], |_| Some("true".into())).unwrap();

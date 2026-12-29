@@ -2,15 +2,15 @@
 //! Public, exact player identities. Called only for a literal link from
 //! the already selected item. No navigation or permission is performed here.
 pub mod cloud_worker;
-pub mod moviehab;
-pub mod lists;
-pub mod uservideo;
-mod yourupload;
 mod gupload;
 mod html;
+pub mod lists;
 mod literal;
-mod single;
+pub mod moviehab;
 mod renditions;
+mod single;
+pub mod uservideo;
+mod yourupload;
 pub use literal::Layout;
 pub use renditions::{page_scope, tracks};
 
@@ -95,7 +95,10 @@ players! {
 /// declaration in place of HTML5 media. Accept only complete literal options,
 /// never scan HTML for URLs or execute surrounding statements.
 pub fn kmcloud_tracks(
-    origin: &str, scope: crate::episode::Coordinates, title: &str, body: &str,
+    origin: &str,
+    scope: crate::episode::Coordinates,
+    title: &str,
+    body: &str,
 ) -> Result<(Vec<Track>, crate::episode::Coordinates)> {
     use crate::{episode, media, web};
 
@@ -107,22 +110,28 @@ pub fn kmcloud_tracks(
     let scripts = declarations(body)?;
     for row in &scripts {
         let Some(script) = web::field(row, 0).filter(|s| {
-            s.starts_with("jwplayer(") || s.split_once('=')
-                .is_some_and(|(name, _)| name.trim() == "var jwplayerOptions")
-        }) else { continue };
+            s.starts_with("jwplayer(")
+                || s.split_once('=')
+                    .is_some_and(|(name, _)| name.trim() == "var jwplayerOptions")
+        }) else {
+            continue;
+        };
         let mut options = match literal::parse(script, Layout::Goodstream) {
             Err(Failure::Unavailable) => continue,
             other => other?,
         };
         options.fallback_height = media::quality(title);
-        options.captions.retain(|row| row.text("file").is_some_and(|link| {
-            link.starts_with("https://") || link.starts_with('/')
-        }));
+        options.captions.retain(|row| {
+            row.text("file")
+                .is_some_and(|link| link.starts_with("https://") || link.starts_with('/'))
+        });
         if found.replace(options).is_some() {
             return Err(Failure::Unavailable);
         }
     }
-    let Some(options) = found else { return Ok((Vec::new(), scope)) };
+    let Some(options) = found else {
+        return Ok((Vec::new(), scope));
+    };
     renditions::collect_scoped(origin, "KMCloud", Layout::Goodstream, selected, options)
 }
 
@@ -204,12 +213,18 @@ impl Player {
     }
 
     pub fn page(self, key: &str) -> Result<String> {
-        let (folder, item) = key.strip_prefix("player1.").and_then(|s| s.split_once('.'))
+        let (folder, item) = key
+            .strip_prefix("player1.")
+            .and_then(|s| s.split_once('.'))
             .ok_or(Failure::Permission)?;
         let prefix = self.prefix(folder).ok_or(Failure::Permission)?;
         let plain = routing::relay_page(self.origin, &format!("relay1.{item}"))?;
         let path = plain.strip_prefix(self.origin).ok_or(Failure::Permission)?;
-        let url = if prefix.is_empty() { plain } else { format!("{}/{prefix}{path}", self.origin) };
+        let url = if prefix.is_empty() {
+            plain
+        } else {
+            format!("{}/{prefix}{path}", self.origin)
+        };
         if self.asset(&url).as_deref() != Some(key) {
             return Err(Failure::Permission);
         }
@@ -220,8 +235,16 @@ impl Player {
     /// must use the same named branch as the selected embed.
     pub fn listed(self, url: &str, body: &str) -> Result<Vec<Track>> {
         let key = self.asset(url).ok_or(Failure::Permission)?;
-        if [MODIPLAY, USERVIDEO, STREAMCASH, MOVIEHAB, MOVIEHAB_ASIA, TAU_VIDEO, VOXZER]
-            .contains(&self)
+        if [
+            MODIPLAY,
+            USERVIDEO,
+            STREAMCASH,
+            MOVIEHAB,
+            MOVIEHAB_ASIA,
+            TAU_VIDEO,
+            VOXZER,
+        ]
+        .contains(&self)
         {
             return Err(Failure::Unsupported);
         }
@@ -241,7 +264,10 @@ impl Player {
             return single::listed(self, &key, body);
         }
         let base = if self == DESUSTREAM {
-            let folder = key.split('.').nth(1).and_then(|folder| self.prefix(folder))
+            let folder = key
+                .split('.')
+                .nth(1)
+                .and_then(|folder| self.prefix(folder))
                 .ok_or(Failure::Permission)?;
             format!("{}/{folder}", self.origin)
         } else {
@@ -273,8 +299,13 @@ impl Player {
             self.name
         };
         let mut track = Track::extracted(
-            &format!("{}-{asset}", self.tag), "video", name, self.id, &asset,
-        ).map_err(|_| Failure::InvalidResponse)?;
+            &format!("{}-{asset}", self.tag),
+            "video",
+            name,
+            self.id,
+            &asset,
+        )
+        .map_err(|_| Failure::InvalidResponse)?;
         track.server = Some(name.into());
         track.seekable = true;
         Ok(track)
@@ -285,7 +316,8 @@ impl Player {
 /// registered site has an invalid key, leave that control unavailable.
 pub fn registered(url: &str) -> Option<Player> {
     PUBLIC.iter().copied().find(|player| {
-        url.strip_prefix(player.origin).is_some_and(|path| path.starts_with('/'))
+        url.strip_prefix(player.origin)
+            .is_some_and(|path| path.starts_with('/'))
     })
 }
 
@@ -300,7 +332,10 @@ mod tests {
         assert!(registered(url).is_none());
         assert_eq!(MODIPLAY.page(key).expect("exact page"), url);
         let track = MODIPLAY.proposed(url).expect("named relay");
-        assert_eq!(track.deferred_key.as_deref(), Some("extract/org.omnira.en.modiplay/player1.embed.h.River_07"));
+        assert_eq!(
+            track.deferred_key.as_deref(),
+            Some("extract/org.omnira.en.modiplay/player1.embed.h.River_07")
+        );
         assert!(track.url.is_none() && track.seekable && !track.cast && !track.download);
         assert!(MODIPLAY.listed(url, "<script>sources:[]</script>").is_err());
         for denied in [
@@ -316,22 +351,38 @@ mod tests {
     #[test]
     fn literal_public_players_keep_their_item_and_edition() {
         for site in PUBLIC {
-            let folder = if *site == DESUSTREAM { "arcg" } else { "embed" };
-            let url = if *site == KRAKENFILES {
-                format!("{}/embed-video/First09", site.origin)
-            } else {
-                format!("{}/{folder}/First_09.html", site.origin)
+            let path = match *site {
+                DESUSTREAM => "arcg/First_09.html",
+                KRAKENFILES => "embed-video/First09",
+                VOXZER => "view/First_09",
+                TAU_VIDEO => "embed/First_09",
+                _ => "embed/First_09.html",
             };
-            let control = site.proposed(&url).expect("listed service");
+            let url = format!("{}/{path}", site.origin);
+            if [VOXZER, TAU_VIDEO].contains(site) {
+                assert!(site.proposed(&format!("{url}.html")).is_err());
+                if *site == VOXZER {
+                    assert!(site.proposed(&url.replace("/view/", "/embed/")).is_err());
+                }
+            }
+            let control = site.proposed(&url).expect(site.name);
             let key = site.asset(&url).expect("opaque id");
             assert_eq!(site.page(&key).expect("same page"), url);
             assert_eq!(registered(&url), Some(*site));
-            assert_eq!(control.deferred_key, Some(format!("extract/{}/{key}", site.id)));
+            assert_eq!(
+                control.deferred_key,
+                Some(format!("extract/{}/{key}", site.id))
+            );
             assert!(control.url.is_none() && !control.cast && !control.download);
             for bad in [
-                format!("{url}?q=1"), format!("{url}#more"), format!("{url}/next"),
-                url.replace("https:", "http:"), url.replace("First_09", "premium").replace("First09", "premium"),
-                url.replace("First", "a%2fb"), url.replace("/First", "/../First"),
+                format!("{url}?q=1"),
+                format!("{url}#more"),
+                format!("{url}/next"),
+                url.replace("https:", "http:"),
+                url.replace("First_09", "premium")
+                    .replace("First09", "premium"),
+                url.replace("First", "a%2fb"),
+                url.replace("/First", "/../First"),
             ] {
                 assert!(site.proposed(&bad).is_err());
             }
@@ -341,15 +392,29 @@ mod tests {
     #[test]
     fn krakenfiles_view_and_embed_preserve_same_visible_id_only() {
         let page = "https://krakenfiles.com/embed-video/River09";
-        for path in ["view/River09", "view/River09/file.html", "embed-video/River09"] {
+        for path in [
+            "view/River09",
+            "view/River09/file.html",
+            "embed-video/River09",
+        ] {
             let url = format!("{}/{path}", KRAKENFILES.origin);
             let key = KRAKENFILES.asset(&url).expect("listed file");
             assert_eq!(KRAKENFILES.page(&key).as_deref().ok(), Some(page));
         }
-        for path in ["view/Other/extra", "watch/River09", "view/login", "view/River09/download",
-            "embed-video/River09?token", "view/River09#part", "view/River09/share.html"]
-        {
-            assert!(KRAKENFILES.asset(&format!("{}/{path}", KRAKENFILES.origin)).is_none());
+        for path in [
+            "view/Other/extra",
+            "watch/River09",
+            "view/login",
+            "view/River09/download",
+            "embed-video/River09?token",
+            "view/River09#part",
+            "view/River09/share.html",
+        ] {
+            assert!(
+                KRAKENFILES
+                    .asset(&format!("{}/{path}", KRAKENFILES.origin))
+                    .is_none()
+            );
         }
     }
 

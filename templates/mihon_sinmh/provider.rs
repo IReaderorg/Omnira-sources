@@ -2,17 +2,27 @@
 use crate::{MOBILE, PHONE_PAGER, SITE, reader::*};
 use omnira_source_sdk::{simple::encode_query_component as encode, templates::catalog::Select};
 
-const SORT: Select<'static> = Select { id: "sort", label: "排序方式", options: &[
-    ("按发布排序", "post/"),
-    ("按发布排序(逆序)", "-post/"),
-    ("按更新排序", "update/"),
-    ("按更新排序(逆序)", "-update/"),
-    ("按点击排序", "click/"),
-    ("按点击排序(逆序)", "-click/"),
-] };
+const SORT: Select<'static> = Select {
+    id: "sort",
+    label: "排序方式",
+    options: &[
+        ("按发布排序", "post/"),
+        ("按发布排序(逆序)", "-post/"),
+        ("按更新排序", "update/"),
+        ("按更新排序(逆序)", "-update/"),
+        ("按点击排序", "click/"),
+        ("按点击排序(逆序)", "-click/"),
+    ],
+};
 
 pub fn filters() -> Vec<FilterDef> {
-    vec![SORT.definition(), FilterDef::Text { id: "categories".into(), label: "分类（逗号分隔）".into() }]
+    vec![
+        SORT.definition(),
+        FilterDef::Text {
+            id: "categories".into(),
+            label: "分类（逗号分隔）".into(),
+        },
+    ]
 }
 
 pub fn validate(path: &str) -> ResultOf<()> {
@@ -21,13 +31,19 @@ pub fn validate(path: &str) -> ResultOf<()> {
 
 fn path_from(link: &Node) -> ResultOf<String> {
     let raw = link.attr("href").ok_or(BAD)?;
-    let path = raw.strip_prefix(MOBILE).filter(|s| s.starts_with('/')).unwrap_or(&raw);
+    let path = raw
+        .strip_prefix(MOBILE)
+        .filter(|s| s.starts_with('/'))
+        .unwrap_or(&raw);
     local_path(path)
 }
 
 fn category_path(labels: &str) -> ResultOf<String> {
-    let mut wanted: std::collections::BTreeSet<_> = labels.split([',', '，'])
-        .map(str::trim).filter(|s| !s.is_empty()).collect();
+    let mut wanted: std::collections::BTreeSet<_> = labels
+        .split([',', '，'])
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .collect();
     let mut parts = vec![];
     if !wanted.is_empty() {
         let doc = document(&format!("{SITE}/list/"))?;
@@ -84,8 +100,13 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
         let thumb = attr(&item, "img", "src")?.or(attr(&item, "img", "data-src")?);
         books.push(book(&path, &link.text(), thumb.as_deref())?);
     }
-    let has_next_page = doc.select_first("ul.pagination > li.next:not(.disabled)")?.is_some();
-    Ok(BookPage { books, has_next_page })
+    let has_next_page = doc
+        .select_first("ul.pagination > li.next:not(.disabled)")?
+        .is_some();
+    Ok(BookPage {
+        books,
+        has_next_page,
+    })
 }
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {
@@ -97,8 +118,12 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     if PHONE_PAGER {
         let mut lines = vec![];
         for row in doc.select("dl.pic_zi")? {
-            let Some(label) = field(&row, "dt")? else { continue };
-            let Some(value) = field(&row, "dd")? else { continue };
+            let Some(label) = field(&row, "dt")? else {
+                continue;
+            };
+            let Some(value) = field(&row, "dd")? else {
+                continue;
+            };
             if label.contains("作者") {
                 author = Some(value);
             } else if label.contains("状态") {
@@ -106,14 +131,22 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
             } else if label.contains("类别") || label.contains("地区") {
                 genres.push(value);
             } else if label.contains("主题") {
-                genres.extend(row.select("dd a")?.iter().map(|a| a.text().trim_start_matches('#').to_owned()));
+                genres.extend(
+                    row.select("dd a")?
+                        .iter()
+                        .map(|a| a.text().trim_start_matches('#').to_owned()),
+                );
             } else if label.contains("别名") {
                 lines.push(value);
             }
         }
         lines.extend(field(&doc, "p.txtDesc")?.map(|s| s.trim_start_matches("简介：").to_owned()));
         return Ok(BookDetails {
-            key, author, status, genres, title: field(&doc, ".view-sub h1.title")?.ok_or(BAD)?,
+            key,
+            author,
+            status,
+            genres,
+            title: field(&doc, ".view-sub h1.title")?.ok_or(BAD)?,
             cover_url: cover(attr(&doc, "#Cover mip-img", "src")?.as_deref()),
             description: (!lines.is_empty()).then(|| lines.join("\n\n")),
         });
@@ -134,9 +167,14 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
         }
     }
     Ok(BookDetails {
-        key, author, genres, status, title: field(&doc, "#comicName")?.ok_or(BAD)?,
+        key,
+        author,
+        genres,
+        status,
+        title: field(&doc, "#comicName")?.ok_or(BAD)?,
         cover_url: cover(attr(&doc, "#Cover img", "src")?.as_deref()),
-        description: field(&doc, "#full-des")?.or(field(&doc, "#simple-des")?)
+        description: field(&doc, "#full-des")?
+            .or(field(&doc, "#simple-des")?)
             .map(|s| s.trim_start_matches("介绍:").into()),
     })
 }
@@ -146,8 +184,19 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<Index> {
     let mut chapters = vec![];
     if n == 1 {
         let doc = document(&format!("{MOBILE}/{path}"))?;
-        publication.title = field(&doc, if PHONE_PAGER { ".view-sub h1.title" } else { "#comicName" })?;
-        let selector = if PHONE_PAGER { "ul.Drama" } else { ".chapter-body" };
+        publication.title = field(
+            &doc,
+            if PHONE_PAGER {
+                ".view-sub h1.title"
+            } else {
+                "#comicName"
+            },
+        )?;
+        let selector = if PHONE_PAGER {
+            "ul.Drama"
+        } else {
+            ".chapter-body"
+        };
         for section in doc.select(selector)?.into_iter().rev() {
             let mut links = section.select("li > a")?;
             if PHONE_PAGER {
@@ -160,20 +209,29 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<Index> {
             }
         }
     }
-    Ok(Index { page: ChapterPage { chapters, has_next_page: false }, publication })
+    Ok(Index {
+        page: ChapterPage {
+            chapters,
+            has_next_page: false,
+        },
+        publication,
+    })
 }
 
 fn phone_image(doc: &Node) -> ResultOf<String> {
     image(MOBILE, &attr(doc, "#chapter-image img", "src")?.ok_or(BAD)?)
 }
 
-
 fn media_host() -> ResultOf<String> {
     let script = fetch(&format!("{SITE}/js/config.js"), false)?;
     let (_, config) = script.split_once("resHost:").ok_or(BAD)?;
     let (_, domains) = config.split_once("domain").ok_or(BAD)?;
     let (_, list) = domains.split_once('[').ok_or(BAD)?;
-    let host = list.trim_start().strip_prefix('"').and_then(|s| s.split('"').next()).ok_or(BAD)?;
+    let host = list
+        .trim_start()
+        .strip_prefix('"')
+        .and_then(|s| s.split('"').next())
+        .ok_or(BAD)?;
     let host = host.trim_end_matches('/');
     if origin(&format!("{host}/"))? != host {
         return Err(DENIED.into());
@@ -184,17 +242,27 @@ fn media_host() -> ResultOf<String> {
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {
     let doc = document(&format!("{MOBILE}/{id}"))?;
     if PHONE_PAGER {
-        let count = field(&doc, "#k_total")?.ok_or(BAD)?.parse::<usize>().map_err(|_| BAD)?;
+        let count = field(&doc, "#k_total")?
+            .ok_or(BAD)?
+            .parse::<usize>()
+            .map_err(|_| BAD)?;
         return match count {
             1 => Ok(Images::Direct(vec![phone_image(&doc)?])),
             2..=1024 => {
                 let stem = id.strip_suffix(".html").ok_or(BAD)?.to_owned();
-                Ok(Images::Paged(count, Box::new(move |n| {
-                    if n == 1 { return phone_image(&doc); }
-                    if !(2..=count).contains(&n) { return Err(DENIED.into()); }
-                    let selected = document(&format!("{MOBILE}/{stem}-{n}.html"))?;
-                    phone_image(&selected)
-                })))
+                Ok(Images::Paged(
+                    count,
+                    Box::new(move |n| {
+                        if n == 1 {
+                            return phone_image(&doc);
+                        }
+                        if !(2..=count).contains(&n) {
+                            return Err(DENIED.into());
+                        }
+                        let selected = document(&format!("{MOBILE}/{stem}-{n}.html"))?;
+                        phone_image(&selected)
+                    }),
+                ))
             }
             _ => Err(BAD.into()),
         };
@@ -203,8 +271,10 @@ pub fn images(_: &str, id: &str) -> ResultOf<Images> {
     let (_, tail) = body.split_once("chapterImages = ").ok_or(BAD)?;
     let (json, rest) = tail.split_once(';').ok_or(BAD)?;
     let value: Value = serde_json::from_str(json).map_err(|_| BAD)?;
-    let prefix = rest.split_once("chapterPath = \"")
-        .and_then(|(_, s)| s.split_once("\";")).map_or("", |(p, _)| p);
+    let prefix = rest
+        .split_once("chapterPath = \"")
+        .and_then(|(_, s)| s.split_once("\";"))
+        .map_or("", |(p, _)| p);
     let mut host = None;
     let mut urls = vec![];
     for entry in array(&value)? {
@@ -218,7 +288,11 @@ pub fn images(_: &str, id: &str) -> ResultOf<Images> {
             host = Some(media_host()?);
         }
         let base = host.as_deref().ok_or(BAD)?;
-        let rel = if file.starts_with('/') { file.to_owned() } else { format!("/{prefix}{file}") };
+        let rel = if file.starts_with('/') {
+            file.to_owned()
+        } else {
+            format!("/{prefix}{file}")
+        };
         urls.push(image(base, &rel)?);
     }
     Ok(Images::Direct(urls))

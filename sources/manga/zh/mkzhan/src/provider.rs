@@ -5,7 +5,10 @@ mod serial;
 pub use serial::validate;
 
 pub fn filters() -> Vec<FilterDef> {
-    vec![FilterDef::Text { id: "options".into(), label: "筛选（分类=选项，排序=选项）".into() }]
+    vec![FilterDef::Text {
+        id: "options".into(),
+        label: "筛选（分类=选项，排序=选项）".into(),
+    }]
 }
 
 fn options(raw: &str) -> ResultOf<String> {
@@ -25,15 +28,28 @@ fn options(raw: &str) -> ResultOf<String> {
     let mut used = std::collections::BTreeSet::new();
     for pair in raw.split([',', '，']) {
         let (label, choice) = pair.split_once('=').ok_or(UNSUPPORTED)?;
-        let (_, group) = groups.iter().find(|(key, _)| key == label.trim()).ok_or(UNSUPPORTED)?;
-        let item = group.select("a")?.into_iter().find(|a| a.text().trim() == choice.trim()).ok_or(UNSUPPORTED)?;
+        let (_, group) = groups
+            .iter()
+            .find(|(key, _)| key == label.trim())
+            .ok_or(UNSUPPORTED)?;
+        let item = group
+            .select("a")?
+            .into_iter()
+            .find(|a| a.text().trim() == choice.trim())
+            .ok_or(UNSUPPORTED)?;
         let href = item.attr("href").ok_or(BAD)?;
         if let Some((_, query)) = href.split_once('?')
-            && let Some((name, value)) = query.split('&').filter_map(|p| p.split_once('=')).find(|(k, _)| *k != "page")
+            && let Some((name, value)) = query
+                .split('&')
+                .filter_map(|p| p.split_once('='))
+                .find(|(k, _)| *k != "page")
         {
             if !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
-                || matches!(name, "page_num" | "page_size" | "keyword") || !used.insert(name.to_owned())
-                || !value.bytes().all(|b| b.is_ascii_alphanumeric() || b"%-_".contains(&b))
+                || matches!(name, "page_num" | "page_size" | "keyword")
+                || !used.insert(name.to_owned())
+                || !value
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b"%-_".contains(&b))
             {
                 return Err(BAD.into());
             }
@@ -53,11 +69,16 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
         _ if !q.is_empty() => ("keyword", format!("&keyword={}", encode_query_component(q))),
         _ => ("filter", options(filter_text(filters, "options"))?),
     };
-    let response = xhr_json(&format!("{API}/search/{route}/?page_num={n}&page_size=30{params}"))?;
+    let response = xhr_json(&format!(
+        "{API}/search/{route}/?page_num={n}&page_size=30{params}"
+    ))?;
     let data = &response["data"];
     let mut books = vec![];
     if data.is_null() && route == "keyword" {
-        return Ok(BookPage { books, has_next_page: false });
+        return Ok(BookPage {
+            books,
+            has_next_page: false,
+        });
     }
     for row in array(&data["list"])? {
         let id = decimal(required(&row["comic_id"])?)?;
@@ -65,7 +86,10 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
         item.cover_url = serial::thumbnail(row["cover"].as_str());
         books.push(item);
     }
-    Ok(BookPage { books, has_next_page: u64::from(n) * 30 < data["count"].as_u64().ok_or(BAD)? })
+    Ok(BookPage {
+        books,
+        has_next_page: u64::from(n) * 30 < data["count"].as_u64().ok_or(BAD)?,
+    })
 }
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {
@@ -73,16 +97,21 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     let info = doc.select_first(".de-info__box")?.ok_or(BAD)?;
     let mut genres = vec![];
     for row in info.select(".comic-status .text")? {
-        if row.text().contains("题材") && let Some(tags) = field(&row, "b")? {
+        if row.text().contains("题材")
+            && let Some(tags) = field(&row, "b")?
+        {
             genres.extend(tags.split_whitespace().map(str::to_owned));
         }
     }
     let src = attr(&info, ".de-info__cover img", "data-src")?;
     Ok(BookDetails {
-        key: format!("{SITE}/{path}"), title: field(&info, ".comic-title")?.ok_or(BAD)?,
-        author: field(&info, ".comic-author .name")?, genres,
+        key: format!("{SITE}/{path}"),
+        title: field(&info, ".comic-title")?.ok_or(BAD)?,
+        author: field(&info, ".comic-author .name")?,
+        genres,
         cover_url: serial::thumbnail(src.as_deref().and_then(|s| s.split('!').next())),
-        description: field(&info, ".intro-total")?, status: field(&doc, ".de-chapter__title span")?,
+        description: field(&info, ".intro-total")?,
+        status: field(&doc, ".de-chapter__title span")?,
     })
 }
 
@@ -100,11 +129,16 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
             chapters.push(item);
         }
     }
-    Ok(ChapterPage { chapters, has_next_page: false })
+    Ok(ChapterPage {
+        chapters,
+        has_next_page: false,
+    })
 }
 
 pub fn images(path: &str, id: &str) -> ResultOf<Images> {
-    let url = format!("{API}/chapter/content/v1/?comic_id={path}&chapter_id={id}&format=1&quality=1&type=1");
+    let url = format!(
+        "{API}/chapter/content/v1/?comic_id={path}&chapter_id={id}&format=1&quality=1&type=1"
+    );
     let response = xhr_json(&url)?;
     if response["data"].is_null() {
         return Err(DENIED.into());

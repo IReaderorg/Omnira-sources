@@ -22,7 +22,7 @@ BingeCloud/src/main/java/com/flummox/bingecloud/AniZoneApi.kt.
 No upstream settings, identifiers for users, keys, proxies, player code,
 cookies, audio, captions or other media are bundled.
 
-Additional offline CSX resolver trials, adapted 2026-12-29 from the same
+Additional conditional CSX resolvers, adapted 2026-12-29 from the same
 CSX revision and CineStream files above, include ProjectFreeTV, SkyMovies,
 MLSBD, Bollyflix, TokyoInsider, Anineko and Just4Anime. References include
 CineStreamUtils.kt and Bollyflix/src/main/kotlin/com/megix/BollyflixProvider.kt.
@@ -35,23 +35,28 @@ Further adaptations of the same revision include invokePrimeSrc and the
 PrimeSrc server list and selector types in CineStreamParser.kt, ApiConstants.kt,
 the Akwam, VegaMovies, RogMovies and MoviesDrive selection paths, and the
 AniDB, Anikoto, Reanime and AnimeTosho HTTP handlers in CineStreamExtractors.kt.
-The optional TopMovies and Moviesmod adapters combine the same revision's
+The TopMovies and Moviesmod adapters combine the same revision's
 CineStreamExtractors.kt search and selection rules with public controls
 from Moviesmod/src/main/kotlin/com/megix/{TopMoviesProvider,MoviesmodProvider}.kt.
 Protected redirects, encoded links and domain replacements are excluded.
-The optional HDHub4u lookup uses CineStreamExtractors.kt invokeHdhub4u,
+The HDHub4u lookup uses CineStreamExtractors.kt invokeHdhub4u,
 CineStreamUtils.kt getHdhub4uStreams and the public recent list and page
 structure in raghav@78d901576db210251c43aecd15e37361baf3996f,
 HDHub4u/src/main/kotlin/com/hdhub4u/{HDHub4uPages,HDHub4uProvider}.kt.
 No cross-site search or redirect resolution. The separately reviewed
 Modiplay handoff follows CineStream.kt and Extractors.kt in the same CSX
 revision. Global public player choices use the existing registry adapter.
+The same CSX revision supplies invokeMovies4u, invokeUhdmovies,
+invoke4khdhub and the movie branch of invokeFibwatch. Additional public
+page references are JustPlaySites in the raghav revision above and
+MovieFoxFibwatchExtractor in the hungrysturdy revision above.
 These use public responses only, with no upstream authentication or keys.
 Optional Kitsu-to-AniList cross-references use the public ID pair from
 CineStreamProvider.kt getExternalIds at the same revision. The episode
 lookup follows invokeAnimetoshoHttp, getEpAnizipId and ApiConstants.kt.
 These optional catalog services require origin approval and user opt-in.
-The normal build excludes these trials.
+Selecting a resolver does not grant access to a player or file host.
+Delegated choices require separately installed and approved extractors.
 
 The code license does not establish any catalog or stream authorization.
 Only use these services for content you are authorized to access.

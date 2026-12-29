@@ -1,44 +1,78 @@
 use crate::{SITE, reader::*};
 use omnira_source_sdk::{simple::encode_query_component as encode, templates::catalog::Select};
 
-const SORT: Select<'static> = Select { id: "sort", label: "Сортувати за", options: &[
-    ("Рейтингом", "rating"),
-    ("Популярністю", "popular"),
-    ("Оновленням", "updated"),
-    ("Алфавітом", "alphabetical"),
-] };
-const TYPE: Select<'static> = Select { id: "type", label: "Тип", options: &[
-    ("Всі", ""),
-    ("Манґа", "manga"),
-    ("Манхва", "manhwa"),
-    ("Маньхва", "manhua"),
-    ("Вестерн", "western"),
-    ("Мальопис", "Мальописи"),
-] };
-const STATUS: Select<'static> = Select { id: "status", label: "Статус тайтлу", options: &[
-    ("Будь-який статус", ""),
-    ("Видається", "Видається"),
-    ("Завершено", "Завершено"),
-    ("Анонс", "Анонс"),
-    ("Призупинено", "Призупинено"),
-] };
-const TRANSLATION_STATUS: Select<'static> = Select { id: "translation_status", label: "Статус перекладу", options: &[
-    ("Будь-який статус", ""),
-    ("Перекладається", "Перекладається"),
-    ("Завершено", "Завершено"),
-    ("Покинуто", "Покинуто"),
-] };
-const LICENSED: Select<'static> = Select { id: "licensed", label: "Ліцензія", options: &[
-    ("Всі", ""),
-    ("Тільки ліцензовані", "true"),
-    ("Без ліцензії", "false"),
-] };
+const SORT: Select<'static> = Select {
+    id: "sort",
+    label: "Сортувати за",
+    options: &[
+        ("Рейтингом", "rating"),
+        ("Популярністю", "popular"),
+        ("Оновленням", "updated"),
+        ("Алфавітом", "alphabetical"),
+    ],
+};
+const TYPE: Select<'static> = Select {
+    id: "type",
+    label: "Тип",
+    options: &[
+        ("Всі", ""),
+        ("Манґа", "manga"),
+        ("Манхва", "manhwa"),
+        ("Маньхва", "manhua"),
+        ("Вестерн", "western"),
+        ("Мальопис", "Мальописи"),
+    ],
+};
+const STATUS: Select<'static> = Select {
+    id: "status",
+    label: "Статус тайтлу",
+    options: &[
+        ("Будь-який статус", ""),
+        ("Видається", "Видається"),
+        ("Завершено", "Завершено"),
+        ("Анонс", "Анонс"),
+        ("Призупинено", "Призупинено"),
+    ],
+};
+const TRANSLATION_STATUS: Select<'static> = Select {
+    id: "translation_status",
+    label: "Статус перекладу",
+    options: &[
+        ("Будь-який статус", ""),
+        ("Перекладається", "Перекладається"),
+        ("Завершено", "Завершено"),
+        ("Покинуто", "Покинуто"),
+    ],
+};
+const LICENSED: Select<'static> = Select {
+    id: "licensed",
+    label: "Ліцензія",
+    options: &[
+        ("Всі", ""),
+        ("Тільки ліцензовані", "true"),
+        ("Без ліцензії", "false"),
+    ],
+};
 
 pub fn filters() -> Vec<FilterDef> {
-    vec![SORT.definition(), TYPE.definition(), STATUS.definition(), TRANSLATION_STATUS.definition(), LICENSED.definition(),
-        FilterDef::Text { id: "genres".into(), label: "Жанри через кому".into() },
-        FilterDef::Text { id: "tags".into(), label: "Теги через кому".into() },
-        FilterDef::Text { id: "hidden".into(), label: "Приховані жанри через кому".into() },
+    vec![
+        SORT.definition(),
+        TYPE.definition(),
+        STATUS.definition(),
+        TRANSLATION_STATUS.definition(),
+        LICENSED.definition(),
+        FilterDef::Text {
+            id: "genres".into(),
+            label: "Жанри через кому".into(),
+        },
+        FilterDef::Text {
+            id: "tags".into(),
+            label: "Теги через кому".into(),
+        },
+        FilterDef::Text {
+            id: "hidden".into(),
+            label: "Приховані жанри через кому".into(),
+        },
     ]
 }
 
@@ -201,9 +235,18 @@ pub fn validate(path: &str) -> ResultOf<()> {
 
 fn selected(filters: &[FilterValue], id: &str) -> ResultOf<Vec<&'static str>> {
     let choices = if id == "tags" { TAGS } else { GENRES };
-    filter_text(filters, id).split(',').map(str::trim).filter(|s| !s.is_empty())
-        .map(|s| choices.iter().find(|(label, key)| *label == s || *key == s)
-            .map(|(_, value)| *value).ok_or_else(|| UNSUPPORTED.into())).collect()
+    filter_text(filters, id)
+        .split(',')
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(|s| {
+            choices
+                .iter()
+                .find(|(label, key)| *label == s || *key == s)
+                .map(|(_, value)| *value)
+                .ok_or_else(|| UNSUPPORTED.into())
+        })
+        .collect()
 }
 
 pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
@@ -226,8 +269,10 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
             }
         }
         for (key, value) in [
-            ("type", TYPE.selected(filters)?), ("status", STATUS.selected(filters)?),
-            ("translation_status", TRANSLATION_STATUS.selected(filters)?), ("isLicensed", LICENSED.selected(filters)?),
+            ("type", TYPE.selected(filters)?),
+            ("status", STATUS.selected(filters)?),
+            ("translation_status", TRANSLATION_STATUS.selected(filters)?),
+            ("isLicensed", LICENSED.selected(filters)?),
         ] {
             if let Some(item) = value.filter(|s| !s.is_empty()) {
                 url.push_str(&format!("&{key}={}", encode(item)));
@@ -237,23 +282,39 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
         if LICENSED.selected(filters)? == Some("false") {
             url.push_str("&isLicensed=false");
         }
-        url.push_str(if mode == "latest" { "&sort=updated" } else { "&sort=popular" });
+        url.push_str(if mode == "latest" {
+            "&sort=updated"
+        } else {
+            "&sort=popular"
+        });
     }
     let hidden = selected(filters, "hidden")?;
     let result = xhr_json(&url)?;
     let mut books = vec![];
     for row in array(&result["titles"])? {
-        if row["type"] == "novel" || row["genres"].as_array().is_some_and(|genres| {
-            genres.iter().any(|v| v.as_str().is_some_and(|s| hidden.contains(&s)))
-        }) {
+        if row["type"] == "novel"
+            || row["genres"].as_array().is_some_and(|genres| {
+                genres
+                    .iter()
+                    .any(|v| v.as_str().is_some_and(|s| hidden.contains(&s)))
+            })
+        {
             continue;
         }
         let path = format!("title/{}", required(&row["_id"])?);
         validate(&path)?;
-        books.push(book(&path, required(&row["title"])?, row["cover"].as_str())?);
+        books.push(book(
+            &path,
+            required(&row["title"])?,
+            row["cover"].as_str(),
+        )?);
     }
-    let has_next_page = result["totalPages"].as_u64().ok_or(BAD)? > result["page"].as_u64().ok_or(BAD)?;
-    Ok(BookPage { books, has_next_page })
+    let has_next_page =
+        result["totalPages"].as_u64().ok_or(BAD)? > result["page"].as_u64().ok_or(BAD)?;
+    Ok(BookPage {
+        books,
+        has_next_page,
+    })
 }
 
 fn slug(path: &str) -> ResultOf<&str> {
@@ -272,23 +333,34 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     let mut lines = vec![];
     lines.extend(row["description"].as_str().map(str::to_owned));
     let mut authors = vec![];
-    for key in ["genres", "tags", "alternativeTitles", "authorRef", "illustratorRef"] {
+    for key in [
+        "genres",
+        "tags",
+        "alternativeTitles",
+        "authorRef",
+        "illustratorRef",
+    ] {
         if row[key].is_null() {
             continue;
         }
         for v in array(&row[key])? {
             match key {
                 "alternativeTitles" => lines.push(required(v)?.into()),
-                "authorRef" | "illustratorRef" => authors.extend(v["name"].as_str().map(str::to_owned)),
+                "authorRef" | "illustratorRef" => {
+                    authors.extend(v["name"].as_str().map(str::to_owned))
+                }
                 _ => genres.push(required(v)?.into()),
             }
         }
     }
     Ok(BookDetails {
-        key: format!("{SITE}/{path}"), title: required(&row["title"])?.into(), genres,
+        key: format!("{SITE}/{path}"),
+        title: required(&row["title"])?.into(),
+        genres,
         author: (!authors.is_empty()).then(|| authors.join(", ")),
         description: (!lines.is_empty()).then(|| lines.join("\n\n")),
-        status: row["translation_status"].as_str().map(str::to_owned), cover_url: cover(row["cover"].as_str()),
+        status: row["translation_status"].as_str().map(str::to_owned),
+        cover_url: cover(row["cover"].as_str()),
     })
 }
 
@@ -306,12 +378,18 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
             chapters.push(chapter(path, id, &label, Some(number as f32))?);
         }
     }
-    Ok(ChapterPage { chapters, has_next_page: false })
+    Ok(ChapterPage {
+        chapters,
+        has_next_page: false,
+    })
 }
 
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {
     work_path(id, "")?;
     let data = xhr_json(&format!("{SITE}/api/chapters/{id}"))?;
-    let urls = array(&data["pages"])?.iter().map(|v| image(SITE, required(v)?)).collect::<ResultOf<Vec<_>>>()?;
+    let urls = array(&data["pages"])?
+        .iter()
+        .map(|v| image(SITE, required(v)?))
+        .collect::<ResultOf<Vec<_>>>()?;
     Ok(Images::Direct(urls))
 }

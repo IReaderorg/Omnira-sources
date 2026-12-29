@@ -70,8 +70,7 @@ impl Namespace {
             }
             value
         };
-        if !digits.bytes().all(|b| b.is_ascii_digit())
-            || !matches!(digits.parse::<u64>(), Ok(1..))
+        if !digits.bytes().all(|b| b.is_ascii_digit()) || !matches!(digits.parse::<u64>(), Ok(1..))
         {
             return Err(Failure::InvalidResponse);
         }
@@ -132,7 +131,10 @@ impl Ids {
     }
 
     pub fn external_ids(&self) -> BTreeMap<String, String> {
-        self.0.iter().map(|(ns, id)| (ns.as_str().to_owned(), id.clone())).collect()
+        self.0
+            .iter()
+            .map(|(ns, id)| (ns.as_str().to_owned(), id.clone()))
+            .collect()
     }
 
     /// A common ID must agree, and no other common ID may contradict it.
@@ -171,8 +173,8 @@ impl Seasons {
     pub fn pair(self, season: Option<u32>, episode: Option<u32>) -> Option<(u32, u32)> {
         let s = season?;
         let e = episode?;
-        (s <= 999_999 && (s != 0 || self == Self::WithSpecials)
-            && (1..=999_999).contains(&e)).then_some((s, e))
+        (s <= 999_999 && (s != 0 || self == Self::WithSpecials) && (1..=999_999).contains(&e))
+            .then_some((s, e))
     }
 
     pub fn parse(self, season: &str, episode: &str) -> Option<(u32, u32)> {
@@ -228,7 +230,8 @@ pub struct Selection {
 }
 
 fn coordinate(s: &str) -> Result<u32, Failure> {
-    if (1..=6).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_digit())
+    if (1..=6).contains(&s.len())
+        && s.bytes().all(|b| b.is_ascii_digit())
         && let Ok(value @ 1..) = s.parse::<u32>()
     {
         return Ok(value);
@@ -243,7 +246,12 @@ impl Selection {
         episode: Episode,
         edition: Option<&str>,
     ) -> Result<Self, Failure> {
-        let selection = Self { kind, ids, episode, edition: edition.map(str::to_owned) };
+        let selection = Self {
+            kind,
+            ids,
+            episode,
+            edition: edition.map(str::to_owned),
+        };
         selection.validate()?;
         Ok(selection)
     }
@@ -271,7 +279,10 @@ impl Selection {
         let (namespace, id) = if first.starts_with("tt") {
             (Namespace::Imdb, first)
         } else {
-            (Namespace::parse(first)?, fields.next().ok_or(Failure::InvalidResponse)?)
+            (
+                Namespace::parse(first)?,
+                fields.next().ok_or(Failure::InvalidResponse)?,
+            )
         };
         if id.strip_prefix("tt").unwrap_or(id).len() > 12 {
             return Err(Failure::InvalidResponse);
@@ -314,8 +325,11 @@ impl Selection {
         self.episode.validate(self.kind)?;
         if self.ids.0.is_empty()
             || self.edition.as_deref().is_some_and(|s| {
-                matches!(s, "" | "." | "..") || s.len() > 120
-                    || !s.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'))
+                matches!(s, "" | "." | "..")
+                    || s.len() > 120
+                    || !s
+                        .bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'))
             })
         {
             return Err(Failure::InvalidResponse);

@@ -40,7 +40,9 @@ fn selectors(profile: Profile, inner: bool) -> &'static str {
 
 fn collect<S: Site>(doc: &Node, parent: Option<&str>) -> Result<Vec<Link>> {
     let inner = parent.is_some();
-    let rows = doc.select(selectors(S::PROFILE, inner)).map_err(|_| Fail::InvalidResponse)?;
+    let rows = doc
+        .select(selectors(S::PROFILE, inner))
+        .map_err(|_| Fail::InvalidResponse)?;
     if rows.len() > MAX_LINKS {
         return Err(Fail::InvalidResponse);
     }
@@ -85,15 +87,31 @@ fn collect<S: Site>(doc: &Node, parent: Option<&str>) -> Result<Vec<Link>> {
         let marker = Marker::parse(heading_text);
         let inherited = if marker.serial { "" } else { &previous };
         for link in anchors {
-            if ["onclick", "hidden", "data-drm", "data-license", "data-key",
-                "data-headers", "data-cookie", "data-referer", "data-encrypted",
-                "data-token", "data-trailer", "data-preview"].iter()
-                .any(|name| link.attr(name).is_some())
+            if [
+                "onclick",
+                "hidden",
+                "data-drm",
+                "data-license",
+                "data-key",
+                "data-headers",
+                "data-cookie",
+                "data-referer",
+                "data-encrypted",
+                "data-token",
+                "data-trailer",
+                "data-preview",
+            ]
+            .iter()
+            .any(|name| link.attr(name).is_some())
             {
                 continue;
             }
-            let Some(href) = link.attr("href") else { continue };
-            let Some(url) = target(S::ORIGINS[0], &href) else { continue };
+            let Some(href) = link.attr("href") else {
+                continue;
+            };
+            let Some(url) = target(S::ORIGINS[0], &href) else {
+                continue;
+            };
             let button = link.text();
             let scope = format!("{} {inherited} {heading_text}", parent.unwrap_or_default());
             let label = format!("{scope} {button}");
@@ -101,7 +119,13 @@ fn collect<S: Site>(doc: &Node, parent: Option<&str>) -> Result<Vec<Link>> {
                 continue;
             }
             let language = link.attr("srclang").or_else(|| link.attr("hreflang"));
-            result.push(Link { page: None, url, label, scope, language });
+            result.push(Link {
+                page: None,
+                url,
+                label,
+                scope,
+                language,
+            });
         }
         // MoviesDrive's numbered span is followed by multiple host links.
         if !(inner && S::PROFILE == Profile::Drive && anchor) {
@@ -113,12 +137,25 @@ fn collect<S: Site>(doc: &Node, parent: Option<&str>) -> Result<Vec<Link>> {
 
 fn intermediate<'a>(root: &str, path: &str, url: &'a str) -> Option<&'a str> {
     let inner = same_site(root, url)?;
-    if !article(inner) || inner.trim_end_matches('/') == path.trim_end_matches('/')
-        || inner.split('/').any(|segment| matches!(
-            segment.to_ascii_lowercase().as_str(),
-            "member" | "account" | "user" | "auth" | "password" | "session"
-                | "register" | "logout" | "token" | "verify" | "captcha" | "unlock"
-        ))
+    if !article(inner)
+        || inner.trim_end_matches('/') == path.trim_end_matches('/')
+        || inner.split('/').any(|segment| {
+            matches!(
+                segment.to_ascii_lowercase().as_str(),
+                "member"
+                    | "account"
+                    | "user"
+                    | "auth"
+                    | "password"
+                    | "session"
+                    | "register"
+                    | "logout"
+                    | "token"
+                    | "verify"
+                    | "captcha"
+                    | "unlock"
+            )
+        })
     {
         return None;
     }
@@ -138,8 +175,8 @@ fn relevant(label: &str, part: &str) -> bool {
         return !row.serial;
     }
     let requested = Marker::parse(part);
-    if requested.ambiguous || requested.season == Some(0) && row.episode.is_some()
-        && row.season != Some(0)
+    if requested.ambiguous
+        || requested.season == Some(0) && row.episode.is_some() && row.season != Some(0)
     {
         return false;
     }
@@ -152,10 +189,14 @@ fn relevant(label: &str, part: &str) -> bool {
 /// "English" on a caption is a language and does not make a new cut.
 fn cut(label: &str) -> Result<Option<&'static str>> {
     let lower = label.to_ascii_lowercase();
-    let words: Vec<_> = lower.split(|c: char| !c.is_ascii_alphanumeric())
-        .filter(|s| !s.is_empty()).collect();
+    let words: Vec<_> = lower
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|s| !s.is_empty())
+        .collect();
     let dual = words.windows(2).any(|pair| pair == ["dual", "audio"]);
-    let sub = words.iter().any(|w| matches!(*w, "sub" | "subbed" | "hardsub"));
+    let sub = words
+        .iter()
+        .any(|w| matches!(*w, "sub" | "subbed" | "hardsub"));
     let dub = words.iter().any(|w| matches!(*w, "dub" | "dubbed"));
     match (dual, sub, dub) {
         (true, false, false) => Ok(Some("dual")),
@@ -163,9 +204,15 @@ fn cut(label: &str) -> Result<Option<&'static str>> {
         (false, false, true) => {
             let mut found = None;
             for (language, group) in [
-                ("hindi", "dub-hi"), ("english", "dub-en"), ("tamil", "dub-ta"),
-                ("telugu", "dub-te"), ("malayalam", "dub-ml"), ("kannada", "dub-kn"),
-                ("bengali", "dub-bn"), ("japanese", "dub-ja"), ("korean", "dub-ko"),
+                ("hindi", "dub-hi"),
+                ("english", "dub-en"),
+                ("tamil", "dub-ta"),
+                ("telugu", "dub-te"),
+                ("malayalam", "dub-ml"),
+                ("kannada", "dub-kn"),
+                ("bengali", "dub-bn"),
+                ("japanese", "dub-ja"),
+                ("korean", "dub-ko"),
             ] {
                 if words.contains(&language) && found.replace(group).is_some() {
                     return Err(Fail::InvalidResponse);
@@ -185,7 +232,9 @@ fn attach<S: Site>(
     refreshed: bool,
     targets: &mut Articles,
 ) -> Result<()> {
-    let Some(part) = part_key(entries, &row.label)? else { return Ok(()) };
+    let Some(part) = part_key(entries, &row.label)? else {
+        return Ok(());
+    };
     let player = crate::player_routes::public_player_origin(&row.url);
     let mut track = if player {
         if !routing {
@@ -196,12 +245,16 @@ fn attach<S: Site>(
             return Ok(());
         };
         track
-    } else if let Some(track) = rendition(
-        &row.url, &row.label, row.language.as_deref(), S::NAME,
-    ) {
+    } else if let Some(track) = rendition(&row.url, &row.label, row.language.as_deref(), S::NAME) {
         // A precise filename may disprove the nearby heading. Never use a
         // pathname alone to assign an unnumbered link to a series episode.
-        let filename = row.url.split('?').next().unwrap_or_default().rsplit('/').next()
+        let filename = row
+            .url
+            .split('?')
+            .next()
+            .unwrap_or_default()
+            .rsplit('/')
+            .next()
             .unwrap_or_default();
         if !relevant(filename, &part) {
             return Ok(());
@@ -221,13 +274,19 @@ fn attach<S: Site>(
     };
     let Ok(cut) = cut(hint) else { return Ok(()) };
     if track.deferred_key.is_some() {
-        track.language = row.language.as_deref().and_then(europe_video::language).map(str::to_owned);
+        track.language = row
+            .language
+            .as_deref()
+            .and_then(europe_video::language)
+            .map(str::to_owned);
     }
     if track.kind == "video" {
         let words = row.label.split(|c: char| !c.is_ascii_alphanumeric());
-        if track.language.is_none() && words.clone().any(|w| {
-            matches!(w.to_ascii_lowercase().as_str(), "dub" | "dubbed" | "audio")
-        }) {
+        if track.language.is_none()
+            && words
+                .clone()
+                .any(|w| matches!(w.to_ascii_lowercase().as_str(), "dub" | "dubbed" | "audio"))
+        {
             let (language, multiple) = omnira_regional_video::media::audio_hint(&row.label);
             if !multiple {
                 track.language = language.map(str::to_owned);
@@ -255,7 +314,10 @@ fn attach<S: Site>(
             track.label = format!("{} ({cut})", track.label);
         }
     }
-    targets.entry(part).or_default().append(track, reviewed, row.page.as_deref());
+    targets
+        .entry(part)
+        .or_default()
+        .append(track, reviewed, row.page.as_deref());
     Ok(())
 }
 
@@ -288,7 +350,9 @@ pub(super) fn scan<S: Site>(
     if distinct.len() <= max {
         for url in distinct {
             let mut candidates = landings.iter().filter(|row| &row.url == url);
-            let Some(scope) = candidates.next() else { continue };
+            let Some(scope) = candidates.next() else {
+                continue;
+            };
             if candidates.any(|other| other.label != scope.label) {
                 continue;
             }
@@ -299,7 +363,9 @@ pub(super) fn scan<S: Site>(
                 Err(error) if files.is_empty() => return Err(error),
                 Err(_) => break,
             };
-            let Ok(inner) = Node::parse(&html) else { continue };
+            let Ok(inner) = Node::parse(&html) else {
+                continue;
+            };
             let mut additional = match collect::<S>(&inner, Some(&scope.label)) {
                 Ok(rows) => rows,
                 Err(Fail::InvalidResponse) => continue,
@@ -320,8 +386,15 @@ pub(super) fn scan<S: Site>(
     if let Entries::Series(rows) = entries {
         let mut numbers = Numbers::default();
         numbers.include(rows)?;
-        let selector = if S::PROFILE == Profile::Mod { r#"meta[property="og:title"]"# } else { "title" };
-        if let Some(node) = doc.select_first(selector).map_err(|_| Fail::InvalidResponse)? {
+        let selector = if S::PROFILE == Profile::Mod {
+            r#"meta[property="og:title"]"#
+        } else {
+            "title"
+        };
+        if let Some(node) = doc
+            .select_first(selector)
+            .map_err(|_| Fail::InvalidResponse)?
+        {
             numbers.observe(&node.attr("content").unwrap_or_else(|| node.text()))?;
         }
         for row in &files {
@@ -344,10 +417,13 @@ pub(super) fn scan<S: Site>(
         // which currently has no clear server. Count distinct pages before
         // choosing the ordinary or negotiated multi-step provider handle.
         for (part, target) in &mut targets {
-            if target.pages.len() != 1 { continue }
-            if let Some(other) = scopes.iter().find(|link| {
-                !target.pages.contains(&link.url) && relevant(&link.label, part)
-            }) {
+            if target.pages.len() != 1 {
+                continue;
+            }
+            if let Some(other) = scopes
+                .iter()
+                .find(|link| !target.pages.contains(&link.url) && relevant(&link.label, part))
+            {
                 target.pages.insert(other.url.clone());
             }
         }
@@ -386,7 +462,10 @@ mod tests {
         for label in ["Episode 2", "OVA", "Special 2 Trailer", "S00E00", "S01E02"] {
             assert!(part_key(&entries, label).unwrap().is_none(), "{label}");
         }
-        assert_eq!(part_key(&entries, "OVA 2").unwrap().as_deref(), Some("S00E02"));
+        assert_eq!(
+            part_key(&entries, "OVA 2").unwrap().as_deref(),
+            Some("S00E02")
+        );
         assert!(!relevant("E02.mp4", "S00E02"));
         assert!(!relevant("S00E02.teaser.mp4", "S00E02"));
         assert!(relevant("S00E02.720p.mp4", "S00E02"));

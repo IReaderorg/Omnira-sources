@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Keiyoushi public catalog and release APIs. Stable local work/part identifiers
 // preserve the provider IDs without carrying temporary page URLs between calls.
+use super::reader_helpers::cover;
 use super::*;
 use serde_json::{Value,json};
 use omnira_source_sdk::simple::encode_query_component as encode;

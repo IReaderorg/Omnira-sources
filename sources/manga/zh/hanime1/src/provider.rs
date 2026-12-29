@@ -1,19 +1,26 @@
 use crate::{SITE, reader::*};
 use omnira_source_sdk::{simple::encode_query_component as encode, templates::catalog::Select};
 
-const SORT: Select<'static> = Select { id: "sort", label: "Sort", options: &[
-    ("最新", ""),
-    ("熱門：本日", "popular-today"),
-    ("熱門：本週", "popular-week"),
-    ("熱門：所有", "popular"),
-] };
+const SORT: Select<'static> = Select {
+    id: "sort",
+    label: "Sort",
+    options: &[
+        ("最新", ""),
+        ("熱門：本日", "popular-today"),
+        ("熱門：本週", "popular-week"),
+        ("熱門：所有", "popular"),
+    ],
+};
 
 pub fn filters() -> Vec<FilterDef> {
     vec![SORT.definition()]
 }
 
 pub fn validate(path: &str) -> ResultOf<()> {
-    if local_path(path)? != path || !path.starts_with("comics/") || path.starts_with("comics/search") {
+    if local_path(path)? != path
+        || !path.starts_with("comics/")
+        || path.starts_with("comics/search")
+    {
         return Err(DENIED.into());
     }
     Ok(())
@@ -26,7 +33,9 @@ fn cards(doc: &Node, label: &str) -> ResultOf<Vec<Node>> {
         for el in group.select(":scope > h3, :scope > div.comic-rows-videos-div")? {
             if el.outer_html().starts_with("<h3") {
                 matched |= el.text().contains(label);
-            } else if matched { items.push(el); }
+            } else if matched {
+                items.push(el);
+            }
         }
     }
     Ok(items)
@@ -66,7 +75,11 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
         let raw = attr(&el, "img", "data-srcset")?;
         books.push(book(&path, &title, raw.as_deref().and_then(source))?);
     }
-    Ok(BookPage { books, has_next_page: mode != "popular" && doc.select_first("ul.pagination a[rel='next']")?.is_some() })
+    Ok(BookPage {
+        books,
+        has_next_page: mode != "popular"
+            && doc.select_first("ul.pagination a[rel='next']")?.is_some(),
+    })
 }
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {
@@ -76,17 +89,29 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     let mut group = None;
     let mut genres = vec![];
     for row in doc.select("*:has(> div.no-select)")? {
-        let values = row.select("div.no-select")?.iter().map(Node::text).collect::<Vec<_>>();
+        let values = row
+            .select("div.no-select")?
+            .iter()
+            .map(Node::text)
+            .collect::<Vec<_>>();
         let text = row.text();
-        if text.contains("作者：") { author = Some(values.join("、")); }
-        else if text.contains("社團：") { group = Some(values.join("、")); }
-        else if text.contains("分類：") { genres.extend(values); }
+        if text.contains("作者：") {
+            author = Some(values.join("、"));
+        } else if text.contains("社團：") {
+            group = Some(values.join("、"));
+        } else if text.contains("分類：") {
+            genres.extend(values);
+        }
     }
     let src = attr(&doc, "div.col-md-4 img", "data-srcset")?;
     Ok(BookDetails {
-        key, title: field(&doc, "h3.title.comics-metadata-top-row")?.ok_or(BAD)?,
-        cover_url: cover(src.as_deref().and_then(source)), author: author.or(group),
-        description: None, status: None, genres,
+        key,
+        title: field(&doc, "h3.title.comics-metadata-top-row")?.ok_or(BAD)?,
+        cover_url: cover(src.as_deref().and_then(source)),
+        author: author.or(group),
+        description: None,
+        status: None,
+        genres,
     })
 }
 
@@ -96,12 +121,24 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
     for row in cards(&doc, "相關集數列表")? {
         let (route, title) = link(&row)?;
         let label = if route == path { "當前" } else { "關聯" };
-        chapters.push(chapter(path, &format!("{route}/1"), &format!("{label}：{title}"), None)?);
+        chapters.push(chapter(
+            path,
+            &format!("{route}/1"),
+            &format!("{label}：{title}"),
+            None,
+        )?);
     }
-    if chapters.is_empty() && doc.select_first("h3.title.comics-metadata-top-row")?.is_some() {
+    if chapters.is_empty()
+        && doc
+            .select_first("h3.title.comics-metadata-top-row")?
+            .is_some()
+    {
         chapters.push(chapter(path, &format!("{path}/1"), "單章節", None)?);
     }
-    Ok(ChapterPage { chapters, has_next_page: false })
+    Ok(ChapterPage {
+        chapters,
+        has_next_page: false,
+    })
 }
 
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {
@@ -111,24 +148,38 @@ pub fn images(_: &str, id: &str) -> ResultOf<Images> {
     let img = doc.select_first("img#current-page-image")?.ok_or(BAD)?;
     let ext = img.attr("data-extension").ok_or(BAD)?;
     let prefix = img.attr("data-prefix").ok_or(BAD)?;
-    let count = attr(&doc, ".comic-show-content-nav", "data-pages")?.ok_or(BAD)?.parse::<usize>().map_err(|_| BAD)?;
-    if !(1..=1024).contains(&count) { return Err(LIMIT.into()); }
+    let count = attr(&doc, ".comic-show-content-nav", "data-pages")?
+        .ok_or(BAD)?
+        .parse::<usize>()
+        .map_err(|_| BAD)?;
+    if !(1..=1024).contains(&count) {
+        return Err(LIMIT.into());
+    }
     let detail = document(&format!("{SITE}/{base}"))?;
     let mut formats = std::collections::BTreeMap::new();
     for a in detail.select("a[href]:has(img[data-srcset])")? {
         let Ok(path) = href(&a) else { continue };
-        let Some((parent, index)) = path.rsplit_once('/') else { continue };
-        if parent != base { continue; }
-        let Some(raw) = attr(&a, "img", "data-srcset")? else { continue };
+        let Some((parent, index)) = path.rsplit_once('/') else {
+            continue;
+        };
+        if parent != base {
+            continue;
+        }
+        let Some(raw) = attr(&a, "img", "data-srcset")? else {
+            continue;
+        };
         if let Some((_, suffix)) = source(&raw).and_then(|s| s.rsplit_once('.'))
-            && let Ok(n) = index.parse::<usize>() {
+            && let Ok(n) = index.parse::<usize>()
+        {
             formats.insert(n, suffix.to_string());
         }
     }
     let mut urls = vec![];
     for n in 1..=count {
         let suffix = formats.get(&n).unwrap_or(&ext);
-        if !matches!(suffix.as_str(), "jpg" | "jpeg" | "webp" | "png") { return Err(BAD.into()); }
+        if !matches!(suffix.as_str(), "jpg" | "jpeg" | "webp" | "png") {
+            return Err(BAD.into());
+        }
         urls.push(image(SITE, &format!("{prefix}{n}.{suffix}"))?);
     }
     Ok(Images::Direct(urls))

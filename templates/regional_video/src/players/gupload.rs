@@ -2,7 +2,10 @@
 //! Only GUpload's visible, literal public config. No evaluation, tracking
 //! requests, alternate scripts, protected responses or client assertions.
 use super::{GUPLOAD, page_scope, single};
-use crate::{episode, web::{self, Result}};
+use crate::{
+    episode,
+    web::{self, Result},
+};
 use omnira_source_sdk::{capabilities::Failure, content::Track};
 use serde::{Deserialize, de::IgnoredAny};
 
@@ -31,9 +34,13 @@ fn config(key: &str, raw: &str, scope: episode::Coordinates) -> Result<Track> {
     }
     let raw = raw.trim();
     let raw = raw.strip_suffix(';').unwrap_or(raw).trim_end();
-    let object = raw.strip_prefix("const config").map(str::trim_start)
-        .and_then(|v| v.strip_prefix('=')).map(str::trim_start)
-        .filter(|v| v.starts_with('{') && v.ends_with('}')).ok_or(Failure::Unavailable)?;
+    let object = raw
+        .strip_prefix("const config")
+        .map(str::trim_start)
+        .and_then(|v| v.strip_prefix('='))
+        .map(str::trim_start)
+        .filter(|v| v.starts_with('{') && v.ends_with('}'))
+        .ok_or(Failure::Unavailable)?;
     // Upstream declares the alternate track arrays without a media schema.
     // Do not discard, invent or auto-select an unknown alternate edition.
     let data: PublicConfig = serde_json::from_str(object).map_err(|_| Failure::InvalidResponse)?;
@@ -48,7 +55,9 @@ fn config(key: &str, raw: &str, scope: episode::Coordinates) -> Result<Track> {
 pub(super) fn listed(key: &str, body: &str) -> Result<Vec<Track>> {
     let scope = page_scope(body)?;
     let scripts = super::declarations(body)?;
-    let mut options = scripts.iter().filter_map(|r| web::field(r, 0))
+    let mut options = scripts
+        .iter()
+        .filter_map(|r| web::field(r, 0))
         .filter(|text| text.starts_with("const config") && text.contains("\"videoUrl\""));
     let script = options.next().ok_or(Failure::Unavailable)?;
     if options.next().is_some() {
@@ -68,7 +77,10 @@ mod tests {
         let track = config(key, script, (Some(2), Some(3))).expect("matching public item");
         assert_eq!(track.label, "1080p");
         assert!(track.seekable && !track.cast && !track.download);
-        assert!(matches!(config("player1.e.p.Other09", script, (None, None)), Err(Failure::Stale)));
+        assert!(matches!(
+            config("player1.e.p.Other09", script, (None, None)),
+            Err(Failure::Stale)
+        ));
         assert!(config(key, script, (None, Some(5))).is_err());
         assert!(config(key, &format!("{script} next();"), (None, None)).is_err());
     }

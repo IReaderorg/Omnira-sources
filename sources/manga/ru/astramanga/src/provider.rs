@@ -1,39 +1,68 @@
 use crate::{SITE, reader::*};
 use omnira_source_sdk::{simple::encode_query_component as encode, templates::catalog::Select};
 
-const SORT: Select<'static> = Select { id: "sort", label: "Сортировка", options: &[
-    ("По популярности", "popularity"),
-    ("По рейтингу", "rating"),
-    ("По просмотрам", "view_count"),
-    ("По количеству глав", "chapter_count"),
-    ("По дате выхода", "released_on"),
-    ("По дате обновления", "updated_at"),
-    ("По дате добавления", "created_at"),
-    ("По названию", "name"),
-] };
-const DIRECTION: Select<'static> = Select { id: "direction", label: "Порядок", options: &[
-    ("По убыванию", "desc"),
-    ("По возрастанию", "asc"),
-] };
-const KIND: Select<'static> = Select { id: "kind", label: "Тип", options: &[
-    ("Все", ""),
-    ("Манга", "manga"),
-    ("Манхва", "manhwa"),
-    ("Маньхуа", "manhua"),
-] };
-const STATUS: Select<'static> = Select { id: "status", label: "Статус", options: &[
-    ("Любой", ""),
-    ("Онгоинг", "ongoing"),
-    ("Завершён", "completed"),
-    ("Приостановлен", "paused"),
-] };
+const SORT: Select<'static> = Select {
+    id: "sort",
+    label: "Сортировка",
+    options: &[
+        ("По популярности", "popularity"),
+        ("По рейтингу", "rating"),
+        ("По просмотрам", "view_count"),
+        ("По количеству глав", "chapter_count"),
+        ("По дате выхода", "released_on"),
+        ("По дате обновления", "updated_at"),
+        ("По дате добавления", "created_at"),
+        ("По названию", "name"),
+    ],
+};
+const DIRECTION: Select<'static> = Select {
+    id: "direction",
+    label: "Порядок",
+    options: &[("По убыванию", "desc"), ("По возрастанию", "asc")],
+};
+const KIND: Select<'static> = Select {
+    id: "kind",
+    label: "Тип",
+    options: &[
+        ("Все", ""),
+        ("Манга", "manga"),
+        ("Манхва", "manhwa"),
+        ("Маньхуа", "manhua"),
+    ],
+};
+const STATUS: Select<'static> = Select {
+    id: "status",
+    label: "Статус",
+    options: &[
+        ("Любой", ""),
+        ("Онгоинг", "ongoing"),
+        ("Завершён", "completed"),
+        ("Приостановлен", "paused"),
+    ],
+};
 
 pub fn filters() -> Vec<FilterDef> {
-    vec![SORT.definition(), DIRECTION.definition(), KIND.definition(), STATUS.definition(),
-        FilterDef::Text { id: "genres".into(), label: "Жанры +".into() },
-        FilterDef::Text { id: "exclude_genres".into(), label: "Жанры −".into() },
-        FilterDef::Text { id: "tags".into(), label: "Теги +".into() },
-        FilterDef::Text { id: "exclude_tags".into(), label: "Теги −".into() },
+    vec![
+        SORT.definition(),
+        DIRECTION.definition(),
+        KIND.definition(),
+        STATUS.definition(),
+        FilterDef::Text {
+            id: "genres".into(),
+            label: "Жанры +".into(),
+        },
+        FilterDef::Text {
+            id: "exclude_genres".into(),
+            label: "Жанры −".into(),
+        },
+        FilterDef::Text {
+            id: "tags".into(),
+            label: "Теги +".into(),
+        },
+        FilterDef::Text {
+            id: "exclude_tags".into(),
+            label: "Теги −".into(),
+        },
     ]
 }
 
@@ -245,8 +274,14 @@ const TAGS: &[(&str, &str)] = &[
 const API: &str = "https://api.astramanga.org/api/v1";
 
 fn poster(row: &Value) -> Option<String> {
-    let path = row["cover_image"].as_str().or(row["cover_versions"]["mid"].as_str()).or(row["cover_versions"]["high"].as_str())?;
-    cover(Some(&format!("{SITE}/media/{}", path.trim_start_matches('/'))))
+    let path = row["cover_image"]
+        .as_str()
+        .or(row["cover_versions"]["mid"].as_str())
+        .or(row["cover_versions"]["high"].as_str())?;
+    cover(Some(&format!(
+        "{SITE}/media/{}",
+        path.trim_start_matches('/')
+    )))
 }
 
 pub fn validate(path: &str) -> ResultOf<()> {
@@ -259,19 +294,43 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
         validate(&path)?;
         return Ok(one_book(details(&path)?));
     }
-    let sort = if mode == "latest" { "updated_at" } else { SORT.selected(filters)?.unwrap_or("popularity") };
-    let sign = if DIRECTION.selected(filters)? == Some("asc") { "" } else { "-" };
+    let sort = if mode == "latest" {
+        "updated_at"
+    } else {
+        SORT.selected(filters)?.unwrap_or("popularity")
+    };
+    let sign = if DIRECTION.selected(filters)? == Some("asc") {
+        ""
+    } else {
+        "-"
+    };
     let mut url = format!("{API}/search?sort={sign}{sort}");
-    for (key, options) in [("genres", GENRES), ("exclude_genres", GENRES), ("tags", TAGS), ("exclude_tags", TAGS)] {
-        for term in filter_text(filters, key).split(',').map(str::trim).filter(|v| !v.is_empty()) {
-            let (_, id) = options.iter().find(|(name, id)| *name == term || *id == term).ok_or(UNSUPPORTED)?;
+    for (key, options) in [
+        ("genres", GENRES),
+        ("exclude_genres", GENRES),
+        ("tags", TAGS),
+        ("exclude_tags", TAGS),
+    ] {
+        for term in filter_text(filters, key)
+            .split(',')
+            .map(str::trim)
+            .filter(|v| !v.is_empty())
+        {
+            let (_, id) = options
+                .iter()
+                .find(|(name, id)| *name == term || *id == term)
+                .ok_or(UNSUPPORTED)?;
             url.push_str(&format!("&{key}={id}"));
         }
     }
     for (key, opt) in [("type", KIND), ("status", STATUS)] {
-        if let Some(v) = opt.selected(filters)?.filter(|v| !v.is_empty()) { url.push_str(&format!("&{key}={v}")); }
+        if let Some(v) = opt.selected(filters)?.filter(|v| !v.is_empty()) {
+            url.push_str(&format!("&{key}={v}"));
+        }
     }
-    if !q.is_empty() { url.push_str(&format!("&query={}", encode(q.trim()))); }
+    if !q.is_empty() {
+        url.push_str(&format!("&query={}", encode(q.trim())));
+    }
     url.push_str(&format!("&page={n}&page_size=30"));
     let data = xhr_json(&url)?;
     let v = &data["data"];
@@ -279,15 +338,25 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     for row in array(&v["titles"])? {
         let path = format!("manga/{}", required(&row["slug"])?);
         validate(&path)?;
-        books.push(book(&path, required(&row["name"])?, poster(row).as_deref())?);
+        books.push(book(
+            &path,
+            required(&row["name"])?,
+            poster(row).as_deref(),
+        )?);
     }
-    Ok(BookPage { books, has_next_page: v["current_page"].as_u64().unwrap_or(1) < v["total_pages"].as_u64().unwrap_or(0) })
+    Ok(BookPage {
+        books,
+        has_next_page: v["current_page"].as_u64().unwrap_or(1)
+            < v["total_pages"].as_u64().unwrap_or(0),
+    })
 }
 
 fn detail(path: &str) -> ResultOf<Value> {
     let slug = path.strip_prefix("manga/").ok_or(DENIED)?;
     let mut data = xhr_json(&format!("{API}/titles/{slug}"))?;
-    if data["data"]["slug"] != slug { return Err(DENIED.into()); }
+    if data["data"]["slug"] != slug {
+        return Err(DENIED.into());
+    }
     Ok(data["data"].take())
 }
 
@@ -295,20 +364,37 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     let row = detail(path)?;
     let mut genres = vec![];
     if let Some(kind) = row["type"].as_str() {
-        genres.push(match kind {
-            "manga" => "Манга", "manhwa" => "Манхва", "manhua" => "Маньхуа", "comics" => "Комикс", value => value,
-        }.to_owned());
+        genres.push(
+            match kind {
+                "manga" => "Манга",
+                "manhwa" => "Манхва",
+                "manhua" => "Маньхуа",
+                "comics" => "Комикс",
+                value => value,
+            }
+            .to_owned(),
+        );
     }
     for group in ["genres", "tags"] {
         for item in row[group].as_array().into_iter().flatten() {
             if let Some(name) = item["name"].as_str().filter(|s| !s.is_empty())
-                && !genres.iter().any(|g| g == name) { genres.push(name.into()); }
+                && !genres.iter().any(|g| g == name)
+            {
+                genres.push(name.into());
+            }
         }
     }
     Ok(BookDetails {
-        key: format!("{SITE}/{path}"), title: required(&row["name"])?.into(), genres, cover_url: poster(&row),
-        author: row["publishing_house"]["name"].as_str().or(row["publishers"][0]["name"].as_str()).map(str::to_owned),
-        description: row["description"].as_str().map(str::to_owned), status: row["status"].as_str().map(str::to_owned),
+        key: format!("{SITE}/{path}"),
+        title: required(&row["name"])?.into(),
+        genres,
+        cover_url: poster(&row),
+        author: row["publishing_house"]["name"]
+            .as_str()
+            .or(row["publishers"][0]["name"].as_str())
+            .map(str::to_owned),
+        description: row["description"].as_str().map(str::to_owned),
+        status: row["status"].as_str().map(str::to_owned),
     })
 }
 
@@ -317,33 +403,66 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
     let v = xhr_json(&format!("{API}/titles/{title}/branches"))?;
     let mut records = vec![];
     let branches = array(&v["data"]["branches"])?;
-    if branches.len() > 8 { return Err(LIMIT.into()); }
+    if branches.len() > 8 {
+        return Err(LIMIT.into());
+    }
     for branch in branches {
         let id = branch["id"].as_u64().ok_or(BAD)?;
-        if branch["count_chapters"].as_u64().unwrap_or(0) > 4096 { return Err(LIMIT.into()); }
-        let data = xhr_json(&format!("{API}/branches/{id}/chapters?page=1&page_size=5000"))?;
+        if branch["count_chapters"].as_u64().unwrap_or(0) > 4096 {
+            return Err(LIMIT.into());
+        }
+        let data = xhr_json(&format!(
+            "{API}/branches/{id}/chapters?page=1&page_size=5000"
+        ))?;
         for row in array(&data["data"]["items"])? {
-            if records.len() >= 4096 { return Err(LIMIT.into()); }
+            if records.len() >= 4096 {
+                return Err(LIMIT.into());
+            }
             let chapter_id = row["id"].as_u64().ok_or(BAD)?;
             let number = row["number"].as_f64().unwrap_or_default();
-            let mut label = row["volume_number"].as_u64().map(|v| format!("Том {v} ")).unwrap_or_default();
+            let mut label = row["volume_number"]
+                .as_u64()
+                .map(|v| format!("Том {v} "))
+                .unwrap_or_default();
             label.push_str(&format!("Глава {number}"));
-            if let Some(name) = row["name"].as_str().filter(|s| !s.is_empty() && !s.strip_prefix("Глава ").is_some_and(|n| n.parse::<f64>().is_ok())) {
+            if let Some(name) = row["name"].as_str().filter(|s| {
+                !s.is_empty()
+                    && !s
+                        .strip_prefix("Глава ")
+                        .is_some_and(|n| n.parse::<f64>().is_ok())
+            }) {
                 label.push_str(&format!(" — {name}"));
             }
-            if let Some(team) = branch["name"].as_str().filter(|s| !s.is_empty()) { label.push_str(&format!(" [{team}]")); }
-            let entry = chapter(path, &format!("{number}/{chapter_id}"), &label, Some(number as f32))?;
-            records.push((number, row["published_at"].as_str().unwrap_or_default().to_owned(), entry));
+            if let Some(team) = branch["name"].as_str().filter(|s| !s.is_empty()) {
+                label.push_str(&format!(" [{team}]"));
+            }
+            let entry = chapter(
+                path,
+                &format!("{number}/{chapter_id}"),
+                &label,
+                Some(number as f32),
+            )?;
+            records.push((
+                number,
+                row["published_at"].as_str().unwrap_or_default().to_owned(),
+                entry,
+            ));
         }
     }
     records.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| b.1.cmp(&a.1)));
-    Ok(ChapterPage { chapters: records.into_iter().map(|row| row.2).collect(), has_next_page: false })
+    Ok(ChapterPage {
+        chapters: records.into_iter().map(|row| row.2).collect(),
+        has_next_page: false,
+    })
 }
 
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {
     let (_, id) = id.split_once('/').ok_or(DENIED)?;
     let data = xhr_json(&format!("{API}/chapters/{}/pages", decimal(id)?))?;
     // Sliced strips can have non-sequential page_number values. Array order is authoritative.
-    let urls = array(&data["data"]["pages"])?.iter().map(|v| image(SITE, required(&v["image_url"])?)).collect::<ResultOf<Vec<_>>>()?;
+    let urls = array(&data["data"]["pages"])?
+        .iter()
+        .map(|v| image(SITE, required(&v["image_url"])?))
+        .collect::<ResultOf<Vec<_>>>()?;
     Ok(Images::Direct(urls))
 }

@@ -192,7 +192,11 @@ impl<T: Catalog> ExtendedSource for Listings<T> {
         }
         if !T::RESOLVERS.is_empty() {
             features.push(PROVIDERS.optional());
-            features.extend(T::PLAYBACK_FEATURES.iter().map(|feature| feature.optional()));
+            features.extend(
+                T::PLAYBACK_FEATURES
+                    .iter()
+                    .map(|feature| feature.optional()),
+            );
             if !T::STEPPED_RESOLVERS.is_empty() {
                 features.push(STEPS.optional());
             }

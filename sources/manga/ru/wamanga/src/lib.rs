@@ -8,10 +8,10 @@ const KIND: &str = "manga";
 const DESCRIPTION: &str = "WaManga · ru manga";
 const MATURE: bool = true;
 const LATEST: bool = true;
-#[path = "../../../../../templates/mihon_regional/svelte.rs"]
-pub mod svelte;
+mod provider;
 #[path = "../../../../../templates/mihon_regional/reader.rs"]
 pub mod reader;
-mod provider;
+#[path = "../../../../../templates/mihon_regional/svelte.rs"]
+pub mod svelte;
 
 omnira_source_sdk::export_extended_source!(reader::Reader);

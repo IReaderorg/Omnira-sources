@@ -12,7 +12,10 @@ impl Table {
         if values.len() > 65536 {
             return Err(LIMIT.into());
         }
-        Ok(Self { values: std::mem::take(values), entry: data["_entry"].take() })
+        Ok(Self {
+            values: std::mem::take(values),
+            entry: data["_entry"].take(),
+        })
     }
 
     pub(crate) fn at(&self, reference: &Value) -> ResultOf<&Value> {

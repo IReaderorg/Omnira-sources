@@ -56,9 +56,9 @@ const GENRES_1: &[(&str, &str)] = &[
     ("Vaginal", "vaginal-comics-porno"),
 ];
 
-#[path = "../../../../../templates/mihon_regional/reader.rs"]
-pub mod reader;
 #[path = "../../../../../templates/mihon_vercomics/provider.rs"]
 mod provider;
+#[path = "../../../../../templates/mihon_regional/reader.rs"]
+pub mod reader;
 
 omnira_source_sdk::export_extended_source!(reader::Reader);

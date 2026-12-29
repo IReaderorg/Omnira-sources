@@ -4,7 +4,10 @@
 mod playlist;
 
 use europe_video::{Fail, text};
-use omnira_regional_video::{Guest, web::{self, Episode, Hosted, Result, Web, field, rows}};
+use omnira_regional_video::{
+    Guest,
+    web::{self, Episode, Hosted, Result, Web, field, rows},
+};
 use omnira_source_sdk::{
     protocol::{BookDetails, BookPage},
     simple::encode_query_component,
@@ -20,10 +23,17 @@ fn identity(path: &str) -> Option<(&'static str, &str)> {
     let local = web::route(path).ok()?;
     let (category, file) = local.rsplit_once('/')?;
     let (id, slug) = file.strip_suffix(".html")?.split_once('-')?;
-    if slug.is_empty() || id.len() > 12 || id.starts_with('0') || !id.bytes().all(|c| c.is_ascii_digit()) {
+    if slug.is_empty()
+        || id.len() > 12
+        || id.starts_with('0')
+        || !id.bytes().all(|c| c.is_ascii_digit())
+    {
         return None;
     }
-    if category.split('/').any(|v| matches!(v, "news" | "franchise" | "anonsi" | "adult" | "18plus")) {
+    if category
+        .split('/')
+        .any(|v| matches!(v, "news" | "franchise" | "anonsi" | "adult" | "18plus"))
+    {
         return None;
     }
     let kind = match category.split('/').next()? {
@@ -52,25 +62,42 @@ fn handle(path: &str, label: &str) -> Option<String> {
 
 fn selection(target: &str) -> Option<&str> {
     let (id, path) = target.strip_prefix("ep-")?.split_once('/')?;
-    ((2..=128).contains(&id.len()) && id.len().is_multiple_of(2)
-        && id.bytes().all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase())
-        && identity(path)?.0 != "movie").then_some(path)
+    ((2..=128).contains(&id.len())
+        && id.len().is_multiple_of(2)
+        && id
+            .bytes()
+            .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase())
+        && identity(path)?.0 != "movie")
+        .then_some(path)
 }
 
 fn playlist_id<'a>(path: &'a str, body: &str) -> Result<&'a str> {
     let (_, id) = identity(path).ok_or(Fail::Permission)?;
-    let metadata = rows(body, "div.playlists-ajax[data-news_id]", &[("", "data-news_id")], 8)?;
-    if metadata.iter().any(|v| field(v, 0) != Some(id)) { return Err(Fail::Stale); }
+    let metadata = rows(
+        body,
+        "div.playlists-ajax[data-news_id]",
+        &[("", "data-news_id")],
+        8,
+    )?;
+    if metadata.iter().any(|v| field(v, 0) != Some(id)) {
+        return Err(Fail::Stale);
+    }
     Ok(id)
 }
 
 fn playlist(id: &str) -> Result<Vec<web::Row>> {
-    let url = format!("{}/engine/ajax/playlists.php?news_id={id}&xfield=playlist", Portal::BASE);
+    let url = format!(
+        "{}/engine/ajax/playlists.php?news_id={id}&xfield=playlist",
+        Portal::BASE
+    );
     let response = web::fetch::<Portal>(&url)?;
     let body = playlist::body(&response)?;
-    rows(&body, "div.playlists-videos li[data-file]:not([data-drm]):not([data-license]):not(.trailer)", &[
-        ("", ""), ("", "data-file"), ("", "data-voice")
-    ], 512)
+    rows(
+        &body,
+        "div.playlists-videos li[data-file]:not([data-drm]):not([data-license]):not(.trailer)",
+        &[("", ""), ("", "data-file"), ("", "data-voice")],
+        512,
+    )
 }
 
 impl Web for Portal {
@@ -79,10 +106,15 @@ impl Web for Portal {
     const NAME: &'static str = "Uakino";
     const LANG: &'static str = "uk";
     const BASE: &'static str = "https://uakino.best";
-    const INFO: &'static str = "Уточнений вибір серії та озвучення. Лише відкриті плейлисти й прямі файли.";
+    const INFO: &'static str =
+        "Уточнений вибір серії та озвучення. Лише відкриті плейлисти й прямі файли.";
     const LISTS: &'static [(&'static str, &'static str)] = &[
-        ("filmy", "Фільми"), ("seriesss", "Серіали"), ("doramy", "Дорами"),
-        ("cartoon", "Мультфільми"), ("cartoonseries", "Мультсеріали"), ("animeukr", "Аніме"),
+        ("filmy", "Фільми"),
+        ("seriesss", "Серіали"),
+        ("doramy", "Дорами"),
+        ("cartoon", "Мультфільми"),
+        ("cartoonseries", "Мультсеріали"),
+        ("animeukr", "Аніме"),
     ];
     fn list(section: &str, page: u32) -> Result<BookPage> {
         let dir = match section {
@@ -91,11 +123,17 @@ impl Web for Portal {
             other => other,
         };
         let body = web::fetch::<Self>(&format!("{}/{dir}/page/{page}", Self::BASE))?;
-        let next = format!("a[href$='/page/{}'], a[href$='/page/{}/']", page + 1, page + 1);
+        let next = format!(
+            "a[href$='/page/{}'], a[href$='/page/{}/']",
+            page + 1,
+            page + 1
+        );
         let more = !rows(&body, &next, &[("", "href")], 32)?.is_empty();
         let mut result = catalog(&body, "div.owl-item, div.movie-item", more)?;
         result.books.retain(|item| {
-            let Some(path) = web::path::<Self>(&item.key) else { return false };
+            let Some(path) = web::path::<Self>(&item.key) else {
+                return false;
+            };
             match section {
                 "cartoon" => matches!(Self::kind(path), Ok("movie")),
                 "seriesss" => !path.starts_with("seriesss/doramy/"),
@@ -107,10 +145,18 @@ impl Web for Portal {
     }
 
     fn search(term: &str, page: u32) -> Result<BookPage> {
-        if page != 1 { return Ok(web::empty()); }
-        if term.contains(['/', '\\', '%']) || matches!(term, "." | "..") { return Err(Fail::Permission); }
+        if page != 1 {
+            return Ok(web::empty());
+        }
+        if term.contains(['/', '\\', '%']) || matches!(term, "." | "..") {
+            return Err(Fail::Permission);
+        }
         let url = format!("{}/search/{}/", Self::BASE, encode_query_component(term));
-        catalog(&web::fetch::<Self>(&url)?, "div.movie-item.short-item", false)
+        catalog(
+            &web::fetch::<Self>(&url)?,
+            "div.movie-item.short-item",
+            false,
+        )
     }
 
     fn kind(path: &str) -> Result<&'static str> {
@@ -119,9 +165,18 @@ impl Web for Portal {
 
     fn details(path: &str, html: &str) -> Result<BookDetails> {
         playlist_id(path, html)?;
-        web::info::<Self>(path, html, &[
-            ("h1 span.solototle", ""), ("div[itemprop=description]", ""), ("div.film-poster img", "src"),
-        ], Some(".fi-desc a[href*='/filmy/'], .fi-desc a[href*='/seriesss/'], .fi-desc a[href*='/cartoon/']"))
+        web::info::<Self>(
+            path,
+            html,
+            &[
+                ("h1 span.solototle", ""),
+                ("div[itemprop=description]", ""),
+                ("div.film-poster img", "src"),
+            ],
+            Some(
+                ".fi-desc a[href*='/filmy/'], .fi-desc a[href*='/seriesss/'], .fi-desc a[href*='/cartoon/']",
+            ),
+        )
     }
 
     fn episodes(path: &str, html: &str) -> Result<Vec<Episode>> {
@@ -132,10 +187,16 @@ impl Web for Portal {
         let mut known = BTreeSet::new();
         let mut items = Vec::new();
         for row in rows {
-            let Some(label) = field(&row, 0) else { continue };
-            let Some(id) = handle(path, label) else { continue };
-            if playlist::choice(&row).is_some() && known.insert(id.clone())
-                && let Some(ep) = web::episode::<Self>(&id, label, web::ordinal(label, &["серія", "Серія"]))
+            let Some(label) = field(&row, 0) else {
+                continue;
+            };
+            let Some(id) = handle(path, label) else {
+                continue;
+            };
+            if playlist::choice(&row).is_some()
+                && known.insert(id.clone())
+                && let Some(ep) =
+                    web::episode::<Self>(&id, label, web::ordinal(label, &["серія", "Серія"]))
             {
                 items.push(ep);
             }
@@ -148,7 +209,9 @@ impl Web for Portal {
     }
 
     fn load(target: &str, links: &mut Links) -> Result<()> {
-        if !Self::playable(target) { return Err(Fail::Permission); }
+        if !Self::playable(target) {
+            return Err(Fail::Permission);
+        }
         let label = selection(target);
         let path = label.unwrap_or(target);
         let body = web::fetch::<Self>(&format!("{}/{path}", Self::BASE))?;
@@ -156,27 +219,42 @@ impl Web for Portal {
         if label.is_none() {
             let tracks = playlist::film(&body)?;
             if !tracks.is_empty() {
-                for track in tracks { links.add(track)?; }
+                for track in tracks {
+                    links.add(track)?;
+                }
                 return Ok(());
             }
         }
         let mut found = false;
         for row in playlist(id)? {
-            if label.is_some() && field(&row, 0).and_then(|s| handle(path, s)).as_deref() != Some(target) {
+            if label.is_some()
+                && field(&row, 0).and_then(|s| handle(path, s)).as_deref() != Some(target)
+            {
                 continue;
             }
             found = true;
-            if let Some(track) = playlist::choice(&row) { links.add(track)?; }
+            if let Some(track) = playlist::choice(&row) {
+                links.add(track)?;
+            }
         }
-        if label.is_some() && !found { return Err(Fail::Stale); }
+        if label.is_some() && !found {
+            return Err(Fail::Stale);
+        }
         Ok(())
     }
 }
 
 fn catalog(body: &str, selector: &str, more: bool) -> Result<BookPage> {
-    web::catalog::<Portal>(body, selector, &[
-        ("a.movie-title, a.full-movie", "href"), ("a.movie-title, div.full-movie-title", ""), ("img", "src")
-    ], more)
+    web::catalog::<Portal>(
+        body,
+        selector,
+        &[
+            ("a.movie-title, a.full-movie", "href"),
+            ("a.movie-title, div.full-movie-title", ""),
+            ("img", "src"),
+        ],
+        more,
+    )
 }
 
 #[cfg(test)]
@@ -186,9 +264,15 @@ mod tests {
     #[test]
     fn no_positional_or_cross_category_episode_fallback() {
         let path = "seriesss/doramy/34-rain.html";
-        let a = handle(path, "3 серія").unwrap();
-        assert_eq!(selection(&a).unwrap(), path);
-        assert_ne!(a, handle(path, "4 серія").unwrap());
+        let a = handle(path, "3 серія").expect("bind episode three to its series path");
+        assert_eq!(
+            selection(&a).expect("recover the series path from the episode handle"),
+            path
+        );
+        assert_ne!(
+            a,
+            handle(path, "4 серія").expect("build a separate handle for episode four")
+        );
         assert!(!Portal::playable(&a.replace(path, "filmy/34-rain.html")));
         assert!(identity("franchise/20-sample.html").is_none());
         assert!(identity("filmy/anonsi/34-rain.html").is_none());

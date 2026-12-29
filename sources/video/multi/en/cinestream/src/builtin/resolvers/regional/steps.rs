@@ -23,11 +23,24 @@ pub(super) fn landing(site: Site, raw: &str) -> Result<String, Failure> {
         || direct::excluded(path)
         || segments.split('/').any(|s| {
             s.is_empty()
-                || !s.bytes().all(|b| b.is_ascii_alphanumeric() || b"-_".contains(&b))
+                || !s
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b"-_".contains(&b))
                 || matches!(
                     s.to_ascii_lowercase().as_str(),
-                    "login" | "logout" | "admin" | "auth" | "oauth" | "account" | "wp-admin"
-                        | "password" | "redirect" | "api" | "register" | "settings" | "search"
+                    "login"
+                        | "logout"
+                        | "admin"
+                        | "auth"
+                        | "oauth"
+                        | "account"
+                        | "wp-admin"
+                        | "password"
+                        | "redirect"
+                        | "api"
+                        | "register"
+                        | "settings"
+                        | "search"
                 )
         })
     {
@@ -41,7 +54,9 @@ fn matched(site: Site, json: &str, expected: &str) -> Result<String, Failure> {
         return Err(Failure::InvalidResponse);
     }
     let response: Value = serde_json::from_str(json).map_err(|_| Failure::InvalidResponse)?;
-    let hits = response["hits"].as_array().filter(|h| h.len() <= 64)
+    let hits = response["hits"]
+        .as_array()
+        .filter(|h| h.len() <= 64)
         .ok_or(Failure::InvalidResponse)?;
     let mut selected = None;
     for hit in hits {
@@ -71,7 +86,9 @@ pub(super) fn matches_season(label: &str, season: u32) -> bool {
         return false;
     }
     let lower = label.to_ascii_lowercase();
-    let mut tokens = lower.split(|c: char| !c.is_ascii_alphanumeric()).filter(|v| !v.is_empty());
+    let mut tokens = lower
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|v| !v.is_empty());
     while let Some(word) = tokens.next() {
         if word == "season" {
             return tokens.next().and_then(coordinate) == Some(season);
@@ -84,9 +101,14 @@ pub(super) fn matches_season(label: &str, season: u32) -> bool {
 }
 
 pub(super) fn quality(label: &str) -> Option<&str> {
-    label.split(|c: char| !c.is_ascii_alphanumeric()).find(|word| {
-        matches!(word.to_ascii_lowercase().as_str(), "480p" | "720p" | "1080p" | "2160p" | "4k")
-    })
+    label
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .find(|word| {
+            matches!(
+                word.to_ascii_lowercase().as_str(),
+                "480p" | "720p" | "1080p" | "2160p" | "4k"
+            )
+        })
 }
 
 pub(super) fn delivery(value: &str, resolution: &str) -> String {
@@ -136,18 +158,25 @@ fn season_pages(site: Site, choices: &[Row], s: u32) -> Result<Vec<(String, Stri
         let Some(href) = href else {
             active = matches_season(label, s)
                 .then(|| delivery(label, quality(label).unwrap_or_default()));
-            if site == BOLLY && (quality(label).is_none() || label.to_ascii_lowercase().contains("download")) {
+            if site == BOLLY
+                && (quality(label).is_none() || label.to_ascii_lowercase().contains("download"))
+            {
                 active = None;
             }
             continue;
         };
-        let Some(hint) = active.as_deref() else { continue };
+        let Some(hint) = active.as_deref() else {
+            continue;
+        };
         if direct::excluded(label) || super::preview(label) {
             continue;
         }
         if matches!(site, VEGA | ROG) {
             let text = label.to_ascii_lowercase();
-            if !["v-cloud", "single", "episode", "g-direct"].iter().any(|tag| text.contains(tag)) {
+            if !["v-cloud", "single", "episode", "g-direct"]
+                .iter()
+                .any(|tag| text.contains(tag))
+            {
                 continue;
             }
         }
@@ -164,13 +193,19 @@ fn episode_files(site: Site, media: &[Row], s: u32, e: u32, hint: &str) -> Vec<R
     let mut group = String::new();
     let mut files = Vec::new();
     for row in media {
-        let [href, title, lang, mime] = row.as_slice() else { continue };
+        let [href, title, lang, mime] = row.as_slice() else {
+            continue;
+        };
         let title = title.as_deref().unwrap_or_default();
         let Some(href) = href else {
             selected = Scope::Season(s, e).permits(title, "");
             group.clear();
             if selected {
-                let source = if direct::audio(title) == (None, None) { hint } else { title };
+                let source = if direct::audio(title) == (None, None) {
+                    hint
+                } else {
+                    title
+                };
                 let resolution = quality(title).or_else(|| quality(hint)).unwrap_or_default();
                 group = delivery(source, resolution);
             }
@@ -188,25 +223,44 @@ fn episode_files(site: Site, media: &[Row], s: u32, e: u32, hint: &str) -> Vec<R
         } else {
             with_delivery(title, group)
         };
-        files.push(vec![Some(href.clone()), Some(title), lang.clone(), mime.clone()]);
+        files.push(vec![
+            Some(href.clone()),
+            Some(title),
+            lang.clone(),
+            mime.clone(),
+        ]);
     }
     files
 }
 
 pub(super) fn with_delivery(title: &str, hint: &str) -> String {
-    let source = if direct::audio(title) == (None, None) { hint } else { "" };
-    let resolution = if quality(title).is_none() { quality(hint).unwrap_or_default() } else { "" };
+    let source = if direct::audio(title) == (None, None) {
+        hint
+    } else {
+        ""
+    };
+    let resolution = if quality(title).is_none() {
+        quality(hint).unwrap_or_default()
+    } else {
+        ""
+    };
     let suffix = delivery(source, resolution);
     format!("{title} {}", suffix.trim()).trim().to_owned()
 }
 
 pub(super) fn links_from(body: &str, selector: &str) -> Result<Vec<Row>, Failure> {
-    rows(body, selector, &[("", "href"), ("", ""), ("", "hreflang"), ("", "type")])
+    rows(
+        body,
+        selector,
+        &[("", "href"), ("", ""), ("", "hreflang"), ("", "type")],
+    )
 }
 
 fn episode_index(site: Site, body: &str, season: u32) -> Result<Vec<(String, String)>, Failure> {
     let selector = match site {
-        BOLLY => format!("div.thecontent.clearfix > h4:not([href]), div.thecontent.clearfix > h4 + * a{CLEAR}"),
+        BOLLY => format!(
+            "div.thecontent.clearfix > h4:not([href]), div.thecontent.clearfix > h4 + * a{CLEAR}"
+        ),
         DRIVE => format!("h5:not([href]), h5 + * a{CLEAR}"),
         _ => format!("h3:not([href]), h4:not([href]), h3 + * a{CLEAR}, h4 + * a{CLEAR}"),
     };
@@ -220,7 +274,11 @@ fn film_index(site: Site, body: &str) -> Result<Vec<(String, String)>, Failure> 
         let selector = format!("h5:not([href]), h5 > a{CLEAR}");
         return film_pages(&links_from(body, &selector)?);
     }
-    for row in rows(body, &format!("a{CLEAR}"), &[("", "href"), ("button.dwd-button", "")])? {
+    for row in rows(
+        body,
+        &format!("a{CLEAR}"),
+        &[("", "href"), ("button.dwd-button", "")],
+    )? {
         if let [Some(href), Some(button)] = row.as_slice()
             && Scope::Film.permits(button, "")
         {
@@ -239,7 +297,9 @@ fn film_pages(links: &[Row]) -> Result<Vec<(String, String)>, Failure> {
     let mut foreign = false;
     let mut current = None;
     for row in links {
-        let [href, label, ..] = row.as_slice() else { continue };
+        let [href, label, ..] = row.as_slice() else {
+            continue;
+        };
         let text = label.as_deref().unwrap_or_default();
         let Some(href) = href else {
             current = (text.len() <= 512 && Scope::Film.permits(text, ""))
@@ -249,7 +309,13 @@ fn film_pages(links: &[Row]) -> Result<Vec<(String, String)>, Failure> {
         if let Some(hint) = current
             && Scope::Film.permits(text, href)
         {
-            add_page(DRIVE, href, quality(text).unwrap_or(hint), &mut pages, &mut foreign);
+            add_page(
+                DRIVE,
+                href,
+                quality(text).unwrap_or(hint),
+                &mut pages,
+                &mut foreign,
+            );
         }
     }
     if pages.is_empty() && foreign {
@@ -264,7 +330,10 @@ pub(super) fn resolve(
     target: &ImdbTarget<'_>,
     links: &mut Links,
 ) -> Result<super::super::film::Choices, Failure> {
-    if site == DRIVE && target.episode.is_none() && !omnira_regional_video::routing::ROUTING.supported() {
+    if site == DRIVE
+        && target.episode.is_none()
+        && !omnira_regional_video::routing::ROUTING.supported()
+    {
         return Err(Failure::Unsupported);
     }
     let article = if matches!(site, BOLLY | TOP | MOD) {
@@ -280,7 +349,9 @@ pub(super) fn resolve(
         imdb(target.imdb, &ids)?;
     }
     let (pages, scope) = if matches!(site, TOP | MOD) {
-        let scope = target.episode.map_or(Scope::Film, |(s, e)| Scope::Episode(s, e));
+        let scope = target
+            .episode
+            .map_or(Scope::Film, |(s, e)| Scope::Episode(s, e));
         (mod_pages::index(site, &body, target.episode)?, scope)
     } else if let Some((s, e)) = target.episode {
         (episode_index(site, &body, s)?, Scope::Episode(s, e))
@@ -298,13 +369,24 @@ pub(super) fn resolve(
                 DRIVE => format!("h5:not([href]), h5 + * a{CLEAR}, h5 + * + * a{CLEAR}"),
                 _ => format!("h4:not([href]), h4 + * a{CLEAR}"),
             };
-            Ok(episode_files(site, &links_from(page, &selector)?, s, e, quality))
+            Ok(episode_files(
+                site,
+                &links_from(page, &selector)?,
+                s,
+                e,
+                quality,
+            ))
         } else {
-            let selector = if site == DRIVE { format!("a{CLEAR}") } else { format!("p > a{CLEAR}") };
+            let selector = if site == DRIVE {
+                format!("a{CLEAR}")
+            } else {
+                format!("p > a{CLEAR}")
+            };
             let mut files = links_from(page, &selector)?;
             for row in &mut files {
                 if let [Some(href), label, None, _] = row.as_mut_slice()
-                    && !href.ends_with(".vtt") && !href.ends_with(".srt")
+                    && !href.ends_with(".vtt")
+                    && !href.ends_with(".srt")
                 {
                     *label = Some(with_delivery(label.as_deref().unwrap_or_default(), quality));
                 }
@@ -351,17 +433,29 @@ mod tests {
     #[test]
     fn mdrive_does_not_fetch_foreign_or_serial_landings_for_a_film() {
         let choices = [
-            header("Season 2"), anchor("/season-two/", "1080p"),
-            header("Movie 720p"), anchor("/file-index/", "Watch"),
+            header("Season 2"),
+            anchor("/season-two/", "1080p"),
+            header("Movie 720p"),
+            anchor("/file-index/", "Watch"),
             anchor("https://foreign.example.org/file/", "Watch"),
             anchor("/file-index/", "Watch"),
-            header("Trailer"), anchor("/clip/", "Watch"),
+            header("Trailer"),
+            anchor("/clip/", "Watch"),
         ];
-        assert_eq!(film_pages(&choices).unwrap(), [
-            ("https://moviesdrive.forum/file-index/".into(), "720p".into()),
-        ]);
-        assert_eq!(film_pages(&[header("Film"), anchor("https://foreign.example.org/a", "Watch")]),
-            Err(Failure::Permission));
+        assert_eq!(
+            film_pages(&choices).unwrap(),
+            [(
+                "https://moviesdrive.forum/file-index/".into(),
+                "720p".into()
+            ),]
+        );
+        assert_eq!(
+            film_pages(&[
+                header("Film"),
+                anchor("https://foreign.example.org/a", "Watch")
+            ]),
+            Err(Failure::Permission)
+        );
     }
 
     #[test]
@@ -369,7 +463,8 @@ mod tests {
         let local = super::super::indian_production(&json!({"country":"Canada, India"}));
         assert!(ROG.eligible("movie", local));
         assert!(!VEGA.eligible("movie", local));
-        let other = super::super::indian_production(&json!({"country":"Indonesia","language":"Hindi"}));
+        let other =
+            super::super::indian_production(&json!({"country":"Indonesia","language":"Hindi"}));
         assert!(VEGA.eligible("series", other));
         assert!(!ROG.eligible("series", other));
         assert!(!VEGA.eligible("movie", None));
@@ -383,12 +478,27 @@ mod tests {
     #[test]
     fn hit_must_be_unique_and_local_and_drive_requires_the_identifier_in_search() {
         let result = r#"{"hits":[{"document":{"imdb_id":"tt9100101","permalink":"/one/"}},{"document":{"imdb_id":"tt9100102","permalink":"/two/"}}]}"#;
-        assert_eq!(matched(DRIVE, result, "tt9100101").as_deref(), Ok("https://moviesdrive.forum/one/"));
+        assert_eq!(
+            matched(DRIVE, result, "tt9100101").as_deref(),
+            Ok("https://moviesdrive.forum/one/")
+        );
         let anonymous = r#"{"hits":[{"document":{"permalink":"/one/"}}]}"#;
-        assert_eq!(matched(DRIVE, anonymous, "tt9100101"), Err(Failure::Unavailable));
-        assert_eq!(matched(VEGA, anonymous, "tt9100101").as_deref(), Ok("https://vegamovies.mq/one/"));
-        assert_eq!(matched(VEGA, &result.replace("tt9100102", "tt9100101"), "tt9100101"), Err(Failure::Unavailable));
-        assert_eq!(landing(ROG, "https://vegamovies.mq/one/"), Err(Failure::Permission));
+        assert_eq!(
+            matched(DRIVE, anonymous, "tt9100101"),
+            Err(Failure::Unavailable)
+        );
+        assert_eq!(
+            matched(VEGA, anonymous, "tt9100101").as_deref(),
+            Ok("https://vegamovies.mq/one/")
+        );
+        assert_eq!(
+            matched(VEGA, &result.replace("tt9100102", "tt9100101"), "tt9100101"),
+            Err(Failure::Unavailable)
+        );
+        assert_eq!(
+            landing(ROG, "https://vegamovies.mq/one/"),
+            Err(Failure::Permission)
+        );
         assert_eq!(landing(BOLLY, "/page/?id=123"), Err(Failure::Permission));
     }
 
@@ -407,29 +517,44 @@ mod tests {
             assert_eq!(quality(label), Some("1080p"));
             assert_eq!(direct::audio(label), (Some("hi"), Some("Dubbed")));
         }
-        assert_eq!(with_delivery("English audio 480p", "Hindi audio 720p"), "English audio 480p");
+        assert_eq!(
+            with_delivery("English audio 480p", "Hindi audio 720p"),
+            "English audio 480p"
+        );
     }
 
     #[test]
     fn headings_bound_each_season_and_distinct_episode_mirrors() {
         let groups = [
-            header("Season 02 720p"), anchor("/selected/", "Episodes"),
-            header("Season 20 1080p"), anchor("/wrong/", "Episodes"),
-            header("Season 02 480p"), anchor("https://foreign.example/other", "Episodes"),
+            header("Season 02 720p"),
+            anchor("/selected/", "Episodes"),
+            header("Season 20 1080p"),
+            anchor("/wrong/", "Episodes"),
+            header("Season 02 480p"),
+            anchor("https://foreign.example/other", "Episodes"),
         ];
         let pages = season_pages(BOLLY, &groups, 2).unwrap();
-        assert_eq!(pages, [("https://bollyflix.frl/selected/".to_owned(), "720p".into())]);
+        assert_eq!(
+            pages,
+            [("https://bollyflix.frl/selected/".to_owned(), "720p".into())]
+        );
         assert!(!matches_season("Season 02-03 1080p", 2));
         assert!(!matches_season("Season 02 Episodes 1 to 8", 2));
         let options = [
-            header("Ep3"), anchor("/movie-a.mp4", "First"), anchor("/movie-b.mp4", "Second"),
-            header("Ep30"), anchor("/wrong.mp4", "Third"),
+            header("Ep3"),
+            anchor("/movie-a.mp4", "First"),
+            anchor("/movie-b.mp4", "Second"),
+            header("Ep30"),
+            anchor("/wrong.mp4", "Third"),
         ];
         let files = episode_files(DRIVE, &options, 2, 3, "720p");
         assert_eq!(files.len(), 2);
         assert_eq!(files[0][1].as_deref(), Some("First 720p"));
         assert_eq!(files[1][0].as_deref(), Some("/movie-b.mp4"));
-        let options = [anchor("/one.mp4", "Episode 03"), anchor("/many.mp4", "Episode 03-07")];
+        let options = [
+            anchor("/one.mp4", "Episode 03"),
+            anchor("/many.mp4", "Episode 03-07"),
+        ];
         assert_eq!(episode_files(BOLLY, &options, 2, 3, "").len(), 1);
     }
 }

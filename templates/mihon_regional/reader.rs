@@ -4,13 +4,18 @@
 use crate::{DESCRIPTION, ID, KIND, LANGUAGE, LATEST, MATURE, NAME, ORIGINS, SITE, provider};
 use omnira_source_sdk::{
     ExtendedSource, Source,
-    capabilities::{CONTENT, Capability, DATES, Failure, Feature, ILLUSTRATED, PREFERENCES, RESOLVE},
+    capabilities::{
+        CONTENT, Capability, DATES, Failure, Feature, ILLUSTRATED, PREFERENCES, RESOLVE,
+    },
     content::{Page, Request, Track, Work},
     host::http,
     templates::media::{Edition, illustrated},
 };
 pub use omnira_source_sdk::{host::html::Node, protocol::*};
-pub use omnira_source_sdk::{host::settings, preferences::{Choice, Field, Schema, VERSION as PREF_VERSION}};
+pub use omnira_source_sdk::{
+    host::settings,
+    preferences::{Choice, Field, Schema, VERSION as PREF_VERSION},
+};
 pub use serde_json::Value;
 
 pub type ResultOf<T> = Result<T, String>;
@@ -20,9 +25,16 @@ pub const LIMIT: &str = "source.limit";
 pub const UNSUPPORTED: &str = "source.unsupported";
 
 pub fn origin(url: &str) -> ResultOf<&str> {
-    let (host, path) = url.strip_prefix("https://").and_then(|s| s.split_once('/')).ok_or(DENIED)?;
-    if host.is_empty() || !host.bytes().all(|c| c.is_ascii_alphanumeric() || b".-".contains(&c))
-        || url.len() > 4096 || url.contains(['#', '\\'])
+    let (host, path) = url
+        .strip_prefix("https://")
+        .and_then(|s| s.split_once('/'))
+        .ok_or(DENIED)?;
+    if host.is_empty()
+        || !host
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || b".-".contains(&c))
+        || url.len() > 4096
+        || url.contains(['#', '\\'])
         || url.chars().any(|c| c.is_control() || c.is_whitespace())
         || path.split('/').any(|p| matches!(p, "." | ".."))
     {
@@ -43,10 +55,12 @@ fn request(url: &str, json: bool, xhr: bool) -> ResultOf<String> {
     req.allow_redirects = false;
     req.use_cookies = false;
     if json {
-        req.headers.insert("Accept".into(), "application/json".into());
+        req.headers
+            .insert("Accept".into(), "application/json".into());
     }
     if xhr {
-        req.headers.insert("X-Requested-With".into(), "XMLHttpRequest".into());
+        req.headers
+            .insert("X-Requested-With".into(), "XMLHttpRequest".into());
     }
     receive(req)
 }
@@ -87,11 +101,17 @@ pub fn document(url: &str) -> ResultOf<Node> {
 }
 
 pub fn required(v: &Value) -> ResultOf<&str> {
-    v.as_str().map(str::trim).filter(|s| !s.is_empty()).ok_or_else(|| BAD.into())
+    v.as_str()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| BAD.into())
 }
 
 pub fn array(v: &Value) -> ResultOf<&[Value]> {
-    v.as_array().filter(|a| a.len() <= 4096).map(Vec::as_slice).ok_or_else(|| BAD.into())
+    v.as_array()
+        .filter(|a| a.len() <= 4096)
+        .map(Vec::as_slice)
+        .ok_or_else(|| BAD.into())
 }
 
 pub fn decimal(s: &str) -> ResultOf<&str> {
@@ -123,7 +143,8 @@ pub fn cover(src: Option<&str>) -> Option<String> {
 }
 
 pub fn book(path: &str, title: &str, src: Option<&str>) -> ResultOf<BookItem> {
-    if title.trim().is_empty() || path.is_empty() || path.len() > 512 || path.contains("/episode/") {
+    if title.trim().is_empty() || path.is_empty() || path.len() > 512 || path.contains("/episode/")
+    {
         return Err(BAD.into());
     }
     Ok(BookItem {
@@ -157,21 +178,41 @@ pub enum Images {
 }
 
 pub trait Profile: Default {
-    fn fields() -> Vec<Field> { vec![] }
+    fn fields() -> Vec<Field> {
+        vec![]
+    }
 
-    fn language(_path: &str) -> &'static str { LANGUAGE }
+    fn language(_path: &str) -> &'static str {
+        LANGUAGE
+    }
 
     /// For split title/index APIs whose access rules live on the title.
     /// One fresh decision per lookup, even when membership needs several pages.
-    fn index_title(_path: &str) -> ResultOf<Option<String>> { Ok(None) }
+    fn index_title(_path: &str) -> ResultOf<Option<String>> {
+        Ok(None)
+    }
 }
 
 impl Profile for () {}
 
-pub fn choices(key: &str, kind: &str, label: &str, default: Option<&str>, options: &[(&str, &str)]) -> Field {
+pub fn choices(
+    key: &str,
+    kind: &str,
+    label: &str,
+    default: Option<&str>,
+    options: &[(&str, &str)],
+) -> Field {
     Field {
-        key: key.into(), kind: kind.into(), label: label.into(),
-        choices: options.iter().map(|&(key, label)| Choice { key: key.into(), label: label.into() }).collect(),
+        key: key.into(),
+        kind: kind.into(),
+        label: label.into(),
+        choices: options
+            .iter()
+            .map(|&(key, label)| Choice {
+                key: key.into(),
+                label: label.into(),
+            })
+            .collect(),
         defaults: default.into_iter().map(str::to_owned).collect(),
         ..Field::default()
     }
@@ -181,7 +222,9 @@ pub fn choices(key: &str, kind: &str, label: &str, default: Option<&str>, option
 pub struct Reader<P = ()>(std::marker::PhantomData<P>);
 
 fn relative(key: &str) -> ResultOf<&str> {
-    key.strip_prefix(SITE).and_then(|s| s.strip_prefix('/')).ok_or_else(|| DENIED.into())
+    key.strip_prefix(SITE)
+        .and_then(|s| s.strip_prefix('/'))
+        .ok_or_else(|| DENIED.into())
 }
 
 /// Public metadata observed alongside this exact index response. A single
@@ -203,7 +246,9 @@ pub struct Selection<'a> {
 impl std::ops::Deref for Selection<'_> {
     type Target = str;
 
-    fn deref(&self) -> &str { self.path }
+    fn deref(&self) -> &str {
+        self.path
+    }
 }
 
 impl Selection<'_> {
@@ -214,22 +259,40 @@ impl Selection<'_> {
 
 impl Publication {
     fn images(&self, path: &str, id: &str) -> ResultOf<Images> {
-        let selection = Selection { path, index: self.current_index.as_ref() };
+        let selection = Selection {
+            path,
+            index: self.current_index.as_ref(),
+        };
         provider::images(&selection, id)
     }
 
     pub fn titled(title: &str) -> Self {
-        Self { title: Some(title.trim().to_owned()), ..Self::default() }
+        Self {
+            title: Some(title.trim().to_owned()),
+            ..Self::default()
+        }
     }
 
     pub fn credit(&mut self, item: &ChapterItem, label: Option<&str>) {
-        if let Some(value) = label.map(str::trim).filter(|s| !s.is_empty() && s.len() <= 256) {
+        if let Some(value) = label
+            .map(str::trim)
+            .filter(|s| !s.is_empty() && s.len() <= 256)
+        {
             self.scanlators.insert(item.key.clone(), value.into());
         }
     }
 
-    fn apply(&self, work: &mut Work, row: &ChapterItem, mut part: omnira_source_sdk::content::Part) {
-        if let Some(title) = self.title.as_deref().filter(|s| !s.trim().is_empty() && work.title != *s) {
+    fn apply(
+        &self,
+        work: &mut Work,
+        row: &ChapterItem,
+        mut part: omnira_source_sdk::content::Part,
+    ) {
+        if let Some(title) = self
+            .title
+            .as_deref()
+            .filter(|s| !s.trim().is_empty() && work.title != *s)
+        {
             work.title = title.to_owned();
         }
         part.scanlator = self.scanlators.get(&row.key).cloned();
@@ -245,7 +308,10 @@ pub struct Index {
 
 impl From<ChapterPage> for Index {
     fn from(page: ChapterPage) -> Self {
-        Self { page, publication: Publication::default() }
+        Self {
+            page,
+            publication: Publication::default(),
+        }
     }
 }
 
@@ -292,7 +358,10 @@ fn index_cursor(cursor: &str) -> Option<(u32, usize)> {
         None => (cursor, 0),
         Some((page, raw)) => {
             let offset = raw.parse::<usize>().ok()?;
-            if !(256..4096).contains(&offset) || !offset.is_multiple_of(256) || raw != offset.to_string() {
+            if !(256..4096).contains(&offset)
+                || !offset.is_multiple_of(256)
+                || raw != offset.to_string()
+            {
                 return None;
             }
             (page, offset)
@@ -306,8 +375,10 @@ fn selected_index() -> Option<u32> {
     if !INDEX_HINT.supported() {
         return None;
     }
-    let cursor = omnira_source_sdk::host::settings::get("omnira.illustrated.index_cursor.v1")?;
-    index_cursor(&cursor).map(|(page, _)| page).filter(|&page| page > 1)
+    let cursor = settings::get("omnira.illustrated.index_cursor.v1")?;
+    index_cursor(&cursor)
+        .map(|(page, _)| page)
+        .filter(|&page| page > 1)
 }
 
 // A remembered index is only a scheduling hint. Recheck the full fresh
@@ -319,7 +390,10 @@ fn find_member(
 ) -> ResultOf<(ChapterItem, Publication)> {
     let mut terminal = None;
     let first = hint.filter(|n| (2..=MAX_INDEX_REQUESTS).contains(n));
-    for n in first.into_iter().chain((1..=MAX_INDEX_REQUESTS).filter(|n| Some(*n) != first)) {
+    for n in first
+        .into_iter()
+        .chain((1..=MAX_INDEX_REQUESTS).filter(|n| Some(*n) != first))
+    {
         if terminal.is_some_and(|last| n > last) {
             break;
         }
@@ -340,7 +414,11 @@ fn find_member(
     Err(LIMIT.into())
 }
 
-fn member<P: Profile>(path: &str, id: &str, hint: Option<u32>) -> ResultOf<(ChapterItem, Publication)> {
+fn member<P: Profile>(
+    path: &str,
+    id: &str,
+    hint: Option<u32>,
+) -> ResultOf<(ChapterItem, Publication)> {
     if id.is_empty() || id.len() > 512 || id.contains("/episode/") {
         return Err(DENIED.into());
     }
@@ -369,9 +447,14 @@ fn browse(mode: &str, q: &str, page: u32, filters: &[FilterValue]) -> ResultOf<B
 impl<P: Profile> Source for Reader<P> {
     fn manifest(&self) -> SourceManifest {
         SourceManifest {
-            id: ID.into(), name: NAME.into(), lang: LANGUAGE.into(), version: 1,
-            nsfw: MATURE, base_urls: ORIGINS.iter().map(|s| s.to_string()).collect(),
-            supports_latest: LATEST, description: DESCRIPTION.into(),
+            id: ID.into(),
+            name: NAME.into(),
+            lang: LANGUAGE.into(),
+            version: 1,
+            nsfw: MATURE,
+            base_urls: ORIGINS.iter().map(|s| s.to_string()).collect(),
+            supports_latest: LATEST,
+            description: DESCRIPTION.into(),
         }
     }
 
@@ -387,7 +470,12 @@ impl<P: Profile> Source for Reader<P> {
         provider::filters()
     }
 
-    fn get_book_list(&self, listing: &str, page: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
+    fn get_book_list(
+        &self,
+        listing: &str,
+        page: u32,
+        filters: &[FilterValue],
+    ) -> ResultOf<BookPage> {
         if listing != "popular" && !(listing == "latest" && LATEST) {
             return Err(UNSUPPORTED.into());
         }
@@ -421,12 +509,14 @@ impl<P: Profile> Source for Reader<P> {
         if !(1..=128).contains(&urls.len()) {
             return Err(LIMIT.into());
         }
-        urls.into_iter().map(|url| {
-            if !ORIGINS.contains(&origin(&url)?) {
-                return Err(DENIED.into());
-            }
-            Ok(ChapterPageContent::ImageUrl { url, alt: None })
-        }).collect()
+        urls.into_iter()
+            .map(|url| {
+                if !ORIGINS.contains(&origin(&url)?) {
+                    return Err(DENIED.into());
+                }
+                Ok(ChapterPageContent::ImageUrl { url, alt: None })
+            })
+            .collect()
     }
 }
 
@@ -446,8 +536,11 @@ fn failure(s: String) -> Failure {
 impl<P: Profile> ExtendedSource for Reader<P> {
     fn capabilities(&self) -> Vec<Capability> {
         let mut features = vec![
-            CONTENT.optional(), RESOLVE.optional(), ILLUSTRATED.optional(),
-            INDEX_HINT.optional(), DATES.optional(),
+            CONTENT.optional(),
+            RESOLVE.optional(),
+            ILLUSTRATED.optional(),
+            INDEX_HINT.optional(),
+            DATES.optional(),
         ];
         if !P::fields().is_empty() {
             features.push(PREFERENCES.optional());
@@ -457,8 +550,13 @@ impl<P: Profile> ExtendedSource for Reader<P> {
 
     fn preferences(&self) -> Result<Schema, Failure> {
         let items = P::fields();
-        if items.is_empty() { return Err(Failure::Unsupported); }
-        Ok(Schema { version: PREF_VERSION, items })
+        if items.is_empty() {
+            return Err(Failure::Unsupported);
+        }
+        Ok(Schema {
+            version: PREF_VERSION,
+            items,
+        })
     }
 
     fn content(&self, req: &Request) -> Result<Page, Failure> {
@@ -487,7 +585,8 @@ impl<P: Profile> ExtendedSource for Reader<P> {
             }
             let cursor = req.cursor.as_deref().unwrap_or("1");
             let (n, offset) = index_cursor(cursor).ok_or(Failure::Permission)?;
-            let Index { page, publication } = checked_index::<P>(path, n, &mut None).map_err(failure)?;
+            let Index { page, publication } =
+                checked_index::<P>(path, n, &mut None).map_err(failure)?;
             if offset > 0 && offset >= page.chapters.len() {
                 return Err(Failure::Removed);
             }
@@ -555,7 +654,9 @@ impl<P: Profile> ExtendedSource for Reader<P> {
                         let url = match &list {
                             Images::Temporary(urls) => urls[n - 1].clone(),
                             Images::Paged(_, resolve_page) => resolve_page(n).map_err(failure)?,
-                            Images::Deferred(_, resolve_asset) => resolve_asset(path, id, n).map_err(failure)?,
+                            Images::Deferred(_, resolve_asset) => {
+                                resolve_asset(path, id, n).map_err(failure)?
+                            }
                             Images::Direct(_) => return Err(Failure::InvalidResponse),
                         };
                         if !ORIGINS.contains(&origin(&url).map_err(failure)?) {
@@ -585,11 +686,23 @@ impl<P: Profile> ExtendedSource for Reader<P> {
 /// authority, header or new permission.
 pub fn local_path(raw: &str) -> ResultOf<String> {
     let url = image(SITE, raw)?;
-    let path = url.strip_prefix(SITE).and_then(|s| s.strip_prefix('/')).ok_or(DENIED)?;
+    let path = url
+        .strip_prefix(SITE)
+        .and_then(|s| s.strip_prefix('/'))
+        .ok_or(DENIED)?;
     let path = path.split('?').next().ok_or(DENIED)?;
-    if path.len() > 500 || path.trim_end_matches('/').split('/').any(|part| {
-        part.is_empty() || part.starts_with('.') || !part.chars().all(|c| c.is_alphanumeric() || "_-.%".contains(c))
-    }) || ["%2e", "%2f", "%5c", "%25"].iter().any(|token| path.to_ascii_lowercase().contains(token)) {
+    if path.len() > 500
+        || path.trim_end_matches('/').split('/').any(|part| {
+            part.is_empty()
+                || part.starts_with('.')
+                || !part
+                    .chars()
+                    .all(|c| c.is_alphanumeric() || "_-.%".contains(c))
+        })
+        || ["%2e", "%2f", "%5c", "%25"]
+            .iter()
+            .any(|token| path.to_ascii_lowercase().contains(token))
+    {
         return Err(DENIED.into());
     }
     Ok(path.into())
@@ -598,28 +711,41 @@ pub fn local_path(raw: &str) -> ResultOf<String> {
 /// Decode one form parameter before handing it back to the provider's
 /// normal query encoder. Never decode a complete route or an authority.
 pub fn decode_query_value(value: &str) -> ResultOf<std::borrow::Cow<'_, str>> {
-    if value.len() > 512 || value.chars().any(char::is_control) { return Err(DENIED.into()); }
-    if !value.contains(['%', '+']) { return Ok(value.into()); }
+    if value.len() > 512 || value.chars().any(char::is_control) {
+        return Err(DENIED.into());
+    }
+    if !value.contains(['%', '+']) {
+        return Ok(value.into());
+    }
     let mut decoded = vec![];
     let mut bytes = value.bytes();
     while let Some(byte) = bytes.next() {
         decoded.push(match byte {
             b'+' => b' ',
             b'%' => {
-                let hi = char::from(bytes.next().ok_or(BAD)?).to_digit(16).ok_or(BAD)?;
-                let lo = char::from(bytes.next().ok_or(BAD)?).to_digit(16).ok_or(BAD)?;
+                let hi = char::from(bytes.next().ok_or(BAD)?)
+                    .to_digit(16)
+                    .ok_or(BAD)?;
+                let lo = char::from(bytes.next().ok_or(BAD)?)
+                    .to_digit(16)
+                    .ok_or(BAD)?;
                 (hi * 16 + lo) as u8
             }
             b => b,
         });
     }
     let text = String::from_utf8(decoded).map_err(|_| BAD)?;
-    if text.chars().any(char::is_control) { return Err(DENIED.into()); }
+    if text.chars().any(char::is_control) {
+        return Err(DENIED.into());
+    }
     Ok(text.into())
 }
 
 pub fn work_path(path: &str, prefix: &str) -> ResultOf<()> {
-    let slug = path.strip_prefix(prefix).ok_or(DENIED)?.trim_end_matches('/');
+    let slug = path
+        .strip_prefix(prefix)
+        .ok_or(DENIED)?
+        .trim_end_matches('/');
     if slug.contains('/') || local_path(&format!("/{path}"))? != path {
         return Err(DENIED.into());
     }
@@ -627,18 +753,29 @@ pub fn work_path(path: &str, prefix: &str) -> ResultOf<()> {
 }
 
 pub fn field(node: &Node, selector: &str) -> ResultOf<Option<String>> {
-    Ok(node.select_first(selector)?.map(|el| el.text().trim().to_string()).filter(|s| !s.is_empty()))
+    Ok(node
+        .select_first(selector)?
+        .map(|el| el.text().trim().to_string())
+        .filter(|s| !s.is_empty()))
 }
 
 pub fn attr(node: &Node, selector: &str, key: &str) -> ResultOf<Option<String>> {
-    Ok(node.select_first(selector)?.and_then(|el| el.attr(key)).filter(|s| !s.is_empty()))
+    Ok(node
+        .select_first(selector)?
+        .and_then(|el| el.attr(key))
+        .filter(|s| !s.is_empty()))
 }
 
 pub fn href(node: &Node) -> ResultOf<String> {
     local_path(&node.attr("href").ok_or(BAD)?)
 }
 
-pub fn linked_images(id: &str, selector: &str, fields: &[&str], distinct: bool) -> ResultOf<Images> {
+pub fn linked_images(
+    id: &str,
+    selector: &str,
+    fields: &[&str],
+    distinct: bool,
+) -> ResultOf<Images> {
     if local_path(&format!("/{id}"))? != id {
         return Err(DENIED.into());
     }
@@ -646,7 +783,10 @@ pub fn linked_images(id: &str, selector: &str, fields: &[&str], distinct: bool) 
     let mut urls = vec![];
     let mut seen = std::collections::BTreeSet::new();
     for img in doc.select(selector)? {
-        let src = fields.iter().find_map(|key| img.attr(key).filter(|s| !s.trim().is_empty())).ok_or(BAD)?;
+        let src = fields
+            .iter()
+            .find_map(|key| img.attr(key).filter(|s| !s.trim().is_empty()))
+            .ok_or(BAD)?;
         let url = image(SITE, src.trim())?;
         if !distinct || seen.insert(url.clone()) {
             urls.push(url);
@@ -678,22 +818,35 @@ pub fn api_query(url: &str, payload: Value, from: Option<&str>) -> ResultOf<Valu
     req.allow_redirects = false;
     req.use_cookies = false;
     if let Some(source) = from {
-        if origin(source)? != SITE { return Err(DENIED.into()); }
-        req.headers.insert("X-Requested-With".into(), "XMLHttpRequest".into());
+        if origin(source)? != SITE {
+            return Err(DENIED.into());
+        }
+        req.headers
+            .insert("X-Requested-With".into(), "XMLHttpRequest".into());
         req.headers.insert("Referer".into(), source.to_string());
     }
-    req.headers.insert("Content-Type".into(), "application/json".into());
-    req.headers.insert("Accept".into(), "application/json".into());
+    req.headers
+        .insert("Content-Type".into(), "application/json".into());
+    req.headers
+        .insert("Accept".into(), "application/json".into());
     serde_json::from_str(&receive(req)?).map_err(|_| BAD.into())
 }
 
 pub fn filter_text<'a>(filters: &'a [FilterValue], id: &str) -> &'a str {
-    filters.iter().find(|f| f.id == id).map_or("", |f| f.value.trim())
+    filters
+        .iter()
+        .find(|f| f.id == id)
+        .map_or("", |f| f.value.trim())
 }
 
 pub fn one_book(row: BookDetails) -> BookPage {
     BookPage {
-        books: vec![BookItem { key: row.key, title: row.title, author: row.author, cover_url: row.cover_url }],
+        books: vec![BookItem {
+            key: row.key,
+            title: row.title,
+            author: row.author,
+            cover_url: row.cover_url,
+        }],
         has_next_page: false,
     }
 }
@@ -703,7 +856,11 @@ pub fn document_header(url: &str, name: &str) -> ResultOf<(Node, Option<String>)
     req.allow_redirects = false;
     req.use_cookies = false;
     let res = response(req)?;
-    let header = res.headers.into_iter().find(|(key, _)| key.eq_ignore_ascii_case(name)).map(|(_, value)| value);
+    let header = res
+        .headers
+        .into_iter()
+        .find(|(key, _)| key.eq_ignore_ascii_case(name))
+        .map(|(_, value)| value);
     Ok((Node::parse(&res.body)?, header))
 }
 
@@ -723,9 +880,13 @@ fn form_response(url: &str, args: &str, json: bool) -> ResultOf<String> {
     let mut req = HostHttpRequest::post(url, args);
     req.allow_redirects = false;
     req.use_cookies = false;
-    req.headers.insert("Content-Type".into(), "application/x-www-form-urlencoded".into());
+    req.headers.insert(
+        "Content-Type".into(),
+        "application/x-www-form-urlencoded".into(),
+    );
     if json {
-        req.headers.insert("Accept".into(), "application/json".into());
+        req.headers
+            .insert("Accept".into(), "application/json".into());
     }
     receive(req)
 }
@@ -733,8 +894,12 @@ fn form_response(url: &str, args: &str, json: bool) -> ResultOf<String> {
 /// Inertia's public navigation protocol only. Never copy arbitrary headers
 /// from the page. A stale asset version is left for the next navigation.
 pub fn inertia(url: &str, version: &str) -> ResultOf<Value> {
-    if origin(url)? != SITE || version.is_empty() || version.len() > 128
-        || !version.bytes().all(|c| c.is_ascii_alphanumeric() || b"._-".contains(&c))
+    if origin(url)? != SITE
+        || version.is_empty()
+        || version.len() > 128
+        || !version
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || b"._-".contains(&c))
     {
         return Err(DENIED.into());
     }
@@ -742,8 +907,10 @@ pub fn inertia(url: &str, version: &str) -> ResultOf<Value> {
     req.allow_redirects = false;
     req.use_cookies = false;
     req.headers.insert("X-Inertia".into(), "true".into());
-    req.headers.insert("X-Inertia-Version".into(), version.into());
-    req.headers.insert("Accept".into(), "application/json".into());
+    req.headers
+        .insert("X-Inertia-Version".into(), version.into());
+    req.headers
+        .insert("Accept".into(), "application/json".into());
     let mut data: Value = serde_json::from_str(&receive(req)?).map_err(|_| BAD)?;
     if !data["props"].is_object() {
         return Err(BAD.into());
@@ -753,8 +920,16 @@ pub fn inertia(url: &str, version: &str) -> ResultOf<Value> {
 
 /// Backlinks on registered aliases map to the configured site. A submitted
 /// URL never selects the host for a request.
-pub fn linked_series(q: &str, aliases: &[&str], prefix: &str, selector: &str) -> ResultOf<Option<BookPage>> {
-    let Some(raw) = aliases.iter().find_map(|alias| q.strip_prefix(*alias).and_then(|s| s.strip_prefix('/'))) else {
+pub fn linked_series(
+    q: &str,
+    aliases: &[&str],
+    prefix: &str,
+    selector: &str,
+) -> ResultOf<Option<BookPage>> {
+    let Some(raw) = aliases
+        .iter()
+        .find_map(|alias| q.strip_prefix(*alias).and_then(|s| s.strip_prefix('/')))
+    else {
         return Ok(None);
     };
     let mut path = local_path(raw)?;
@@ -773,11 +948,15 @@ pub fn wordpress_posts(url: &str) -> ResultOf<(Value, u32)> {
     let mut req = HostHttpRequest::get(url);
     req.allow_redirects = false;
     req.use_cookies = false;
-    req.headers.insert("Accept".into(), "application/json".into());
+    req.headers
+        .insert("Accept".into(), "application/json".into());
     let res = response(req)?;
-    let pages = res.headers.iter()
+    let pages = res
+        .headers
+        .iter()
         .find(|(key, _)| key.eq_ignore_ascii_case("x-wp-totalpages"))
-        .and_then(|(_, value)| value.parse().ok()).unwrap_or(1);
+        .and_then(|(_, value)| value.parse().ok())
+        .unwrap_or(1);
     let data = serde_json::from_str(&res.body).map_err(|_| BAD)?;
     Ok((data, pages))
 }
@@ -802,16 +981,27 @@ pub fn chapter_json(url: &str, chapter: &str) -> ResultOf<Value> {
     let mut req = HostHttpRequest::get(url);
     req.allow_redirects = false;
     req.use_cookies = false;
-    req.headers.insert("X-Requested-With".into(), "XMLHttpRequest".into());
+    req.headers
+        .insert("X-Requested-With".into(), "XMLHttpRequest".into());
     req.headers.insert("Referer".into(), chapter.into());
-    req.headers.insert("Accept".into(), "application/json".into());
+    req.headers
+        .insert("Accept".into(), "application/json".into());
     serde_json::from_str(&receive(req)?).map_err(|_| BAD.into())
 }
 
 /// Read a declared structured metadata block without running scripts.
 pub fn linked_data(doc: &Node) -> ResultOf<Value> {
-    let raw = doc.select_first("script[type='application/ld+json']")?.ok_or(BAD)?.outer_html();
-    let body = raw.split_once('>').ok_or(BAD)?.1.rsplit_once("</script>").ok_or(BAD)?.0;
+    let raw = doc
+        .select_first("script[type='application/ld+json']")?
+        .ok_or(BAD)?
+        .outer_html();
+    let body = raw
+        .split_once('>')
+        .ok_or(BAD)?
+        .1
+        .rsplit_once("</script>")
+        .ok_or(BAD)?
+        .0;
     serde_json::from_str(body).map_err(|_| BAD.into())
 }
 
@@ -833,7 +1023,8 @@ pub fn qwik_more(url: &str, function: &'static str, page: u32) -> ResultOf<Value
     req.allow_redirects = false;
     req.use_cookies = false;
     req.headers.insert("X-QRL".into(), function.into());
-    req.headers.insert("Content-Type".into(), "application/qwik-json".into());
+    req.headers
+        .insert("Content-Type".into(), "application/qwik-json".into());
     req.headers.insert("Referer".into(), url.into());
     serde_json::from_str(&receive(req)?).map_err(|_| BAD.into())
 }
@@ -843,8 +1034,13 @@ pub fn qwik_more(url: &str, function: &'static str, page: u32) -> ResultOf<Value
 pub fn day_first(label: &str) -> Option<String> {
     let mut fields = label.trim().split('.');
     let (day, month, year) = (fields.next()?, fields.next()?, fields.next()?);
-    if fields.next().is_some() || day.len() != 2 || month.len() != 2 || year.len() != 4
-        || ![day, month, year].iter().all(|v| v.bytes().all(|b| b.is_ascii_digit()))
+    if fields.next().is_some()
+        || day.len() != 2
+        || month.len() != 2
+        || year.len() != 4
+        || ![day, month, year]
+            .iter()
+            .all(|v| v.bytes().all(|b| b.is_ascii_digit()))
     {
         return None;
     }
@@ -855,18 +1051,27 @@ pub fn day_first(label: &str) -> Option<String> {
 /// Host utility batches avoid a host call per episode. Empty slots preserve
 /// the correspondence between the chapter keys and their source rows.
 pub fn upload_dates(items: &mut [ChapterItem], texts: &[String]) {
-    if items.len() != texts.len() { return; }
+    if items.len() != texts.len() {
+        return;
+    }
     for (chunk, labels) in items.chunks_mut(64).zip(texts.chunks(64)) {
-        let values = labels.iter().map(|s| {
-            let trimmed = s.trim();
-            if trimmed.len() <= 80 { trimmed } else { "" }
-        }).collect::<Vec<_>>();
-        if values.iter().all(|s| s.is_empty()) { continue; }
+        let values = labels
+            .iter()
+            .map(|s| {
+                let trimmed = s.trim();
+                if trimmed.len() <= 80 { trimmed } else { "" }
+            })
+            .collect::<Vec<_>>();
+        if values.iter().all(|s| s.is_empty()) {
+            continue;
+        }
         if let Ok(parsed) = omnira_source_sdk::host::utilities::dates(&values, None)
             && parsed.len() == chunk.len()
         {
             for (item, date) in chunk.iter_mut().zip(parsed) {
-                if let Some(ms) = date.filter(|ms| *ms > 0) { item.date_upload = Some(ms); }
+                if let Some(ms) = date.filter(|ms| *ms > 0) {
+                    item.date_upload = Some(ms);
+                }
             }
         }
     }
@@ -882,7 +1087,11 @@ mod index_selection {
         } else {
             vec![chapter("series", "spring", "Rain", None)?]
         };
-        Ok(ChapterPage { chapters, has_next_page: more }.into())
+        Ok(ChapterPage {
+            chapters,
+            has_next_page: more,
+        }
+        .into())
     }
 
     #[test]
@@ -926,7 +1135,9 @@ mod index_selection {
 
     #[test]
     fn cursor_is_canonical_and_bounded() {
-        for value in ["", "+3", "03", "3.0", "1.257", "2.0256", "3.4096", "2.256.0", "9"] {
+        for value in [
+            "", "+3", "03", "3.0", "1.257", "2.0256", "3.4096", "2.256.0", "9",
+        ] {
             assert_eq!(index_cursor(value), None);
         }
         assert_eq!(index_cursor("8.3840"), Some((8, 3840)));

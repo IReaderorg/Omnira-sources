@@ -8,10 +8,14 @@ const KIND: &str = "manhwa";
 const DESCRIPTION: &str = "Manga Xiao Si · zh manhwa";
 const MATURE: bool = true;
 const LATEST: bool = true;
-const ALIASES: &[&str] = &["https://www.jjmhw2.top", "https://www.jjmh.top", "https://mxs13.cc"];
+const ALIASES: &[&str] = &[
+    "https://www.jjmhw2.top",
+    "https://www.jjmh.top",
+    "https://mxs13.cc",
+];
 
+mod provider;
 #[path = "../../../../../templates/mihon_regional/reader.rs"]
 pub mod reader;
-mod provider;
 
 omnira_source_sdk::export_extended_source!(reader::Reader);

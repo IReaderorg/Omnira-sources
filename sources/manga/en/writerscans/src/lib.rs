@@ -17,7 +17,9 @@ static SITE: Site = Site {
 struct Provider;
 
 impl mihon_keyoapp::Config for Provider {
-    fn site() -> &'static Site { &SITE }
+    fn site() -> &'static Site {
+        &SITE
+    }
     const LAYOUT: mihon_keyoapp::Layout = mihon_keyoapp::Layout::Writer;
 }
 

@@ -2,13 +2,16 @@
 //! Read the file controls actually rendered on a selected public page.
 //! Script URLs, attributes encoding other destinations and unlabelled
 //! navigation never become requests.
-#[path = "controls/multicloud.rs"]
-mod multicloud;
 #[path = "controls/hubcdn.rs"]
 mod hubcdn;
+#[path = "controls/multicloud.rs"]
+mod multicloud;
 
 use crate::reference::Family;
-use omnira_regional_video::{episode, web::{self, Result, field, rows}};
+use omnira_regional_video::{
+    episode,
+    web::{self, Result, field, rows},
+};
 use omnira_source_sdk::capabilities::Failure;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -37,19 +40,59 @@ const SAFE: &str = concat!(
 
 pub fn excluded(value: &str) -> bool {
     value.contains("18+")
-        || value.to_ascii_lowercase().split(|c: char| !c.is_alphanumeric()).any(|p| {
-            matches!(p, "trailer" | "teaser" | "preview" | "sample" | "adult" | "nsfw"
-                | "xxx" | "explicit" | "uncensored" | "unrated" | "locked" | "paid"
-                | "premium" | "subscribe" | "purchase" | "login" | "account" | "oauth"
-                | "session" | "private" | "password" | "encrypted" | "drm" | "license"
-                | "combined" | "pack" | "bundle" | "zip" | "rar" | "torrent" | "magnet")
-        })
+        || value
+            .to_ascii_lowercase()
+            .split(|c: char| !c.is_alphanumeric())
+            .any(|p| {
+                matches!(
+                    p,
+                    "trailer"
+                        | "teaser"
+                        | "preview"
+                        | "sample"
+                        | "adult"
+                        | "nsfw"
+                        | "xxx"
+                        | "explicit"
+                        | "uncensored"
+                        | "unrated"
+                        | "locked"
+                        | "paid"
+                        | "premium"
+                        | "subscribe"
+                        | "purchase"
+                        | "login"
+                        | "account"
+                        | "oauth"
+                        | "session"
+                        | "private"
+                        | "password"
+                        | "encrypted"
+                        | "drm"
+                        | "license"
+                        | "combined"
+                        | "pack"
+                        | "bundle"
+                        | "zip"
+                        | "rar"
+                        | "torrent"
+                        | "magnet"
+                )
+            })
 }
 
 fn action(family: Family, stage: View, text: &str) -> Option<Action> {
-    let label = text.to_ascii_lowercase().split_whitespace().collect::<Vec<_>>().join(" ");
-    if label.len() > 256 || excluded(&label) || label.contains("instant")
-        || label.contains("worker bot") || label.contains("10gbps") || label.contains("bypass")
+    let label = text
+        .to_ascii_lowercase()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    if label.len() > 256
+        || excluded(&label)
+        || label.contains("instant")
+        || label.contains("worker bot")
+        || label.contains("10gbps")
+        || label.contains("bypass")
     {
         return None;
     }
@@ -174,22 +217,33 @@ fn heading_evidence(body: &str) -> Result<String> {
 }
 
 fn title(family: Family, body: &str) -> Result<String> {
-    if !rows(body, "form input[type=password],form[data-premium],video[data-drm],video[data-key]",
-        &[("", "type")], 1)?.is_empty()
+    if !rows(
+        body,
+        "form input[type=password],form[data-premium],video[data-drm],video[data-key]",
+        &[("", "type")],
+        1,
+    )?
+    .is_empty()
     {
         return Err(Failure::Permission);
     }
     if family.relay() {
         return heading_evidence(body);
     }
-    let selector = if family == Family::Hub { "div.card-header" } else { "ul > li.list-group-item" };
+    let selector = if family == Family::Hub {
+        "div.card-header"
+    } else {
+        "ul > li.list-group-item"
+    };
     let mut found = None;
     for row in rows(body, selector, &[("", "")], 64)? {
         let Some(text) = field(&row, 0) else { continue };
         let name = if family == Family::Hub {
             text
         } else {
-            let Some((key, name)) = text.split_once(':') else { continue };
+            let Some((key, name)) = text.split_once(':') else {
+                continue;
+            };
             if !key.trim().eq_ignore_ascii_case("name") {
                 continue;
             }
@@ -207,8 +261,11 @@ fn title(family: Family, body: &str) -> Result<String> {
 }
 
 fn absolute(page: &str, raw: &str) -> Option<String> {
-    if raw.is_empty() || raw.len() > 2048 || raw.contains(['#', '\\', '%', '@'])
-        || raw.starts_with("//") || raw.split('/').any(|v| matches!(v, "." | ".."))
+    if raw.is_empty()
+        || raw.len() > 2048
+        || raw.contains(['#', '\\', '%', '@'])
+        || raw.starts_with("//")
+        || raw.split('/').any(|v| matches!(v, "." | ".."))
         || raw.chars().any(|c| c.is_control() || c.is_whitespace())
     {
         return None;
@@ -243,54 +300,103 @@ fn hub_button(label: &str) -> (String, bool) {
 }
 
 fn reviewable(label: &str) -> bool {
-    !["instant", "worker bot", "10gbps", "bypass", "unlock", "captcha", "verification"]
-        .iter().any(|word| label.contains(*word))
+    ![
+        "instant",
+        "worker bot",
+        "10gbps",
+        "bypass",
+        "unlock",
+        "captcha",
+        "verification",
+    ]
+    .iter()
+    .any(|word| label.contains(*word))
 }
 
 // Additional Cloudstream e873fe0c HubCloud.getUrl controls. The caller has
 // already checked the full exact selected origin. Never apply the upstream
 // wildcard match, fetch remote embeds here, or invent an interstitial.
 fn hub_controls(stage: View, page: &str, body: &str, items: &mut Collection) -> Result<()> {
-    let Some((host, _)) = page.strip_prefix("https://").and_then(|v| v.split_once('/'))
-        else { return Err(Failure::Permission) };
+    let Some((host, _)) = page
+        .strip_prefix("https://")
+        .and_then(|v| v.split_once('/'))
+    else {
+        return Err(Failure::Permission);
+    };
     if !host.starts_with("hubcloud.") || !matches!(stage, View::Entry | View::Servers) {
         return Ok(());
     }
-    if matches!(host, "hubcloud.mov" | "hubcloud.cx" | "hubcloud.in" | "hubcloud.foo") {
+    if matches!(
+        host,
+        "hubcloud.mov" | "hubcloud.cx" | "hubcloud.in" | "hubcloud.foo"
+    ) {
         hubcdn::offers(page, body, items)?;
     }
     let origin = format!("https://{host}/");
     if stage == View::Entry {
         // The public #download anchor is root-relative in this layout.
         // Treat more than one as ambiguous, not a list to try in order.
-        let anchors = rows(body, &format!("a#download[href]{SAFE}"),
-            &[("", "href"), ("", ""), ("", "title")], 2)?;
+        let anchors = rows(
+            body,
+            &format!("a#download[href]{SAFE}"),
+            &[("", "href"), ("", ""), ("", "title")],
+            2,
+        )?;
         if let [row] = anchors.as_slice()
             && let Some(text) = evidence(field(row, 1).unwrap_or_default(), field(row, 2))
             && let Some(url) = field(row, 0).and_then(|href| absolute(&origin, href))
-            && url != page && url.starts_with(&origin) && !url.contains('?')
+            && url != page
+            && url.starts_with(&origin)
+            && !url.contains('?')
             && reviewable(&text.to_ascii_lowercase())
             && field(row, 2).is_none_or(|s| reviewable(&s.to_ascii_lowercase()))
         {
             items.options.push(Entry {
-                url, text, file: None, next: Some(View::Servers), mime: None, language: None,
+                url,
+                text,
+                file: None,
+                next: Some(View::Servers),
+                mime: None,
+                language: None,
             });
         }
     }
     let selector = format!("div.card-body h2 a.btn[href]{SAFE}");
-    for row in rows(body, &selector, &[
-        ("", "href"), ("", ""), ("", "title"), ("", "type"), ("", "hreflang"),
-    ], 128)? {
-        let (label, s3) = hub_button(field(&row, 1).or_else(|| field(&row, 2)).unwrap_or_default());
+    for row in rows(
+        body,
+        &selector,
+        &[
+            ("", "href"),
+            ("", ""),
+            ("", "title"),
+            ("", "type"),
+            ("", "hreflang"),
+        ],
+        128,
+    )? {
+        let (label, s3) = hub_button(
+            field(&row, 1)
+                .or_else(|| field(&row, 2))
+                .unwrap_or_default(),
+        );
         let (title, _) = hub_button(field(&row, 2).unwrap_or_default());
-        let Some(text) = evidence(&label, Some(&title)) else { continue };
-        if label.is_empty() || field(&row, 4).is_some() || !reviewable(&label) || !reviewable(&title)
-            || label.contains("buzz") || label.contains("pixel") || label.contains("gofile")
+        let Some(text) = evidence(&label, Some(&title)) else {
+            continue;
+        };
+        if label.is_empty()
+            || field(&row, 4).is_some()
+            || !reviewable(&label)
+            || !reviewable(&title)
+            || label.contains("buzz")
+            || label.contains("pixel")
+            || label.contains("gofile")
             || action(Family::Hub, stage, &text).is_some()
         {
             continue;
         }
-        let Some(url) = field(&row, 0).and_then(|v| absolute(page, v)) else { continue };
+        let Some(url) = field(&row, 0).and_then(|v| absolute(page, v)) else {
+            continue;
+        };
         let file = if s3 {
             Some("S3")
         } else if crate::services::public_player_origin(&url) {
@@ -301,7 +407,12 @@ fn hub_controls(stage: View, page: &str, body: &str, items: &mut Collection) -> 
             continue;
         };
         items.options.push(Entry {
-            url, text, file, next: None, mime: field(&row, 3).map(str::to_owned), language: None,
+            url,
+            text,
+            file,
+            next: None,
+            mime: field(&row, 3).map(str::to_owned),
+            language: None,
         });
     }
     Ok(())
@@ -317,21 +428,44 @@ pub fn controls(family: Family, stage: View, page: &str, body: &str) -> Result<C
         }
         return hubcdn::listed(page, body);
     }
-    let mut result = Collection { name: title(family, body)?, options: Vec::new() };
+    let mut result = Collection {
+        name: title(family, body)?,
+        options: Vec::new(),
+    };
     let selector = format!("{}{SAFE}", selector(family, stage)?);
-    for row in rows(body, &selector, &[
-        ("", "href"), ("", ""), ("", "type"), ("", "hreflang"), ("", "title"),
-    ], 128)? {
-        let text = field(&row, 1).or_else(|| field(&row, 4)).unwrap_or_default();
-        let Some(bound) = evidence(text, field(&row, 4)) else { continue };
-        let Some(url) = field(&row, 0).and_then(|raw| absolute(page, raw)) else { continue };
+    for row in rows(
+        body,
+        &selector,
+        &[
+            ("", "href"),
+            ("", ""),
+            ("", "type"),
+            ("", "hreflang"),
+            ("", "title"),
+        ],
+        128,
+    )? {
+        let text = field(&row, 1)
+            .or_else(|| field(&row, 4))
+            .unwrap_or_default();
+        let Some(bound) = evidence(text, field(&row, 4)) else {
+            continue;
+        };
+        let Some(url) = field(&row, 0).and_then(|raw| absolute(page, raw)) else {
+            continue;
+        };
         let lang = field(&row, 3).map(str::to_owned);
         // The link-page APIs advertise extractors only. Ordinary navigation,
         // captions and bare media URLs there are not standalone players.
-        let item = if !family.relay() && lang.is_some() && (url.ends_with(".srt") || url.ends_with(".vtt")) {
+        let item = if !family.relay()
+            && lang.is_some()
+            && (url.ends_with(".srt") || url.ends_with(".vtt"))
+        {
             Action::File("Caption")
         } else {
-            let Some(item) = action(family, stage, text) else { continue };
+            let Some(item) = action(family, stage, text) else {
+                continue;
+            };
             item
         };
         let (file, next) = match item {
@@ -340,7 +474,10 @@ pub fn controls(family: Family, stage: View, page: &str, body: &str) -> Result<C
             Action::Service => (None, None),
         };
         result.options.push(Entry {
-            url, text: bound, file, next,
+            url,
+            text: bound,
+            file,
+            next,
             mime: field(&row, 2).map(str::to_owned),
             language: lang,
         });
@@ -351,34 +488,57 @@ pub fn controls(family: Family, stage: View, page: &str, body: &str) -> Result<C
     if family == Family::HubDrive && stage == View::Entry {
         // Only publicly rendered HubCloud anchors in the second layout.
         // Match the complete destination through the fixed service registry.
-        for row in rows(body, &format!("a[href*='hubcloud']{SAFE}"),
-            &[("", "href"), ("", ""), ("", "title")], 64)?
-        {
-            let text = field(&row, 1).or_else(|| field(&row, 2)).unwrap_or_default();
-            let Some(bound) = evidence(text, field(&row, 2)) else { continue };
+        for row in rows(
+            body,
+            &format!("a[href*='hubcloud']{SAFE}"),
+            &[("", "href"), ("", ""), ("", "title")],
+            64,
+        )? {
+            let text = field(&row, 1)
+                .or_else(|| field(&row, 2))
+                .unwrap_or_default();
+            let Some(bound) = evidence(text, field(&row, 2)) else {
+                continue;
+            };
             if action(family, stage, text).is_none() {
                 continue;
             }
-            let Some(url) = field(&row, 0).and_then(|v| absolute(page, v)) else { continue };
+            let Some(url) = field(&row, 0).and_then(|v| absolute(page, v)) else {
+                continue;
+            };
             if !url.starts_with("https://hubcloud.") || url.contains("/tg/") {
                 continue;
             }
             result.options.push(Entry {
-                url, text: bound, file: None, next: None, mime: None, language: None,
+                url,
+                text: bound,
+                file: None,
+                next: None,
+                mime: None,
+                language: None,
             });
         }
     }
     if family == Family::Hub && stage == View::Entry && page.contains("/video/") {
-        for row in rows(body, &format!("div.vd > center > a[href]{SAFE}"),
-            &[("", "href"), ("", ""), ("", "title")], 8)?
-        {
-            let Some(bound) = evidence(field(&row, 1).unwrap_or_default(), field(&row, 2))
-                else { continue };
-            let Some(url) = field(&row, 0).and_then(|v| absolute(page, v)) else { continue };
+        for row in rows(
+            body,
+            &format!("div.vd > center > a[href]{SAFE}"),
+            &[("", "href"), ("", ""), ("", "title")],
+            8,
+        )? {
+            let Some(bound) = evidence(field(&row, 1).unwrap_or_default(), field(&row, 2)) else {
+                continue;
+            };
+            let Some(url) = field(&row, 0).and_then(|v| absolute(page, v)) else {
+                continue;
+            };
             result.options.push(Entry {
-                url, text: bound,
-                file: None, next: Some(View::Servers),
-                mime: None, language: None,
+                url,
+                text: bound,
+                file: None,
+                next: Some(View::Servers),
+                mime: None,
+                language: None,
             });
         }
     }
@@ -400,8 +560,10 @@ mod tests {
 
     #[test]
     fn title_can_complete_but_never_override_a_displayed_episode() {
-        assert_eq!(evidence("FSL Server", Some("Staffel 1 Folge 2")).as_deref(),
-            Some("FSL Server Staffel 1 Folge 2"));
+        assert_eq!(
+            evidence("FSL Server", Some("Staffel 1 Folge 2")).as_deref(),
+            Some("FSL Server Staffel 1 Folge 2")
+        );
         assert!(evidence("S1E2", Some("Episode 3")).is_none());
         assert!(evidence("S1E2", Some("Premium")).is_none());
         assert!(evidence("S1E2-3", None).is_none());
@@ -409,22 +571,46 @@ mod tests {
 
     #[test]
     fn public_link_pages_only_propose_services() {
-        for family in [Family::HubDrive, Family::HbLinks, Family::HowBlogs, Family::GoFlix] {
+        for family in [
+            Family::HubDrive,
+            Family::HbLinks,
+            Family::HowBlogs,
+            Family::GoFlix,
+        ] {
             assert!(selector(family, View::Cloud).is_err());
-            assert_eq!(action(family, View::Entry, "Direct Server"), Some(Action::Service));
-            assert_eq!(action(family, View::Entry, "Premium instant download"), None);
+            assert_eq!(
+                action(family, View::Entry, "Direct Server"),
+                Some(Action::Service)
+            );
+            assert_eq!(
+                action(family, View::Entry, "Premium instant download"),
+                None
+            );
         }
     }
 
     #[test]
     fn retain_direct_siblings_but_ignore_packs_instant_links_and_hidden_workflows() {
-        assert_eq!(action(Family::File, View::Entry, "DIRECT DL"), Some(Action::File("Direct")));
-        assert_eq!(action(Family::Drive, View::Entry, "Resume Cloud"),
-            Some(Action::List(View::Resume)));
-        assert_eq!(action(Family::Hub, View::Entry, "FSLv2"), Some(Action::File("FSL V2")));
-        for label in ["Instant Download", "Resume Worker Bot", "Premium Direct Server",
-            "Server : 10Gbps", "Download File trailer", "Cloud Download [R2] pack"]
-        {
+        assert_eq!(
+            action(Family::File, View::Entry, "DIRECT DL"),
+            Some(Action::File("Direct"))
+        );
+        assert_eq!(
+            action(Family::Drive, View::Entry, "Resume Cloud"),
+            Some(Action::List(View::Resume))
+        );
+        assert_eq!(
+            action(Family::Hub, View::Entry, "FSLv2"),
+            Some(Action::File("FSL V2"))
+        );
+        for label in [
+            "Instant Download",
+            "Resume Worker Bot",
+            "Premium Direct Server",
+            "Server : 10Gbps",
+            "Download File trailer",
+            "Cloud Download [R2] pack",
+        ] {
             for family in [Family::Hub, Family::Drive, Family::File] {
                 assert_eq!(action(family, View::Entry, label), None);
             }

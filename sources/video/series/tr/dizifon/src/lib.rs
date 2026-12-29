@@ -9,9 +9,7 @@ impl Provider for Registration {
     const BASE: &'static str = "https://www.dizifon.cc";
     const NAME: &'static str = "Dizifon";
     const INFO: &'static str = "Asya dizileri ve anime dizininde ülke ve türe göre keşif.";
-    const PREFIXES: &'static [(&'static str, &'static str)] = &[
-        ("dizi/", "series"),
-    ];
+    const PREFIXES: &'static [(&'static str, &'static str)] = &[("dizi/", "series")];
     const SEARCH: (&'static str, &'static str) = ("", "s");
 
     shelves!(

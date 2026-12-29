@@ -1,46 +1,71 @@
 use crate::{SITE, reader::*};
 use omnira_source_sdk::{simple::encode_query_component as encode, templates::catalog::Select};
 
-const COUNTRY: Select<'static> = Select { id: "country", label: "Quốc gia", options: &[
-    ("Tất cả", "0"),
-    ("Trung Quốc", "1"),
-    ("Việt Nam", "2"),
-    ("Hàn Quốc", "3"),
-    ("Nhật Bản", "4"),
-    ("Mỹ", "5"),
-] };
-const STATUS: Select<'static> = Select { id: "status", label: "Tình trạng", options: &[
-    ("Tất cả", "-1"),
-    ("Đang tiến hành", "0"),
-    ("Hoàn thành", "2"),
-] };
-const MINCHAPTER: Select<'static> = Select { id: "minchapter", label: "Số lượng chương", options: &[
-    ("0", "0"),
-    (">= 100", "100"),
-    (">= 200", "200"),
-    (">= 300", "300"),
-    (">= 400", "400"),
-    (">= 500", "500"),
-] };
-const SORT: Select<'static> = Select { id: "sort", label: "Sắp xếp", options: &[
-    ("Lượt xem giảm dần", "4"),
-    ("Ngày đăng giảm dần", "0"),
-    ("Ngày đăng tăng dần", "1"),
-    ("Ngày cập nhật giảm dần", "2"),
-    ("Ngày cập nhật tăng dần", "3"),
-    ("Lượt xem tăng dần", "5"),
-] };
+const COUNTRY: Select<'static> = Select {
+    id: "country",
+    label: "Quốc gia",
+    options: &[
+        ("Tất cả", "0"),
+        ("Trung Quốc", "1"),
+        ("Việt Nam", "2"),
+        ("Hàn Quốc", "3"),
+        ("Nhật Bản", "4"),
+        ("Mỹ", "5"),
+    ],
+};
+const STATUS: Select<'static> = Select {
+    id: "status",
+    label: "Tình trạng",
+    options: &[
+        ("Tất cả", "-1"),
+        ("Đang tiến hành", "0"),
+        ("Hoàn thành", "2"),
+    ],
+};
+const MINCHAPTER: Select<'static> = Select {
+    id: "minchapter",
+    label: "Số lượng chương",
+    options: &[
+        ("0", "0"),
+        (">= 100", "100"),
+        (">= 200", "200"),
+        (">= 300", "300"),
+        (">= 400", "400"),
+        (">= 500", "500"),
+    ],
+};
+const SORT: Select<'static> = Select {
+    id: "sort",
+    label: "Sắp xếp",
+    options: &[
+        ("Lượt xem giảm dần", "4"),
+        ("Ngày đăng giảm dần", "0"),
+        ("Ngày đăng tăng dần", "1"),
+        ("Ngày cập nhật giảm dần", "2"),
+        ("Ngày cập nhật tăng dần", "3"),
+        ("Lượt xem tăng dần", "5"),
+    ],
+};
 
 #[path = "../../../../../templates/mihon_regional/truyen_grid.rs"]
 mod grid;
-pub use grid::{catalog, chapters, details, images};
 use grid::Layout;
+pub use grid::{catalog, chapters, details, images};
 
 pub fn filters() -> Vec<FilterDef> {
     vec![
-        COUNTRY.definition(), STATUS.definition(), MINCHAPTER.definition(), SORT.definition(),
-        FilterDef::Text { id: "genres".into(), label: "Thể loại".into() },
-        FilterDef::Text { id: "excluded".into(), label: "Loại trừ".into() },
+        COUNTRY.definition(),
+        STATUS.definition(),
+        MINCHAPTER.definition(),
+        SORT.definition(),
+        FilterDef::Text {
+            id: "genres".into(),
+            label: "Thể loại".into(),
+        },
+        FilterDef::Text {
+            id: "excluded".into(),
+            label: "Loại trừ".into(),
+        },
     ]
 }
 
@@ -51,7 +76,10 @@ fn direct(path: &str) -> ResultOf<String> {
 fn genre_ids(input: &str, values: &[(String, String)]) -> ResultOf<String> {
     let mut ids = vec![];
     for name in input.split(',').map(str::trim).filter(|s| !s.is_empty()) {
-        let (_, id) = values.iter().find(|(label, _)| label.eq_ignore_ascii_case(name)).ok_or(UNSUPPORTED)?;
+        let (_, id) = values
+            .iter()
+            .find(|(label, _)| label.eq_ignore_ascii_case(name))
+            .ok_or(UNSUPPORTED)?;
         ids.push(decimal(id)?);
     }
     Ok(encode(&ids.join(",")))
@@ -106,12 +134,19 @@ const GENRES: &[(&str, &str)] = &[
 ];
 
 const LAYOUT: Layout = Layout {
-    cards: "ul.grid > li", link: ".book_info .qtip a", name: None,
-    cover: ".book_avatar img", thumbnail: &["src"], heading: "h1",
-    poster: "img[itemprop='image']", tags: ".list01 li",
+    cards: "ul.grid > li",
+    link: ".book_info .qtip a",
+    name: None,
+    cover: ".book_avatar img",
+    thumbnail: &["src"],
+    heading: "h1",
+    poster: "img[itemprop='image']",
+    tags: ".list01 li",
     chapter: "div.works-chapter-list div.works-chapter-item a",
-    images: ".page-chapter img:not([src*='stress.gif'])", fields: &["src"],
-    unique: false, numbered_pager: true,
+    images: ".page-chapter img:not([src*='stress.gif'])",
+    fields: &["src"],
+    unique: false,
+    numbered_pager: true,
 };
 
 pub fn validate(path: &str) -> ResultOf<()> {
@@ -120,7 +155,11 @@ pub fn validate(path: &str) -> ResultOf<()> {
 }
 
 fn listing(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf<String> {
-    let suffix = if n > 1 { format!("/trang-{n}") } else { String::new() };
+    let suffix = if n > 1 {
+        format!("/trang-{n}")
+    } else {
+        String::new()
+    };
     match mode {
         "popular" => return Ok(format!("{SITE}/truyen-yeu-thich{suffix}")),
         "latest" => return Ok(format!("{SITE}/truyen-moi-cap-nhat{suffix}")),
@@ -133,7 +172,10 @@ fn listing(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf<Str
             args.push(format!("{}={value}", filter.id));
         }
     }
-    let values: Vec<_> = GENRES.iter().map(|(label, id)| (label.to_string(), id.to_string())).collect();
+    let values: Vec<_> = GENRES
+        .iter()
+        .map(|(label, id)| (label.to_string(), id.to_string()))
+        .collect();
     let wanted = genre_ids(filter_text(filters, "genres"), &values)?;
     let excluded = genre_ids(filter_text(filters, "excluded"), &values)?;
     if !wanted.is_empty() || !excluded.is_empty() {
@@ -148,6 +190,13 @@ fn listing(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf<Str
 }
 
 fn facts(doc: &Node) -> ResultOf<(Option<String>, Option<String>)> {
-    let credits: Vec<_> = doc.select(".list-info .org")?.iter().map(Node::text).collect();
-    Ok(((!credits.is_empty()).then(|| credits.join(", ")), field(doc, ".list-info .status > p:last-child")?))
+    let credits: Vec<_> = doc
+        .select(".list-info .org")?
+        .iter()
+        .map(Node::text)
+        .collect();
+    Ok((
+        (!credits.is_empty()).then(|| credits.join(", ")),
+        field(doc, ".list-info .status > p:last-child")?,
+    ))
 }

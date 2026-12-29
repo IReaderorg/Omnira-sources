@@ -9,12 +9,19 @@ use omnira_source_sdk::{
 };
 
 pub fn request_page(origin: &str, url: &str) -> Result<String> {
-    let route = url.strip_prefix(origin).and_then(|u| u.strip_prefix('/'))
+    let route = url
+        .strip_prefix(origin)
+        .and_then(|u| u.strip_prefix('/'))
         .ok_or(Failure::Permission)?;
-    if route.is_empty() || route.len() > 256 || route.contains(['?', '#', '%', '\\'])
+    if route.is_empty()
+        || route.len() > 256
+        || route.contains(['?', '#', '%', '\\'])
         || route.trim_end_matches('/').split('/').any(|s| {
-            s.is_empty() || matches!(s, "." | "..")
-                || !s.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'))
+            s.is_empty()
+                || matches!(s, "." | "..")
+                || !s
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'))
         })
     {
         return Err(Failure::Permission);
@@ -30,9 +37,14 @@ pub(crate) fn get_text(origin: &str, url: &str) -> Result<String> {
 /// Do not follow the server's next location. Unless this service has a
 /// dedicated, reviewed handoff, content() refuses every redirect.
 pub(crate) fn response(origin: &str, url: &str) -> Result<HostHttpResponse> {
-    url.strip_prefix(origin).and_then(|v| v.strip_prefix('/'))
-        .filter(|v| !v.starts_with('/') && v.len() <= 1024 && !v.contains(['#', '\\'])
-            && !v.chars().any(char::is_control))
+    url.strip_prefix(origin)
+        .and_then(|v| v.strip_prefix('/'))
+        .filter(|v| {
+            !v.starts_with('/')
+                && v.len() <= 1024
+                && !v.contains(['#', '\\'])
+                && !v.chars().any(char::is_control)
+        })
         .ok_or(Failure::Permission)?;
     let mut request = HostHttpRequest::get(url);
     request.allow_redirects = false;
@@ -53,9 +65,11 @@ pub(crate) fn response(origin: &str, url: &str) -> Result<HostHttpResponse> {
     if reply.final_url != url {
         return Err(Failure::Permission);
     }
-    if reply.headers.iter().any(|(k, v)| {
-        k.eq_ignore_ascii_case("cf-mitigated") && v.eq_ignore_ascii_case("challenge")
-    }) || reply.body.contains("<title>Just a moment...</title>")
+    if reply
+        .headers
+        .iter()
+        .any(|(k, v)| k.eq_ignore_ascii_case("cf-mitigated") && v.eq_ignore_ascii_case("challenge"))
+        || reply.body.contains("<title>Just a moment...</title>")
         || reply.body.contains("challenges.cloudflare.com/turnstile")
     {
         return Err(Failure::Verification);

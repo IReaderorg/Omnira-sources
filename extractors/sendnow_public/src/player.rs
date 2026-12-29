@@ -2,13 +2,14 @@
 //! One selected, independently approved public page. No session, hidden
 //! input, redirect, client assertion or playlist request enters this code.
 use crate::{
-    SITE, page::request_page,
+    SITE,
+    page::request_page,
     routes::{Service, km_file, km_route},
 };
 use omnira_regional_video::{
     episode, media, players,
     routing::{CHOICES, ROUTING, selected},
-    web::{self, Result, Row, field},
+    web::{self, Result as WebResult, Row, field},
 };
 use omnira_source_sdk::{
     ExtendedSource, Source,
@@ -34,7 +35,11 @@ macro_rules! public_control {
 const PUBLIC: &str = concat!(public_control!(""), ":not([aria-disabled=true])");
 // A single projection preserves the order of interleaved KMCloud mirrors.
 // Project the ARIA flags as columns to stay within the host selector budget.
-const MIRRORS: &str = concat!(public_control!("a[href]"), ",", public_control!("iframe[src]"));
+const MIRRORS: &str = concat!(
+    public_control!("a[href]"),
+    ",",
+    public_control!("iframe[src]")
+);
 const _: () = assert!(MIRRORS.len() <= 512);
 
 #[derive(Default)]
@@ -52,21 +57,44 @@ impl Source for PublicService {
             nsfw: false,
             base_urls: vec![SITE.origin().into()],
             supports_latest: false,
-            description: format!("Resolve a selected public {} file and its available tracks.", SITE.label()),
+            description: format!(
+                "Resolve a selected public {} file and its available tracks.",
+                SITE.label()
+            ),
         }
     }
 }
 
 fn unsuitable(raw: &str) -> bool {
-    raw.len() > 2048 || raw.contains("18+")
-        || raw.to_ascii_lowercase().split(|c: char| !c.is_alphanumeric()).any(|word| {
-            matches!(word, "adult" | "xxx" | "nsfw" | "unrated" | "uncensored" | "drm" | "teaser"
-                | "locked" | "subscription" | "premium" | "trailer" | "sample" | "preview")
-        })
+    raw.len() > 2048
+        || raw.contains("18+")
+        || raw
+            .to_ascii_lowercase()
+            .split(|c: char| !c.is_alphanumeric())
+            .any(|word| {
+                matches!(
+                    word,
+                    "adult"
+                        | "xxx"
+                        | "nsfw"
+                        | "unrated"
+                        | "uncensored"
+                        | "drm"
+                        | "teaser"
+                        | "locked"
+                        | "subscription"
+                        | "premium"
+                        | "trailer"
+                        | "sample"
+                        | "preview"
+                )
+            })
 }
 
 fn public_url(base: &str, raw: &str) -> Option<String> {
-    if unsuitable(raw) || raw.starts_with("//") || raw.contains(['?', '#', '%', '\\'])
+    if unsuitable(raw)
+        || raw.starts_with("//")
+        || raw.contains(['?', '#', '%', '\\'])
         || raw.split('/').any(|s| matches!(s, "." | ".."))
     {
         return None;
@@ -76,8 +104,12 @@ fn public_url(base: &str, raw: &str) -> Option<String> {
 
 fn height(label: &str) -> Option<u32> {
     media::quality(label).or_else(|| {
-        label.trim().parse::<u32>().ok().filter(|v| matches!(*v, 144 | 240 | 360 | 480 | 540 | 576
-            | 720 | 1080 | 1440 | 2160))
+        label.trim().parse::<u32>().ok().filter(|v| {
+            matches!(
+                *v,
+                144 | 240 | 360 | 480 | 540 | 576 | 720 | 1080 | 1440 | 2160
+            )
+        })
     })
 }
 
@@ -87,11 +119,18 @@ fn identity(url: &str) -> String {
     format!("{:x}", hasher.finish())
 }
 
-fn media_rows(html: &str) -> Result<Vec<Row>> {
+fn media_rows(html: &str) -> WebResult<Vec<Row>> {
     let fields = &[
-        ("", "src"), ("", "type"), ("", "res"), ("", "label"),
-        ("", "size"), ("", "data-quality"), ("", "srclang"), ("", "kind"),
-        ("", "lang"), ("", "data-language"),
+        ("", "src"),
+        ("", "type"),
+        ("", "res"),
+        ("", "label"),
+        ("", "size"),
+        ("", "data-quality"),
+        ("", "srclang"),
+        ("", "kind"),
+        ("", "lang"),
+        ("", "data-language"),
     ];
     let videos = web::rows(html, "video", &[("", "id")], 2)?;
     if !videos.is_empty() {
@@ -111,12 +150,23 @@ fn media_rows(html: &str) -> Result<Vec<Row>> {
             return Err(Failure::Unavailable);
         }
         let mut files = web::rows(
-            html, &format!("video[src],video source[src]{PUBLIC}"), fields, 64,
+            html,
+            &format!("video[src],video source[src]{PUBLIC}"),
+            fields,
+            64,
         )?;
-        files.extend(web::rows(html, &format!("video track[srclang][src]{PUBLIC}"), fields, 64)?);
+        files.extend(web::rows(
+            html,
+            &format!("video track[srclang][src]{PUBLIC}"),
+            fields,
+            64,
+        )?);
         return Ok(files);
     }
-    if matches!(SITE, Service::FourShared | Service::Vidoza | Service::Videzz) {
+    if matches!(
+        SITE,
+        Service::FourShared | Service::Vidoza | Service::Videzz
+    ) {
         // These pages may expose source controls without a wrapping
         // video element. Exclude unrelated or hidden media containers.
         let unrelated = concat!(
@@ -128,7 +178,11 @@ fn media_rows(html: &str) -> Result<Vec<Row>> {
         if excluded.len() > 64 {
             return Err(Failure::InvalidResponse);
         }
-        let control = if SITE == Service::FourShared { "source[type^='video/']" } else { "source" };
+        let control = if SITE == Service::FourShared {
+            "source[type^='video/']"
+        } else {
+            "source"
+        };
         let mut files = web::rows(html, &format!("{control}[src]{PUBLIC}"), fields, 64)?;
         files.retain(|file| !excluded.iter().any(|skip| field(skip, 0) == field(file, 0)));
         return Ok(files);
@@ -136,7 +190,7 @@ fn media_rows(html: &str) -> Result<Vec<Row>> {
     Ok(vec![])
 }
 
-fn visible_title(html: &str) -> Result<String> {
+fn visible_title(html: &str) -> WebResult<String> {
     let title = match SITE {
         Service::KmCloud => "h1.download-title",
         Service::VikingFile => "h2#filename",
@@ -147,23 +201,37 @@ fn visible_title(html: &str) -> Result<String> {
     if unsuitable(title) {
         return Err(Failure::Permission);
     }
-    if SITE == Service::KmCloud && !web::rows(
-        html, "form[action*='login'],.paywall,[data-premium=true],[data-private=true]",
-        &[("", "id")], 1,
-    )?.is_empty() {
+    if SITE == Service::KmCloud
+        && !web::rows(
+            html,
+            "form[action*='login'],.paywall,[data-premium=true],[data-private=true]",
+            &[("", "id")],
+            1,
+        )?
+        .is_empty()
+    {
         return Err(Failure::Permission);
     }
-    if SITE == Service::KoramaUp && !web::rows(
-        html, "form[method=post],form[method=POST],form input[type=hidden],.paywall",
-        &[("", "method")], 1,
-    )?.is_empty() {
+    if SITE == Service::KoramaUp
+        && !web::rows(
+            html,
+            "form[method=post],form[method=POST],form input[type=hidden],.paywall",
+            &[("", "method")],
+            1,
+        )?
+        .is_empty()
+    {
         // No form submission, ticket exchange or hidden-field lookup.
         return Err(Failure::Permission);
     }
     if !web::rows(
-        html, "input[type=password],form[data-premium],video[data-protected]",
-        &[("", "id")], 1,
-    )?.is_empty() {
+        html,
+        "input[type=password],form[data-premium],video[data-protected]",
+        &[("", "id")],
+        1,
+    )?
+    .is_empty()
+    {
         return Err(Failure::Permission);
     }
     Ok(title.to_owned())
@@ -182,38 +250,49 @@ impl Listing {
         self.tracks.iter().any(|v| v.kind == "video")
     }
 
-    fn append(&mut self, child: Listing) -> Result<()> {
+    fn append(&mut self, child: Listing) -> WebResult<()> {
         self.binding = episode::merge(self.binding, child.binding).ok_or(Failure::Stale)?;
         for track in child.tracks {
-            if !self.tracks.iter().any(|v| v.key == track.key
-                || v.kind == track.kind && v.url == track.url && v.language == track.language)
-            {
+            if !self.tracks.iter().any(|v| {
+                v.key == track.key
+                    || v.kind == track.kind && v.url == track.url && v.language == track.language
+            }) {
                 self.tracks.push(track);
             }
         }
         self.captions.extend(child.captions);
         for mirror in child.mirrors {
-            if !self.mirrors.iter().any(|v| v.deferred_key == mirror.deferred_key) {
+            if !self
+                .mirrors
+                .iter()
+                .any(|v| v.deferred_key == mirror.deferred_key)
+            {
                 self.mirrors.push(mirror);
             }
         }
         Ok(())
     }
 
-    fn finish(mut self, request: &Request) -> Result<Page> {
+    fn finish(mut self, request: &Request) -> WebResult<Page> {
         let direct = self.has_video();
-        self.tracks.retain(|track| track.kind != "subtitle" || direct
-            && self.captions.iter().all(|(key, bound)| {
-                key != &track.key || episode::merge(self.binding, *bound).is_some()
-            }));
+        self.tracks.retain(|track| {
+            track.kind != "subtitle"
+                || direct
+                    && self.captions.iter().all(|(key, bound)| {
+                        key != &track.key || episode::merge(self.binding, *bound).is_some()
+                    })
+        });
         self.tracks.extend(self.mirrors);
         selected(request, Edition::video(), SITE.label(), self.tracks)
     }
 }
 
 fn load_files(
-    url: &str, html: &str, title: &str, scope: episode::Coordinates,
-) -> Result<Listing> {
+    url: &str,
+    html: &str,
+    title: &str,
+    scope: episode::Coordinates,
+) -> WebResult<Listing> {
     let mut items = media_rows(html)?;
     let anchor = match SITE {
         Service::SendNow => Some("a[href]"),
@@ -222,24 +301,45 @@ fn load_files(
         _ => None,
     };
     if let Some(anchor) = anchor {
-        let anchors = web::rows(html, &format!("{anchor}{PUBLIC}"), &[
-            ("", "href"), ("", "type"), ("", ""), ("", "title"), ("", "size"),
-            ("", "data-quality"), ("", "hreflang"),
-        ], 64)?;
+        let anchors = web::rows(
+            html,
+            &format!("{anchor}{PUBLIC}"),
+            &[
+                ("", "href"),
+                ("", "type"),
+                ("", ""),
+                ("", "title"),
+                ("", "size"),
+                ("", "data-quality"),
+                ("", "hreflang"),
+            ],
+            64,
+        )?;
         items.extend(anchors);
     }
-    let mut listing = Listing { binding: scope, ..Listing::default() };
+    let mut listing = Listing {
+        binding: scope,
+        ..Listing::default()
+    };
     for item in items {
         let Some(file) = field(&item, 0).and_then(|value| public_url(url, value)) else {
             continue;
         };
-        if file == url || [2, 3].into_iter().filter_map(|n| field(&item, n)).any(unsuitable) {
+        if file == url
+            || [2, 3]
+                .into_iter()
+                .filter_map(|n| field(&item, n))
+                .any(unsuitable)
+        {
             continue;
         }
         let Some(evidence) = [
-            field(&item, 2).unwrap_or_default(), field(&item, 3).unwrap_or_default(),
+            field(&item, 2).unwrap_or_default(),
+            field(&item, 3).unwrap_or_default(),
             episode::filename(&file),
-        ].into_iter().try_fold(scope, episode::include) else {
+        ]
+        .into_iter()
+        .try_fold(scope, episode::include) else {
             continue;
         };
         let declared = field(&item, 1);
@@ -262,15 +362,19 @@ fn load_files(
         if SITE == Service::KoramaUp && !file.to_ascii_lowercase().ends_with(".mp4") {
             continue;
         }
-        let q = (2..=5).filter_map(|n| field(&item, n)).find_map(height)
-            .or_else(|| height(&file)).or_else(|| height(title));
+        let q = (2..=5)
+            .filter_map(|n| field(&item, n))
+            .find_map(height)
+            .or_else(|| height(&file))
+            .or_else(|| height(title));
         let explicit = field(&item, 8).or_else(|| field(&item, 9));
-        let (hint, multi) = media::audio_hint(&format!("{} {}",
-            field(&item, 2).unwrap_or_default(), field(&item, 3).unwrap_or_default()));
+        let (hint, multi) = media::audio_hint(&format!(
+            "{} {}",
+            field(&item, 2).unwrap_or_default(),
+            field(&item, 3).unwrap_or_default()
+        ));
         let audio = explicit.and_then(media::language).or(hint);
-        if let Some(mut track) = media::video(
-            &file, declared, SITE.label(), q, None, audio, &id,
-        ) {
+        if let Some(mut track) = media::video(&file, declared, SITE.label(), q, None, audio, &id) {
             track.seekable = true;
             if multi && audio.is_none() {
                 track.edition = Some("Multi Audio".into());
@@ -296,15 +400,17 @@ fn target(url: &str) -> Option<Track> {
 
 type Watch = (String, episode::Coordinates);
 
-fn gather(
-    page: &str, html: &str, id: &str, listing: &mut Listing,
-) -> Result<Option<Watch>> {
+fn gather(page: &str, html: &str, id: &str, listing: &mut Listing) -> WebResult<Option<Watch>> {
     let rows = web::rows(
         html,
         MIRRORS,
         &[
-            ("", "href"), ("", "src"), ("", ""), ("", "title"),
-            ("", "aria-disabled"), ("", "aria-hidden"),
+            ("", "href"),
+            ("", "src"),
+            ("", ""),
+            ("", "title"),
+            ("", "aria-disabled"),
+            ("", "aria-hidden"),
         ],
         128,
     )?;
@@ -316,7 +422,10 @@ fn gather(
     let mut child = None;
     let mut ambiguous = false;
     for row in rows {
-        if [4, 5].iter().any(|&i| field(&row, i).is_some_and(|s| s.eq_ignore_ascii_case("true"))) {
+        if [4, 5]
+            .iter()
+            .any(|&i| field(&row, i).is_some_and(|s| s.eq_ignore_ascii_case("true")))
+        {
             continue;
         }
         let title = field(&row, 3).unwrap_or_default();
@@ -324,14 +433,18 @@ fn gather(
         if unsuitable(label) || unsuitable(title) {
             continue;
         }
-        let Some(evidence) = episode::include(scope, label)
-            .and_then(|pos| episode::include(pos, title))
-        else { continue };
+        let Some(evidence) =
+            episode::include(scope, label).and_then(|pos| episode::include(pos, title))
+        else {
+            continue;
+        };
         let raw = match (field(&row, 0), field(&row, 1)) {
             (Some(value), None) | (None, Some(value)) => value,
             _ => continue,
         };
-        let Some(url) = public_url(page, raw) else { continue };
+        let Some(url) = public_url(page, raw) else {
+            continue;
+        };
         if url == direct && url != page {
             // Both the public watch control and its exact file ID are required.
             let Some(stated) = episode::merge(child_scope, evidence) else {
@@ -350,16 +463,27 @@ fn gather(
     }
     listing.binding = selected;
     listing.mirrors = mirrors;
-    Ok(child.filter(|_| !ambiguous)
+    Ok(child
+        .filter(|_| !ambiguous)
         .and_then(|url| episode::merge(selected, child_scope).map(|pos| (url, pos))))
 }
 
 fn km_page(
-    page: &str, html: &str, id: &str, title: &str, scope: episode::Coordinates,
-) -> Result<(Listing, Option<Watch>)> {
+    page: &str,
+    html: &str,
+    id: &str,
+    title: &str,
+    scope: episode::Coordinates,
+) -> WebResult<(Listing, Option<Watch>)> {
     let (mut listing, mut conflicting_media) = match load_files(page, html, title, scope) {
         Ok(listing) => (listing, false),
-        Err(Failure::Stale) => (Listing { binding: scope, ..Listing::default() }, true),
+        Err(Failure::Stale) => (
+            Listing {
+                binding: scope,
+                ..Listing::default()
+            },
+            true,
+        ),
         Err(other) => return Err(other),
     };
     if !conflicting_media {
@@ -367,12 +491,20 @@ fn km_page(
             Ok((tracks, binding)) => {
                 // Two independent players must not be combined merely
                 // because the page displays them side by side.
-                if !tracks.is_empty() && (!listing.has_video() || tracks.iter().any(|item| {
-                    item.kind == "video" && listing.tracks.iter().any(|visible| {
-                        visible.kind == "video" && visible.url == item.url
-                    })
-                })) {
-                    listing.append(Listing { tracks, binding, ..Listing::default() })?;
+                if !tracks.is_empty()
+                    && (!listing.has_video()
+                        || tracks.iter().any(|item| {
+                            item.kind == "video"
+                                && listing.tracks.iter().any(|visible| {
+                                    visible.kind == "video" && visible.url == item.url
+                                })
+                        }))
+                {
+                    listing.append(Listing {
+                        tracks,
+                        binding,
+                        ..Listing::default()
+                    })?;
                 }
             }
             Err(Failure::Unavailable) => {}
@@ -399,19 +531,26 @@ fn km_page(
     Ok((listing, next))
 }
 
-fn selected_page(request: &Request, page: &str, html: &str) -> Result<Page> {
+fn selected_page(request: &Request, page: &str, html: &str) -> WebResult<Page> {
     let title = visible_title(html)?;
     let scope = episode::explicit(&title).ok_or(Failure::Stale)?;
     if SITE == Service::KmCloud {
         let id = SITE.code(page).ok_or(Failure::Permission)?;
         let (mut listing, listed) = km_page(page, html, id, &title, scope)?;
-        if !listing.has_video() && let Some((child, bound)) = listed {
+        if !listing.has_video()
+            && let Some((child, bound)) = listed
+        {
             // At most one extra local GET. Never follow a nested watch link.
             match request_page(SITE.origin(), &child) {
                 Ok(body) => {
                     let child_title = visible_title(&body)?;
-                    let hint = if child_title.is_empty() { &title } else { &child_title };
-                    let next = episode::include(bound, &child_title).ok_or(Failure::Stale)
+                    let hint = if child_title.is_empty() {
+                        &title
+                    } else {
+                        &child_title
+                    };
+                    let next = episode::include(bound, &child_title)
+                        .ok_or(Failure::Stale)
                         .and_then(|pos| km_page(&child, &body, id, hint, pos));
                     match next {
                         Ok((other, _)) => listing.append(other)?,
@@ -430,21 +569,30 @@ fn selected_page(request: &Request, page: &str, html: &str) -> Result<Page> {
         // Upstream Vidoza uses the literal sourcesCode branch. The named
         // EgyDead extractor also supports source elements. Combine only
         // when the same player is demonstrably represented by both.
-        let page_scope = episode::merge(players::page_scope(html)?, listing.binding)
-            .ok_or(Failure::Stale)?;
+        let page_scope =
+            episode::merge(players::page_scope(html)?, listing.binding).ok_or(Failure::Stale)?;
         let video = listing.has_video();
         let files = &mut listing.tracks;
         let listed = match players::tracks(
-            SITE.origin(), SITE.label(), players::Layout::Vidoza, page_scope, html,
+            SITE.origin(),
+            SITE.label(),
+            players::Layout::Vidoza,
+            page_scope,
+            html,
         ) {
             Err(Failure::Unavailable | Failure::InvalidResponse) if video => Vec::new(),
             other => other?,
         };
-        if !video || listed.iter().any(|v| v.kind == "video"
-            && files.iter().any(|f| f.kind == "video" && f.url == v.url))
+        if !video
+            || listed.iter().any(|v| {
+                v.kind == "video" && files.iter().any(|f| f.kind == "video" && f.url == v.url)
+            })
         {
             for track in listed {
-                if !files.iter().any(|f| f.key == track.key || f.url == track.url && f.kind == track.kind) {
+                if !files
+                    .iter()
+                    .any(|f| f.key == track.key || f.url == track.url && f.kind == track.kind)
+                {
                     if files.len() == 64 {
                         return Err(Failure::InvalidResponse);
                     }
@@ -459,20 +607,25 @@ fn selected_page(request: &Request, page: &str, html: &str) -> Result<Page> {
 impl ExtendedSource for PublicService {
     fn capabilities(&self) -> Vec<Capability> {
         let mut features = extractor::required();
-        features.extend([RESOLVE.required(), UTILITIES.required(), HTML_ROWS.required()]);
+        features.extend([
+            RESOLVE.required(),
+            UTILITIES.required(),
+            HTML_ROWS.required(),
+        ]);
         if SITE == Service::KmCloud {
             // KMCloudExtractor.handleKMCloudHop refers the visible watch
             // page back to its actual item. Only the host owns navigation
             // context. Both GETs remain cookie-free and refuse redirects.
             features.extend([
-                ROUTING.optional(), CHOICES.optional(),
+                ROUTING.optional(),
+                CHOICES.optional(),
                 Feature::new("host.extractor_context", 1).optional(),
             ]);
         }
         features
     }
 
-    fn resolve(&self, request: &Request) -> Result<Page> {
+    fn resolve(&self, request: &Request) -> WebResult<Page> {
         let (key, cursor) = request.extraction()?;
         if cursor.is_some() {
             return Err(Failure::Unsupported);

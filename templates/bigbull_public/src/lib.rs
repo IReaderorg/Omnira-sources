@@ -53,25 +53,38 @@ pub trait Provider: Sized {
     const IFRAMES: &'static str = "iframe";
 
     fn list(section: &str, n: u32) -> Result<BookPage> {
-        if n > 1 { return Ok(web::empty()); }
-        let i = Self::LISTS.iter().position(|(key, _)| *key == section).ok_or(Failure::Unsupported)?;
+        if n > 1 {
+            return Ok(web::empty());
+        }
+        let i = Self::LISTS
+            .iter()
+            .position(|(key, _)| *key == section)
+            .ok_or(Failure::Unsupported)?;
         let path = Self::PATHS.get(i).ok_or(Failure::Unsupported)?;
         index::<Self>(&format!("{}/{path}", Self::BASE), section, n, None)
     }
 
-    fn playback_path(path: &str) -> Result<String> { Ok(path.to_owned()) }
+    fn playback_path(path: &str) -> Result<String> {
+        Ok(path.to_owned())
+    }
 
     fn controls(_html: &str, _edition: Edition<'_>, _choices: &mut Players) -> Result<()> {
         Ok(())
     }
 
-    fn cards(_: &str) -> &'static str { "a[href]" }
+    fn cards(_: &str) -> &'static str {
+        "a[href]"
+    }
 
     fn search(term: &str, n: u32) -> Result<BookPage> {
-        if n > 1 && !Self::PAGED_SEARCH { return Ok(web::empty()); }
+        if n > 1 && !Self::PAGED_SEARCH {
+            return Ok(web::empty());
+        }
         let (path, key) = Self::SEARCH;
         let mut url = web::query(&format!("{}/{path}", Self::BASE), key, term)?;
-        if n > 1 { url.push_str(&format!("&paged={n}")); }
+        if n > 1 {
+            url.push_str(&format!("&paged={n}"));
+        }
         index::<Self>(&url, "search", n, Some(term))
     }
 }
@@ -81,27 +94,73 @@ fn permitted<T: Provider>(path: &str) -> bool {
         return false;
     }
     let lower = path.trim_end_matches('/').to_ascii_lowercase();
-    if T::EXCLUDE.iter().any(|s| lower.split('/').next() == Some(*s))
-        || lower.contains("fragman") || lower.contains("yetiskin") || lower.contains("erotik")
-        || lower.contains("izle-18") || lower.contains("bos-video") || lower.contains("reklam")
+    if T::EXCLUDE
+        .iter()
+        .any(|s| lower.split('/').next() == Some(*s))
+        || lower.contains("fragman")
+        || lower.contains("yetiskin")
+        || lower.contains("erotik")
+        || lower.contains("izle-18")
+        || lower.contains("bos-video")
+        || lower.contains("reklam")
         || T::PATHS.iter().any(|v| v.trim_end_matches('/') == lower)
     {
         return false;
     }
-    !lower.split('/').any(|part| part.starts_with("wp-") || matches!(part, "tag" | "etiket" |
-        "category" | "kategori" | "dizi-kategori" | "tur" | "film-tur" | "dizi-tur" | "ulke" |
-        "page" | "oyuncu" | "ara" | "search" | "arama" | "hakkimizda" | "iletisim" | "uye-ol" |
-        "giris" | "kayit" | "feed" | "verify" | "admin" | "settings" | "profil" | "reset" |
-        "subscribe" | "delete" | "share" | "member" | "api" | "yil" | "embed" | "player"))
+    !lower.split('/').any(|part| {
+        part.starts_with("wp-")
+            || matches!(
+                part,
+                "tag"
+                    | "etiket"
+                    | "category"
+                    | "kategori"
+                    | "dizi-kategori"
+                    | "tur"
+                    | "film-tur"
+                    | "dizi-tur"
+                    | "ulke"
+                    | "page"
+                    | "oyuncu"
+                    | "ara"
+                    | "search"
+                    | "arama"
+                    | "hakkimizda"
+                    | "iletisim"
+                    | "uye-ol"
+                    | "giris"
+                    | "kayit"
+                    | "feed"
+                    | "verify"
+                    | "admin"
+                    | "settings"
+                    | "profil"
+                    | "reset"
+                    | "subscribe"
+                    | "delete"
+                    | "share"
+                    | "member"
+                    | "api"
+                    | "yil"
+                    | "embed"
+                    | "player"
+            )
+    })
 }
 
 fn kind<T: Provider>(path: &str) -> Result<&'static str> {
-    if !permitted::<T>(path) { return Err(Failure::Permission); }
+    if !permitted::<T>(path) {
+        return Err(Failure::Permission);
+    }
     let clean = path.trim_end_matches('/');
     for &(prefix, kind) in T::PREFIXES {
         if let Some(rest) = clean.strip_prefix(prefix).filter(|s| !s.is_empty()) {
-            if prefix.is_empty() && rest.contains('/') { continue; }
-            if kind == "movie" && serial::has_marker(clean) { continue; }
+            if prefix.is_empty() && rest.contains('/') {
+                continue;
+            }
+            if kind == "movie" && serial::has_marker(clean) {
+                continue;
+            }
             return Ok(kind);
         }
     }
@@ -109,43 +168,77 @@ fn kind<T: Provider>(path: &str) -> Result<&'static str> {
 }
 
 fn normalize(text: &str) -> String {
-    text.chars().map(|c| match c {
-        'ç' | 'Ç' => 'c',
-        'ı' | 'İ' | 'î' | 'Î' => 'i',
-        'ş' | 'Ş' => 's',
-        'ğ' | 'Ğ' => 'g',
-        'ü' | 'Ü' | 'û' | 'Û' => 'u',
-        'ö' | 'Ö' => 'o',
-        'â' | 'Â' => 'a',
-        '-' | '_' => ' ',
-        other => other.to_ascii_lowercase(),
-    }).collect()
+    text.chars()
+        .map(|c| match c {
+            'ç' | 'Ç' => 'c',
+            'ı' | 'İ' | 'î' | 'Î' => 'i',
+            'ş' | 'Ş' => 's',
+            'ğ' | 'Ğ' => 'g',
+            'ü' | 'Ü' | 'û' | 'Û' => 'u',
+            'ö' | 'Ö' => 'o',
+            'â' | 'Â' => 'a',
+            '-' | '_' => ' ',
+            other => other.to_ascii_lowercase(),
+        })
+        .collect()
 }
 
 fn title_valid(title: &str) -> bool {
-    !title.is_empty() && title.len() <= 512 && !title.eq_ignore_ascii_case("poster")
-        && !excluded(title) && !normalize(title).contains("fragman")
+    !title.is_empty()
+        && title.len() <= 512
+        && !title.eq_ignore_ascii_case("poster")
+        && !excluded(title)
+        && !normalize(title).contains("fragman")
 }
 
 pub fn page_of<T: Provider>(html: &str, selector: &str, query: Option<&str>) -> Result<BookPage> {
     let mut page = web::empty();
     let mut keys = BTreeSet::new();
     let needle = query.map(normalize);
-    for item in rows(html, selector, &[
-        ("", "href"), ("", "title"), ("img", "title"), ("img", "alt"), ("img", "data-src"),
-        ("img", "src"), ("img", "data-original"), (".name, .title, h2, h3, b", ""),
-        ("", ""), ("img", "data-lazy-src"), ("", "data-title"),
-    ], 512)? {
+    for item in rows(
+        html,
+        selector,
+        &[
+            ("", "href"),
+            ("", "title"),
+            ("img", "title"),
+            ("img", "alt"),
+            ("img", "data-src"),
+            ("img", "src"),
+            ("img", "data-original"),
+            (".name, .title, h2, h3, b", ""),
+            ("", ""),
+            ("img", "data-lazy-src"),
+            ("", "data-title"),
+        ],
+        512,
+    )? {
         let Some(url) = field(&item, 0) else { continue };
-        let Some(label) = [10, 1, 2, 7, 3, 8].into_iter().filter_map(|i| field(&item, i))
-            .find(|v| !v.eq_ignore_ascii_case("poster")) else { continue };
-        if !title_valid(label) || field(&item, 8).is_some_and(excluded) { continue; }
-        let Some(img) = [4, 6, 9, 5].into_iter().find_map(|i| field(&item, i)) else { continue };
-        let Some(path) = web::path::<Channel<T>>(url) else { continue };
-        if needle.as_deref().is_some_and(|v| !normalize(label).contains(v) && !normalize(path).contains(v)) {
+        let Some(label) = [10, 1, 2, 7, 3, 8]
+            .into_iter()
+            .filter_map(|i| field(&item, i))
+            .find(|v| !v.eq_ignore_ascii_case("poster"))
+        else {
+            continue;
+        };
+        if !title_valid(label) || field(&item, 8).is_some_and(excluded) {
             continue;
         }
-        if keys.contains(path) { continue; }
+        let Some(img) = [4, 6, 9, 5].into_iter().find_map(|i| field(&item, i)) else {
+            continue;
+        };
+        let Some(path) = web::path::<Channel<T>>(url) else {
+            continue;
+        };
+        if needle
+            .as_deref()
+            .is_some_and(|v| !normalize(label).contains(v) && !normalize(path).contains(v))
+        {
+            continue;
+        }
+        if keys.contains(path) {
+            continue;
+        }
         if let Some(book) = web::item::<Channel<T>>(path, label, Some(img)) {
             keys.insert(path.to_owned());
             page.books.push(book);
@@ -159,9 +252,13 @@ fn index<T: Provider>(url: &str, section: &str, n: u32, q: Option<&str>) -> Resu
     let mut page = page_of::<T>(&html, T::cards(section), q)?;
     if !page.books.is_empty() && q.is_some() && T::PAGED_SEARCH {
         let next = n + 1;
-        page.has_next_page = !rows(&html,
+        page.has_next_page = !rows(
+            &html,
             &format!("a[rel=next], a[href$='&paged={next}'], a[href*='/page/{next}/']"),
-            &[("", "href")], 24)?.is_empty();
+            &[("", "href")],
+            24,
+        )?
+        .is_empty();
     }
     Ok(page)
 }
@@ -177,22 +274,52 @@ impl<T: Provider> Web for Channel<T> {
     const EXTRACTOR_ROUTING: bool = true;
     const EXTRACTOR_CHOICES: bool = true;
 
-    fn list(section: &str, n: u32) -> Result<BookPage> { T::list(section, n) }
+    fn list(section: &str, n: u32) -> Result<BookPage> {
+        T::list(section, n)
+    }
 
-    fn search(q: &str, n: u32) -> Result<BookPage> { T::search(q, n) }
+    fn search(q: &str, n: u32) -> Result<BookPage> {
+        T::search(q, n)
+    }
 
-    fn kind(path: &str) -> Result<&'static str> { kind::<T>(path) }
+    fn kind(path: &str) -> Result<&'static str> {
+        kind::<T>(path)
+    }
 
     fn details(path: &str, html: &str) -> Result<BookDetails> {
-        let mut info = web::info::<Self>(path, html, &[
-            ("meta[property='og:title']", "content"), ("#film-aciklama, .film-aciklama, .synopsis p, .post-info-content, .detail-summary, .plot", ""),
-            ("meta[property='og:image']", "content"), ("h1", ""), ("img.poster, .poster-img, .detail-poster, .post-info-poster img", "src"),
-        ], None)?;
-        if !title_valid(&info.title) { return Err(Failure::Permission); }
+        let mut info = web::info::<Self>(
+            path,
+            html,
+            &[
+                ("meta[property='og:title']", "content"),
+                (
+                    "#film-aciklama, .film-aciklama, .synopsis p, .post-info-content, .detail-summary, .plot",
+                    "",
+                ),
+                ("meta[property='og:image']", "content"),
+                ("h1", ""),
+                (
+                    "img.poster, .poster-img, .detail-poster, .post-info-poster img",
+                    "src",
+                ),
+            ],
+            None,
+        )?;
+        if !title_valid(&info.title) {
+            return Err(Failure::Permission);
+        }
         if info.description.is_none() {
-            let meta = rows(html, "meta[property='og:description'], meta[name=description]", &[("", "content")], 8)?;
-            info.description = meta.first().and_then(|row| field(row, 0))
-                .filter(|s| s.len() <= 8192).map(str::to_owned);
+            let meta = rows(
+                html,
+                "meta[property='og:description'], meta[name=description]",
+                &[("", "content")],
+                8,
+            )?;
+            info.description = meta
+                .first()
+                .and_then(|row| field(row, 0))
+                .filter(|s| s.len() <= 8192)
+                .map(str::to_owned);
         }
         Ok(info)
     }
@@ -201,11 +328,15 @@ impl<T: Provider> Web for Channel<T> {
         serial::entries::<T>(path, body, Self::details(path, body)?.title)
     }
 
-    fn playable(key: &str) -> bool { serial::target::<T>(key).is_some() }
+    fn playable(key: &str) -> bool {
+        serial::target::<T>(key).is_some()
+    }
 
     fn selection(req: &Request, edition: Edition<'_>, key: &str) -> Result<Page> {
         let (url_path, role) = serial::target::<T>(key).ok_or(Failure::Permission)?;
-        if role != edition.work_kind { return Err(Failure::Permission); }
+        if role != edition.work_kind {
+            return Err(Failure::Permission);
+        }
         player::selected::<T>(req, edition, &url_path)
     }
 }

@@ -13,14 +13,13 @@ const KIND: &str = "manga";
 const DESCRIPTION: &str = "Comic Y-OURs · ja · manga";
 const MATURE: bool = false;
 const LATEST: bool = true;
-const DEFAULT: &[&str] = &["2551460909784457710","2551460909784457714","2551460909784457715"];
-const GROUPS: &[(&str, &[&str])] = &[
-    ("すべて", DEFAULT),
-    ("読切作品", &["2551460909784457719"]),
+const DEFAULT: &[&str] = &[
+    "2551460909784457710",
+    "2551460909784457714",
+    "2551460909784457715",
 ];
-const MAGAZINES: &[(&str, &str)] = &[
-
-];
+const GROUPS: &[(&str, &[&str])] = &[("すべて", DEFAULT), ("読切作品", &["2551460909784457719"])];
+const MAGAZINES: &[(&str, &str)] = &[];
 
 #[path = "../../../../../templates/mihon_gigaviewer/family.rs"]
 mod family;

@@ -17,11 +17,24 @@ static SITE: Site = Site {
 struct Provider;
 
 impl mihon_blog::Config for Provider {
-    fn site() -> &'static Site { &SITE }
+    fn site() -> &'static Site {
+        &SITE
+    }
     const MODE: mihon_blog::Mode = mihon_blog::Mode::Com;
-    const CATEGORY: omnira_source_sdk::templates::catalog::Select<'static> = omnira_source_sdk::templates::catalog::Select {
-        id:"category",label:"Category",options:&[("Any",""),("Gravure","Gravure.html"),("Japan","Japan.html"),("Korea","Korea.html"),("Thailand","Thailand.html"),("Chinese","Chinese.html"),("Cosplay","Cosplay.html")],
-    };
+    const CATEGORY: omnira_source_sdk::templates::catalog::Select<'static> =
+        omnira_source_sdk::templates::catalog::Select {
+            id: "category",
+            label: "Category",
+            options: &[
+                ("Any", ""),
+                ("Gravure", "Gravure.html"),
+                ("Japan", "Japan.html"),
+                ("Korea", "Korea.html"),
+                ("Thailand", "Thailand.html"),
+                ("Chinese", "Chinese.html"),
+                ("Cosplay", "Cosplay.html"),
+            ],
+        };
 }
 
 type Extension = Guest<mihon_blog::Family<Provider>>;

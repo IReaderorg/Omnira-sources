@@ -10,9 +10,9 @@ const MATURE: bool = false;
 const LATEST: bool = true;
 const FORCE_HTTPS: bool = false;
 
-#[path = "../../../../../templates/mihon_regional/reader.rs"]
-pub mod reader;
 #[path = "../../../../../templates/mihon_pizzareader/provider.rs"]
 mod provider;
+#[path = "../../../../../templates/mihon_regional/reader.rs"]
+pub mod reader;
 
 omnira_source_sdk::export_extended_source!(reader::Reader);

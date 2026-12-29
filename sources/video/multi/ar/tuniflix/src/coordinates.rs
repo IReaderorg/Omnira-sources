@@ -6,11 +6,15 @@ use omnira_regional_video::web::{Result, Web};
 use omnira_source_sdk::capabilities::Failure;
 
 fn coordinate(prefix: &str) -> Result<(u32, u32)> {
-    let (season, episode) = prefix.strip_prefix('e').and_then(|s| s.split_once('-'))
+    let (season, episode) = prefix
+        .strip_prefix('e')
+        .and_then(|s| s.split_once('-'))
         .ok_or(Failure::Permission)?;
     let s = arabic::digits(season).ok_or(Failure::Permission)?;
     let n = arabic::digits(episode).ok_or(Failure::Permission)?;
-    if format!("e{s}-{n}") != prefix { return Err(Failure::Permission); }
+    if format!("e{s}-{n}") != prefix {
+        return Err(Failure::Permission);
+    }
     Ok((s, n))
 }
 
@@ -33,7 +37,9 @@ impl Selected {
     }
 
     pub(super) fn confirm(&self, text: &str) -> Result<()> {
-        if arabic::blocked(text) { return Err(Failure::Permission); }
+        if arabic::blocked(text) {
+            return Err(Failure::Permission);
+        }
         if let Some((s, n)) = self.episode {
             arabic::compatible(Some(n), arabic::episode(text))?;
             arabic::compatible(Some(s), arabic::season(text))?;

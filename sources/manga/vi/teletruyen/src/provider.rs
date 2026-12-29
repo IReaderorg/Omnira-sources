@@ -2,11 +2,17 @@ use crate::{SITE, reader::*};
 use omnira_source_sdk::simple::encode_query_component;
 
 pub fn filters() -> Vec<FilterDef> {
-    vec![FilterDef::Text { id: "genre".into(), label: "Thể loại".into() }]
+    vec![FilterDef::Text {
+        id: "genre".into(),
+        label: "Thể loại".into(),
+    }]
 }
 
 pub fn validate(path: &str) -> ResultOf<()> {
-    if matches!(path, "danh-sach" | "tim-kiem-nang-cao" | "the-loai" | "random") {
+    if matches!(
+        path,
+        "danh-sach" | "tim-kiem-nang-cao" | "the-loai" | "random"
+    ) {
         return Err(DENIED.into());
     }
     work_path(path, "")
@@ -33,7 +39,10 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     let section = match mode {
         "popular" => "danh-sach/xem-nhieu?".to_owned(),
         "latest" => "danh-sach/truyen-moi-cap-nhat?".to_owned(),
-        _ if !q.is_empty() => format!("tim-kiem-nang-cao?keyword={}&", encode_query_component(q).replace("%20", "+")),
+        _ if !q.is_empty() => format!(
+            "tim-kiem-nang-cao?keyword={}&",
+            encode_query_component(q).replace("%20", "+")
+        ),
         _ if !genre.is_empty() => format!("{}?", genre_url(genre)?),
         _ => "tim-kiem-nang-cao?".into(),
     };
@@ -51,8 +60,13 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
             break;
         }
     }
-    let more = doc.select_first(&format!("a[href*='page={}']", n + 1))?.is_some();
-    Ok(BookPage { books, has_next_page: more })
+    let more = doc
+        .select_first(&format!("a[href*='page={}']", n + 1))?
+        .is_some();
+    Ok(BookPage {
+        books,
+        has_next_page: more,
+    })
 }
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {
@@ -73,8 +87,13 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
         }
     }
     Ok(BookDetails {
-        key, title: field(&doc, "h2.info-title")?.ok_or(BAD)?, status, genres, cover_url: cover(src.as_deref()),
-        author: field(&doc, "a[href*='/tac-gia/']")?, description: field(&doc, "div.hide-long-text")?,
+        key,
+        title: field(&doc, "h2.info-title")?.ok_or(BAD)?,
+        status,
+        genres,
+        cover_url: cover(src.as_deref()),
+        author: field(&doc, "a[href*='/tac-gia/']")?,
+        description: field(&doc, "div.hide-long-text")?,
     })
 }
 
@@ -95,9 +114,17 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
             }
         }
     }
-    Ok(ChapterPage { chapters, has_next_page: false })
+    Ok(ChapterPage {
+        chapters,
+        has_next_page: false,
+    })
 }
 
 pub fn images(path: &str, id: &str) -> ResultOf<Images> {
-    linked_images(&format!("{path}/{id}"), "#view-chapter img[data-src]", &["data-src"], false)
+    linked_images(
+        &format!("{path}/{id}"),
+        "#view-chapter img[data-src]",
+        &["data-src"],
+        false,
+    )
 }

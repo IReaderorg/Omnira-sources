@@ -21,7 +21,8 @@ fn alternate(first: &Value, root: u64) -> Option<(u64, &'static str)> {
     let season = original["season"].as_u64()?;
     let part = original["part"].as_u64().unwrap_or(0);
     let own_audio = audio(original)?;
-    if records.next().is_some() || !clear(original)
+    if records.next().is_some()
+        || !clear(original)
         || first["seo"]["season"].as_u64().is_some_and(|s| s != season)
         || audio(&first["seo"]).is_some_and(|a| a != own_audio)
     {
@@ -30,8 +31,12 @@ fn alternate(first: &Value, root: u64) -> Option<(u64, &'static str)> {
     let mut other = versions.iter().filter_map(|row| {
         let id = row["series_id"].as_u64()?;
         let label = audio(row)?;
-        (id != 0 && id != root && clear(row) && row["season"] == season
-            && row["part"].as_u64().unwrap_or(0) == part && label != own_audio)
+        (id != 0
+            && id != root
+            && clear(row)
+            && row["season"] == season
+            && row["part"].as_u64().unwrap_or(0) == part
+            && label != own_audio)
             .then_some((id, label))
     });
     let value = other.next()?;
@@ -47,7 +52,9 @@ fn page_key(cursor: &str) -> Option<(u64, u32, u64)> {
 }
 
 fn order(v: &Value) -> Option<f64> {
-    v["episode_number"].as_f64().filter(|n| (0.0..=999_999.0).contains(n))
+    v["episode_number"]
+        .as_f64()
+        .filter(|n| (0.0..=999_999.0).contains(n))
 }
 
 pub(super) fn index(req: &Request) -> Result<Page> {
@@ -64,9 +71,15 @@ pub(super) fn index(req: &Request) -> Result<Page> {
     if series != root && alt.is_none_or(|pair| pair.0 != series) {
         return Err(Fail::Stale);
     }
-    let later = if series == root && page == 1 { None } else { Some(fetch(series, page)?) };
+    let later = if series == root && page == 1 {
+        None
+    } else {
+        Some(fetch(series, page)?)
+    };
     let body = later.as_ref().unwrap_or(&first);
-    let season_number = first["seo"]["season"].as_u64().and_then(|n| u32::try_from(n).ok())
+    let season_number = first["seo"]["season"]
+        .as_u64()
+        .and_then(|n| u32::try_from(n).ok())
         .filter(|n| (1..=999_999).contains(n));
     let label = audio(&body["seo"]).or_else(|| match body["series"]["category"].as_str() {
         Some("dublado") => Some("Dublado"),
@@ -75,28 +88,48 @@ pub(super) fn index(req: &Request) -> Result<Page> {
     });
     if (series != root && label != alt.map(|pair| pair.1))
         || first["seo"]["season"] != body["seo"]["season"]
-        || first["mal"]["id"].as_u64().zip(body["mal"]["id"].as_u64()).is_some_and(|(a, b)| a != b)
+        || first["mal"]["id"]
+            .as_u64()
+            .zip(body["mal"]["id"].as_u64())
+            .is_some_and(|(a, b)| a != b)
     {
         return Err(Fail::Stale);
     }
 
-    let mut episodes: Vec<_> = body["episodes"].as_array().filter(|a| a.len() <= 200)
-        .ok_or(Fail::InvalidResponse)?.iter().filter(|item| clear(item)).collect();
-    episodes.sort_by(|a, b| order(a).partial_cmp(&order(b)).unwrap_or(std::cmp::Ordering::Equal));
+    let mut episodes: Vec<_> = body["episodes"]
+        .as_array()
+        .filter(|a| a.len() <= 200)
+        .ok_or(Fail::InvalidResponse)?
+        .iter()
+        .filter(|item| clear(item))
+        .collect();
+    episodes.sort_by(|a, b| {
+        order(a)
+            .partial_cmp(&order(b))
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
     let edition = Edition::anime();
     let mut work = edition.work(&req.work_key, "AnimesFHD", vec![]);
-    work.metadata.insert("omnira.playback.provider.animesfhd".into(), MetadataValue {
-        version: 1,
-        values: BTreeMap::from([("origin".into(), BASE.into())]),
-    });
+    work.metadata.insert(
+        "omnira.playback.provider.animesfhd".into(),
+        MetadataValue {
+            version: 1,
+            values: BTreeMap::from([("origin".into(), BASE.into())]),
+        },
+    );
     let collection = season_number.map(|n| {
-        let name = label.map_or_else(|| format!("Temporada {n}"), |l| format!("Temporada {n} · {l}"));
+        let name = label.map_or_else(
+            || format!("Temporada {n}"),
+            |l| format!("Temporada {n} · {l}"),
+        );
         season(&format!("season-{series}"), &name, Some(n))
     });
     let mut seen = BTreeSet::new();
     let mut tail = None;
     for ep in episodes {
-        let Some(ep_id) = ep["id"].as_u64().filter(|n| *n > 0) else { continue };
+        let Some(ep_id) = ep["id"].as_u64().filter(|n| *n > 0) else {
+            continue;
+        };
         if !seen.insert(ep_id) {
             continue;
         }
@@ -104,17 +137,27 @@ pub(super) fn index(req: &Request) -> Result<Page> {
             return Err(Fail::Stale);
         }
         let number = order(ep).map(|v| v.to_string());
-        let title = ep["title"].as_str().and_then(|s| text(s, 256)).filter(|s| !s.contains("://"));
+        let title = ep["title"]
+            .as_str()
+            .and_then(|s| text(s, 256))
+            .filter(|s| !s.contains("://"));
         let name = match (title, number.as_ref()) {
             (Some(name), _) => name.to_string(),
             (None, Some(n)) => format!("Episódio {n}"),
             _ => continue,
         };
         let display = label.map_or_else(|| name.clone(), |s| format!("{name} · {s}"));
-        let track = Track::playback_server("animesfhd", "video", "AnimesFHD",
-            &format!("builtin.animesfhd.{series}.{ep_id}"))?;
-        let mut part = edition.part(&format!("ep-{series}-{ep_id}"), &display,
-            vec![edition.segment("main", vec![track])]);
+        let track = Track::playback_server(
+            "animesfhd",
+            "video",
+            "AnimesFHD",
+            &format!("builtin.animesfhd.{series}.{ep_id}"),
+        )?;
+        let mut part = edition.part(
+            &format!("ep-{series}-{ep_id}"),
+            &display,
+            vec![edition.segment("main", vec![track])],
+        );
         part.number = number;
         part.collection_key = collection.as_ref().map(|group| group.key.clone());
         work.parts.push(part);

@@ -13,18 +13,35 @@ pub(crate) fn frame(value: &str) -> Option<String> {
         return None;
     }
     let raw = String::from_utf8(STANDARD.decode(value).ok()?).ok()?;
-    let body = raw.trim().strip_prefix("<iframe ")?.strip_suffix("</iframe>")?.trim_end().strip_suffix('>')?;
+    let body = raw
+        .trim()
+        .strip_prefix("<iframe ")?
+        .strip_suffix("</iframe>")?
+        .trim_end()
+        .strip_suffix('>')?;
     let lower = body.to_ascii_lowercase();
-    if body.contains(['<', '>']) || body.chars().any(char::is_control)
-        || ["srcdoc", "javascript:", " on", "data-key", "data-cookie", "data-referer", "data-drm",
-            "data-encrypted", "data-headers", "data-license"].iter().any(|s| lower.contains(s))
+    if body.contains(['<', '>'])
+        || body.chars().any(char::is_control)
+        || [
+            "srcdoc",
+            "javascript:",
+            " on",
+            "data-key",
+            "data-cookie",
+            "data-referer",
+            "data-drm",
+            "data-encrypted",
+            "data-headers",
+            "data-license",
+        ]
+        .iter()
+        .any(|s| lower.contains(s))
         || lower.matches("src=").count() != 1
     {
         return None;
     }
     Some(raw)
 }
-
 
 pub(crate) fn choices(body: &str, primary: &str) -> Result<Players> {
     let mut out = Players::default();
@@ -42,7 +59,12 @@ pub(crate) fn choices(body: &str, primary: &str) -> Result<Players> {
         }
     }
     if !html.is_empty() {
-        for row in rows(&html, &format!("iframe[src]{PASSIVE}"), &[("", "src"), ("", "title")], 64)? {
+        for row in rows(
+            &html,
+            &format!("iframe[src]{PASSIVE}"),
+            &[("", "src"), ("", "title")],
+            64,
+        )? {
             if let Some(link) = field(&row, 0) {
                 out.push(link, field(&row, 1).unwrap_or(""), Edition::anime(), None);
             }

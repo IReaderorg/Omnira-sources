@@ -75,6 +75,8 @@ mod genre_label_cases {
     fn duplicate_labels_require_distinct_choices() {
         let source=vec![("Short".into(),"7".into()),("Short".into(),"8".into()),("A, B".into(),"3".into())];
         assert!(wire_values(&["Short".into()],&source).is_err());
-        assert_eq!(wire_values(&["Short [8]".into(),"A， B".into()],&source).unwrap(),["8","3"]);
+        let values = wire_values(&["Short [8]".into(), "A， B".into()], &source)
+            .expect("unique displayed genre labels");
+        assert_eq!(values, ["8", "3"]);
     }
 }

@@ -57,16 +57,36 @@ fn acceptable(mode: usize, dub: bool) -> bool {
 
 fn page<const MODE: usize>(html: &str, top: bool, n: u32) -> Result<BookPage> {
     let cards = if top {
-        rows(html, "div.row .content", &[("a", "href"), ("div.info > div.main > a", ""),
-            ("a img", "src"), ("div.type .dub", "class")], 256)?
+        rows(
+            html,
+            "div.row .content",
+            &[
+                ("a", "href"),
+                ("div.info > div.main > a", ""),
+                ("a img", "src"),
+                ("div.type .dub", "class"),
+            ],
+            256,
+        )?
     } else {
-        rows(html, ".film-list > .item", &[("a.name", "href"), ("a.name", ""),
-            ("a.poster img", "src"), ("div.status .dub", "class")], 256)?
+        rows(
+            html,
+            ".film-list > .item",
+            &[
+                ("a.name", "href"),
+                ("a.name", ""),
+                ("a.poster img", "src"),
+                ("div.status .dub", "class"),
+            ],
+            256,
+        )?
     };
     let mut seen = BTreeSet::new();
     let mut result = web::empty();
     for row in cards {
-        let Some(key) = field(&row, 0).and_then(path) else { continue };
+        let Some(key) = field(&row, 0).and_then(path) else {
+            continue;
+        };
         let Some(name) = field(&row, 1) else { continue };
         let dub = field(&row, 3).is_some();
         if !acceptable(MODE, dub) || !seen.insert(key.to_owned()) {
@@ -79,14 +99,22 @@ fn page<const MODE: usize>(html: &str, top: bool, n: u32) -> Result<BookPage> {
     }
     if !top {
         let total = rows(html, "#paging-form span.total", &[("", "")], 1)?;
-        result.has_next_page = total.first().and_then(|r| field(r, 0))
-            .and_then(|v| v.parse::<u32>().ok()).is_some_and(|max| n < max);
+        result.has_next_page = total
+            .first()
+            .and_then(|r| field(r, 0))
+            .and_then(|v| v.parse::<u32>().ok())
+            .is_some_and(|max| n < max);
     }
     Ok(result)
 }
 
 fn edition(html: &str, mode: usize) -> Result<Option<bool>> {
-    let data = rows(html, ".widget.info .meta dt, .widget.info .meta dd", &[("", "")], 96)?;
+    let data = rows(
+        html,
+        ".widget.info .meta dt, .widget.info .meta dd",
+        &[("", "")],
+        96,
+    )?;
     let mut found = None;
     for pair in data.windows(2) {
         if field(&pair[0], 0).is_some_and(|s| s.contains("Audio"))
@@ -113,17 +141,31 @@ fn entries(raw: &str, body: &str) -> Result<Vec<Episode>> {
     let (slug, show) = article(raw).ok_or(Fail::Permission)?;
     let mut seen = BTreeSet::new();
     let mut result = vec![];
-    for row in rows(body, ".widget.servers > .widget-body .server[data-name='9'] .episode a",
-        &[("", "data-episode-num"), ("", "data-id")], 512)?
-    {
-        let Some(n) = field(&row, 0).and_then(|s| s.parse::<u32>().ok())
-            .filter(|n| *n <= 999_999) else { continue };
-        let Some(id) = field(&row, 1).filter(|s| component(s) && s.len() <= 48) else { continue };
+    for row in rows(
+        body,
+        ".widget.servers > .widget-body .server[data-name='9'] .episode a",
+        &[("", "data-episode-num"), ("", "data-id")],
+        512,
+    )? {
+        let Some(n) = field(&row, 0)
+            .and_then(|s| s.parse::<u32>().ok())
+            .filter(|n| *n <= 999_999)
+        else {
+            continue;
+        };
+        let Some(id) = field(&row, 1).filter(|s| component(s) && s.len() <= 48) else {
+            continue;
+        };
         let target = format!("watch/{slug}/{show}/{n}/{id}");
         if web::route(&target).is_err() || !seen.insert((n, id.to_owned())) {
             continue;
         }
-        result.push(Episode { target, title: format!("Episodio {n}"), number: Some(n), season: None });
+        result.push(Episode {
+            target,
+            title: format!("Episodio {n}"),
+            number: Some(n),
+            season: None,
+        });
     }
     Ok(result)
 }
@@ -135,8 +177,12 @@ fn selected(raw: &str) -> Option<(String, &str)> {
     let raw_number = fields.next()?;
     let n = raw_number.parse::<u32>().ok()?;
     let id = fields.next()?;
-    (n <= 999_999 && n.to_string() == raw_number && id.len() <= 48 && component(id)
-        && fields.next().is_none()).then_some((path, id))
+    (n <= 999_999
+        && n.to_string() == raw_number
+        && id.len() <= 48
+        && component(id)
+        && fields.next().is_none())
+    .then_some((path, id))
 }
 
 fn playback(payload: &Value, id: &str, dub: Option<bool>, links: &mut Links) -> Result<()> {
@@ -145,18 +191,39 @@ fn playback(payload: &Value, id: &str, dub: Option<bool>, links: &mut Links) -> 
     {
         return Err(Fail::Stale);
     }
-    if !renditions::direct(payload) || payload["target"].as_str() != Some("AnimeWorld")
-        || ["premium", "protected", "requiresLogin", "requiresAuth", "locked", "isDrm",
-            "isEncrypted", "referrer", "adult"].iter().any(|k| !payload[*k].is_null() && payload[*k] != false)
+    if !renditions::direct(payload)
+        || payload["target"].as_str() != Some("AnimeWorld")
+        || [
+            "premium",
+            "protected",
+            "requiresLogin",
+            "requiresAuth",
+            "locked",
+            "isDrm",
+            "isEncrypted",
+            "referrer",
+            "adult",
+        ]
+        .iter()
+        .any(|k| !payload[*k].is_null() && payload[*k] != false)
     {
         return Err(Fail::Unavailable);
     }
-    let url = payload["grabber"].as_str().and_then(https).ok_or(Fail::Unavailable)?;
+    let url = payload["grabber"]
+        .as_str()
+        .and_then(https)
+        .ok_or(Fail::Unavailable)?;
     let quality = payload["name"].as_str().and_then(media::quality);
     let language = dub.map(|v| if v { "it" } else { "ja" });
     let mut v = media::video(url, None, "AnimeWorld", quality, None, language, id)
         .ok_or(Fail::Unavailable)?;
-    v.edition = dub.map(|v| if v { "Dub ITA".into() } else { "Sub ITA".into() });
+    v.edition = dub.map(|v| {
+        if v {
+            "Dub ITA".into()
+        } else {
+            "Sub ITA".into()
+        }
+    });
     links.add(v)?;
     Ok(())
 }
@@ -171,10 +238,13 @@ impl<const MODE: usize> Web for World<MODE> {
     const NAME: &'static str = ["AnimeWorld", "AnimeWorld Dub", "AnimeWorld Sub"][MODE];
     const LANG: &'static str = ["it", "it", "ja"][MODE];
     const BASE: &'static str = ROOT;
-    const INFO: &'static str = "Anime, film e OVA. Episodi AnimeWorld disponibili direttamente in chiaro.";
+    const INFO: &'static str =
+        "Anime, film e OVA. Episodi AnimeWorld disponibili direttamente in chiaro.";
     const LISTS: &'static [(&'static str, &'static str)] = &[
-        ("ongoing", "In Corso"), ("latest", "Ultimi aggiunti"),
-        ("popular", "Più Visti"), ("top", "Top 100 Anime"),
+        ("ongoing", "In Corso"),
+        ("latest", "Ultimi aggiunti"),
+        ("popular", "Più Visti"),
+        ("top", "Top 100 Anime"),
     ];
 
     fn catalog_path(path: &str) -> Result<&str> {
@@ -216,10 +286,21 @@ impl<const MODE: usize> Web for World<MODE> {
 
     fn details(path: &str, body: &str) -> Result<BookDetails> {
         edition(body, MODE)?;
-        let mut details = web::info::<Self>(path, body, &[
-            ("div.widget.info .title", ""), ("div.widget.info .desc", ""), (".thumb img", "src")
-        ], Some("div.widget.info .meta a[href*='/genre/']"))?;
-        if details.genres.iter().any(|g| g.eq_ignore_ascii_case("hentai")) {
+        let mut details = web::info::<Self>(
+            path,
+            body,
+            &[
+                ("div.widget.info .title", ""),
+                ("div.widget.info .desc", ""),
+                (".thumb img", "src"),
+            ],
+            Some("div.widget.info .meta a[href*='/genre/']"),
+        )?;
+        if details
+            .genres
+            .iter()
+            .any(|g| g.eq_ignore_ascii_case("hentai"))
+        {
             return Err(Fail::Unavailable);
         }
         if let Some(label) = details.title.strip_suffix(" (ITA)")
@@ -242,7 +323,10 @@ impl<const MODE: usize> Web for World<MODE> {
     fn load(target: &str, links: &mut Links) -> Result<()> {
         let (path, id) = selected(target).ok_or(Fail::Permission)?;
         let html = web::fetch::<Self>(&format!("{ROOT}/{path}"))?;
-        if !Self::episodes(&path, &html)?.iter().any(|row| row.target == target) {
+        if !Self::episodes(&path, &html)?
+            .iter()
+            .any(|row| row.target == target)
+        {
             return Err(Fail::Stale);
         }
         let dub = edition(&html, MODE)?;
@@ -258,10 +342,18 @@ mod tests {
 
     #[test]
     fn keep_the_exact_show_and_episode_identifiers() {
-        let key = path("/play/series.14/sub-id").unwrap();
-        assert_eq!(selected("watch/series/14/2/slot"), Some((key.to_owned(), "slot")));
-        for raw in ["watch/series/14/2", "watch/series/14/2/slot?other", "watch/series/14/2/a/b",
-                    "watch/series/14/02/slot"] {
+        let key =
+            path("/play/series.14/sub-id").expect("parse the series and subtitle identifiers");
+        assert_eq!(
+            selected("watch/series/14/2/slot"),
+            Some((key.to_owned(), "slot"))
+        );
+        for raw in [
+            "watch/series/14/2",
+            "watch/series/14/2/slot?other",
+            "watch/series/14/2/a/b",
+            "watch/series/14/02/slot",
+        ] {
             assert!(selected(raw).is_none());
         }
         assert!(path("https://other.example.org/play/series.14").is_none());
@@ -271,7 +363,8 @@ mod tests {
     fn decline_an_embedded_or_protected_response() {
         let mut row = json!({"target":"AnimeWorld","grabber":"https://media.example.org/1.mp4"});
         let mut links = Links::default();
-        playback(&row, "slot", Some(true), &mut links).unwrap();
+        playback(&row, "slot", Some(true), &mut links)
+            .expect("accept the clear AnimeWorld video before applying restrictions");
         row["drm"] = true.into();
         assert!(playback(&row, "slot", Some(true), &mut links).is_err());
         row["drm"] = false.into();

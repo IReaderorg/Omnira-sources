@@ -9,10 +9,10 @@ const DESCRIPTION: &str = "Komik AV · id manga";
 const MATURE: bool = true;
 const LATEST: bool = true;
 
-#[path = "../../../../../templates/mihon_regional/reader.rs"]
-pub mod reader;
 #[path = "../../../../../templates/mihon_regional/cards.rs"]
 mod cards;
 mod provider;
+#[path = "../../../../../templates/mihon_regional/reader.rs"]
+pub mod reader;
 
 omnira_source_sdk::export_extended_source!(reader::Reader);

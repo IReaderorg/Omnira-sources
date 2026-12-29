@@ -3,18 +3,16 @@
 mod addon;
 mod builtin;
 mod catalog;
-use omnira_cloud_video::renditions;
-mod routes;
-#[cfg(feature = "csx-trials")]
 mod crosswalk;
-#[cfg(feature = "csx-trials")]
 #[path = "../../../../../../extractors/hubcloud_mov/src/reference.rs"]
 pub mod csx_file_players;
+mod routes;
 
+use omnira_cloud_video::renditions;
 use omnira_source_sdk::{
     ExtendedSource, Source,
     capabilities::{
-        CONTENT, Capability, DISCOVERY, Failure, Feature, PAGINATION, PLAYBACK_INDEX,
+        CONTENT, Capability, DISCOVERY, Failure, Feature, HTML_ROWS, PAGINATION, PLAYBACK_INDEX,
         PLAYBACK_LINKS, PREFERENCES, RESOLVE, UTILITIES,
     },
     content, discovery,
@@ -23,13 +21,9 @@ use omnira_source_sdk::{
 };
 
 const CONTEXT: Feature = Feature::new("host.playback_context", 1);
-#[cfg(feature = "csx-trials")]
 const STEPS: Feature = Feature::new("host.playback_steps", 1);
-#[cfg(feature = "csx-trials")]
 const EDITIONS: Feature = Feature::new("host.playback_editions", 1);
-#[cfg(feature = "csx-trials")]
 const SWITCHES: Feature = Feature::new("host.playback_switches", 1);
-#[cfg(feature = "csx-trials")]
 const INDEX_CONTINUATIONS: Feature = Feature::new("host.index_continuations", 1);
 const COVER_ORIGINS: Feature = Feature::new("host.cover_origins", 1);
 const JSON_PROJECTION: Feature = Feature::new("host.json_projection", 2);
@@ -47,21 +41,19 @@ impl Source for CineStream {
             id: "org.omnira.local.cinestream".into(),
             name: "CineStream".into(),
             lang: "en".into(),
-            version: 8,
+            version: 9,
             nsfw: false,
             base_urls: [
                 catalog::META,
                 catalog::HOME,
                 catalog::ANIME,
                 catalog::KITSU,
-                #[cfg(feature = "csx-trials")]
                 crosswalk::ORIGIN,
-                #[cfg(feature = "csx-trials")]
                 crosswalk::EPISODES,
             ]
-                .into_iter()
-                .map(String::from)
-                .collect(),
+            .into_iter()
+            .map(String::from)
+            .collect(),
             supports_latest: true,
             description: "Browse movies, series and anime. Select a built-in server for eligible titles or use an optional HTTPS add-on. Only the selected server is contacted after approval.".into(),
         }
@@ -144,20 +136,15 @@ impl ExtendedSource for CineStream {
             PAGINATION.required(),
             PREFERENCES.optional(),
             UTILITIES.optional(),
+            HTML_ROWS.optional(),
             SERVICES.optional(),
             PROVIDERS.optional(),
             CONTEXT.optional(),
-            #[cfg(feature = "csx-trials")]
             STEPS.optional(),
-            #[cfg(feature = "csx-trials")]
             EDITIONS.optional(),
-            #[cfg(feature = "csx-trials")]
             omnira_regional_video::routing::ROUTING.optional(),
-            #[cfg(feature = "csx-trials")]
             omnira_regional_video::routing::CHOICES.optional(),
-            #[cfg(feature = "csx-trials")]
             SWITCHES.optional(),
-            #[cfg(feature = "csx-trials")]
             INDEX_CONTINUATIONS.optional(),
             COVER_ORIGINS.optional(),
             JSON_PROJECTION.optional(),
@@ -170,12 +157,7 @@ impl ExtendedSource for CineStream {
         // text preference capable of granting an origin or passing a token.
         Ok(omnira_source_sdk::preferences::Schema {
             version: 1,
-            items: vec![
-                #[cfg(feature = "csx-trials")]
-                crosswalk::preference(),
-                #[cfg(feature = "csx-trials")]
-                crosswalk::episode_preference(),
-            ],
+            items: vec![crosswalk::preference(), crosswalk::episode_preference()],
         })
     }
 

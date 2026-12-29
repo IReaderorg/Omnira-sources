@@ -8,10 +8,9 @@ impl Provider for Registration {
     const KEY: &'static str = "weboo";
     const BASE: &'static str = "https://weboo.com.tr";
     const NAME: &'static str = "Weboo";
-    const INFO: &'static str = "Dublajlı, altyazılı ve İngilizce dizilerde açık bölüm bağlantıları.";
-    const PREFIXES: &'static [(&'static str, &'static str)] = &[
-        ("dizi/", "series"),
-    ];
+    const INFO: &'static str =
+        "Dublajlı, altyazılı ve İngilizce dizilerde açık bölüm bağlantıları.";
+    const PREFIXES: &'static [(&'static str, &'static str)] = &[("dizi/", "series")];
     const SEARCH: (&'static str, &'static str) = ("", "q");
 
     shelves!(

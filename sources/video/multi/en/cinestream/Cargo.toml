@@ -9,15 +9,15 @@ license = "GPL-3.0-or-later"
 resolver = "3"
 
 [features]
-# Explicit offline author builds. Never part of the normal catalog.
-csx-trials = ["dep:omnira_regional_video"]
+# Retain compatibility with earlier author replay commands.
+csx-trials = []
 
 [lib]
 crate-type = ["cdylib"]
 
 [dependencies]
 omnira_cloud_video = { path = "../../../../../templates/cloud_video" }
-omnira_regional_video = { path = "../../../../../templates/regional_video", optional = true }
+omnira_regional_video = { path = "../../../../../templates/regional_video" }
 omnira_source_sdk = "=0.1.2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

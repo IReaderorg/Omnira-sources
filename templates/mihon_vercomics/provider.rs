@@ -4,7 +4,9 @@ use crate::{GENRES_0, GENRES_1, GROUPED, ORIGINS, reader::*};
 use omnira_source_sdk::{simple::encode_query_component as encode, templates::catalog::Select};
 
 const SITE_FILTER: Select<'static, usize> = Select {
-    id: "site", label: "Sitio", options: &[("VCP", 0), ("VMP", 1)],
+    id: "site",
+    label: "Sitio",
+    options: &[("VCP", 0), ("VMP", 1)],
 };
 
 fn profile(n: usize) -> (&'static str, &'static str) {
@@ -26,16 +28,25 @@ pub fn filters() -> Vec<FilterDef> {
             options.push(label.to_string());
         }
     }
-    defs.push(FilterDef::Select { id: "genre".into(), label: "Género".into(), options });
+    defs.push(FilterDef::Select {
+        id: "genre".into(),
+        label: "Género".into(),
+        options,
+    });
     defs
 }
 
 fn entry(path: &str) -> ResultOf<(&'static str, &str)> {
     let (section, rest) = path.split_once('/').ok_or(DENIED)?;
-    let idx = (0..ORIGINS.len()).find(|i| profile(*i).0 == section).ok_or(DENIED)?;
-    if rest.len() > 320 || rest.trim_end_matches('/').split('/').any(|p| {
-        p.is_empty() || !p.chars().all(|c| c.is_alphanumeric() || "-_".contains(c))
-    }) {
+    let idx = (0..ORIGINS.len())
+        .find(|i| profile(*i).0 == section)
+        .ok_or(DENIED)?;
+    if rest.len() > 320
+        || rest
+            .trim_end_matches('/')
+            .split('/')
+            .any(|p| p.is_empty() || !p.chars().all(|c| c.is_alphanumeric() || "-_".contains(c)))
+    {
         return Err(DENIED.into());
     }
     Ok((ORIGINS[idx], rest))
@@ -49,7 +60,11 @@ fn src(el: &Node) -> Option<String> {
     for attr in ["data-src", "data-lazy-src", "srcset", "data-cfsrc", "src"] {
         if let Some(raw) = el.attr(attr) {
             if attr == "srcset" {
-                if let Some(value) = raw.split_whitespace().filter(|s| s.starts_with("https://")).max() {
+                if let Some(value) = raw
+                    .split_whitespace()
+                    .filter(|s| s.starts_with("https://"))
+                    .max()
+                {
                     return Some(value.trim_end_matches(',').into());
                 }
             } else if !raw.is_empty() {
@@ -68,15 +83,29 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     let path = if mode == "popular" {
         format!("{suffix}/page/{n}")
     } else if !q.is_empty() {
-        let prefix = if GROUPED { format!("{suffix}/") } else { String::new() };
+        let prefix = if GROUPED {
+            format!("{suffix}/")
+        } else {
+            String::new()
+        };
         format!("{prefix}page/{n}?s={}", encode(q))
     } else {
         let list = if idx == 0 { GENRES_0 } else { GENRES_1 };
-        let label = filters.iter().find(|f| f.id == "genre").map(|f| f.value.as_str()).unwrap_or("Ver todos");
-        let (_, slug) = list.iter().find(|(name, _)| *name == label).ok_or(UNSUPPORTED)?;
+        let label = filters
+            .iter()
+            .find(|f| f.id == "genre")
+            .map(|f| f.value.as_str())
+            .unwrap_or("Ver todos");
+        let (_, slug) = list
+            .iter()
+            .find(|(name, _)| *name == label)
+            .ok_or(UNSUPPORTED)?;
         if slug.is_empty() {
             if n > 1 {
-                return Ok(BookPage { books, has_next_page: false });
+                return Ok(BookPage {
+                    books,
+                    has_next_page: false,
+                });
             }
             String::new()
         } else {
@@ -86,18 +115,34 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     };
     let doc = document(&format!("{origin}/{path}"))?;
     let (sections, rows, selector, next) = if GROUPED {
-        ("section.pp-section", "article.pp-card:not(.pp-card-pinned)", "a.pp-card-link", "a.next.page-numbers")
+        (
+            "section.pp-section",
+            "article.pp-card:not(.pp-card-pinned)",
+            "a.pp-card-link",
+            "a.next.page-numbers",
+        )
     } else {
-        ("header:has(h1) ~ *", ".entry", "a.popimg", "div.wp-pagenavi > span.current + a")
+        (
+            "header:has(h1) ~ *",
+            ".entry",
+            "a.popimg",
+            "div.wp-pagenavi > span.current + a",
+        )
     };
     for group in doc.select(sections)? {
         if GROUPED && group.select_first(".pp-random-more")?.is_some() {
             continue;
         }
         for card in group.select(rows)? {
-            let Some(a) = card.select_first(selector)? else { continue };
+            let Some(a) = card.select_first(selector)? else {
+                continue;
+            };
             let raw = a.attr("href").ok_or(BAD)?;
-            let slug = raw.strip_prefix(*origin).unwrap_or(&raw).strip_prefix('/').ok_or(DENIED)?;
+            let slug = raw
+                .strip_prefix(*origin)
+                .unwrap_or(&raw)
+                .strip_prefix('/')
+                .ok_or(DENIED)?;
             let key = format!("{section}/{slug}");
             validate(&key)?;
             let img = a.select_first("img:not(noscript img)")?;
@@ -106,11 +151,17 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
             } else {
                 img.as_ref().and_then(|el| el.attr("alt")).ok_or(BAD)?
             };
-            let thumb = img.as_ref().and_then(src).and_then(|s| image(origin, &s).ok());
+            let thumb = img
+                .as_ref()
+                .and_then(src)
+                .and_then(|s| image(origin, &s).ok());
             books.push(book(&key, &title, thumb.as_deref())?);
         }
     }
-    Ok(BookPage { books, has_next_page: doc.select_first(next)?.is_some() })
+    Ok(BookPage {
+        books,
+        has_next_page: doc.select_first(next)?.is_some(),
+    })
 }
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {
@@ -119,11 +170,18 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     let mut genres = vec![];
     if GROUPED {
         doc.select_first("article.pp-single")?.ok_or(BAD)?;
-        genres.extend(doc.select("div.pp-taglist a.pp-tag")?.iter().map(Node::text));
+        genres.extend(
+            doc.select("div.pp-taglist a.pp-tag")?
+                .iter()
+                .map(Node::text),
+        );
     } else {
         doc.select_first("div.tax_post")?.ok_or(BAD)?;
         for tax in doc.select("div.tax_box")? {
-            if tax.select_first("div.title")?.is_some_and(|el| el.text().contains("Etiquetas")) {
+            if tax
+                .select_first("div.title")?
+                .is_some_and(|el| el.text().contains("Etiquetas"))
+            {
                 genres.extend(tax.select("a[rel=tag]")?.iter().map(Node::text));
             }
         }
@@ -132,8 +190,13 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     // receives only the work key, so use the document title on a refresh.
     let title = doc.select_first("title")?.ok_or(BAD)?.text();
     Ok(BookDetails {
-        key: format!("{}/{path}", ORIGINS[0]), title, genres, author: None,
-        description: None, cover_url: None, status: Some("Completed".into()),
+        key: format!("{}/{path}", ORIGINS[0]),
+        title,
+        genres,
+        author: None,
+        description: None,
+        cover_url: None,
+        status: Some("Completed".into()),
     })
 }
 
@@ -143,7 +206,10 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
         let details = details(path)?;
         chapters.push(chapter(path, "1", &details.title, None)?);
     }
-    Ok(ChapterPage { chapters, has_next_page: false })
+    Ok(ChapterPage {
+        chapters,
+        has_next_page: false,
+    })
 }
 
 pub fn images(path: &str, _: &str) -> ResultOf<Images> {

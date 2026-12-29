@@ -16,11 +16,16 @@ pub type Handler = fn(&Request, Edition<'_>, &str, &mut Pages) -> Result<Page>;
 const LIMIT: usize = 4;
 
 pub(super) fn dispatch<T: Web>(
-    req: &Request, handle: &str, edition: Edition<'_>, target: &str,
+    req: &Request,
+    handle: &str,
+    edition: Edition<'_>,
+    target: &str,
 ) -> Result<Page> {
     let handler = T::STEPS.ok_or(Failure::Permission)?;
-    if !FEATURE.supported() || !T::needs_steps(target)
-        || req.cursor.is_some() || req.playback_links()? != Some(handle)
+    if !FEATURE.supported()
+        || !T::needs_steps(target)
+        || req.cursor.is_some()
+        || req.playback_links()? != Some(handle)
     {
         return Err(Failure::Permission);
     }
@@ -41,8 +46,10 @@ fn public(path: &str) -> bool {
         return true;
     }
     path.split_once(".php?vid=").is_some_and(|(script, id)| {
-        !script.is_empty() && script.bytes().all(|c| c.is_ascii_alphanumeric())
-            && route(script).is_ok() && (1..=64).contains(&id.len())
+        !script.is_empty()
+            && script.bytes().all(|c| c.is_ascii_alphanumeric())
+            && route(script).is_ok()
+            && (1..=64).contains(&id.len())
             && id.bytes().all(|c| c.is_ascii_alphanumeric())
     })
 }
@@ -57,11 +64,17 @@ pub struct Pages {
 
 impl Pages {
     pub fn remaining(&self) -> usize {
-        if self.stopped { 0 } else { LIMIT.saturating_sub(self.seen.len()) }
+        if self.stopped {
+            0
+        } else {
+            LIMIT.saturating_sub(self.seen.len())
+        }
     }
 
     pub fn get(&mut self, path: &str) -> Result<String> {
-        if self.remaining() == 0 || !public(path) || !(self.accepts)(&self.target, path)
+        if self.remaining() == 0
+            || !public(path)
+            || !(self.accepts)(&self.target, path)
             || !self.seen.insert(path.to_owned())
         {
             return Err(Failure::Permission);
@@ -77,7 +90,10 @@ impl Pages {
 /// An absent/malformed public sibling can be skipped. Never continue on
 /// redirects, challenges, authentication, rate limits or grant failures.
 pub fn missing(error: &Failure) -> bool {
-    matches!(error, Failure::Removed | Failure::Unavailable | Failure::InvalidResponse)
+    matches!(
+        error,
+        Failure::Removed | Failure::Unavailable | Failure::InvalidResponse
+    )
 }
 
 fn quality_path<'a, T: Web>(href: &'a str, current: &str) -> Option<&'a str> {
@@ -88,7 +104,10 @@ fn quality_path<'a, T: Web>(href: &'a str, current: &str) -> Option<&'a str> {
 /// The first GET is the selected item. Read at most three distinct, visible
 /// quality links in document order and merge only compatible player rows.
 pub fn qualities<T: Web>(
-    pages: &mut Pages, target: &str, selector: &str, links: &mut Links,
+    pages: &mut Pages,
+    target: &str,
+    selector: &str,
+    links: &mut Links,
 ) -> Result<()> {
     let body = pages.get(target)?;
     let safe = format!(
@@ -96,8 +115,14 @@ pub fn qualities<T: Web>(
          :not([data-token]):not([data-auth]):not([data-referrer]):not([data-locked])"
     );
     let choices = rows(&body, &safe, &[("", "href"), ("", ""), ("", "title")], 32)?;
-    let mut scope = episode::explicit(target.trim_end_matches('/').rsplit('/').next().unwrap_or(""))
-        .ok_or(Failure::Stale)?;
+    let mut scope = episode::explicit(
+        target
+            .trim_end_matches('/')
+            .rsplit('/')
+            .next()
+            .unwrap_or(""),
+    )
+    .ok_or(Failure::Stale)?;
     let mut tracks = Vec::new();
     for row in choices {
         if pages.remaining() == 0 {
@@ -109,11 +134,23 @@ pub fn qualities<T: Web>(
         if pages.seen.contains(next) {
             continue;
         }
-        let labels = [field(&row, 1), field(&row, 2), next.trim_end_matches('/').rsplit('/').next()];
-        if !labels.iter().flatten().all(|value| crate::players::public_hint(value)) {
+        let labels = [
+            field(&row, 1),
+            field(&row, 2),
+            next.trim_end_matches('/').rsplit('/').next(),
+        ];
+        if !labels
+            .iter()
+            .flatten()
+            .all(|value| crate::players::public_hint(value))
+        {
             continue;
         }
-        let Some(bound) = labels.into_iter().flatten().try_fold(scope, episode::include) else {
+        let Some(bound) = labels
+            .into_iter()
+            .flatten()
+            .try_fold(scope, episode::include)
+        else {
             continue;
         };
         let player = match pages.get(next) {
@@ -170,7 +207,10 @@ mod tests {
         assert!(pages.get("episode/b").is_err());
         assert!(pages.get("episode/a").is_ok());
         assert!(pages.get("episode/a").is_err());
-        assert!(matches!(pages.get("quality/missing"), Err(Failure::Removed)));
+        assert!(matches!(
+            pages.get("quality/missing"),
+            Err(Failure::Removed)
+        ));
         assert_eq!(pages.remaining(), 2);
         assert!(pages.get("quality/low").is_ok());
         assert!(pages.get("quality/high").is_ok());
@@ -179,14 +219,24 @@ mod tests {
 
     #[test]
     fn protected_stop_is_terminal_and_navigation_is_never_a_step() {
-        for path in ["//other.invalid/a", "https://other.invalid/b", "admin/login",
-            "a/../b", "a%2fb", "a?key=1", "play.php?vid=x&more=1", "play.php?vid=x#y"]
-        {
+        for path in [
+            "//other.invalid/a",
+            "https://other.invalid/b",
+            "admin/login",
+            "a/../b",
+            "a%2fb",
+            "a?key=1",
+            "play.php?vid=x&more=1",
+            "play.php?vid=x#y",
+        ] {
             assert!(!public(path));
         }
         assert!(public("play.php?vid=Ab1"));
         let mut pages = selected();
-        assert!(matches!(pages.get("quality/blocked"), Err(Failure::Verification)));
+        assert!(matches!(
+            pages.get("quality/blocked"),
+            Err(Failure::Verification)
+        ));
         assert_eq!(pages.remaining(), 0);
         assert!(pages.get("quality/low").is_err());
     }

@@ -50,7 +50,10 @@ pub(super) fn reference(raw: &str) -> Result<(Extractor<'_>, &str)> {
 }
 
 fn collect(choices: &mut Choices<'_>, target: Targets, editions: bool) -> Result<()> {
-    let cuts: BTreeSet<String> = target.media.iter().chain(&target.extractors)
+    let cuts: BTreeSet<String> = target
+        .media
+        .iter()
+        .chain(&target.extractors)
         .filter(|t| t.kind == "video")
         .map(|t| t.edition.clone().unwrap_or_else(|| "renditions".into()))
         .collect();
@@ -79,9 +82,8 @@ fn collect(choices: &mut Choices<'_>, target: Targets, editions: bool) -> Result
         if !target.reviewed.contains(&track.key) {
             return Err(Fail::Permission);
         }
-        let (destination, asset) = reference(
-            track.deferred_key.as_deref().ok_or(Fail::InvalidResponse)?,
-        )?;
+        let (destination, asset) =
+            reference(track.deferred_key.as_deref().ok_or(Fail::InvalidResponse)?)?;
         choices.referral(
             track.edition.as_deref().unwrap_or("renditions"),
             destination,

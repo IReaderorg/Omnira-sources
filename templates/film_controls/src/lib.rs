@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Bind public article controls to a work and an explicit episode. The
 //! installer owns file services. The catalog can only propose references.
+mod controls;
 pub mod coordinate;
 pub mod frames;
-mod controls;
 pub use controls::{PASSIVE, buttons};
 #[path = "../../../extractors/hubcloud_mov/src/reference.rs"]
 pub mod registry;
@@ -63,26 +63,41 @@ impl<T: Portal> Feed<T> {
         let html = web::fetch::<Self>(url)?;
         let mut result = web::empty();
         let mut seen = BTreeSet::new();
-        let cards = if page.is_some() { T::CARDS } else { T::SEARCH_CARDS };
+        let cards = if page.is_some() {
+            T::CARDS
+        } else {
+            T::SEARCH_CARDS
+        };
         let entries = rows(&html, cards, T::FIELDS, 256)?;
         let count = entries.len();
         for row in entries {
-            let (Some(href), Some(title)) = (field(&row, 0).or_else(|| field(&row, 8)),
-                field(&row, 1).or_else(|| field(&row, 3)).or_else(|| field(&row, 5))
-                    .or_else(|| field(&row, 9)).or_else(|| field(&row, 10)))
-            else { continue };
+            let (Some(href), Some(title)) = (
+                field(&row, 0).or_else(|| field(&row, 8)),
+                field(&row, 1)
+                    .or_else(|| field(&row, 3))
+                    .or_else(|| field(&row, 5))
+                    .or_else(|| field(&row, 9))
+                    .or_else(|| field(&row, 10)),
+            ) else {
+                continue;
+            };
             if excluded(title) {
                 continue;
             }
-            let image = field(&row, 2).or_else(|| field(&row, 4))
-                .or_else(|| field(&row, 6)).or_else(|| field(&row, 7));
+            let image = field(&row, 2)
+                .or_else(|| field(&row, 4))
+                .or_else(|| field(&row, 6))
+                .or_else(|| field(&row, 7));
             if let Some(item) = web::item::<Self>(href, title, image)
                 && seen.insert(item.key.clone())
             {
                 result.books.push(item);
             }
         }
-        if let Some(n) = page && n < 1000 && !result.books.is_empty() {
+        if let Some(n) = page
+            && n < 1000
+            && !result.books.is_empty()
+        {
             let selector = if T::FULL_PAGE.is_some() {
                 format!("{},nav.pagination a[href*='/page/{}/']", T::NEXT, n + 1)
             } else {
@@ -149,7 +164,8 @@ impl<T: Portal> Web for Feed<T> {
         if excluded(&info.title) || info.genres.iter().any(|v| excluded(v)) {
             return Err(Failure::Permission);
         }
-        if kind(path)? == "movie" && (serial(&info.title) || info.genres.iter().any(|v| serial(v))) {
+        if kind(path)? == "movie" && (serial(&info.title) || info.genres.iter().any(|v| serial(v)))
+        {
             return Err(Failure::Stale);
         }
         Ok(info)
@@ -163,7 +179,9 @@ impl<T: Portal> Web for Feed<T> {
             let key = slot.key().ok_or(Failure::InvalidResponse)?;
             result.push(Episode {
                 target: format!("{key}/{path}"),
-                title: slot.episode.map_or_else(|| title.clone(), |e| format!("Episode {e}")),
+                title: slot
+                    .episode
+                    .map_or_else(|| title.clone(), |e| format!("Episode {e}")),
                 number: slot.episode,
                 season: slot.season.map(|s| (s, format!("Season {s}"))),
             });
@@ -182,7 +200,8 @@ impl<T: Portal> Web for Feed<T> {
         }
         let body = web::fetch::<Self>(&format!("{}/{path}", T::BASE))?;
         let title = Self::details(path, &body)?.title;
-        let offers = controls::group::<T>(path, &title, &body)?.remove(&slot)
+        let offers = controls::group::<T>(path, &title, &body)?
+            .remove(&slot)
             .ok_or(Failure::Stale)?;
         routing::selected(req, edition, T::NAME, controls::choices::<T>(slot, offers)?)
     }

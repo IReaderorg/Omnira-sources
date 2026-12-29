@@ -11,7 +11,10 @@ const INVALID: Failure = Failure::InvalidResponse;
 /// references, expressions, functions, interpolation, or executable suffixes.
 pub fn literal(input: &str) -> Result<Value> {
     bounded(input, MAX_CONFIG)?;
-    let mut parser = Parser { rest: input.trim(), remaining: MAX_VALUES };
+    let mut parser = Parser {
+        rest: input.trim(),
+        remaining: MAX_VALUES,
+    };
     if !parser.rest.starts_with(['[', '{']) {
         return Err(INVALID);
     }
@@ -43,14 +46,21 @@ pub fn assignment(input: &str, name: &str) -> Result<Value> {
             break;
         }
     }
-    let rhs = input.strip_prefix(name).ok_or(INVALID)?.trim_start()
-        .strip_prefix('=').ok_or(INVALID)?.trim();
+    let rhs = input
+        .strip_prefix(name)
+        .ok_or(INVALID)?
+        .trim_start()
+        .strip_prefix('=')
+        .ok_or(INVALID)?
+        .trim();
     literal(rhs.strip_suffix(';').unwrap_or(rhs))
 }
 
 fn identifier(s: &str) -> bool {
-    !s.is_empty() && !s.as_bytes()[0].is_ascii_digit()
-        && s.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'$'))
+    !s.is_empty()
+        && !s.as_bytes()[0].is_ascii_digit()
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'$'))
 }
 
 struct Parser<'a> {
@@ -99,7 +109,10 @@ impl Parser<'_> {
             let name = if self.rest.starts_with(['"', '\'']) {
                 self.string()?
             } else {
-                let end = self.rest.find(|c: char| c == ':' || c.is_whitespace()).ok_or(INVALID)?;
+                let end = self
+                    .rest
+                    .find(|c: char| c == ':' || c.is_whitespace())
+                    .ok_or(INVALID)?;
                 let key = &self.rest[..end];
                 if !identifier(key) {
                     return Err(INVALID);
@@ -107,7 +120,8 @@ impl Parser<'_> {
                 self.rest = &self.rest[end..];
                 key.to_owned()
             };
-            if name.len() > 256 || map.contains_key(&name)
+            if name.len() > 256
+                || map.contains_key(&name)
                 || matches!(name.as_str(), "__proto__" | "constructor" | "prototype")
                 || !self.consume(':')
             {

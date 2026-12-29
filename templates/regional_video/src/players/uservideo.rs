@@ -1,8 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Uservideo's one-host, one-item public list. No proxy, cross-site hop,
 //! derived ticket, alternate user agent or player header.
-use super::{USERVIDEO, declarations, literal::{self, Layout}, page_scope, renditions};
-use crate::{episode, media, web::{self, Result}};
+use super::{
+    USERVIDEO, declarations,
+    literal::{self, Layout},
+    page_scope, renditions,
+};
+use crate::{
+    episode, media,
+    web::{self, Result},
+};
 use omnira_source_sdk::{capabilities::Failure, content::Track};
 use serde::{Deserialize, de::IgnoredAny};
 
@@ -20,11 +27,16 @@ fn list_path(page: &str, script: &str) -> Result<String> {
     for statement in script.trim().trim_end_matches(';').split(';') {
         let (name, value) = statement.split_once('=').ok_or(Failure::Unavailable)?;
         let name = name.trim();
-        let name = ["var ", "const ", "let "].iter().find_map(|&word| name.strip_prefix(word))
+        let name = ["var ", "const ", "let "]
+            .iter()
+            .find_map(|&word| name.strip_prefix(word))
             .unwrap_or(name);
         match name {
             "hosts" if host.is_none() => {
-                let array = value.trim().strip_prefix('[').and_then(|v| v.strip_suffix(']'))
+                let array = value
+                    .trim()
+                    .strip_prefix('[')
+                    .and_then(|v| v.strip_suffix(']'))
                     .ok_or(Failure::Unavailable)?;
                 host = Some(quoted(array).ok_or(Failure::Unavailable)?);
             }
@@ -65,15 +77,25 @@ fn sources(page: &str, body: &str, scope: episode::Coordinates) -> Result<Vec<Tr
     serde_json::from_str::<PublicList>(body).map_err(|_| Failure::InvalidResponse)?;
     let mut config = literal::parse(body, Layout::Wibu)?;
     config.fallback_height = media::quality(page);
-    renditions::collect(USERVIDEO.origin, USERVIDEO.name, Layout::Wibu, scope, config)
+    renditions::collect(
+        USERVIDEO.origin,
+        USERVIDEO.name,
+        Layout::Wibu,
+        scope,
+        config,
+    )
 }
 
 pub fn listed(
-    page: &str, body: &str, get: impl FnOnce(&str, &str) -> Result<String>,
+    page: &str,
+    body: &str,
+    get: impl FnOnce(&str, &str) -> Result<String>,
 ) -> Result<Vec<Track>> {
     let scope = page_scope(body)?;
     let scripts = declarations(body)?;
-    let mut entries = scripts.iter().filter_map(|row| web::field(row, 0))
+    let mut entries = scripts
+        .iter()
+        .filter_map(|row| web::field(row, 0))
         .filter(|s| s.contains("hosts") && s.contains("servers"));
     let declaration = entries.next().ok_or(Failure::Unavailable)?;
     if entries.next().is_some() {
@@ -92,9 +114,18 @@ mod tests {
     fn only_the_original_host_and_item_can_name_a_metadata_request() {
         let url = "https://uservideo.xyz/e/Item09";
         let script = r#"var hosts = ["https://uservideo.xyz"]; var servers = "Item09";"#;
-        assert_eq!(list_path(url, script).expect("same origin"), "https://uservideo.xyz/s/Item09");
+        assert_eq!(
+            list_path(url, script).expect("same origin"),
+            "https://uservideo.xyz/s/Item09"
+        );
         assert!(list_path(url, &script.replace("Item09", "Other09")).is_err());
-        assert!(list_path(url, &script.replace("uservideo.xyz", "uservideo.xyz.example.org")).is_err());
+        assert!(
+            list_path(
+                url,
+                &script.replace("uservideo.xyz", "uservideo.xyz.example.org")
+            )
+            .is_err()
+        );
         assert!(list_path(url, &format!("{script} next()")).is_err());
         assert!(list_path(url, &script.replace("Item09", "Item09?part=2")).is_err());
     }

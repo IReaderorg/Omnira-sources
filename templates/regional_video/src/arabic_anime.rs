@@ -230,9 +230,15 @@ pub fn player<T: Web>(
     let selector = option_selector(selector, !video.is_empty())?;
     let mut columns = fields.to_vec();
     columns.extend([
-        ("", "data-drm"), ("", "data-encrypted"), ("", "data-license"),
-        ("", "data-key"), ("", "data-headers"), ("", "data-cookie"),
-        ("", "data-referer"), ("", "data-premium"), ("", "data-protected"),
+        ("", "data-drm"),
+        ("", "data-encrypted"),
+        ("", "data-license"),
+        ("", "data-key"),
+        ("", "data-headers"),
+        ("", "data-cookie"),
+        ("", "data-referer"),
+        ("", "data-premium"),
+        ("", "data-protected"),
     ]);
     let mut choices = web::rows(html, &selector, &columns, 64)?;
     choices.retain(|row| row.iter().skip(fields.len()).all(Option::is_none));
@@ -247,9 +253,13 @@ fn option_selector(selector: &str, has_video: bool) -> Result<String> {
         ":not([hidden]):not([disabled]):not([onclick]):not([srcdoc])",
         ":not(.ad):not(.trailer):not(.preview)"
     );
-    let choices = selector.split(',').map(str::trim)
+    let choices = selector
+        .split(',')
+        .map(str::trim)
         .filter(|s| !s.is_empty() && !(has_video && s.starts_with("source[")))
-        .map(|s| format!("{s}{guard}")).collect::<Vec<_>>().join(",");
+        .map(|s| format!("{s}{guard}"))
+        .collect::<Vec<_>>()
+        .join(",");
     if choices.is_empty() {
         return Err(Failure::Unavailable);
     }

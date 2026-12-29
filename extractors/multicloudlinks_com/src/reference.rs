@@ -17,8 +17,7 @@ pub fn cloud_link(origin: &str, url: &str) -> Option<String> {
     }
     let path = url.strip_prefix(origin)?.strip_prefix('/')?;
     let (scope, id) = path.split_once('/')?;
-    if !routing::public_id(id)
-        || !(scope == "view" || scope == "watch" && origin == MULTICLOUD[0])
+    if !routing::public_id(id) || !(scope == "view" || scope == "watch" && origin == MULTICLOUD[0])
     {
         return None;
     }
@@ -32,7 +31,10 @@ mod tests {
     #[test]
     fn no_new_authority_in_the_file_handle() {
         let url = "https://multicloudlinks.com/watch/River09";
-        assert_eq!(cloud_link(MULTICLOUD[0], url).as_deref(), Some("cloud1.watch.River09"));
+        assert_eq!(
+            cloud_link(MULTICLOUD[0], url).as_deref(),
+            Some("cloud1.watch.River09")
+        );
         for link in [
             "https://multicloudlinks.com/view/River09?go=1",
             "https://multicloudlinks.com.invalid/view/River09",

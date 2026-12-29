@@ -64,15 +64,24 @@ fn work_id(item: Title<'_>) -> String {
 // identifier on a Kitsu episode is not an implicit season translation.
 fn coordinates(item: Title<'_>, row: &Value) -> Option<(u32, u32)> {
     let pair = episode_coordinates(
-        item, &row["id"], &row["season"], &row["episode"], &row["number"], &row["type"],
+        item,
+        &row["id"],
+        &row["season"],
+        &row["episode"],
+        &row["number"],
+        &row["type"],
     )?;
     if pair.0 == 0 {
         for key in ["name", "title"] {
             if let Some(label) = row[key].as_str()
-                && label.split(|c: char| !c.is_ascii_alphanumeric()).any(|word| matches!(
-                    word.to_ascii_lowercase().as_str(),
-                    "preview" | "trailer" | "promo" | "teaser" | "clip" | "sample"
-                ))
+                && label
+                    .split(|c: char| !c.is_ascii_alphanumeric())
+                    .any(|word| {
+                        matches!(
+                            word.to_ascii_lowercase().as_str(),
+                            "preview" | "trailer" | "promo" | "teaser" | "clip" | "sample"
+                        )
+                    })
             {
                 return None;
             }
@@ -93,8 +102,16 @@ fn episode_coordinates(
     if !fallback.is_null() && number(fallback) != Some(n) {
         return None;
     }
-    let tag = if kind.is_null() { "" } else { kind.as_str()?.trim() }.to_ascii_lowercase();
-    if matches!(tag.as_str(), "trailer" | "preview" | "promo" | "clip" | "teaser" | "movie") {
+    let tag = if kind.is_null() {
+        ""
+    } else {
+        kind.as_str()?.trim()
+    }
+    .to_ascii_lowercase();
+    if matches!(
+        tag.as_str(),
+        "trailer" | "preview" | "promo" | "clip" | "teaser" | "movie"
+    ) {
         return None;
     }
     let season = match season {
@@ -106,9 +123,15 @@ fn episode_coordinates(
                 return None;
             }
             let raw = catalog::field(id)?.replace("%3A", ":").replace("%3a", ":");
-            let target = Selection::target_for(Kind::Series, &raw, None, Seasons::WithSpecials).ok()?;
-            if !raw.starts_with("tt") || target.ids.get(Namespace::Imdb) != Some(item.id)
-                || target.episode != (Episode::Season { season: 0, episode: n })
+            let target =
+                Selection::target_for(Kind::Series, &raw, None, Seasons::WithSpecials).ok()?;
+            if !raw.starts_with("tt")
+                || target.ids.get(Namespace::Imdb) != Some(item.id)
+                || target.episode
+                    != (Episode::Season {
+                        season: 0,
+                        episode: n,
+                    })
             {
                 return None;
             }
@@ -167,8 +190,12 @@ fn episode_id(item: Title<'_>, season: u32, number: u32) -> String {
 
 /// Only work-level aliases from the validated catalog entry and the
 /// explicitly enabled crosswalk belong here. Never attach a video's own ID.
-fn work_ids(item: Title<'_>, meta: &Value, _providers: &builtin::Providers<'_>) -> Ids {
-    let primary = if item.kind == "anime" { Namespace::Kitsu } else { Namespace::Imdb };
+fn work_ids(item: Title<'_>, meta: &Value, providers: &builtin::Providers<'_>) -> Ids {
+    let primary = if item.kind == "anime" {
+        Namespace::Kitsu
+    } else {
+        Namespace::Imdb
+    };
     let Ok(mut ids) = Ids::one(primary, item.id) else {
         // Keep the existing source key usable even for a legacy noncanonical ID.
         return Ids::default();
@@ -186,9 +213,8 @@ fn work_ids(item: Title<'_>, meta: &Value, _providers: &builtin::Providers<'_>) 
     {
         let _ = ids.insert(Namespace::Tmdb, tmdb);
     }
-    #[cfg(feature = "csx-trials")]
     if item.kind == "anime"
-        && let Some(offers) = &_providers.trials
+        && let Some(offers) = &providers.offers
     {
         let mapping = &offers.mapping;
         // If the two work records contradict one another, keep the native
@@ -420,9 +446,11 @@ fn project_index(
             let Some((s, n)) = coordinates(item, ep) else {
                 continue;
             };
-            if s == 0 && (ambiguous.contains(&n)
-                || !allow_listings && !providers.enabled
-                    && !renditions::offered(rows(ep, "streams"), CATALOG_ORIGINS))
+            if s == 0
+                && (ambiguous.contains(&n)
+                    || !allow_listings
+                        && !providers.enabled
+                        && !renditions::offered(rows(ep, "streams"), CATALOG_ORIGINS))
             {
                 continue;
             }
@@ -507,12 +535,12 @@ fn inline<'a>(item: Title<'_>, id: &str, meta: &'a Value) -> Result<&'a Value, F
         return Err(Failure::InvalidResponse);
     }
     let ambiguous = ambiguous_specials(item, videos);
-    videos.iter()
+    videos
+        .iter()
         .find(|row| {
             coordinates(item, row).is_some_and(|(s, n)| {
                 (s != 0 || !ambiguous.contains(&n)) && episode_id(item, s, n) == id
-            })
-                && renditions::offered(rows(row, "streams"), CATALOG_ORIGINS)
+            }) && renditions::offered(rows(row, "streams"), CATALOG_ORIGINS)
         })
         .ok_or(Failure::Stale)
 }
@@ -527,8 +555,7 @@ pub fn resolve(request: &Request, handle: &str) -> Result<Page, Failure> {
         Some(("direct", target)) => (Route::Direct, target),
         Some(("builtin", tail)) => {
             let (name, target) = tail.split_once('.').ok_or(Failure::InvalidResponse)?;
-            #[cfg(feature = "csx-trials")]
-            let target = builtin::trials::target(name, target)?;
+            let target = builtin::resolvers::target(name, target)?;
             (Route::Provider(name), target)
         }
         Some(("svc", tail)) => match tail.split_once('.') {
@@ -549,28 +576,25 @@ pub fn resolve(request: &Request, handle: &str) -> Result<Page, Failure> {
     if kind == "series" && matches!(route, Route::Direct) {
         Selection::target_for(Kind::Series, &id, None, Seasons::WithSpecials)?;
     }
-    #[cfg(feature = "csx-trials")]
     if let Route::Provider("just4anime") = route
         && kind == "anime"
         && let Some(grouped) = id.strip_prefix("many:")
     {
-        return builtin::trials::just4anime::grouped(request, grouped);
+        return builtin::resolvers::just4anime::grouped(request, grouped);
     }
-    #[cfg(feature = "csx-trials")]
     if let Route::Provider(name) = route
         && kind == "anime"
-        && builtin::trials::anime_choices::handles(name)
+        && builtin::resolvers::anime_choices::handles(name)
     {
-        return builtin::trials::anime_choices::resolve(request, name);
+        return builtin::resolvers::anime_choices::resolve(request, name);
     }
     let edition = edition(kind)?;
-    #[cfg(feature = "csx-trials")]
     if let Route::Provider(name) = route
-        && builtin::trials::film_choices(name)
+        && builtin::resolvers::film_choices(name)
     {
         // Keep the selected work key. The approved provider can propose
         // multiple exact extractor targets without fetching any of them.
-        return builtin::trials::film::selected(request, name, kind, &id, edition);
+        return builtin::resolvers::film::selected(request, name, kind, &id, edition);
     }
     load_links(request, edition, "CineStream", |_, cursor, links| {
         if cursor.is_some() {

@@ -102,8 +102,9 @@ fn get(url: &str) -> Reply<String> {
     response(http::get(local(url)?)?)
 }
 
-fn cover(base: &str, value: Option<String>) -> Option<String> {
-    value.and_then(|v| link(base, &v).ok())
+/// Optional parsing operations shared by the registered reader families.
+pub mod reader_helpers {
+    include!("reader_helpers.rs");
 }
 
 include!("chapter_row.rs");

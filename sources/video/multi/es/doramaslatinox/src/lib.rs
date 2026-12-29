@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+use film_controls::{PASSIVE, frames::local_page};
 use film_controls::{coordinate::excluded, frames::Frames};
 use omnira_regional_video::{
     Guest,
@@ -10,7 +11,6 @@ use omnira_source_sdk::{
     protocol::{BookDetails, BookPage},
     templates::media::Edition,
 };
-use film_controls::{PASSIVE, frames::local_page};
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -25,7 +25,12 @@ fn local(raw: &str) -> Option<(&str, &str)> {
 
 fn coords(raw: &str) -> Option<(u32, u32)> {
     let (s, e) = raw.split_once('-')?;
-    let positive = |v: &str| v.trim().parse::<u32>().ok().filter(|n| (1..=999_999).contains(n));
+    let positive = |v: &str| {
+        v.trim()
+            .parse::<u32>()
+            .ok()
+            .filter(|n| (1..=999_999).contains(n))
+    };
     Some((positive(s)?, positive(e)?))
 }
 
@@ -35,7 +40,9 @@ fn split(raw: &str) -> Option<(&str, &'static str)> {
         return Some((path, "movie"));
     }
     let (s, e) = coords(slot)?;
-    if slot != format!("{s}-{e}") || !matches!(local(path)?.0, "episodes" | "episodios" | "episodio") {
+    if slot != format!("{s}-{e}")
+        || !matches!(local(path)?.0, "episodes" | "episodios" | "episodio")
+    {
         return None;
     }
     Some((path, "series"))
@@ -44,16 +51,27 @@ fn split(raw: &str) -> Option<(&str, &'static str)> {
 fn catalog(url: &str, search: bool, page: u32) -> Result<BookPage> {
     let body = web::fetch::<Registration>(url)?;
     let (query, fields) = if search {
-        ("div.result-item article", [
-            ("div.details div.title a", "href"), ("div.details div.title a", ""),
-            ("div.image div.thumbnail img", "src"), ("div.details div.title a", "title"),
-            ("div.image div.thumbnail img", "data-src"),
-        ])
+        (
+            "div.result-item article",
+            [
+                ("div.details div.title a", "href"),
+                ("div.details div.title a", ""),
+                ("div.image div.thumbnail img", "src"),
+                ("div.details div.title a", "title"),
+                ("div.image div.thumbnail img", "data-src"),
+            ],
+        )
     } else {
-        ("article.item", [
-            ("div.poster a", "href"), ("div.data h3 a", ""),
-            ("div.poster img", "src"), ("div.poster a", "title"), ("div.poster img", "data-src"),
-        ])
+        (
+            "article.item",
+            [
+                ("div.poster a", "href"),
+                ("div.data h3 a", ""),
+                ("div.poster img", "src"),
+                ("div.poster a", "title"),
+                ("div.poster img", "data-src"),
+            ],
+        )
     };
     let mut result = web::catalog::<Registration>(&body, query, &fields, page < 1000)?;
     result.books.retain(|v| !excluded(&v.title));
@@ -73,21 +91,38 @@ struct OptionPage {
 }
 
 fn item_id(raw: &str) -> bool {
-    (1..=12).contains(&raw.len()) && !raw.starts_with('0') && raw.bytes().all(|v| v.is_ascii_digit())
+    (1..=12).contains(&raw.len())
+        && !raw.starts_with('0')
+        && raw.bytes().all(|v| v.is_ascii_digit())
 }
 
 fn resolve(body: &str, kind: &str) -> Result<Frames> {
     let query = format!("li.dooplay_player_option{PASSIVE}");
     let mut post_id = None;
     let mut options = Vec::new();
-    for row in rows(body, &query, &[
-        ("", "data-post"), ("", "data-type"), ("", "data-nume"), ("", ""),
-    ], 64)? {
+    for row in rows(
+        body,
+        &query,
+        &[
+            ("", "data-post"),
+            ("", "data-type"),
+            ("", "data-nume"),
+            ("", ""),
+        ],
+        64,
+    )? {
         let (Some(post), Some(media), Some(num)) = (field(&row, 0), field(&row, 1), field(&row, 2))
-            else { continue };
+        else {
+            continue;
+        };
         let title = field(&row, 3).unwrap_or("");
-        if excluded(title) || !item_id(post) || !item_id(num)
-            || !matches!((kind, media), ("movie", "movie") | ("series", "tv" | "episode" | "tvshow"))
+        if excluded(title)
+            || !item_id(post)
+            || !item_id(num)
+            || !matches!(
+                (kind, media),
+                ("movie", "movie") | ("series", "tv" | "episode" | "tvshow")
+            )
         {
             continue;
         }
@@ -95,7 +130,10 @@ fn resolve(body: &str, kind: &str) -> Result<Frames> {
             return Err(Failure::Stale);
         }
         post_id = Some(post.to_owned());
-        let url = format!("{}/wp-json/dooplayer/v2/{post}/{media}/{num}", Registration::BASE);
+        let url = format!(
+            "{}/wp-json/dooplayer/v2/{post}/{media}/{num}",
+            Registration::BASE
+        );
         if options.iter().any(|(prior, _)| prior == &url) {
             continue;
         }
@@ -122,15 +160,26 @@ impl Web for Registration {
     const BASE: &'static str = "https://doramafox.es";
     const LANG: &'static str = "es";
     const NAME: &'static str = "DoramasLatinoX";
-    const INFO: &'static str = "Elige una película o un episodio y revisa el servidor antes de reproducirlo.";
+    const INFO: &'static str =
+        "Elige una película o un episodio y revisa el servidor antes de reproducirlo.";
     const EXTRACTOR_ROUTING: bool = true;
     const EXTRACTOR_CHOICES: bool = true;
     const LISTS: &'static [(&'static str, &'static str)] = &[
-        ("movies", "Todas las películas"), ("completo", "Completos"), ("emision", "En emisión"),
-        ("latino", "Latino"), ("subtitulado", "Subtitulado"), ("dorama", "Doramas"),
-        ("serie", "Series"), ("corea-del-sur", "Corea del Sur"), ("china", "China"),
-        ("japon", "Japón"), ("tailandia", "Tailandia"), ("taiwan", "Taiwán"),
-        ("singapur", "Singapur"), ("estados-unidos", "Estados Unidos"), ("series", "Todas las series"),
+        ("movies", "Todas las películas"),
+        ("completo", "Completos"),
+        ("emision", "En emisión"),
+        ("latino", "Latino"),
+        ("subtitulado", "Subtitulado"),
+        ("dorama", "Doramas"),
+        ("serie", "Series"),
+        ("corea-del-sur", "Corea del Sur"),
+        ("china", "China"),
+        ("japon", "Japón"),
+        ("tailandia", "Tailandia"),
+        ("taiwan", "Taiwán"),
+        ("singapur", "Singapur"),
+        ("estados-unidos", "Estados Unidos"),
+        ("series", "Todas las series"),
     ];
 
     fn list(section: &str, n: u32) -> Result<BookPage> {
@@ -141,16 +190,26 @@ impl Web for Registration {
             "subtitulado" => "audio/subtitulado".to_string(),
             "dorama" | "serie" => format!("tipo/{section}/"),
             "corea-del-sur" | "china" | "japon" | "tailandia" | "taiwan" | "singapur"
-                | "estados-unidos" => format!("pais/{section}/"),
+            | "estados-unidos" => format!("pais/{section}/"),
             _ => return Err(Failure::Permission),
         };
-        let path = if n == 1 { root } else { format!("{}/page/{n}/", root.trim_end_matches('/')) };
+        let path = if n == 1 {
+            root
+        } else {
+            format!("{}/page/{n}/", root.trim_end_matches('/'))
+        };
         catalog(&format!("{}/{path}", Self::BASE), false, n)
     }
 
     fn search(query: &str, n: u32) -> Result<BookPage> {
-        if excluded(query) { return Ok(web::empty()); }
-        let middle = if n == 1 { String::new() } else { format!("page/{n}/") };
+        if excluded(query) {
+            return Ok(web::empty());
+        }
+        let middle = if n == 1 {
+            String::new()
+        } else {
+            format!("page/{n}/")
+        };
         let q = omnira_source_sdk::simple::encode_query_component(query);
         catalog(&format!("{}/{middle}?s={q}", Self::BASE), true, n)
     }
@@ -164,10 +223,16 @@ impl Web for Registration {
     }
 
     fn details(path: &str, body: &str) -> Result<BookDetails> {
-        let book = web::info::<Self>(path, body, &[
-            ("h1", ""), ("meta[property='og:description']", "content"),
-            ("meta[property='og:image']", "content"),
-        ], Some("div.sgeneros a"))?;
+        let book = web::info::<Self>(
+            path,
+            body,
+            &[
+                ("h1", ""),
+                ("meta[property='og:description']", "content"),
+                ("meta[property='og:image']", "content"),
+            ],
+            Some("div.sgeneros a"),
+        )?;
         if excluded(&book.title) || book.genres.iter().any(|v| excluded(v)) {
             return Err(Failure::Permission);
         }
@@ -181,22 +246,43 @@ impl Web for Registration {
             return Err(Failure::Stale);
         }
         if !episodic {
-            return Ok(vec![Episode { target: format!("film/{path}"), title: details.title,
-                number: None, season: None }]);
+            return Ok(vec![Episode {
+                target: format!("film/{path}"),
+                title: details.title,
+                number: None,
+                season: None,
+            }]);
         }
         let mut result = BTreeMap::new();
         let mut pages = BTreeSet::new();
-        for row in rows(body, "ul.episodios a[href]", &[
-            ("", "href"), ("div.numerando", ""), ("div.episodiotitle", ""),
-        ], 512)? {
-            let Some((s, ep)) = field(&row, 1).and_then(coords) else { continue };
-            let Some(link) = field(&row, 0).and_then(|v| local_page::<Self>(v, path)) else { continue };
+        for row in rows(
+            body,
+            "ul.episodios a[href]",
+            &[
+                ("", "href"),
+                ("div.numerando", ""),
+                ("div.episodiotitle", ""),
+            ],
+            512,
+        )? {
+            let Some((s, ep)) = field(&row, 1).and_then(coords) else {
+                continue;
+            };
+            let Some(link) = field(&row, 0).and_then(|v| local_page::<Self>(v, path)) else {
+                continue;
+            };
             let target = format!("{s}-{ep}/{link}");
-            if !Self::playable(&target) { continue; }
-            let title = field(&row, 2).filter(|v| v.len() <= 256 && !excluded(v))
+            if !Self::playable(&target) {
+                continue;
+            }
+            let title = field(&row, 2)
+                .filter(|v| v.len() <= 256 && !excluded(v))
                 .map_or_else(|| format!("Episodio {ep}"), str::to_owned);
             let entry = Episode {
-                target, title, number: Some(ep), season: Some((s, format!("Temporada {s}"))),
+                target,
+                title,
+                number: Some(ep),
+                season: Some((s, format!("Temporada {s}"))),
             };
             if !pages.insert(link.to_string()) || result.insert((s, ep), entry).is_some() {
                 return Err(Failure::Stale);
