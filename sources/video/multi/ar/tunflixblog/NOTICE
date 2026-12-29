@@ -1,0 +1,6 @@
+Independent Rust implementation of public route behavior from
+re-3arabi/TuniflexBlog/src/main/kotlin/com/tun/tu.kt
+at a8fbff3a12d4303b39b6196cee3e39eb8cfec848. Credit to re-3arabi contributors.
+No upstream code or player logic is included. Additional host approvals,
+worker exchange and CDN quality probes are excluded. Confirm redistribution
+terms and access before any release.
