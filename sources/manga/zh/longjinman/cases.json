@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.zh.longjinman",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.zh.longjinman",
+          "lang": "zh",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://long52.com/bookcata/all/ob/hits/st/all/page/1",
+          "contentType": "text/html",
+          "body": "<a class=\"module-poster-item\" href=\"/manhua/3.html\"><span class=\"module-poster-item-title\">山</span></a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://long52.com/manhua/3.html",
+              "title": "山"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manhua/3.html",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://long52.com/manhua/3.html/episode/read/2"
+      },
+      "responses": [
+        {
+          "url": "https://long52.com/manhua/3.html",
+          "contentType": "text/html",
+          "body": "<a class=\"module-play-list-link\" href=\"/read/2\">一</a>"
+        },
+        {
+          "url": "https://long52.com/read/2",
+          "contentType": "text/html",
+          "body": "<div id=\"m_r_imgbox_0\"><img data-src=\"/z\"><img data-src=\"/a\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://long52.com/z"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://long52.com/a"
+          }
+        ]
+      }
+    }
+  ]
+}
