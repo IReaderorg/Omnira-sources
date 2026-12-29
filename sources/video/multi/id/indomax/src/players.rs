@@ -5,26 +5,10 @@ use super::{BASE, KEY, Registration, excluded};
 use omnira_regional_video::web::{self, Result};
 use omnira_source_sdk::{capabilities::Failure, content::Track};
 
-#[path = "../../../../../../extractors/sendnow_public/src/routes.rs"]
-pub mod services;
+#[path = "player_reference.rs"]
+pub mod reference;
 
-use services::Service;
-
-pub(super) fn frame(url: &str) -> Option<Track> {
-    if url.len() > 220 || url.contains(['?', '@', '#', '%', '\\']) || excluded(url) {
-        return None;
-    }
-    [Service::Vidoza, Service::Videzz].into_iter().find_map(|site| {
-        let track = site.proposed(url).ok()?;
-        let asset = track.deferred_key.as_deref()?.rsplit('/').next()?;
-        (site.page(asset).ok()? == url).then_some(track)
-    })
-}
-
-pub(super) fn named(url: &str) -> bool {
-    [Service::Vidoza, Service::Videzz].into_iter()
-        .any(|s| url.strip_prefix(s.origin()).is_some_and(|v| v.starts_with('/')))
-}
+pub(super) use reference::{frame, named};
 
 pub(super) fn add(out: &mut Vec<Track>, track: Track) {
     if out.len() < 64 && out.iter().all(|v| v.key != track.key) {
@@ -58,7 +42,7 @@ fn visible(body: &str, pattern: &str, out: &mut Vec<Track>) -> Result<()> {
         } else {
             web::field(&row, 2).or_else(|| web::field(&row, 0))
         };
-        if let Some(track) = url.and_then(frame) {
+        if let Some(track) = url.filter(|raw| !excluded(raw)).and_then(frame) {
             add(out, track);
         }
     }

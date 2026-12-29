@@ -1,0 +1,11 @@
+id = "org.omnira.id.pencurimovie"
+name = "Pencurimovie"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://ww11.pencurimovie.sbs"]
+cover_origins = []
+description = "Telusuri film dan serial menurut musim. Pilih pemutar publik tanpa pengalihan otomatis."

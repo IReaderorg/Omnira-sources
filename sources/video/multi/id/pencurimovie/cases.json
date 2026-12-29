@@ -1,0 +1,344 @@
+{
+  "version": 1,
+  "source": "org.omnira.id.pencurimovie",
+  "cases": [
+    {
+      "name": "public-search",
+      "request": {
+        "op": "search",
+        "query": "River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://ww11.pencurimovie.sbs/?s=River",
+          "body": "<div class=\"ml-item\"><a oldtitle=\"River (2026)\" href=\"/series/river/\"></a><span class=\"mli-eps\">4</span></div><div class=\"ml-item\"><a oldtitle=\"Other\" href=\"https://foreign.example.org/series/other/\"></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://ww11.pencurimovie.sbs/series/river/",
+              "title": "River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "passive-catalog-no-requests",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "series/river/"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series/river/",
+          "kind": "series",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "ordered-episode-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "series/river/"
+      },
+      "responses": [
+        {
+          "url": "https://ww11.pencurimovie.sbs/series/river/",
+          "body": "<div class=\"mvic-desc\"><h3>River</h3></div><div class=\"tvseason\"><strong>Season 2</strong><div class=\"les-content\"><a href=\"/watch/river-season-2-episode-3/\">Episode 3 - Ink</a><a href=\"/watch/river-season-2-episode-1/\">Episode 1 - Paper</a><a href=\"https://outside.example.org/episode-2/\">Episode 2</a></div></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series/river/",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.pencurimovie": {
+              "values": {
+                "origin": "https://ww11.pencurimovie.sbs"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "d.e2-1.watch.river-season-2-episode-1",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "pencurimovie",
+                      "server": "Pencurimovie",
+                      "deferred_key": "links.v1.builtin.pencurimovie.series.d.e2-1.watch.river-season-2-episode-1"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "key": "d.e2-3.watch.river-season-2-episode-3",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "pencurimovie",
+                      "server": "Pencurimovie",
+                      "deferred_key": "links.v1.builtin.pencurimovie.series.d.e2-3.watch.river-season-2-episode-3"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "movie-identity",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "movies/river/"
+      },
+      "responses": [
+        {
+          "url": "https://ww11.pencurimovie.sbs/movies/river/",
+          "body": "<div class=\"mvic-desc\"><h3>River</h3></div><div class=\"movieplay\"><iframe data-src=\"https://vidoza.net/embed-Quiet001.html\"></iframe><iframe data-src=\"https://videzz.net/embed-Quiet002.html\"></iframe><iframe data-src=\"https://other.example.org/movie.mp4\"></iframe><iframe data-key=\"required\" data-src=\"https://videzz.net/embed-Quiet004.html\"></iframe></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "movies/river/",
+          "kind": "movie",
+          "metadata": {
+            "omnira.playback.provider.pencurimovie": {
+              "values": {
+                "origin": "https://ww11.pencurimovie.sbs"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "d.film.movies.river",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "pencurimovie",
+                      "server": "Pencurimovie",
+                      "deferred_key": "links.v1.builtin.pencurimovie.movie.d.film.movies.river"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "episode-public-controls",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.pencurimovie.series.d.e2-3.watch.river-season-2-episode-3"
+      },
+      "playbackProvider": "pencurimovie",
+      "grants": [
+        "https://ww11.pencurimovie.sbs"
+      ],
+      "responses": [
+        {
+          "url": "https://ww11.pencurimovie.sbs/watch/river-season-2-episode-3/",
+          "body": "<div class=\"movieplay\"><iframe data-src=\"https://vidoza.net/embed-Quiet001.html\"></iframe><iframe data-src=\"https://videzz.net/embed-Quiet002.html\"></iframe><iframe data-src=\"https://other.example.org/movie.mp4\"></iframe><iframe data-key=\"required\" data-src=\"https://videzz.net/embed-Quiet004.html\"></iframe></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "Vidoza",
+                      "server": "Vidoza",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Quiet001",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "video",
+                      "label": "Videzz",
+                      "server": "Videzz",
+                      "deferred_key": "extract/org.omnira.en.videzzpublic/public1.Quiet002",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "movie-public-controls",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.pencurimovie.movie.d.film.movies.river"
+      },
+      "playbackProvider": "pencurimovie",
+      "grants": [
+        "https://ww11.pencurimovie.sbs"
+      ],
+      "responses": [
+        {
+          "url": "https://ww11.pencurimovie.sbs/movies/river/",
+          "body": "<div class=\"mvic-desc\"><h3>River</h3></div><div class=\"movieplay\"><iframe data-src=\"https://vidoza.net/embed-Quiet001.html\"></iframe><iframe data-src=\"https://videzz.net/embed-Quiet002.html\"></iframe><iframe data-src=\"https://other.example.org/movie.mp4\"></iframe><iframe data-key=\"required\" data-src=\"https://videzz.net/embed-Quiet004.html\"></iframe></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "Vidoza",
+                      "server": "Vidoza",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Quiet001",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "video",
+                      "label": "Videzz",
+                      "server": "Videzz",
+                      "deferred_key": "extract/org.omnira.en.videzzpublic/public1.Quiet002",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-redirect-wrapper",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.pencurimovie.series.d.e2-3.watch.river-season-2-episode-3"
+      },
+      "playbackProvider": "pencurimovie",
+      "grants": [
+        "https://ww11.pencurimovie.sbs"
+      ],
+      "responses": [
+        {
+          "url": "https://ww11.pencurimovie.sbs/watch/river-season-2-episode-3/",
+          "body": "<div class=\"movieplay\"><iframe data-src=\"https://other.example.org/redirect/1\"></iframe></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "stale-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.pencurimovie.series.d.e2-3.watch.river-season-2-episode-3"
+      },
+      "playbackProvider": "pencurimovie",
+      "grants": [
+        "https://ww11.pencurimovie.sbs"
+      ],
+      "responses": [
+        {
+          "url": "https://ww11.pencurimovie.sbs/watch/river-season-2-episode-3/",
+          "body": "<div class=\"les-content\"><a class=\"active\">Episode 4</a></div><div class=\"movieplay\"><iframe data-src=\"https://vidoza.net/embed-Quiet001.html\"></iframe><iframe data-src=\"https://videzz.net/embed-Quiet002.html\"></iframe><iframe data-src=\"https://other.example.org/movie.mp4\"></iframe><iframe data-key=\"required\" data-src=\"https://videzz.net/embed-Quiet004.html\"></iframe></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "not-selected",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.pencurimovie.series.d.e2-3.watch.river-season-2-episode-3"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}
