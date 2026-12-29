@@ -7,6 +7,8 @@ use std::collections::BTreeSet;
 mod islands;
 #[path = "lectorxd.rs"]
 mod lectorxd;
+#[path = "leermangaesp.rs"]
+mod leer;
 #[path = "mixed.rs"]
 mod mixed;
 #[path = "fenix.rs"]
@@ -27,6 +29,7 @@ pub struct Layout {
 }
 
 pub fn filters() -> Vec<FilterDef> {
+    if MODULE=="leermangaesp" {return leer::filters();}
     if MODULE=="lectorxd" {return lectorxd::filters();}
     if MODULE == "fenixproject" { return fenix::filters(); }
     if MODULE == "mhscans" { return mhscans::filters(); }
@@ -52,6 +55,7 @@ fn reference(base: &str, raw: &str) -> ResultOf<String> {
 }
 
 pub fn validate(path: &str) -> ResultOf<()> {
+    if MODULE=="leermangaesp" {leer::work(path)?;}
     if MODULE=="lectorxd" {lectorxd::series(path)?;}
     if path.contains("/episode/") || !path.starts_with(CONFIG.prefix) || path == CONFIG.prefix ||
         reference(SITE,&format!("{SITE}/{path}"))? != path { return Err(DENIED.into()); }
@@ -155,6 +159,7 @@ fn linked_title(input: &str) -> ResultOf<BookPage> {
 fn named_fields(doc: &Node, info: &mut BookDetails) -> ResultOf<()> {
     let mut credits = Vec::new();
     match MODULE {
+        "leermangaesp" => return leer::describe(doc,info),
         "lectorxd" => return lectorxd::describe(doc,info),
         "fenixproject" => return fenix::describe(doc, info),
         "mhscans" => return mhscans::describe(doc, info),
@@ -659,6 +664,7 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
 }
 
 pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
+    if MODULE=="leermangaesp" {return leer::index(path,n);}
     if MODULE == "mhscans" { return complete_index(path, n, index_page); }
     index_page(path, n)
 }
@@ -667,7 +673,7 @@ fn index_page(path: &str, n: u32) -> ResultOf<ChapterPage> {
     let [row, link, name, date] = CONFIG.chapters;
     let mut url = format!("{SITE}/{path}");
     if n > 1 {
-        if !matches!(MODULE,"mangakawaii"|"leermangaesp"|"animebbg"|"submanhwa"|"plottwistnofansub"|"montetai" | "mhscans" | "teamx" | "astratoons" | "solarisscans" | "orckumangas") { return Err("source.removed".into()); }
+        if !matches!(MODULE,"mangakawaii"|"animebbg"|"submanhwa"|"plottwistnofansub"|"montetai" | "mhscans" | "teamx" | "astratoons" | "solarisscans" | "orckumangas") { return Err("source.removed".into()); }
         if matches!(MODULE,"teamx"|"astratoons"|"orckumangas") { parameter(&mut url,"page",&n.to_string()); }
         if MODULE == "montetai" { parameter(&mut url, "mt_chapter_page", &n.to_string()); }
     }
@@ -798,7 +804,6 @@ fn index_page(path: &str, n: u32) -> ResultOf<ChapterPage> {
                     time = spans.last().cloned();
                     number = raw.parse().ok();
                 }
-                "leermangaesp"=>number=node.attr("data-chapter").and_then(|s|s.parse().ok()),
                 "plottwistnofansub" | "animebbg"=> {
                     let secondary=if MODULE=="animebbg" { ".abbgChRow-title" } else { ".mn-detail-chapter-extend" };
                     if let Some(text)=field(&node,secondary)? {

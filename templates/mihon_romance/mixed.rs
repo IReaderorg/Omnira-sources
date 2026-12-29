@@ -5,11 +5,15 @@ use super::*;
 pub(super) fn catalog(mode:&str,q:&str,n:u32,f:&[FilterValue])->ResultOf<BookPage> {
     let jpg=MODULE=="lectorjpg";
     let popular=mode=="popular";
+    if !jpg && mode=="search" && q.starts_with("https://") {
+        if n!=1 {return Ok(BookPage {books:vec![],has_next_page:false});}
+        return leer::link(q);
+    }
     let mut url=format!("{}{}",if jpg { crate::ORIGINS[1] } else { SITE },
         params(CONFIG.routes[if popular {0} else if mode=="latest" {1} else {2}],n,q));
     if mode=="search" {
         if !q.is_empty() { parameter(&mut url,if jpg {"name"} else {"query"},q); }
-        form(&mut url,f)?;
+        if jpg {form(&mut url,f)?;} else {leer::search(&mut url,f)?;}
     }
     if n>1 && (popular || !jpg && mode=="latest") { return Err("source.removed".into()); }
     let [selector,slug,name,poster]=CONFIG.cards;
@@ -24,13 +28,21 @@ pub(super) fn catalog(mode:&str,q:&str,n:u32,f:&[FilterValue])->ResultOf<BookPag
         }
         xhr_json(&current)?
     } else if popular {
-        serde_json::from_str(&need(&page(&url)?,selector)?).map_err(|_|BAD)?
+        let html=page(&url)?.select_first(selector)?.ok_or(BAD)?.outer_html();
+        let contents=html.split_once('>').ok_or(BAD)?.1.rsplit_once("</script>").ok_or(BAD)?.0;
+        serde_json::from_str(contents).map_err(|_|BAD)?
     } else { xhr_json(&url)? };
     let has_next_page=if jpg {
         !popular && n<12 && string(&data["next_cursor"]).is_some()
-    } else { data["total_pages"].as_u64().is_some_and(|v| v>u64::from(n)) };
+    } else if mode=="search" {
+        if data["page"].as_u64()!=Some(n.into()) {return Err(BAD.into());}
+        data["total_pages"].as_u64().ok_or(BAD)?>u64::from(n)
+    } else {false};
     if jpg { data=data.pointer_mut(selector).ok_or(BAD)?.take(); }
     else if mode=="search" { data=data["resultados"].take(); }
+    if !jpg && mode=="latest" {
+        data.as_array_mut().ok_or(BAD)?.sort_by(|a,b|b["fecha_publicacion"].as_str().cmp(&a["fecha_publicacion"].as_str()));
+    }
     let mut books=vec![];
     let mut seen=BTreeSet::new();
     for item in array(&data)? {
@@ -94,19 +106,6 @@ pub(super) fn extras(doc:Node,url:&str,n:u32)->ResultOf<(Node,bool)> {
             if data["success"]!=true { return Err(DENIED.into()); }
             let body=&data["data"];
             Ok((public(Node::parse(required(&body["html"])?)?)?,body["has_more"]==true))
-        }
-        "leermangaesp"=>{
-            if n>12 { return Err(LIMIT.into()); }
-            let mut current=doc;
-            let mut link=url.to_string();
-            for _ in 1..n {
-                let next=at(&link,&need(&current,"#more-link@href")?)?;
-                if next==link || !next.starts_with(&format!("{SITE}/")) { return Err(DENIED.into()); }
-                current=page(&next)?;
-                link=next;
-            }
-            let more=n<12 && current.select_first("#more-link")?.is_some();
-            Ok((current,more))
         }
         _=>Ok((doc,false)),
     }
