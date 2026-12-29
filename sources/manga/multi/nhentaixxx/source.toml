@@ -1,0 +1,11 @@
+id = "org.omnira.multi.nhentaixxx"
+name = "NHentai.xxx"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://nhentai.xxx"]
+cover_origins = ["https://nhentai.xxx"]
+description = "NHentai.xxx · multi · manga"

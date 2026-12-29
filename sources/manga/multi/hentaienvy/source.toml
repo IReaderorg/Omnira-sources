@@ -1,0 +1,11 @@
+id = "org.omnira.multi.hentaienvy"
+name = "HentaiEnvy"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://hentaienvy.com"]
+cover_origins = ["https://hentaienvy.com"]
+description = "HentaiEnvy · multi · manga"

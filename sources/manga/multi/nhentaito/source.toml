@@ -1,0 +1,11 @@
+id = "org.omnira.multi.nhentaito"
+name = "NHentai.to"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://nhentai.to"]
+cover_origins = ["https://nhentai.to"]
+description = "NHentai.to · multi · manga"
