@@ -3,7 +3,10 @@
 //! The catalog has one HTTPS origin. Extractors and delivered files require
 //! separate host review. No user-agent overrides, cookie state or scripted player.
 mod player;
+mod players;
 mod serial;
+
+pub use players::Players;
 
 use film_controls::coordinate::excluded;
 use omnira_regional_video::{

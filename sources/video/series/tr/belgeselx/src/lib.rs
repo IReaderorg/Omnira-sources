@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-use film_controls::{coordinate::excluded, frames::Frames};
+use bigbull_public::Players;
+use film_controls::{PASSIVE, coordinate::excluded, services::public_player_origin};
 use omnira_regional_video::{
     Guest,
     web::{self, Episode, Hosted, Result, Web, field, rows},
 };
 use omnira_source_sdk::{
-    capabilities::Failure,
+    capabilities::{Failure, Feature},
     content::{Page, Request},
     protocol::{BookDetails, BookPage},
     templates::media::Edition,
@@ -220,12 +221,16 @@ impl Web for Registration {
     fn selection(req: &Request, edition: Edition<'_>, target: &str) -> Result<Page> {
         if edition.work_kind != "series" { return Err(Failure::Permission); }
         let (id, slots) = selection_key(target).ok_or(Failure::Permission)?;
-        let mut frames = Frames::default();
+        // Ordinary and saved two-call handles must never acquire the larger budget.
+        let limit = if req.playback_links()?.is_some_and(|s| s.starts_with("builtin.belgeselx.steps.series."))
+            && Feature::new("host.playback_steps", 1).supported()
+        { 3 } else { 2 };
+        let mut frames = Players::default();
         let mut tracks = Vec::new();
         let mut files = BTreeSet::new();
         let choices = slots.char_indices()
             .filter_map(|(index, _)| endpoint(&slots[index..index+1]).map(|f| (index + 1, f)));
-        for (slot, file) in choices.take(2) {
+        for (slot, file) in choices.take(limit) {
             let url = format!("{}/video/data/{file}.php?id={id}&sira={slot}", Self::BASE);
             let response = match web::fetch::<Self>(&url) {
                 Ok(body) => body,
@@ -240,12 +245,20 @@ impl Web for Registration {
             {
                 continue;
             }
-            frames.read(&response, "iframe[src]", "series")?;
+            for row in rows(&response, &format!("iframe[src]:not([srcdoc]):not(.ad):not(.trailer){PASSIVE}"),
+                &[("", "src"), ("", "title"), ("", "aria-label")], 16)?
+            {
+                if let Some(link) = field(&row, 0) {
+                    let hint = field(&row, 1).or_else(|| field(&row, 2)).unwrap_or("");
+                    frames.push(link, hint, edition, None);
+                }
+            }
             for (pos, _) in response.match_indices("file").take(32) {
                 if !response[..pos].trim_end().ends_with(['{', ',']) { continue; }
                 let Some(link) = public_hls(&response[pos + 4..]) else { continue };
+                if public_player_origin(link) { continue; }
                 let Some(track) = media::video(link, None, &format!("Sunucu {slot}"),
-                    None, None, None, file) else { continue };
+                    None, None, None, &format!("{file}-{slot}")) else { continue };
                 if files.insert(link.to_owned()) {
                     tracks.push(track);
                     break;
