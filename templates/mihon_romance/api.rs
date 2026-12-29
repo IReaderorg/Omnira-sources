@@ -2,6 +2,8 @@
 //! See guest roots for upstream Keiyoushi extension paths (Apache-2.0).
 use crate::{reader::*, shared::*, MODULE, SITE, CONFIG};
 use std::collections::BTreeSet;
+#[path = "embedded.rs"]
+mod embedded;
 
 pub struct Api {
     pub routes: [&'static str; 3],
@@ -28,6 +30,7 @@ fn endpoint(route: &str, key: &str, id: &str, n: u32, q: &str) -> String {
 }
 
 fn load(url: &str) -> ResultOf<Value> {
+    if let Some(data) = embedded::load(url)? { return Ok(data); }
     let data = if MODULE == "alkhariqun" {
         let doc = page(url)?;
         let page: Value = serde_json::from_str(&need(&doc,"#app@data-page")?).map_err(|_| BAD)?;
@@ -57,6 +60,7 @@ fn swat(url: &str) -> ResultOf<String> {
 }
 
 fn art(row: &Value, field: &str) -> Option<String> {
+    if MODULE == "ortegascans" { return cover(Some(&format!("{SITE}/api/covers/{}.webp",clean(row["slug"].as_str()?).ok()?))); }
     let mut path = value(row,field)?;
     if MODULE == "saikaiscan" { path = image(crate::ORIGINS[2],&path).ok()?; }
     if MODULE == "mangaswat" { path = swat(&path).ok()?; }
@@ -89,6 +93,7 @@ fn more(data: &Value, n: u32, key: &str) -> bool {
 }
 
 fn readable(row: &Value) -> bool {
+    if MODULE == "iimanga" && row["isLocked"] != false { return false; }
     if MODULE == "saikaiscan" && row.get("is_active").is_some_and(|v| v != 1) { return false; }
     if MODULE == "insanosscan" && row["is_unlocked"] != true { return false; }
     if MODULE == "mangashiina" && row["is_paid"] != false { return false; }
@@ -139,7 +144,16 @@ pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookP
         if MODULE == "lectortmoonlineunoriginal" && filter_text(f,"order").is_empty() { parameter(&mut url,"order","views"); }
         if MODULE == "scanhentaimenu" && filter_text(f,"sort").is_empty() { parameter(&mut url,"sort","latest"); }
     }
-    let mut data = load(&url)?;
+    if MODULE == "rocksmanga" {
+        if filter_text(f,"sort") == "alphabetical" { parameter(&mut url,"direction","asc"); }
+        return embedded::rocks(&url);
+    }
+    let mut data = if MODULE == "lycantoons" && mode == "search" {
+        let tags: Vec<_> = filter_text(f,"_tags").split(',').map(str::trim).filter(|s|!s.is_empty()).collect();
+        post_json("/api/series",serde_json::json!({
+            "limit":20,"page":n,"search":q,"seriesType":filter_text(f,"_type"),"status":filter_text(f,"_status"),"tags":tags
+        }))?
+    } else { load(&url)? };
     if MODULE == "hentaizonebeta" {
         if n > 8 { return Err(LIMIT.into()); }
         for _ in 1..n {
@@ -150,7 +164,11 @@ pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookP
         }
     }
     let [array_path,id,title,poster,last] = CONFIG.catalog;
-    let mut items = if MODULE == "brscans" && mode != "latest" {
+    let mut items = if MODULE == "lycantoons" && mode == "search" {
+        array(&data["series"])?.iter().collect()
+    } else if MODULE == "iimanga" && mode == "latest" {
+        array(&data["updates"])?.iter().map(|v|&v["manga"]).collect()
+    } else if MODULE == "brscans" && mode != "latest" {
         array(&data)?.iter().collect()
     } else if MODULE == "mangastop" && mode == "search" && !q.is_empty() {
         array(&data["obras"]["lista"])?.iter().collect()
@@ -166,6 +184,20 @@ pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookP
     if MODULE == "bigsolo" && mode != "popular" {
         items.extend(array(&data["os"])?);
         items.sort_by_key(|v| std::cmp::Reverse(number(v,"last_chapter/timestamp")));
+    }
+    if MODULE == "colorcitoscan" {
+        let genres = filter_text(f,"_genres");
+        let state = filter_text(f,"_state");
+        items.retain(|v| {
+            let names: Vec<_> = v["genders"].as_array().into_iter().flatten().filter_map(|g|g["gender"]["name"].as_str()).collect();
+            (state.is_empty() || value(v,"state_id").as_deref() == Some(state))
+                && genres.split(',').map(str::trim).all(|s|s.is_empty() || names.contains(&s))
+        });
+        match if mode == "search" { filter_text(f,"_sort") } else { mode } {
+            "latest" => items.sort_by_key(|v|std::cmp::Reverse(value(v,"actualizacionCap"))),
+            "title" => items.sort_by_key(|v|value(v,"name")),
+            _ => items.sort_by_key(|v|std::cmp::Reverse(number(v,"trending/visitas"))),
+        }
     }
     if MODULE == "mangashiina" {
         items.retain(|v| {
@@ -207,12 +239,12 @@ pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookP
         if MODULE == "hentaizonebeta" { slug = slug.trim_end_matches('/').rsplit('/').next().ok_or(BAD)?.into(); }
         validate(&slug)?;
         let label = value(row,title).ok_or(BAD)?;
-        if MODULE != "hentaizonebeta" && mode == "search" && !template.contains("{query}") && !q.is_empty() &&
+        if !matches!(MODULE,"hentaizonebeta"|"lycantoons") && mode == "search" && !template.contains("{query}") && !q.is_empty() &&
             !label.to_lowercase().contains(&q.to_lowercase()) &&
             !value(row,"altTitles").is_some_and(|v| v.to_lowercase().contains(&q.to_lowercase())) { continue; }
         if seen.insert(slug.clone()) { books.push(book(&slug,&label,art(row,poster).as_deref())?); }
     }
-    let has_next_page = more(&data,n,last) && (MODULE != "hentaizonebeta" || n < 8 && string(&data["next_cursor"]).is_some());
+    let has_next_page = (more(&data,n,last) || MODULE == "lycantoons" && data["pagination"]["hasNextPage"] == true) && (MODULE != "hentaizonebeta" || n < 8 && string(&data["next_cursor"]).is_some());
     Ok(BookPage { books, has_next_page })
 }
 
@@ -265,7 +297,11 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
         if let Some(value) = value(data,name) { authors.push(value); }
         else { authors.extend(list(&data[name],"name")); }
     }
-    let tags = if MODULE == "platinumlilyscan" {
+    let tags = if MODULE == "iimanga" {
+        data["genreLabels"].as_object().into_iter().flat_map(|v|v.values()).filter_map(string).collect()
+    } else if MODULE == "colorcitoscan" {
+        data["genders"].as_array().into_iter().flatten().filter_map(|v|string(&v["gender"]["name"])).collect()
+    } else if MODULE == "platinumlilyscan" {
         data["genres"].as_array().into_iter().flatten().filter_map(|v| string(&v["genre"]["name"])).collect()
     } else { list(&data[genres],label) };
     Ok(BookDetails {
@@ -301,7 +337,8 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     for (item_key, row) in entries {
         if !readable(row) { continue; }
         let Some(mut id) = item_key.or_else(||value(row,id_field)) else { continue; };
-        if matches!(MODULE,"animy" | "geasscomics" | "sssscanlator") { id = id.strip_suffix(".0").unwrap_or(&id).to_owned(); }
+        if matches!(MODULE,"animy" | "geasscomics" | "sssscanlator" | "iimanga" | "ortegascans") { id = id.strip_suffix(".0").unwrap_or(&id).to_owned(); }
+        if MODULE == "iimanga" && let Some(team) = value(row,"team/slug") { id.push_str("__"); id.push_str(clean(&team)?); }
         clean(&id)?;
         if !seen.insert(id.clone()) { continue; }
         let raw = if MODULE == "bigsolo" { Some(id.clone()) } else { value(row,numeral) };
@@ -324,7 +361,7 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     let has_next_page = more(&data,n,last);
     if chapters.is_empty() && !has_next_page { return Err(DENIED.into()); }
     times(&mut chapters,&dates,None)?;
-    if matches!(MODULE,"bigsolo" | "toonbr" | "mangaar" | "mangastop" | "saikaiscan") { chapters.sort_by(|a,b| a.number.partial_cmp(&b.number).unwrap_or(std::cmp::Ordering::Equal)); }
+    if matches!(MODULE,"bigsolo" | "toonbr" | "mangaar" | "mangastop" | "saikaiscan" | "lycantoons") { chapters.sort_by(|a,b| a.number.partial_cmp(&b.number).unwrap_or(std::cmp::Ordering::Equal)); }
     else if !CONFIG.ascending { chapters.reverse(); }
     Ok(ChapterPage { chapters, has_next_page })
 }
@@ -357,7 +394,16 @@ pub fn images(path: &str, id: &str) -> ResultOf<Images> {
         }
         return direct(links);
     }
-    let data = load(&endpoint(route,path,id,1,""))?;
+    let data = if MODULE == "lycantoons" {
+        let doc = page(&format!("{SITE}/series/{path}/{id}"))?;
+        let key = embedded::payload(&doc,&["/capituloId"])?;
+        load(&endpoint(route,path,decimal(&scalar(&key["capituloId"])?)?,1,""))?
+    } else if MODULE == "iimanga" {
+        let (number,team) = id.split_once("__").unwrap_or((id,""));
+        let mut link = endpoint(route,path,number,1,"");
+        if !team.is_empty() { parameter(&mut link,"team",team); }
+        load(&link)?
+    } else { load(&endpoint(route,path,id,1,""))? };
     let pages = if MODULE == "platinumlilyscan" {
         let row = array(&data["chapters"])?.iter().find(|v| string(&v["id"]).as_deref() == Some(id) && readable(v)).ok_or(DENIED)?;
         array(&row["pages"])?
