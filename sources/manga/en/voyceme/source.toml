@@ -1,0 +1,11 @@
+id = "org.omnira.en.voyceme"
+name = "Voyce.Me"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://www.voyce.me","https://hasura.voyce.me","https://dlkfxmdtxtzpb.cloudfront.net"]
+cover_origins = ["https://dlkfxmdtxtzpb.cloudfront.net"]
+description = "Published Voyce.Me comics and ordered chapter images."
