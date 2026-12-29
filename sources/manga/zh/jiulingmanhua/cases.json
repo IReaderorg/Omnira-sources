@@ -82,6 +82,93 @@
           }
         ]
       }
+    },
+    {
+      "name": "first-phone-page",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manhua/flower/",
+        "part_key": "manhua/flower//episode/manhua/flower/12.html",
+        "asset_key": "image-1"
+      },
+      "responses": [
+        {
+          "url": "https://m.90mh.cc/manhua/flower/",
+          "contentType": "text/html",
+          "body": "<div class=\"view-sub\"><h1 class=\"title\">花</h1></div><ul class=\"Drama\"><li><a href=\"/manhua/flower/12.html\">十二</a></li></ul>"
+        },
+        {
+          "url": "https://m.90mh.cc/manhua/flower/12.html",
+          "contentType": "text/html",
+          "body": "<b id=\"k_total\">2</b><div id=\"chapter-image\"><img src=\"https://www.90mh.cc/one\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "title": "花",
+          "parts": [
+            {
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "url": "https://www.90mh.cc/one"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "second-phone-page",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manhua/flower/",
+        "part_key": "manhua/flower//episode/manhua/flower/12.html",
+        "asset_key": "image-2"
+      },
+      "responses": [
+        {
+          "url": "https://m.90mh.cc/manhua/flower/",
+          "contentType": "text/html",
+          "body": "<div class=\"view-sub\"><h1 class=\"title\">花</h1></div><ul class=\"Drama\"><li><a href=\"/manhua/flower/12.html\">十二</a></li></ul>"
+        },
+        {
+          "url": "https://m.90mh.cc/manhua/flower/12.html",
+          "contentType": "text/html",
+          "body": "<b id=\"k_total\">2</b><div id=\"chapter-image\"><img src=\"https://www.90mh.cc/one\"></div>"
+        },
+        {
+          "url": "https://m.90mh.cc/manhua/flower/12-2.html",
+          "contentType": "text/html",
+          "body": "<div id=\"chapter-image\"><img src=\"/two\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "title": "花",
+          "parts": [
+            {
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "url": "https://m.90mh.cc/two"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

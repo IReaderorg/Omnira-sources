@@ -141,10 +141,12 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
-pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
+pub fn chapters(path: &str, n: u32) -> ResultOf<Index> {
+    let mut publication = Publication::default();
     let mut chapters = vec![];
     if n == 1 {
         let doc = document(&format!("{MOBILE}/{path}"))?;
+        publication.title = field(&doc, if PHONE_PAGER { ".view-sub h1.title" } else { "#comicName" })?;
         let selector = if PHONE_PAGER { "ul.Drama" } else { ".chapter-body" };
         for section in doc.select(selector)?.into_iter().rev() {
             let mut links = section.select("li > a")?;
@@ -158,22 +160,13 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
             }
         }
     }
-    Ok(ChapterPage { chapters, has_next_page: false })
+    Ok(Index { page: ChapterPage { chapters, has_next_page: false }, publication })
 }
 
 fn phone_image(doc: &Node) -> ResultOf<String> {
     image(MOBILE, &attr(doc, "#chapter-image img", "src")?.ok_or(BAD)?)
 }
 
-fn page(_: &str, id: &str, n: usize) -> ResultOf<String> {
-    let stem = id.strip_suffix(".html").ok_or(BAD)?;
-    let url = if n == 1 {
-        format!("{MOBILE}/{id}")
-    } else {
-        format!("{MOBILE}/{stem}-{n}.html")
-    };
-    phone_image(&document(&url)?)
-}
 
 fn media_host() -> ResultOf<String> {
     let script = fetch(&format!("{SITE}/js/config.js"), false)?;
@@ -194,7 +187,15 @@ pub fn images(_: &str, id: &str) -> ResultOf<Images> {
         let count = field(&doc, "#k_total")?.ok_or(BAD)?.parse::<usize>().map_err(|_| BAD)?;
         return match count {
             1 => Ok(Images::Direct(vec![phone_image(&doc)?])),
-            2..=1024 => Ok(Images::Deferred(count, page)),
+            2..=1024 => {
+                let stem = id.strip_suffix(".html").ok_or(BAD)?.to_owned();
+                Ok(Images::Paged(count, Box::new(move |n| {
+                    if n == 1 { return phone_image(&doc); }
+                    if !(2..=count).contains(&n) { return Err(DENIED.into()); }
+                    let selected = document(&format!("{MOBILE}/{stem}-{n}.html"))?;
+                    phone_image(&selected)
+                })))
+            }
             _ => Err(BAD.into()),
         };
     }

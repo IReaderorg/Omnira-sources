@@ -100,21 +100,24 @@ fn issues(doc: &Node, path: &str, chapters: &mut Vec<ChapterItem>) -> ResultOf<(
     Ok(())
 }
 
-pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
+pub fn chapters(path: &str, _: u32) -> ResultOf<Index> {
     let doc = document(&format!("{SITE}/{path}"))?;
     let mut chapters = vec![];
+    let mut publication = Publication::default();
     if doc.select_first(".issue-info-grid")?.is_some() {
-        let label = field(&doc, ".issue-info h1")?.unwrap_or_else(|| "Глава".into());
+        publication.title = field(&doc, ".issue-info h1")?;
+        let label = publication.title.as_deref().unwrap_or("Глава");
         let id = doc.select_first(".btn-read-online-issues")?.as_ref().map(href).transpose()?.unwrap_or_else(|| path.into());
-        chapters.push(issue(path, &id, &label)?);
+        chapters.push(issue(path, &id, label)?);
     } else {
+        publication.title = field(&doc, ".series-main h1")?.or(field(&doc, ".series-main h2")?);
         issues(&doc, path, &mut chapters)?;
         let pages = options(&doc)?;
         if pages.len() > 8 { return Err(LIMIT.into()); }
         for key in pages.iter().skip(1) { issues(&document(&format!("{SITE}/{key}"))?, path, &mut chapters)?; }
         chapters.reverse();
     }
-    Ok(ChapterPage { chapters, has_next_page: false })
+    Ok(Index { page: ChapterPage { chapters, has_next_page: false }, publication })
 }
 
 fn reader_pages(doc: &Node) -> ResultOf<Vec<String>> {
@@ -137,17 +140,19 @@ fn page_image(doc: &Node) -> ResultOf<String> {
     image(SITE, &attr(doc, ".image_online, #b_image, #image", "src")?.ok_or(BAD)?)
 }
 
-fn resolve_page(_: &str, id: &str, n: usize) -> ResultOf<String> {
-    let doc = document(&format!("{SITE}/{id}"))?;
-    let pages = reader_pages(&doc)?;
-    let selected = pages.get(n.checked_sub(1).ok_or(BAD)?).ok_or(BAD)?;
-    if selected == id { return page_image(&doc); }
-    page_image(&document(&format!("{SITE}/{selected}"))?)
-}
-
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {
+    let current = id.to_owned();
     let doc = document(&format!("{SITE}/{id}"))?;
     let pages = reader_pages(&doc)?;
     if pages.is_empty() { return Ok(Images::Direct(vec![page_image(&doc)?])); }
-    Ok(Images::Deferred(pages.len(), resolve_page))
+    if pages.len() > 1024 { return Err(LIMIT.into()); }
+    let mut seen = std::collections::BTreeSet::new();
+    if pages.iter().any(|key| !seen.insert(key)) { return Err(BAD.into()); }
+    Ok(Images::Paged(pages.len(), Box::new(move |n| {
+        let selected = pages.get(n.checked_sub(1).ok_or(BAD)?).ok_or(BAD)?;
+        if selected == &current {
+            return page_image(&doc);
+        }
+        page_image(&document(&format!("{SITE}/{selected}"))?)
+    })))
 }
