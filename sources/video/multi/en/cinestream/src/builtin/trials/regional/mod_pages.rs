@@ -118,13 +118,15 @@ fn selected(
         if !public(text) || !public(href) || href.contains(['?', '=', '%', '#']) {
             continue;
         }
+        // A registered player's /embed/ route is not a second article
+        // heading. The shared collector still checks the full player key,
+        // edition and file identifier before accepting a proposal.
+        let path = if super::super::film::player_origin(href) { "" } else { href.as_str() };
         if let Some((s, e)) = episode {
-            if !selected
-                || !Scope::Episode(s, e).permits(text, href)
-            {
+            if !selected || !Scope::Episode(s, e).permits(text, path) {
                 continue;
             }
-        } else if !Scope::Film.permits(text, href)
+        } else if !Scope::Film.permits(text, path)
             || site == TOP && !text.to_ascii_lowercase().contains("server")
         {
             continue;
@@ -229,7 +231,7 @@ mod tests {
         ];
         let candidates = selected(MOD, episode, anchors, &pages[0].1);
         let mut links = Links::default();
-        let picks = direct::routed(MOD, Scope::Episode(2, 3), &candidates, &mut links).unwrap();
+        let picks = direct::routed(MOD, "series", Scope::Episode(2, 3), &candidates, &mut links).unwrap();
         assert!(picks.direct);
         assert_eq!(picks.tracks.len(), 2);
         assert!(picks.tracks.iter().any(|track| track.deferred_key.as_deref()

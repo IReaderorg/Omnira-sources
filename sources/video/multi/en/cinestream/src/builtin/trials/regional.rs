@@ -6,6 +6,7 @@ mod akwam;
 mod articles;
 mod direct;
 mod fibwatch;
+mod hdhub;
 mod mod_pages;
 mod steps;
 mod ultra;
@@ -83,9 +84,9 @@ pub(super) const MOD: Site = Site {
     name: "Moviesmod",
     origin: "https://moviesleech.rest",
 };
-pub(super) const SITES: [Site; 13] = [
+pub(super) const SITES: [Site; 14] = [
     SKY, MLS, BOLLY, AKWAM, VEGA, ROG, DRIVE, ultra::SITE, fibwatch::SITE,
-    articles::MOVIES4U, articles::UHD, TOP, MOD,
+    articles::MOVIES4U, articles::UHD, TOP, MOD, hdhub::SITE,
 ];
 
 /// Native CineStream chooses between VegaMovies and RogMovies from the
@@ -110,7 +111,8 @@ pub(super) fn indian_production(meta: &Value) -> Option<bool> {
 
 impl Site {
     pub(super) fn needs_title(self) -> bool {
-        matches!(self, SKY | MLS | AKWAM | ultra::SITE | fibwatch::SITE | articles::MOVIES4U | articles::UHD)
+        matches!(self, SKY | MLS | AKWAM | ultra::SITE | fibwatch::SITE
+            | articles::MOVIES4U | articles::UHD | hdhub::SITE)
     }
 
     pub(super) fn eligible(self, kind: &str, india: Option<bool>) -> bool {
@@ -122,7 +124,8 @@ impl Site {
     }
 
     pub(super) fn stepped(self, kind: &str) -> bool {
-        matches!(self, AKWAM | VEGA | ROG | DRIVE | TOP | MOD | fibwatch::SITE | articles::MOVIES4U)
+        matches!(self, AKWAM | VEGA | ROG | DRIVE | TOP | MOD | fibwatch::SITE
+            | articles::MOVIES4U | hdhub::SITE)
             || self == BOLLY && kind != "movie"
     }
 
@@ -423,11 +426,14 @@ pub(super) fn routed(
     if site == fibwatch::SITE {
         return fibwatch::resolve(&target, title.as_deref().ok_or(Failure::Permission)?, links);
     }
+    if site == hdhub::SITE {
+        return hdhub::resolve(kind, &target, title.as_deref().ok_or(Failure::Permission)?, links);
+    }
     if matches!(site, articles::UHD | articles::MOVIES4U) {
-        return articles::resolve(site, &target, title.as_deref().ok_or(Failure::Permission)?, links);
+        return articles::resolve(site, kind, &target, title.as_deref().ok_or(Failure::Permission)?, links);
     }
     if site.stepped(kind) && (site != BOLLY || target.episode.is_some()) {
-        return steps::resolve(site, &target, links);
+        return steps::resolve(site, kind, &target, links);
     }
     let article = lookup(site, &target, title.as_deref())?;
     let html = super::get(&article)?;
@@ -463,5 +469,5 @@ pub(super) fn routed(
         &selector,
         &[("", "href"), ("", ""), ("", "hreflang"), ("", "type")],
     )?;
-    direct::routed(site, scope, &media, links)
+    direct::routed(site, kind, scope, &media, links)
 }

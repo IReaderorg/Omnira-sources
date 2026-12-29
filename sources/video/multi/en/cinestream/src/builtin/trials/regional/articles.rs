@@ -163,7 +163,8 @@ fn controls(body: &str, film: bool) -> Result<Vec<Row>, Failure> {
 }
 
 pub(super) fn resolve(
-    site: Site, target: &ImdbTarget<'_>, title: &str, links: &mut Links,
+    site: Site,
+    kind: &str, target: &ImdbTarget<'_>, title: &str, links: &mut Links,
 ) -> Result<Choices, Failure> {
     let (name, year) = split_title(title).ok_or(Failure::Permission)?;
     if !plain(title) || name.contains(['/', '\\']) || name.chars().any(char::is_control)
@@ -224,7 +225,7 @@ pub(super) fn resolve(
     }
     if files.is_empty() { return Err(error); }
     let scope = target.episode.map_or(Scope::Film, |(s, e)| Scope::Episode(s, e));
-    direct::routed(site, scope, &files, links)
+    direct::routed(site, kind, scope, &files, links)
 }
 
 #[cfg(test)]

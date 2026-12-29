@@ -39,6 +39,13 @@ The optional TopMovies and Moviesmod adapters combine the same revision's
 CineStreamExtractors.kt search and selection rules with public controls
 from Moviesmod/src/main/kotlin/com/megix/{TopMoviesProvider,MoviesmodProvider}.kt.
 Protected redirects, encoded links and domain replacements are excluded.
+The optional HDHub4u lookup uses CineStreamExtractors.kt invokeHdhub4u,
+CineStreamUtils.kt getHdhub4uStreams and the public recent list and page
+structure in raghav@78d901576db210251c43aecd15e37361baf3996f,
+HDHub4u/src/main/kotlin/com/hdhub4u/{HDHub4uPages,HDHub4uProvider}.kt.
+No cross-site search or redirect resolution. The separately reviewed
+Modiplay handoff follows CineStream.kt and Extractors.kt in the same CSX
+revision. Global public player choices use the existing registry adapter.
 These use public responses only, with no upstream authentication or keys.
 Optional Kitsu-to-AniList cross-references use the public ID pair from
 CineStreamProvider.kt getExternalIds at the same revision. The episode

@@ -205,11 +205,13 @@ pub(super) fn emit(
     rows: &[Row],
     links: &mut Links,
 ) -> Result<(), Failure> {
-    super::super::film::direct(routed(site, scope, rows, links)?)
+    let kind = if scope == Scope::Film { "movie" } else { "series" };
+    super::super::film::direct(routed(site, kind, scope, rows, links)?)
 }
 
 pub(super) fn routed(
     site: Site,
+    kind: &str,
     scope: Scope,
     rows: &[Row],
     links: &mut Links,
@@ -225,7 +227,7 @@ pub(super) fn routed(
         };
         let Some(href) = href else {
             if site == BOLLY {
-                heading = bolly_quality(label);
+                heading = bolly_quality(label).map(|_| label.as_str());
             } else if site == MLS {
                 in_section = label.eq_ignore_ascii_case("Download Now");
             }
@@ -241,17 +243,37 @@ pub(super) fn routed(
             continue;
         };
         let path = &url[start..];
+        let delivery;
+        let label = if let Some(group) = heading
+            && !path.ends_with(".srt") && !path.ends_with(".vtt")
+        {
+            delivery = super::steps::with_delivery(label, group);
+            delivery.as_str()
+        } else {
+            label.as_str()
+        };
         // Check episode coordinates before delegating an exact file-page
         // reference. A path prefix is not a title or an episode qualifier.
-        let asset = path.strip_prefix("/embed-")
-            .or_else(|| path.strip_prefix("/web/embed/file/")).unwrap_or(path);
+        let player = super::super::film::player_origin(&url);
+        let asset = if player {
+            path.rsplit('/').next().unwrap_or(path)
+                .trim_start_matches("embed-")
+        } else {
+            path.strip_prefix("/embed-").or_else(|| path.strip_prefix("/web/embed/file/")).unwrap_or(path)
+        };
         if site != super::AKWAM && mime.as_deref().is_none_or(|s| s == "text/html")
             && scope.permits(label, "") && scope.permits(label, asset)
             && subtitle_language(label).is_none()
         {
             let (lang, edition) = audio(label);
-            let hint = json!({"quality": heading.unwrap_or(label), "lang": lang, "edition": edition});
-            if let Some(track) = crate::csx_file_players::proposed(&url) {
+            let hint = json!({"quality": label, "lang": lang, "edition": edition});
+            if player {
+                if (site != super::DRIVE || scope != Scope::Film)
+                    && let Some(track) = super::super::film::player(&url, kind)
+                {
+                    choices.offer(track, &[&hint]);
+                }
+            } else if let Some(track) = crate::csx_file_players::proposed(&url) {
                 if site != super::DRIVE || scope != Scope::Film
                     || matches!(track.label.as_str(), "HubCloud" | "GDFlix" | "GDLink")
                 {
@@ -262,10 +284,10 @@ pub(super) fn routed(
             }
         }
         // extractMdrive is only a directory of named resolver choices.
-        // Public Mod controls may also publish files on the selected site.
-        // An external resolver reference above never grants direct delivery.
-        if site == super::DRIVE && scope == Scope::Film
-            || matches!(site, super::MOD | super::TOP) && &url[..start] != site.origin
+        // An external resolver reference never grants direct delivery.
+        if player || site == super::DRIVE && scope == Scope::Film
+            || matches!(site, super::MOD | super::TOP | super::hdhub::SITE)
+                && &url[..start] != site.origin
         {
             continue;
         }
@@ -295,7 +317,7 @@ pub(super) fn routed(
                 }
                 // Shared collection projects only a validated quality token
                 // from this hint, never an arbitrary row label or file name.
-                item["title"] = json!(heading.unwrap_or(label));
+                item["title"] = json!(label);
                 item["description"] = json!(path.rsplit('/').next());
                 let (lang, edition) = audio(label);
                 item["lang"] = json!(lang);
@@ -354,13 +376,58 @@ mod selected_tests {
         let mut links = Links::default();
         let second = row("Episode 3 Hindi audio 720p", "https://vcloud.fit/file/Example2");
         let file = row("Episode 3", "https://media.example.org/main.mp4");
-        let choices = routed(SKY, scope, &[wrong, good, second, file], &mut links).unwrap();
+        let choices = routed(SKY, "series", scope, &[wrong, good, second, file], &mut links).unwrap();
         assert!(choices.direct);
         assert_eq!(choices.tracks.len(), 2);
         assert_eq!(choices.tracks[0].deferred_key.as_deref(), Some("extract/org.omnira.en.sendnowpublic/public1.Example1"));
         assert_eq!(choices.tracks[1].deferred_key.as_deref(), Some("extract/host/vcloud.fit/csx1.file.Example2"));
         assert_eq!(choices.tracks[1].language.as_deref(), Some("hi"));
         assert!(choices.tracks.iter().all(|t| t.url.is_none() && !t.download && !t.cast));
+    }
+
+    #[test]
+    fn bolly_film_audio_only_applies_to_its_own_quality_section() {
+        let anchors = [
+            vec![None, Some("720p Hindi Dubbed".into()), None, None],
+            row("Watch", "https://vidnest.io/embed/River009"),
+            vec![None, Some("1080p English audio".into()), None, None],
+            row("Watch", "https://vidnest.io/embed/River010"),
+        ];
+        let options = routed(BOLLY, "movie", Scope::Film, &anchors, &mut Links::default()).unwrap();
+        assert_eq!(options.tracks.len(), 2);
+        let dubbed = options.tracks.iter().find(|t| t.language.as_deref() == Some("hi")).unwrap();
+        assert_eq!(dubbed.edition.as_deref(), Some("Dubbed"));
+        assert!(dubbed.label.contains("720p"));
+        assert!(options.tracks.iter().any(|t| t.language.as_deref() == Some("en")
+            && t.label.contains("1080p") && t.edition.is_none()));
+    }
+
+    #[test]
+    fn installed_frames_preserve_the_selected_work_kind_and_episode() {
+        let anchors = [
+            row("Episode 3 Hindi audio 720p", "https://sendvid.com/embed/River009"),
+            row("Episode 3", "https://csst.online/embed/River009"),
+            row("Episode 4", "https://sendvid.com/embed/River004"),
+            row("Episode 3", "https://sendvid.com/embed/other.mp4"),
+            row("Episode 3", "https://rozgarlelo.modiplay.xyz/River009"),
+            row("Episode 3", "https://vcloud.fit/file/River008"),
+            row("Episode 3", "https://media.example.org/S02E03.mp4"),
+        ];
+        for (kind, expected, excluded) in [
+            ("series", "org.omnira.es.sendvid", "org.omnira.uk.csst"),
+            ("anime", "org.omnira.uk.csst", "org.omnira.es.sendvid"),
+        ] {
+            let mut links = Links::default();
+            let picks = routed(super::super::VEGA, kind, Scope::Episode(2, 3), &anchors, &mut links)
+                .unwrap();
+            assert!(picks.direct);
+            let handles: Vec<_> = picks.tracks.iter().filter_map(|t| t.deferred_key.as_deref()).collect();
+            assert!(handles.iter().any(|h| h.contains(expected)));
+            assert!(handles.iter().any(|h| h.contains("org.omnira.en.modiplay")));
+            assert!(handles.iter().any(|h| h.contains("csx1.file.River008")));
+            assert!(!handles.iter().any(|h| h.contains(excluded) || h.contains("River004")));
+            assert!(picks.tracks.iter().all(|t| t.url.is_none() && !t.cast && !t.download));
+        }
     }
 
     #[test]
@@ -375,7 +442,7 @@ mod selected_tests {
             row("Locked", "https://hubcloud.in/file/Other5"),
             row("Unknown", "https://media.example.org/other.mp4"),
         ];
-        let choices = routed(DRIVE, Scope::Film, &anchors, &mut Links::default()).unwrap();
+        let choices = routed(DRIVE, "movie", Scope::Film, &anchors, &mut Links::default()).unwrap();
         assert!(!choices.direct);
         assert_eq!(choices.tracks.len(), 2);
         assert_eq!(choices.tracks[0].label, "GDFlix 1080p");

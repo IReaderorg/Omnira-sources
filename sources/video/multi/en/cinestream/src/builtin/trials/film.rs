@@ -18,6 +18,37 @@ mod registered;
 #[path = "../../../../../../../../extractors/mediafire_public/src/reference.rs"]
 mod mediafire;
 
+/// Match the registered player before treating the path as media. An
+/// unsupported edition or malformed asset on this host is not a file.
+pub(super) fn player_origin(url: &str) -> bool {
+    let relay = omnira_regional_video::players::MODIPLAY;
+    registered::public_player_origin(url)
+        || url.strip_prefix(relay.origin).is_some_and(|p| p.starts_with('/'))
+}
+
+pub(super) fn player(url: &str, kind: &str) -> Option<Track> {
+    use omnira_regional_video::players;
+    if url.len() > 512 || url.contains(['?', '#', '%', '\\']) || super::anizone::preview(url) {
+        return None;
+    }
+    let edition = match kind {
+        "movie" => Edition::movie(),
+        "series" => Edition::series(),
+        "anime" => Edition::anime(),
+        _ => return None,
+    };
+    // This relay is explicitly registered in CineStream.kt, not part
+    // of the global player table. Forward only its exact public slug.
+    let relay = players::MODIPLAY;
+    if let Some(asset) = relay.asset(url) {
+        if relay.page(&asset).ok()? != url {
+            return None;
+        }
+        return relay.proposed(url).ok();
+    }
+    registered::public_player_for(url, edition)
+}
+
 fn proposal(url: &str) -> Option<Track> {
     use registered::Service;
     if url.len() > 512 || url.contains(['?', '#', '%', '\\'])

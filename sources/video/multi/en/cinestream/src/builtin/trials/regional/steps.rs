@@ -193,7 +193,7 @@ fn episode_files(site: Site, media: &[Row], s: u32, e: u32, hint: &str) -> Vec<R
     files
 }
 
-fn with_delivery(title: &str, hint: &str) -> String {
+pub(super) fn with_delivery(title: &str, hint: &str) -> String {
     let source = if direct::audio(title) == (None, None) { hint } else { "" };
     let resolution = if quality(title).is_none() { quality(hint).unwrap_or_default() } else { "" };
     let suffix = delivery(source, resolution);
@@ -260,6 +260,7 @@ fn film_pages(links: &[Row]) -> Result<Vec<(String, String)>, Failure> {
 
 pub(super) fn resolve(
     site: Site,
+    kind: &str,
     target: &ImdbTarget<'_>,
     links: &mut Links,
 ) -> Result<super::super::film::Choices, Failure> {
@@ -331,7 +332,7 @@ pub(super) fn resolve(
     if files.is_empty() {
         return Err(failure);
     }
-    direct::routed(site, scope, &files, links)
+    direct::routed(site, kind, scope, &files, links)
 }
 
 #[cfg(test)]
