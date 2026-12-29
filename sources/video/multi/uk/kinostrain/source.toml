@@ -1,0 +1,11 @@
+id = "org.omnira.uk.kinostrain"
+name = "Kinostrain"
+lang = "uk"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series", "anime"]
+nsfw = false
+origins = ["https://kinostrain.com", "https://api.kinostrain.com"]
+cover_origins = []
+description = "Фільми, серіали та аніме українською. Лише відкриті HLS-джерела."
