@@ -1,0 +1,11 @@
+id = "org.omnira.pt.huntersscans"
+name = "Hunters Scan"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://readhunters.xyz"]
+cover_origins = ["https://readhunters.xyz"]
+description = "Illustrated series from Hunters Scan."

@@ -1,0 +1,11 @@
+id = "org.omnira.en.webtoonscan"
+name = "WebtoonScan"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://webtoonscan.org"]
+cover_origins = ["https://webtoonscan.org"]
+description = "Illustrated series from WebtoonScan."

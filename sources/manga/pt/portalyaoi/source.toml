@@ -1,0 +1,11 @@
+id = "org.omnira.pt.portalyaoi"
+name = "Portal Yaoi"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://portalyaoi.com"]
+cover_origins = ["https://portalyaoi.com"]
+description = "Illustrated series from Portal Yaoi."

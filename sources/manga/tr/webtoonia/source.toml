@@ -1,0 +1,11 @@
+id = "org.omnira.tr.webtoonia"
+name = "Webtoonia"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://webtoonia.fun"]
+cover_origins = ["https://webtoonia.fun"]
+description = "Illustrated series from Webtoonia."

@@ -1,0 +1,11 @@
+id = "org.omnira.en.tritiniascans"
+name = "TritiniaScans"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://tritinia.org"]
+cover_origins = ["https://tritinia.org"]
+description = "Illustrated series from TritiniaScans."

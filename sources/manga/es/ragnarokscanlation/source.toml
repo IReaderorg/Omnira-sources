@@ -1,0 +1,11 @@
+id = "org.omnira.es.ragnarokscanlation"
+name = "Ragnarok Scanlation"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://ragnarokscanlation.org"]
+cover_origins = ["https://ragnarokscanlation.org"]
+description = "Illustrated series from Ragnarok Scanlation."

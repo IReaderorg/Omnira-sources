@@ -1,0 +1,11 @@
+id = "org.omnira.multi.mangacrazy"
+name = "MangaCrazy"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://mangacrazy.net"]
+cover_origins = ["https://mangacrazy.net"]
+description = "Illustrated series from MangaCrazy."

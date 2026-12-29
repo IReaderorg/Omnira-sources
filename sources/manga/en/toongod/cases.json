@@ -1,0 +1,147 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.toongod",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.en.toongod",
+          "lang": "en",
+          "version": 1
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.toongod.org/webtoons/?m_orderby=views",
+          "body": "<div class=\"page-item-detail\" data-post-id=\"10\"><h3 class=\"post-title\"><a href=\"/webtoons/sample/\">Cloud Atlas Test</a></h3></div><a class=\"nextpostslink\"></a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.toongod.org/webtoons/sample/",
+              "title": "Cloud Atlas Test"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://www.toongod.org/webtoons/sample/"
+      },
+      "responses": [
+        {
+          "url": "https://www.toongod.org/webtoons/sample/",
+          "body": "<div class=\"post-title\"><h1>Cloud Atlas Test</h1></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://www.toongod.org/webtoons/sample/",
+          "title": "Cloud Atlas Test"
+        }
+      }
+    },
+    {
+      "name": "chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://www.toongod.org/webtoons/sample/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://www.toongod.org/webtoons/sample/",
+          "body": "<ul><li class=\"wp-manga-chapter\"><a href=\"#\">Locked</a></li><li class=\"wp-manga-chapter\"><a href=\"/webtoons/sample/part-b/\">Arrival</a></li></ul>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://www.toongod.org/webtoons/sample/part-b/",
+              "title": "Arrival"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.toongod.org/webtoons/sample/part-b/"
+      },
+      "responses": [
+        {
+          "url": "https://www.toongod.org/webtoons/sample/part-b/",
+          "body": "<div class=\"page-break\"><img data-src=\"/10.webp\"></div><div class=\"page-break\"><img data-lazy-src=\"/2.webp\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.toongod.org/10.webp"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.toongod.org/2.webp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-book",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://other.example/manga/a"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      }
+    },
+    {
+      "name": "verification",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.toongod.org/webtoons/sample/part-b/"
+      },
+      "responses": [
+        {
+          "url": "https://www.toongod.org/webtoons/sample/part-b/",
+          "body": "<form id=\"challenge-form\"></form>"
+        }
+      ],
+      "expect": {
+        "kind": "error",
+        "message": "source.verification"
+      }
+    }
+  ]
+}

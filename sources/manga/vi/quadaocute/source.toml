@@ -1,0 +1,11 @@
+id = "org.omnira.vi.quadaocute"
+name = "QuaDaoCute"
+lang = "vi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://qadcuteo.cc"]
+cover_origins = ["https://qadcuteo.cc"]
+description = "Illustrated series from QuaDaoCute."

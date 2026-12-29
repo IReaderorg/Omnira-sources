@@ -1,0 +1,11 @@
+id = "org.omnira.multi.grabberzone"
+name = "Grabber Zone"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://grabber.zone"]
+cover_origins = ["https://grabber.zone"]
+description = "Illustrated series from Grabber Zone."

@@ -1,0 +1,11 @@
+id = "org.omnira.pt.ninjascan"
+name = "Ninja Scan"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://ninjacomics.xyz"]
+cover_origins = ["https://ninjacomics.xyz"]
+description = "Illustrated series from Ninja Scan."

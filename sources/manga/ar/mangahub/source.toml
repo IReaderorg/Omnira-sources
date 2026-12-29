@@ -1,0 +1,11 @@
+id = "org.omnira.ar.mangahub"
+name = "MangaHub"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://mangaxhentai.com"]
+cover_origins = ["https://mangaxhentai.com"]
+description = "Illustrated series from MangaHub."

@@ -1,0 +1,11 @@
+id = "org.omnira.th.doujinza"
+name = "DoujinZa"
+lang = "th"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://doujinza.com"]
+cover_origins = ["https://doujinza.com"]
+description = "Illustrated series from DoujinZa."

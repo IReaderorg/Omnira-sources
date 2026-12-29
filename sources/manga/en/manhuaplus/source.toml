@@ -1,0 +1,11 @@
+id = "org.omnira.en.manhuaplus"
+name = "Manhua Plus"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://manhuaplus.com"]
+cover_origins = ["https://manhuaplus.com"]
+description = "Illustrated series from Manhua Plus."

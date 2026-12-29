@@ -1,0 +1,11 @@
+id = "org.omnira.en.sleepytranslations"
+name = "Sleepy Translations"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://sleepytranslations.com"]
+cover_origins = ["https://sleepytranslations.com"]
+description = "Illustrated series from Sleepy Translations."

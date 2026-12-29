@@ -1,0 +1,11 @@
+id = "org.omnira.es.doujinshell"
+name = "DoujinsHell"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://doujinshell.net"]
+cover_origins = ["https://doujinshell.net"]
+description = "Illustrated series from DoujinsHell."

@@ -1,0 +1,11 @@
+id = "org.omnira.en.mangasushi"
+name = "Mangasushi"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://mangasushi.org"]
+cover_origins = ["https://mangasushi.org"]
+description = "Illustrated series from Mangasushi."

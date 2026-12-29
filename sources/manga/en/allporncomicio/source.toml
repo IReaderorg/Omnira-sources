@@ -1,0 +1,11 @@
+id = "org.omnira.en.allporncomicio"
+name = "AllPornComic.io"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://allporncomic.io"]
+cover_origins = ["https://allporncomic.io"]
+description = "Illustrated series from AllPornComic.io."

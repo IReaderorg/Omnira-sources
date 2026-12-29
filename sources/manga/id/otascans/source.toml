@@ -1,0 +1,11 @@
+id = "org.omnira.id.otascans"
+name = "Ota Scans"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://yurilab.top"]
+cover_origins = ["https://yurilab.top"]
+description = "Illustrated series from Ota Scans."

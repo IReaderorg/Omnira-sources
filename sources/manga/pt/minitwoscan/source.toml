@@ -1,0 +1,11 @@
+id = "org.omnira.pt.minitwoscan"
+name = "MiniTwo Scan"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://minitwoscan.com"]
+cover_origins = ["https://minitwoscan.com"]
+description = "Illustrated series from MiniTwo Scan."

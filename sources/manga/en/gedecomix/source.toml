@@ -1,0 +1,11 @@
+id = "org.omnira.en.gedecomix"
+name = "GEDE Comix"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://gedecomix.com"]
+cover_origins = ["https://gedecomix.com"]
+description = "Illustrated series from GEDE Comix."

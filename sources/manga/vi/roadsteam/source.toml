@@ -1,0 +1,11 @@
+id = "org.omnira.vi.roadsteam"
+name = "Roads Team"
+lang = "vi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://nhaduong.com"]
+cover_origins = ["https://nhaduong.com"]
+description = "Illustrated series from Roads Team."

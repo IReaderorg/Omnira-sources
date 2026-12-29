@@ -1,0 +1,11 @@
+id = "org.omnira.tr.nonafansub"
+name = "Nona Fansub"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://nonafansub.com"]
+cover_origins = ["https://nonafansub.com"]
+description = "Illustrated series from Nona Fansub."

@@ -1,0 +1,11 @@
+id = "org.omnira.en.manga18x"
+name = "Manga 18x"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://manga18x.net"]
+cover_origins = ["https://manga18x.net"]
+description = "Illustrated series from Manga 18x."

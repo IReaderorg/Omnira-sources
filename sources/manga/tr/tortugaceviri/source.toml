@@ -1,0 +1,11 @@
+id = "org.omnira.tr.tortugaceviri"
+name = "Tortuga Ceviri"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://tortugaceviri.com"]
+cover_origins = ["https://tortugaceviri.com"]
+description = "Illustrated series from Tortuga Ceviri."

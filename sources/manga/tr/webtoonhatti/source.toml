@@ -1,0 +1,11 @@
+id = "org.omnira.tr.webtoonhatti"
+name = "Webtoon Hatti"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://webtoonhatti.club"]
+cover_origins = ["https://webtoonhatti.club"]
+description = "Illustrated series from Webtoon Hatti."

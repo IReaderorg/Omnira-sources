@@ -1,0 +1,11 @@
+id = "org.omnira.en.mangaowlio"
+name = "MangaOwl.io (unoriginal)"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://mangaowl.io"]
+cover_origins = ["https://mangaowl.io"]
+description = "Illustrated series from MangaOwl.io (unoriginal)."

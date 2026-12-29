@@ -1,0 +1,185 @@
+// Adapted from Keiyoushi lib-multisrc/madara/MadaraBase.kt, Apache-2.0.
+use super::*;
+use std::collections::BTreeSet;
+
+#[derive(Clone, Copy, Eq, PartialEq)]
+pub enum ChapterMode {
+    MangaPage, MangaAjax, MangaAjaxPaginated, MangaAjaxQuery, AdminAjax, AdminAjaxGetChapters,
+}
+
+pub struct Madara {
+    pub route: &'static str,
+    pub html: bool,
+    pub template: &'static str,
+    pub size: usize,
+    pub manga_only: bool,
+    pub directory: &'static str,
+    pub genre: &'static str,
+    pub home_archive: bool,
+    pub search_paging: bool,
+    pub search_param: &'static str,
+    pub order_param: &'static str,
+    pub rows: &'static str,
+    pub search_rows: &'static str,
+    pub link: &'static str,
+    pub next: &'static str,
+    pub title: &'static str,
+    pub author: &'static str,
+    pub artist: &'static str,
+    pub status: &'static str,
+    pub summary: &'static str,
+    pub cover: &'static str,
+    pub genres: &'static str,
+    pub tags: &'static str,
+    pub mode: ChapterMode,
+    pub page_param: &'static str,
+    pub chapters: &'static str,
+    pub chapter_link: &'static str,
+    pub chapter_title: &'static str,
+    pub chapter_date: &'static str,
+    pub pages: &'static str,
+}
+
+impl Default for Madara {
+    fn default() -> Self {
+        Self {
+            route: "", html: false, template: "madara-core/content/content-archive",
+            size: 25, manga_only: true, directory: "manga", genre: "manga-genre",
+            home_archive: false, search_paging: true, search_param: "s", order_param: "m_orderby",
+            rows: "div.page-item-detail, .manga__item, .c-tabs-item__content",
+            search_rows: ".c-tabs-item__content", link: ".post-title a",
+            next: "div.nav-previous, a.nextpostslink, #navigation-ajax",
+            title: "div.post-title h3, div.post-title h1, #manga-title > h1",
+            author: "div.author-content > a, div.manga-authors > a", artist: "div.artist-content > a",
+            status: "div.summary-content",
+            summary: "div.description-summary div.summary__content, div.summary_content div.post-content_item > h5 + div, div.summary_content div.manga-excerpt",
+            cover: "div.summary_image img", genres: "div.genres-content a", tags: "div.tags-content a",
+            mode: ChapterMode::MangaPage, page_param: "t", chapters: "li.wp-manga-chapter",
+            chapter_link: "a", chapter_title: "", chapter_date: "span.chapter-release-date",
+            pages: "div.page-break img, li.blocks-gallery-item img, .reading-content .text-left:not(:has(.blocks-gallery-item)) img",
+        }
+    }
+}
+
+fn post_id(doc: &Node) -> ResultOf<String> {
+    for (sel, key) in [
+        ("[id^=manga-chapters-holder]", "data-id"), ("input.rating-post-id", "value"),
+        ("a[data-post]", "data-post"), ("link[rel=shortlink]", "href"), ("#manga-reading-nav-head[data-id]", "data-id"),
+    ] {
+        if let Some(raw) = attr(doc, sel, key)? {
+            let id = if key == "href" {
+                raw.split(['?', '&']).find_map(|pair| pair.strip_prefix("p=")).unwrap_or("")
+            } else { raw.as_str() };
+            if !id.is_empty() && id.len() <= 20 && id.bytes().all(|v| v.is_ascii_digit()) { return Ok(id.into()); }
+        }
+    }
+    Err(INVALID.into())
+}
+
+impl Madara {
+    fn index(&self, s: &Site, key: &str, page: u32) -> ResultOf<Node> {
+        use ChapterMode::*;
+        let base = s.base;
+        let mut ajax = format!("{}/ajax/chapters/", key.trim_end_matches('/'));
+        let mut form = Form::default();
+        match self.mode {
+            MangaPage => return s.get(key),
+            MangaAjax => {}
+            MangaAjaxPaginated => ajax.push_str(&format!("?{}={page}", self.page_param)),
+            MangaAjaxQuery => {
+                ajax = format!("{base}/index.php");
+                form.add("manga-core", s.path(key)?.rsplit('/').next().ok_or(INVALID)?);
+                form.add("manga_ajax", "1");
+                form.add("maction", "get_chapters");
+            }
+            AdminAjax | AdminAjaxGetChapters => {
+                ajax = format!("{base}/wp-admin/admin-ajax.php");
+                let id = post_id(&s.get(key)?)?;
+                if self.mode == AdminAjax {
+                    form.add("action", "manga_get_chapters");
+                    form.add("manga", &id);
+                } else {
+                    form.add("action", "wp-manga-get-chapters");
+                    form.add("manga_id", &id);
+                    form.add("offset", "0");
+                }
+            }
+        }
+        let response = s.request(post(&ajax, &form.body()))?;
+        if self.mode == AdminAjaxGetChapters {
+            let value: serde_json::Value = serde_json::from_str(&response.body).map_err(|_| INVALID)?;
+            return document(value["data"]["html"].as_str().ok_or(INVALID)?);
+        }
+        document(&response.body)
+    }
+}
+
+impl Reader for Madara {
+    fn filters(&self, site: &Site) -> Vec<FilterDef> { catalog::filters(self, site) }
+
+    fn browse(&self, site: &Site, listing: &str, page: u32, query: &str, f: &[FilterValue]) -> ResultOf<BookPage> {
+        catalog::browse(self, site, listing, page, query, f)
+    }
+
+    fn details(&self, s: &Site, key: &str) -> ResultOf<BookDetails> {
+        let doc = s.get(key)?;
+        let title = text(&doc, self.title)?.ok_or(INVALID)?;
+        let mut people = values(&doc, self.author)?;
+        for artist in values(&doc, self.artist)? {
+            if !people.contains(&artist) { people.push(artist); }
+        }
+        let mut genres = values(&doc, self.genres)?;
+        genres.extend(values(&doc, self.tags)?);
+        let mut seen = BTreeSet::new();
+        genres.retain(|v| seen.insert(v.to_lowercase()));
+        Ok(BookDetails {
+            key: key.into(), title, author: (!people.is_empty()).then(|| people.join(", ")),
+            status: values(&doc, self.status)?.pop(), genres,
+            description: paragraph(&doc, self.summary)?, cover_url: cover(s, &doc, self.cover, key)?,
+        })
+    }
+
+    fn chapters(&self, s: &Site, key: &str) -> ResultOf<Vec<ChapterItem>> {
+        let rows = ChapterRows { row: self.chapters, link: self.chapter_link, title: self.chapter_title, date: self.chapter_date };
+        let mut chapters = Vec::new();
+        let mut seen = BTreeSet::new();
+        let mut last = None;
+        for page in 1..=32 {
+            let doc = match self.index(s, key, page) {
+                Err(e) if e == "source.removed" && page > 1 => break,
+                other => other?,
+            };
+            let batch = rows.parse(s, &doc, key)?;
+            let current = batch.last().map(|row| row.key.clone());
+            if current == last || current.is_none() { break; }
+            last = current;
+            for mut row in batch {
+                let part = s.path(&row.key)?.rsplit('/').next().ok_or(INVALID)?;
+                row.key = format!("{}/{part}/", key.trim_end_matches('/'));
+                if !seen.insert(row.key.clone()) { continue; }
+                let raw = match self.route {
+                    "mangaforfree" => row.title.contains("Raw"),
+                    "manhwaclubnet" => row.title.ends_with(" raw"),
+                    _ => { chapters.push(row); continue; }
+                };
+                if s.language == "multi" || (s.language == "ko") == raw { chapters.push(row); }
+            }
+            if self.mode != ChapterMode::MangaAjaxPaginated { break; }
+            if page == 32 { return Err(LIMIT.into()); }
+        }
+        if chapters.is_empty() { return Err("source.unavailable".into()); }
+        chapters.reverse();
+        Ok(chapters)
+    }
+
+    fn images(&self, s: &Site, key: &str) -> ResultOf<Vec<String>> {
+        let mut doc = s.get(key)?;
+        if doc.select_first("#single-pager")?.is_some() {
+            doc = s.get(&format!("{key}?style=list"))?;
+        }
+        if doc.select_first(".reading-content div.displayImage + script")?.is_some() {
+            return Err(UNSUPPORTED.into());
+        }
+        images(&doc, key, self.pages, LAZY)
+    }
+}

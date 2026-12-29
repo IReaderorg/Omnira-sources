@@ -1,0 +1,11 @@
+id = "org.omnira.id.klikmanga"
+name = "KlikManga"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://klikmanga.org"]
+cover_origins = ["https://klikmanga.org"]
+description = "Illustrated series from KlikManga."

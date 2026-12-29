@@ -1,0 +1,11 @@
+id = "org.omnira.tr.niverafansub"
+name = "Nivera Fansub"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://niverafansub.dev"]
+cover_origins = ["https://niverafansub.dev"]
+description = "Illustrated series from Nivera Fansub."

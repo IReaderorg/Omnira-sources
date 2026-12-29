@@ -1,0 +1,11 @@
+id = "org.omnira.th.nanomanga"
+name = "Nano-Manga"
+lang = "th"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://nano-manga.com"]
+cover_origins = ["https://nano-manga.com"]
+description = "Illustrated series from Nano-Manga."

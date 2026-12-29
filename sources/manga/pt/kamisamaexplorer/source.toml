@@ -1,0 +1,11 @@
+id = "org.omnira.pt.kamisamaexplorer"
+name = "Kami Sama Explorer"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://leitor.kamisama.com.br"]
+cover_origins = ["https://leitor.kamisama.com.br"]
+description = "Illustrated series from Kami Sama Explorer."

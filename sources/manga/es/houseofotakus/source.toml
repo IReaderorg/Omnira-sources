@@ -1,0 +1,11 @@
+id = "org.omnira.es.houseofotakus"
+name = "House Of Otakus"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://houseofotakusv2.xyz"]
+cover_origins = ["https://houseofotakusv2.xyz"]
+description = "Illustrated series from House Of Otakus."

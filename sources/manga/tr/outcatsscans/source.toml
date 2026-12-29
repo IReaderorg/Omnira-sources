@@ -1,0 +1,11 @@
+id = "org.omnira.tr.outcatsscans"
+name = "Outcats Scans"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://outcatscans.net"]
+cover_origins = ["https://outcatscans.net"]
+description = "Illustrated series from Outcats Scans."

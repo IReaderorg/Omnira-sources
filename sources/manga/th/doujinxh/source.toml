@@ -1,0 +1,11 @@
+id = "org.omnira.th.doujinxh"
+name = "Doujinx-H"
+lang = "th"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://doujinx-h.com"]
+cover_origins = ["https://doujinx-h.com"]
+description = "Illustrated series from Doujinx-H."

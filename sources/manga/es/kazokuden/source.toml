@@ -1,0 +1,11 @@
+id = "org.omnira.es.kazokuden"
+name = "Kazoku Den"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://www.kazokuden.com"]
+cover_origins = ["https://www.kazokuden.com"]
+description = "Illustrated series from Kazoku Den."

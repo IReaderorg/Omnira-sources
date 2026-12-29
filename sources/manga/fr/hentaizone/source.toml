@@ -1,0 +1,11 @@
+id = "org.omnira.fr.hentaizone"
+name = "HentaiZone"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://hentaizone.xyz"]
+cover_origins = ["https://hentaizone.xyz"]
+description = "Illustrated series from HentaiZone."
