@@ -1,0 +1,160 @@
+{
+  "version": 1,
+  "source": "org.omnira.uk.csst",
+  "cases": [
+    {
+      "name": "selected-csst",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csst.day_3"
+      },
+      "responses": [
+        {
+          "url": "https://csst.online/embed/day_3",
+          "contentType": "text/html",
+          "body": "<script>new Playerjs({file:'[480p]https://cdn.example.org/day.mp4,[1080p]https://cdn.example.org/day.m3u8',subtitle:'[Українська]https://cc.example.org/day.vtt'});</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "csst.day_3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "1080p"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "480p"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "uk",
+                      "label": "Українська"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "site-mirror",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "site.day_3"
+      },
+      "responses": [
+        {
+          "url": "https://monstro.site/embed/day_3",
+          "contentType": "text/html",
+          "body": "<script>new Playerjs({file:'[480p]https://cdn.example.org/day.mp4,[1080p]https://cdn.example.org/day.m3u8',subtitle:'[Українська]https://cc.example.org/day.vtt'});</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "site.day_3"
+        }
+      }
+    },
+    {
+      "name": "online-mirror",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "online.day_3"
+      },
+      "responses": [
+        {
+          "url": "https://monstro.online/embed/day_3",
+          "contentType": "text/html",
+          "body": "<script>new Playerjs({file:'[480p]https://cdn.example.org/day.mp4,[1080p]https://cdn.example.org/day.m3u8',subtitle:'[Українська]https://cc.example.org/day.vtt'});</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "online.day_3"
+        }
+      }
+    },
+    {
+      "name": "restricted",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csst.day_3"
+      },
+      "responses": [
+        {
+          "url": "https://csst.online/embed/day_3",
+          "contentType": "text/html",
+          "body": "<script>new Playerjs({drm:true,file:'https://media.example.org/locked.mp4'});</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "reject-unknown-host",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "other.day_3"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-embed-as-video",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csst.day_3"
+      },
+      "responses": [
+        {
+          "url": "https://csst.online/embed/day_3",
+          "contentType": "text/html",
+          "body": "<script>new Playerjs({file:'https://player.example.org/embed/movie'});</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    }
+  ]
+}
