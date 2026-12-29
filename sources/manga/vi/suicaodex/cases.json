@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.suicaodex",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.vi.suicaodex",
+          "lang": "vi",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://suicaodex.com/",
+          "contentType": "text/html",
+          "body": "<section aria-labelledby=home-manga-ranking-heading><ol><li><a href=\"/manga/rain/rainfall\"><img alt=\"Bìa truyện Rain\"></a></li></ol></section>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://suicaodex.com/manga/rain",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://suicaodex.com/manga/rain/episode/first"
+      },
+      "responses": [
+        {
+          "url": "https://redive.suicaodex.com/v1/manga/rain/chapters?language=vi&page=1&limit=100",
+          "contentType": "application/json",
+          "body": "{\"data\": [{\"id\": \"other\", \"language\": \"en\"}, {\"id\": \"first\", \"language\": \"vi\", \"volume\": \"1\", \"number\": \"1\"}], \"meta\": {\"page\": 1, \"totalPages\": 1}}"
+        },
+        {
+          "url": "https://redive.suicaodex.com/v1/chapters/first",
+          "contentType": "application/json",
+          "body": "{\"id\": \"first\", \"manga\": {\"id\": \"rain\"}, \"pages\": [{\"position\": 2, \"url\": \"/a\"}, {\"position\": 1, \"replicaUrl\": \"/b\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://suicaodex.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://suicaodex.com/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/rain",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
