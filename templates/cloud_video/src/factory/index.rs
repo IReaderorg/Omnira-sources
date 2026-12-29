@@ -55,13 +55,14 @@ pub struct Index {
     kind: Kind,
     work: Work,
     handles: BTreeSet<String>,
+    film: bool,
 }
 
 impl Index {
     pub fn new(key: &str, title: &str, kind: Kind, ids: &Ids) -> Result<Self, Failure> {
         let mut work = catalog_work(key, title, kind, ids)?;
         work.metadata.remove("omnira.playback");
-        Ok(Self { kind, work, handles: BTreeSet::new() })
+        Ok(Self { kind, work, handles: BTreeSet::new(), film: false })
     }
 
     /// Add one eligible part, validating every choice before mutation.
@@ -78,7 +79,7 @@ impl Index {
         if self.work.parts.len() >= 256 || title.trim().is_empty() || title.len() > 512
             || self.work.parts.iter().any(|part| part.key == key)
             || servers.len() > 128 || self.handles.len() + servers.len() > 1024
-            || (self.kind == Kind::Movie && !self.work.parts.is_empty())
+            || self.film || (episode == Episode::Movie && !self.work.parts.is_empty())
         {
             return Err(Failure::InvalidResponse);
         }
@@ -118,6 +119,7 @@ impl Index {
             }
             part.collection_key = Some(collection_key);
         }
+        self.film = episode == Episode::Movie;
         self.work.metadata.extend(metadata);
         self.handles.extend(handles);
         self.work.parts.push(part);

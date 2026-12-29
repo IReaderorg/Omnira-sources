@@ -74,7 +74,7 @@ impl Parser<'_> {
         }
         self.remaining -= 1;
         self.rest = self.rest.trim_start();
-        match self.rest.as_bytes().first() {
+        match self.rest.as_bytes().first().copied() {
             Some(b'{') => self.object(depth),
             Some(b'[') => self.array(depth),
             Some(b'"' | b'\'') => self.string().map(Value::String),

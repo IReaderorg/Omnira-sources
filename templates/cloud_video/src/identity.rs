@@ -181,7 +181,7 @@ impl Episode {
 
     pub fn validate(self, kind: Kind) -> Result<(), Failure> {
         match (self, kind) {
-            (Self::Movie, Kind::Movie)
+            (Self::Movie, Kind::Movie | Kind::Anime)
             | (Self::Season { .. }, Kind::Series | Kind::Anime)
             | (Self::Absolute(_), Kind::Anime) => Ok(()),
             _ => Err(Failure::InvalidResponse),
@@ -199,7 +199,73 @@ pub struct Selection {
     pub edition: Option<String>,
 }
 
+fn coordinate(s: &str) -> Result<u32, Failure> {
+    if (1..=6).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_digit())
+        && let Ok(value @ 1..) = s.parse::<u32>()
+    {
+        return Ok(value);
+    }
+    Err(Failure::InvalidResponse)
+}
+
 impl Selection {
+    pub fn new(
+        kind: Kind,
+        ids: Ids,
+        episode: Episode,
+        edition: Option<&str>,
+    ) -> Result<Self, Failure> {
+        let selection = Self { kind, ids, episode, edition: edition.map(str::to_owned) };
+        selection.validate()?;
+        Ok(selection)
+    }
+
+    /// Read an explicit public target. Supported routes are a bare IMDb
+    /// movie, IMDb season:episode, TMDB movie or season:episode, and
+    /// Kitsu/AniList absolute anime episodes. Use new for explicit specials,
+    /// anime films, and mapped numbering from a trusted provider response.
+    pub fn target(kind: Kind, raw: &str, edition: Option<&str>) -> Result<Self, Failure> {
+        if raw.len() > 48 {
+            return Err(Failure::InvalidResponse);
+        }
+        let mut fields = raw.split(':');
+        let first = fields.next().ok_or(Failure::InvalidResponse)?;
+        let (namespace, id) = if first.starts_with("tt") {
+            (Namespace::Imdb, first)
+        } else {
+            (Namespace::parse(first)?, fields.next().ok_or(Failure::InvalidResponse)?)
+        };
+        if id.strip_prefix("tt").unwrap_or(id).len() > 12 {
+            return Err(Failure::InvalidResponse);
+        }
+        let ids = Ids::one(namespace, id)?;
+        let episode = match (namespace, kind, fields.next(), fields.next(), fields.next()) {
+            (Namespace::Imdb | Namespace::Tmdb, Kind::Movie, None, None, None) => Episode::Movie,
+            (
+                Namespace::Imdb | Namespace::Tmdb,
+                Kind::Series | Kind::Anime,
+                Some(s),
+                Some(e),
+                None,
+            ) => Episode::Season { season: coordinate(s)?, episode: coordinate(e)? },
+            (Namespace::Kitsu | Namespace::AniList, Kind::Anime, Some(e), None, None) => {
+                Episode::Absolute(coordinate(e)?)
+            }
+            _ => return Err(Failure::InvalidResponse),
+        };
+        Self::new(kind, ids, episode, edition)
+    }
+
+    /// The dot-separated form used in a built-in provider handle. The
+    /// provider must strip and independently validate any file/edition
+    /// suffix. Never drop a suffix just to make a candidate match.
+    pub fn payload(kind: Kind, raw: &str, edition: Option<&str>) -> Result<Self, Failure> {
+        if raw.len() > 48 || raw.contains(':') {
+            return Err(Failure::InvalidResponse);
+        }
+        Self::target(kind, &raw.replace('.', ":"), edition)
+    }
+
     pub fn validate(&self) -> Result<(), Failure> {
         self.episode.validate(self.kind)?;
         if self.ids.0.is_empty()
