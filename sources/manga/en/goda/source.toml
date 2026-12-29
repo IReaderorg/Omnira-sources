@@ -1,0 +1,11 @@
+id = "org.omnira.en.goda"
+name = "Goda"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://manhuascans.org"]
+cover_origins = ["https://manhuascans.org"]
+description = "Illustrated series and chapters from manhuascans.org."

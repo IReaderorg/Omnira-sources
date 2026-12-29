@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "source": "org.omnira.id.lumoskomik",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "comic/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      },
+      "responses": [
+        {
+          "url": "https://01.lumosgg.top/all-series?sort=popular&lang=id&page=1",
+          "body": "<a href=\"/comic/sample\"><img alt=\"Sample\" src=\"/cover.jpg\"></a>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "read",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "comic/sample/chapter/read/1"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://01.lumosgg.top/a.jpg"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://01.lumosgg.top/comic/sample",
+          "body": "<a href=\"/read/1\" data-chapter=\"1\"><div>First</div></a>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://01.lumosgg.top/read/1",
+          "body": "<img alt=\"Page 1\" src=\"/a.jpg\">",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "deny-unknown",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "comic/sample/chapter/missing"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://01.lumosgg.top/comic/sample",
+          "body": "<a href=\"/read/1\" data-chapter=\"1\"><div>First</div></a>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}

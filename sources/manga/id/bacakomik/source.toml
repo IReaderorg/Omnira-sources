@@ -1,0 +1,11 @@
+id = "org.omnira.id.bacakomik"
+name = "BacaKomik"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://bacakomik.cx"]
+cover_origins = ["https://bacakomik.cx"]
+description = "Illustrated series and chapters from bacakomik.cx."
