@@ -8,6 +8,7 @@ pub(super) mod trials;
 mod vaplayer;
 
 use crate::catalog;
+use omnira_cloud_video::identity::Seasons;
 use omnira_source_sdk::{
     capabilities::Failure,
     content::{MetadataValue, Track, Work},
@@ -31,6 +32,10 @@ fn coordinate(raw: &str) -> Option<u32> {
 
 impl<'a> ImdbTarget<'a> {
     fn parse(id: &'a str) -> Option<Self> {
+        Self::parse_for(id, Seasons::Regular)
+    }
+
+    fn parse_for(id: &'a str, seasons: Seasons) -> Option<Self> {
         if id.len() > 28 {
             return None;
         }
@@ -41,7 +46,7 @@ impl<'a> ImdbTarget<'a> {
         }
         let episode = match (fields.next(), fields.next(), fields.next()) {
             (None, None, None) => None,
-            (Some(s), Some(e), None) => Some((coordinate(s)?, coordinate(e)?)),
+            (Some(s), Some(e), None) => Some(seasons.parse(s, e)?),
             _ => return None,
         };
         Some(Self { imdb, episode })
@@ -99,6 +104,16 @@ impl<'a> Providers<'a> {
         _row: &Value,
     ) -> Result<(), Failure> {
         if !self.enabled {
+            return Ok(());
+        }
+        if kind == "series"
+            && ImdbTarget::parse_for(id, Seasons::WithSpecials)
+                .is_some_and(|t| matches!(t.episode, Some((0, _))))
+        {
+            tracks.push(Track::playback_server(
+                "archive", "video", archive::NAME,
+                &format!("builtin.archive.series.{}", id.replace(':', ".")),
+            )?);
             return Ok(());
         }
         if kind == "anime" && self.anime_title.is_some() && kitsu_episode(id).is_some() {
@@ -209,7 +224,12 @@ pub(super) fn resolve(
     }
     match provider {
         "vaplayer" | "archive" => {
-            let target = ImdbTarget::parse(id)
+            let policy = if provider == "archive" && kind == "series" {
+                Seasons::WithSpecials
+            } else {
+                Seasons::Regular
+            };
+            let target = ImdbTarget::parse_for(id, policy)
                 .filter(|target| target.supports(kind))
                 .ok_or(Failure::Unsupported)?;
             if provider == "archive" {

@@ -23,7 +23,8 @@ fn valid_target(kind: &str, id: &str) -> bool {
     match (kind, first, second, third) {
         ("movie", work, None, None) => imdb(work),
         ("series", work, Some(s), Some(e)) => imdb(work) && digits(s) && digits(e),
-        ("anime", "kitsu", Some(work), episode) => digits(work) && episode.is_none_or(digits),
+        ("anime", "kitsu", Some(work), episode) => digits(work)
+            && episode.is_none_or(|n| digits(n) && n.len() <= 6 && n.bytes().any(|b| b != b'0')),
         _ => false,
     }
 }
@@ -150,6 +151,9 @@ pub(super) fn resolve(
     allowed_origins: &[&str],
     links: &mut Links,
 ) -> Result<(), Failure> {
+    if kind == "series" && !regular_series(id) {
+        return Err(Failure::InvalidResponse);
+    }
     resolve_with(
         manifest,
         id,
@@ -159,6 +163,15 @@ pub(super) fn resolve(
         links,
         endpoint_get,
     )
+}
+
+fn regular_series(id: &str) -> bool {
+    let mut fields = id.split(':');
+    let (Some(_), Some(s), Some(e), None) =
+        (fields.next(), fields.next(), fields.next(), fields.next()) else {
+        return false;
+    };
+    omnira_cloud_video::identity::Seasons::Regular.parse(s, e).is_some()
 }
 
 pub(super) fn resolve_with(
@@ -176,7 +189,9 @@ pub(super) fn resolve_with(
     // The catalog owns the mapping. Never derive an IMDb episode number
     // from a Kitsu number, title, display order or a default season.
     let mapped = if let Some(target) = imdb_id {
-        if kind != "anime" || !valid_target(anime_kind(id), target) {
+        if kind != "anime" || !valid_target(anime_kind(id), target)
+            || anime_kind(id) == "series" && !regular_series(target)
+        {
             return Err(Failure::InvalidResponse);
         }
         Some((anime_kind(id), target))

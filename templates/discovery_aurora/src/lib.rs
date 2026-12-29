@@ -13,7 +13,8 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     marker::PhantomData,
 };
-use video_listings::{Catalog, Entries, Episode, ListingDetails, MAX_EPISODES, Resolver};
+use omnira_cloud_video::identity::Seasons;
+use video_listings::{Catalog, Entries, Episode, ListingDetails, MAX_EPISODES, Offers, Resolver};
 
 const SITE: &str = "https://public.aurora.enhanced.live";
 
@@ -87,6 +88,34 @@ impl<C: Channel> Catalog for Aurora<C> {
             &transport::catalog(&url)?,
         )
     }
+
+    fn load_playback(path: &str, _routing: bool) -> Result<(ListingDetails, Option<Offers>)> {
+        let listing = Self::load(path)?;
+        let offers = published_offers(&listing.entries, C::ENVIRONMENT);
+        Ok((listing, offers))
+    }
+}
+
+// Retain the original publisher video IDs, including display-only items.
+// No ordinal, heading, or list position identifies an exchange target.
+fn published_offers(entries: &Entries, site: &'static str) -> Option<Offers> {
+    let Entries::Series(rows) = entries else { return None };
+    let mut by_pair = BTreeMap::new();
+    for row in rows {
+        let Some(pair) = Seasons::WithSpecials.pair(row.season, row.number) else {
+            continue;
+        };
+        if promotional(Some(&row.name)) || row.name.eq_ignore_ascii_case("sample") {
+            continue;
+        }
+        // Multiple IDs at one coordinate lack a stable cut discriminator.
+        by_pair.entry(pair).and_modify(|prior| *prior = None).or_insert(Some(&row.id));
+    }
+    let mut offers = Offers::new();
+    for key in by_pair.into_values().flatten() {
+        offers.entry(key.clone()).or_default().providers.insert(site);
+    }
+    Some(offers)
 }
 
 #[derive(Deserialize)]
@@ -298,7 +327,7 @@ fn episodes(blocks: &[Block], owner: &str) -> Result<Vec<Episode>> {
                 Some(value) => value.to_owned(),
                 None => match episode.episode_number {
                     Some(no) => format!("Folge {no}"),
-                    None => return Err(Fail::InvalidResponse),
+                    None => continue,
                 },
             };
             entries.push(Episode {
@@ -477,6 +506,26 @@ mod episode_cases {
         assert_eq!(rows[0].season, Some(0));
         assert_eq!(rows[1].id, "episode-104");
         assert_eq!(rows[1].number, Some(2));
+    }
+
+    #[test]
+    fn only_unique_published_coordinates_offer_a_series_exchange() {
+        let listing = record("https://tv.example/show/field", "field", r#"{
+            "title":"Field","slug":"field","blocks":[{"showId":"primary","items":[
+                {"id":"101","seasonNumber":0,"episodeNumber":1},
+                {"id":"102","seasonNumber":1,"episodeNumber":1},
+                {"id":"103","seasonNumber":0,"title":"Unnumbered"},
+                {"id":"104","episodeNumber":1},
+                {"id":"105","seasonNumber":0,"episodeNumber":2},
+                {"id":"106","seasonNumber":0,"episodeNumber":2},
+                {"id":"107","seasonNumber":0,"episodeNumber":0},
+                {"id":"108","seasonNumber":0,"episodeNumber":3,"title":"Trailer"}
+            ]}]}"#).unwrap();
+        let offered = published_offers(&listing.entries, "channel").unwrap();
+        assert_eq!(offered.keys().map(String::as_str).collect::<Vec<_>>(),
+                   ["episode-101", "episode-102"]);
+        assert!(offered["episode-101"].providers.contains("channel"));
+        assert!(published_offers(&Entries::Film("film-101".into()), "channel").is_none());
     }
 
     #[test]

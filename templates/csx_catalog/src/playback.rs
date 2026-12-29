@@ -175,7 +175,8 @@ fn allowed(value: &str) -> bool {
         && !value.split(|c: char| !c.is_ascii_alphanumeric()).any(|word| {
             matches!(
                 word.to_ascii_lowercase().as_str(),
-                "trailer" | "preview" | "promo" | "sample" | "zip" | "pack" | "premium"
+                "trailer" | "preview" | "promo" | "sample" | "teaser" | "clip"
+                    | "zip" | "pack" | "premium"
                     | "private" | "login" | "subscribe" | "paid" | "locked" | "drm"
             )
         })
@@ -183,7 +184,7 @@ fn allowed(value: &str) -> bool {
 
 fn part_key(entries: &Entries, label: &str) -> Result<Option<String>> {
     let mut markers = Numbers::default();
-    if label.len() > 1024 || Marker::parse(label).ambiguous {
+    if label.len() > 1024 || !allowed(label) || Marker::parse(label).ambiguous {
         return Ok(None);
     }
     markers.observe(label)?;
@@ -196,7 +197,7 @@ fn part_key(entries: &Entries, label: &str) -> Result<Option<String>> {
             };
             if row.season.is_none()
                 && let Some(first) = episodes.first()
-                && episodes.iter().any(|e| e.season != first.season)
+                && (first.season == Some(0) || episodes.iter().any(|e| e.season != first.season))
             {
                 return Ok(None);
             }

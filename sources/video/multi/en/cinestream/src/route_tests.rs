@@ -62,6 +62,58 @@ fn season_and_episode_coordinates_survive_reordering_and_bad_rows() {
 }
 
 #[test]
+fn native_specials_have_scoped_servers_and_survive_refresh() {
+    let title = Title::parse("meta/series/tt123.json").unwrap();
+    let special = json!({
+        "id":"tt123%3A0%3A2","season":"00","number":2,"type":"episode",
+        "streams":[{"url":format!("{}/special.mp4", catalog::META)}]
+    });
+    let mut meta = json!({"videos":[
+        {"id":"tt123:1:2","season":1,"episode":2},
+        {"id":"tt123:0:3","season":0,"episode":3,"type":"trailer"},
+        {"id":"tt123:0:4","season":0,"episode":4,"number":5},
+        {"id":"tt123:0:5","season":0},
+        {"id":"tt123:0:6","season":0,"episode":6,"title":"Preview"},
+        {"id":"tt456:0:7","season":0,"episode":7},
+        {"id":"tt123:0:8","episode":8},
+        {"season":0,"episode":9},
+        special
+    ]});
+    let services = [(1, "player.test".to_owned())];
+    let work = index_page(title, &meta, &services, true, true, None).unwrap().work;
+    assert_eq!(work.parts.len(), 2);
+    assert_eq!(work.parts[0].key, "s0-e2");
+    assert_eq!(work.parts[1].key, "s1-e2");
+    let tracks = &work.parts[0].segments[0].tracks;
+    assert_eq!(tracks.len(), 2);
+    assert_eq!(tracks[0].deferred_key.as_deref(), Some("links.v1.direct.series.tt123.0.2"));
+    assert_eq!(tracks[1].deferred_key.as_deref(), Some("links.v1.builtin.archive.series.tt123.0.2"));
+    assert!(inline(title, "tt123:0:2", &meta).is_ok());
+    meta["videos"].as_array_mut().unwrap().push(json!({
+        "id":"tt123:0:2","season":0,"episode":2,"title":"Other cut"
+    }));
+    assert!(matches!(inline(title, "tt123:0:2", &meta), Err(Failure::Stale)));
+    let work = index_page(title, &meta, &services, true, true, None).unwrap().work;
+    assert_eq!(work.parts.len(), 1);
+    assert_eq!(work.parts[0].key, "s1-e2");
+}
+
+#[test]
+fn season_zero_never_derives_an_absolute_or_cross_service_episode() {
+    let anime = Title::parse("anime/25/").unwrap();
+    let row = json!({"id":"kitsu:25:6","season":0,"episode":6,"imdbSeason":0,"imdbEpisode":2});
+    let ids = Ids::one(Namespace::Imdb, "tt123").unwrap();
+    assert_eq!(coordinates(anime, &row), None);
+    assert_eq!(anime_mapping(&ids, Some(&row)), None);
+    assert!(Selection::target(Kind::Series, "tt123:0:2", None).is_err());
+    let parse = |id| Selection::target_for(Kind::Series, id, Some("dub"), Seasons::WithSpecials);
+    assert!(parse("tt123:00:2").unwrap().matches(&parse("tt123:0:2").unwrap()));
+    for id in ["tt123:0", "tt123::2", "tt123:0:0", "tt123:0:2:1", "kitsu:25:2"] {
+        assert!(parse(id).is_err());
+    }
+}
+
+#[test]
 fn direct_tracks_are_resolved_by_identity_and_never_serialize_transport_urls_in_the_index() {
     let title = Title::parse("meta/series/tt123.json").unwrap();
     let row = json!({"videos":[

@@ -6,7 +6,7 @@ use crate::{
     catalog::{self, Title},
     renditions,
 };
-use omnira_cloud_video::identity::{Ids, Namespace};
+use omnira_cloud_video::identity::{Episode, Ids, Kind, Namespace, Seasons, Selection};
 use omnira_source_sdk::{
     capabilities::{Failure, PLAYBACK_LINKS},
     content::{Page, Request, Segment, Track, Work},
@@ -63,13 +63,22 @@ fn work_id(item: Title<'_>) -> String {
 // Use only episode coordinates from the selected work. A separate IMDb
 // identifier on a Kitsu episode is not an implicit season translation.
 fn coordinates(item: Title<'_>, row: &Value) -> Option<(u32, u32)> {
-    episode_coordinates(
-        item,
-        &row["id"],
-        &row["season"],
-        &row["episode"],
-        &row["number"],
-    )
+    let pair = episode_coordinates(
+        item, &row["id"], &row["season"], &row["episode"], &row["number"], &row["type"],
+    )?;
+    if pair.0 == 0 {
+        for key in ["name", "title"] {
+            if let Some(label) = row[key].as_str()
+                && label.split(|c: char| !c.is_ascii_alphanumeric()).any(|word| matches!(
+                    word.to_ascii_lowercase().as_str(),
+                    "preview" | "trailer" | "promo" | "teaser" | "clip" | "sample"
+                ))
+            {
+                return None;
+            }
+        }
+    }
+    Some(pair)
 }
 
 fn episode_coordinates(
@@ -78,12 +87,36 @@ fn episode_coordinates(
     season: &Value,
     episode: &Value,
     fallback: &Value,
+    kind: &Value,
 ) -> Option<(u32, u32)> {
-    let season = match season {
-        Value::Null if item.kind == "anime" => 1,
-        value => number(value)?,
-    };
     let n = number(if episode.is_null() { fallback } else { episode })?;
+    if !fallback.is_null() && number(fallback) != Some(n) {
+        return None;
+    }
+    let tag = if kind.is_null() { "" } else { kind.as_str()?.trim() }.to_ascii_lowercase();
+    if matches!(tag.as_str(), "trailer" | "preview" | "promo" | "clip" | "teaser" | "movie") {
+        return None;
+    }
+    let season = match season {
+        Value::Null if item.kind == "anime" && tag != "special" => 1,
+        value if value == 0 || value == "0" || value == "00" => {
+            // Absolute Kitsu keys cannot distinguish a special from a regular
+            // episode with the same number. Require a native TV identity.
+            if item.kind != "series" || !matches!(tag.as_str(), "" | "episode" | "special") {
+                return None;
+            }
+            let raw = catalog::field(id)?.replace("%3A", ":").replace("%3a", ":");
+            let target = Selection::target_for(Kind::Series, &raw, None, Seasons::WithSpecials).ok()?;
+            if !raw.starts_with("tt") || target.ids.get(Namespace::Imdb) != Some(item.id)
+                || target.episode != (Episode::Season { season: 0, episode: n })
+            {
+                return None;
+            }
+            return Some((0, n));
+        }
+        value if tag != "special" => number(value)?,
+        _ => return None,
+    };
     // A provider can give a video its own opaque ID as well. If the ID
     // uses this protocol's namespace it must agree with the parent and
     // coordinates. Never substitute an ordinal or match by translated name.
@@ -105,6 +138,23 @@ fn episode_coordinates(
         return None;
     }
     Some((season, n))
+}
+
+// A second row with the same coordinates could be a different cut.
+// Multiple streams on a single identified video remain independent.
+fn ambiguous_specials(item: Title<'_>, rows: &[Value]) -> BTreeSet<u32> {
+    let mut seen = BTreeSet::new();
+    let mut ambiguous = BTreeSet::new();
+    if item.kind == "series" {
+        for row in rows {
+            if let Some((0, n)) = coordinates(item, row)
+                && !seen.insert(n)
+            {
+                ambiguous.insert(n);
+            }
+        }
+    }
+    ambiguous
 }
 
 fn episode_id(item: Title<'_>, season: u32, number: u32) -> String {
@@ -225,6 +275,13 @@ fn tracks(
             &format!("direct.{target}"),
         )?);
     }
+    // Only the native catalog and the preset checking S00E files can
+    // identify specials. Generic add-ons advertise types, not numbering.
+    let services = if kind == "series" && id.split(':').nth(1) == Some("0") {
+        &[][..]
+    } else {
+        services
+    };
     providers.add(&mut tracks, kind, id, imdb.as_deref(), row)?;
     if let Some(mapped) = imdb {
         target.push_str(".alt.");
@@ -357,11 +414,18 @@ fn project_index(
         // identity includes the season. Kitsu numbers are absolute, so an
         // alternate season for the same episode cannot introduce a new key.
         let mut ordered = Vec::with_capacity(videos.len());
+        let ambiguous = ambiguous_specials(item, videos);
         let mut identities = BTreeSet::new();
         for ep in videos {
             let Some((s, n)) = coordinates(item, ep) else {
                 continue;
             };
+            if s == 0 && (ambiguous.contains(&n)
+                || !allow_listings && !providers.enabled
+                    && !renditions::offered(rows(ep, "streams"), CATALOG_ORIGINS))
+            {
+                continue;
+            }
             if !allow_listings
                 && services.is_empty()
                 && !providers.enabled
@@ -438,11 +502,16 @@ fn inline<'a>(item: Title<'_>, id: &str, meta: &'a Value) -> Result<&'a Value, F
     if is_film(item, meta) && work_id(item) == id {
         return Ok(film_row(item, meta));
     }
-    rows(meta, "videos")
-        .iter()
-        .take(MAX_ROWS)
+    let videos = rows(meta, "videos");
+    if videos.len() > MAX_ROWS {
+        return Err(Failure::InvalidResponse);
+    }
+    let ambiguous = ambiguous_specials(item, videos);
+    videos.iter()
         .find(|row| {
-            coordinates(item, row).is_some_and(|(s, n)| episode_id(item, s, n) == id)
+            coordinates(item, row).is_some_and(|(s, n)| {
+                (s != 0 || !ambiguous.contains(&n)) && episode_id(item, s, n) == id
+            })
                 && renditions::offered(rows(row, "streams"), CATALOG_ORIGINS)
         })
         .ok_or(Failure::Stale)
@@ -477,6 +546,9 @@ pub fn resolve(request: &Request, handle: &str) -> Result<Page, Failure> {
         None => (raw, None),
     };
     let id = raw.replace('.', ":");
+    if kind == "series" && matches!(route, Route::Direct) {
+        Selection::target_for(Kind::Series, &id, None, Seasons::WithSpecials)?;
+    }
     #[cfg(feature = "csx-trials")]
     if let Route::Provider("just4anime") = route
         && kind == "anime"

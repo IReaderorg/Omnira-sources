@@ -159,6 +159,31 @@ pub enum Episode {
     Absolute(u32),
 }
 
+/// Season zero is opt-in. Only a published season and a positive episode
+/// can form a numbered TV selection. Absolute anime numbers are independent.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Seasons {
+    Regular,
+    WithSpecials,
+}
+
+impl Seasons {
+    pub fn pair(self, season: Option<u32>, episode: Option<u32>) -> Option<(u32, u32)> {
+        let s = season?;
+        let e = episode?;
+        (s <= 999_999 && (s != 0 || self == Self::WithSpecials)
+            && (1..=999_999).contains(&e)).then_some((s, e))
+    }
+
+    pub fn parse(self, season: &str, episode: &str) -> Option<(u32, u32)> {
+        let s = match season {
+            "0" | "00" => 0,
+            _ => coordinate(season).ok()?,
+        };
+        self.pair(Some(s), coordinate(episode).ok())
+    }
+}
+
 impl Episode {
     pub fn from_parts(
         kind: Kind,
@@ -228,6 +253,16 @@ impl Selection {
     /// Kitsu/AniList absolute anime episodes. Use new for explicit specials,
     /// anime films, and mapped numbering from a trusted provider response.
     pub fn target(kind: Kind, raw: &str, edition: Option<&str>) -> Result<Self, Failure> {
+        Self::target_for(kind, raw, edition, Seasons::Regular)
+    }
+
+    /// Use WithSpecials only on a native route that can confirm season zero.
+    pub fn target_for(
+        kind: Kind,
+        raw: &str,
+        edition: Option<&str>,
+        seasons: Seasons,
+    ) -> Result<Self, Failure> {
         if raw.len() > 48 {
             return Err(Failure::InvalidResponse);
         }
@@ -250,7 +285,13 @@ impl Selection {
                 Some(s),
                 Some(e),
                 None,
-            ) => Episode::Season { season: coordinate(s)?, episode: coordinate(e)? },
+            ) => {
+                let (season, episode) = seasons.parse(s, e).ok_or(Failure::InvalidResponse)?;
+                if season == 0 && kind != Kind::Series {
+                    return Err(Failure::InvalidResponse);
+                }
+                Episode::Season { season, episode }
+            }
             (Namespace::Kitsu | Namespace::AniList, Kind::Anime, Some(e), None, None) => {
                 Episode::Absolute(coordinate(e)?)
             }

@@ -40,7 +40,7 @@ pub(super) fn resolve(
                     // Prefer the widely decodable files on older devices.
                     streams.sort_by_key(|v| !is_mp4(v["url"].as_str().unwrap_or_default()));
                 }
-                filter_captions(&mut doc);
+                filter_captions(&mut doc, episode);
             }
             Ok(doc)
         },
@@ -79,10 +79,13 @@ fn file(row: &Value) -> Option<&str> {
     Some(path)
 }
 
-fn filter_captions(item: &mut Value) {
+fn filter_captions(item: &mut Value, episode: Option<(u32, u32)>) {
     if let Some(subs) = item.get_mut("subtitles").and_then(Value::as_array_mut) {
         subs.truncate(32);
-        subs.retain(|row| file(row).is_some());
+        subs.retain(|row| file(row).is_some_and(|path| {
+            !matches!(episode, Some((0, _)))
+                || matches_selection(row["title"].as_str().unwrap_or_default(), path, episode)
+        }));
     }
 }
 
@@ -138,36 +141,58 @@ fn prepare(row: &mut Value, episode: Option<(u32, u32)>) -> bool {
     if row.get("seekable").is_none() {
         row["seekable"] = Value::Bool(true);
     }
-    filter_captions(row);
+    filter_captions(row, episode);
     true
 }
 
 // These listings can contain multiple seasons. Require the requested
 // episode in the response and reject any conflicting file coordinates.
 fn matches_selection(title: &str, path: &str, expected: Option<(u32, u32)>) -> bool {
+    let special = matches!(expected, Some((0, _)));
     let mut matched = false;
-    for input in [title, path] {
-        for raw in input.split(|c: char| !c.is_ascii_alphanumeric()) {
+    let (dir, name) = path.rsplit_once('/').unwrap_or(("", path));
+    if special && (name.contains('%') || title.len() > 1024) {
+        return false;
+    }
+    for (input, filename) in [(title, false), (dir, false), (name, true)] {
+        // Do not let the directory or title identify an unnumbered special.
+        if special && filename {
+            matched = false;
+        }
+        let mut after_marker = false;
+        for raw in input.split(|c: char| !c.is_ascii_alphanumeric()).filter(|w| !w.is_empty()) {
             let word = raw.to_ascii_lowercase();
-            if matches!(
-                word.as_str(),
-                "preview" | "trailer" | "teaser" | "sampleclip"
-            ) {
+            if matches!(word.as_str(), "preview" | "trailer" | "teaser" | "sampleclip") {
                 return false;
             }
+            if special {
+                let n = word.bytes().take_while(u8::is_ascii_digit).count();
+                if matches!(word.as_str(), "promo" | "sample" | "clip" | "through" | "to" | "pack")
+                    || ["ep", "e", "s"].iter().any(|prefix| {
+                        word.strip_prefix(*prefix)
+                            .is_some_and(|v| v.starts_with(|c: char| c.is_ascii_digit())
+                                && !v.contains('e'))
+                    })
+                    || after_marker && n > 0 && !matches!(&word[n..], "p" | "k" | "bit")
+                {
+                    return false;
+                }
+            }
+            after_marker = false;
             let Some((s, e)) = word.strip_prefix('s').and_then(|s| s.split_once('e')) else {
                 continue;
             };
             if s.is_empty() || !s.bytes().all(|b| b.is_ascii_digit()) {
                 continue;
             }
-            let (Some(s), Some(e)) = (super::coordinate(s), super::coordinate(e)) else {
+            let Some(pair) = super::Seasons::WithSpecials.parse(s, e) else {
                 return false;
             };
-            if Some((s, e)) != expected {
+            if Some(pair) != expected {
                 return false;
             }
             matched = true;
+            after_marker = true;
         }
     }
     matched == expected.is_some()
@@ -176,6 +201,25 @@ fn matches_selection(title: &str, path: &str, expected: Option<(u32, u32)>) -> b
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn specials_require_the_exact_file_and_scoped_captions() {
+        let selected = Some((0, 3));
+        for path in ["S01E03.mp4", "S00E03-04.mp4", "S00E03.5.mp4", "S00E03/clip.mp4",
+                     "S00E03-E04.mp4", "episode.mp4"] {
+            assert!(!matches_selection("S00E03", path, selected), "{path}");
+        }
+        let mut row = json!({
+            "url":"https://archive.org/download/show/S00E03.720p.mp4",
+            "subtitles":[
+                {"url":"https://archive.org/download/show/S01E03.en.vtt"},
+                {"url":"https://archive.org/download/show/S00E03.en.vtt"}
+            ]
+        });
+        assert!(prepare(&mut row, selected));
+        assert_eq!(row["subtitles"].as_array().unwrap().len(), 1);
+        assert!(!matches_selection("S01E03", "S00E03.mp4", selected));
+    }
 
     #[test]
     fn delivery_labels_and_mirror_identity_are_independent_of_the_filename() {

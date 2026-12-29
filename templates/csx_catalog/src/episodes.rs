@@ -57,7 +57,10 @@ impl Marker {
     fn record(&mut self, season: bool, number: u32, rest: &str) {
         self.serial = true;
         let slot = if season { &mut self.season } else { &mut self.episode };
-        if slot.replace(number).is_some_and(|prior| prior != number) || range_tail(rest) {
+        if (!season && number == 0)
+            || slot.replace(number).is_some_and(|prior| prior != number)
+            || range_tail(rest)
+        {
             self.ambiguous = true;
         }
     }
@@ -92,11 +95,17 @@ impl Marker {
                 if !tail.starts_with(|c: char| c.is_ascii_alphanumeric()) {
                     result.record(true, 0, "");
                     result.record(false, number, tail);
+                } else {
+                    result.serial = true;
+                    result.ambiguous = true;
                 }
                 continue;
             }
             if ["specials", "special", "ova"].iter().any(|prefix| {
-                word.strip_prefix(prefix).is_some_and(|s| s.trim_start().starts_with("ep"))
+                word.strip_prefix(prefix).is_some_and(|s| {
+                    let after = s.trim_start_matches([' ', '.', '-', ':', '_', '#']);
+                    after.is_empty() || coordinate(after, &["episode", "ep", "e"]).is_some()
+                })
             }) {
                 result.record(true, 0, "");
             }
@@ -168,6 +177,7 @@ impl Numbers {
         let mut rows = BTreeMap::new();
         for (season, number) in &self.episodes {
             let season = match (season, self.seasons.len()) {
+                (None, 1) if self.seasons.contains(&0) => continue,
                 (None, 1) => self.seasons.first().copied(),
                 (None, 2..) => continue,
                 (&season, _) => season,
@@ -183,6 +193,9 @@ impl Numbers {
             let specified: BTreeSet<_> = self.episodes.iter().map(|(s, _)| *s).collect();
             for video in videos {
                 let key = (Some(video.season), video.episode);
+                if video.episode == 0 || video.season == 0 && !rows.contains_key(&key) {
+                    continue;
+                }
                 if !rows.contains_key(&key)
                     && (!self.seasons.contains(&video.season)
                         || specified.contains(&key.0)
@@ -302,6 +315,19 @@ mod marker_cases {
             assert!(numbers.is_serial(), "{label}");
             assert!(numbers.entries(None).unwrap().is_empty(), "{label}");
         }
+    }
+
+    #[test]
+    fn a_specials_heading_does_not_reassign_unscoped_episodes() {
+        let mut index = Numbers::default();
+        for label in ["Specials", "Episode 2", "S00E00", "Special 4", "OVA 0"] {
+            index.observe(label).unwrap();
+        }
+        let meta = [Video { season: 0, episode: 3, title: None, name: None }];
+        let rows = index.entries(Some(&meta)).unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].id, "S00E04");
+        assert!(Marker::parse("Special E2 S01E02").ambiguous);
     }
 
     #[test]

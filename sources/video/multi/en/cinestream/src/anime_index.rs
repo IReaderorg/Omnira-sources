@@ -183,7 +183,9 @@ pub(super) fn page(
     let mut seen = BTreeSet::new();
     let mut order = Vec::with_capacity(meta.videos.len());
     for (i, v) in meta.videos.iter().enumerate() {
-        let Some((s, n)) = episode_coordinates(item, &v.id, &v.season, &v.episode, &v.number)
+        let Some((s, n)) = episode_coordinates(
+            item, &v.id, &v.season, &v.episode, &v.number, &v.kind,
+        )
         else {
             continue;
         };

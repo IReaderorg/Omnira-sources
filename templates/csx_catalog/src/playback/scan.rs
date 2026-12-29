@@ -124,13 +124,18 @@ fn intermediate<'a>(root: &str, path: &str, url: &'a str) -> Option<&'a str> {
 
 fn relevant(label: &str, part: &str) -> bool {
     let row = Marker::parse(label);
-    if row.ambiguous {
+    if row.ambiguous || !allowed(label) {
         return false;
     }
     if part == "film" {
         return !row.serial;
     }
     let requested = Marker::parse(part);
+    if requested.ambiguous || requested.season == Some(0) && row.episode.is_some()
+        && row.season != Some(0)
+    {
+        return false;
+    }
     requested.episode.is_some()
         && (row.season.is_none() || requested.season == row.season)
         && (row.episode.is_none() || requested.episode == row.episode)
@@ -314,6 +319,21 @@ mod tests {
         assert!(!relevant("S00E02.mp4", "S01E02"));
         assert!(!relevant("Season 1 Episode 2-7", "S01E02"));
         assert!(!relevant("Special 2", "film"));
+    }
+
+    #[test]
+    fn unscoped_episode_buttons_do_not_select_a_special() {
+        let mut markers = Numbers::default();
+        markers.observe("S00E02").unwrap();
+        let entries = Entries::Series(markers.entries(None).unwrap());
+        for label in ["Episode 2", "OVA", "Special 2 Trailer", "S00E00", "S01E02"] {
+            assert!(part_key(&entries, label).unwrap().is_none(), "{label}");
+        }
+        assert_eq!(part_key(&entries, "OVA 2").unwrap().as_deref(), Some("S00E02"));
+        assert!(!relevant("E02.mp4", "S00E02"));
+        assert!(!relevant("S00E02.teaser.mp4", "S00E02"));
+        assert!(relevant("S00E02.720p.mp4", "S00E02"));
+        assert!(relevant("Season 0", "S00E02"));
     }
 
     #[test]

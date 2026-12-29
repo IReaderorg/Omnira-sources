@@ -91,6 +91,8 @@ pub(super) const DIRECT_FIELDS: &[&str] = &[
     "meta.subtitles",
     "meta.videos.id",
     "meta.videos.type",
+    "meta.videos.title",
+    "meta.videos.name",
     "meta.videos.season",
     "meta.videos.episode",
     "meta.videos.number",
