@@ -50,8 +50,8 @@
       "request": {
         "op": "resolve",
         "version": 1,
-        "work_key": "https://mangawt.com/manga/rain",
-        "part_key": "https://mangawt.com/manga/rain/episode/new"
+        "work_key": "manga/rain",
+        "part_key": "manga/rain/episode/new"
       },
       "responses": [
         {

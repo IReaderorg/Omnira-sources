@@ -63,6 +63,16 @@ fn weekday(sort: &str, page: u32) -> ResultOf<BookPage> {
 }
 
 pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
+    if let Some(raw) = q.strip_prefix(&format!("{MOBILE}/")).or_else(|| q.strip_prefix(&format!("{SITE}/"))) {
+        let (route, params) = raw.split_once('?').ok_or(DENIED)?;
+        let (section, action) = route.split_once('/').ok_or(DENIED)?;
+        if !matches!(action, "list" | "detail") { return Err(DENIED.into()); }
+        let title = params.split('#').next().ok_or(DENIED)?.split('&')
+            .find_map(|pair| pair.strip_prefix("titleId=")).ok_or(DENIED)?;
+        let path = format!("{section}/{}", decimal(title)?);
+        validate(&path)?;
+        return Ok(one_book(details(&path)?));
+    }
     let kind = SECTION.selected(filters)?.unwrap_or("webtoon");
     let (route, list) = if mode == "search" {
         (format!("search/{kind}?keyword={}&page={n}", encode_query_component(q)), "searchList")
@@ -87,6 +97,7 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     let (kind, id) = path.split_once('/').ok_or(DENIED)?;
     let row = json(&format!("{SITE}/api/article/list/info?titleId={id}"))?;
     let item = row_book(&row, kind)?;
+    if item.key != format!("{SITE}/{path}") { return Err(DENIED.into()); }
     let status = if row["rest"] == true {
         "On hiatus"
     } else if row["finished"] == true {
@@ -101,6 +112,18 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
+// serviceDateDescription uses yy.M.d at Seoul midnight. A clock-only
+// label cannot identify a day without an authoritative response date.
+fn published(label: &str) -> Option<String> {
+    let mut parts = label.trim().split('.');
+    let year = parts.next()?;
+    if year.len() != 2 || !year.bytes().all(|b| b.is_ascii_digit()) { return None; }
+    let month = parts.next()?.parse::<u8>().ok()?;
+    let day = parts.next()?.parse::<u8>().ok()?;
+    if parts.next().is_some() || !(1..=12).contains(&month) || !(1..=31).contains(&day) { return None; }
+    Some(format!("20{year}-{month:02}-{day:02}T00:00:00+09:00"))
+}
+
 pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     let (_, id) = path.split_once('/').ok_or(DENIED)?;
     let data = json(&format!("{SITE}/api/article/list?titleId={id}&page={n}"))?;
@@ -108,10 +131,13 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
         return Err(DENIED.into());
     }
     let mut chapters = vec![];
+    let mut dates = vec![];
     for row in array(&data["articleList"])? {
+        dates.push(row["serviceDateDescription"].as_str().and_then(published).unwrap_or_default());
         let no = row["no"].as_u64().ok_or(BAD)?;
         chapters.push(chapter(path, &no.to_string(), required(&row["subtitle"])?, Some(no as f32))?);
     }
+    upload_dates(&mut chapters, &dates);
     let next = data["pageInfo"]["nextPage"].as_u64().ok_or(BAD)?;
     if next != 0 && next != u64::from(n) + 1 {
         return Err(BAD.into());

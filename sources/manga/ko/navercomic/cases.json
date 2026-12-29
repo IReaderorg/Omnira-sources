@@ -119,6 +119,63 @@
           }
         ]
       }
+    },
+    {
+      "name": "mobile-title-link",
+      "request": {
+        "op": "search",
+        "query": "https://m.comic.naver.com/bestChallenge/list?titleId=7",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://comic.naver.com/api/article/list/info?titleId=7",
+          "contentType": "application/json",
+          "body": "{\"titleId\": 7, \"titleName\": \"Rain\"}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://comic.naver.com/bestChallenge/7",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "seoul-date",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://comic.naver.com/webtoon/7",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://comic.naver.com/api/article/list?titleId=7&page=1",
+          "contentType": "application/json",
+          "body": "{\"titleId\": 7, \"pageInfo\": {\"nextPage\": 0}, \"articleList\": [{\"no\": 1, \"subtitle\": \"Rain\", \"serviceDateDescription\": \"24.1.1\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://comic.naver.com/webtoon/7/episode/1",
+              "title": "Rain",
+              "number": 1,
+              "date_upload": 1704034800000
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }
