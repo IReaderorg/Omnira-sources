@@ -98,6 +98,7 @@ struct Event {
     url: Option<String>,
     description: Option<String>,
     tags: Option<Vec<String>>,
+    release_date: Option<String>,
     recordings: Option<Vec<Recording>>,
 }
 
@@ -125,7 +126,10 @@ fn event(body: &str, id: &str) -> Result<Event> {
 
 fn load(id: &str) -> Result<Event> {
     let slug = slug(id).ok_or(Fail::Permission)?;
-    event(&get(&format!("{API}/{EVENTS}{slug}"))?, slug)
+    let (body, clock) = europe_video::get_timed(&format!("{API}/{EVENTS}{slug}"))?;
+    let selected = event(&body, slug)?;
+    clock.window(selected.release_date.as_deref(), None)?;
+    Ok(selected)
 }
 
 fn add_recordings(item: &Event, links: &mut Links) -> Result<()> {
@@ -227,7 +231,7 @@ fn add_recordings(item: &Event, links: &mut Links) -> Result<()> {
             track.width = Some(w);
             track.height = Some(h);
         }
-        files.offer(track, record_id);
+        files.offer_variant(track, record_id, Some(&quality));
     }
     files.publish(links)
 }

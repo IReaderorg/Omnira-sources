@@ -5,6 +5,8 @@
 // changing the version of the standalone published SDK.
 #[path = "../../cloud_video/src/factory/clear.rs"]
 mod clear;
+#[path = "../../cloud_video/src/factory/publication.rs"]
+pub mod publication;
 mod files;
 mod servers;
 pub use files::BroadcastFiles;
@@ -314,6 +316,18 @@ pub fn index<T: Service>(
 
 pub fn get(url: &str) -> Result<String> {
     get_projected(url, &[])
+}
+
+/// Keep only the timestamp of the very same anonymous response. No
+/// authority is carried to a different programme or origin.
+pub fn get_timed(url: &str) -> Result<(String, publication::ResponseTime)> {
+    let mut time = publication::ResponseTime::default();
+    let body = anonymous_get(url, None, utilities::run::<bool>, |request| {
+        let reply = http::request(request)?;
+        time = publication::ResponseTime::from_response(&reply);
+        Ok(reply)
+    })?;
+    Ok((body, time))
 }
 
 /// Select fields for this response only. Older hosts receive the same

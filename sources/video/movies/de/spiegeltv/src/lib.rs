@@ -238,7 +238,7 @@ fn playlist(id: &str, raw: &str, links: &mut Links) -> Result<()> {
             track.width = Some(w as u32);
             track.height = Some(h as u32);
         }
-        if files.offer(track, None) {
+        if files.offer_variant(track, None, Some(&label)) {
             video_count += 1;
             if video_count == 48 {
                 break;
@@ -269,7 +269,7 @@ fn playlist(id: &str, raw: &str, links: &mut Links) -> Result<()> {
         if item["kind"] == "captions" {
             caption.label.push_str(" · CC");
         }
-        files.offer(caption, None);
+        files.offer_variant(caption, None, item["kind"].as_str());
     }
     files.publish(links)
 }

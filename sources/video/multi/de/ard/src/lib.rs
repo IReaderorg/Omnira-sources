@@ -232,6 +232,7 @@ struct Widget {
     media_collection: Option<Value>,
     publication_service: Option<Publisher>,
     maturity_content_rating: Option<String>,
+    available_to: Option<String>,
     title: Option<String>,
 }
 
@@ -247,6 +248,8 @@ struct Document {
     publication_service: Option<Publisher>,
     #[serde(skip)]
     selected_widget: Option<usize>,
+    #[serde(skip)]
+    deadline: Option<u64>,
     image: Option<Image>,
 }
 
@@ -367,15 +370,31 @@ fn document(bucket: &str, id: &str, body: &str) -> Result<Document> {
 
 fn load(path: &str) -> Result<Document> {
     let (bucket, id) = parse(path)?;
-    let body = if bucket == "grouping" {
-        get_projected(
+    if bucket == "grouping" {
+        let body = get_projected(
             &format!("{API}/{path}?seasoned=true&embedded=true"),
             GROUP_FIELDS,
-        )?
-    } else {
-        get(&format!("{API}/{path}?embedded=true&mcV6=true"))?
+        )?;
+        return document(bucket, id, &body);
+    }
+    let (body, clock) = europe_video::get_timed(&format!("{API}/{path}?embedded=true&mcV6=true"))?;
+    let mut data = document(bucket, id, &body)?;
+    data.deadline = available_until(player(&data)?, clock)?;
+    Ok(data)
+}
+
+fn available_until(widget: &Widget, clock: europe_video::publication::ResponseTime) -> Result<Option<u64>> {
+    let page = clock.window(None, widget.available_to.as_deref())?;
+    let Some(collection) = widget.media_collection.as_ref() else {
+        return Ok(page);
     };
-    document(bucket, id, &body)
+    let raw = &collection["embedded"]["meta"]["availableToDateTime"];
+    let file = match raw {
+        Value::Null => None,
+        Value::String(end) => clock.window(None, Some(end))?,
+        _ => return Err(Fail::InvalidResponse),
+    };
+    Ok(page.into_iter().chain(file).min())
 }
 
 impl Widget {
@@ -651,7 +670,7 @@ fn streams(data: &Document, links: &mut Links) -> Result<()> {
         return Err(Fail::Permission);
     }
     let streams = row["streams"].as_array().ok_or(Fail::Unavailable)?;
-    let mut files = BroadcastFiles::default();
+    let mut files = BroadcastFiles::until(data.deadline);
     let mut video_count = 0;
     for stream in streams.iter().take(16) {
         if protected(stream) {
@@ -710,7 +729,8 @@ fn streams(data: &Document, links: &mut Links) -> Result<()> {
             if hdr {
                 track.dynamic_range = Some("hdr".into());
             }
-            if files.offer(track, None) {
+            let role = media["forcedLabel"].as_str().and_then(|s| text(s, 80));
+            if files.offer_variant(track, None, role) {
                 video_count += 1;
             }
         }
@@ -1215,6 +1235,16 @@ mod tests {
             {"compilationType":"itemsOfSeason","seasonNumber":3,"teasers":[{"id":"one","title":"B"}]}
         ]}"#).unwrap();
         assert!(matches!(seasons(data, |_| panic!("no continuation")), Err(Fail::Stale)));
+    }
+
+    #[test]
+    fn a_published_end_cannot_be_ignored_when_malformed() {
+        let raw = SAMPLE.replace("\"isGeoBlocked\":false", r#""meta":{"availableToDateTime":true}"#);
+        let item = document("item", "filmA", &raw).unwrap();
+        assert!(matches!(
+            available_until(player(&item).unwrap(), Default::default()),
+            Err(Fail::InvalidResponse)
+        ));
     }
 
     const SAMPLE: &str = r#"{"id":"filmA","title":"Report","coreAssetType":"MOVIE","widgets":[
