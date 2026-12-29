@@ -1,0 +1,11 @@
+id = "org.omnira.multi.yaoihavenreborn"
+name = "Yaoi Haven Reborn"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://yaoihavenreborn.com"]
+cover_origins = ["https://yaoihavenreborn.com"]
+description = "Yaoi Haven Reborn language, color and tag search with gallery pages."

@@ -1,0 +1,11 @@
+id = "org.omnira.multi.rokuhentai"
+name = "RokuHentai"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://rokuhentai.com"]
+cover_origins = ["https://rokuhentai.com"]
+description = "RokuHentai cursor search and ordered image galleries."
