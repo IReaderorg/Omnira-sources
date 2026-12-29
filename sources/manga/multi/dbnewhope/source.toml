@@ -1,0 +1,11 @@
+id = "org.omnira.multi.dbnewhope"
+name = "DB New Hope"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://dbnewhope.com"]
+cover_origins = ["https://dbnewhope.com"]
+description = "English, French and Spanish editions, with numbered page navigation."
