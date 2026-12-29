@@ -9,10 +9,14 @@ use omnira_source_sdk::{
     content::{Page, Request},
     templates::media::season,
     protocol::{BookDetails, BookPage},
-    templates::playback::Links,
+    templates::media::Edition,
 };
 use serde_json::Value;
 use std::collections::BTreeSet;
+
+#[path = "../../egibest/src/choices.rs"]
+pub mod choices;
+use choices::Choices;
 
 struct StarDima;
 
@@ -109,6 +113,27 @@ fn selected_season(path:&str, body:&str) -> Result<Vec<Episode>> {
     Ok(out)
 }
 
+fn watch_page(page: &str, html: &str) -> Result<Choices> {
+    let mut options = Choices::default();
+    public::player::<StarDima>(page, html, &mut options.direct)?;
+    for row in web::rows(html,&choices::controls("iframe[src], [data-url]:not(video):not(source):not(track)"),&[
+        ("","src"),("","data-url"),("","title"),("","data-drm"),("","data-license"),
+        ("","data-headers"),("","data-encrypted"),("","hidden"),("","data-preview"),("","class"),
+    ],64)? {
+        if row[3..9].iter().any(Option::is_some)
+            || web::field(&row,9).is_some_and(|s|s.split_whitespace().any(|c| matches!(c,"trailer"|"ad"|"preview"))) {
+            continue;
+        }
+        if let Some(url)=web::field(&row,0).or_else(||web::field(&row,1)) {
+            let label = web::field(&row, 2);
+            if !options.registered(url, label) {
+                public::add::<StarDima>(&mut options.direct, url, label)?;
+            }
+        }
+    }
+    Ok(options)
+}
+
 impl Web for StarDima {
     const ID: &'static str = "org.omnira.ar.stardima";
     const KEY: &'static str = "stardima";
@@ -172,7 +197,7 @@ impl Web for StarDima {
                 return Ok(vec![film]);
             }
             let page = format!("{}/{path}",Self::BASE);
-            Self::resolve(&page,body,&mut Links::default())?;
+            watch_page(&page, body)?.available("movie")?;
             return Ok(vec![public::episode::<Self>(path,&title,None).ok_or(Failure::Unavailable)?]);
         }
         if items.iter().all(|ep|ep.number.is_some()) {
@@ -189,28 +214,14 @@ impl Web for StarDima {
             .is_some_and(|id|!id.is_empty() && !id.contains('/'))
     }
 
-    fn resolve(page:&str, html:&str, links:&mut Links) -> Result<()> {
-        let mut found = public::player::<Self>(page,html,links)?;
-        for row in web::rows(html,"iframe[src], [data-url]:not(video):not(source):not(track)",&[
-            ("","src"),("","data-url"),("","title"),("","data-drm"),("","data-license"),
-            ("","data-headers"),("","data-encrypted"),("","hidden"),("","data-preview"),("","class"),
-        ],64)? {
-            if row[3..9].iter().any(Option::is_some)
-                || web::field(&row,9).is_some_and(|s|s.split_whitespace().any(|c| matches!(c,"trailer"|"ad"|"preview"))) {
-                continue;
-            }
-            if let Some(url)=web::field(&row,0).or_else(||web::field(&row,1)) {
-                found |= public::add::<Self>(links,url,web::field(&row,2))?;
-            }
-        }
-        if !found {return Err(Failure::Unavailable);}
-        Ok(())
-    }
-
-    fn load(handle:&str, links:&mut Links) -> Result<()> {
+    fn selection(req: &Request, edition: Edition<'_>, handle: &str) -> Result<Page> {
         let path = public::decode(handle).filter(|_|Self::playable(handle)).ok_or(Failure::Permission)?;
+        let root = parent(&path).ok_or(Failure::Permission)?;
+        if req.extraction()?.1.is_some() || edition.work_kind != Self::kind(root)? {
+            return Err(Failure::Permission);
+        }
         let page = format!("{}/{path}",Self::BASE);
-        Self::resolve(&page,&web::fetch::<Self>(&page)?,links)
+        watch_page(&page, &web::fetch::<Self>(&page)?)?.selected::<Self>(req, edition)
     }
 }
 
@@ -245,6 +256,8 @@ impl Site for Catalog {
     const INFO:&'static str = StarDima::INFO;
     const LISTS:&'static [(&'static str,&'static str)] = StarDima::LISTS;
     const HTML:bool = true;
+    const EXTRACTOR_ROUTING: bool = true;
+    const EXTRACTOR_CHOICES: bool = true;
 
     fn kind(path:&str) -> Result<&'static str> {StarDima::kind(path)}
     fn list(id:&str,n:u32) -> Result<BookPage> {StarDima::list(id,n)}

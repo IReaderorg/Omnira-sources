@@ -7,10 +7,14 @@ use omnira_regional_video::{
 use omnira_source_sdk::{
     capabilities::Failure,
     protocol::{BookDetails, BookPage},
-    templates::playback::Links,
+    templates::media::Edition,
 };
 use omnira_regional_video::arabic_anime;
 use omnira_source_sdk::content::{Page, Request};
+
+#[path = "../../egibest/src/choices.rs"]
+pub mod choices;
+use choices::Choices;
 
 struct Topcima;
 
@@ -67,6 +71,8 @@ fn episode_rows(path: &str, body: &str) -> Result<Vec<Episode>> {
 }
 
 impl Web for Topcima {
+    const EXTRACTOR_ROUTING: bool = true;
+    const EXTRACTOR_CHOICES: bool = true;
     const ID: &'static str = "org.omnira.ar.topcima";
     const KEY: &'static str = "topcima";
     const NAME: &'static str = "Topcima";
@@ -122,13 +128,17 @@ impl Web for Topcima {
         public::decode(target).is_some_and(|path|matches!(route(&path),Some(("movie"|"film"|"episode",_))))
     }
 
-    fn load(handle:&str, links:&mut Links) -> Result<()> {
+    fn selection(req: &Request, edition: Edition<'_>, handle: &str) -> Result<Page> {
         let path = public::decode(handle).filter(|_|Self::playable(handle)).ok_or(Failure::Permission)?;
+        if req.extraction()?.1.is_some() || (edition.work_kind == "movie") != (Self::kind(&path)? == "movie") {
+            return Err(Failure::Permission);
+        }
+        let mut options = Choices::default();
         let page = format!("{}/{}/watch/",Self::BASE,path.trim_end_matches('/'));
         let body = web::fetch::<Self>(&page)?;
-        public::player::<Self>(&page, &body, links)?;
+        public::player::<Self>(&page, &body, &mut options.direct)?;
         // Public inline options only. A third-party frame remains a frame.
-        for row in web::rows(&body, "iframe[src], [data-link], [data-embed], [data-src]:not(video):not(source):not(track):not(img), [data-url]", &[
+        for row in web::rows(&body, &choices::controls("iframe[src], [data-link], [data-embed], [data-src]:not(video):not(source):not(track):not(img), [data-url]"), &[
             ("","src"), ("","data-link"), ("","data-embed"), ("","data-src"), ("","data-url"),
             ("","data-quality"), ("","title"), ("","data-drm"), ("","data-license"),
             ("","data-encrypted"), ("","data-headers"), ("","class"), ("","data-preview"), ("","hidden"),
@@ -140,10 +150,12 @@ impl Web for Topcima {
             }
             let label = web::field(&row,5).or_else(||web::field(&row,6));
             for url in (0..5).filter_map(|i|web::field(&row,i)) {
-                public::add::<Self>(links,url,label)?;
+                if !options.registered(url, label) {
+                    public::add::<Self>(&mut options.direct, url, label)?;
+                }
             }
         }
-        Ok(())
+        options.selected::<Self>(req, edition)
     }
 }
 

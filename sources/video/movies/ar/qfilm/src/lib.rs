@@ -9,9 +9,13 @@ use omnira_source_sdk::{
     capabilities::Failure,
     content::{Page, Request},
     protocol::{BookDetails, BookPage},
-    templates::playback::Links,
+    templates::media::Edition,
 };
 use std::hash::{DefaultHasher, Hasher};
+
+#[path = "../../../../multi/ar/egibest/src/choices.rs"]
+pub mod choices;
+use choices::Choices;
 
 struct QFilm;
 
@@ -39,8 +43,8 @@ fn cards(url: &str, paged: bool) -> Result<BookPage> {
     Ok(page)
 }
 
-// Only a literal direct file on an advertised server is a candidate. Do
-// not visit the server to process its scripts, cookies or redirects.
+// Only explicit, unwrapped files use this branch. An advertised registered
+// player is passed to its owner without contacting that site here.
 fn public_file(src: &str) -> bool {
     src.len() <= 4096
         && src.starts_with("https://")
@@ -50,11 +54,12 @@ fn public_file(src: &str) -> bool {
             "" | "." | ".." | "embed" | "proxy" | "trailer" | "ad" | "ads" | "preview" | "drm"))
 }
 
-fn servers(id: &str, links: &mut Links) -> Result<()> {
+fn servers(id: &str) -> Result<Choices> {
+    let mut offers = Choices::default();
     let page = format!("{}/embed.php?vid={id}", QFilm::BASE);
     let doc = web::fetch::<QFilm>(&page)?;
     let choices = web::rows(
-        &doc, "option[value], iframe[src]",
+        &doc, &choices::controls("option[value], iframe[src]"),
         &[("","value"), ("","src"), ("",""), ("","data-drm"),
           ("","data-headers"), ("","data-license"), ("","data-preview"), ("","data-encrypted"),
           ("","hidden"), ("","disabled"), ("","data-quality"), ("","title"), ("","class")],
@@ -70,27 +75,25 @@ fn servers(id: &str, links: &mut Links) -> Result<()> {
         {
             return Err(Failure::Permission);
         }
-        web::html5(&page, &doc, QFilm::NAME, QFilm::PLAYER, links)?;
+        web::html5(&page, &doc, QFilm::NAME, QFilm::PLAYER, &mut offers.direct)?;
     }
-    let mut found = inline;
     for row in choices {
         if row[3..10].iter().any(Option::is_some)
             || web::field(&row, 12).is_some_and(|v| v.split_whitespace()
                 .any(|c|matches!(c, "ad"|"trailer"|"preview"))) { continue; }
         let Some(src) = web::field(&row, 0).or_else(||web::field(&row, 1)) else { continue };
-        if !public_file(src) { continue; }
+        let label = [10, 2, 11].into_iter().find_map(|i| web::field(&row, i));
+        if offers.registered(src, label) || !public_file(src) { continue; }
         let mut mirror = DefaultHasher::new();
         mirror.write(src.as_bytes());
         let quality = [10, 2, 11].into_iter()
             .filter_map(|n| web::field(&row, n)).find_map(media::quality);
         if let Some(track) = media::video(src, None, QFilm::NAME, quality, None, None, &mirror.finish().to_string())
-            && links.add(track)?
         {
-            found = true;
+            offers.direct.add(track)?;
         }
     }
-    if !found { return Err(Failure::Unavailable); }
-    Ok(())
+    Ok(offers)
 }
 
 impl Web for QFilm {
@@ -147,9 +150,11 @@ impl Web for QFilm {
             && s.bytes().all(|b|b.is_ascii_alphanumeric()))
     }
 
-    fn load(target:&str, links:&mut Links) -> Result<()> {
-        if !Self::playable(target) { return Err(Failure::Permission); }
-        servers(target.strip_prefix("vid/").ok_or(Failure::Permission)?,links)
+    fn selection(req: &Request, edition: Edition<'_>, target: &str) -> Result<Page> {
+        if req.extraction()?.1.is_some() || edition.work_kind != "movie" || !Self::playable(target) {
+            return Err(Failure::Permission);
+        }
+        servers(target.strip_prefix("vid/").ok_or(Failure::Permission)?)?.selected::<Self>(req, edition)
     }
 }
 
@@ -171,6 +176,8 @@ impl Site for Watch {
     const INFO: &'static str = QFilm::INFO;
     const LISTS: &'static [(&'static str, &'static str)] = QFilm::LISTS;
     const HTML: bool = true;
+    const EXTRACTOR_ROUTING: bool = true;
+    const EXTRACTOR_CHOICES: bool = true;
 
     fn kind(path: &str) -> Result<&'static str> {
         QFilm::playable(path).then_some("movie").ok_or(Failure::InvalidResponse)
