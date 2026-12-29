@@ -1,0 +1,244 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.asyawatch",
+  "cases": [
+    {
+      "name": "browse",
+      "request": {
+        "op": "book_list",
+        "listing_id": "new",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://asyawatch.com/",
+          "contentType": "text/html",
+          "body": "<a class=\"pcard\" href=\"/dizi/nehir\"><b>Nehir</b><img src=\"/poster.jpg\"></a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://asyawatch.com/dizi/nehir"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "Nehir",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://asyawatch.com/ara?q=Nehir",
+          "contentType": "text/html",
+          "body": "<a class=\"pcard\" href=\"/dizi/nehir\"><b>Nehir</b><img src=\"/poster.jpg\"></a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://asyawatch.com/dizi/nehir"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "seasons",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "dizi/nehir"
+      },
+      "responses": [
+        {
+          "url": "https://asyawatch.com/dizi/nehir",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1><script type=\"application/ld+json\">{\"@type\":\"TVSeries\",\"containsSeason\":{\"seasonNumber\":2,\"episode\":[{\"url\":\"https://asyawatch.com/dizi/nehir/sezon-2/bolum-3\",\"name\":\"3. Bölüm\",\"episodeNumber\":3}]}}</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "kind": "series",
+          "key": "dizi/nehir",
+          "parts": [
+            {
+              "key": "p.dizi.nehir.sezon-2.bolum-3",
+              "number": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "different-title",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "dizi/nehir"
+      },
+      "responses": [
+        {
+          "url": "https://asyawatch.com/dizi/nehir",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1><script type=\"application/ld+json\">{\"@type\":\"TVSeries\",\"containsSeason\":{\"seasonNumber\":2,\"episode\":[{\"url\":\"https://asyawatch.com/dizi/nehirler/sezon-2/bolum-3\",\"name\":\"3. Bölüm\",\"episodeNumber\":3}]}}</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "link-choice",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.asyawatch.series.p.dizi.nehir.sezon-2.bolum-3"
+      },
+      "playbackProvider": "asyawatch",
+      "grants": [
+        "https://asyawatch.com"
+      ],
+      "responses": [
+        {
+          "url": "https://asyawatch.com/dizi/nehir/sezon-2/bolum-3",
+          "contentType": "text/html",
+          "body": "<script type=\"application/json\">{\"master\":\"https://asyawatch.com/play/one.m3u8\"}</script><iframe src=\"https://vidoza.net/embed-Example3.html\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.asyawatch.series.p.dizi.nehir.sezon-2.bolum-3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "adaptive": true
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Example3",
+                      "seekable": true,
+                      "label": "Vidoza"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "requires-review",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.asyawatch.series.p.dizi.nehir.sezon-2.bolum-3"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "reject-locked-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.asyawatch.series.p.dizi.nehir.sezon-2.bolum-3"
+      },
+      "playbackProvider": "asyawatch",
+      "grants": [
+        "https://asyawatch.com"
+      ],
+      "responses": [
+        {
+          "url": "https://asyawatch.com/dizi/nehir/sezon-2/bolum-3",
+          "contentType": "text/html",
+          "body": "<script type=\"application/json\">{\"drm\":true,\"master\":\"https://asyawatch.com/play/one.m3u8\"}</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "reject-wrong-kind",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.asyawatch.movie.p.dizi.nehir.sezon-2.bolum-3"
+      },
+      "playbackProvider": "asyawatch",
+      "grants": [
+        "https://asyawatch.com"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "number-conflict",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "dizi/nehir"
+      },
+      "responses": [
+        {
+          "url": "https://asyawatch.com/dizi/nehir",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1><script type=\"application/ld+json\">{\"@type\":\"TVSeries\",\"containsSeason\":{\"seasonNumber\":2,\"episode\":[{\"url\":\"https://asyawatch.com/dizi/nehir/sezon-2/bolum-3\",\"name\":\"3. Bölüm\",\"episodeNumber\":4}]}}</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    }
+  ]
+}

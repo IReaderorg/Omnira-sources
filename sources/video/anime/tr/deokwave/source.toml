@@ -1,0 +1,11 @@
+id = "org.omnira.tr.deokwave"
+name = "Deokwave"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime"]
+nsfw = false
+origins = ["https://deokwave.com"]
+cover_origins = []
+description = "Anime sezonları ve yayınlanan bölüm seçenekleri."

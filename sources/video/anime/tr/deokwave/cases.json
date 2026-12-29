@@ -1,0 +1,274 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.deokwave",
+  "cases": [
+    {
+      "name": "browse",
+      "request": {
+        "op": "book_list",
+        "listing_id": "anime",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://deokwave.com/animeler/",
+          "contentType": "text/html",
+          "body": "<a title=\"Nehir\" href=\"/anime/nehir/\"><img src=\"/river.jpg\"></a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://deokwave.com/anime/nehir/"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "Nehir",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://deokwave.com/search_api.php?q=Nehir",
+          "contentType": "application/json",
+          "body": "{\"animes\":[{\"animeid\":\"nehir\",\"name_english\":\"Nehir\"},{\"animeid\":\"https://unknown.invalid/anime/nehir\",\"name\":\"Başka\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://deokwave.com/anime/nehir/"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "seasons",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "anime/nehir/"
+      },
+      "responses": [
+        {
+          "url": "https://deokwave.com/anime/nehir/",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1><script>var animeIdJs = 'nehir'; var allSezonlar = {\"2\":{\"3\":{}, \"5\":{\"locked\":true}}};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "kind": "anime",
+          "key": "anime/nehir/",
+          "parts": [
+            {
+              "key": "p.watch.nehir.season.2.episode.3",
+              "number": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "different-title",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "anime/nehir/"
+      },
+      "responses": [
+        {
+          "url": "https://deokwave.com/anime/nehir/",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1><a href=\"/watch/diger/season/2/episode/3\">Bölüm 3</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "link-choice",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.deokwave.anime.p.watch.nehir.season.2.episode.3"
+      },
+      "playbackProvider": "deokwave",
+      "grants": [
+        "https://deokwave.com"
+      ],
+      "responses": [
+        {
+          "url": "https://deokwave.com/watch/nehir/season/2/episode/3",
+          "contentType": "text/html",
+          "body": "<video src=\"/files/stream.m3u8\"></video><iframe src=\"https://vidoza.net/embed-Example3.html\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.deokwave.anime.p.watch.nehir.season.2.episode.3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "adaptive": true
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Example3",
+                      "seekable": true,
+                      "label": "Vidoza"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "requires-review",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.deokwave.anime.p.watch.nehir.season.2.episode.3"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "reject-locked-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.deokwave.anime.p.watch.nehir.season.2.episode.3"
+      },
+      "playbackProvider": "deokwave",
+      "grants": [
+        "https://deokwave.com"
+      ],
+      "responses": [
+        {
+          "url": "https://deokwave.com/watch/nehir/season/2/episode/3",
+          "contentType": "text/html",
+          "body": "<iframe src=\"https://unknown.invalid/embed/notallowed\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "reject-wrong-kind",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.deokwave.movie.p.watch.nehir.season.2.episode.3"
+      },
+      "playbackProvider": "deokwave",
+      "grants": [
+        "https://deokwave.com"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "explicit-id-mismatch",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "anime/nehir/"
+      },
+      "responses": [
+        {
+          "url": "https://deokwave.com/anime/nehir/",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1><script>var animeIdJs = 'nehirler'; var allSezonlar = {\"2\":{\"3\":{}, \"5\":{\"locked\":true}}};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "anchors",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "anime/nehir/"
+      },
+      "responses": [
+        {
+          "url": "https://deokwave.com/anime/nehir/",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1><a href=\"/watch/diger/season/2/episode/3\">Bölüm 3</a><a href=\"/watch/nehir/season/2/episode/3\">Bölüm 3</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "number": "3",
+              "key": "p.watch.nehir.season.2.episode.3"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

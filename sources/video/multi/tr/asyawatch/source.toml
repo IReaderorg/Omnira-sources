@@ -1,0 +1,11 @@
+id = "org.omnira.tr.asyawatch"
+name = "AsyaWatch"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://asyawatch.com"]
+cover_origins = []
+description = "Asya dizileri, sezonları ve filmleri için açık oynatıcılar."
