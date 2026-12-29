@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.id.koronaxscan",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.id.koronaxscan",
+          "lang": "id",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://asw.koronaxscan.my.id/api/mangas",
+          "contentType": "application/json",
+          "body": "{\"data\": [{\"slug\": \"rain\", \"title\": \"Rain\", \"project\": true, \"available\": \"all\", \"chapters\": [{\"chapter_number\": 1, \"isPremium\": true}, {\"chapter_number\": 2.5}]}, {\"slug\": \"other\", \"title\": \"Other\", \"project\": false}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://project.koronaxscan.my.id/detail/rain",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "detail/rain",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://project.koronaxscan.my.id/detail/rain/episode/2.5"
+      },
+      "responses": [
+        {
+          "url": "https://asw.koronaxscan.my.id/api/mangas/rain",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"slug\": \"rain\", \"title\": \"Rain\", \"project\": true, \"available\": \"all\", \"chapters\": [{\"chapter_number\": 1, \"isPremium\": true}, {\"chapter_number\": 2.5}]}}"
+        },
+        {
+          "url": "https://asw.koronaxscan.my.id/api/mangas/rain/chapter/2.5",
+          "contentType": "application/json",
+          "body": "{\"pages\": [{\"image_url\": \"/b\"}, {\"image_url\": \"/a\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://asw.koronaxscan.my.id/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://asw.koronaxscan.my.id/a"
+          }
+        ]
+      }
+    }
+  ]
+}
