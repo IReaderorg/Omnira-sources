@@ -80,6 +80,7 @@ pub(super) fn public_title(meta: &Value) -> Option<String> {
             .iter()
             .any(|token| lower.contains(token))
         || preview(name)
+        || direct::excluded(name)
     {
         return None;
     }
@@ -118,7 +119,7 @@ fn pair(value: &str) -> Option<(u32, u32)> {
 // Resolve only a unique, complete title + year. A season page additionally
 // requires explicit episode labels on individual media and subtitle links.
 fn heading(title: &str, raw: &str, episode: Episode) -> Option<Scope> {
-    if raw.len() > 512 || preview(raw) {
+    if raw.len() > 512 || preview(raw) || direct::excluded(raw) {
         return None;
     }
     let value = normalized(raw.split("||").next()?)?;
@@ -130,12 +131,7 @@ fn heading(title: &str, raw: &str, episode: Episode) -> Option<Scope> {
     }
     let words: Vec<_> = tail
         .split_whitespace()
-        .filter(|word| {
-            !matches!(
-                *word,
-                "4k" | "hd" | "480p" | "720p" | "1080p" | "2160p" | "web-dl" | "webrip"
-            )
-        })
+        .filter(|word| !direct::delivery_word(word))
         .collect();
     match (episode, words.as_slice()) {
         (None, []) => Some(Scope::Film),
@@ -208,6 +204,7 @@ fn article(
         let text = label.as_deref().unwrap_or_default();
         if text.len() > 512
             || preview(text)
+            || direct::excluded(text)
             || title.is_some_and(|name| heading(name, text, episode).is_none())
         {
             continue;
@@ -234,7 +231,8 @@ fn imdb(expected: &str, rows: &[Row]) -> Result<(), Failure> {
         let id = ["https://www.imdb.com/title/", "https://imdb.com/title/"]
             .iter()
             .find_map(|root| href.strip_prefix(root))
-            .and_then(|v| v.split(['/', '?', '#']).next());
+            .and_then(|v| v.split(['?', '#']).next())
+            .map(|path| path.strip_suffix('/').unwrap_or(path));
         if id != Some(expected) {
             return Err(Failure::Stale);
         }
@@ -267,7 +265,7 @@ fn lookup(site: Site, target: &ImdbTarget<'_>, title: Option<&str>) -> Result<St
     } else {
         let title = title.ok_or(Failure::Permission)?;
         let (name, _) = split_title(title).ok_or(Failure::InvalidResponse)?;
-        if preview(name) {
+        if preview(name) || direct::excluded(name) {
             return Err(Failure::Unavailable);
         }
         if site == SKY {
@@ -336,9 +334,9 @@ pub(super) fn resolve(
         if !text(&sections)?.eq_ignore_ascii_case("Download Now") {
             return Err(Failure::Unavailable);
         }
-        ".post-content .post-section-title.download ~ p > a.Dbtn[href]"
+        ".post-content .post-section-title:not([href]), .post-content p > a.Dbtn[href]:not(.watch)"
     } else {
-        "div.thecontent.clearfix > h5:not([href]), div.thecontent.clearfix > h5:not([href]) + * a.dl[href]"
+        "div.thecontent.clearfix > h5:not([href]), div.thecontent.clearfix > h5:not([href]) + * a[href]"
     };
     let selector = format!(
         "{selector}:not([onclick]):not([data-drm]):not([data-headers]):not([data-referer]):not([data-license]):not([data-trailer]):not([data-preview]):not([data-cookie]):not([data-key])"
