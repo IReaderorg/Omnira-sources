@@ -41,11 +41,13 @@ impl Portal for Registration {
     const PLAYERS: &'static [&'static str] = &["Vidoza", "Videzz", "4Shared"];
 
     fn controls(body: &str) -> Result<Vec<Row>> {
-        let query = format!("{}{}", Self::ANCHORS, film_controls::PASSIVE);
-        let rows_live = rows(body, &query, &[("", "href"), (".lnk-dl", ""), ("", "")], 512)?;
+        let open = ":not([data-locked]):not([data-premium]):not(.locked):not(.premium):not(.disabled)";
+        let passive = film_controls::PASSIVE;
+        let query = format!("div.btn-group.embed-selector{open}{passive} a.lnk-lnk[href]{open}{passive}");
+        let rows_live = rows(body, &query, &[("", "href"), (".lnk-dl", ""), ("", ""), ("", "title")], 512)?;
         if !rows_live.is_empty() {
-            return Ok(rows_live.into_iter().map(|row| {
-                vec![row[0].clone(), field(&row, 1).or_else(|| field(&row, 2)).map(str::to_owned)]
+            return Ok(rows_live.iter().filter_map(|row| {
+                control(field(row, 0)?, [field(row, 1), field(row, 2), field(row, 3)])
             }).collect());
         }
         // No title/episode inference from the frame. Do not replace domains
@@ -53,13 +55,59 @@ impl Portal for Registration {
         if !rows(body, Self::ANCHORS, &[("", "href")], 512)?.is_empty() {
             return Ok(Vec::new());
         }
-        let frames = format!("#player2 iframe:not([srcdoc]){}", film_controls::PASSIVE);
+        let frames = format!("#player2{open}{passive} iframe:not([srcdoc]):not(.ad){open}{passive}");
         Ok(rows(body, &frames, &[("", "data-src"), ("", "src"), ("", "title")], 32)?
             .into_iter().filter_map(|row| {
-                let url = field(&row, 0).or_else(|| field(&row, 1))?;
-                Some(vec![Some(url.to_owned()), Some(field(&row, 2).unwrap_or("Player").to_owned())])
+                let url = field(&row, 0).filter(|s| *s != "about:blank").or_else(|| field(&row, 1))?;
+                control(url, [Some(field(&row, 2).unwrap_or("Player")), None, None])
             }).collect())
     }
 }
 
+fn control(url: &str, labels: [Option<&str>; 3]) -> Option<Row> {
+    use film_controls::coordinate::Slot;
+
+    // Keep .lnk-dl as the primary coordinate, without losing a quality,
+    // language or exclusion on the enclosing control. Conflicting numbers
+    // and ranges must never become a different episode on re-selection.
+    let mut slot = Slot::default();
+    let mut parts = Vec::new();
+    for label in labels.into_iter().flatten() {
+        slot = slot.constrain(Slot::parse(label)?)?;
+        if !parts.contains(&label) {
+            parts.push(label);
+        }
+    }
+    let hint = parts.join(" ");
+    if hint.is_empty() || Slot::parse(&hint)? != slot {
+        return None;
+    }
+    // The enclosing page is HTTPS. The shared registry still checks
+    // the exact service, path and identifier before issuing any choice.
+    let url = if url.starts_with("//") && !url.starts_with("///") {
+        format!("https:{url}")
+    } else {
+        url.strip_prefix("https://")?;
+        url.to_owned()
+    };
+    Some(vec![Some(url), Some(hint)])
+}
+
 omnira_source_sdk::export_extended_source!(Guest<Hosted<Feed<Registration>>>);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn keep_control_metadata_and_reject_incompatible_episode_labels() {
+        let address = "//media.example.test/embed-example.html";
+        let row = control(address, [Some("Ep 2"), Some("Ep 2 Hindi 720p"), Some("S1E2")]).unwrap();
+        assert_eq!(field(&row, 0), Some("https://media.example.test/embed-example.html"));
+        assert!(field(&row, 1).unwrap().contains("Hindi 720p"));
+        for bad in ["Episode 3", "Season 2 Episode 4", "Locked", "Trailer", "Episode 2-5"] {
+            assert!(control(address, [Some("Ep 2"), Some(bad), None]).is_none());
+        }
+        assert!(control("http://media.example.test/file", [Some("Episode 2"), None, None]).is_none());
+    }
+}
