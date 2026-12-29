@@ -28,7 +28,7 @@ pub(crate) fn refresh<S: Site>(request: &Request, choice: &Selected<'_>) -> Resu
     let mut choices = Choices::new(request, choice)?;
     let mixed = factory::mixed_supported();
     let routing = mixed || factory::EXTRACTOR_ROUTING.supported();
-    let (_, mut targets) = read::<S>(&path, false, routing)?;
+    let (_, mut targets) = read::<S>(&path, Some(part_key), routing)?;
     let mut target = targets.remove(part_key).ok_or(Fail::Stale)?;
     // A direct fallback is independent of the pre-indexed extractors. An
     // older host cannot replace several refreshed mirrors with its first.

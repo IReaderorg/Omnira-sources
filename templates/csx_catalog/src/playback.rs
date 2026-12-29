@@ -3,17 +3,18 @@
 //! selection. A file-host reference never lends the catalog its own grant.
 mod refresh;
 mod routes;
+mod scan;
 
 pub(super) use refresh::refresh;
 
-use super::{Profile, Resolver, Selection, Site, article, details, episodes::Numbers, same_site};
+use super::{Profile, Resolver, Selection, Site, article, details, episodes::{Marker, Numbers}, same_site};
 use europe_video::{Fail, Result, format_from_url, get, https, language, video};
 use omnira_source_sdk::{
     content::Track,
     host::html::Node,
     templates::playback::Links,
 };
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use video_listings::{Entries, ListingDetails, Offers};
 
 const KEY: &str = "article";
@@ -60,7 +61,7 @@ pub(super) fn index<S: Site>(
     path: &str,
     routing: bool,
 ) -> Result<(ListingDetails, Option<Offers>)> {
-    let (listing, targets) = read::<S>(path, true, routing)?;
+    let (listing, targets) = read::<S>(path, None, routing)?;
     let mut offers = Offers::new();
     let mixed = routing && omnira_cloud_video::factory::mixed_supported();
     for (key, links) in targets {
@@ -74,7 +75,7 @@ pub(super) fn index<S: Site>(
 }
 
 fn selected<S: Site>(item: Selection<'_>, links: &mut Links) -> Result<()> {
-    let (_, mut targets) = read::<S>(item.work_key, false, false)?;
+    let (_, mut targets) = read::<S>(item.work_key, Some(item.part_key), false)?;
     let chosen = targets.remove(item.part_key).ok_or(Fail::Stale)?;
     if !chosen.has_video() {
         return Err(Fail::Unavailable);
@@ -85,7 +86,7 @@ fn selected<S: Site>(item: Selection<'_>, links: &mut Links) -> Result<()> {
     Ok(())
 }
 
-fn read<S: Site>(path: &str, enrich: bool, routing: bool) -> Result<(ListingDetails, Articles)> {
+fn read<S: Site>(path: &str, selected: Option<&str>, routing: bool) -> Result<(ListingDetails, Articles)> {
     if !article(path) {
         return Err(Fail::Permission);
     }
@@ -93,122 +94,9 @@ fn read<S: Site>(path: &str, enrich: bool, routing: bool) -> Result<(ListingDeta
     let url = format!("{root}/{path}");
     let doc = Node::parse(&get(&url)?).map_err(|_| Fail::InvalidResponse)?;
     // Metadata enrichment is never part of an approved playback request.
-    let listing = details::parse::<S>(&url, &doc, enrich)?;
-    let mut targets = Articles::new();
-    let mut landing = BTreeSet::new();
-    let css = match S::PROFILE {
-        Profile::Bolly => "h3, h4, h5, a.maxbutton-download-links, a.dl, a.btnn",
-        Profile::Drive => "h3, h4, h5",
-        Profile::Mod => concat!(
-            "div.thecontent h3, div.thecontent h4, div.thecontent h5, ",
-            "a.maxbutton-episode-links, a.maxbutton-g-drive, a.maxbutton-af-download, ",
-            "a.maxbutton-download-links, a.maxbutton-1, a.maxbutton-5"
-        ),
-        Profile::Vega => "main > h3, main > h5, main > h3 + p, main > h5 + p, a:has(button.dwd-button)",
-    };
-    let rows = doc.select(css).map_err(|_| Fail::InvalidResponse)?;
-    if rows.len() > MAX_LINKS {
-        return Ok((listing, targets));
-    }
-    let mut previous = None;
-    let mut total = 0;
-    for row in rows {
-        let markup = row.outer_html();
-        let kind = markup.get(..2);
-        let heading = match kind {
-            Some("<h") => {
-                let text = row.text();
-                previous = Some(text.clone());
-                text
-            }
-            Some("<p") if S::PROFILE == Profile::Vega => previous.take().unwrap_or_default(),
-            _ => String::new(),
-        };
-        let anchors = if kind == Some("<a") {
-            vec![row]
-        } else {
-            row.select("a[href]").map_err(|_| Fail::InvalidResponse)?
-        };
-        for anchor in anchors {
-            total += 1;
-            if total > MAX_LINKS {
-                return Ok((listing, targets));
-            }
-            let Some(link) = anchor.attr("href") else {
-                continue;
-            };
-            let label = format!("{heading} {}", anchor.text());
-            if !allowed(&label) {
-                continue;
-            }
-            let Some(url) = target(root, &link) else {
-                continue;
-            };
-            if let Some(part) = part_key(&listing.entries, &label)? {
-                let lang = anchor.attr("srclang").or_else(|| anchor.attr("hreflang"));
-                if let Some(track) = rendition(&url, &label, lang.as_deref(), S::NAME) {
-                    targets.entry(part).or_default().append(track);
-                    continue;
-                }
-                if routing && let Some(track) = routes::extractor(S::PROFILE, &url) {
-                    targets.entry(part).or_default().append(track);
-                    continue;
-                }
-            }
-            // An article may use one same-site public listing between the
-            // work and the individual files. Never visit a generic redirect,
-            // form, external link, WordPress action, or a signed URL here.
-            if let Some(inner) = same_site(root, &url)
-                && inner.trim_end_matches('/') != path.trim_end_matches('/')
-                && article(inner)
-                && matches!(inner.split('/').next(), Some("episode" | "episodes" | "files" | "quality"))
-            {
-                landing.insert(url);
-            }
-        }
-    }
-    if landing.len() == 1
-        && !targets.values().any(Targets::has_video)
-        && let Some(next) = landing.first()
-        && let Ok(html) = get(next)
-        && let Ok(inner) = Node::parse(&html)
-    {
-        append_listing::<S>(&inner, &listing.entries, routing, &mut targets)?;
-    }
+    let mut listing = details::parse::<S>(&url, &doc, selected.is_none())?;
+    let targets = scan::scan::<S>(&doc, path, &mut listing.entries, selected, routing)?;
     Ok((listing, targets))
-}
-
-fn append_listing<S: Site>(
-    doc: &Node,
-    entries: &Entries,
-    routing: bool,
-    targets: &mut Articles,
-) -> Result<()> {
-    let css = match S::PROFILE {
-        Profile::Mod => "a.maxbutton-1, a.maxbutton-5, h3 > a, h4 > a",
-        Profile::Vega => "p > a, main a[href]",
-        Profile::Drive => "h5 > a, main a[href], a[href*=hubcloud], a[href*=gdflix], a[href*=gdlink]",
-        Profile::Bolly => "h3 > a",
-    };
-    let anchors = doc.select(css).map_err(|_| Fail::InvalidResponse)?;
-    if anchors.len() > MAX_LINKS {
-        return Ok(());
-    }
-    for anchor in anchors {
-        let label = anchor.text();
-        if allowed(&label)
-            && let Some(part) = part_key(entries, &label)?
-            && let Some(href) = anchor.attr("href")
-            && let Some(url) = target(S::ORIGINS[0], &href)
-        {
-            if let Some(track) = rendition(&url, &label, anchor.attr("srclang").as_deref(), S::NAME) {
-                targets.entry(part).or_default().append(track);
-            } else if routing && let Some(track) = routes::extractor(S::PROFILE, &url) {
-                targets.entry(part).or_default().append(track);
-            }
-        }
-    }
-    Ok(())
 }
 
 fn target(root: &str, href: &str) -> Option<String> {
@@ -235,7 +123,7 @@ fn allowed(value: &str) -> bool {
 
 fn part_key(entries: &Entries, label: &str) -> Result<Option<String>> {
     let mut markers = Numbers::default();
-    if label.len() > 1024 {
+    if label.len() > 1024 || Marker::parse(label).ambiguous {
         return Ok(None);
     }
     markers.observe(label)?;
