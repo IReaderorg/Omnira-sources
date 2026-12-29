@@ -3,7 +3,6 @@
 use super::*;
 include!("../mihon_mangathemesia/calendar.rs");
 include!("genres.rs");
-include!("../mihon_mangathemesia/genre_choices.rs");
 use omnira_source_sdk::simple::encode_query_component as encode;
 include!("../mihon_mangathemesia/html.rs");
 include!("../mihon_mangathemesia/label.rs");
@@ -33,13 +32,11 @@ const TYPES:&[(&str,&str)]=&[
 pub fn filters() -> Vec<FilterDef> {
     let sort:Vec<_>=SORTS.iter().map(|v|v.0).collect();
     let mut defs = vec![input("year","Anno di uscita"),choice("sort","Ordina per",&sort)];
-    for (id,caption,options) in [("status","Stato",STATES),("type","Tipologia",TYPES)] {
+    for (id,caption,options) in [("status","Stato",STATES),("type","Tipologia",TYPES),("genre","Genere",GENRES)] {
         for &(label,code) in options {
             defs.push(FilterDef::Toggle {id:format!("{id}_{code}"),label:format!("{caption} · {label}"),default:false});
         }
     }
-    genre_fields(&mut defs, GENRES, "genre", "Genere", 5);
-    defs.push(input("genre_extra","Altri generi separati da virgole"));
     defs
 }
 
@@ -49,12 +46,15 @@ fn archive_filters(url:&mut String,f:&[FilterValue]) -> Reply<()> {
     let sort=field(f,"sort");
     let (_,value)=SORTS.iter().find(|&&(label,code)|sort==label || sort==code).ok_or(INVALID)?;
     if !value.is_empty() {url.push_str(&format!("&sort={}",encode(value)));}
-    for (id,options) in [("status",STATES),("type",TYPES)] {
+    for (id,options) in [("status",STATES),("type",TYPES),("genre",GENRES)] {
         let mut chosen=std::collections::BTreeSet::new();
-        // The first draft used a single select. Accept saved names and wire values.
-        for token in field(f,id).split(',').map(str::trim).filter(|s|!matches!(*s,""|"Tutti")) {
-            let &(_,code)=options.iter().find(|&&(label,code)|token==label || token==code).ok_or(INVALID)?;
-            chosen.insert(code);
+        // Keep saved single selections, numbered genre slots and the comma-separated extension.
+        for entry in f.iter().filter(|v|v.id==id || (id=="genre" &&
+            matches!(v.id.as_str(),"genre_1"|"genre_2"|"genre_3"|"genre_4"|"genre_extra"))) {
+            for token in entry.value.split(',').map(str::trim).filter(|s|!matches!(*s,""|"Tutti"|"-")) {
+                let &(_,code)=options.iter().find(|&&(label,code)|token==label || token==code).ok_or(INVALID)?;
+                chosen.insert(code);
+            }
         }
         for &(_,code) in options {
             if chosen.contains(code) || field(f,&format!("{id}_{code}"))=="true" {
@@ -72,9 +72,6 @@ pub fn browse(listing: &str, query: &str, page: u32, f: &[FilterValue]) -> Reply
         _=>{
             let mut url = format!("{BASE}/archive?page={page}");
             if !query.is_empty() { url.push_str(&format!("&keyword={}",encode(query))); }
-            for genre in selected_genres(f,GENRES,"genre").split(',').filter(|g|!g.is_empty()) {
-                url.push_str(&format!("&genre={}",encode(genre)));
-            }
             archive_filters(&mut url,f)?;
             url
         }
@@ -177,8 +174,12 @@ mod archive_cases {
             FilterValue{id:"status_ongoing".into(),value:"true".into()},
             FilterValue{id:"type_manga".into(),value:"true".into()},
             FilterValue{id:"type_manhwa".into(),value:"true".into()},
+            FilterValue{id:"genre_1".into(),value:"Sci-fi".into()},
+            FilterValue{id:"genre_extra".into(),value:"Sport, Fantasy".into()},
+            FilterValue{id:"genre_fantasy".into(),value:"true".into()},
+            FilterValue{id:"genre_storico".into(),value:"true".into()},
         ];
         archive_filters(&mut url,&fields).unwrap();
-        assert_eq!(url,"&sort=most_read&status=ongoing&status=completed&type=manga&type=manhwa");
+        assert_eq!(url,"&sort=most_read&status=ongoing&status=completed&type=manga&type=manhwa&genre=fantasy&genre=sci-fi&genre=sport&genre=storico");
     }
 }
