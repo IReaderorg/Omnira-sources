@@ -4,6 +4,7 @@
 #[path = "../../fivetv/src/arabic.rs"]
 pub mod arabic;
 
+use arabic::{compatible, coordinate, episode, season};
 use omnira_regional_video::{
     Guest,
     web::{self, Episode, Hosted, Result, Web, field},
@@ -40,58 +41,6 @@ fn category(path: &str) -> Option<String> {
 fn series(title: &str) -> bool {
     ["مسلسل", "الموسم", "حلقة", "انمي", "أنمي"].iter().any(|s| title.contains(s))
         || coordinate(title).is_some()
-}
-
-fn coordinate(label: &str) -> Option<(u32, u32)> {
-    label.to_ascii_lowercase().split(|c: char| !c.is_alphanumeric()).find_map(|word| {
-        let (season, episode) = word.strip_prefix('s')?.split_once('e')?;
-        Some((arabic::digits(season)?, arabic::digits(episode)?))
-    })
-}
-
-fn season(label: &str) -> Option<u32> {
-    if let Some(n) = coordinate(label).map(|p| p.0)
-        .or_else(|| web::ordinal(label, &["الموسم", "موسم", "Season"]))
-    {
-        return Some(n);
-    }
-    if let Some((_, rest)) = label.split_once("الموسم") {
-        let mut words = rest.split_whitespace();
-        let base = match words.next()? {
-            "الأول" | "الاول" | "الحادي" | "الواحد" => 1,
-            "الثاني" | "الثانى" => 2,
-            "الثالث" => 3,
-            "الرابع" => 4,
-            "الخامس" => 5,
-            "السادس" => 6,
-            "السابع" => 7,
-            "الثامن" => 8,
-            "التاسع" => 9,
-            "العاشر" => 10,
-            "العشرون" | "العشرين" => 20,
-            _ => return None,
-        };
-        return Some(match words.next() {
-            Some("عشر") if base < 10 => 10 + base,
-            Some("والعشرين" | "والعشرون") if base < 10 => 20 + base,
-            _ => base,
-        });
-    }
-    label.to_ascii_lowercase().split(|c: char| !c.is_alphanumeric())
-        .find_map(|word| word.strip_prefix('s').and_then(arabic::digits))
-}
-
-fn episode(label: &str) -> Option<u32> {
-    coordinate(label).map(|v| v.1)
-        .or_else(|| web::ordinal(label, &["الحلقة", "حلقة", "Episode", "Ep"]))
-        .filter(|n| (1..=999_999).contains(n))
-}
-
-fn compatible(a: Option<u32>, b: Option<u32>) -> Result<Option<u32>> {
-    if a.is_some() && b.is_some() && a != b {
-        return Err(Failure::Stale);
-    }
-    Ok(a.or(b))
 }
 
 fn catalog(url: &str, page: Option<u32>) -> Result<BookPage> {

@@ -1,0 +1,6 @@
+Independent Omnira implementation of the public page flow.
+Reference for routes, filters, labels, episode slugs and direct controls
+mehdigm-stream@4608767a466ce6d883eebd8ffaeb44ca4fcdef6c
+MySeed/src/main/kotlin/com/myseed/MySeed.kt
+No upstream code, client identity, sessions, server exchanges or wrapped
+destinations included. Review site and media permissions independently.
