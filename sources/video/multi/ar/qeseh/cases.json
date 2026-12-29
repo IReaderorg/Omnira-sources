@@ -191,6 +191,105 @@
         }
       ],
       "expectError": "source.permission"
+    },
+    {
+      "name": "mixed-public-player-choices",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.qeseh.movie.d.movies.quiet-river"
+      },
+      "grants": [
+        "https://qeseh.net"
+      ],
+      "playbackProvider": "qeseh",
+      "responses": [
+        {
+          "url": "https://qeseh.net/movies/quiet-river/",
+          "contentType": "text/html",
+          "body": "<a class=\"fullscreen-clickable\" href=\"/player/4/\">مشاهدة</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://qeseh.net/player/4/",
+          "contentType": "text/html",
+          "body": "<ul class=\"serversList\"><li><code><source src=\"https://one.example.org/file.m3u8\" label=\"720p\"></code></li><li><a href=\"https://two.example.org/file.mp4\">1080p</a></li><li data-server=\"62\"><a href=\"https://skip.example.org/file.mp4\">1080p</a></li></ul><ul class=\"serversList\"><li><code><iframe src=\"https://vidoza.net/embed-River001.html\"></iframe></code></li><li data-server=\"32\"><a href=\"https://videzz.net/embed-River002.html\">Other</a></li><li data-name=\"express\" data-server=\"https://sendvid.com/embed/River888\">Series</li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.qeseh.movie.d.movies.quiet-river",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "720p"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "1080p"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Vidoza",
+                      "key": "vidoza-River001",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.River001",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-detached-control-under-protected-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.qeseh.movie.d.movies.quiet-river"
+      },
+      "playbackProvider": "qeseh",
+      "grants": [
+        "https://qeseh.net"
+      ],
+      "responses": [
+        {
+          "url": "https://qeseh.net/movies/quiet-river/",
+          "body": "<a class=\"fullscreen-clickable\" href=\"/player/4/\">Play</a>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://qeseh.net/player/4/",
+          "body": "<ul class=\"serversList\"><li data-premium=\"true\"><a href=\"https://vidoza.net/embed-River001.html\">Pay</a></li><li data-name=\"express\" data-server=\"4\"></li></ul>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
     }
   ]
 }

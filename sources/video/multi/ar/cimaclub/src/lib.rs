@@ -4,6 +4,9 @@
 #[path = "../../fivetv/src/arabic.rs"]
 pub mod arabic;
 
+#[path = "../../egydead/src/sites.rs"]
+pub mod sites;
+use omnira_source_sdk::{content::{Page, Request}, templates::media::Edition};
 use omnira_regional_video::{
     Guest,
     web::{self, Episode, Hosted, Result, Web},
@@ -11,11 +14,12 @@ use omnira_regional_video::{
 use omnira_source_sdk::{
     capabilities::Failure,
     protocol::{BookDetails, BookPage},
-    templates::playback::Links,
 };
 
 struct Registration;
 impl Web for Registration {
+    const EXTRACTOR_ROUTING: bool = true;
+    const EXTRACTOR_CHOICES: bool = true;
     const ID: &'static str = "org.omnira.ar.cimaclub";
     const KEY: &'static str = "cimaclub";
     const NAME: &'static str = "CimaClub";
@@ -154,22 +158,35 @@ impl Web for Registration {
         Self::kind(&path) == Ok("movie")
     }
 
-    fn load(target: &str, output: &mut Links) -> Result<()> {
+    fn selection(req: &Request, edition: Edition<'_>, target: &str) -> Result<Page> {
         let mut path = arabic::expand(target)?;
-        if !web::form_value(&path).is_some_and(|name| is_episode(&name)) {
+        let slug = web::form_value(&path).ok_or(Failure::Permission)?;
+        let series = is_episode(&slug);
+        if req.extraction()?.1.is_some()
+            || edition.work_kind != if series { "series" } else { "movie" }
+        {
+            return Err(Failure::Permission);
+        }
+        if !series {
             path = format!("{}/watch/", path.trim_end_matches('/'));
         }
         let url = format!("{}/{path}", Self::BASE);
         let body = web::fetch::<Self>(&url)?;
-        if web::rows(&body, ".half-tags li, h1.PostTitle", &[("", "")], 64)?
-            .iter().any(|row| web::field(row, 0).is_some_and(arabic::blocked))
-        {
-            return Err(Failure::Permission);
+        let coordinate = slug.replace(['-', '_', '/'], " ");
+        for row in web::rows(&body, ".half-tags li, h1.PostTitle", &[("", "")], 64)? {
+            if let Some(text) = web::field(&row, 0) {
+                if arabic::blocked(text) { return Err(Failure::Permission); }
+                if series {
+                    arabic::compatible(arabic::episode(&coordinate), arabic::episode(text))?;
+                    arabic::compatible(arabic::season(&coordinate), arabic::season(text))?;
+                } else if arabic::episode(text).is_some() {
+                    return Err(Failure::Stale);
+                }
+            }
         }
-        let mut files = arabic::files(&body, "ul#watch li[data-watch]", "data-watch")?;
-        files.extend(arabic::files(&body, ".ServersList.Download a[href]", "href")?);
-        arabic::collect(&url, &files, output)?;
-        Ok(())
+        let mut files = sites::controls(&body, "ul#watch li[data-watch]", "data-watch")?;
+        files.extend(sites::controls(&body, ".ServersList.Download a[href]", "href")?);
+        sites::registered(req, edition, &url, files)
     }
 }
 

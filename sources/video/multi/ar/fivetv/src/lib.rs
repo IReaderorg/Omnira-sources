@@ -3,6 +3,9 @@
 //! Independently written for the site's public page controls only.
 pub mod arabic;
 
+#[path = "../../egydead/src/sites.rs"]
+pub mod sites;
+use omnira_source_sdk::{content::{Page, Request}, templates::media::Edition};
 use omnira_regional_video::{
     Guest,
     web::{self, Episode, Hosted, Result, Web},
@@ -10,11 +13,12 @@ use omnira_regional_video::{
 use omnira_source_sdk::{
     capabilities::Failure,
     protocol::{BookDetails, BookPage},
-    templates::playback::Links,
 };
 
 struct Registration;
 impl Web for Registration {
+    const EXTRACTOR_ROUTING: bool = true;
+    const EXTRACTOR_CHOICES: bool = true;
     const ID: &'static str = "org.omnira.ar.fivetv";
     const KEY: &'static str = "fivetv";
     const NAME: &'static str = "5TV";
@@ -101,33 +105,69 @@ impl Web for Registration {
         })
     }
 
-    fn load(target: &str, links: &mut Links) -> Result<()> {
-        let url = format!("{}/{}", Self::BASE, arabic::expand(target)?);
-        let html = web::fetch::<Self>(&url)?;
-        let entries = controls(&html)?;
-        if arabic::collect(&url, &entries, links)? {
-            return Ok(());
+    fn selection(req: &Request, edition: Edition<'_>, target: &str) -> Result<Page> {
+        let path = arabic::expand(target)?;
+        if req.extraction()?.1.is_some() || !matches!(
+            (path.split('/').next(), edition.work_kind),
+            (Some("movie"), "movie") | (Some("episode"), "anime" | "series")
+        ) {
+            return Err(Failure::Permission);
         }
-        // One unambiguous, local HTML download page only. Never visit a
-        // signed server, a foreign wrapper or a host requiring a referrer.
+        let url = format!("{}/{}", Self::BASE, path);
+        let html = web::fetch::<Self>(&url)?;
+        let slug = web::form_value(&path).ok_or(Failure::Permission)?.replace(['-', '_', '/'], " ");
+        for row in web::rows(&html, "h1.ftv-content-hero__title, .ftv-content-hero__genres a", &[("", "")], 64)? {
+            if let Some(title) = web::field(&row, 0) {
+                if arabic::blocked(title) { return Err(Failure::Permission); }
+                arabic::compatible(arabic::episode(&slug), arabic::episode(title))?;
+                arabic::compatible(arabic::season(&slug), arabic::season(title))?;
+            }
+        }
+        let downloads = downloadable(&html)?;
+        let mut entries = watch(&html)?;
+        entries.extend(downloads.iter().cloned());
+        match sites::registered(req, edition, &url, entries) {
+            Err(Failure::Unavailable) => {}
+            result => return result,
+        }
+        // Preserve the one local file-list fallback. A watch tab is never
+        // the download page and cannot authorize a second origin here.
         let mut child = None;
-        for row in entries {
+        for row in downloads {
             let Some(value) = web::field(&row, 0).and_then(arabic::url) else { continue };
-            if value == url || child.as_ref().is_some_and(|previous| previous != &value) {
+            if row.get(6).is_some_and(Option::is_some) || value == url
+                || child.as_ref().is_some_and(|previous| previous != &value)
+            {
                 return Err(Failure::Unavailable);
             }
             child = Some(value);
         }
         let file = child.ok_or(Failure::Unavailable)?;
         let page = web::fetch::<Self>(&file)?;
-        let entries = arabic::files(&page, "a[href]", "href")?;
-        arabic::collect(&file, &entries, links)?;
-        Ok(())
+        sites::registered(req, edition, &file, sites::controls(&page, "a[href]", "href")?)
     }
 }
 
+fn downloadable(html: &str) -> Result<Vec<web::Row>> {
+    sites::controls(html, ".ftv-download-list article.ftv-download-server a[href]", "href")
+}
+
+fn watch(html: &str) -> Result<Vec<web::Row>> {
+    let mut entries = sites::controls(html, ".ftv-player-iframe[src]", "src")?;
+    entries.retain(|row| web::field(row, 0).is_some_and(sites::routes::public_player_origin));
+    // data-server-id belongs to an access POST. Do not fall back to that
+    // tab's pre-approval URL or substitute a different player's hostname.
+    entries.extend(sites::controls(
+        html, ".ftv-watch-tabs button.ftv-watch-tab[data-server-url]:not([data-server-id])",
+        "data-server-url",
+    )?);
+    Ok(entries)
+}
+
 fn controls(body: &str) -> Result<Vec<web::Row>> {
-    arabic::files(body, ".ftv-download-list article.ftv-download-server a[href]", "href")
+    let mut rows = downloadable(body)?;
+    rows.extend(watch(body)?);
+    Ok(rows)
 }
 
 fn cards(body: &str, selector: &str) -> Result<BookPage> {

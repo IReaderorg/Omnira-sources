@@ -4,6 +4,9 @@
 #[path = "../../fivetv/src/arabic.rs"]
 pub mod arabic;
 
+#[path = "../../egydead/src/sites.rs"]
+pub mod sites;
+use omnira_source_sdk::{content::{Page, Request}, templates::media::Edition};
 use omnira_regional_video::{
     Guest,
     web::{self, Episode, Hosted, Result, Web},
@@ -11,11 +14,12 @@ use omnira_regional_video::{
 use omnira_source_sdk::{
     capabilities::Failure,
     protocol::{BookDetails, BookPage},
-    templates::playback::Links,
 };
 
 struct Registration;
 impl Web for Registration {
+    const EXTRACTOR_ROUTING: bool = true;
+    const EXTRACTOR_CHOICES: bool = true;
     const ID: &'static str = "org.omnira.ar.qeseh";
     const KEY: &'static str = "qeseh";
     const NAME: &'static str = "عشق 2";
@@ -114,28 +118,17 @@ impl Web for Registration {
             || path.contains("-الحلقة-") || path.contains("-episode-")
     }
 
-    fn load(target: &str, output: &mut Links) -> Result<()> {
-        let url = format!("{}/{}", Self::BASE, arabic::expand(target)?);
+    fn selection(req: &Request, edition: Edition<'_>, target: &str) -> Result<Page> {
+        let path = arabic::expand(target)?;
+        if req.extraction()?.1.is_some() || Self::kind(&path)? != edition.work_kind {
+            return Err(Failure::Permission);
+        }
+        let url = format!("{}/{path}", Self::BASE);
         let entry = player(&web::fetch::<Self>(&url)?)?;
-        if entry == url {
-            return Err(Failure::Stale);
-        }
+        if entry == url { return Err(Failure::Stale); }
         let body = web::fetch::<Self>(&entry)?;
-        // Only explicit clear rows. A server ID is not a URL, except for
-        // the upstream express variant that stores the literal media URL.
-        let mut links = arabic::files(
-            &body, "ul.serversList li:not([data-server]) code source[src]", "src",
-        )?;
-        for (selector, field) in [
-            ("ul.serversList li:not([data-server]) a[href]", "href"),
-            ("ul.serversList li[data-server=''] code source[src]", "src"),
-            ("ul.serversList li[data-server=''] a[href]", "href"),
-            ("ul.serversList li[data-name='express'][data-server]", "data-server"),
-        ] {
-            links.extend(arabic::files(&body, selector, field)?);
-        }
-        arabic::collect(&entry, &links, output)?;
-        Ok(())
+        let files = sites::servers(&body, sites::ListPage::Qeseh)?;
+        sites::registered(req, edition, &entry, files)
     }
 }
 

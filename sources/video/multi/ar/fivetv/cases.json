@@ -183,6 +183,96 @@
         }
       ],
       "expectError": "source.permission"
+    },
+    {
+      "name": "mixed-public-player-choices",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.fivetv.series.d.episode.quiet-river-s2-e3"
+      },
+      "grants": [
+        "https://5tv.rest"
+      ],
+      "playbackProvider": "fivetv",
+      "responses": [
+        {
+          "url": "https://5tv.rest/episode/quiet-river-s2-e3/",
+          "contentType": "text/html",
+          "body": "<div class=\"ftv-download-list\"><article class=\"ftv-download-server\"><a href=\"https://one.example.org/e3.mp4\">720p</a><a href=\"https://second.example.org/e3.webm\">1080p</a><a href=\"https://ad.example.org/file.mp4\" data-drm=\"1\">480p</a></article></div><iframe class=\"ftv-player-iframe\" src=\"https://sendvid.com/embed/River888\"></iframe><div class=\"ftv-watch-tabs\"><button class=\"ftv-watch-tab\" data-server-url=\"https://vidoza.net/embed-River001.html\">720p</button><button class=\"ftv-watch-tab\" data-server-id=\"7\" data-server-url=\"https://videzz.net/embed-River002.html\">Requires access</button></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.fivetv.series.d.episode.quiet-river-s2-e3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "format": "mp4"
+                    },
+                    {
+                      "kind": "video",
+                      "label": "1080p",
+                      "format": "webm"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Vidoza",
+                      "key": "vidoza-River001",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.River001",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Sendvid",
+                      "key": "sendvid-e-River888",
+                      "deferred_key": "extract/org.omnira.es.sendvid/e.River888",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-signed-server-tab",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.fivetv.series.d.episode.quiet-river-s2-e3"
+      },
+      "playbackProvider": "fivetv",
+      "grants": [
+        "https://5tv.rest"
+      ],
+      "responses": [
+        {
+          "url": "https://5tv.rest/episode/quiet-river-s2-e3/",
+          "body": "<section class=\"ftv-media-servers\" data-history-object-id=\"3\"><div class=\"ftv-watch-tabs\"><button class=\"ftv-watch-tab\" data-server-id=\"5\" data-server-url=\"https://vidoza.net/embed-River001.html\">Gated</button></div></section>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
     }
   ]
 }

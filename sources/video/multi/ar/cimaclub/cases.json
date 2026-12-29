@@ -183,6 +183,131 @@
         }
       ],
       "expectError": "source.permission"
+    },
+    {
+      "name": "mixed-public-player-choices",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cimaclub.series.d.episode.quiet-river-e3"
+      },
+      "grants": [
+        "https://cimacub.com"
+      ],
+      "playbackProvider": "cimaclub",
+      "responses": [
+        {
+          "url": "https://cimacub.com/episode/quiet-river-e3/",
+          "contentType": "text/html",
+          "body": "<div class=\"ServersList Download\"><a href=\"https://one.example.org/e3.mp4\">720p</a><a href=\"https://second.example.org/e3.webm\">1080p</a><a href=\"https://ad.example.org/file.mp4\" data-drm=\"1\">480p</a></div><ul id=\"watch\"><li data-watch=\"https://vidoza.net/embed-River001.html\" data-expires-at=\"2100000000\">720p</li><li data-watch=\"https://videzz.net/embed-River002.html\" data-premium=\"1\">Locked</li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.cimaclub.series.d.episode.quiet-river-e3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "webm",
+                      "label": "1080p"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Vidoza",
+                      "key": "vidoza-River001",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.River001",
+                      "cast": false,
+                      "download": false,
+                      "expires_at": 2100000000
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "movie-keeps-only-matched-players",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cimaclub.movie.d.movie.quiet-river"
+      },
+      "playbackProvider": "cimaclub",
+      "grants": [
+        "https://cimacub.com"
+      ],
+      "responses": [
+        {
+          "url": "https://cimacub.com/movie/quiet-river/watch/",
+          "body": "<ul id=\"watch\"><li data-watch=\"https://vidoza.net/embed-River001.html\">West</li><li data-watch=\"https://videzz.net/embed-River002.html\">East</li><li data-watch=\"https://sendvid.com/embed/River888\">Series only</li></ul>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Videzz",
+                      "key": "videzz-River002",
+                      "deferred_key": "extract/org.omnira.en.videzzpublic/public1.River002",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Vidoza",
+                      "key": "vidoza-River001",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.River001",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "not-approved",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cimaclub.movie.d.movie.quiet-river"
+      },
+      "responses": [],
+      "expectError": "source.permission"
     }
   ]
 }

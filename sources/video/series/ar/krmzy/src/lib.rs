@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Independent public-page implementation for cs-ar/Krmzy (also re-3arabi).
 //! Upstream attribution and scope are recorded in MIGRATIONS.md#regional-video-drafts.
+#[path = "../../../../multi/ar/fivetv/src/arabic.rs"]
+pub mod arabic;
+#[path = "../../../../multi/ar/egydead/src/sites.rs"]
+pub mod sites;
+use omnira_source_sdk::{content::{Page, Request}, templates::media::Edition};
 use omnira_regional_video::{
     Guest,
     web::{self, Episode, Hosted, Result, Web},
 };
-use omnira_source_sdk::templates::playback::Links;
 use omnira_source_sdk::{
     capabilities::Failure,
     protocol::{BookDetails, BookPage},
@@ -13,6 +17,8 @@ use omnira_source_sdk::{
 
 struct Registration;
 impl Web for Registration {
+    const EXTRACTOR_ROUTING: bool = true;
+    const EXTRACTOR_CHOICES: bool = true;
     const ID: &'static str = "org.omnira.ar.krmzy";
     const KEY: &'static str = "krmzy";
     const NAME: &'static str = "Krmzy";
@@ -101,9 +107,31 @@ impl Web for Registration {
         entries.reverse();
         Ok(entries)
     }
-    fn resolve(page: &str, html: &str, links: &mut Links) -> Result<()> {
-        let watch = web::rows(html, "a.fullscreen-clickable[href]", &[("", "href")], 1)?;
-        web::option_files(page, &watch, Self::NAME, links)
+    fn selection(req: &Request, edition: Edition<'_>, target: &str) -> Result<Page> {
+        if req.extraction()?.1.is_some() || edition.work_kind != Self::kind(target)? {
+            return Err(Failure::Permission);
+        }
+        let page = format!("{}/{target}", Self::BASE);
+        let body = web::fetch::<Self>(&page)?;
+        if web::rows(&body, "div.info h1", &[("", "")], 4)?.iter()
+            .any(|row| web::field(row, 0).is_some_and(arabic::blocked))
+        {
+            return Err(Failure::Permission);
+        }
+        let rows = sites::controls(&body, "a.fullscreen-clickable[href]", "href")?;
+        let [row] = rows.as_slice() else { return Err(Failure::Unavailable); };
+        let raw = web::field(row, 0).ok_or(Failure::Unavailable)?;
+        let url = web::direct_url(&page, raw).ok_or(Failure::Permission)?;
+        if sites::routes::public_player_origin(&url)
+            || omnira_regional_video::media::video(&url, None, Self::NAME, None, None, None, "").is_some()
+        {
+            return sites::registered(req, edition, &page, rows);
+        }
+        let entry = web::path::<Self>(&url).ok_or(Failure::Permission)?;
+        if url == page || arabic::blocked(entry) { return Err(Failure::Stale); }
+        let player = web::fetch::<Self>(&url)?;
+        let files = sites::servers(&player, sites::ListPage::Krmzy)?;
+        sites::registered(req, edition, &url, files)
     }
 }
 fn cards(url: &str, selector: &str, n: u32) -> Result<BookPage> {

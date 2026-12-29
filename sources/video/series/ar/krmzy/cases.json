@@ -31,6 +31,158 @@
         {"url":"https://krmzi.org/series/example/","body":"<title>Just a moment...</title><article class=postEp><a href='/episode/31/'></a><div class=title>Episode 1</div></article>"}
       ],
       "expectError": "source.verification"
+    },
+    {
+      "name": "episode-direct-and-registered-mirror",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.krmzy.series.d.episode.31"
+      },
+      "playbackProvider": "krmzy",
+      "grants": [
+        "https://krmzi.org"
+      ],
+      "responses": [
+        {
+          "url": "https://krmzi.org/episode/31/",
+          "body": "<a class=\"fullscreen-clickable\" href=\"/player/31/\">Watch</a>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://krmzi.org/player/31/",
+          "body": "<ul class=\"serversList\"><li data-name=\"express\" data-server=\"https://media.example.org/ep31.mp4\">720p</li><li data-src=\"https://sendvid.com/embed/River888\"></li><li><a href=\"https://vidoza.net/embed-River001.html\">720p</a></li><li data-name=\"pro\" data-server=\"199\"><a href=\"https://videzz.net/embed-River002.html\">Invalid override</a></li></ul>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "server": "Krmzy",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Vidoza",
+                      "key": "vidoza-River001",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.River001",
+                      "cast": false,
+                      "download": false,
+                      "label": "Vidoza 720p"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Sendvid",
+                      "key": "sendvid-e-River888",
+                      "deferred_key": "extract/org.omnira.es.sendvid/e.River888",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "direct-only-before-any-extractor",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.krmzy.series.d.episode.31"
+      },
+      "playbackProvider": "krmzy",
+      "grants": [
+        "https://krmzi.org"
+      ],
+      "responses": [
+        {
+          "url": "https://krmzi.org/episode/31/",
+          "body": "<a class=\"fullscreen-clickable\" href=\"https://files.example.org/31.m3u8\">720p</a>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "720p",
+                      "server": "Krmzy",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "never-fetch-a-foreign-selector",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.krmzy.series.d.episode.31"
+      },
+      "playbackProvider": "krmzy",
+      "grants": [
+        "https://krmzi.org"
+      ],
+      "responses": [
+        {
+          "url": "https://krmzi.org/episode/31/",
+          "body": "<a class=\"fullscreen-clickable\" href=\"https://other.example.org/player/31/\">Watch</a>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-provider-grant",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.krmzy.series.d.episode.31"
+      },
+      "responses": [],
+      "expectError": "source.permission"
     }
   ]
 }
