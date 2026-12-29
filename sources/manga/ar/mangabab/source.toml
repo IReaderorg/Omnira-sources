@@ -1,0 +1,11 @@
+id = "org.omnira.ar.mangabab"
+name = "Manga Bab"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://mangabab.com"]
+cover_origins = ["https://mangabab.com"]
+description = "Illustrated series from Manga Bab."
