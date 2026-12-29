@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-//! A selected public item, plus at most one explicitly listed Uservideo
-//! metadata request or Moviehab redirect. Never follow a Location here.
+//! A selected public item, plus at most one approved same-origin metadata
+//! request. A returned Location never grants another navigation.
 use crate::{SITE, page::request_page};
 use omnira_regional_video::{players, routing, web::Result};
 use omnira_source_sdk::{
@@ -25,6 +25,8 @@ impl Source for VisiblePlayer {
                 .contains(&SITE)
             {
                 format!("Review the file on one selected public {} player.", SITE.name)
+            } else if [players::VOXZER, players::TAU_VIDEO].contains(&SITE) {
+                format!("Review the public video list for a selected {} item.", SITE.name)
             } else {
                 format!("Read the selected public {} file list and timed text.", SITE.name)
             },
@@ -40,9 +42,12 @@ impl Source for VisiblePlayer {
 impl ExtendedSource for VisiblePlayer {
     fn capabilities(&self) -> Vec<Capability> {
         let mut capabilities = extractor::required();
-        capabilities.extend([RESOLVE.required(), UTILITIES.required(), HTML_ROWS.required()]);
-        if players::moviehab::handles(SITE) {
-            capabilities.push(players::moviehab::CONTEXT.optional());
+        capabilities.push(RESOLVE.required());
+        if SITE != players::TAU_VIDEO {
+            capabilities.extend([UTILITIES.required(), HTML_ROWS.required()]);
+        }
+        if players::moviehab::handles(SITE) || SITE == players::VOXZER {
+            capabilities.push(players::CONTEXT.optional());
         }
         capabilities
     }
@@ -53,9 +58,18 @@ impl ExtendedSource for VisiblePlayer {
             return Err(Failure::Unsupported);
         }
         let url = SITE.page(item)?;
+        if SITE == players::TAU_VIDEO {
+            let tracks = players::lists::tau_video(&url, request_page)?;
+            return routing::selected(request, Edition::video(), SITE.name, tracks);
+        }
+        if SITE == players::VOXZER && !players::CONTEXT.supported() {
+            return Err(Failure::Unavailable);
+        }
         let body = request_page(SITE.origin, &url)?;
         let tracks = if SITE == players::USERVIDEO {
             players::uservideo::listed(&url, &body, request_page)?
+        } else if SITE == players::VOXZER {
+            players::lists::voxzer(&url, &body, request_page)?
         } else if players::moviehab::handles(SITE) {
             players::moviehab::listed(SITE, &url, &body, |next| {
                 // The host alone derives context from the preceding successful

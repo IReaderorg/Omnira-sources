@@ -1,0 +1,384 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.voxzer",
+  "cases": [
+    {
+      "name": "same-id-under-approved-navigation",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.view.p.River09"
+      },
+      "grants": [
+        "https://player.voxzer.org"
+      ],
+      "responses": [
+        {
+          "url": "https://player.voxzer.org/view/River09",
+          "contentType": "text/html",
+          "body": "<title>Quiet River S02E03</title>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://player.voxzer.org/list/River09",
+          "contentType": "text/plain",
+          "body": "https://media.example.org/River.S02E03.1080p.m3u8",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.view.p.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Voxzer",
+                      "seekable": true,
+                      "label": "1080p",
+                      "format": "hls",
+                      "adaptive": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "preserve-compatible-qualities-only",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.view.p.River09"
+      },
+      "grants": [
+        "https://player.voxzer.org"
+      ],
+      "responses": [
+        {
+          "url": "https://player.voxzer.org/view/River09",
+          "contentType": "text/html",
+          "body": "<title>Quiet River S02E03</title>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://player.voxzer.org/list/River09",
+          "contentType": "text/plain",
+          "body": "https://media.example.org/River.S02E03.1080p.m3u8\nhttps://media.example.org/River.S02E03.480p.m3u8\nhttps://media.example.org/River.S02E04.480p.m3u8",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "player1.view.p.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Voxzer",
+                      "seekable": true,
+                      "label": "1080p",
+                      "format": "hls",
+                      "adaptive": true
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Voxzer",
+                      "seekable": true,
+                      "label": "480p",
+                      "format": "hls",
+                      "adaptive": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "wrong-episode-does-not-replace-request",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.view.p.River09"
+      },
+      "grants": [
+        "https://player.voxzer.org"
+      ],
+      "responses": [
+        {
+          "url": "https://player.voxzer.org/view/River09",
+          "contentType": "text/html",
+          "body": "<title>Quiet River S02E03</title>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://player.voxzer.org/list/River09",
+          "contentType": "text/plain",
+          "body": "https://media.example.org/River.S02E04.480p.m3u8",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "not-a-manifest-of-child-urls",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.view.p.River09"
+      },
+      "grants": [
+        "https://player.voxzer.org"
+      ],
+      "responses": [
+        {
+          "url": "https://player.voxzer.org/view/River09",
+          "contentType": "text/html",
+          "body": "<title>Quiet River S02E03</title>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://player.voxzer.org/list/River09",
+          "contentType": "text/plain",
+          "body": "#EXTM3U\nhttps://media.example.org/River.S02E03.1080p.m3u8",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "never-scan-a-page-for-streams",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.view.p.River09"
+      },
+      "grants": [
+        "https://player.voxzer.org"
+      ],
+      "responses": [
+        {
+          "url": "https://player.voxzer.org/view/River09",
+          "contentType": "text/html",
+          "body": "<title>Quiet River S02E03</title>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://player.voxzer.org/list/River09",
+          "contentType": "text/plain",
+          "body": "<a href=\"https://media.example.org/River.S02E03.1080p.m3u8\">Unrelated</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "unsupported-player-url",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.view.p.River09"
+      },
+      "grants": [
+        "https://player.voxzer.org"
+      ],
+      "responses": [
+        {
+          "url": "https://player.voxzer.org/view/River09",
+          "contentType": "text/html",
+          "body": "<title>Quiet River S02E03</title>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://player.voxzer.org/list/River09",
+          "contentType": "text/plain",
+          "body": "https://media.example.org/River.S02E03.720p.mp4",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-media-credentials",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.view.p.River09"
+      },
+      "grants": [
+        "https://player.voxzer.org"
+      ],
+      "responses": [
+        {
+          "url": "https://player.voxzer.org/view/River09",
+          "contentType": "text/html",
+          "body": "<title>Quiet River S02E03</title>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://player.voxzer.org/list/River09",
+          "contentType": "text/plain",
+          "body": "https://media.example.org/River.S02E03.1080p.m3u8?part=2",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "list-redirect-never-followed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.view.p.River09"
+      },
+      "grants": [
+        "https://player.voxzer.org"
+      ],
+      "responses": [
+        {
+          "url": "https://player.voxzer.org/view/River09",
+          "contentType": "text/html",
+          "body": "<title>Quiet River S02E03</title>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://player.voxzer.org/list/River09",
+          "contentType": "text/plain",
+          "body": "",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 302,
+          "headers": {
+            "location": "https://other.example.org/list/River09"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "login-gate-prevents-list-read",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.view.p.River09"
+      },
+      "grants": [
+        "https://player.voxzer.org"
+      ],
+      "responses": [
+        {
+          "url": "https://player.voxzer.org/view/River09",
+          "contentType": "text/html",
+          "body": "<form><input type=\"password\"></form>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unavailable-player-prevents-list-read",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.view.p.River09"
+      },
+      "grants": [
+        "https://player.voxzer.org"
+      ],
+      "responses": [
+        {
+          "url": "https://player.voxzer.org/view/River09",
+          "contentType": "text/html",
+          "body": "gone",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 410
+        }
+      ],
+      "expectError": "source.removed"
+    },
+    {
+      "name": "no-direct-metadata-route",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "player1.list.p.River09"
+      },
+      "grants": [
+        "https://player.voxzer.org"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}

@@ -6,9 +6,9 @@ use super::{
     literal::{Entry, Layout}, page_scope, renditions,
 };
 use crate::{episode, routing, web::{self, Result, Row, field, rows}};
-use omnira_source_sdk::{capabilities::{Failure, Feature}, content::Track};
+use omnira_source_sdk::{capabilities::Failure, content::Track};
 
-pub const CONTEXT: Feature = Feature::new("host.extractor_context", 1);
+pub use super::CONTEXT;
 
 pub fn handles(site: Player) -> bool {
     [MOVIEHAB, MOVIEHAB_ASIA].contains(&site)
