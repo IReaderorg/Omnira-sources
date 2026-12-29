@@ -4,7 +4,7 @@
 use omnira_source_sdk::{
     ExtendedSource, Source,
     capabilities::{Capability, Failure, CONTENT, RESOLVE, ILLUSTRATED},
-    content::{Page, Part, Request, Work},
+    content::{Page, Part, Request, Track, Work},
     host::{http, utilities},
     protocol::*,
     templates::media::{Edition, illustrated::review_origin, volume},
@@ -236,7 +236,7 @@ fn failure(code: String) -> Failure {
 fn work(req: &Request) -> Result<String, Failure> {
     let key = format!("{SITE}/{}", req.work_key);
     path(&key).map_err(failure)?;
-    if req.asset_key.is_some() { return Err(Failure::Unsupported); }
+    if req.asset_key.is_some() && req.part_key.is_none() { return Err(Failure::Unsupported); }
     Ok(key)
 }
 
@@ -304,7 +304,7 @@ impl ExtendedSource for Reader {
 
     fn content(&self, req: &Request) -> Result<Page, Failure> {
         work(req)?;
-        if req.cursor.is_some() || req.part_key.is_some() { return Err(Failure::Unsupported); }
+        if req.cursor.is_some() || req.part_key.is_some() || req.asset_key.is_some() { return Err(Failure::Unsupported); }
         Ok(Work::illustrated_catalog(&req.work_key, KIND, NAME).into())
     }
 
@@ -324,6 +324,10 @@ impl ExtendedSource for Reader {
             if req.cursor.is_some() { return Err(Failure::Unsupported); }
             // Recheck public chapter membership before requesting any image plan.
             let row = rows.iter().find(|r| part_key(r) == *wanted).ok_or(Failure::Permission)?;
+            if let Some(plan) = &row.deferred && plan.count > 8 {
+                return deferred_gallery(req,&edition,row,plan);
+            }
+            if req.asset_key.is_some() { return Err(Failure::Unsupported); }
             let urls = pages(&row.key).map_err(failure)?;
             return selected_images(req,&edition,row,urls);
         }
@@ -342,6 +346,34 @@ impl ExtendedSource for Reader {
             next_cursor: (rows.len() > (n+1)*WINDOW).then(|| (n+1).to_string()),
         })
     }
+}
+
+// Large page-at-a-time galleries cannot be expanded in a single invocation.
+// The chapter and its current page count have already been re-read. Only
+// explicitly granted origins may be used at the individual asset stage.
+fn deferred_gallery(req:&Request, edition:&Edition<'_>, row:&ChapterRow,
+    plan:&DeferredGallery) -> Result<Page,Failure> {
+    let part_key=req.part_key.as_deref().ok_or(Failure::Permission)?;
+    if !(1..=512).contains(&plan.count) {return Err(Failure::InvalidResponse);}
+    let mut work=edition.work(&req.work_key,NAME,vec![]);
+    let mut part=edition.part(part_key,&row.title,vec![]);
+    row.describe(&mut work,&mut part);
+    for n in 1..=plan.count {
+        let key=format!("image-{n}");
+        let label=format!("Page {n}");
+        let track=if let Some(wanted)=&req.asset_key {
+            if &key!=wanted {continue;}
+            let url=(plan.image)(&row.key,n).map_err(failure)?;
+            if !ORIGINS.contains(&origin(&url).map_err(failure)?) {return Err(Failure::Permission);}
+            Track::file(&key,"image",&label,url)
+        } else {
+            Track::deferred(&key,"image",&label,key.clone())
+        };
+        part.segments.push(edition.segment(&format!("page-{n}"),vec![track]));
+    }
+    if part.segments.is_empty() {return Err(Failure::Permission);}
+    work.parts.push(part);
+    Ok(work.into())
 }
 
 // Called only after the selector has matched a current public chapter row.

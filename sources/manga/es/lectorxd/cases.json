@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "source": "org.omnira.es.lectorxd",
+  "cases": [
+    {
+      "name": "same-number-distinct-groups",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://lectorxd.com/manga/air",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://lectorxd.com/manga/air",
+          "contentType": "text/html",
+          "body": "<astro-island component-url='/ChapterList.js' props='{\"mangaType\": [0, \"manga\"], \"mangaSlug\": [0, \"air\"], \"chapters\": [1, [[0, {\"chapter\": [0, \"5.5\"], \"groupId\": [0, 2]}], [0, {\"chapter\": [0, \"5.5\"], \"groupId\": [0, 1]}]]]}'></astro-island>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://lectorxd.com/manga/air/episode/manga/air/leer/5.5?g=1",
+              "number": 5.5,
+              "title": "Capítulo 5.5"
+            },
+            {
+              "key": "https://lectorxd.com/manga/air/episode/manga/air/leer/5.5?g=2",
+              "number": 5.5,
+              "title": "Capítulo 5.5"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    }
+  ]
+}

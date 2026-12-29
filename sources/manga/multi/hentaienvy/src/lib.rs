@@ -39,3 +39,6 @@ const LANGUAGES: &[&str] = &["english","japanese","spanish","french","korean","g
 mod family;
 
 include!("../../../../../templates/mihon_mangathemesia/reader.rs");
+
+#[cfg(test)]
+mod deferred_cases;
