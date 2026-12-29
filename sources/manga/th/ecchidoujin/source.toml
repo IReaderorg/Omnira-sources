@@ -1,0 +1,11 @@
+id = "org.omnira.th.ecchidoujin"
+name = "Ecchi-Doujin"
+lang = "th"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://ecchi-doujin.com"]
+cover_origins = ["https://ecchi-doujin.com"]
+description = "Ecchi-Doujin · th · manga"

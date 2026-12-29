@@ -1,0 +1,11 @@
+id = "org.omnira.id.komikstation"
+name = "Komik Station"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://komikstation.org"]
+cover_origins = ["https://komikstation.org"]
+description = "Komik Station · id · manga"

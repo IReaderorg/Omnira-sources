@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.akazascans",
+  "cases": [
+    {
+      "name": "hide-locked-and-reverse",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://akazascans.org/manga/sample/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://akazascans.org/manga/sample/",
+          "contentType": "text/html",
+          "body": "<div id=\"chapterlist\"><ul><li><a href=\"/three/\">Three</a></li><li><a data-bs-target=\"#lockedChapterModal\" href=\"/paid/\">Paid</a></li><li><a href=\"/one/\">One</a></li></ul></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://akazascans.org/one/",
+              "title": "One"
+            },
+            {
+              "key": "https://akazascans.org/three/",
+              "title": "Three"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    }
+  ]
+}

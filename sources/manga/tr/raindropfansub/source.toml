@@ -1,0 +1,11 @@
+id = "org.omnira.tr.raindropfansub"
+name = "Raindrop Fansub"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://www.raindropteamfan.com"]
+cover_origins = ["https://www.raindropteamfan.com"]
+description = "Raindrop Fansub · tr · manga"

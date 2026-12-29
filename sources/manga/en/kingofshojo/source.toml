@@ -1,0 +1,11 @@
+id = "org.omnira.en.kingofshojo"
+name = "King of Shojo"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://kingofshojo.com"]
+cover_origins = ["https://kingofshojo.com"]
+description = "King of Shojo · en · manga"

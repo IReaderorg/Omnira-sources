@@ -1,0 +1,11 @@
+id = "org.omnira.es.cerberusseries"
+name = "Cerberus Series"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://legionscans.com"]
+cover_origins = ["https://legionscans.com"]
+description = "Cerberus Series · es · manga"

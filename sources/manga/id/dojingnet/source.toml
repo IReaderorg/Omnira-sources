@@ -1,0 +1,11 @@
+id = "org.omnira.id.dojingnet"
+name = "Dojing.net"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://dojing.net"]
+cover_origins = ["https://dojing.net"]
+description = "Dojing.net · id · manga"

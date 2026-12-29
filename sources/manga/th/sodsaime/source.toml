@@ -1,0 +1,11 @@
+id = "org.omnira.th.sodsaime"
+name = "Sodsaime"
+lang = "th"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.xn--l3c0azab5a2gta.com"]
+cover_origins = ["https://www.xn--l3c0azab5a2gta.com"]
+description = "Sodsaime · th · manga"

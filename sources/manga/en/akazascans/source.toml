@@ -1,0 +1,11 @@
+id = "org.omnira.en.akazascans"
+name = "Akaza Scans"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://akazascans.org"]
+cover_origins = ["https://akazascans.org"]
+description = "Akaza Scans · en · manga"

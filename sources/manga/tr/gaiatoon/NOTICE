@@ -1,0 +1,8 @@
+Derived from Keiyoushi extensions-source contributors, Apache License 2.0.
+Revision 79b9d048914d49008d943dbc4aacd8e6dea07af5
+src/tr/gaiatoon/build.gradle.kts and the Kotlin source under src/tr/gaiatoon/src/
+lib-multisrc/mangathemesia/
+contentWarning = ContentWarning.SAFE
+Modified for Omnira as an external Rust/WASM guest. Reader grants are
+separate from listing access. No rights to works or offline copies implied.
+License in templates/mihon_mangathemesia/LICENSE.

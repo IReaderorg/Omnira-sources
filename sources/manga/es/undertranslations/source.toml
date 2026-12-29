@@ -1,0 +1,11 @@
+id = "org.omnira.es.undertranslations"
+name = "UnderTranslations"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://undertranslations.com"]
+cover_origins = ["https://undertranslations.com"]
+description = "UnderTranslations · es · manga"

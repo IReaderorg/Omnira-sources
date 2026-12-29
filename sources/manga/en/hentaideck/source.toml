@@ -1,0 +1,11 @@
+id = "org.omnira.en.hentaideck"
+name = "HentaiDeck"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://hentaideck.com"]
+cover_origins = ["https://hentaideck.com"]
+description = "HentaiDeck · en · manga"

@@ -1,0 +1,11 @@
+id = "org.omnira.id.manhwalistid"
+name = "Manhwa List"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://m1.manhwalist.my.id"]
+cover_origins = ["https://m1.manhwalist.my.id"]
+description = "Manhwa List · id · manga"

@@ -1,0 +1,11 @@
+id = "org.omnira.tr.gaiatoon"
+name = "Gaiatoon"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://gaiatoon.com"]
+cover_origins = ["https://gaiatoon.com"]
+description = "Gaiatoon · tr · manga"

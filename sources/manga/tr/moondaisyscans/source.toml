@@ -1,0 +1,11 @@
+id = "org.omnira.tr.moondaisyscans"
+name = "Moon Daisy Scans"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://moondaisyscans.xyz"]
+cover_origins = ["https://moondaisyscans.xyz"]
+description = "Moon Daisy Scans · tr · manga"

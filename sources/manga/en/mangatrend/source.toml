@@ -1,0 +1,11 @@
+id = "org.omnira.en.mangatrend"
+name = "Manga Trend"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://mangatrend.org"]
+cover_origins = ["https://mangatrend.org"]
+description = "Manga Trend · en · manga"

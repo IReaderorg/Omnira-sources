@@ -1,0 +1,11 @@
+id = "org.omnira.th.reapertrans"
+name = "ReaperTrans"
+lang = "th"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://reapertrans.com"]
+cover_origins = ["https://reapertrans.com"]
+description = "ReaperTrans · th · manga"

@@ -1,0 +1,11 @@
+id = "org.omnira.th.singmanga"
+name = "Singmanga"
+lang = "th"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://www.sing-manga.com"]
+cover_origins = ["https://www.sing-manga.com"]
+description = "Singmanga · th · manga"

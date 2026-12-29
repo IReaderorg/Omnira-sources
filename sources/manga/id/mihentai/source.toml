@@ -1,0 +1,11 @@
+id = "org.omnira.id.mihentai"
+name = "Mihentai"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://mihentai.net"]
+cover_origins = ["https://mihentai.net"]
+description = "Mihentai · id · manga"

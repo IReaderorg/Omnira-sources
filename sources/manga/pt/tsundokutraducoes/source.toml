@@ -1,0 +1,11 @@
+id = "org.omnira.pt.tsundokutraducoes"
+name = "Tsundoku Traduções"
+lang = "pt-BR"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://tsundoku.com.br"]
+cover_origins = ["https://tsundoku.com.br"]
+description = "Tsundoku Traduções · pt-BR · manga"

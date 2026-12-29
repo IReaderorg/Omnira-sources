@@ -1,0 +1,11 @@
+id = "org.omnira.th.gomanga"
+name = "Go Manga"
+lang = "th"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.go-mangax.com"]
+cover_origins = ["https://www.go-mangax.com"]
+description = "Go Manga · th · manga"

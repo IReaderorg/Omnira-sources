@@ -1,0 +1,11 @@
+id = "org.omnira.id.manhwadesu"
+name = "ManhwaDesu"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://manhwadesu.email"]
+cover_origins = ["https://manhwadesu.email"]
+description = "ManhwaDesu · id · manga"

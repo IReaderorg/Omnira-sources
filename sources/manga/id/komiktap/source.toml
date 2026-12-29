@@ -1,0 +1,11 @@
+id = "org.omnira.id.komiktap"
+name = "Komiktap"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://komiktap.info"]
+cover_origins = ["https://komiktap.info"]
+description = "Komiktap · id · manga"

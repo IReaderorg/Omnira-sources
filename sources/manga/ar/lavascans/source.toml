@@ -1,0 +1,11 @@
+id = "org.omnira.ar.lavascans"
+name = "Lava Scans"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://lavascans.com"]
+cover_origins = ["https://lavascans.com"]
+description = "Lava Scans · ar · manga"
