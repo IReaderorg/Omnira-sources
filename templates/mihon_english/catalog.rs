@@ -75,7 +75,11 @@ fn work(v:&Value)->Reply<BookItem>{
 
 fn poster(v:&Value)->Option<String>{
     let raw=["coverUrl","coverThumbUrl","image","cover","cover_url"].iter().find_map(|&s|scalar(&v[s]));
-    if SLUG=="sacachispa"{return None;}
+    if SLUG=="sacachispa"{
+        let url=absolute("https://cdn.sacachispa.site/",v["cover"].as_str()?).ok()?;
+        let host=origin(&url).ok()?;
+        return (host==SITE || host=="https://cdn.sacachispa.site").then_some(url);
+    }
     cover(BASE,raw)
 }
 

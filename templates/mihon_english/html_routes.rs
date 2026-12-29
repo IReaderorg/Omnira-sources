@@ -32,7 +32,9 @@ fn catalog_json(url:&str,n:u32,index:usize,q:&str)->Reply<BookPage>{
         for row in rows{
             let slug=row["i"].as_str().ok_or(INVALID)?;
             if slug.contains(['/','?','#']){return Err(INVALID.into());}
-            books.push(BookItem{key:format!("{BASE}/read/{slug}/"),title:row["t"].as_str().ok_or(INVALID)?.into(),author:None,cover_url:None});
+            let image=format!("https://scp.keterfoundation.com/cover/{slug}.jpg");
+            books.push(BookItem{key:format!("{BASE}/read/{slug}/"),title:row["t"].as_str().ok_or(INVALID)?.into(),author:None,
+                cover_url:(origin(&image)?=="https://scp.keterfoundation.com").then_some(image)});
         }
         has_next_page=!rows.is_empty() && u64::from(n)*(rows.len() as u64)<data["total"].as_u64().ok_or(INVALID)?;
     }

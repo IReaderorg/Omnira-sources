@@ -66,12 +66,22 @@ fn chapter_groups(key:&str)->Reply<Vec<ChapterRow>>{
     Err(LIMIT.into())
 }
 
+fn dash_cover(value:Option<&str>)->Option<String>{
+    let url=absolute("https://cdn.manhwa18dash.com/",value?).ok()?;
+    let host=origin(&url).ok()?;
+    (host==SITE || host=="https://cdn.manhwa18dash.com").then_some(url)
+}
+
 fn dash_catalog(listing:&str,q:&str,f:&[FilterValue])->Reply<BookPage>{
     let data:Value=serde_json::from_str(&get(&format!("{BASE}/data.json"))?).map_err(|_|INVALID)?;
     let query=q.trim().to_lowercase();
     let status=field(f,"status");
+    let normalize=|s:&str|s.trim().to_lowercase().replace(' ',"-");
+    let selected:Vec<_>=field(f,"genres").split(',').map(normalize).filter(|s|!s.is_empty()).collect();
     let mut series:Vec<_>=data["series"].as_array().ok_or(INVALID)?.iter().filter(|v|{
         (matches!(status,""|"-") || v["status"].as_str().is_some_and(|s|s.eq_ignore_ascii_case(status)))
+            && selected.iter().all(|wanted|v["genres"].as_array().into_iter().flatten()
+                .filter_map(Value::as_str).any(|name|normalize(name)==*wanted))
             && ["title","alt_titles","author"].iter().any(|&k|v[k].as_str().is_some_and(|s|s.to_lowercase().contains(&query)))
     }).collect();
     let order=if listing=="search"{field(f,"sort")}else{listing};
@@ -87,7 +97,7 @@ fn dash_catalog(listing:&str,q:&str,f:&[FilterValue])->Reply<BookPage>{
     for v in series{
         let slug=v["slug"].as_str().ok_or(INVALID)?;
         books.push(BookItem{key:link(BASE,&format!("/manga/{slug}"))?,title:v["title"].as_str().ok_or(INVALID)?.into(),
-            author:v["author"].as_str().map(str::to_owned),cover_url:None});
+            author:v["author"].as_str().filter(|s|*s!="Unknown Author").map(str::to_owned),cover_url:dash_cover(v["cover"].as_str())});
     }
     Ok(BookPage{books,has_next_page:false})
 }

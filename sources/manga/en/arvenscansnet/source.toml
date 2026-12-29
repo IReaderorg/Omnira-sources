@@ -7,5 +7,5 @@ draft = true
 supported_types = ["manga"]
 nsfw = false
 origins = ["https://arventoons.com", "https://api.arventoons.com"]
-cover_origins = ["https://arventoons.com"]
+cover_origins = ["https://arventoons.com", "https://api.arventoons.com"]
 description = "Arven Scans · en · manga"

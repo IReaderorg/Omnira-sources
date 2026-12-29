@@ -6,6 +6,6 @@ abi = 1
 draft = true
 supported_types = ["manga"]
 nsfw = false
-origins = ["https://nuxscans-comics.blogspot.com"]
+origins = ["https://nuxscans-comics.blogspot.com", "https://nuxscans.blogspot.com"]
 cover_origins = ["https://nuxscans-comics.blogspot.com"]
 description = "Nux Scans · en · manga"

@@ -11,7 +11,37 @@ pub fn filters()->Vec<FilterDef>{
     vec![choice("sort","Order",&["Default","latest","popular","rating","title","update"]),
         choice("order","Direction",&["desc","asc"]),
         choice("status","Status",&["All","ongoing","completed","hiatus","dropped","axed"]),
-        choice("type","Type",&["All","manhwa","manhua","manga"])]
+        choice("type","Type",&["All","manhwa","manhua","manga"]),
+        FilterDef::Text{id:"genres".into(),label:"Genres (comma-separated names)".into()},
+        choice("role","Creator role",&["Artist","Author"]),
+        FilterDef::Text{id:"creator".into(),label:"Creator name".into()}]
+}
+
+fn refine(url:&mut String,f:&[FilterValue])->Reply<()>{
+    let genres=field(f,"genres");
+    if !genres.is_empty(){
+        let doc=document(&format!("{BASE}/browse"))?;
+        let data=props(&doc,"[props*=availableGenres]")?;
+        let available=array(&data["availableGenres"])?;
+        let mut slugs=vec![];
+        for name in genres.split(',').map(str::trim).filter(|v|!v.is_empty()){
+            let genre=available.iter().find(|v|v["name"].as_str().is_some_and(|s|s.eq_ignore_ascii_case(name))).ok_or(INVALID)?;
+            let slug=id(&genre["slug"])?;
+            if !slugs.contains(&slug){slugs.push(slug);}
+        }
+        if !slugs.is_empty(){url.push_str(&format!("&genres={}",encode(&slugs.join(","))));}
+    }
+    let creator=field(f,"creator");
+    if !creator.is_empty(){
+        let api=ORIGINS[1];
+        let raw=response_from(http::get(&format!("{api}/api/creators"))?,api)?;
+        let data:Value=serde_json::from_str(&raw).map_err(|_|INVALID)?;
+        let (param,items)=if field(f,"role")=="Author"{("author","authors")}else{("artist","artists")};
+        let canonical=array(&data["data"][items])?.iter().filter_map(Value::as_str)
+            .find(|s|s.eq_ignore_ascii_case(creator)).ok_or(INVALID)?;
+        url.push_str(&format!("&{param}={}",encode(canonical)));
+    }
+    Ok(())
 }
 
 pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue])->Reply<BookPage>{
@@ -27,6 +57,7 @@ pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue])->Reply<BookPage>{
         let s=field(f,key);
         if !matches!(s,"All"|""){url.push_str(&format!("&{key}={}",encode(s)));}
     }
+    if listing=="search"{refine(&mut url,f)?;}
     let raw=response_from(http::get(&url)?,api)?;
     let json:Value=serde_json::from_str(&raw).map_err(|_|INVALID)?;
     let mut books=Vec::new();

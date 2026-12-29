@@ -54,22 +54,24 @@ fn strips()->Reply<Vec<BookItem>>{
         "supermega"|"solarandsundry"=>{
             let mega=SLUG=="supermega";
             books.push(BookItem{key:format!("{BASE}/{}",if mega{"%3Fi=1"}else{"page"}),title:NAME.into(),
-                author:None,cover_url:mega.then(||format!("{BASE}/runningman.png"))});
+                author:(!mega).then(||"Ewan Breakey".into()),
+                cover_url:Some(if mega {format!("{BASE}/runningman.png")} else {
+                    "https://imagedelivery.net/zthi1l8fKrUGB5ig08mq-Q/de292ba7-f164-4f43-ec17-1876a7a44600/public".into()
+                })});
         }
         "explosm"=>{
             let years=archive()?;
             for year in years.as_object().ok_or(INVALID)?.keys().rev(){
                 if year.len()!=4 || !year.bytes().all(|b|b.is_ascii_digit()){continue;}
-                books.push(BookItem{key:format!("{BASE}/comics/{year}"),title:format!("C&H {year}"),author:None,cover_url:None});
+                books.push(BookItem{key:format!("{BASE}/comics/{year}"),title:format!("C&H {year}"),
+                    author:Some("Explosm.net".into()),
+                    cover_url:Some("https://vhx.imgix.net/vitalyuncensored/assets/13ea3806-5ebf-4987-bcf1-82af2b689f77/S2E4_Still1.jpg".into())});
             }
         }
         "clonemanga"=>{
             let doc=document(&format!("{BASE}/viewer_landing.php"))?;
             for row in doc.select(".comicPreviewContainer")?{
-                let key=archive_key(&first(&row,"a")?.attr("href").ok_or(INVALID)?)?;
-                let style=first(&row,".comicPreview")?.attr("style").unwrap_or_default();
-                let image=style.find("site/themes").and_then(|i|style[i..].split_once(')')).map(|(s,_)|s.trim_end_matches(['\'','"']).to_string());
-                books.push(BookItem{key,title:first(&row,"h3")?.text(),author:None,cover_url:cover(BASE,image)});
+                books.push(clone_entry(&row)?);
             }
         }
         "snafucomic"=>{
@@ -98,7 +100,25 @@ pub fn browse(listing:&str,q:&str,n:u32,_:&[FilterValue])->Reply<BookPage>{
     Ok(BookPage{books,has_next_page:false})
 }
 
+fn clone_entry(row:&Node)->Reply<BookItem>{
+    let key=archive_key(&first(row,"a")?.attr("href").ok_or(INVALID)?)?;
+    let style=first(row,".comicPreview")?.attr("style").unwrap_or_default();
+    let image=style.find("site/themes").and_then(|i|style[i..].split_once(')')).map(|(s,_)|s.trim_end_matches(['\'','"']).to_string());
+    Ok(BookItem{key,title:first(row,"h3")?.text(),author:Some("Dan Kim".into()),cover_url:cover(BASE,image)})
+}
+
 pub fn details(key:&str)->Reply<BookDetails>{
+    if SLUG=="clonemanga" {
+        let doc=document(&format!("{BASE}/viewer_landing.php"))?;
+        for row in doc.select(".comicPreviewContainer")?{
+            let item=clone_entry(&row)?;
+            if item.key==key {
+                return Ok(BookDetails{key:item.key,title:item.title,cover_url:item.cover_url,author:item.author,
+                    genres:vec![],description:row.select_first("h4")?.map(|n|n.text()),status:None});
+            }
+        }
+        return Err(DENIED.into());
+    }
     if SLUG=="digitalcomicmuseum"{
         let doc=document(&key.replace("%3F","?"))?;
         let header=first(&doc,".tableborder")?;
@@ -112,7 +132,10 @@ pub fn details(key:&str)->Reply<BookDetails>{
             cover_url:cover(BASE,header.select_first("table img")?.and_then(|img|img.attr("src"))),author:None,status:None,genres:vec![]});
     }
     let item=strips()?.into_iter().find(|v|v.key==key).ok_or(INVALID)?;
-    Ok(BookDetails{key:item.key,title:item.title,cover_url:item.cover_url,author:item.author,genres:vec![],description:None,status:None})
+    let solar=SLUG=="solarandsundry";
+    Ok(BookDetails{key:item.key,title:item.title,cover_url:item.cover_url,author:item.author,genres:vec![],
+        description:solar.then(||"a sci-fi horror webcomic about life blooming against all odds".into()),
+        status:solar.then(||"Ongoing".into())})
 }
 
 
@@ -148,7 +171,10 @@ pub fn chapters(key:&str)->Reply<Vec<ChapterRow>>{
         "digitalcomicmuseum"=>{
             let header=first(&document(&key.replace("%3F","?"))?,".tableborder")?;
             let url=first(&header,".tablefooter a:first-of-type")?.attr("href").ok_or(INVALID)?;
-            rows.push(chapter(archive_key(&url)?,first(&header,"#catname")?.text())?);
+            let mut issue=chapter(archive_key(&url)?,first(&header,"#catname")?.text())?;
+            let count=museum_links(&issue.key)?.len();
+            issue.deferred=Some(DeferredGallery{count,image:museum_image});
+            rows.push(issue);
         }
         "solarandsundry"=>{
             if path(key)?!="page"{return Err(DENIED.into());}
@@ -197,6 +223,26 @@ pub fn chapters(key:&str)->Reply<Vec<ChapterRow>>{
     Ok(rows)
 }
 
+// Only issue-relative page ordinals cross invocations. Re-read the public
+// preview links for every selected asset, never a caller-supplied image URL.
+fn museum_links(key:&str)->Reply<Vec<String>>{
+    let url=key.replace("%3F","?");
+    let rows=document(&url)?.select(".reader-page-list a.reader-page-link")?;
+    if rows.is_empty(){return Err(INVALID.into());}
+    if rows.len()>512{return Err(LIMIT.into());}
+    rows.iter().map(|a|link(&url,&a.attr("href").ok_or(INVALID)?)).collect()
+}
+
+fn museum_page(page:&str)->Reply<String>{
+    let image=first(&document(page)?,"img.reader-page-image")?.attr("src").ok_or(INVALID)?;
+    absolute(page,&image)
+}
+
+fn museum_image(key:&str,n:usize)->Reply<String>{
+    let links=museum_links(key)?;
+    museum_page(links.get(n.checked_sub(1).ok_or(DENIED)?).ok_or(DENIED)?)
+}
+
 pub fn pages(key:&str)->Reply<Vec<String>>{
     if SLUG=="explosm"{
         let (url,work)=key.split_once("?work=").ok_or(DENIED)?;
@@ -212,16 +258,12 @@ pub fn pages(key:&str)->Reply<Vec<String>>{
         let v:Value=serde_json::from_str(&get(&url)?).map_err(|_|INVALID)?;
         return Ok(vec![absolute(BASE,v["image_url"].as_str().ok_or(INVALID)?)?]);
     }
-    let doc=document(&url)?;
     if SLUG=="digitalcomicmuseum"{
-        let links=doc.select(".reader-page-list a.reader-page-link")?;
+        let links=museum_links(key)?;
         if links.len()>12{return Err(LIMIT.into());}
-        return links.iter().map(|a|{
-            let page=link(&url,&a.attr("href").ok_or(INVALID)?)?;
-            let image=first(&document(&page)?,"img.reader-page-image")?.attr("src").ok_or(INVALID)?;
-            absolute(&page,&image)
-        }).collect();
+        return links.iter().map(|page|museum_page(page)).collect();
     }
+    let doc=document(&url)?;
     let selector=match SLUG{
         "clonemanga"=>".subsectionContainer img",
         "supermega"=>"img[border='4']",

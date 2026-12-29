@@ -8,10 +8,18 @@ include!("../mihon_mangathemesia/controls.rs");
 include!("../mihon_mangathemesia/attr.rs");
 include!("../mihon_mangathemesia/calendar.rs");
 
-pub const RELATED: Option<Related> = None;
+include!("html_details.rs");
+
+pub const RELATED: Option<Related> = match SLUG.as_bytes(){
+    b"weebcentral"|b"manhwa210"|b"manhwa18dash"|b"toondex"=>Some(related_books),
+    _=>None
+};
 pub fn direct() -> Option<LinkHandler> { Some(details) }
 
+include!("html_facets.rs");
+
 pub fn filters() -> Vec<FilterDef> {
+    if let Some(fields)=search_controls(){return fields;}
     CHOICES.iter().map(|&(key,caption,values)| {
         let mut labels=vec!["-"];
         labels.extend(values.iter().map(|v|v.0));
@@ -76,7 +84,9 @@ pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue]) -> Reply<BookPage> {
         else if SLUG=="manhuaplustop" && index==2 && q.is_empty(){"/filter/{n}/"}
         else if SLUG=="heytoon" && index==2 && q.is_empty(){LISTS[1][0]}
         else if SLUG=="mangafreak" && index==1 && n==1 {"/Latest_Releases"} else {template};
-    let url=if SLUG=="hentaihere" && q.is_empty() && index!=1{
+    let url=if index==2 && let Some(custom)=search_route(q,n,f)? {
+        custom
+    }else if SLUG=="hentaihere" && q.is_empty() && index!=1{
         let mut path=String::from("/browse");
         for &(key,_,values) in CHOICES{
             if let Some((_,v))=values.iter().find(|(name,_)|*name==field(f,key)){
@@ -131,7 +141,7 @@ pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue]) -> Reply<BookPage> {
         if local_search && !title.to_lowercase().contains(&query) && !(SLUG=="luminaretranslations" && row.attr("data-search").is_some_and(|v|v.to_lowercase().contains(&query))) {continue;}
         let Ok(mut key)=href(&row,anchor,&url) else {continue};
         if matches!(SLUG,"myadultcomics"|"mangademon"){key=key.replace('?',"%3F");}
-        books.push(BookItem {key,title,author:None,cover_url:cover(&url,text(&row,poster)?)});
+        books.push(BookItem {key,title,author:None,cover_url:card_cover(&url,&row,poster,false)?});
     }
     let has_next_page=if SLUG=="mangafox" && index==2{false}else if let Some(more)=more{more}
     else if SLUG=="mangatown"{
@@ -152,8 +162,10 @@ pub fn details(key:&str) -> Reply<BookDetails> {
     let genres=if genres.is_empty() {vec![]} else {
         doc.select(genres)?.iter().map(|n|n.text().trim().to_owned()).filter(|s|!s.is_empty()).collect()
     };
-    Ok(BookDetails {key:key.into(),title:name,cover_url:cover(key,text(&doc,poster)?),
-        author:text(&doc,author)?,description:text(&doc,summary)?,status:text(&doc,status)?,genres})
+    let mut book=BookDetails {key:key.into(),title:name,cover_url:card_cover(key,&doc,poster,true)?,
+        author:text(&doc,author)?,description:text(&doc,summary)?,status:text(&doc,status)?,genres};
+    details_fields(&doc,&mut book)?;
+    Ok(book)
 }
 
 fn series(key:&str) -> Reply<Node> {
@@ -198,6 +210,11 @@ pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
         if SLUG=="mangastash" && let Some(sub)=text(&row,".chapter-title")? {name.push_str(&format!(" - {sub}"));}
         if SLUG=="keroscans" {name=format!("Chapter {name}");}
         let mut target=match SLUG{
+            "nuxscans"=>{
+                let Some(raw)=row.attr("href") else{continue};
+                let Some(target)=nux_key(key,&raw)? else{continue};
+                target
+            }
             "hentaihere"=>link(key,&row.attr("data-read").ok_or(INVALID)?)?,
             "manhwa18dash"=>format!("{}/chapter-{}",key.trim_end_matches('/'),row.attr("data-ch").ok_or(INVALID)?),
             "mangademon"=>href(&row,anchor,key)?.replace('?',"%3F"),
@@ -207,7 +224,17 @@ pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
         let mut entry=chapter(target,name)?;
         if SLUG=="mangahen"{entry.number=entry.title.trim_start_matches('#').split_whitespace().next().and_then(|s|s.parse().ok());}
         if SLUG=="mangastash" {entry.number=row.attr("data-num").and_then(|s|s.parse().ok());}
-        entry.date_upload=text(&row,when)?.and_then(|s|upload_date(&s,None,DAY_FIRST));
+        if SLUG=="weebcentral" {
+            let official=row.select("img")?.iter().any(|i|i.attr("src").is_some_and(|s|s.to_lowercase().contains("official")));
+            entry.scanlator=Some(if official{"Official"}else{"Unknown"}.into());
+        }
+        if SLUG=="nuxscans" && entry.title.parse::<f32>().is_ok(){entry.title=format!("Chapter {}",entry.title);}
+        entry.date_upload=text(&row,when)?.and_then(|s|{
+            if SLUG=="manhwa18" {
+                let raw=s.split_once('·').or_else(||s.split_once('-')).map_or(s.as_str(),|p|p.1);
+                upload_date(raw.trim(),None,true)
+            }else{upload_date(&s,None,DAY_FIRST)}
+        });
         rows.push(entry);
     }
     if SLUG=="keroscans" {
@@ -223,10 +250,48 @@ pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
     }
     if SLUG=="mangahen"{rows.sort_by(|a,b|a.number.unwrap_or_default().total_cmp(&b.number.unwrap_or_default()));}
     else if REVERSE {rows.reverse();}
+    if SLUG=="weebcentral" && rows.iter().any(|v|season_name(&v.title)){
+        for (index,entry) in rows.iter_mut().enumerate(){entry.number=Some((index+1) as f32);}
+    }
     Ok(rows)
 }
 
+// A second Blogspot site publishes the chapters. The local key carries
+// an index binding, never a free-form host or a directly requested route.
+const NUX_READER:&str="https://nuxscans.blogspot.com";
+
+fn nux_key(book:&str,raw:&str)->Reply<Option<String>>{
+    let raw=raw.split('#').next().unwrap_or_default().trim();
+    if raw.is_empty(){return Ok(None);}
+    let Ok(url)=absolute(book,raw) else{return Ok(None)};
+    let site=origin(&url)?;
+    if site==SITE{return Ok(Some(url));}
+    if site!=NUX_READER || !ORIGINS.contains(&site) || url.contains("?work="){return Ok(None);}
+    let tail=url.strip_prefix(site).ok_or(DENIED)?;
+    Ok(Some(format!("{SITE}/@nux{tail}?work={}",path(book)?)))
+}
+
+fn nux_pages(key:&str)->Reply<Vec<String>>{
+    let prefix=format!("{SITE}/@nux/");
+    let (part,_)=key.split_once("?work=").ok_or(DENIED)?;
+    let tail=part.strip_prefix(prefix.as_str()).ok_or(DENIED)?;
+    let url=format!("{NUX_READER}/{tail}");
+    if origin(&url)?!=NUX_READER || !ORIGINS.contains(&NUX_READER){return Err(DENIED.into());}
+    let reply=http::get(&url)?;
+    let base=reply.final_url.clone();
+    let doc=Node::parse(&response_from(reply,NUX_READER)?)?;
+    let mut images=vec![];
+    for img in doc.select(PICTURES)?{
+        let src=absolute(&base,&attr(&img,ATTRIBUTES).ok_or(INVALID)?)?;
+        let lower=src.to_lowercase();
+        if ["logo","footer","credit"].iter().any(|word|lower.contains(*word)){continue;}
+        images.push(src);
+    }
+    Ok(images)
+}
+
 pub fn pages(key:&str) -> Reply<Vec<String>> {
+    if SLUG=="nuxscans" && key.starts_with(&format!("{SITE}/@nux/")){return nux_pages(key);}
     if matches!(SLUG,"manhwax"|"hentaihere"|"yiffcomics"|"mymangalist"|"myadultcomics"){return embedded_pages(key);}
     if SLUG=="ninkocomics"{
         let url=key.split_once("?work=").ok_or(DENIED)?.0;

@@ -6,12 +6,25 @@ use serde_json::Value;
 use omnira_source_sdk::simple::encode_query_component as encode;
 include!("../mihon_mangathemesia/controls.rs");
 
-pub const RELATED:Option<Related>=None;
-pub fn direct()->Option<LinkHandler>{Some(details)}
+include!("json_search.rs");
+pub const RELATED:Option<Related>=match SLUG.as_bytes(){b"manhwah"=>Some(recommendations),_=>None};
+pub fn direct()->Option<LinkHandler>{Some(direct_series)}
 pub fn filters()->Vec<FilterDef>{
     match SLUG {
-        "arvenscansnet"=>vec![choice("sort","Order",&["Latest updates","New"])],
-        "manhwah"=>vec![choice("sort","Order",&["popular","latest","rating"])],
+        "arvenscansnet"=>vec![choice("sort","Order",&["Latest updates","New"]),
+            named_field("genre","Genre name (empty search only)")],
+        "comicland"=>vec![choice("category","Category (empty search only)",&["Popular","Recommended","Official","Ongoing"])],
+        "mangauno"=>vec![
+            FilterDef::Toggle{id:"adult".into(),label:"Include adult (18+)".into(),default:false},
+            choice("types","Type",&["All","Manga","Manhwa","Manhua","Webtoon"]),
+            choice("statuses","Status",&["All","Ongoing","Completed","Hiatus","Cancelled"]),
+            choice("sort","Sort",&["Popularity","Score","Latest chapter","A–Z","Newest added","Oldest added"]),
+            named_field("yearMin","From year"),named_field("yearMax","To year"),
+            named_field("genres","Genres (comma-separated names)"),named_field("tags","Tags (comma-separated names)")
+        ],
+        "manhwah"=>vec![choice("sort","Order",&["popular","latest","rating","new","az"]),
+            named_field("genres","Genres (comma-separated names)")],
+        "toongrab"=>vec![choice("status","Status",&["Any","Ongoing","Completed","Hiatus"])],
         _=>vec![],
     }
 }
@@ -35,6 +48,9 @@ fn scalar(v:&Value)->Option<String>{
 }
 fn id(v:&Value)->Reply<String>{Ok(segment(&scalar(v).ok_or(INVALID)?)?.into())}
 fn labels(v:&Value)->Vec<String>{
+    if SLUG=="mangauno" && let Some(encoded)=v.as_str(){
+        return serde_json::from_str::<Vec<String>>(encoded).unwrap_or_default();
+    }
     v.as_array().into_iter().flatten().filter_map(|item|item.as_str().or(item["name"].as_str()).or(item["name_en"].as_str()))
         .map(str::to_owned).collect()
 }
@@ -44,6 +60,15 @@ fn title(v:&Value)->Reply<String>{
     Ok(required(&v["title"])?.to_owned())
 }
 fn poster(v:&Value)->Option<String>{
+    if SLUG=="arvenscansnet"{
+        let url=absolute(API,v["cover_url"].as_str()?).ok()?;
+        return (origin(&url).ok()?==API).then_some(url);
+    }
+    if SLUG=="mangauno" {
+        let path=v["cover"].as_str()?.strip_prefix('/')?;
+        let url=format!("https://xz7.fstr-cdn.com/{path}");
+        return (origin(&url).ok()?=="https://xz7.fstr-cdn.com").then_some(url);
+    }
     let raw=match SLUG {
         "toongrab"=>v["coverUrl"].as_str(),
         "manhwah"=>v["cover_image"].as_str(),
@@ -58,6 +83,7 @@ pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue])->Reply<BookPage>{
     let offset=(n-1)*20;
     let route=match (SLUG,listing){
         ("arvenscansnet","popular")=>"works/most-read?limit=20".into(),
+        ("arvenscansnet","search") if term.is_empty() && !field(f,"genre").is_empty()=>arven_genre(field(f,"genre"),n)?,
         ("arvenscansnet",_)=>{
             let sort=if listing=="search" && field(f,"sort")=="New" {""} else {"sort=updated&"};
             let term=if term.is_empty(){String::new()}else{format!("search={term}&")};
@@ -65,18 +91,33 @@ pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue])->Reply<BookPage>{
         }
         ("comicland","popular")=>format!("comics/popular?offset={offset}&limit=20"),
         ("comicland","latest")=>format!("comics?offset={offset}&limit=20&status=ongoing"),
+        ("comicland","search") if term.is_empty()=>match field(f,"category"){
+            "Recommended"=>format!("comics?offset={offset}&limit=20"),
+            "Official"=>format!("comics/official?offset={offset}&limit=20"),
+            "Ongoing"=>format!("comics?offset={offset}&limit=20&status=ongoing"),
+            _=>format!("comics/popular?offset={offset}&limit=20")
+        },
         ("comicland",_)=>format!("comic/search?q={term}&offset={offset}&limit=20"),
-        ("mangauno","search")=>format!("search/advanced?page={n}&limit=24&title={term}"),
+        ("mangauno","search")=>uno_route(n,&term,f)?,
         ("mangauno",_)=>format!("list/{listing}?page={n}&limit=24"),
         ("manhwah",_)=>{
-            let sort=match (listing,field(f,"sort")){("latest",_)=>"latest",("search",s @ ("rating"|"latest"))=>s,_=>"popular"};
+            let sort=match (listing,field(f,"sort")){("latest",_)=>"latest",("search",s @ ("rating"|"latest"|"az"|"new"))=>s,_=>"popular"};
             let mut route=format!("comics?page={n}&limit=24&sort={sort}");
             if !term.is_empty(){route.push_str(&format!("&search={term}"));}
+            if listing=="search" && !field(f,"genres").is_empty(){
+                let names=matching_names(&api("genres")?["data"],field(f,"genres"),true)?;
+                route.push_str(&format!("&genres={names}"));
+            }
             route
         }
         ("toongrab","popular")=>format!("manga/browse?page={n}&sort=Most%20Popular"),
         ("toongrab","latest")=>format!("manga/browse?page={n}"),
-        ("toongrab",_)=>format!("manga/browse?search={term}&page={n}"),
+        ("toongrab",_)=>{
+            let mut route=format!("manga/browse?search={term}&page={n}");
+            let status=field(f,"status");
+            if matches!(status,"Ongoing"|"Completed"|"Hiatus"){route.push_str(&format!("&status={status}"));}
+            route
+        }
         _=>return Err(UNSUPPORTED.into()),
     };
     let data=api(&route)?;
@@ -121,6 +162,10 @@ pub fn details(key:&str)->Reply<BookDetails>{
     let item=if SLUG=="mangauno" {&result["manga"]}else{&result};
     let mut genres=if SLUG=="arvenscansnet" {labels(&api(&format!("works/{slug}/genres"))?["data"])}else{labels(&item["genres"])};
     genres.extend(labels(&item["tags"]));
+    if matches!(SLUG,"mangauno"|"toongrab"|"manhwah") && let Some(kind)=item["type"].as_str()
+        && !kind.is_empty() && !genres.iter().any(|s|s.eq_ignore_ascii_case(kind)){
+        genres.insert(0,kind.to_owned());
+    }
     let authors=labels(&item["authors"]).join(", ");
     Ok(BookDetails{key:key.into(),title:title(item)?,cover_url:poster(item),
         author:item["author"].as_str().map(str::to_owned).or_else(||(!authors.is_empty()).then_some(authors)),genres,
@@ -150,7 +195,13 @@ fn chapter_data(slug:&str)->Reply<Vec<Value>>{
     let mut data=detail(slug)?;
     let mut rows=std::mem::take(data["chapters"].as_array_mut().ok_or(INVALID)?);
     if SLUG=="manhwah" && rows.is_empty() {
-        if let Some(raw)=data["raw_chapters"].as_array_mut(){rows.append(raw);}
+        if let Some(raw)=data["raw_chapters"].as_array_mut(){
+            for c in raw.iter_mut(){
+                let Some(object)=c.as_object_mut() else{return Err(INVALID.into())};
+                object.insert("source_group_name".into(),Value::String("Raw".into()));
+            }
+            rows.append(raw);
+        }
     }
     Ok(rows)
 }
@@ -171,7 +222,11 @@ pub fn chapters(key:&str)->Reply<Vec<ChapterRow>>{
             _=>return Err(UNSUPPORTED.into()),
         };
         let mut title=if n.is_empty() || SLUG=="comicland" {String::new()} else {format!("Chapter {n}")};
-        if let Some(extra)=c["title"].as_str().filter(|s|!s.is_empty()) {
+        if SLUG=="mangauno" && let Some(volume)=c["volume"].as_u64(){
+            if !title.is_empty(){title.push_str(" - ");}
+            title.push_str(&format!("Vol. {volume}"));
+        }
+        if SLUG!="manhwah" && let Some(extra)=c["title"].as_str().filter(|s|!s.is_empty()) {
             if !title.is_empty(){title.push_str(" - ");}
             title.push_str(extra);
         }

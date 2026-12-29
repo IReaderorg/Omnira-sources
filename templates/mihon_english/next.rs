@@ -17,18 +17,22 @@ pub fn filters()->Vec<FilterDef>{
             choice("status","Status",&["All","Ongoing","Completed","cancelled"]),
             choice("genre","Genre",&["All","Action","Adventure","Boys' Love","Comedy","Drama","Erotica","Fantasy","Girls' Love","Harem","Historical","Horror","Mystery","Office Workers","Psychological","Raw","Romance","School Life","Sports","Supernatural","Thriller"])],
         "baetoon"=>vec![choice("sort","Order",&["most-view","recent-add","lastest-updates","top-rates","a-z"]),
-            FilterDef::Text{id:"author".into(),label:"Author".into()},FilterDef::Text{id:"keywords".into(),label:"Keyword".into()}],
+            FilterDef::Text{id:"author".into(),label:"Author".into()},FilterDef::Text{id:"keywords".into(),label:"Keyword".into()},
+            FilterDef::Text{id:"genre".into(),label:"Genre name".into()}],
         "desirescans"=>vec![choice("sort","Order",&["popular","updated","views","longest","trending","rating","newest"]),
             choice("type","Type",&["All","manhwa","manhua","manga"]),
             choice("status","Status",&["All","ongoing","completed","hiatus","dropped"]),
             choice("genre","Genre",GENRES),choice("exgenre","Exclude genre",GENRES)],
         "nexcomic"=>vec![choice("sort","Order",&["viewed","newest"]),
             choice("type","Type",&["All","Manga","Manhwa","Manhua","Webtoon","Novel","Doujinshi","Other"]),
-            choice("status","Status",&["All","Ongoing","Completed"])],
+            choice("status","Status",&["All","Ongoing","Completed"]),
+            FilterDef::Text{id:"genres".into(),label:"Include all genres (comma-separated names)".into()},
+            FilterDef::Text{id:"exclude".into(),label:"Exclude genres (comma-separated names)".into()}],
         "teamshadowi"=>vec![choice("sort","Order",&["rating","created","views","title"]),
             choice("genre","Genre",&["all","action","adventure","comedy","drama","ecchi","fantasy","isekai","romance"])],
         "iromanga"=>vec![choice("sort","Order",&["Default","title","year"]),choice("type","Type",&["All","Manga","Manhwa","Manhua"]),
-            choice("status","Status",&["All","Ongoing","Completed","Hiatus","Cancelled","Announced"])],
+            choice("status","Status",&["All","Ongoing","Completed","Hiatus","Cancelled","Announced"]),
+            FilterDef::Text{id:"genre".into(),label:"Genre name (empty search only)".into()}],
         _=>vec![]
     }
 }
@@ -71,6 +75,13 @@ pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue])->Reply<BookPage>{
             let mut url=format!("{BASE}/api/titles/search?sort={sort}&page={n}&limit=24");
             if !term.is_empty(){url.push_str(&format!("&text={term}"));}
             options(&mut url,f,&["author","keywords"]);
+            let name=field(f,"genre");
+            if search && !name.is_empty(){
+                let data=next_data(&format!("{BASE}/advanced-search"),&["/initialGenres"])?;
+                let tag=array(&data["initialGenres"])?.iter().filter_map(Value::as_str)
+                    .find(|s|s.eq_ignore_ascii_case(name)).ok_or(INVALID)?;
+                url.push_str(&format!("&tag={}",encode(tag)));
+            }
             let v=json(&url)?;
             let more=v["pagination"]["totalPages"].as_u64().ok_or(INVALID)?>u64::from(n);
             (v,"data",more)
@@ -107,6 +118,12 @@ pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue])->Reply<BookPage>{
         "iromanga"=>{
             let mut url=format!("{BASE}/api/browse?limit=100&page={n}");
             options(&mut url,f,&["sort","type","status"]);
+            let name=field(f,"genre");
+            if search && !name.is_empty(){
+                let options=json(&format!("{BASE}/api/genres"))?;
+                let genre=array(&options)?.iter().find(|v|v["name"].as_str().is_some_and(|s|s.eq_ignore_ascii_case(name))).ok_or(INVALID)?;
+                url.push_str(&format!("&genre={}",encode(&id(&genre["slug"])?)));
+            }
             let v=json(&url)?;
             let more=v["hasNext"].as_bool().ok_or(INVALID)?;
             (v,"items",more)
@@ -120,6 +137,12 @@ pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue])->Reply<BookPage>{
             && !std::iter::once(&v["title"]).chain(v["alternativeTitles"].as_array().into_iter().flatten())
                 .any(|s|s.as_str().is_some_and(|s|s.to_lowercase().contains(&query))){continue;}
         if SLUG=="nexcomic" && ["type","status"].iter().any(|&k|!matches!(field(f,k),""|"All") && v[k]!=field(f,k)){continue;}
+        if SLUG=="nexcomic" && search {
+            let contains=|wanted:&str|v["genres"].as_array().into_iter().flatten()
+                .filter_map(Value::as_str).any(|g|g.eq_ignore_ascii_case(wanted.trim()));
+            if !field(f,"genres").split(',').filter(|s|!s.trim().is_empty()).all(contains)
+                || field(f,"exclude").split(',').filter(|s|!s.trim().is_empty()).any(contains){continue;}
+        }
         books.push(item(v)?);
     }
     Ok(BookPage{books,has_next_page:more})
