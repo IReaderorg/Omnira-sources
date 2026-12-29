@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Standalone, one-video-per-result catalogs. The site owns every URL,
 //! selector and service rule. The shared code never grants a media origin.
+pub mod embedded;
 pub mod identity;
 pub mod renditions;
 
