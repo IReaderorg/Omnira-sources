@@ -169,6 +169,114 @@
         "work_key": "links.v1.builtin.invidious.movie.A_test-1234"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "selected-dash-muxed-and-variants",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.invidious.movie.A_test-1234"
+      },
+      "playbackProvider": "invidious",
+      "grants": [
+        "https://inv.nadeko.net"
+      ],
+      "responses": [
+        {
+          "url": "https://inv.nadeko.net/api/v1/videos/A_test-1234?fields=videoId,formatStreams,hlsUrl,dashUrl,captions,isLive,paid,premium,isFamilyFriendly,error",
+          "contentType": "application/json",
+          "body": "{\"videoId\":\"A_test-1234\",\"dashUrl\":\"/media/day.mpd\",\"formatStreams\":[{\"url\":\"/media/day.mp4\",\"qualityLabel\":\"480p\"}],\"captions\":[{\"label\":\"English\",\"languageCode\":\"en\",\"url\":\"/cc/en.vtt\"},{\"label\":\"English (auto-generated)\",\"languageCode\":\"en\",\"url\":\"/cc/sub.vtt\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.invidious.movie.A_test-1234",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "dash"
+                    },
+                    {
+                      "kind": "video",
+                      "label": "480p"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "en",
+                      "label": "English"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "en",
+                      "label": "English (auto-generated)"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "age-gate",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.invidious.movie.A_test-1234"
+      },
+      "playbackProvider": "invidious",
+      "grants": [
+        "https://inv.nadeko.net"
+      ],
+      "responses": [
+        {
+          "url": "https://inv.nadeko.net/api/v1/videos/A_test-1234?fields=videoId,formatStreams,hlsUrl,dashUrl,captions,isLive,paid,premium,isFamilyFriendly,error",
+          "contentType": "application/json",
+          "body": "{\"videoId\":\"A_test-1234\",\"dashUrl\":\"/media/day.mpd\",\"formatStreams\":[{\"url\":\"/media/day.mp4\",\"qualityLabel\":\"480p\"}],\"captions\":[{\"label\":\"English\",\"languageCode\":\"en\",\"url\":\"/cc/en.vtt\"},{\"label\":\"English (auto-generated)\",\"languageCode\":\"en\",\"url\":\"/cc/sub.vtt\"}],\"isFamilyFriendly\":false}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "paid",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.invidious.movie.A_test-1234"
+      },
+      "playbackProvider": "invidious",
+      "grants": [
+        "https://inv.nadeko.net"
+      ],
+      "responses": [
+        {
+          "url": "https://inv.nadeko.net/api/v1/videos/A_test-1234?fields=videoId,formatStreams,hlsUrl,dashUrl,captions,isLive,paid,premium,isFamilyFriendly,error",
+          "contentType": "application/json",
+          "body": "{\"videoId\":\"A_test-1234\",\"dashUrl\":\"/media/day.mpd\",\"formatStreams\":[{\"url\":\"/media/day.mp4\",\"qualityLabel\":\"480p\"}],\"captions\":[{\"label\":\"English\",\"languageCode\":\"en\",\"url\":\"/cc/en.vtt\"},{\"label\":\"English (auto-generated)\",\"languageCode\":\"en\",\"url\":\"/cc/sub.vtt\"}],\"paid\":true}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.subscription"
     }
   ]
 }

@@ -47,7 +47,13 @@ impl VideoSite for Dailymotion {
     }
     fn resolve(id: &str, links: &mut Links) -> Result<(), Failure> {
         let url = format!("{}/player/metadata/video/{id}", Self::SERVER);
-        metadata(&json(&url)?, links)
+        let player = json(&url)?;
+        // Some responses omit the ID. A conflicting public ID cannot
+        // identify the item the reader selected, even with playable URLs.
+        if player["id"].as_str().is_some_and(|echo| echo != id) {
+            return Err(Failure::Stale);
+        }
+        metadata(&player, links)
     }
 }
 
@@ -83,10 +89,16 @@ fn details(id: &str, row: &Value) -> Result<BookDetails, Failure> {
     })
 }
 
+fn public(value: &Value) -> bool {
+    renditions::direct(value)
+        && ["private", "premium", "paid", "explicit", "requiresLogin", "requiresAuth", "protected"]
+            .iter()
+            .all(|key| value[*key].is_null() || value[*key].as_bool() == Some(false))
+}
+
 fn metadata(v: &Value, links: &mut Links) -> Result<(), Failure> {
-    if !renditions::direct(v)
+    if !public(v)
         || !v["error"].is_null()
-        || v["private"] == true
         || v["live_onair"] == true
     {
         return Err(Failure::Unavailable);
@@ -110,7 +122,7 @@ fn metadata(v: &Value, links: &mut Links) -> Result<(), Failure> {
             continue;
         }
         for entry in values.as_array().into_iter().flatten().take(4) {
-            if !renditions::direct(entry)
+            if !public(entry)
                 || text(&entry["url"], 4096).is_none()
                 || !entry.is_object()
             {
@@ -124,11 +136,12 @@ fn metadata(v: &Value, links: &mut Links) -> Result<(), Failure> {
         }
     }
     let mut captions = Vec::new();
-    if v["subtitles"]["enable"] != false
+    if public(&v["subtitles"])
+        && v["subtitles"]["enable"] != false
         && let Some(groups) = v["subtitles"]["data"].as_object()
     {
         for (lang, group) in groups.iter().take(32) {
-            if !renditions::direct(group) {
+            if !public(group) {
                 continue;
             }
             for url in group["urls"]
@@ -139,6 +152,12 @@ fn metadata(v: &Value, links: &mut Links) -> Result<(), Failure> {
                 .filter_map(|x| text(x, 4096))
             {
                 let mut row = json!({"url":url,"lang":lang});
+                if let Some(label) = group["label"].as_str().and_then(renditions::caption_label) {
+                    row["label"] = label.into();
+                }
+                if let Some(deadline) = group.get("expiresAt").or_else(|| group.get("expires_at")) {
+                    row["expiresAt"] = deadline.clone();
+                }
                 if url
                     .split('?')
                     .next()
@@ -192,6 +211,23 @@ mod tests {
         );
     }
     #[test]
+    fn caption_access_and_expiry_do_not_fall_through_to_the_public_video() {
+        let player = json!({
+            "qualities":{"auto":[{"url":"https://video.example.org/main.m3u8"}]},
+            "subtitles":{"data":{
+                "fr":{"label":"Français", "urls":["https://video.example.org/fr.vtt"], "expiresAt":2000000000_u64},
+                "de":{"label":"Deutsch", "urls":["https://video.example.org/de.vtt"], "private":true}
+            }}
+        });
+        let mut links = Links::default();
+        metadata(&player, &mut links).unwrap();
+        let tracks = links.segment(Edition::movie(), "video").unwrap().tracks;
+        assert_eq!(tracks.len(), 2);
+        assert_eq!(tracks[1].label, "Français");
+        assert_eq!(tracks[1].expires_at, Some(2_000_000_000));
+    }
+
+    #[test]
     fn loader_keeps_public_qualities_and_subtitles_and_drops_restricted_items() {
         let mut links = Links::default();
         let player = json!({"qualities":{"auto":[{"url":"https://media.test/index.m3u8","type":"application/x-mpegURL"}],
@@ -206,6 +242,7 @@ mod tests {
         assert_eq!(t[0].format.as_deref(), Some("hls"));
         assert_eq!(t[1].label, "720p");
         assert_eq!(t[2].language.as_deref(), Some("es"));
+        assert_eq!(t[2].label, "Spanish");
         let mut denied = player;
         denied["error"] = json!({"title":"unavailable"});
         assert_eq!(
