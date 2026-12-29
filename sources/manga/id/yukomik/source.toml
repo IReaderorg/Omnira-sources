@@ -1,0 +1,11 @@
+id = "org.omnira.id.yukomik"
+name = "YuKomik"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhwa"]
+nsfw = true
+origins = ["https://v1.yukomik.com", "https://cdn.imgkomik.xyz"]
+cover_origins = ["https://v1.yukomik.com", "https://cdn.imgkomik.xyz"]
+description = "YuKomik · id manhwa"

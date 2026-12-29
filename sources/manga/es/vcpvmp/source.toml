@@ -1,0 +1,11 @@
+id = "org.omnira.es.vcpvmp"
+name = "VCPVMP"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://vercomicsporno.com", "https://vermangasporno.com"]
+cover_origins = ["https://vercomicsporno.com", "https://vermangasporno.com"]
+description = "VCPVMP · es manga"
