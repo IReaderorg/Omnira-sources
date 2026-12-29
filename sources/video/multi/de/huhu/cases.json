@@ -499,6 +499,167 @@
       ],
       "responses": [],
       "expectError": "source.permission"
+    },
+    {
+      "name": "film-reviewed-players",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.huhu.m.7"
+      },
+      "playbackProvider": "huhu",
+      "grants": [
+        "https://huhu.to"
+      ],
+      "responses": [
+        {
+          "url": "https://huhu.to/vod/source/video/tmdb:7.json",
+          "contentType": "application/json",
+          "body": "{\"id\":\"tmdb:7\",\"expires_at\":4102444800,\"sources\":[{\"url\":\"https://vidoza.net/embed-Example3.html\",\"languages\":[\"de\"],\"quality\":\"720p\",\"name\":\"Atlas\"},{\"url\":\"https://cdn.example.org/film.mp4\",\"name\":\"Fuji\",\"languages\":[\"de\"]},{\"url\":\"https://vidoza.net/embed-Example4.html\",\"name\":\"Atlas\",\"languages\":[\"de\",\"en\"],\"lang\":\"de\",\"quality\":\"720p\",\"expiresAt\":4102444785},{\"url\":\"https://vidoza.net/embed-Example5.html\",\"name\":\"Insert\",\"requestHeaders\":{\"a\":\"b\"}},{\"url\":\"https://sendvid.com/embed/Example9\",\"name\":\"Serien\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.huhu.m.7",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "adaptive": false,
+                      "server": "Fuji",
+                      "language": "de",
+                      "expires_at": 4102444800
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Example3",
+                      "seekable": true,
+                      "label": "Atlas 720p",
+                      "language": "de",
+                      "expires_at": 4102444800
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Example4",
+                      "seekable": true,
+                      "label": "Atlas 720p 2",
+                      "expires_at": 4102444785
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "series-public-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.huhu.s.tmdb.32.1.3"
+      },
+      "playbackProvider": "huhu",
+      "grants": [
+        "https://huhu.to"
+      ],
+      "responses": [
+        {
+          "url": "https://huhu.to/vod/source/video/tmdb:32:1:3.json",
+          "contentType": "application/json",
+          "body": "{\"id\":\"tmdb:32:1:3\",\"sources\":[{\"url\":\"https://sendvid.com/embed/Example9\",\"name\":\"Nord\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.huhu.s.tmdb.32.1.3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.es.sendvid/e.Example9",
+                      "seekable": true,
+                      "label": "Nord"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-inferred-same-grant",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.huhu.s.tmdb.32.1.3"
+      },
+      "playbackProvider": "huhu",
+      "grants": [
+        "https://huhu.to"
+      ],
+      "responses": [
+        {
+          "url": "https://huhu.to/vod/source/video/tmdb:32:1:3.json",
+          "contentType": "application/json",
+          "body": "{\"id\":\"tmdb:32:1:3\",\"sources\":[{\"url\":\"https://sendvid.com/file.mp4\",\"name\":\"Nord\"},{\"url\":\"https://vidoza.net/embed-Example2.html\",\"name\":\"Nord\",\"requiresSubscription\":true}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "wrong-response-identity-type",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.huhu.m.7"
+      },
+      "playbackProvider": "huhu",
+      "grants": [
+        "https://huhu.to"
+      ],
+      "responses": [
+        {
+          "url": "https://huhu.to/vod/source/video/tmdb:7.json",
+          "contentType": "application/json",
+          "body": "{\"id\":7,\"sources\":[{\"url\":\"https://vidoza.net/embed-Example3.html\",\"name\":\"West\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
     }
   ]
 }

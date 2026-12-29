@@ -13,6 +13,8 @@ omnira_source_sdk.workspace = true
 europe_video = { path = "../../../../../templates/europe_video" }
 video_listings = { path = "../../../../../templates/video_listings" }
 omnira_cloud_video = { path = "../../../../../templates/cloud_video" }
+german_players = { path = "../../../../../templates/german_players" }
+omnira_regional_video = { path = "../../../../../templates/regional_video" }
 serde_json.workspace = true
 
 [lints]

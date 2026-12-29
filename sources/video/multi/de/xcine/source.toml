@@ -8,7 +8,7 @@ supported_types = ["movie", "series"]
 nsfw = false
 origins = ["https://xcine.ru"]
 cover_origins = ["https://image.tmdb.org"]
-description = "Filme und Serien nach Genre und Beliebtheit. Nur direkt verfügbare Streams."
+description = "Filme und Serien nach Genre und Beliebtheit mit separat wählbaren Wiedergabequellen."
 
 [[variants]]
 id = "org.omnira.de.movie4k"
@@ -20,7 +20,7 @@ supported_types = ["movie", "series"]
 nsfw = false
 origins = ["https://movie4k.sx"]
 cover_origins = ["https://image.tmdb.org"]
-description = "Filme und Serien nach Genre und Beliebtheit. Nur direkt verfügbare Streams."
+description = "Filme und Serien nach Genre und Beliebtheit mit separat wählbaren Wiedergabequellen."
 
 [[variants]]
 id = "org.omnira.de.streamcloud"
@@ -32,7 +32,7 @@ supported_types = ["movie", "series"]
 nsfw = false
 origins = ["https://streamcloud.sx"]
 cover_origins = ["https://image.tmdb.org"]
-description = "Filme und Serien nach Genre und Beliebtheit. Nur direkt verfügbare Streams."
+description = "Filme und Serien nach Genre und Beliebtheit mit separat wählbaren Wiedergabequellen."
 
 [[variants]]
 id = "org.omnira.de.kinokiste"
@@ -44,4 +44,4 @@ supported_types = ["movie", "series"]
 nsfw = false
 origins = ["https://kinokiste.club"]
 cover_origins = ["https://image.tmdb.org"]
-description = "Filme und Serien nach Genre und Beliebtheit. Nur direkt verfügbare Streams."
+description = "Filme und Serien nach Genre und Beliebtheit mit separat wählbaren Wiedergabequellen."
