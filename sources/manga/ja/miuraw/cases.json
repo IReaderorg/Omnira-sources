@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "source": "org.omnira.ja.miuraw",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ja.miuraw",
+          "lang": "ja",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://kissraw.com/manga/?orderby=views",
+          "contentType": "text/html",
+          "body": "<div class=\"manga-card\"><a class=\"manga-card-thumb\" href=\"/manga/sample/\"></a><h2 class=\"manga-card-title\">作品 (Raw – Free)</h2></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://kissraw.com/manga/sample/",
+              "title": "作品"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "stale-images-rejected",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://kissraw.com/manga/sample//episode/read/1"
+      },
+      "responses": [
+        {
+          "url": "https://kissraw.com/manga/sample/",
+          "contentType": "text/html",
+          "body": "<div class=\"md-chapter-row\"><div class=\"md-chapter-name\"><a href=\"/read/1\">一</a></div></div>"
+        },
+        {
+          "url": "https://kissraw.com/read/1",
+          "contentType": "text/html",
+          "body": "<div class=\"reader-page\"><img src=\"/two\"><img src=\"/one\"></div>"
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

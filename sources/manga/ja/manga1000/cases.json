@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.ja.manga1000",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ja.manga1000",
+          "lang": "ja",
+          "nsfw": true,
+          "supports_latest": false
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://hachiraw.win/",
+          "contentType": "text/html",
+          "body": "<article class=\"post manga\"><h2 class=\"entry-title\"><a href=\"/sample\">作品</a></h2></article>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://hachiraw.win/sample",
+              "title": "作品"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "sample",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://hachiraw.win/sample/episode/read/1"
+      },
+      "responses": [
+        {
+          "url": "https://hachiraw.win/sample",
+          "contentType": "text/html",
+          "body": "<div class=\"chaplist\"><table><tr><td><a href=\"/read/1\">一</a></td></tr></table></div>"
+        },
+        {
+          "url": "https://hachiraw.win/read/1",
+          "contentType": "text/html",
+          "body": "<div class=\"entry-content\"><img src=\"/lazy.png\"><img data-src=\"/two\"><img src=\"/one\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://hachiraw.win/two"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://hachiraw.win/one"
+          }
+        ]
+      }
+    }
+  ]
+}
