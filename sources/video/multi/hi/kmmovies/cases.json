@@ -260,6 +260,136 @@
           ]
         }
       }
+    },
+    {
+      "name": "direct-named-and-general-extractors-keep-separate-approvals",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "quiet-river/"
+      },
+      "responses": [
+        {
+          "url": "https://kmmovies.casa/quiet-river/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"hero-title\">Quiet River</h1><div class=\"downloads-section\"><div class=\"download-category\"><div class=\"download-buttons\"><a class=\"dl-btn\" href=\"https://send.now/Quiet09\" >720p Hindi</a><a class=\"dl-btn\" href=\"https://hubcdn.club/River09\" >480p</a><a class=\"dl-btn\" href=\"https://vidnest.io/e/River09\" >1080p Hindi</a><a class=\"dl-btn\" href=\"https://sendvid.com/embed/River09\" type=\"video/mp4\">720p</a><a class=\"dl-btn\" href=\"https://media.example.org/river.mp4\" >Direct</a></div></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "quiet-river/",
+          "kind": "mixed",
+          "parts": [
+            {
+              "key": "film",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "SendNow",
+                      "deferred_key": "extract/org.omnira.en.sendnowpublic/public1.Quiet09",
+                      "seekable": true,
+                      "label": "SendNow 720p",
+                      "language": "hi"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "HubCDN",
+                      "deferred_key": "extract/host/hubcdn.club/relay1.p.River09",
+                      "seekable": true,
+                      "label": "HubCDN 480p"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Vidnest",
+                      "deferred_key": "extract/org.omnira.en.vidnestio/player1.e.p.River09",
+                      "seekable": true,
+                      "label": "Vidnest 1080p",
+                      "language": "hi"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "KMMovies",
+                      "deferred_key": "links.v1.builtin.kmmovies.movie.film.post.d.quiet-river",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "episode-loadextractor-fallback-does-not-open-foreign-players",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "quiet-river/"
+      },
+      "responses": [
+        {
+          "url": "https://kmmovies.casa/quiet-river/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"hero-title\">Quiet River</h1><div class=\"downloads-section\"><div class=\"season-block\"><span class=\"season-block-title\">Season 2</span><div class=\"type-content\" data-type=\"episodes-2\"><a class=\"dl-btn\" href=\"https://episodes.magiclinks.lol/river/s2/\" ><span class=\"dl-res\">720p</span></a></div></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://episodes.magiclinks.lol/river/s2/",
+          "contentType": "text/html",
+          "body": "<div class=\"ep-row\"><span class=\"ep-name\">Episode 3</span><a class=\"dl-btn\" href=\"https://sendvid.com/embed/River09\" >Server</a><a class=\"dl-btn\" href=\"https://seen.st/e/River09\" >Server</a><a class=\"dl-btn\" href=\"https://seen.st/e/River10\" >S02E04</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "quiet-river/",
+          "kind": "mixed",
+          "parts": [
+            {
+              "key": "s2e3",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Sendvid",
+                      "deferred_key": "extract/org.omnira.es.sendvid/e.River09",
+                      "seekable": true,
+                      "label": "Sendvid 720p"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Seen",
+                      "deferred_key": "extract/org.omnira.en.seenst/player1.e.p.River09",
+                      "seekable": true,
+                      "label": "Seen 720p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

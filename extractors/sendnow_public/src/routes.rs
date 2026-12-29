@@ -234,8 +234,13 @@ pub fn km_route(url: &str) -> Option<Service> {
 /// never contacts the listed origin using the KMCloud or catalog grant.
 pub fn km_file(url: &str) -> Option<Track> {
     use omnira_regional_video::routing;
-    // Multi2 registers this specific origin. The other MultiCloud
-    // installations belong to different upstream plugins.
+    // HubCDN is a separate Multi2 server. Never substitute HubCloud Club.
+    if let Some(key) = routing::relay_link("https://hubcdn.club", url) {
+        return routing::by_origin(
+            &format!("hubcdn-{key}"), "HubCDN", "https://hubcdn.club", &key,
+        ).ok();
+    }
+    // Only the first MultiCloud origin is registered by Multi2.
     let site = multicloud::MULTICLOUD[0];
     if let Some(asset) = multicloud::cloud_link(site, url) {
         return routing::by_origin(&format!("multi-{asset}"), "MultiCloud", site, &asset).ok();

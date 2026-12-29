@@ -1360,6 +1360,60 @@
         }
       ],
       "expectError": "source.stale"
+    },
+    {
+      "name": "multi2-hubcdn-handoff-never-fetches-its-neighbor",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.video.River_09"
+      },
+      "grants": [
+        "https://hubcloud.mov"
+      ],
+      "responses": [
+        {
+          "url": "https://hubcloud.mov/video/River_09",
+          "contentType": "text/html",
+          "body": "<a href=\"https://hubcdn.club/file/River09\">HubCDN 1080p</a><a href=\"https://hubcdn.club.invalid/file/River09\">Fake</a><div hidden><a href=\"https://hubcdn.club/file/Other09\">Other</a></div><h2><a class=\"btn\" href=\"https://media.example.org/river.720p.mp4\">FSL Server</a></h2>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "csx1.video.River_09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "FSL",
+                      "seekable": true,
+                      "label": "720p",
+                      "format": "mp4"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "HubCDN",
+                      "seekable": true,
+                      "deferred_key": "extract/host/hubcdn.club/csx1.file.River09",
+                      "label": "HubCDN 1080p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

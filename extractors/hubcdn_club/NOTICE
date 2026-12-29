@@ -1,0 +1,17 @@
+HubCDN • independent Omnira extractor draft
+SPDX-License-Identifier: GPL-3.0-or-later
+Includes shared Omnira file-service code, adapted from the CSX CineStream
+contributor workflow, v487. CSX@13903aa1c788a5cdd725b88d38bf2b9c1565a134
+CineStream/src/main/kotlin/com/megix/{CineStream,Extractors}.kt
+License in CSX README.md lines 19–23. https://www.gnu.org/licenses/gpl-3.0.html
+
+Registry and public page formats, independent implementation only
+hungrysturdy@03675774661d2cf994f720f6e71266ee0675d0e4
+Multi2/src/main/kotlin/com/hungrysturdy/Plugin.kt:39
+Multi2/src/main/kotlin/com/hungrysturdy/Extractors.kt:1299
+HubCdnClubExtractor, HubCloudExtractor.extractServerLinks
+
+Only literal public file controls on hubcdn.club. This is not a grant
+for hubcloud.club. No Kotlin, browser identity, cookies, scripts or media
+copied. Keep inactive until operator permission, rights and the required
+isolated compiled-guest and playback checks are established.

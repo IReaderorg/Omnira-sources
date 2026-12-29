@@ -1,0 +1,11 @@
+id = "org.omnira.en.hubcdnclub"
+name = "HubCDN"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime", "movie", "series"]
+nsfw = false
+origins = ["https://hubcdn.club"]
+cover_origins = []
+description = "Resolve a selected public HubCDN item under a separate site grant."

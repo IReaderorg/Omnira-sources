@@ -214,6 +214,18 @@ impl Sheet {
                 return Ok(());
             }
             track
+        } else if let Some(offer) = routes::public_player_for(&url, pos.edition()) {
+            // KMMovies.loadLinks calls loadExtractor only after the named
+            // Multi2 handlers. A literal player is a choice, never a GET
+            // using the catalog grant or an inferred direct media file.
+            offer
+        } else if routes::public_player_origin(&url)
+            && media::video(&url, None, Catalog::NAME, None, None, None, &id).is_none()
+            && hreflang.and_then(|v| media::caption(&url, v, None)).is_none()
+        {
+            // A stale or kind-incompatible embed cannot be reclassified
+            // as an extensionless stream by a misleading MIME attribute.
+            return Ok(());
         } else if let Some(mut caption) = hreflang.and_then(|v| media::caption(&url, v, mime)) {
             caption.key.push_str(&format!(":{id}"));
             caption
@@ -304,6 +316,20 @@ mod tests {
         let controls = &valid.tracks[&Position::Episode(1, 3)];
         assert_eq!(controls.len(), 1);
         assert_eq!(controls[0].url.as_deref(), Some("https://media.example.org/river.S01E03.mp4"));
+    }
+
+    #[test]
+    fn a_movie_does_not_implicitly_use_a_series_only_embed_or_foreign_kind() {
+        let mut sheet = Sheet::new(Route::article("river/").unwrap());
+        let file = "https://sendvid.com/embed/River09";
+        sheet.add(Position::Movie, file, "720p", Some("video/mp4"), None).unwrap();
+        assert!(sheet.tracks.is_empty());
+        let episode = Position::Episode(1, 2);
+        sheet.add(episode, file, "720p Hindi", None, None).unwrap();
+        let track = &sheet.tracks[&episode][0];
+        assert_eq!(track.deferred_key.as_deref(), Some("extract/org.omnira.es.sendvid/e.River09"));
+        assert_eq!(track.language.as_deref(), Some("hi"));
+        assert!(track.url.is_none() && !track.cast && !track.download);
     }
 
     #[test]
