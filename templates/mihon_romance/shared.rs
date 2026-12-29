@@ -180,13 +180,19 @@ fn find(v: &Value, keys: &[&str], depth: usize, budget: &mut usize) -> Option<Va
 }
 
 pub fn payload(doc: &Node, keys: &[&str]) -> ResultOf<Value> {
+    payload_visit(doc, |root, budget| Ok(find(root, keys, 0, budget)))?.ok_or_else(|| "source.unavailable".into())
+}
+
+pub fn payload_visit(doc: &Node, mut visit: impl FnMut(&Value, &mut usize) -> ResultOf<Option<Value>>) -> ResultOf<Option<Value>> {
     let mut wire = String::new();
     let mut budget = 48_000;
     for script in doc.select("script")? {
-        let text = script.text();
+        let html = script.outer_html();
+        let Some((_, inner)) = html.split_once('>') else { continue; };
+        let Some((text, _)) = inner.rsplit_once("</script>") else { continue; };
         if script.attr("id").as_deref() == Some("__NEXT_DATA__") {
             if let Ok(root) = serde_json::from_str::<Value>(&text)
-                && let Some(value) = find(&root,keys,0,&mut budget) { return Ok(value); }
+                && let Some(value) = visit(&root, &mut budget)? { return Ok(Some(value)); }
         }
         for rest in text.split("self.__next_f.push(").skip(1) {
             let Some(Ok(frame)) = serde_json::Deserializer::from_str(rest).into_iter::<Value>().next() else { continue; };
@@ -200,8 +206,8 @@ pub fn payload(doc: &Node, keys: &[&str]) -> ResultOf<Value> {
         let Some((_,data)) = row.split_once(':') else { continue; };
         if !data.starts_with(['{','[']) { continue; }
         if let Ok(root) = serde_json::from_str::<Value>(data)
-            && let Some(value) = find(&root,keys,0,&mut budget) { return Ok(value); }
+            && let Some(value) = visit(&root, &mut budget)? { return Ok(Some(value)); }
     }
-    Err("source.unavailable".into())
+    Ok(None)
 }
 

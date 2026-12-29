@@ -23,7 +23,7 @@ const CONFIG: provider::Api = provider::Api {
     catalog: ["/series", "slug", "title", "cover_url|cover", "/has_more"],
     details: ["/manga/{work}", "", "name", "image", "description", "author/name|illustrator/name", "", "genre", ""],
     index: ["/manga/{work}", "/chapters", "number", "title", "number", "releaseDate", ""],
-    reader: ["/read/{work}/{chapter}", "", "url", "order"],
+    reader: ["/read/{work}/{chapter}", "/images", "url", "order"],
     filters: &[("sort", "Trier"), ("types", "Types"), ("status", "Statut"), ("min_chapters", "Minimum"), ("genres", "Genres")],
     ascending: false,
 };

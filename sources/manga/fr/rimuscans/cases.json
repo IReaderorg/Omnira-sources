@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "source": "org.omnira.fr.rimuscans",
+  "cases": [
+    {
+      "name": "selected-public-fragments-with-ordered-images",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://rimucomics.com/blue/episode/2"
+      },
+      "responses": [
+        {
+          "url": "https://rimucomics.com/manga/blue",
+          "contentType": "text/html",
+          "body": "<script>self.__next_f.push([1,\"1:{\\\"number\\\":1,\\\"type\\\":\\\"PREMIUM\\\"}\\n\"])</script><script>self.__next_f.push([1,\"2:{\\\"number\\\":2,\\\"type\\\":\\\"NORMAL\\\"}\\n\"])</script>"
+        },
+        {
+          "url": "https://rimucomics.com/read/blue/2",
+          "contentType": "text/html",
+          "body": "<script id='__NEXT_DATA__' type='application/json'>{\"earlier\":{\"type\":\"NORMAL\",\"number\":1,\"images\":[{\"order\":1,\"url\":\"/skip.jpg\"}]},\"chapter\":{\"type\":\"NORMAL\",\"number\":2,\"images\":[{\"order\":2,\"url\":\"/a.jpg\"},{\"order\":1,\"url\":\"/b.jpg\"}]}}</script>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {"kind":"image_url","url":"https://rimucomics.com/b.jpg"},
+          {"kind":"image_url","url":"https://rimucomics.com/a.jpg"}
+        ]
+      }
+    }
+  ]
+}

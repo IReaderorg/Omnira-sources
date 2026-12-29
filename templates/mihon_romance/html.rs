@@ -7,6 +7,8 @@ use std::collections::BTreeSet;
 mod islands;
 #[path = "mixed.rs"]
 mod mixed;
+#[path = "fenix.rs"]
+mod fenix;
 
 pub struct Layout {
     pub routes: [&'static str; 3],
@@ -20,7 +22,10 @@ pub struct Layout {
     pub ascending: bool,
 }
 
-pub fn filters() -> Vec<FilterDef> { option_fields(CONFIG.filters) }
+pub fn filters() -> Vec<FilterDef> {
+    if MODULE == "fenixproject" { return fenix::filters(); }
+    option_fields(CONFIG.filters)
+}
 
 fn query_site() -> bool { matches!(MODULE, "yureiscan"|"duskoryvile"|"orckumangas"|"ragnascans"|"superecchi"|"shiraiscans"|"pelateam"|"lectorxd") }
 
@@ -120,7 +125,7 @@ fn linked_title(input: &str) -> ResultOf<BookPage> {
     let key = match (MODULE, parts.as_slice()) {
         ("mangabab" | "mangadar", ["manga", name]) if *name != "page" => path.split('?').next().ok_or(BAD)?.to_owned(),
         ("teamx", ["series", name, ..]) => format!("series/{name}"),
-        ("visormangaunoriginal", ["manga", name, ..]) => format!("manga/{name}"),
+        ("visormangaunoriginal" | "fenixproject", ["manga", name, ..]) => format!("manga/{name}"),
         ("scantradunion", ["manga" | "projets", _, ..]) => path.split('?').next().ok_or(BAD)?.to_owned(),
         ("scantradunion", ["read", name, ..] | [name]) => format!("manga/{name}/"),
         ("yureiscan", ["manga.php" | "manga" | "chapter.php" | "chapter"]) => {
@@ -142,6 +147,7 @@ fn linked_title(input: &str) -> ResultOf<BookPage> {
 fn named_fields(doc: &Node, info: &mut BookDetails) -> ResultOf<()> {
     let mut credits = Vec::new();
     match MODULE {
+        "fenixproject" => return fenix::describe(doc, info),
         "mangadar" => {
             if info.description.is_none() { info.description = field(doc, "p.text-neutral-400")?; }
             let text = doc.text();
@@ -216,7 +222,7 @@ fn named_fields(doc: &Node, info: &mut BookDetails) -> ResultOf<()> {
 
 pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookPage> {
     if mode == "search" && q.starts_with("https://") && matches!(MODULE,
-        "mangabab" | "mangadar" | "teamx" | "visormangaunoriginal" | "scantradunion" | "yureiscan") {
+        "mangabab" | "mangadar" | "teamx" | "visormangaunoriginal" | "scantradunion" | "yureiscan" | "fenixproject") {
         if n > 1 { return Ok(BookPage { books: vec![], has_next_page: false }); }
         return linked_title(q);
     }
@@ -280,7 +286,7 @@ pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookP
             url = if n == 1 { format!("{SITE}/") } else { format!("{SITE}/{n}/") };
         }
         if MODULE == "hentaicomics" && q.is_empty() { return Ok(BookPage { books: vec![], has_next_page: false }); }
-        if MODULE == "fenixproject" && q.is_empty() { url = format!("{SITE}/manhwas?pagina={n}"); }
+        if MODULE == "fenixproject" && q.is_empty() { url = fenix::listing(f, n)?; }
         if MODULE == "exhentainetbr" && q.is_empty() && !filter_text(f,"letra").is_empty() {
             url = format!("{SITE}/lista-de-mangas");
         }
@@ -322,7 +328,7 @@ pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookP
             url = format!("{SITE}/library?page={n}");
             if filter_text(f,"sort").is_empty() { parameter(&mut url,"sort","latest"); }
         }
-        if q.is_empty() || !matches!(MODULE,"teamx" | "hentailek") { form(&mut url, f)?; }
+        if MODULE != "fenixproject" && (q.is_empty() || !matches!(MODULE,"teamx" | "hentailek")) { form(&mut url, f)?; }
     }
     if MODULE == "montetai" { parameter(&mut url, "mt_page", &n.to_string()); }
     if matches!(MODULE,"teamx" | "mangabab") && n > 1 { parameter(&mut url,"page",&n.to_string()); }
@@ -655,6 +661,7 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
         (form_document(&format!("{}/ajax/chapters/",url.trim_end_matches('/')),"")?, None)
     } else { document_header(&url, if MODULE == "mhscans" { "x-pages" } else { "date" })? };
     if matches!(MODULE,"lectorxd"|"zonatmoorgunoriginal") {return islands::parts(path,&public(doc)?);}
+    if MODULE == "fenixproject" { return fenix::index(path, &public(doc)?, &url); }
     let (mut doc,mut solar_next)=mixed::extras(public(doc)?,&url,n)?;
     if MODULE == "solarisscans" {
         if let Some(start) = select(&doc,"[data-next-chapters]@data-next-chapters")?.and_then(|v|v.parse::<u32>().ok()).filter(|&v|v>1) {

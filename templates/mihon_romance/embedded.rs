@@ -2,6 +2,58 @@
 //! Only already materialized JSON values are supported, never component or server calls.
 use super::*;
 
+// Rimu emits individual records and arrays in separate server data rows.
+// Consume existing JSON objects only. A denial on any copy of a chapter
+// takes precedence over a duplicate with a public-looking image list.
+fn rimu_rows(doc: &Node, reader: bool) -> ResultOf<Vec<Value>> {
+    fn collect(value: &Value, depth: usize, remaining: &mut usize, rows: &mut Vec<Value>) -> ResultOf<()> {
+        if depth > 40 || *remaining == 0 { return Err(LIMIT.into()); }
+        *remaining -= 1;
+        if value["number"].as_f64().is_some() && value["type"].is_string() {
+            if rows.len() >= 4096 { return Err(LIMIT.into()); }
+            rows.push(value.clone());
+            return Ok(());
+        }
+        match value {
+            Value::Array(list) => for item in list { collect(item, depth + 1, remaining, rows)?; },
+            Value::Object(map) => for item in map.values() { collect(item, depth + 1, remaining, rows)?; },
+            _ => {}
+        }
+        Ok(())
+    }
+    let mut rows = Vec::new();
+    payload_visit(doc, |root, budget| {
+        collect(root, 0, budget, &mut rows)?;
+        Ok(None)
+    })?;
+    if rows.is_empty() { return Err(BAD.into()); }
+    let mut denied = BTreeSet::new();
+    let mut seen = BTreeSet::new();
+    let mut result = Vec::new();
+    for row in &rows {
+        let number = row["number"].as_f64().ok_or(BAD)?;
+        if !readable(row) { denied.insert(number.to_bits()); }
+    }
+    for mut row in rows {
+        let number = row["number"].as_f64().ok_or(BAD)?;
+        let key = number.to_bits();
+        if denied.contains(&key) || !readable(&row) { continue; }
+        if reader && !row["images"].as_array().is_some_and(|list| !list.is_empty()) { continue; }
+        if seen.insert(key) {
+            if !reader {
+                let base = format!("Chapitre {number}");
+                let label = row["title"].as_str().unwrap_or("").trim();
+                let folded = label.to_lowercase();
+                row["title"] = Value::String(if label.is_empty() || label == base { base }
+                    else if folded.contains("chapitre") || folded.contains("chapter") { label.to_owned() }
+                    else { format!("{base} : {label}") });
+            }
+            result.push(row);
+        }
+    }
+    Ok(result)
+}
+
 pub(super) fn load(url: &str) -> ResultOf<Option<Value>> {
     let Some(path) = url.strip_prefix(SITE) else { return Ok(None); };
     let data = match MODULE {
@@ -32,12 +84,13 @@ pub(super) fn load(url: &str) -> ResultOf<Option<Value>> {
                     if data["name"].is_string() && data["image"].is_string() { series=data; break; }
                 }
             }
-            let list=payload(&doc,&["/0/number","/0/type"])?;
-            if path.starts_with("/read/") {
+            let reader = path.starts_with("/read/");
+            let list = rimu_rows(&doc, reader)?;
+            if reader {
                 let chapter=path.rsplit('/').next().ok_or(BAD)?.parse::<f64>().map_err(|_|BAD)?;
-                array(&list)?.iter().find(|row| readable(row) && row["number"].as_f64()==Some(chapter)).ok_or(DENIED)?.clone()
+                list.into_iter().find(|row| row["number"].as_f64() == Some(chapter)).ok_or(DENIED)?
             } else {
-                series["chapters"]=list;
+                series["chapters"]=Value::Array(list);
                 series
             }
         }
