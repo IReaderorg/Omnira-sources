@@ -75,7 +75,11 @@ const RELAYS: &[(&str, &str)] = &[
     ("https://goflix.sbs", "GoFlix"),
 ];
 
-pub use crate::services::multicloud::{MULTICLOUD, cloud_link};
+// This reference module is also included directly from CineStream and
+// standalone article guests. Never depend on their crate-level module names.
+#[path = "../../multicloudlinks_com/src/reference.rs"]
+mod cloud_pages;
+pub use cloud_pages::{MULTICLOUD, cloud_link};
 
 pub fn identity(url: &str) -> String {
     let mut hasher = DefaultHasher::new();
