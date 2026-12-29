@@ -1,14 +1,21 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Independent public-page implementation for cs-ar/Akwam (also re-3arabi).
 //! Upstream attribution and scope are recorded in MIGRATIONS.md#regional-video-drafts.
+#[path = "../../fivetv/src/arabic.rs"]
+pub mod arabic;
+#[path = "../../tunflixblog/src/window.rs"]
+mod window;
+mod seasons;
+
 use omnira_regional_video::{
     Guest,
-    web::{self, Episode, Hosted, Result, Web},
+    web::{self, Episode, Result, Web},
 };
-use omnira_source_sdk::templates::playback::Links;
 use omnira_source_sdk::{
     capabilities::Failure,
+    content::{Page, Request},
     protocol::{BookDetails, BookPage},
+    templates::{media::Edition, playback::load_links},
 };
 
 struct Registration;
@@ -82,12 +89,12 @@ impl Web for Registration {
     }
     fn episodes(path: &str, html: &str) -> Result<Vec<Episode>> {
         if Self::kind(path)? == "movie" {
-            if web::rows(html, "a.link-show[href]", &[("", "href")], 32)?.is_empty() {
-                return Err(Failure::Unavailable);
-            }
+            watch(html)?;
             return web::film::<Self>(path, &Self::details(path, html)?.title);
         }
+        let season = seasons::current(path, html)?;
         let mut choices = vec![];
+        let mut seen = std::collections::BTreeMap::new();
         for row in web::rows(
             html,
             "#series-episodes a[href*='/episode/']",
@@ -100,21 +107,65 @@ impl Web for Registration {
             ) else {
                 continue;
             };
-            let number = title
-                .split(|c: char| !c.is_ascii_digit())
-                .rev()
-                .find(|s| !s.is_empty())
-                .and_then(|s| s.parse().ok());
-            if let Some(ep) = web::episode::<Self>(url, title, number) {
+            if arabic::blocked(title) || arabic::blocked(url) { continue; }
+            arabic::compatible(season, arabic::season(title))?;
+            let number = arabic::episode(title).or_else(|| {
+                title.rsplit(|c: char| !c.is_numeric()).find(|s| !s.is_empty()).and_then(arabic::digits)
+            });
+            if let Some(mut ep) = web::episode::<Self>(url, title, number) {
+                if !ep.target.starts_with("episode/") { return Err(Failure::Stale); }
+                if let Some(old) = seen.insert(ep.target.clone(), ep.number) {
+                    if old != ep.number { return Err(Failure::Stale); }
+                    continue;
+                }
+                ep.season = season.map(|s| (s, format!("الموسم {s}")));
                 choices.push(ep);
             }
         }
         choices.sort_by_key(|e| e.number.unwrap_or(u32::MAX));
         Ok(choices)
     }
-    fn resolve(_: &str, html: &str, links: &mut Links) -> Result<()> {
-        web::watch::<Self>(html, "a.link-show[href]", links)
+
+    fn selection(req: &Request, edition: Edition<'_>, target: &str) -> Result<Page> {
+        if !(edition.work_kind == "movie" && target.starts_with("movie/")
+            || edition.work_kind == "series" && target.starts_with("episode/"))
+        {
+            return Err(Failure::Permission);
+        }
+        load_links(req, edition, Self::NAME, |_, _, links| {
+            let html = web::fetch::<Self>(&format!("{}/{target}", Self::BASE))?;
+            let url = format!("{}/{}", Self::BASE, watch(&html)?);
+            let player = web::fetch::<Self>(&url)?;
+            web::html5(&url, &player, Self::NAME, Self::PLAYER, links)?;
+            Ok(None)
+        })
     }
+}
+
+fn watch(html: &str) -> Result<String> {
+    // Only literal public watch controls on this site. A download page,
+    // foreign redirect or locked control cannot stand in for the player.
+    let selector = format!(
+        "a.link-show[href]{0}, a[href*='/watch/']{0}", arabic::PUBLIC,
+    );
+    for row in web::rows(html, &selector, &[
+        ("", "href"), ("", ""), ("", "data-premium"), ("", "data-locked"),
+        ("", "aria-disabled"), ("", "data-protected"), ("", "data-expires"),
+    ], 32)? {
+        if row.iter().skip(2).any(Option::is_some)
+            || web::field(&row, 1).is_some_and(arabic::blocked)
+        {
+            continue;
+        }
+        if let Some(route) = web::field(&row, 0).and_then(web::path::<Registration>)
+            && !arabic::blocked(route) && !route.starts_with("download/")
+            && !route.starts_with("series/") && !route.starts_with("episode/")
+            && !route.starts_with("movie/")
+        {
+            return Ok(route.into());
+        }
+    }
+    Err(Failure::Unavailable)
 }
 fn cards(url: &str, next: Option<u32>) -> Result<BookPage> {
     let html = web::fetch::<Registration>(url)?;
@@ -143,4 +194,4 @@ fn cards(url: &str, next: Option<u32>) -> Result<BookPage> {
     )
 }
 
-omnira_source_sdk::export_extended_source!(Guest<Hosted<Registration>>);
+omnira_source_sdk::export_extended_source!(Guest<window::Catalogue>);

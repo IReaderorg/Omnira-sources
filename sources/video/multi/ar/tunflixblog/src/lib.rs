@@ -8,6 +8,7 @@ pub mod arabic;
 pub mod reference;
 mod literal;
 mod seasons;
+mod window;
 
 use omnira_regional_video::{
     Guest, media, routing,
@@ -291,4 +292,4 @@ impl Web for Registration {
     }
 }
 
-omnira_source_sdk::export_extended_source!(Guest<seasons::Catalogue>);
+omnira_source_sdk::export_extended_source!(Guest<window::Catalogue>);

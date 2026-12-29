@@ -31,6 +31,395 @@
         {"url":"https://ak.sv/series/example","body":"<title>Just a moment...</title><div id='series-episodes'><a href='/episode/31'><h2>Episode 1</h2></a></div>"}
       ],
       "expectError": "source.verification"
+    },
+    {
+      "name": "linked-seasons-start-at-lowest-confirmed-number",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "series/river-s2"
+      },
+      "responses": [
+        {
+          "url": "https://ak.sv/series/river-s2",
+          "body": "<h1 class=\"entry-title\">River Season 2</h1><div class=\"widget-body\"><a class=\"btn\" href=\"/series/river-s1\">Season 1</a></div><div id=\"series-episodes\"><a href=\"/episode/29\"><h2>الحلقة ٩</h2></a><a href=\"/episode/23\"><h2>Episode 3</h2></a></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://ak.sv/series/river-s1",
+          "body": "<h1 class=\"entry-title\">River Season 1</h1><div class=\"widget-body\"><a class=\"btn\" href=\"/series/river-s2\">Season 2</a></div><div id=\"series-episodes\"><a href=\"/episode/19\"><h2>الحلقة ٩</h2></a><a href=\"/episode/13\"><h2>Episode 3</h2></a></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series/river-s2",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.akwam": {
+              "values": {
+                "origin": "https://ak.sv"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "p.episode.13",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "akwam",
+                      "server": "Akwam",
+                      "deferred_key": "links.v1.builtin.akwam.series.p.episode.13"
+                    }
+                  ]
+                }
+              ],
+              "number": "3"
+            },
+            {
+              "key": "p.episode.19",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "akwam",
+                      "server": "Akwam",
+                      "deferred_key": "links.v1.builtin.akwam.series.p.episode.19"
+                    }
+                  ]
+                }
+              ],
+              "number": "9"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "stale-reciprocal-season",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "series/river-s2"
+      },
+      "responses": [
+        {
+          "url": "https://ak.sv/series/river-s2",
+          "body": "<h1 class=\"entry-title\">River Season 2</h1><div class=\"widget-body\"><a class=\"btn\" href=\"/series/river-s1\">Season 1</a></div><div id=\"series-episodes\"><a href=\"/episode/29\"><h2>الحلقة ٩</h2></a><a href=\"/episode/23\"><h2>Episode 3</h2></a></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://ak.sv/series/river-s1",
+          "body": "<h1 class=\"entry-title\">River Season 1</h1><div class=\"widget-body\"><a class=\"btn\" href=\"/series/river-s3\">Season 3</a></div><div id=\"series-episodes\"><a href=\"/episode/19\"><h2>الحلقة ٩</h2></a><a href=\"/episode/13\"><h2>Episode 3</h2></a></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "inconsistent-season-label",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "series/river-s2"
+      },
+      "responses": [
+        {
+          "url": "https://ak.sv/series/river-s2",
+          "body": "<h1 class=\"entry-title\">River Season 2</h1><div class=\"widget-body\"><a class=\"btn\" href=\"/series/river-s1\">Season 7</a></div><div id=\"series-episodes\"><a href=\"/episode/29\"><h2>الحلقة ٩</h2></a><a href=\"/episode/23\"><h2>Episode 3</h2></a></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "foreign-season",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "series/river-s2"
+      },
+      "responses": [
+        {
+          "url": "https://ak.sv/series/river-s2",
+          "body": "<h1 class=\"entry-title\">River Season 2</h1><div class=\"widget-body\"><a class=\"btn\" href=\"https://other.example.org/series/river-s1\">Season 1</a></div><div id=\"series-episodes\"><a href=\"/episode/29\"><h2>الحلقة ٩</h2></a><a href=\"/episode/23\"><h2>Episode 3</h2></a></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "explicit-movie-watch",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "movie/film"
+      },
+      "responses": [
+        {
+          "url": "https://ak.sv/movie/film",
+          "body": "<h1 class=\"entry-title\">River</h1><a class=link-show href=\"/watch/film\">Watch</a>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "movie/film",
+          "kind": "movie",
+          "metadata": {
+            "omnira.playback.provider.akwam": {
+              "values": {
+                "origin": "https://ak.sv"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "p.movie.film",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "akwam",
+                      "server": "Akwam",
+                      "deferred_key": "links.v1.builtin.akwam.movie.p.movie.film"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "movie-direct-with-captions",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.akwam.movie.p.movie.film"
+      },
+      "playbackProvider": "akwam",
+      "grants": [
+        "https://ak.sv"
+      ],
+      "responses": [
+        {
+          "url": "https://ak.sv/movie/film",
+          "body": "<h1 class=\"entry-title\">River</h1><a class=link-show href=\"/watch/film\">Watch</a>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://ak.sv/watch/film",
+          "body": "<video><source src=\"https://files.example.org/river.mp4\" size=\"720\" type=\"video/mp4\"><track src=\"https://cc.example.org/river.vtt\" kind=\"subtitles\" srclang=\"ar\"></video>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "server": "Akwam",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "ar"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "episode-secondary-watch-selector",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.akwam.series.p.episode.19"
+      },
+      "playbackProvider": "akwam",
+      "grants": [
+        "https://ak.sv"
+      ],
+      "responses": [
+        {
+          "url": "https://ak.sv/episode/19",
+          "body": "<a href=\"/watch/e19\">Watch</a>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://ak.sv/watch/e19",
+          "body": "<video><source src=\"https://files.example.org/river.mp4\" size=\"720\" type=\"video/mp4\"><track src=\"https://cc.example.org/river.vtt\" kind=\"subtitles\" srclang=\"ar\"></video>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "server": "Akwam",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "ar"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "episode-kind-mismatch",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.akwam.movie.p.episode.19"
+      },
+      "playbackProvider": "akwam",
+      "grants": [
+        "https://ak.sv"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-external-watch",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.akwam.series.p.episode.19"
+      },
+      "playbackProvider": "akwam",
+      "grants": [
+        "https://ak.sv"
+      ],
+      "responses": [
+        {
+          "url": "https://ak.sv/episode/19",
+          "body": "<a class=\"link-show\" href=\"https://other.example.org/watch/e19\">Watch</a>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "locked-watch",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.akwam.series.p.episode.19"
+      },
+      "playbackProvider": "akwam",
+      "grants": [
+        "https://ak.sv"
+      ],
+      "responses": [
+        {
+          "url": "https://ak.sv/episode/19",
+          "body": "<a class=\"link-show\" data-locked=\"1\" href=\"/watch/e19\">Watch</a>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-implicit-provider",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.akwam.series.p.episode.19"
+      },
+      "responses": [],
+      "expectError": "source.permission"
     }
   ]
 }
