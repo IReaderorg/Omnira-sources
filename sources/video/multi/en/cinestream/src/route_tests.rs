@@ -456,3 +456,34 @@ fn many_long_episodes_keep_a_server_and_stay_within_the_player_budget() {
     }
     assert_eq!(count, 512);
 }
+
+#[test]
+fn independent_subtitle_targets_are_bound_to_each_reviewed_episode() {
+    let item = Title::parse("meta/series/tt123.json").unwrap();
+    let meta = json!({"videos":[
+        {"id":"tt123:2:1","season":2,"episode":1},
+        {"id":"tt123:2:2","season":2,"episode":2}
+    ]});
+    let mut work = index_page(
+        item,
+        &meta,
+        &[(2, "service.test".to_owned())],
+        true,
+        false,
+        None,
+    )
+    .unwrap()
+    .work;
+    assert_eq!(work.parts.len(), 2);
+    assert!(!work.parts[0].metadata.contains_key("omnira.subtitles"));
+    super::advertise_subtitles(&mut work);
+    for (index, part) in work.parts.iter().enumerate() {
+        let metadata = &part.metadata["omnira.subtitles"];
+        assert_eq!(metadata.version, 1);
+        assert_eq!(metadata.values.len(), 1);
+        assert_eq!(
+            metadata.values["slot2"],
+            format!("series.tt123.2.{}", index + 1)
+        );
+    }
+}

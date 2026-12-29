@@ -194,7 +194,6 @@ fn caption(
     accepted: &[Parent<'_>],
     parent: Option<&Parent<'_>>,
 ) -> Option<Track> {
-    let (url, format, expires) = file(row, origins, true)?;
     let requested = text(&row["edition"]);
     let named = server_name(&row["server"]);
     if (!row["edition"].is_null() && requested.is_none())
@@ -213,6 +212,21 @@ fn caption(
     if compatible.any(|item| item.edition != first.edition) {
         return None;
     }
+    let mut track = caption_track(row, origins)?;
+    track.edition = first.edition.clone();
+    track.server = named
+        .or_else(|| parent.and_then(|p| p.server.as_deref()))
+        .map(str::to_owned);
+    track.expires_at = track
+        .expires_at
+        .into_iter()
+        .chain(parent.and_then(|p| p.expires_at))
+        .min();
+    Some(track)
+}
+
+fn caption_track(row: &Value, origins: Origins<'_>) -> Option<Track> {
+    let (url, format, expires) = file(row, origins, true)?;
     let lang = language(row).unwrap_or("und");
     let display = row["label"].as_str().and_then(caption_label);
     let variant = display.filter(|name| !name.eq_ignore_ascii_case(lang));
@@ -221,15 +235,27 @@ fn caption(
     if let Some(label) = display {
         track.label = label.to_owned();
     }
-    track.edition = first.edition.clone();
-    track.server = named
-        .or_else(|| parent.and_then(|p| p.server.as_deref()))
-        .map(str::to_owned);
-    track.expires_at = expires
-        .into_iter()
-        .chain(parent.and_then(|p| p.expires_at))
-        .min();
+    track.expires_at = expires;
     Some(track)
+}
+
+/// Results of a separate, approved subtitle lookup for one episode. There is
+/// no selected cut or server in this reply to match an explicit restriction.
+pub fn standalone_captions(rows: &[Value], origins: &[&str]) -> Result<Vec<Track>, Failure> {
+    let mut captions = Vec::new();
+    for row in rows.iter().take(MAX_ROWS) {
+        if row["edition"].is_null()
+            && row["server"].is_null()
+            && let Some(track) = caption_track(row, Origins::Approved(origins))
+        {
+            stage(&mut captions, row, track);
+        }
+    }
+    if captions.is_empty() {
+        return Err(Failure::Unavailable);
+    }
+    stable_keys(&mut captions);
+    Ok(captions.into_iter().map(|entry| entry.track).collect())
 }
 
 pub(super) fn collect(

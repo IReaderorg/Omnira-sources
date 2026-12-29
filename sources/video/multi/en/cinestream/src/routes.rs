@@ -2,14 +2,14 @@
 //! CineStreamProvider.load/loadLinks. Browsing and the offline descriptor
 //! never require a player. Only the selected server resolves actual URLs.
 use crate::{
-    PROVIDERS, SERVICES, UTILITIES, addon, builtin,
+    PROVIDERS, SERVICES, SUBTITLES, UTILITIES, addon, builtin,
     catalog::{self, Title},
     renditions,
 };
 use omnira_cloud_video::identity::{Episode, Ids, Kind, Namespace, Seasons, Selection};
 use omnira_source_sdk::{
     capabilities::{Failure, PLAYBACK_LINKS},
-    content::{Page, Request, Segment, Track, Work},
+    content::{MetadataValue, Page, Request, Segment, Track, Work},
     host::settings,
     templates::{
         media::{Edition, season},
@@ -356,10 +356,40 @@ pub fn index(request: &Request, online: bool) -> Result<Page, Failure> {
         let meta = item.load(catalog::INDEX_FIELDS)?;
         index_page(item, &meta, &servers(), services, providers, cursor)?
     };
+    if services && SUBTITLES.supported() {
+        advertise_subtitles(&mut page.work);
+    }
     if providers && crate::CONTEXT.supported() {
         builtin::request_context(&mut page.work);
     }
     Ok(page)
+}
+
+// Use the same public coordinates and eligible slots as the episode's
+// service choices, independently of which server the viewer selects.
+// TODO: use content::subtitles::{advertise, respond} after SDK 0.1.3 ships.
+fn advertise_subtitles(work: &mut Work) {
+    for part in &mut work.parts {
+        let values: BTreeMap<_, _> = part
+            .segments
+            .iter()
+            .flat_map(|segment| &segment.tracks)
+            .filter_map(|track| {
+                let (slot, target) = track
+                    .deferred_key
+                    .as_ref()?
+                    .strip_prefix("links.v1.svc.")?
+                    .split_once('.')?;
+                matches!(slot, "1" | "2").then(|| (format!("slot{slot}"), target.to_owned()))
+            })
+            .collect();
+        if !values.is_empty() {
+            part.metadata.insert(
+                "omnira.subtitles".into(),
+                MetadataValue { version: 1, values },
+            );
+        }
+    }
 }
 
 // Keep the continuation tied to a real episode, even if a season spans pages.
@@ -545,10 +575,22 @@ fn inline<'a>(item: Title<'_>, id: &str, meta: &'a Value) -> Result<&'a Value, F
         .ok_or(Failure::Stale)
 }
 
+fn approved_addon() -> Result<(String, Vec<String>), Failure> {
+    // These are ephemeral host inputs for this one approved choice.
+    // No catalog or other service can supply this manifest.
+    let manifest = settings::get("playback.manifest").ok_or(Failure::Permission)?;
+    let raw = settings::get("playback.origins").ok_or(Failure::Permission)?;
+    Ok((
+        manifest,
+        serde_json::from_str(&raw).map_err(|_| Failure::Permission)?,
+    ))
+}
+
 pub fn resolve(request: &Request, handle: &str) -> Result<Page, Failure> {
     enum Route<'a> {
         Direct,
         Addon,
+        Subtitles,
         Provider(&'a str),
     }
     let (route, target) = match handle.split_once('.') {
@@ -559,20 +601,54 @@ pub fn resolve(request: &Request, handle: &str) -> Result<Page, Failure> {
             (Route::Provider(name), target)
         }
         Some(("svc", tail)) => match tail.split_once('.') {
-            Some(("1" | "2", target)) => (Route::Addon, target),
+            Some(("1" | "2", target)) => match target.strip_prefix("subtitles.") {
+                Some(id) if SUBTITLES.supported() && request.cursor.is_none() => {
+                    (Route::Subtitles, id)
+                }
+                Some(_) => return Err(Failure::Permission),
+                None => (Route::Addon, target),
+            },
             _ => return Err(Failure::Permission),
         },
         _ => return Err(Failure::Unsupported),
     };
     let (kind, raw) = target.split_once('.').ok_or(Failure::InvalidResponse)?;
     let (raw, imdb_id) = match raw.split_once(".alt.") {
-        Some((native, mapped)) if matches!(route, Route::Addon) && kind == "anime" => {
+        Some((native, mapped))
+            if matches!(route, Route::Addon | Route::Subtitles) && kind == "anime" =>
+        {
             (native, Some(mapped.replace('.', ":")))
         }
         Some(_) => return Err(Failure::InvalidResponse),
         None => (raw, None),
     };
     let id = raw.replace('.', ":");
+    if matches!(route, Route::Subtitles) {
+        let (manifest, origins) = approved_addon()?;
+        let allowed: Vec<_> = origins.iter().map(String::as_str).collect();
+        let tracks = addon::subtitles_with(
+            &manifest,
+            &id,
+            kind,
+            imdb_id.as_deref(),
+            &allowed,
+            catalog::endpoint_get,
+        )?;
+        let edition = Edition::movie();
+        let part = edition.part(
+            "subtitles",
+            "Subtitles",
+            vec![Segment {
+                key: "subtitles".into(),
+                kind: "subtitle".into(),
+                tracks,
+                ..Default::default()
+            }],
+        );
+        return Ok(edition
+            .work(&request.work_key, "Subtitles", vec![part])
+            .into());
+    }
     if kind == "series" && matches!(route, Route::Direct) {
         Selection::target_for(Kind::Series, &id, None, Seasons::WithSpecials)?;
     }
@@ -603,12 +679,7 @@ pub fn resolve(request: &Request, handle: &str) -> Result<Page, Failure> {
         if let Route::Provider(name) = route {
             builtin::resolve(name, kind, &id, links)?;
         } else if matches!(route, Route::Addon) {
-            // These are ephemeral host inputs for this one approved choice.
-            // No catalog or other service can supply this manifest.
-            let manifest = settings::get("playback.manifest").ok_or(Failure::Permission)?;
-            let raw = settings::get("playback.origins").ok_or(Failure::Permission)?;
-            let origins: Vec<String> =
-                serde_json::from_str(&raw).map_err(|_| Failure::Permission)?;
+            let (manifest, origins) = approved_addon()?;
             let allowed: Vec<_> = origins.iter().map(String::as_str).collect();
             addon::resolve(&manifest, &id, kind, imdb_id.as_deref(), &allowed, links).map_err(
                 |error| match error {

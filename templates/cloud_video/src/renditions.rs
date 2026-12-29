@@ -10,6 +10,7 @@ use serde_json::Value;
 use std::hash::{DefaultHasher, Hasher};
 
 mod callbacks;
+pub use callbacks::standalone_captions;
 #[cfg(test)]
 mod cases;
 mod evidence;

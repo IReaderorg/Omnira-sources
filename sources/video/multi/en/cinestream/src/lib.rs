@@ -30,6 +30,7 @@ const INDEX_CONTINUATIONS: Feature = Feature::new("host.index_continuations", 1)
 const COVER_ORIGINS: Feature = Feature::new("host.cover_origins", 1);
 const JSON_PROJECTION: Feature = Feature::new("host.json_projection", 2);
 const PROVIDERS: Feature = Feature::new("source.playback_providers", 1);
+const SUBTITLES: Feature = Feature::new("source.subtitle_providers", 1);
 const SERVICES: Feature = Feature::new("source.playback_services", 1);
 
 #[derive(Default)]
@@ -43,7 +44,7 @@ impl Source for CineStream {
             id: "org.omnira.local.cinestream".into(),
             name: "CineStream".into(),
             lang: "en".into(),
-            version: 10,
+            version: 11,
             nsfw: false,
             base_urls: [
                 catalog::META,
@@ -140,6 +141,7 @@ impl ExtendedSource for CineStream {
             UTILITIES.optional(),
             HTML_ROWS.optional(),
             SERVICES.optional(),
+            SUBTITLES.optional(),
             PROVIDERS.optional(),
             CONTEXT.optional(),
             STEPS.optional(),

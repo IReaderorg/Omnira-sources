@@ -2,7 +2,7 @@
 //! Selected public Stremio HTTP add-on, after the reader's service review.
 //! Keep both the origin and the path prefix pinned to that manifest.
 use crate::{catalog::endpoint_get, renditions};
-use omnira_source_sdk::{capabilities::Failure, templates::playback::Links};
+use omnira_source_sdk::{capabilities::Failure, content::Track, templates::playback::Links};
 use serde_json::Value;
 
 const MAX_ROWS: usize = 128;
@@ -179,15 +179,23 @@ fn regular_series(id: &str) -> bool {
         .is_some()
 }
 
-pub(super) fn resolve_with(
-    manifest: &str,
-    id: &str,
-    kind: &str,
-    imdb_id: Option<&str>,
-    allowed_origins: &[&str],
-    links: &mut Links,
-    mut get: impl FnMut(&str, &str) -> Result<Value, Failure>,
-) -> Result<(), Failure> {
+type Target<'a> = (&'a str, &'a str);
+
+struct Lookup<'a> {
+    origin: &'a str,
+    prefix: &'a str,
+    stream: Option<Target<'a>>,
+    caption: Option<Target<'a>>,
+}
+
+fn lookup<'a>(
+    manifest: &'a str,
+    id: &'a str,
+    kind: &'a str,
+    imdb_id: Option<&'a str>,
+    allowed_origins: &[&'a str],
+    get: &mut impl FnMut(&str, &str) -> Result<Value, Failure>,
+) -> Result<Lookup<'a>, Failure> {
     if !valid_target(kind, id) {
         return Err(Failure::InvalidResponse);
     }
@@ -214,7 +222,7 @@ pub(super) fn resolve_with(
     }
     // endpoint_get validates HTTPS, DNS authority syntax and path components,
     // rejects credentials, queries and redirects, and caps each JSON response.
-    let ((stream_type, stream_id), caption) = {
+    {
         let doc = get(origin, path)?;
         check(&doc)?;
         // Decide both routes from one manifest, before any stream request.
@@ -226,11 +234,53 @@ pub(super) fn resolve_with(
                     mapped.filter(|&(ty, target)| advertises(&doc, resource, ty, target, false))
                 })
         };
-        (
-            choose("stream").ok_or(Failure::Unsupported)?,
-            choose("subtitles"),
-        )
-    };
+        Ok(Lookup {
+            origin,
+            prefix,
+            stream: choose("stream"),
+            caption: choose("subtitles"),
+        })
+    }
+}
+
+pub(super) fn subtitles_with(
+    manifest: &str,
+    id: &str,
+    kind: &str,
+    imdb_id: Option<&str>,
+    allowed_origins: &[&str],
+    mut get: impl FnMut(&str, &str) -> Result<Value, Failure>,
+) -> Result<Vec<Track>, Failure> {
+    if kind == "series" && !regular_series(id) {
+        return Err(Failure::InvalidResponse);
+    }
+    let lookup = lookup(manifest, id, kind, imdb_id, allowed_origins, &mut get)?;
+    let (ty, target) = lookup.caption.ok_or(Failure::Unavailable)?;
+    let mut body = get(
+        lookup.origin,
+        &format!("{}/subtitles/{ty}/{target}.json", lookup.prefix),
+    )?;
+    check(&body)?;
+    let rows = rows(&mut body, "subtitles").ok_or(Failure::InvalidResponse)?;
+    renditions::standalone_captions(&rows, allowed_origins)
+}
+
+pub(super) fn resolve_with(
+    manifest: &str,
+    id: &str,
+    kind: &str,
+    imdb_id: Option<&str>,
+    allowed_origins: &[&str],
+    links: &mut Links,
+    mut get: impl FnMut(&str, &str) -> Result<Value, Failure>,
+) -> Result<(), Failure> {
+    let Lookup {
+        origin,
+        prefix,
+        stream,
+        caption,
+    } = lookup(manifest, id, kind, imdb_id, allowed_origins, &mut get)?;
+    let (stream_type, stream_id) = stream.ok_or(Failure::Unsupported)?;
     let (streams, mut captions) = {
         let mut body = get(
             origin,

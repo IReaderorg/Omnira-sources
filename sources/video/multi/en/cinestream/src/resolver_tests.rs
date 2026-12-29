@@ -345,3 +345,79 @@ fn only_matching_explicit_imdb_targets_are_considered() {
         assert_eq!(result, Err(Failure::InvalidResponse));
     }
 }
+
+#[test]
+fn independent_captions_use_only_a_reviewed_manifest_and_the_exact_episode() {
+    for (kind, id, mapped, path) in [
+        ("movie", "tt12", None, "/region/subtitles/movie/tt12.json"),
+        (
+            "series",
+            "tt12:2:4",
+            None,
+            "/region/subtitles/series/tt12:2:4.json",
+        ),
+        (
+            "anime",
+            "kitsu:44:2",
+            Some("tt12:2:4"),
+            "/region/subtitles/series/tt12:2:4.json",
+        ),
+    ] {
+        let mut requests = vec![];
+        let tracks = super::subtitles_with(
+            MANIFEST, id, kind, mapped, ORIGINS,
+            |origin, route| {
+                assert_eq!(origin, SERVICE);
+                requests.push(route.to_owned());
+                match route {
+                    "/region/manifest.json" => Ok(json!({"resources":["subtitles"], "types":["movie","series"], "idPrefixes":["tt"]})),
+                    r if r == path => Ok(json!({"subtitles":[
+                        {"lang":"en","url":"https://media.test/text.vtt"},
+                        {"lang":"en","url":"https://media.test/text.vtt"},
+                        {"lang":"de","url":"https://other.test/no.srt"},
+                        {"lang":"es","url":"https://media.test/file.exe"},
+                        {"lang":"fr","url":"https://media.test/other.srt","server":"wrong"},
+                        {"lang":"fa","url":"https://media.test/text.srt"}
+                    ]})),
+                    _ => panic!("unexpected request"),
+                }
+            },
+        ).unwrap();
+        assert_eq!(requests, ["/region/manifest.json", path]);
+        assert_eq!(tracks.len(), 2);
+        assert_eq!(tracks[0].language.as_deref(), Some("en"));
+        assert_eq!(tracks[1].language.as_deref(), Some("fa"));
+        assert!(
+            tracks
+                .iter()
+                .all(|t| t.kind == "subtitle" && !t.download && !t.cast)
+        );
+    }
+}
+
+#[test]
+fn independent_captions_never_fall_back_to_stream_or_invent_an_episode() {
+    for doc in [
+        json!({"resources":["stream"],"types":["series"]}),
+        json!({"resources":["subtitles"],"types":["series"],"idPrefixes":["tt"]}),
+        json!({"resources":["subtitles"],"types":["anime"],"authenticationRequired":true}),
+    ] {
+        let result =
+            super::subtitles_with(MANIFEST, "kitsu:1:2", "anime", None, ORIGINS, |_, path| {
+                assert_eq!(path, "/region/manifest.json");
+                Ok(doc.clone())
+            });
+        assert!(matches!(
+            result,
+            Err(Failure::Unavailable | Failure::Authentication)
+        ));
+    }
+    for id in ["tt12:0:2", "tt12:1:../../3", "tt12:2"] {
+        assert!(
+            super::subtitles_with(MANIFEST, id, "series", None, ORIGINS, |_, _| panic!(
+                "unexpected request"
+            ))
+            .is_err()
+        );
+    }
+}
