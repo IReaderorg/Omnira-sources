@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.readbleachmangaonline",
+  "cases": [
+    {
+      "name": "ordered-public-pages",
+      "request": {"op":"chapter_content","chapter_key":"https://ww8.readbleachmanga.com/chapters/example/"},
+      "responses": [{
+        "url":"https://ww8.readbleachmanga.com/chapters/example/",
+        "contentType":"text/html",
+        "body":"<figure class='page-slot'><img src='/10.jpg'></figure><img class='js-page' data-src='/2.jpg' src='/loading.gif'>"
+      }],
+      "expect": {"kind":"chapter_content","pages":[
+        {"kind":"image_url","url":"https://ww8.readbleachmanga.com/10.jpg"},
+        {"kind":"image_url","url":"https://ww8.readbleachmanga.com/2.jpg"}
+      ]}
+    }
+  ]
+}

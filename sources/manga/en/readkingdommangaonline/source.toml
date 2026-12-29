@@ -1,0 +1,11 @@
+id = "org.omnira.en.readkingdommangaonline"
+name = "Read Kingdom Manga Online"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://ww6.readkingdom.com"]
+cover_origins = ["https://ww6.readkingdom.com"]
+description = "Read Kingdom Manga Online · en · manga"
