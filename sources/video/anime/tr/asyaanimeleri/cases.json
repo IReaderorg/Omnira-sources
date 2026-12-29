@@ -1,0 +1,302 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.asyaanimeleri",
+  "cases": [
+    {
+      "name": "series",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://asyaanimeleri.top/series/",
+          "contentType": "text/html",
+          "body": "<article class=\"bs\"><a itemprop=\"url\" href=\"/series/nehir/\" title=\"Nehir\"><img src=\"/poster.jpg\"></a></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://asyaanimeleri.top/series/nehir/"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "genre",
+      "request": {
+        "op": "book_list",
+        "listing_id": "dram",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://asyaanimeleri.top/genres/dram/",
+          "contentType": "text/html",
+          "body": "<article class=\"bs\"><a itemprop=\"url\" href=\"/series/nehir/\" title=\"Nehir\"><img src=\"/poster.jpg\"></a></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://asyaanimeleri.top/series/nehir/"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "Nehir",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://asyaanimeleri.top/?s=Nehir&paged=2",
+          "contentType": "text/html",
+          "body": "<article class=\"bs\"><a itemprop=\"url\" href=\"/series/nehir/\" title=\"Nehir\"><img src=\"/poster.jpg\"></a></article><div class=\"pagination\"><a class=\"next\" href=\"/?s=Nehir&amp;paged=3\">3</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://asyaanimeleri.top/series/nehir/"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://asyaanimeleri.top/series/nehir/"
+      },
+      "responses": [
+        {
+          "url": "https://asyaanimeleri.top/series/nehir/",
+          "contentType": "text/html",
+          "body": "<meta property=\"og:title\" content=\"Nehir - Asya Animeleri\"><ul class=\"eplister\"><li><a href=\"/nehir-2-bolum/\"><span class=\"epl-num\">2</span><span class=\"epl-title\">Su</span></a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "title": "Nehir",
+          "key": "https://asyaanimeleri.top/series/nehir/"
+        }
+      }
+    },
+    {
+      "name": "index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/nehir/"
+      },
+      "responses": [
+        {
+          "url": "https://asyaanimeleri.top/series/nehir/",
+          "contentType": "text/html",
+          "body": "<meta property=\"og:title\" content=\"Nehir - Asya Animeleri\"><ul class=\"eplister\"><li><a href=\"/nehir-2-bolum/\"><span class=\"epl-num\">2</span><span class=\"epl-title\">Su</span></a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "kind": "anime",
+          "parts": [
+            {
+              "key": "d.d.nehir.e2.rel.2-bolum",
+              "number": "2",
+              "title": "Su"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "embed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.asyaanimeleri.anime.d.d.nehir.e2.rel.2-bolum"
+      },
+      "playbackProvider": "asyaanimeleri",
+      "grants": [
+        "https://asyaanimeleri.top"
+      ],
+      "responses": [
+        {
+          "url": "https://asyaanimeleri.top/series/nehir/",
+          "contentType": "text/html",
+          "body": "<meta property=\"og:title\" content=\"Nehir - Asya Animeleri\"><ul class=\"eplister\"><li><a href=\"/nehir-2-bolum/\"><span class=\"epl-num\">2</span><span class=\"epl-title\">Su</span></a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://asyaanimeleri.top/nehir-2-bolum/",
+          "contentType": "text/html",
+          "body": "<div id=\"pembed\"><iframe src=\"https://csst.online/embed/BlueRiver\"></iframe></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.asyaanimeleri.anime.d.d.nehir.e2.rel.2-bolum",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "CSST",
+                      "deferred_key": "extract/org.omnira.uk.csst/csst.BlueRiver"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "moved",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.asyaanimeleri.anime.d.d.nehir.e2.rel.2-bolum"
+      },
+      "playbackProvider": "asyaanimeleri",
+      "grants": [
+        "https://asyaanimeleri.top"
+      ],
+      "responses": [
+        {
+          "url": "https://asyaanimeleri.top/series/nehir/",
+          "contentType": "text/html",
+          "body": "<meta property=\"og:title\" content=\"Nehir - Asya Animeleri\"><ul class=\"eplister\"><li><a href=\"/nehir-3-bolum/\"><span class=\"epl-num\">2</span><span class=\"epl-title\">Su</span></a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "ambiguous-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/nehir/"
+      },
+      "responses": [
+        {
+          "url": "https://asyaanimeleri.top/series/nehir/",
+          "contentType": "text/html",
+          "body": "<meta property=\"og:title\" content=\"Nehir - Asya Animeleri\"><ul class=\"eplister\"><li><a href=\"/nehir-2-bolum/\"><span class=\"epl-num\">2</span><span class=\"epl-title\">Su</span></a></li><li><a href=\"/nehir-3-bolum/\"><span class=\"epl-num\">2</span><span class=\"epl-title\">Su</span></a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "no-scripting",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.asyaanimeleri.anime.d.d.nehir.e2.rel.2-bolum"
+      },
+      "playbackProvider": "asyaanimeleri",
+      "grants": [
+        "https://asyaanimeleri.top"
+      ],
+      "responses": [
+        {
+          "url": "https://asyaanimeleri.top/series/nehir/",
+          "contentType": "text/html",
+          "body": "<meta property=\"og:title\" content=\"Nehir - Asya Animeleri\"><ul class=\"eplister\"><li><a href=\"/nehir-2-bolum/\"><span class=\"epl-num\">2</span><span class=\"epl-title\">Su</span></a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://asyaanimeleri.top/nehir-2-bolum/",
+          "contentType": "text/html",
+          "body": "<select class=\"mirror\"><option value=\"???\"></option></select>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-origin",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.asyaanimeleri.anime.d.d.nehir.e2.rel.2-bolum"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}

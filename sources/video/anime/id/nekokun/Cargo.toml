@@ -12,6 +12,7 @@ resolver = "3"
 crate-type = ["cdylib"]
 
 [dependencies]
+bigbull_public = { path = "../../../../../templates/bigbull_public" }
 base64 = "=0.22.1"
 omnira_source_sdk = "=0.1.1"
 film_controls = { path = "../../../../../templates/film_controls" }
