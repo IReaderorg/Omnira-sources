@@ -1,0 +1,11 @@
+id = "org.omnira.multi.ithinkilikeyou"
+name = "I Think I Like You"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://ithinkilikeyou.net"]
+cover_origins = ["https://ithinkilikeyou.net"]
+description = "Public series and unlocked chapters from I Think I Like You."

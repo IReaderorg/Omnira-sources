@@ -1,0 +1,11 @@
+id = "org.omnira.ca.fansubscathentai"
+name = "Hentai.cat"
+lang = "ca"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://manga.hentai.cat", "https://api.hentai.cat"]
+cover_origins = ["https://manga.hentai.cat", "https://api.hentai.cat"]
+description = "Manga en català de manga.hentai.cat."

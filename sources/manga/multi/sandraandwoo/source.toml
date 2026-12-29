@@ -1,0 +1,11 @@
+id = "org.omnira.multi.sandraandwoo"
+name = "Sandra and Woo"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://www.sandraandwoo.com"]
+cover_origins = ["https://www.sandraandwoo.com"]
+description = "Sandra and Woo by Oliver Knörzer and Powree in English and German."

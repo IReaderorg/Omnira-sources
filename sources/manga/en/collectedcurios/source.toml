@@ -1,0 +1,11 @@
+id = "org.omnira.en.collectedcurios"
+name = "Collected Curios"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://www.collectedcurios.com"]
+cover_origins = ["https://www.collectedcurios.com"]
+description = "Sequential Art, Battle Bunnies and Spider and Scorpion by Jolly Jack."

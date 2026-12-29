@@ -1,0 +1,11 @@
+id = "org.omnira.es.emperorscan"
+name = "Emperor Scan"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://imperiomanhwa.com"]
+cover_origins = ["https://imperiomanhwa.com"]
+description = "Public illustrated series with complete inline chapters from imperiomanhwa.com."

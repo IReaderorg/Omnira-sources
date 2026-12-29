@@ -1,0 +1,24 @@
+//! Rust adaptation of src/es/emperorscan and lib-multisrc/imperiomanhwa. See NOTICE.
+use mihon_illustrated::{Guest, Site};
+
+static SITE: Site = Site {
+    id: "org.omnira.es.emperorscan",
+    name: "Emperor Scan",
+    lang: "es",
+    origins: &["https://imperiomanhwa.com"],
+    nsfw: true,
+    latest: true,
+    direction: "vertical",
+    kind: "manga",
+    description: "Public illustrated series with complete inline chapters from imperiomanhwa.com.",
+};
+
+#[derive(Default)]
+struct Provider;
+
+impl mihon_imperiomanhwa::Config for Provider {
+    fn site() -> &'static Site { &SITE }
+}
+
+type Extension = Guest<mihon_imperiomanhwa::Family<Provider>>;
+omnira_source_sdk::export_extended_source!(Extension);

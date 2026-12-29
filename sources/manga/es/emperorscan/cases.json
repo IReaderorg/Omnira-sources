@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "source": "org.omnira.es.emperorscan",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "manga/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      },
+      "responses": [
+        {
+          "url": "https://imperiomanhwa.com/manga/?orden=vistas",
+          "body": "<script data-page=\"app\" type=\"application/json\">{\"component\": \"Listing\", \"props\": {\"series\": [{\"url\": \"/manga/sample/\", \"title\": \"Sample\"}], \"pagination\": {\"next\": null}}}</script>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "inline",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "manga/sample/chapter/first"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://imperiomanhwa.com/a.jpg"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://imperiomanhwa.com/manga/sample/",
+          "body": "<script data-page=\"app\" type=\"application/json\">{\"component\": \"Series\", \"props\": {\"series\": {\"url\": \"/manga/sample/\", \"title\": \"Sample\"}, \"chapters\": [{\"slug\": \"first\", \"label\": \"First\", \"locked\": false}], \"chapters_pagination\": {\"last\": 1}}}</script>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://imperiomanhwa.com/manga/sample/first/",
+          "body": "<script data-page=\"app\" type=\"application/json\">{\"component\": \"Reader\", \"props\": {\"series\": {\"slug\": \"sample\"}, \"pages\": [{\"n\": 1, \"src\": \"https://imperiomanhwa.com/a.jpg\"}], \"dims\": []}}</script>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "deny-incomplete",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "manga/sample/chapter/first"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.unsupported"
+      },
+      "responses": [
+        {
+          "url": "https://imperiomanhwa.com/manga/sample/",
+          "body": "<script data-page=\"app\" type=\"application/json\">{\"component\": \"Series\", \"props\": {\"series\": {\"url\": \"/manga/sample/\", \"title\": \"Sample\"}, \"chapters\": [{\"slug\": \"first\", \"label\": \"First\", \"locked\": false}], \"chapters_pagination\": {\"last\": 1}}}</script>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://imperiomanhwa.com/manga/sample/first/",
+          "body": "<script data-page=\"app\" type=\"application/json\">{\"component\": \"Reader\", \"props\": {\"series\": {\"slug\": \"sample\"}, \"pages\": [{\"n\": 1, \"src\": \"https://imperiomanhwa.com/a.jpg\"}], \"dims\": [[1, 1]]}}</script>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}

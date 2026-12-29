@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.ithinkilikeyou",
+  "cases": [
+    {
+      "name": "public",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "series/sample/chapter/comic/one/"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://ithinkilikeyou.net/a.jpg"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://ithinkilikeyou.net/series/sample/",
+          "body": "<ul id=\"comic-list\"><li class=\"comic\"><a href=\"/comic/one/\"><span class=\"comic-title\">First</span></a></li><li class=\"comic\"><a href=\"/comic/next/\"><img src=\"/lockedTn.png\"><span class=\"comic-title\">Next</span></a></li></ul>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://ithinkilikeyou.net/comic/one/",
+          "body": "<div id=\"spliced-comic\"><img class=\"wp-image-1\" src=\"/a.jpg\"></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "patron",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "series/sample/chapter/comic/next/"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://ithinkilikeyou.net/series/sample/",
+          "body": "<ul id=\"comic-list\"><li class=\"comic\"><a href=\"/comic/one/\"><span class=\"comic-title\">First</span></a></li><li class=\"comic\"><a href=\"/comic/next/\"><img src=\"/lockedTn.png\"><span class=\"comic-title\">Next</span></a></li></ul>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}

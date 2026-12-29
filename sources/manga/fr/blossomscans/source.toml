@@ -1,0 +1,11 @@
+id = "org.omnira.fr.blossomscans"
+name = "Blossom Scans"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://blossom-scans.fr"]
+cover_origins = ["https://blossom-scans.fr"]
+description = "Catalogue et chapitres gratuits de blossom-scans.fr."

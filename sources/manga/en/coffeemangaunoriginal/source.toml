@@ -1,0 +1,11 @@
+id = "org.omnira.en.coffeemangaunoriginal"
+name = "Coffee Manga (Unoriginal)"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://coffeemanga.net"]
+cover_origins = ["https://coffeemanga.net"]
+description = "Public illustrated series with complete inline chapters from coffeemanga.net."

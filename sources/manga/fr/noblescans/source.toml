@@ -1,0 +1,11 @@
+id = "org.omnira.fr.noblescans"
+name = "Noble Scans"
+lang = "fr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://noble-scans.com"]
+cover_origins = ["https://noble-scans.com"]
+description = "Catalogue et chapitres gratuits de noble-scans.com."
