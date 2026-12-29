@@ -50,8 +50,8 @@
       "request": {
         "op": "resolve",
         "version": 1,
-        "work_key": "https://siikomik.com/komik/rain/",
-        "part_key": "https://siikomik.com/komik/rain//episode/winter"
+        "work_key": "komik/rain/",
+        "part_key": "komik/rain//episode/winter"
       },
       "responses": [
         {

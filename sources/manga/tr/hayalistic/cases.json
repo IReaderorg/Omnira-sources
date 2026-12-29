@@ -50,8 +50,8 @@
       "request": {
         "op": "resolve",
         "version": 1,
-        "work_key": "https://hayalistic.online/manga/rain/",
-        "part_key": "https://hayalistic.online/manga/rain//episode/absent"
+        "work_key": "manga/rain/",
+        "part_key": "manga/rain//episode/absent"
       },
       "responses": [
         {

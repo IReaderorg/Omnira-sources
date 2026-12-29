@@ -637,3 +637,24 @@ pub fn qwik_more(url: &str, function: &'static str, page: u32) -> ResultOf<Value
     req.headers.insert("Referer".into(), url.into());
     serde_json::from_str(&receive(req)?).map_err(|_| BAD.into())
 }
+
+/// Enrich an index without making date parsing a prerequisite for reading.
+/// Host utility batches avoid a host call per episode. Empty slots preserve
+/// the correspondence between the chapter keys and their source rows.
+pub fn upload_dates(items: &mut [ChapterItem], texts: &[String]) {
+    if items.len() != texts.len() { return; }
+    for (chunk, labels) in items.chunks_mut(64).zip(texts.chunks(64)) {
+        let values = labels.iter().map(|s| {
+            let trimmed = s.trim();
+            if trimmed.len() <= 80 { trimmed } else { "" }
+        }).collect::<Vec<_>>();
+        if values.iter().all(|s| s.is_empty()) { continue; }
+        if let Ok(parsed) = omnira_source_sdk::host::utilities::dates(&values, None)
+            && parsed.len() == chunk.len()
+        {
+            for (item, date) in chunk.iter_mut().zip(parsed) {
+                if let Some(ms) = date.filter(|ms| *ms > 0) { item.date_upload = Some(ms); }
+            }
+        }
+    }
+}
