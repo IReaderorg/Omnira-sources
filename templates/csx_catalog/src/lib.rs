@@ -3,6 +3,8 @@
 // shortlink, remote configuration or download-button request.
 mod details;
 mod episodes;
+#[path = "../../../extractors/fastdlserver_cfd/src/file_button.rs"]
+mod file_button;
 mod guest;
 mod playback;
 

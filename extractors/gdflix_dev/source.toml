@@ -1,11 +1,11 @@
 id = "org.omnira.en.gdflixdev"
 name = "GDFlix DEV"
 lang = "en"
-version = 1
+version = 2
 abi = 1
 public_preview = true
 supported_types = ["anime", "movie", "series"]
 nsfw = false
-origins = ["https://gdflix.dev"]
+origins = ["https://gdflix.dev", "https://new12.gdflix.io"]
 cover_origins = []
 description = "Resolve a selected public GDFlix DEV item under a separate site grant."

@@ -6,6 +6,8 @@ mod catalog;
 mod crosswalk;
 #[path = "../../../../../../extractors/hubcloud_mov/src/reference.rs"]
 pub mod csx_file_players;
+#[path = "../../../../../../extractors/fastdlserver_cfd/src/file_button.rs"]
+mod file_button;
 mod routes;
 
 use omnira_cloud_video::renditions;
@@ -41,7 +43,7 @@ impl Source for CineStream {
             id: "org.omnira.local.cinestream".into(),
             name: "CineStream".into(),
             lang: "en".into(),
-            version: 9,
+            version: 10,
             nsfw: false,
             base_urls: [
                 catalog::META,

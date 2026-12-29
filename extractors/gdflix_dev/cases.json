@@ -121,6 +121,100 @@
         }
       ],
       "expectError": "source.removed"
+    },
+    {
+      "name": "same-item-moved-to-delivery-host",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.file.River_09"
+      },
+      "grants": [
+        "https://gdflix.dev",
+        "https://new12.gdflix.io"
+      ],
+      "responses": [
+        {
+          "status": 302,
+          "body": "",
+          "contentType": "text/html",
+          "url": "https://gdflix.dev/file/River_09",
+          "headers": {
+            "location": "https://new12.gdflix.io/file/River_09"
+          }
+        },
+        {
+          "url": "https://new12.gdflix.io/file/River_09",
+          "contentType": "text/html",
+          "body": "<ul><li class=\"list-group-item\">Name : Quiet.River.Hindi.720p.mp4</li></ul><div class=\"text-center\"><a class=\"btn\" href=\"https://one.example.org/river.720p.mp4\" >DIRECT SERVER</a><a class=\"btn\" href=\"https://two.example.org/river.1080p.m3u8\" >DIRECT SERVER</a><a class=\"btn\" href=\"https://caption.example.org/river.vtt\" hreflang=\"en\">English</a><a class=\"btn\" href=\"https://three.example.org/river.480p.mp4\" data-key=\"protected\">DIRECT SERVER</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "csx1.file.River_09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "format": "mp4",
+                      "seekable": true,
+                      "language": "hi"
+                    },
+                    {
+                      "kind": "video",
+                      "label": "1080p",
+                      "format": "hls",
+                      "seekable": true,
+                      "language": "hi",
+                      "adaptive": true
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "en",
+                      "format": "vtt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "redirect-cannot-change-selected-file",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.file.River_09"
+      },
+      "grants": [
+        "https://gdflix.dev",
+        "https://new12.gdflix.io"
+      ],
+      "responses": [
+        {
+          "status": 302,
+          "body": "",
+          "contentType": "text/html",
+          "url": "https://gdflix.dev/file/River_09",
+          "headers": {
+            "location": "https://new12.gdflix.io/file/Other_09"
+          }
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }

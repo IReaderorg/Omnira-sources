@@ -900,12 +900,12 @@
         "work_key": "links.v1.builtin.bollyflix.movie.tt9100101"
       },
       "grants": [
-        "https://bollyflix.frl"
+        "https://new.bollyflix.ng"
       ],
       "playbackProvider": "bollyflix",
       "responses": [
         {
-          "url": "https://bollyflix.frl/search/tt9100101",
+          "url": "https://new.bollyflix.ng/search/tt9100101",
           "contentType": "text/html",
           "body": "<div><article><a href=\"/quiet-river/\">Quiet River</a></article></div>",
           "expectRequest": {
@@ -914,7 +914,7 @@
           }
         },
         {
-          "url": "https://bollyflix.frl/quiet-river/",
+          "url": "https://new.bollyflix.ng/quiet-river/",
           "contentType": "text/html",
           "body": "<div class=\"imdb_left\"><a href=\"https://www.imdb.com/title/tt9100101/\">IMDb</a></div><div class=\"thecontent clearfix\"><h5>Quiet River 720p</h5><p><a href=\"https://media.example.org/film.mp4\" class=\"dl\">Direct</a></p><h5>Preview 1080p</h5><p><a href=\"https://media.example.org/clip.mp4\" class=\"dl\">Direct</a></p><h5>Quiet River 1080p</h5><p><a href=\"https://media.example.org/main.m3u8\" class=\"dl\">Direct</a><a href=\"https://media.example.org/index.html\" class=\"dl\">Server</a></p></div>",
           "expectRequest": {
@@ -967,12 +967,12 @@
         "work_key": "links.v1.builtin.bollyflix.movie.tt9100101"
       },
       "grants": [
-        "https://bollyflix.frl"
+        "https://new.bollyflix.ng"
       ],
       "playbackProvider": "bollyflix",
       "responses": [
         {
-          "url": "https://bollyflix.frl/search/tt9100101",
+          "url": "https://new.bollyflix.ng/search/tt9100101",
           "contentType": "text/html",
           "body": "<div><article><a href=\"/quiet-river/\">Quiet River</a></article></div>",
           "expectRequest": {
@@ -981,7 +981,7 @@
           }
         },
         {
-          "url": "https://bollyflix.frl/quiet-river/",
+          "url": "https://new.bollyflix.ng/quiet-river/",
           "contentType": "text/html",
           "body": "<div class=\"imdb_left\"><a href=\"https://www.imdb.com/title/tt91001010/\">IMDb</a></div><div class=\"thecontent clearfix\"><h5>Quiet River 720p</h5><p><a href=\"https://media.example.org/film.mp4\" class=\"dl\">Direct</a></p></div>",
           "expectRequest": {
@@ -1000,12 +1000,12 @@
         "work_key": "links.v1.builtin.bollyflix.movie.tt9100101"
       },
       "grants": [
-        "https://bollyflix.frl"
+        "https://new.bollyflix.ng"
       ],
       "playbackProvider": "bollyflix",
       "responses": [
         {
-          "url": "https://bollyflix.frl/search/tt9100101",
+          "url": "https://new.bollyflix.ng/search/tt9100101",
           "contentType": "text/html",
           "body": "<div><article><a href=\"/quiet-river/\">Quiet River</a></article></div>",
           "expectRequest": {
@@ -1014,7 +1014,7 @@
           }
         },
         {
-          "url": "https://bollyflix.frl/quiet-river/",
+          "url": "https://new.bollyflix.ng/quiet-river/",
           "contentType": "text/html",
           "body": "<div class=\"imdb_left\"></div><div class=\"thecontent clearfix\"><h5>Quiet River 720p</h5><p><a href=\"https://media.example.org/film.mp4\" class=\"dl\">Direct</a></p></div>",
           "expectRequest": {
@@ -1033,12 +1033,12 @@
         "work_key": "links.v1.builtin.bollyflix.movie.tt9100101"
       },
       "grants": [
-        "https://bollyflix.frl"
+        "https://new.bollyflix.ng"
       ],
       "playbackProvider": "bollyflix",
       "responses": [
         {
-          "url": "https://bollyflix.frl/search/tt9100101",
+          "url": "https://new.bollyflix.ng/search/tt9100101",
           "contentType": "text/html",
           "body": "<div><article><a href=\"/quiet-river/\">Quiet River</a></article></div>",
           "expectRequest": {
@@ -1047,7 +1047,7 @@
           }
         },
         {
-          "url": "https://bollyflix.frl/quiet-river/",
+          "url": "https://new.bollyflix.ng/quiet-river/",
           "contentType": "text/html",
           "body": "<div class=\"imdb_left\"><a href=\"https://www.imdb.com/title/tt9100101/\">IMDb</a></div><div class=\"thecontent clearfix\"><h5>720p</h5><p><a href=\"https://media.example.org/watch?id=42\" class=\"dl\">Server</a></p></div>",
           "expectRequest": {
@@ -1066,7 +1066,7 @@
         "work_key": "links.v1.builtin.bollyflix.series.tt9100101.2.3"
       },
       "grants": [
-        "https://bollyflix.frl"
+        "https://new.bollyflix.ng"
       ],
       "playbackProvider": "bollyflix",
       "responses": [],
@@ -1857,6 +1857,132 @@
         }
       ],
       "expectError": "source.rate_limited"
+    },
+    {
+      "name": "regional-bollyflix-listed-film",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.bollyflix.movie.tt9100101"
+      },
+      "grants": [
+        "https://new.bollyflix.ng"
+      ],
+      "playbackProvider": "bollyflix",
+      "responses": [
+        {
+          "url": "https://new.bollyflix.ng/search/tt9100101",
+          "contentType": "text/html",
+          "body": "<div><article><a href=\"/quiet-river/\">Quiet River</a></article></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://new.bollyflix.ng/quiet-river/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100101/\">IMDb</a><div class=\"thecontent clearfix\"><h5><strong>Hindi English 720p</strong></h5><p><a class=\"dl\" href=\"https://dl.fastdlserver.site/?id=AbAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==&type=file\">Drive</a></p></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.bollyflix.movie.tt9100101",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/host/dl.fastdlserver.site/fd1.AbAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "regional-bollyflix-five-file-choices",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.bollyflix.movie.tt9100101"
+      },
+      "grants": [
+        "https://new.bollyflix.ng"
+      ],
+      "playbackProvider": "bollyflix",
+      "responses": [
+        {
+          "url": "https://new.bollyflix.ng/search/tt9100101",
+          "contentType": "text/html",
+          "body": "<div><article><a href=\"/quiet-river/\">Quiet River</a></article></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://new.bollyflix.ng/quiet-river/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100101/\">IMDb</a><div class=\"thecontent clearfix\"><h5><strong>Hindi English 480p</strong></h5><p><a class=\"dl\" href=\"https://dl.fastdlserver.site/?id=AbAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==&type=file\">Drive</a></p><h5><strong>Hindi English 720p</strong></h5><p><a class=\"dl\" href=\"https://dl.fastdlserver.site/?id=BbAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==&type=file\">Drive</a></p><h5><strong>Hindi English 720p</strong></h5><p><a class=\"dl\" href=\"https://dl.fastdlserver.site/?id=CbAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==&type=file\">Drive</a></p><h5><strong>Hindi English 1080p</strong></h5><p><a class=\"dl\" href=\"https://dl.fastdlserver.site/?id=DbAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==&type=file\">Drive</a></p><h5><strong>Hindi English 1080p</strong></h5><p><a class=\"dl\" href=\"https://dl.fastdlserver.site/?id=EbAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==&type=file\">Drive</a></p></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.bollyflix.movie.tt9100101",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "FastDLServer 1080p 1"
+                    },
+                    {
+                      "kind": "video",
+                      "label": "FastDLServer 1080p 2"
+                    },
+                    {
+                      "kind": "video",
+                      "label": "FastDLServer 480p"
+                    },
+                    {
+                      "kind": "video",
+                      "label": "FastDLServer 720p 1"
+                    },
+                    {
+                      "kind": "video",
+                      "label": "FastDLServer 720p 2"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

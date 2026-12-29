@@ -16,6 +16,17 @@ pub(super) fn key(prefix: &str, url: &str) -> String {
 }
 
 pub(super) fn extractor(profile: Profile, url: &str) -> Option<Track> {
+    if profile == Profile::Bolly
+        && let Some(asset) = crate::file_button::fastdl_key(url)
+    {
+        return omnira_regional_video::routing::by_origin(
+            &format!("file-{}", crate::file_pages::identity(url)),
+            "FastDLServer",
+            crate::file_button::FASTDL,
+            &asset,
+        )
+        .ok();
+    }
     let (host, path) = https(url)?.strip_prefix("https://")?.split_once('/')?;
     if path.contains(['?', '#', '%']) || !super::allowed(path) {
         return None;
@@ -97,6 +108,10 @@ pub(super) fn player(url: &str, episode: bool) -> Option<Track> {
 /// choice. Require the independent codec to round-trip the exact origin,
 /// route and file identifier. MediaFire already uses its own exact codec.
 pub(super) fn reviewed(url: &str, track: &Track) -> bool {
+    if crate::file_button::fastdl_key(url).is_some() {
+        return extractor(Profile::Bolly, url)
+            .is_some_and(|known| known.deferred_key == track.deferred_key);
+    }
     if url.starts_with("https://www.mediafire.com/") {
         return mediafire::asset(url).is_some_and(|asset| {
             track.deferred_key.as_deref()

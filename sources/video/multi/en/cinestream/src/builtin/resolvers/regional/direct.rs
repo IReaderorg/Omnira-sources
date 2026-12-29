@@ -272,6 +272,22 @@ pub(super) fn routed(
         {
             continue;
         }
+        if site == BOLLY
+            && scope == Scope::Film
+            && let Some(group) = heading
+            && let Some(asset) = crate::file_button::fastdl_key(href)
+        {
+            if scope.permits(label, "") && mime.as_deref().is_none_or(|s| s == "text/html") {
+                let track = omnira_regional_video::routing::by_origin(
+                    "listed-file",
+                    "FastDLServer",
+                    crate::file_button::FASTDL,
+                    &asset,
+                )?;
+                choices.offer(track, &[&json!({"quality": bolly_quality(group)})]);
+            }
+            continue;
+        }
         let Some((url, start)) = direct(site, href) else {
             continue;
         };

@@ -2,6 +2,14 @@
 
 Read this before selecting or revisiting a provider. Paths are relative to the named checkout. The upstream projects are read-only references. No app or extension checkout is needed to build a guest. Use the [author guide](AUTHORING.md), the [SDK](https://github.com/IReaderorg/Omnira/blob/d993f3ade94f4b9e38eb5d93d0c4318bceee9d79/engine/source_sdk/src/lib.rs) and a compatible prebuilt CLI. Keep trials out of public indexes.
 
+## BollyFlix movie handoff · 29 December 2026
+
+The user resumed BollyFlix and GDFlix movie lookups, including the existing FastDLServer relay. Other porting stays paused. The Cloudstream app at `e873fe0c2ea4023d0acf24634a44720ed6fe7de4` dispatches through `ExtractorApi.kt`. CSX `13903aa1c788a5cdd725b88d38bf2b9c1565a134` uses `Bollyflix/src/main/kotlin/com/megix/BollyflixProvider.kt` and `Extractors.kt`, plus `CineStream/src/main/kotlin/com/megix/{ApiConstants,CineStreamExtractors}.kt` for the built-in branch. Registry keys are unchanged. The Utils `urls.json` blob `71176c4e7e91edddcd7191ac99cb58897560bfec` supplied the current public origins.
+
+The previous domain failed DNS. The new public IMDb search matched Dune (2021) and its article listed five file buttons. The first redirected to GDFlix and then to the same file on its delivery host. Omnira maps the article through `templates/csx_catalog/src/playback` or CineStream's `src/builtin/resolvers/regional/direct.rs`, then `extractors/fastdlserver_cfd/src/file_button.rs` and `extractors/hubcloud_mov/src/lookup.rs`. Separate installed extractors handle the file services. Offline CLI replay covers duplicate qualities, the two redirects, direct media and changed file denial. The selected anonymous player can use separate public HTTPS video and caption hosts with the updated engine. Older hosts may reject these tracks.
+
+The sampled direct button pointed to a further service without verified media. No media, account data or additional service was requested. Full parity remains open until a permitted terminal video advances in the app. Two series trials use more than the CLI's two provider GET replies and still need multi-step replay. No publication or change to the upstream provider inventory.
+
 ## Porting pause and resume point · 29 December 2026
 
 All Cloudstream, CineStream, independent extractor and Mihon provider work is paused until the user explicitly resumes it. The last integrated source coding checkpoint is `1940b783`. No new playback or reading result, activation, package release or public catalog change was made in this pass. The subsequent Mangack fix and catalog status update below were separately authorized. Other provider implementation work remains paused.

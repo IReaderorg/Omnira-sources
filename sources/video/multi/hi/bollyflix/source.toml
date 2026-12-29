@@ -1,11 +1,11 @@
 id = "org.omnira.hi.bollyflix"
 name = "BollyFlix"
 lang = "hi"
-version = 1
+version = 2
 abi = 1
 public_preview = true
 supported_types = ["movie", "series", "anime"]
 nsfw = false
-origins = ["https://bollyflix.frl"]
+origins = ["https://new.bollyflix.ng"]
 cover_origins = []
 description = "फ़िल्में और सीरीज़ देखें। प्लेबैक उपलब्ध वीडियो लिंक और इंस्टॉल किए गए एक्सट्रैक्टर पर निर्भर है।"

@@ -536,7 +536,10 @@ mod tests {
         let pages = season_pages(BOLLY, &groups, 2).unwrap();
         assert_eq!(
             pages,
-            [("https://bollyflix.frl/selected/".to_owned(), "720p".into())]
+            [(
+                "https://new.bollyflix.ng/selected/".to_owned(),
+                "720p".into()
+            )]
         );
         assert!(!matches_season("Season 02-03 1080p", 2));
         assert!(!matches_season("Season 02 Episodes 1 to 8", 2));

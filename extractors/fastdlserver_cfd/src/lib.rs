@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! FastDLServer CFD. Only the original, selected public file-page origin is granted.
+//! FastDLServer public file routes on the two declared origins.
 #[path = "../../hubcloud_mov/src/controls.rs"]
 mod controls;
 #[path = "../../hubcloud_mov/src/lookup.rs"]

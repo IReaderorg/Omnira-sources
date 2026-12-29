@@ -284,6 +284,7 @@ mod tests {
 
     #[test]
     fn no_fabricated_query_or_unapproved_page() {
+        assert!(service("https://gdflix.io/file/Other_09?private=1").is_none());
         let root = "https://gdflix.io";
         assert!(local_entry(
             root,

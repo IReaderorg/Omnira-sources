@@ -12,9 +12,9 @@
       },
       "responses": [
         {
-          "url": "https://bollyflix.frl/",
+          "url": "https://new.bollyflix.ng/",
           "contentType": "text/html",
-          "body": "<div class=\"post-cards\"><article><a href=\"https://bollyflix.frl/field-test-2024/\" title=\"Download Field Test\"><div><img src=\"https://bollyflix.frl/img/field.jpg\"></div></a></article><article><a href=\"https://bollyflix.frl/field-test-2024/\" title=\"Download Field Test\"><div><img src=\"https://bollyflix.frl/img/field.jpg\"></div></a></article><article><a href=\"/go/?id=2\" title=\"Redirect\"></a></article></div>"
+          "body": "<div class=\"post-cards\"><article><a href=\"https://new.bollyflix.ng/field-test-2024/\" title=\"Download Field Test\"><div><img src=\"https://new.bollyflix.ng/img/field.jpg\"></div></a></article><article><a href=\"https://new.bollyflix.ng/field-test-2024/\" title=\"Download Field Test\"><div><img src=\"https://new.bollyflix.ng/img/field.jpg\"></div></a></article><article><a href=\"/go/?id=2\" title=\"Redirect\"></a></article></div>"
         }
       ],
       "expect": {
@@ -22,9 +22,9 @@
         "page": {
           "books": [
             {
-              "key": "https://bollyflix.frl/field-test-2024/",
+              "key": "https://new.bollyflix.ng/field-test-2024/",
               "title": "Field Test",
-              "cover_url": "https://bollyflix.frl/img/field.jpg"
+              "cover_url": "https://new.bollyflix.ng/img/field.jpg"
             }
           ],
           "has_next_page": true
@@ -41,9 +41,9 @@
       },
       "responses": [
         {
-          "url": "https://bollyflix.frl/movies/bollywood/page/2",
+          "url": "https://new.bollyflix.ng/movies/bollywood/page/2",
           "contentType": "text/html",
-          "body": "<div class=\"post-cards\"><article><a href=\"https://bollyflix.frl/field-test-2024/\" title=\"Download Field Test\"><div><img src=\"https://bollyflix.frl/img/field.jpg\"></div></a></article><article><a href=\"https://bollyflix.frl/field-test-2024/\" title=\"Download Field Test\"><div><img src=\"https://bollyflix.frl/img/field.jpg\"></div></a></article><article><a href=\"/go/?id=2\" title=\"Redirect\"></a></article></div>"
+          "body": "<div class=\"post-cards\"><article><a href=\"https://new.bollyflix.ng/field-test-2024/\" title=\"Download Field Test\"><div><img src=\"https://new.bollyflix.ng/img/field.jpg\"></div></a></article><article><a href=\"https://new.bollyflix.ng/field-test-2024/\" title=\"Download Field Test\"><div><img src=\"https://new.bollyflix.ng/img/field.jpg\"></div></a></article><article><a href=\"/go/?id=2\" title=\"Redirect\"></a></article></div>"
         }
       ],
       "expect": {
@@ -51,9 +51,9 @@
         "page": {
           "books": [
             {
-              "key": "https://bollyflix.frl/field-test-2024/",
+              "key": "https://new.bollyflix.ng/field-test-2024/",
               "title": "Field Test",
-              "cover_url": "https://bollyflix.frl/img/field.jpg"
+              "cover_url": "https://new.bollyflix.ng/img/field.jpg"
             }
           ],
           "has_next_page": true
@@ -70,9 +70,9 @@
       },
       "responses": [
         {
-          "url": "https://bollyflix.frl/search/Field%20Test/page/2/",
+          "url": "https://new.bollyflix.ng/search/Field%20Test/page/2/",
           "contentType": "text/html",
-          "body": "<div class=\"post-cards\"><article><a href=\"https://bollyflix.frl/field-test-2024/\" title=\"Download Field Test\"><div><img src=\"https://bollyflix.frl/img/field.jpg\"></div></a></article><article><a href=\"https://bollyflix.frl/field-test-2024/\" title=\"Download Field Test\"><div><img src=\"https://bollyflix.frl/img/field.jpg\"></div></a></article><article><a href=\"/go/?id=2\" title=\"Redirect\"></a></article></div>"
+          "body": "<div class=\"post-cards\"><article><a href=\"https://new.bollyflix.ng/field-test-2024/\" title=\"Download Field Test\"><div><img src=\"https://new.bollyflix.ng/img/field.jpg\"></div></a></article><article><a href=\"https://new.bollyflix.ng/field-test-2024/\" title=\"Download Field Test\"><div><img src=\"https://new.bollyflix.ng/img/field.jpg\"></div></a></article><article><a href=\"/go/?id=2\" title=\"Redirect\"></a></article></div>"
         }
       ],
       "expect": {
@@ -80,9 +80,9 @@
         "page": {
           "books": [
             {
-              "key": "https://bollyflix.frl/field-test-2024/",
+              "key": "https://new.bollyflix.ng/field-test-2024/",
               "title": "Field Test",
-              "cover_url": "https://bollyflix.frl/img/field.jpg"
+              "cover_url": "https://new.bollyflix.ng/img/field.jpg"
             }
           ],
           "has_next_page": true
@@ -99,7 +99,7 @@
       },
       "responses": [
         {
-          "url": "https://bollyflix.frl/search/Field%20Test/page/3/",
+          "url": "https://new.bollyflix.ng/search/Field%20Test/page/3/",
           "contentType": "text/html",
           "body": "<div class=\"post-cards\"></div>"
         }
@@ -116,11 +116,11 @@
       "name": "film-details",
       "request": {
         "op": "book_details",
-        "book_key": "https://bollyflix.frl/field-test-2024/"
+        "book_key": "https://new.bollyflix.ng/field-test-2024/"
       },
       "responses": [
         {
-          "url": "https://bollyflix.frl/field-test-2024/",
+          "url": "https://new.bollyflix.ng/field-test-2024/",
           "contentType": "text/html",
           "body": "<title>Download Field Test</title><meta property=\"og:image\" content=\"/img/field.jpg\"><main><p><img src=\"/img/field.jpg\"></p><div class=\"imdbwp__teaser\">Film notes</div><span id=\"summary\">Film notes</span></main>"
         }
@@ -128,9 +128,9 @@
       "expect": {
         "kind": "book_details",
         "details": {
-          "key": "https://bollyflix.frl/field-test-2024/",
+          "key": "https://new.bollyflix.ng/field-test-2024/",
           "title": "Field Test",
-          "cover_url": "https://bollyflix.frl/img/field.jpg",
+          "cover_url": "https://new.bollyflix.ng/img/field.jpg",
           "description": "Film notes"
         }
       }
@@ -170,7 +170,7 @@
       },
       "responses": [
         {
-          "url": "https://bollyflix.frl/field-test-2024/",
+          "url": "https://new.bollyflix.ng/field-test-2024/",
           "contentType": "text/html",
           "body": "<title>Download Field Test</title><meta property=\"og:image\" content=\"/img/field.jpg\"><main><p><img src=\"/img/field.jpg\"></p><div class=\"imdbwp__teaser\">Film notes</div><span id=\"summary\">Film notes</span></main>"
         }
@@ -204,7 +204,7 @@
       },
       "responses": [
         {
-          "url": "https://bollyflix.frl/field-test-2024/",
+          "url": "https://new.bollyflix.ng/field-test-2024/",
           "contentType": "text/html",
           "body": "<title>Download Field Test</title><meta property=\"og:image\" content=\"/img/field.jpg\"><main><p><img src=\"/img/field.jpg\"></p><div class=\"imdbwp__teaser\">Film notes</div><span id=\"summary\">Film notes</span><a class=\"dl\" href=\"https://fastdlserver.example.org/button\">FastDLServer</a></main>"
         }
@@ -237,7 +237,7 @@
       },
       "responses": [
         {
-          "url": "https://bollyflix.frl/field-test-2024/",
+          "url": "https://new.bollyflix.ng/field-test-2024/",
           "contentType": "text/html",
           "body": "<title>Service unavailable</title><p>Please return later</p>"
         }
@@ -253,7 +253,7 @@
       },
       "responses": [
         {
-          "url": "https://bollyflix.frl/field-series/",
+          "url": "https://new.bollyflix.ng/field-series/",
           "contentType": "text/html",
           "body": "<title>Download Field Series</title><meta property=\"og:image\" content=\"/img/field.jpg\"><main><p><img src=\"/img/field.jpg\"></p><div class=\"imdbwp__teaser\">Film notes</div><span id=\"summary\">Film notes</span><h3>Season 2 Episode 1</h3><h3>S01E02 720p</h3><h3>S01E02 1080p</h3><h3>S01E03 Zip</h3><p><a class=\"maxbutton-episode-links\" href=\"https://other.example.org/no\">Download</a></p></main>"
         }
@@ -309,7 +309,7 @@
       },
       "responses": [
         {
-          "url": "https://bollyflix.frl/field-series/",
+          "url": "https://new.bollyflix.ng/field-series/",
           "contentType": "text/html",
           "body": "<title>Download Field Series</title><meta property=\"og:image\" content=\"/img/field.jpg\"><main><p><img src=\"/img/field.jpg\"></p><div class=\"imdbwp__teaser\">Film notes</div><span id=\"summary\">Film notes</span><h3>Season 1 720p</h3><p><a class=\"dl\" href=\"/go/?id=1\">Download</a></p></main>"
         }
@@ -342,7 +342,7 @@
       },
       "responses": [
         {
-          "url": "https://bollyflix.frl/field-test-2024/",
+          "url": "https://new.bollyflix.ng/field-test-2024/",
           "contentType": "text/html",
           "body": "<title>Download Field Test</title><meta property=\"og:image\" content=\"/img/field.jpg\"><main><p><img src=\"/img/field.jpg\"></p><div class=\"imdbwp__teaser\">Film notes</div><span id=\"summary\">Film notes</span><a class=\"dl\" href=\"/media/main.webm\">1080p</a></main>"
         }
@@ -388,12 +388,12 @@
         "work_key": "links.v1.builtin.article.m.film.field-test-2024."
       },
       "grants": [
-        "https://bollyflix.frl"
+        "https://new.bollyflix.ng"
       ],
       "playbackProvider": "article",
       "responses": [
         {
-          "url": "https://bollyflix.frl/field-test-2024/",
+          "url": "https://new.bollyflix.ng/field-test-2024/",
           "contentType": "text/html",
           "body": "<title>Download Field Test</title><meta property=\"og:image\" content=\"/img/field.jpg\"><main><p><img src=\"/img/field.jpg\"></p><div class=\"imdbwp__teaser\">Film notes</div><span id=\"summary\">Film notes</span><a class=\"dl\" href=\"/media/main.webm\">1080p</a></main>"
         }
@@ -413,7 +413,7 @@
                     {
                       "kind": "video",
                       "format": "webm",
-                      "height": 1080,
+                      "label": "BollyFlix 1080p",
                       "seekable": true
                     }
                   ]
@@ -433,7 +433,7 @@
       },
       "responses": [
         {
-          "url": "https://bollyflix.frl/field-series/",
+          "url": "https://new.bollyflix.ng/field-series/",
           "contentType": "text/html",
           "body": "<title>Download Field Series</title><meta property=\"og:image\" content=\"/img/field.jpg\"><main><p><img src=\"/img/field.jpg\"></p><div class=\"imdbwp__teaser\">Film notes</div><span id=\"summary\">Film notes</span><h3>Season 2 Episode 1</h3><h3>S01E02 720p <a href=\"/media/main.m3u8\" hreflang=\"ja\">Video</a> <a href=\"/media/en.vtt\" srclang=\"en\">English</a></h3><h3>S01E02 1080p</h3><h3>S01E03 Zip</h3><p><a class=\"maxbutton-episode-links\" href=\"https://other.example.org/no\">Download</a></p></main>"
         }
@@ -502,12 +502,12 @@
         "work_key": "links.v1.builtin.article.s.S01E02.field-series."
       },
       "grants": [
-        "https://bollyflix.frl"
+        "https://new.bollyflix.ng"
       ],
       "playbackProvider": "article",
       "responses": [
         {
-          "url": "https://bollyflix.frl/field-series/",
+          "url": "https://new.bollyflix.ng/field-series/",
           "contentType": "text/html",
           "body": "<title>Download Field Series</title><meta property=\"og:image\" content=\"/img/field.jpg\"><main><p><img src=\"/img/field.jpg\"></p><div class=\"imdbwp__teaser\">Film notes</div><span id=\"summary\">Film notes</span><h3>Season 2 Episode 1</h3><h3>S01E02 720p <a href=\"/media/main.m3u8\" hreflang=\"ja\">Video</a> <a href=\"/media/en.vtt\" srclang=\"en\">English</a></h3><h3>S01E02 1080p</h3><h3>S01E03 Zip</h3><p><a class=\"maxbutton-episode-links\" href=\"https://other.example.org/no\">Download</a></p></main>"
         }
@@ -528,7 +528,7 @@
                       "kind": "video",
                       "language": "ja",
                       "format": "hls",
-                      "height": 720,
+                      "label": "BollyFlix 720p",
                       "seekable": true,
                       "adaptive": true
                     },
@@ -553,12 +553,12 @@
         "work_key": "links.v1.builtin.article.s.S01E02.field-series."
       },
       "grants": [
-        "https://bollyflix.frl"
+        "https://new.bollyflix.ng"
       ],
       "playbackProvider": "article",
       "responses": [
         {
-          "url": "https://bollyflix.frl/field-series/",
+          "url": "https://new.bollyflix.ng/field-series/",
           "contentType": "text/html",
           "body": "<title>Download Field Series</title><meta property=\"og:image\" content=\"/img/field.jpg\"><main><p><img src=\"/img/field.jpg\"></p><div class=\"imdbwp__teaser\">Film notes</div><span id=\"summary\">Film notes</span><h3>Season 2 Episode 1</h3><h3>S01E02 720p</h3><h3>S01E02 1080p</h3><h3>S01E03 Zip</h3><p><a class=\"maxbutton-episode-links\" href=\"https://other.example.org/no\">Download</a></p></main>"
         }
@@ -573,6 +573,96 @@
         "work_key": "links.v1.builtin.article.s.S01E02.field-series."
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "movie-gdflix-route",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "field-test-2024/",
+        "role": "playback_index"
+      },
+      "responses": [
+        {
+          "url": "https://new.bollyflix.ng/field-test-2024/",
+          "contentType": "text/html",
+          "body": "<title>Download Field Test</title><meta property=\"og:image\" content=\"/img/field.jpg\"><main><p><img src=\"/img/field.jpg\"></p><div class=\"imdbwp__teaser\">Film notes</div><span id=\"summary\">Film notes</span><a class=\"dl\" href=\"https://gdflix.dev/file/River_09\">GDFlix</a></main>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "field-test-2024/",
+          "kind": "mixed",
+          "title": "BollyFlix",
+          "parts": [
+            {
+              "key": "film",
+              "kind": "movie",
+              "title": "Field Test",
+              "segments": [
+                {
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "GDFlix",
+                      "deferred_key": "extract/host/gdflix.dev/csx1.file.River_09"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "collections": []
+        }
+      }
+    },
+    {
+      "name": "movie-listed-file-button",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "field-test-2024/",
+        "role": "playback_index"
+      },
+      "responses": [
+        {
+          "url": "https://new.bollyflix.ng/field-test-2024/",
+          "contentType": "text/html",
+          "body": "<title>Download Field Test</title><meta property=\"og:image\" content=\"/img/field.jpg\"><main><p><img src=\"/img/field.jpg\"></p><div class=\"imdbwp__teaser\">Film notes</div><span id=\"summary\">Film notes</span><h5>Hindi English 720p</h5><p><a class=\"dl\" href=\"https://dl.fastdlserver.site/?id=AbAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==&type=file\">Drive</a></p></main>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "field-test-2024/",
+          "kind": "mixed",
+          "title": "BollyFlix",
+          "parts": [
+            {
+              "key": "film",
+              "kind": "movie",
+              "title": "Field Test",
+              "segments": [
+                {
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/host/dl.fastdlserver.site/fd1.AbAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                      "label": "FastDLServer 720p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "collections": []
+        }
+      }
     }
   ]
 }

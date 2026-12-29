@@ -109,7 +109,13 @@ fn collect<S: Site>(doc: &Node, parent: Option<&str>) -> Result<Vec<Link>> {
             let Some(href) = link.attr("href") else {
                 continue;
             };
-            let Some(url) = target(S::ORIGINS[0], &href) else {
+            let url = if S::PROFILE == Profile::Bolly
+                && crate::file_button::fastdl_key(&href).is_some()
+            {
+                href
+            } else if let Some(url) = target(S::ORIGINS[0], &href) {
+                url
+            } else {
                 continue;
             };
             let button = link.text();
@@ -297,7 +303,7 @@ fn attach<S: Site>(
             if let Some(height) = heights.next()
                 && heights.all(|other| other == height)
             {
-                track.height = Some(height);
+                // A quality label alone supplies no width for a dimensions pair.
                 track.label.push_str(&format!(" {height}p"));
             }
         }

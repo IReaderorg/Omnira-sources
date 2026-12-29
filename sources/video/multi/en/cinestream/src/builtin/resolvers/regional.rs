@@ -52,7 +52,7 @@ const MLS: Site = Site {
 const BOLLY: Site = Site {
     key: "bollyflix",
     name: "Bollyflix",
-    origin: "https://bollyflix.frl",
+    origin: "https://new.bollyflix.ng",
 };
 const AKWAM: Site = Site {
     key: "akwam",

@@ -100,7 +100,7 @@
           },
           "status": 307,
           "headers": {
-            "location": "https://gdflix.io/file/Other_09?private=1"
+            "location": "https://fastdlserver.cfd/d/Other_09?private=1"
           }
         }
       ],
@@ -221,6 +221,69 @@
         }
       ],
       "expectError": "source.removed"
+    },
+    {
+      "name": "listed-movie-redirect",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "fd1.AbAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      },
+      "grants": [
+        "https://dl.fastdlserver.site"
+      ],
+      "responses": [
+        {
+          "url": "https://dl.fastdlserver.site/?id=AbAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==&type=file",
+          "contentType": "text/html",
+          "body": "",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 302,
+          "headers": {
+            "location": "https://gdflix.dev/file/River_09"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "fd1.AbAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "GDFlix",
+                      "deferred_key": "extract/host/gdflix.dev/csx1.file.River_09",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "reject-arbitrary-query",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "fd1.bad"
+      },
+      "grants": [
+        "https://dl.fastdlserver.site"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
     }
   ]
 }

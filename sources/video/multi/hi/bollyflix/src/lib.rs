@@ -10,7 +10,7 @@ impl Site for Provider {
     const PROFILE: Profile = Profile::Bolly;
     const DESCRIPTION: &'static str =
         "फ़िल्में और सीरीज़ देखें। प्लेबैक उपलब्ध वीडियो लिंक और इंस्टॉल किए गए एक्सट्रैक्टर पर निर्भर है।";
-    const ORIGINS: &'static [&'static str] = &["https://bollyflix.frl"];
+    const ORIGINS: &'static [&'static str] = &["https://new.bollyflix.ng"];
     const RESOLVERS: &'static [csx_catalog::Resolver] = &[
         csx_catalog::binding::<Self>(),
         csx_catalog::pages_binding::<Self>(),
