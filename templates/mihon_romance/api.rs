@@ -179,6 +179,19 @@ fn linked_catalog(input: &str, n: u32) -> ResultOf<BookPage> {
     }
     if n > 1 { return Ok(BookPage { books: vec![], has_next_page: false }); }
     let book = match (MODULE, segments.as_slice()) {
+        ("alkhariqun", ["comics" | "share", slug, ..])
+        | ("arabtoons" | "rocksmanga" | "iimanga", ["manga", slug, ..]) => details(clean(slug)?)?,
+        ("mangaswat", ["series", id, ..]) => details(decimal(id)?)?,
+        ("mangaswat", ["chapter", id, ..]) => {
+            let row = load(&endpoint(CONFIG.reader[0], "", decimal(id)?, 1, ""))?;
+            let parent = scalar(&row["serie"]["id"])?;
+            details(decimal(&parent)?)?
+        }
+        ("mangatuk", ["series" | "manga", slug, ..]) => {
+            let row = load(&format!("https://api.mangatuk.com/api/catalog/series/by-slug/{}", clean(slug)?))?;
+            if row["slug"].as_str() != Some(*slug) { return Err(BAD.into()); }
+            describe_api(clean(required(&row["id"])?)?, &row)?
+        }
         ("mangaar", ["manga", part, ..]) => details(decimal(part.split('-').next().ok_or(BAD)?)?)?,
         ("punkrecords", ["manga", part, ..]) | ("eshadow", ["manga" | "read", part, ..])
         | ("sssscanlator", ["obra" | "ler", part, ..]) => details(clean(part)?)?,
@@ -248,7 +261,7 @@ fn banchan_title(row: &Value, multi: bool) -> ResultOf<String> {
 
 pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookPage> {
     if MODULE=="lectormangalat" {return lat::catalog(mode,q,n,f);}
-    if mode == "search" && q.starts_with("https://") && matches!(MODULE, "mangaar" | "banchanscan" | "punkrecords" | "brscans" | "egotoons" | "sssscanlator" | "eshadow") {
+    if mode == "search" && q.starts_with("https://") && matches!(MODULE, "mangaar" | "banchanscan" | "punkrecords" | "brscans" | "egotoons" | "sssscanlator" | "eshadow" | "alkhariqun" | "arabtoons" | "mangaswat" | "mangatuk" | "iimanga" | "rocksmanga") {
         return linked_catalog(q, n);
     }
     let template = CONFIG.routes[match mode { "popular" => 0, "latest" => 1, _ => 2 }];
@@ -509,16 +522,22 @@ fn library_item<'a>(data: &'a Value,path: &str) -> ResultOf<&'a Value> {
 pub fn details(path: &str) -> ResultOf<BookDetails> {
     if MODULE=="lectormangalat" {return lat::details(path);}
     if MODULE=="bdplus" { return french::details(path); }
-    let [route, object, title, poster, synopsis, author, status, genres, label] = CONFIG.details;
+    let [route, object, ..] = CONFIG.details;
     let response = load(&endpoint(route,path,"",1,""))?;
     let data = if matches!(MODULE,"fokascans"|"yuriisland") { library_item(&response,path)? }
         else if MODULE == "dynasty" && response.get("data").is_none() { &response } else { pointer(&response,object)? };
+    describe_api(path, data)
+}
+
+fn describe_api(path: &str, data: &Value) -> ResultOf<BookDetails> {
+    let [_, _, title, poster, synopsis, author, status, genres, label] = CONFIG.details;
     if MODULE == "taimumangas" && data["adult"] == true && !crate::MATURE { return Err(DENIED.into()); }
     let mut authors = Vec::new();
     for name in author.split('|').filter(|v| !v.is_empty()) {
         if let Some(value) = value(data,name) { authors.push(value); }
         else { authors.extend(list(&data[name],"name")); }
     }
+    if MODULE == "rocksmanga" { authors.extend(list(&data["artists"], "name")); }
     if MODULE=="mangasoriginesfr" {
         authors=list(&data["auteurs"],"");
         authors.extend(list(&data["artistes"],""));
@@ -539,16 +558,40 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     } else if MODULE == "platinumlilyscan" {
         data["genres"].as_array().into_iter().flatten().filter_map(|v| string(&v["genre"]["name"])).collect()
     } else { list(&data[genres],label) };
+    let mut description = value(data, synopsis);
+    let aliases = match MODULE {
+        "iimanga" => list(&data["altNames"], "").join("، "),
+        "arabtoons" => value(data,"alternativeTitle").unwrap_or_default(),
+        "mangatuk" => value(data,"associatedNames").unwrap_or_default(),
+        "mangaswat" => value(data,"alternative").unwrap_or_default().replace('|', "، "),
+        "rocksmanga" => {
+            let raw = value(data, "alternative_titles").unwrap_or_default();
+            if raw.starts_with('[') {
+                serde_json::from_str::<Value>(&raw).ok().map(|v| list(&v,"title").join("، ")).unwrap_or_default()
+            } else { raw }
+        }
+        _ => String::new(),
+    };
+    detail_line(&mut description, "أسماء أخرى", &aliases);
+    let state = value(data, status);
+    let state = match (MODULE, state.as_deref()) {
+        ("mangaswat", Some("79")) | ("arabtoons", Some("1")) => Some("Ongoing".into()),
+        ("mangaswat", Some("80")) | ("arabtoons", Some("2")) => Some("Completed".into()),
+        ("mangaswat", Some("81")) | ("arabtoons", Some("4")) => Some("On hiatus".into()),
+        ("arabtoons", Some("3")) => Some("Cancelled".into()),
+        ("mangaswat" | "arabtoons", _) => None,
+        _ => state,
+    };
     Ok(BookDetails {
         key: format!("{SITE}/{path}"), title: value(data,title).ok_or(BAD)?, cover_url: art(data,poster),
-        description: value(data,synopsis), author: (!authors.is_empty()).then(|| authors.join(", ")),
-        status: value(data,status), genres: tags,
+        description, author: (!authors.is_empty()).then(|| authors.join(", ")),
+        status: state, genres: tags,
     })
 }
 
 pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     if MODULE=="lectormangalat" {return lat::index(path,n);}
-    if matches!(MODULE, "dynasty" | "egotoons") { return complete_index(path, n, index_page); }
+    if matches!(MODULE, "dynasty" | "egotoons" | "mangaswat") { return complete_index(path, n, index_page); }
     index_page(path, n)
 }
 

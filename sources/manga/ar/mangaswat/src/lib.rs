@@ -21,7 +21,7 @@ const MODULE: &str = "mangaswat";
 const CONFIG: provider::Api = provider::Api {
     routes: ["https://appswat.com/v2/api/v2/series/?order_by=-followers_count&page_size=100&page={page}", "https://appswat.com/v2/api/v2/series/releases/?page_size=100&page={page}", "https://appswat.com/v2/api/v2/series/?search={query}&page_size=100&page={page}"],
     catalog: ["/results", "id|serie_id", "title", "poster/medium", "next"],
-    details: ["https://appswat.com/v2/api/v2/series/{work}/", "", "title", "poster/medium", "story", "", "status/id", "genres", "name"],
+    details: ["https://appswat.com/v2/api/v2/series/{work}/", "", "title", "poster/medium", "story", "author/name|artist/name", "status/id", "genres", "name"],
     index: ["https://appswat.com/v2/api/v2/series/{work}/chapters/?order_by=-order&page_size=200&page={page}", "/results", "id", "chapter", "chapter", "created_at", "next"],
     reader: ["https://appswat.com/v2/api/v2/chapters/{chapter}/", "/images", "image", "order"],
     filters: &[("order_by", "ترتيب"), ("genres", "التصنيف")],

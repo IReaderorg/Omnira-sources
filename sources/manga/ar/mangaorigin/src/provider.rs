@@ -7,7 +7,7 @@ pub fn validate(path:&str)->ResultOf<()> {
     let mut parts=path.split('/');
     let year=parts.next().ok_or(BAD)?;
     let month=parts.next().ok_or(BAD)?;
-    if year.len()!=4 || month.len()!=2 || !path.ends_with(".html") || local_path(&format!("/{path}"))?!=path {return Err(DENIED.into());}
+    if parts.next().is_none() || parts.next().is_some() || year.len()!=4 || month.len()!=2 || !path.ends_with(".html") || local_path(&format!("/{path}"))?!=path {return Err(DENIED.into());}
     decimal(year)?;
     decimal(month)?;
     Ok(())
@@ -43,6 +43,10 @@ fn label(row:&Value)->Option<String> {
     list(&row["category"],"term").into_iter().find(|t|!t.chars().any(|c|('\u{0600}'..='\u{06ff}').contains(&c)))
 }
 pub fn catalog(_:&str,q:&str,n:u32,f:&[FilterValue])->ResultOf<BookPage> {
+    if q.starts_with("https://") {
+        if n > 1 { return Ok(BookPage { books: vec![], has_next_page: false }); }
+        return linked_series(q);
+    }
     let genre=filter_text(f,"genre");
     let mut terms="\"جميع الفصول\"".to_string();
     if !genre.is_empty(){terms.push_str(&format!(" label:\"{genre}\""));}
@@ -58,11 +62,41 @@ pub fn catalog(_:&str,q:&str,n:u32,f:&[FilterValue])->ResultOf<BookPage> {
     }
     Ok(BookPage {books,has_next_page:rows.len()>25})
 }
+fn linked_series(input: &str) -> ResultOf<BookPage> {
+    let path = public_link(input, &["mangaoriginread.blogspot.com"])?.split('?').next().ok_or(BAD)?;
+    let series = if let Some(name) = path.strip_prefix("search/label/") {
+        link_text(name)?
+    } else {
+        let entry = match post(SITE, path, "default") {
+            Err(code) if code == "source.removed" && input.starts_with(&format!("{READER}/")) =>
+                post(READER, path, "summary")?,
+            other => other?,
+        };
+        if fields(&entry).is_ok() { return Ok(one_book(details(&path_of(&entry, SITE)?)?)); }
+        label(&entry).ok_or(BAD)?
+    };
+    if series.contains('"') || series.len() > 384 { return Err(BAD.into()); }
+    let mut url = format!("{SITE}/feeds/posts/summary?alt=json");
+    parameter(&mut url, "q", &format!("\"جميع الفصول\" label:\"{series}\""));
+    let feed = xhr_json(&format!("{url}&max-results=5"))?;
+    let mut matches = entries(&feed).iter().filter(|entry|
+        fields(entry).is_ok() && list(&entry["category"], "term").contains(&series));
+    let entry = matches.next().ok_or(BAD)?;
+    if matches.next().is_some() { return Err(BAD.into()); }
+    Ok(one_book(details(&path_of(entry, SITE)?)?))
+}
+
 pub fn details(path:&str)->ResultOf<BookDetails> {
     let row=post(SITE,path,"default")?;
     let (title,art)=fields(&row)?;
     let text=public(Node::parse(required(&row["content"]["$t"])?)?)?.text();
-    let description=text.split_once("القصة:").map(|p|p.1.split("جميع الفصول").next().unwrap_or("").trim().to_string());
+    let mut description=text.split_once("القصة:").map(|p|p.1.split("جميع الفصول").next().unwrap_or("").trim().to_string());
+    if let Some((names, _)) = text.split_once("التصنيف:") {
+        let (latin, arabic) = names.split_at(names.find(|c| ('\u{0600}'..='\u{06ff}').contains(&c)).unwrap_or(names.len()));
+        let other = [latin.trim(), arabic.trim().trim_end_matches('.')].into_iter()
+            .filter(|s| !s.is_empty() && *s != title.as_str()).collect::<Vec<_>>();
+        detail_line(&mut description, "أسماء أخرى", &other.join("، "));
+    }
     let series=label(&row);
     let genres=list(&row["category"],"term").into_iter().filter(|t|Some(t)!=series.as_ref()).collect();
     Ok(BookDetails {key:format!("{SITE}/{path}"),title,cover_url:cover(art.as_deref()),author:None,status:None,description,genres})
@@ -88,7 +122,11 @@ fn reader_label(path:&str)->ResultOf<String> {
     Err(BAD.into())
 }
 pub fn chapters(path:&str,n:u32)->ResultOf<ChapterPage> {
+    if n != 1 { return Err("source.removed".into()); }
     let label=reader_label(path)?;
+    complete_index(path, n, |work, page| label_page(work, &label, page))
+}
+fn label_page(path:&str,label:&str,n:u32)->ResultOf<ChapterPage> {
     let url=format!("{READER}/feeds/posts/summary/-/{}?alt=json&start-index={}&max-results=50",encode(&label),u64::from(n-1)*50+1);
     let data=xhr_json(&url)?;
     let mut chapters=vec![];

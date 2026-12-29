@@ -7,7 +7,7 @@ fn posts()->String {format!("{SITE}/home/wp-json/wp/v2/posts?categories=21")}
 fn issue(path:&str)->ResultOf<Value> {
     let slug=path.trim_end_matches('/').rsplit('/').next().ok_or(BAD)?;
     let data=xhr_json(&format!("{}&slug={slug}&_fields={FIELDS}",posts()))?;
-    array(&data)?.iter().find(|row|row["link"].as_str().and_then(|s|local_path(s).ok()).as_deref()==Some(path))
+    array(&data)?.iter().find(|row|row["link"].as_str().and_then(|s|local_path(s).ok()).is_some_and(|p| p.trim_end_matches('/') == path.trim_end_matches('/')))
         .cloned().ok_or_else(||BAD.into())
 }
 fn reader(body:&Node)->ResultOf<String> {
@@ -26,6 +26,12 @@ fn info(row:&Value)->ResultOf<BookDetails> {
         author:None,genres:vec![],cover_url:cover(art.as_deref()),status:None,description:(!lines.is_empty()).then_some(lines)})
 }
 pub fn catalog(_mode:&str,q:&str,n:u32,_:&[FilterValue])->ResultOf<BookPage> {
+    if q.starts_with("https://") {
+        if n != 1 { return Ok(BookPage { books: vec![], has_next_page: false }); }
+        let path = public_link(q, &[])?.split('?').next().ok_or(BAD)?;
+        validate(path)?;
+        return Ok(one_book(details(path)?));
+    }
     let mut url=format!("{}&per_page=20&page={n}",posts());
     if !q.is_empty(){parameter(&mut url,"search",q);}
     let (data,total)=wordpress_posts(&format!("{url}&_fields={FIELDS}"))?;
