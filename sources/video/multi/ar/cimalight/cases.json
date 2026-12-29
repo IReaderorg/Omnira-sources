@@ -1,0 +1,361 @@
+{
+  "version": 1,
+  "source": "org.omnira.ar.cimalight",
+  "cases": [
+    {
+      "name": "public-search",
+      "request": {
+        "op": "search",
+        "query": "River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://r.cimalight.co/search.php?keywords=River",
+          "body": "<ul id=\"pm-grid\"><li><div class=\"caption\"><h3><a href=\"/series/river/\">River</a></h3></div></li><li><div class=\"caption\"><h3><a href=\"https://foreign.example.org/film/other\">Other</a></h3></div></li></ul>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://r.cimalight.co/series/river/",
+              "title": "River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "passive-catalog-no-requests",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "series/river/"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series/river/",
+          "kind": "series",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "ordered-episode-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "series/river/"
+      },
+      "responses": [
+        {
+          "url": "https://r.cimalight.co/series/river/",
+          "body": "<h1 itemprop=\"name\">River</h1><div class=\"SeasonsBox\"><div class=\"SeasonsEpisodesMain\"><button onclick=\"showTab(event, 'Season0')\">الموسم ٢</button><div id=\"Season0\" class=\"tabcontent\"><ul><li><a href=\"/episode/river-5/\" title=\"Episode 5\">الحلقة ٥</a></li><li><a href=\"/episode/river-3/\">الحلقة ٣</a></li></ul></div></div></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series/river/",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.cimalight": {
+              "values": {
+                "origin": "https://r.cimalight.co"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "d.e2-3.episode.river-3",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "cimalight",
+                      "server": "CimaLight",
+                      "deferred_key": "links.v1.builtin.cimalight.series.d.e2-3.episode.river-3"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "key": "d.e2-5.episode.river-5",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "cimalight",
+                      "server": "CimaLight",
+                      "deferred_key": "links.v1.builtin.cimalight.series.d.e2-5.episode.river-5"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "conflicting-episode-number",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "series/river/"
+      },
+      "responses": [
+        {
+          "url": "https://r.cimalight.co/series/river/",
+          "body": "<h1 itemprop=\"name\">River</h1><div class=\"SeasonsBox\"><div class=\"SeasonsEpisodesMain\"><button onclick=\"showTab(event, 'Season0')\">الموسم ٢</button><div id=\"Season0\" class=\"tabcontent\"><ul><li><a href=\"/episode/river-5/\" title=\"Episode 9\">الحلقة ٥</a></li><li><a href=\"/episode/river-3/\">الحلقة ٣</a></li></ul></div></div></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "film",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "movie/river/"
+      },
+      "responses": [
+        {
+          "url": "https://r.cimalight.co/movie/river/",
+          "body": "<h1 itemprop=\"name\">River</h1>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "movie/river/",
+          "kind": "movie",
+          "metadata": {
+            "omnira.playback.provider.cimalight": {
+              "values": {
+                "origin": "https://r.cimalight.co"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "d.film.movie.river",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "cimalight",
+                      "server": "CimaLight",
+                      "deferred_key": "links.v1.builtin.cimalight.movie.d.film.movie.river"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "approved-watch-controls",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cimalight.series.d.e2-5.episode.river-5"
+      },
+      "playbackProvider": "cimalight",
+      "grants": [
+        "https://r.cimalight.co"
+      ],
+      "responses": [
+        {
+          "url": "https://r.cimalight.co/episode/river-5/",
+          "body": "<h1 itemprop=\"name\">River S2E05</h1><div id=\"BiBplayer\"><a class=\"xtgo\" href=\"/watch/river-5/\">Open</a></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://r.cimalight.co/watch/river-5/",
+          "body": "<div class=\"embeding\"><ul><li data-embed=\"https://media.example.org/clip.mp4\">720p</li><li data-embed=\"https://vidoza.net/embed-River005.html\">Server 2</li><li data-embed=\"https://media.example.org/private.mp4\" data-drm=\"required\">Restricted</li></ul></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "server": "CimaLight",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Vidoza",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.River005",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "wrong-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cimalight.series.d.e2-5.episode.river-5"
+      },
+      "playbackProvider": "cimalight",
+      "grants": [
+        "https://r.cimalight.co"
+      ],
+      "responses": [
+        {
+          "url": "https://r.cimalight.co/episode/river-5/",
+          "body": "<h1 itemprop=\"name\">River S2E07</h1><div id=\"BiBplayer\"><a class=\"xtgo\" href=\"/watch/river-5/\">Open</a></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "no-foreign-request",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cimalight.movie.d.film.movie.river"
+      },
+      "playbackProvider": "cimalight",
+      "grants": [
+        "https://r.cimalight.co"
+      ],
+      "responses": [
+        {
+          "url": "https://r.cimalight.co/movie/river/",
+          "body": "<h1 itemprop=\"name\">River</h1><div id=\"BiBplayer\"><a class=\"xtgo\" href=\"https://outside.example.org/wrapped/\">Open</a></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "protected-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cimalight.series.d.e2-5.episode.river-5"
+      },
+      "playbackProvider": "cimalight",
+      "grants": [
+        "https://r.cimalight.co"
+      ],
+      "responses": [
+        {
+          "url": "https://r.cimalight.co/episode/river-5/",
+          "body": "<h1 itemprop=\"name\">River S2E05</h1><div id=\"BiBplayer\"><a class=\"xtgo\" href=\"/watch/river-5/\">Open</a></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://r.cimalight.co/watch/river-5/",
+          "body": "<div class=\"embeding\"><ul><li data-embed=\"https://unreviewed.example.org/embedded\" data-cookie=\"required\">Blocked</li></ul></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-grant",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cimalight.series.d.e2-5.episode.river-5"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "stale-kind",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cimalight.movie.d.e2-5.episode.river-5"
+      },
+      "playbackProvider": "cimalight",
+      "grants": [
+        "https://r.cimalight.co"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}
