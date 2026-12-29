@@ -22,19 +22,61 @@ use std::collections::BTreeMap;
 
 // Only literal player controls. A signed or credential-bound row may
 // advertise a real-looking URL and still require a different callback.
-pub fn controls(body: &str, selector: &str, field: &'static str) -> Result<Vec<Row>> {
+fn control_rows(body: &str, selector: &str, field: &'static str, lazy: bool) -> Result<Vec<Row>> {
     let visible = format!(
         "{selector}{}:not([data-signed]):not([data-token]):not([data-auth]):not([data-secure-url])\
          :not([data-premium]):not([data-protected]):not([data-locked]):not([data-referrer])\
          :not([disabled]):not([aria-hidden=true]):not([srcdoc]):not(.paid)",
         arabic::PUBLIC,
     );
-    let rows = web::rows(body, &visible, &[
+    let fields = [
         ("", field), ("", "label"), ("", ""), ("", "type"), ("", "hreflang"),
         ("", "srclang"), ("", "data-quality"), ("", "title"), ("strong", ""),
         ("", "data-expiry"), ("", "data-expires"), ("", "data-expires-at"), ("", "expires"),
-    ], 64)?;
+        ("", "data-src"),
+    ];
+    web::rows(body, &visible, if lazy { &fields } else { &fields[..13] }, 64)
+}
+
+pub fn controls(body: &str, selector: &str, field: &'static str) -> Result<Vec<Row>> {
+    let rows = control_rows(body, selector, field, false)?;
     Ok(rows.into_iter().filter_map(control).collect())
+}
+
+// These two upstream lists explicitly call loadExtractor on a visible
+// iframe or data-server. Reject conflicting lazy URLs and evidence for a
+// different item before dropping any of the original labels.
+pub fn selected_controls(
+    body: &str, selector: &str, field: &'static str,
+    scope: Option<omnira_regional_video::episode::Coordinates>,
+) -> Result<Vec<Row>> {
+    let visible = format!("{selector}:not([data-crypt]):not([data-password]):not([aria-disabled=true])");
+    let lazy = field == "src";
+    let rows = control_rows(body, &visible, field, lazy)?;
+    Ok(rows.into_iter().filter_map(|row| scoped_row(row, lazy, scope)).collect())
+}
+
+fn scoped_row(
+    mut row: Row, with_lazy: bool, scope: Option<omnira_regional_video::episode::Coordinates>,
+) -> Option<Row> {
+    use omnira_regional_video::episode;
+    if with_lazy {
+        let lazy = row.pop().flatten();
+        let src = web::field(&row, 0).filter(|v| *v != "about:blank");
+        let alt = lazy.as_deref().map(str::trim).filter(|s| !s.is_empty());
+        if src.zip(alt).is_some_and(|(a,b)| a != b) { return None; }
+        row[0] = Some(src.or(alt)?.to_owned());
+    }
+    let url = web::field(&row, 0)?;
+    let mut found = scope.unwrap_or_default();
+    for label in [1, 2, 6, 7, 8].into_iter().filter_map(|i| web::field(&row, i))
+        .chain(std::iter::once(episode::filename(url)))
+    {
+        if arabic::blocked(label) { return None; }
+        found = episode::include(found, label)?;
+    }
+    if scope.is_none() && found != (None, None) { return None; }
+    control(row)
 }
 
 fn control(row: Row) -> Option<Row> {
@@ -60,7 +102,16 @@ fn control(row: Row) -> Option<Row> {
     Some(file)
 }
 
-fn expiry(row: &Row) -> Option<u64> {
+// Only normalized, seven-field rows from controls and selected_controls
+// can carry a parent lifetime. A child never gains a longer lifetime.
+pub fn cap(row: &mut Row, parent: Option<u64>) {
+    if row.len() == 7 && let Some(end) = parent {
+        let until = expiry(row).map_or(end, |value| value.min(end));
+        row[6] = Some(until.to_string());
+    }
+}
+
+pub fn expiry(row: &Row) -> Option<u64> {
     if row.len() != 7 { return None; }
     web::field(row, 6)?.parse().ok()
 }
@@ -294,6 +345,27 @@ mod tests {
         assert_eq!(track.deferred_key.as_deref(),
             Some("extract/org.omnira.en.koramauppublic/relay1.h.Film908"));
         assert!(track.url.is_none() && !track.cast && !track.download);
+    }
+
+    #[test]
+    fn episode_buttons_bind_even_when_a_quality_hides_the_title() {
+        let selected = Some((Some(2), Some(1)));
+        let mut row = vec![None; 14];
+        row[0] = Some("about:blank".into());
+        row[6] = Some("720p".into());
+        row[7] = Some("الحلقة ٢".into());
+        row[9] = Some("2100000000".into());
+        row[13] = Some("https://media.example.org/river.mp4".into());
+        assert!(scoped_row(row.clone(), true, selected).is_none());
+        row[7] = Some("S02E01".into());
+        assert!(scoped_row(row.clone(), true, None).is_none());
+        let mut item = scoped_row(row.clone(), true, selected).unwrap();
+        assert_eq!(item[0], row[13]);
+        cap(&mut item, Some(2_000_000_000));
+        cap(&mut item, Some(2_200_000_000));
+        assert_eq!(expiry(&item), Some(2_000_000_000));
+        row[0] = Some("https://media.example.org/other.mp4".into());
+        assert!(scoped_row(row, true, selected).is_none());
     }
 
     #[test]
