@@ -21,6 +21,13 @@ fn roster(c: &Madara, s: &Site, field: &str) -> ResultOf<Entries> {
         _ => format!("{}/{}/", s.base, c.directory),
     };
     let doc = s.get(&url)?;
+    let list=extract(c,s,field,&url,&doc)?;
+    remember(field,&list);
+    Ok(list)
+}
+
+fn extract(c:&Madara,s:&Site,field:&str,url:&str,doc:&Node) -> ResultOf<Entries> {
+    let provider=s.provider();
     let mut list = Entries::new();
     match provider {
         "noindexscan" => {
@@ -103,6 +110,71 @@ fn roster(c: &Madara, s: &Site, field: &str) -> ResultOf<Entries> {
     Ok(list)
 }
 
+// Only public display names are cached. A selection is always resolved
+// from the current provider menu. Offline schema calls do not do network IO.
+fn facet(id:&str) -> &'static str {
+    match id {
+        "language"=>"catalog.madara_languages.v1",
+        "parody"=>"catalog.madara_parodies.v1",
+        _=>"catalog.madara_genres.v1",
+    }
+}
+
+fn remember(field:&str,list:&Entries) {
+    if list.is_empty() {return;}
+    let mut labels=vec![];
+    let mut used=std::collections::BTreeSet::new();
+    let mut bytes=0;
+    for (name,code) in list {
+        let name=name.trim();
+        if name.is_empty() || name.len()>80 || name.contains([',','\r','\n']) || name.starts_with('@') ||
+            name=="-" || slug(code).is_err() || !used.insert(name.to_lowercase()) {continue;}
+        if bytes+name.len()>3200 || labels.len()>=96 {break;}
+        bytes+=name.len();
+        labels.push(name);
+    }
+    if !labels.is_empty() && let Ok(raw)=serde_json::to_string(&labels) && raw.len()<=4096 {
+        let _=omnira_source_sdk::host::settings::set(facet(field),&raw);
+    }
+}
+
+pub(super) fn learn(c:&Madara,s:&Site,doc:&Node,url:&str) {
+    if !supported(s) || c.route=="allporncomic" {return;}
+    for id in ["genre","language","parody"] {
+        if (id=="language" && c.route!="nhentaiyaoi") || (id=="parody" && c.route!="lgbtics") {continue;}
+        if let Ok(entries)=extract(c,s,id,url,doc) {remember(id,&entries);}
+    }
+}
+
+pub(super) fn choices(fields:&mut Vec<FilterDef>) {
+    for (id,label) in [("genre","Genre from catalog"),("exclude","Exclude genre from catalog"),
+        ("parody","Parody from catalog"),("language","Language from catalog")] {
+        if !fields.iter().any(|v|matches!(v,FilterDef::Text{id:name,..} if name==id)) {continue;}
+        let Some(raw)=omnira_source_sdk::host::settings::get(facet(id)).filter(|s|s.len()<=4096) else {continue};
+        let Ok(mut options)=serde_json::from_str::<Vec<String>>(&raw) else {continue};
+        if options.is_empty() || options.len()>96 || options.iter().any(|s|s.len()>80 || s.contains([',','\r','\n'])) {continue;}
+        options.insert(0,"-".into());
+        fields.push(FilterDef::Select {id:format!("menu_{id}"),label:label.into(),options});
+    }
+}
+
+fn merge(fields:&[FilterValue]) -> ResultOf<Vec<FilterValue>> {
+    let mut result=fields.to_vec();
+    for id in ["genre","exclude","parody","language"] {
+        let name=field(fields,&format!("menu_{id}"));
+        if name.is_empty() || name=="-" {continue;}
+        if name.len()>80 || name.contains(',') || name.starts_with('@') {return Err(INVALID.into());}
+        let token=format!("@{name}");
+        if let Some(entry)=result.iter_mut().find(|v|v.id==id) {
+            if !entry.value.trim().is_empty() && entry.value.trim()!=token {return Err(INVALID.into());}
+            entry.value=token;
+        } else {
+            result.push(FilterValue {id:id.into(),value:token});
+        }
+    }
+    Ok(result)
+}
+
 fn allporncomic(s: &Site, input: &str, query: bool) -> ResultOf<String> {
     let url = format!("{}/wp-json/madara-child/v1/genres", s.base);
     let response = s.request(HostHttpRequest::get(&url))?;
@@ -123,6 +195,8 @@ fn allporncomic(s: &Site, input: &str, query: bool) -> ResultOf<String> {
 }
 
 pub(super) fn resolve(c: &Madara, s: &Site, q: &str, fields: &[FilterValue]) -> ResultOf<Vec<FilterValue>> {
+    let merged=merge(fields)?;
+    let fields=merged.as_slice();
     if !supported(s) && !field(fields, "genre").is_empty() { return Err(UNSUPPORTED.into()); }
     let mut out = fields.to_vec();
     for entry in &mut out {
@@ -145,12 +219,35 @@ pub(super) fn resolve(c: &Madara, s: &Site, q: &str, fields: &[FilterValue]) -> 
             if values.len() >= 24 { return Err(LIMIT.into()); }
             if !language && !token.starts_with('@') { values.push(slug(token)?.to_owned()); continue; }
             let label = token.trim_start_matches('@').to_lowercase();
-            let (name, code) = list.iter().find(|(name, code)| name.trim().to_lowercase() == label
-                || (language && code == token)).ok_or(INVALID)?;
+            let mut choices=list.iter().filter(|(name,code)|name.trim().to_lowercase()==label
+                || (language && code==token));
+            let (name,code)=choices.next().ok_or(INVALID)?;
+            if choices.any(|(_,other)|other!=code) {return Err(INVALID.into());}
             if language && !q.is_empty() { values.push(name.trim().to_owned()); }
             else { values.push(slug(code)?.to_owned()); }
         }
+        let mut unique=std::collections::BTreeSet::new();
+        values.retain(|v|unique.insert(v.clone()));
         entry.value = values.join(",");
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod menu_cases {
+    use super::*;
+
+    #[test]
+    fn explicit_filters_are_never_overwritten_by_menu_defaults() {
+        let mut fields=[
+            FilterValue {id:"genre".into(),value:"school-life".into()},
+            FilterValue {id:"menu_genre".into(),value:"-".into()},
+            FilterValue {id:"menu_language".into(),value:"Español".into()},
+        ];
+        let resolved=merge(&fields).unwrap();
+        assert_eq!(field(&resolved,"genre"),"school-life");
+        assert_eq!(field(&resolved,"language"),"@Español");
+        fields[1].value="Fantasy".into();
+        assert!(merge(&fields).is_err());
+    }
 }
