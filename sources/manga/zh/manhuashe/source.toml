@@ -1,0 +1,11 @@
+id = "org.omnira.zh.manhuashe"
+name = "漫画社"
+lang = "zh"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhua"]
+nsfw = true
+origins = ["https://www.311s.com"]
+cover_origins = ["https://www.311s.com"]
+description = "漫画社 · zh manhua"
