@@ -1,0 +1,11 @@
+id = "org.omnira.de.huhu"
+name = "Huhu"
+lang = "de"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://mhub.mx"]
+cover_origins = ["https://image.tmdb.org"]
+description = "Filme und Serien auf Deutsch mit separat zu bestätigender Wiedergabe."
