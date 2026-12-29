@@ -246,6 +246,9 @@ impl Service for C3 {
     const ORIGINS: &'static [&'static str] = &[API];
     const PROVIDER: &'static str = "c3tv";
     const RESOLVER: &'static str = API;
+    const OPTIONAL_FEATURES: &'static [omnira_source_sdk::capabilities::Feature] = &[
+        europe_video::publication::TIME_UTILITY,
+    ];
     fn supports(id: &str, series: bool) -> bool {
         !series && slug(id).is_some()
     }
