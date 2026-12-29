@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "org.omnira.uk.hentaiukr",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.uk.hentaiukr",
+          "lang": "uk",
+          "nsfw": true,
+          "supports_latest": false
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://hentaiukr.com/search/objects.json",
+          "contentType": "application/json",
+          "body": "{\"manga\": [], \"maliopys\": [], \"korean\": [{\"name\": \"Море\", \"url\": \"/korean/sea/\", \"add_date\": \"2025-01-01 00:00:00\", \"tags\": []}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://hentaiukr.com/korean/sea/",
+              "title": "Море"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://hentaiukr.com/korean/sea//episode/korean/sea/"
+      },
+      "responses": [
+        {
+          "url": "https://hentaiukr.com/korean/sea/",
+          "contentType": "text/html",
+          "body": "<div class=\"info\"><div class=\"names\"><span id=\"name-ukr\">Море</span></div></div>"
+        },
+        {
+          "url": "https://hentaiukr.com/korean/sea/vertical_reader.html",
+          "contentType": "text/html",
+          "body": "<div class=\"reader\"><div class=\"page\"><img src=\"/b\"><img src=\"/a\"></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://hentaiukr.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://hentaiukr.com/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "korean/sea/",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
