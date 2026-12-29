@@ -1,0 +1,11 @@
+id = "org.omnira.ko.nameetoon"
+name = "나미툰"
+lang = "ko"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manhwa"]
+nsfw = true
+origins = ["https://namee134.asia", "https://mtoon174.asia", "https://foc145.asia"]
+cover_origins = ["https://namee134.asia", "https://mtoon174.asia", "https://foc145.asia"]
+description = "나미툰 · ko manhwa"
