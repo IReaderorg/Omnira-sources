@@ -3,7 +3,7 @@
 //! heading text inside each row so unrelated values are never attributed.
 use super::*;
 
-fn pair(doc: &Node, label: &str, sibling: &str, wanted: &str) -> ResultOf<Option<Node>> {
+pub(super) fn pair(doc: &Node, label: &str, sibling: &str, wanted: &str) -> ResultOf<Option<Node>> {
     let headings = doc.select(label)?;
     let values = doc.select(&format!("{label} + {sibling}"))?;
     if headings.len() != values.len() { return Ok(None); }
@@ -13,7 +13,7 @@ fn pair(doc: &Node, label: &str, sibling: &str, wanted: &str) -> ResultOf<Option
     Ok(None)
 }
 
-fn label_value(doc: &Node, label: &str, sibling: &str, wanted: &str) -> ResultOf<Option<String>> {
+pub(super) fn label_value(doc: &Node, label: &str, sibling: &str, wanted: &str) -> ResultOf<Option<String>> {
     Ok(pair(doc, label, sibling, wanted)?.map(|n| n.text().trim().to_owned()).filter(|s| !s.is_empty()))
 }
 
@@ -186,6 +186,11 @@ pub(super) fn finish(site: &Site, doc: &Node, mut book: BookDetails, mut people:
                 let lines = values(doc, "div.summary__content h2 ~ p")?;
                 book.description = (!lines.is_empty()).then(|| lines.join("\n\n"));
             }
+        }
+        "hentaitecanet" => {
+            let mut lines = values(doc, ".summary__content > h3 ~ *")?;
+            if lines.is_empty() { lines = values(doc, ".summary__content > *")?; }
+            if !lines.is_empty() { book.description = Some(lines.join("\n\n")); }
         }
         "topmanhuafan" => {
             let title = book.title.as_str();

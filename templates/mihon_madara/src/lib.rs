@@ -15,6 +15,8 @@ pub use omnira_source_sdk::{
 mod catalog;
 mod taxonomy;
 mod dates;
+mod edition;
+pub use edition::EditionInfo;
 mod routes;
 mod metadata;
 mod preferences;
@@ -53,6 +55,9 @@ pub trait Reader {
     fn browse(&self, site: &Site, listing: &str, page: u32, query: &str, filters: &[FilterValue]) -> ResultOf<BookPage>;
     fn details(&self, site: &Site, key: &str) -> ResultOf<BookDetails>;
     fn chapters(&self, site: &Site, key: &str) -> ResultOf<Vec<ChapterItem>>;
+    fn illustrated_index(&self, site: &Site, key: &str, _info: &mut EditionInfo) -> ResultOf<Vec<ChapterItem>> {
+        self.chapters(site, key)
+    }
     fn images(&self, site: &Site, key: &str) -> ResultOf<Vec<String>>;
     fn trailing_slash(&self) -> bool { true }
 }
@@ -249,7 +254,8 @@ impl<P: Profile> ExtendedSource for Guest<P> {
         edition.direction = Some("vertical");
         let page = r.cursor.as_deref().unwrap_or("1").parse::<u32>().map_err(|_| Failure::InvalidResponse)?;
         let start = offset(page).map_err(failure)?;
-        let chapters = reader.chapters(&site, &key).map_err(failure)?;
+        let mut info = EditionInfo::default();
+        let chapters = reader.illustrated_index(&site, &key, &mut info).map_err(failure)?;
         if chapters.len() > 10000 { return Err(Failure::InvalidResponse); }
         if let Some(part) = &r.part_key {
             // Rebind the selection to this work, language and current public chapter list.
@@ -258,8 +264,9 @@ impl<P: Profile> ExtendedSource for Guest<P> {
             let host = origin(urls.first().ok_or(Failure::InvalidResponse)?).map_err(failure)?.to_owned();
             if urls.iter().any(|u| origin(u).ok() != Some(host.as_str())) { return Err(Failure::Permission); }
             let images = edition.numbered_images(0, urls)?;
-            let chapter = edition.part(part, &row.title, images);
-            let reply = Page::from(edition.work(&r.work_key, site.name, vec![chapter]));
+            let mut chapter = edition.part(part, &row.title, images);
+            chapter.number = row.number.map(|n| n.to_string());
+            let reply = Page::from(info.work(&site, &edition, &r.work_key, vec![chapter]));
             if host != site.origin { return review_origin(r, reply, &host); }
             return Ok(reply);
         }
@@ -270,7 +277,7 @@ impl<P: Profile> ExtendedSource for Guest<P> {
             part.number = row.number.map(|n| n.to_string());
             parts.push(part);
         }
-        let mut reply = Page::from(edition.work(&r.work_key, site.name, parts));
+        let mut reply = Page::from(info.work(&site, &edition, &r.work_key, parts));
         reply.next_cursor = more.then(|| (page + 1).to_string());
         Ok(reply)
     }
