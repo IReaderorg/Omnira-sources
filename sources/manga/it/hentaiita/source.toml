@@ -1,0 +1,11 @@
+id = "org.omnira.it.hentaiita"
+name = "Hentai ITA"
+lang = "it"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://hentai-ita.net"]
+cover_origins = ["https://hentai-ita.net"]
+description = "Illustrated series from Hentai ITA."
