@@ -1,0 +1,6 @@
+Independent Rust implementation of public page behavior.
+Reference: mehdigm-stream@4608767a466ce6d883eebd8ffaeb44ca4fcdef6c
+Cimawbas/src/main/kotlin/com/cimawbas/Cimawbas.kt
+No upstream source, code from external extractors or custom request
+headers included. Only explicit category-linked series and individual
+film IDs with direct file controls. No cross-site player or fuzzy match.
