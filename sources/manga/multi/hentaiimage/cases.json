@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.hentaiimage",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "image/demo",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      },
+      "responses": [
+        {
+          "url": "https://hentai-img.com/ranking/page/1/",
+          "body": "<ul id=\"entry_list\"><li><a href=\"/image/demo/\"><span>Sample</span></a></li></ul>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "image/demo",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      },
+      "responses": [
+        {
+          "url": "https://hentai-img.com/search/page/1/",
+          "body": "<div class=\"image-list-item\"><a href=\"/image/demo/\"></a><p class=\"image-list-item-title\">Sample</p></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "gallery",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "image/demo/chapter/gallery"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://hentai-img.com/upload/1.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://hentai-img.com/image/demo/",
+          "body": "<meta property=\"og:title\" content=\"Sample - Demo\">",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://hentai-img.com/story/demo/",
+          "body": "<amp-img class=\"related-thumbnail\" src=\"/upload/ad.png\"></amp-img><amp-img src=\"/upload/1.png\"></amp-img>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "host-denied",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "image/demo/chapter/gallery"
+      },
+      "expect": {
+        "kind": "error",
+        "message": "source.permission"
+      },
+      "responses": [
+        {
+          "url": "https://hentai-img.com/image/demo/",
+          "body": "<meta property=\"og:title\" content=\"Sample - Demo\">",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://hentai-img.com/story/demo/",
+          "body": "<amp-img src=\"https://ungranted.invalid/upload/x.png\"></amp-img>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}
