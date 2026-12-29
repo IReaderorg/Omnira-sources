@@ -1,0 +1,11 @@
+id = "org.omnira.multi.photos18"
+name = "Photos18"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.photos18.com"]
+cover_origins = ["https://www.photos18.com"]
+description = "Photos18 gallery reader with two Chinese scripts."

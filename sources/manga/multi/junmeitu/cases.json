@@ -1,0 +1,6 @@
+{"version":1,"source":"org.omnira.multi.junmeitu","cases":[
+ {"name":"ajax","request":{"op":"chapter_content","chapter_key":"beauty/1.html/chapter/gallery"},
+ "responses":[{"url":"https://meijuntu.com/beauty/1.html","contentType":"text/html","body":"<script>pc_cid = 6;pc_id = 1;</script><div class='pages'><a>2</a></div><div class='pictures'><img data-original='/a'></div>"},
+ {"url":"https://meijuntu.com/ajax_beauty/1-2.html?ajax=1&catid=6&conid=1","contentType":"application/json","body":"{\"pic\":\"<img src='/z'>\"}"}],
+ "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://meijuntu.com/a"},{"kind":"image_url","url":"https://meijuntu.com/z"}]}}
+]}

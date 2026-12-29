@@ -1,0 +1,5 @@
+{"version":1,"source":"org.omnira.multi.simplycosplay","cases":[
+ {"name":"structured","request":{"op":"chapter_content","chapter_key":"sets/1/chapter/gallery"},
+ "responses":[{"url":"https://www.simply-cosplay.com/sets/1","contentType":"text/html","body":"<script type='application/ld+json'>{\"@type\":\"ImageGallery\",\"image\":[\"/a\"]}</script>"}],
+ "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://www.simply-cosplay.com/a"}]}}
+]}

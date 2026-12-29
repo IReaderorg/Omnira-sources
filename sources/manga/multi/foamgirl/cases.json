@@ -1,0 +1,6 @@
+{"version":1,"source":"org.omnira.multi.foamgirl","cases":[
+ {"name":"continued","request":{"op":"chapter_content","chapter_key":"1/chapter/gallery"},
+ "responses":[{"url":"https://foamgirl.net/1","contentType":"text/html","body":"<a class='imageclick-imgbox' href='/a'></a><a class='page-numbers' title='Next page' href='/1_2'></a>"},
+ {"url":"https://foamgirl.net/1_2","contentType":"text/html","body":"<a class='imageclick-imgbox' href='/z'></a>"}],
+ "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://foamgirl.net/a"},{"kind":"image_url","url":"https://foamgirl.net/z"}]}}
+]}
