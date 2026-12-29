@@ -1,0 +1,11 @@
+id = "org.omnira.id.nekokun"
+name = "Nekokun"
+lang = "id"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime"]
+nsfw = false
+origins = ["https://nekokun.my.id"]
+cover_origins = []
+description = "Pilih episode anime dan pemutar yang telah disetujui untuk menonton."
