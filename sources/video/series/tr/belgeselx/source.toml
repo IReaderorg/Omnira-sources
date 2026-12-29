@@ -1,0 +1,11 @@
+id = "org.omnira.tr.belgeselx"
+name = "BelgeselX"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["series"]
+nsfw = false
+origins = ["https://belgeselx.com"]
+cover_origins = []
+description = "Belgesel dizileri, arama, sezon ve bölüm bazında oynatıcı seçenekleri."

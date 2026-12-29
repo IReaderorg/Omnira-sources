@@ -1,0 +1,386 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.belgeselx",
+  "cases": [
+    {
+      "name": "catalog",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://belgeselx.com/son-eklenenler",
+          "contentType": "text/html",
+          "body": "<a class=\"px-ep-card\" href=\"/belgesel/gok-yolu\"><div class=\"px-ep-series\">Gök Yolu</div></a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://belgeselx.com/belgesel/gok-yolu",
+              "title": "Gök Yolu"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "sitemap",
+      "request": {
+        "op": "search",
+        "query": "Gök",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://belgeselx.com/sitemap.xml",
+          "contentType": "text/html",
+          "body": "<urlset><url><loc>https://belgeselx.com/belgesel/gok-yolu</loc></url><url><loc>https://other.invalid/belgesel/gok</loc></url></urlset>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://belgeselx.com/belgesel/gok-yolu",
+              "title": "gok yolu"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "exact-slots",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "belgesel/gok-yolu"
+      },
+      "responses": [
+        {
+          "url": "https://belgeselx.com/belgesel/gok-yolu",
+          "contentType": "text/html",
+          "body": "<h2 class=\"px-info-title\">Gök Yolu</h2><a class=\"px-ep-row\" onclick=\"choose('421','3','2','','Güneş','','2026','1','3')\"></a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "belgesel/gok-yolu",
+          "kind": "series",
+          "parts": [
+            {
+              "key": "p.421.1.3.32x",
+              "number": "3",
+              "title": "Güneş"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "same-id-other-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "belgesel/gok-yolu"
+      },
+      "responses": [
+        {
+          "url": "https://belgeselx.com/belgesel/gok-yolu",
+          "contentType": "text/html",
+          "body": "<h2 class=\"px-info-title\">Gök Yolu</h2><a class=\"px-ep-row\" onclick=\"choose('421','3','2','','Güneş','','2026','1','3')\"></a><a class=\"px-ep-row\" onclick=\"choose('421','3','2','','Güneş','','2026','1','4')\"></a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "mixed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.belgeselx.series.p.421.1.3.32x"
+      },
+      "playbackProvider": "belgeselx",
+      "grants": [
+        "https://belgeselx.com"
+      ],
+      "responses": [
+        {
+          "url": "https://belgeselx.com/video/data/new2.php?id=421&sira=1",
+          "contentType": "text/html",
+          "body": "{file:\"https://media.invalid/demo.m3u8\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://belgeselx.com/video/data/new1.php?id=421&sira=2",
+          "contentType": "text/html",
+          "body": "<iframe src=\"https://vidoza.net/embed-Example3.html\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.belgeselx.series.p.421.1.3.32x",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "adaptive": true
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Example3",
+                      "seekable": true,
+                      "label": "Vidoza"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "two-services",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.belgeselx.series.p.421.1.3.32x"
+      },
+      "playbackProvider": "belgeselx",
+      "grants": [
+        "https://belgeselx.com"
+      ],
+      "responses": [
+        {
+          "url": "https://belgeselx.com/video/data/new2.php?id=421&sira=1",
+          "contentType": "text/html",
+          "body": "<iframe src=\"https://vidoza.net/embed-Example3.html\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://belgeselx.com/video/data/new1.php?id=421&sira=2",
+          "contentType": "text/html",
+          "body": "<iframe src=\"https://goodstream.one/embed/BlueRiver\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.belgeselx.series.p.421.1.3.32x",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Example3",
+                      "seekable": true,
+                      "label": "Vidoza"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.es.goodstream/e.BlueRiver",
+                      "seekable": true,
+                      "label": "Goodstream"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "third-slot",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.belgeselx.series.p.421.1.3.x05"
+      },
+      "playbackProvider": "belgeselx",
+      "grants": [
+        "https://belgeselx.com"
+      ],
+      "responses": [
+        {
+          "url": "https://belgeselx.com/video/data/new5.php?id=421&sira=2",
+          "contentType": "text/html",
+          "body": "<iframe src=\"https://other.invalid/embed/no\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://belgeselx.com/video/data/new4.php?id=421&sira=3",
+          "contentType": "text/html",
+          "body": "<iframe src=\"https://goodstream.one/embed/BlueRiver\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.belgeselx.series.p.421.1.3.x05",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.es.goodstream/e.BlueRiver",
+                      "seekable": true,
+                      "label": "Goodstream"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-exchange",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.belgeselx.series.p.421.1.3.32x"
+      },
+      "playbackProvider": "belgeselx",
+      "grants": [
+        "https://belgeselx.com"
+      ],
+      "responses": [
+        {
+          "url": "https://belgeselx.com/video/data/new2.php?id=421&sira=1",
+          "contentType": "text/html",
+          "body": "{file:\"/video/belgeselx.php?cid=42\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://belgeselx.com/video/data/new1.php?id=421&sira=2",
+          "contentType": "text/html",
+          "body": "<iframe src=\"12345678\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-protected-response",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.belgeselx.series.p.421.1.3.32x"
+      },
+      "playbackProvider": "belgeselx",
+      "grants": [
+        "https://belgeselx.com"
+      ],
+      "responses": [
+        {
+          "url": "https://belgeselx.com/video/data/new2.php?id=421&sira=1",
+          "contentType": "text/html",
+          "body": "{drm:true,file:\"https://media.invalid/demo.m3u8\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://belgeselx.com/video/data/new1.php?id=421&sira=2",
+          "contentType": "text/html",
+          "body": "<iframe data-license=\"required\" src=\"https://vidoza.net/embed-Example3.html\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "unsupported-slot",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.belgeselx.series.p.421.1.3.789"
+      },
+      "playbackProvider": "belgeselx",
+      "grants": [
+        "https://belgeselx.com"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}
