@@ -64,17 +64,28 @@ pub fn browse(listing: &str, query: &str, n: u32, f: &[FilterValue]) -> Reply<Bo
 pub fn details(key: &str) -> Reply<BookDetails> {
     let doc = document(key)?;
     let info = first(&doc,"div.detail_listInfo")?;
-    let mut author = None;
+    let mut credits = Vec::new();
+    let mut alternate = None;
     let mut status = None;
     for node in info.select("div.item")? {
         let name = label(&node,"div.info_label")?.unwrap_or_default().to_lowercase();
         let value = label(&node,"div.info_value")?.filter(|v|v != "Updating");
-        if name.contains("author") || name.contains("autor") { author = value; }
-        else if name.contains("status") { status = value; }
+        if name.contains("author") || name.contains("autor") || name.contains("artist") {
+            if let Some(name)=value.filter(|v|!credits.contains(v)) {credits.push(name);}
+        } else if name.contains("other name") {alternate=value;}
+        else if name.contains("status") {
+            status=match value.as_deref() {
+                Some("On Going")=>Some("Ongoing".into()),Some("Completed")=>Some("Completed".into()),_=>None,
+            };
+        }
     }
-    Ok(BookDetails { key:key.into(),title:first(&doc,"div.detail_name > h1")?.text(),author,status,
+    let title=first(&doc,"div.detail_name > h1")?.text();
+    let mut text=labels(&doc,"div.detail_reviewContent")?;
+    text.extend(alternate.filter(|name|name!=&title));
+    let author=(!credits.is_empty()).then(||credits.join(", "));
+    Ok(BookDetails { key:key.into(),title,author,status,
         genres:labels(&info,"div.info_value > a[href*='/manga-list/']")?,
-        description:label(&doc,"div.detail_reviewContent")?,
+        description:(!text.is_empty()).then(||text.join("\n\n")),
         cover_url:cover(key,doc.select_first("div.detail_avatar > img")?.and_then(|n|n.attr("src"))) })
 }
 
@@ -89,9 +100,15 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
 
 pub fn pages(key: &str) -> Reply<Vec<String>> {
     let body = get(key)?;
-    let data = body.split_once("slides_p_path").and_then(|(_,s)|s.split_once('['))
+    let doc=Node::parse(&body)?;
+    let script=doc.select("script")?.into_iter().map(|v|v.outer_html())
+        .find(|v|v.contains("slides_p_path")).ok_or(INVALID)?;
+    let data = script.split_once("slides_p_path").and_then(|(_,s)|s.split_once('['))
         .and_then(|(_,s)|s.split_once(']')).ok_or(INVALID)?.0;
-    data.trim().trim_end_matches(',').split(',').map(|s| {
+    let data=data.trim().trim_end_matches(',');
+    if data.split(',').count()>512 {return Err(LIMIT.into());}
+    data.split(',').map(|s| {
+        if s.len()>8192 {return Err(LIMIT.into());}
         let bytes = base64::engine::general_purpose::STANDARD.decode(s.trim().trim_matches('"')).map_err(|_|INVALID)?;
         absolute(key,std::str::from_utf8(&bytes).map_err(|_|INVALID)?)
     }).collect()

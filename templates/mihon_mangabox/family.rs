@@ -46,8 +46,10 @@ fn canonical(slug:&str,title:&str) -> String {
 
 fn normalize(q:&str) -> String {
     q.to_lowercase().chars().map(|c|match c {
-        'đ'=>'d','à'|'á'|'â'|'ã'|'ä'|'å'|'ă'=>'a','è'|'é'|'ê'|'ë'=>'e',
-        'ì'|'í'|'î'|'ï'=>'i','ò'|'ó'|'ô'|'õ'|'ö'|'ơ'=>'o','ù'|'ú'|'û'|'ü'|'ư'=>'u',
+        'đ'=>'d','à'|'á'|'ạ'|'ả'|'â'|'ã'|'ä'|'å'|'ă'|'ầ'|'ấ'|'ậ'|'ẩ'|'ẫ'|'ằ'|'ắ'|'ặ'|'ẳ'|'ẵ'=>'a',
+        'è'|'é'|'ê'|'ë'|'ẹ'|'ẻ'|'ẽ'|'ề'|'ế'|'ệ'|'ể'|'ễ'=>'e',
+        'ì'|'í'|'î'|'ï'|'ị'|'ỉ'|'ĩ'=>'i','ò'|'ó'|'ọ'|'ỏ'|'ô'|'õ'|'ö'|'ơ'|'ồ'|'ố'|'ộ'|'ổ'|'ỗ'|'ờ'|'ớ'|'ợ'|'ở'|'ỡ'=>'o',
+        'ù'|'ú'|'û'|'ü'|'ư'|'ụ'|'ủ'|'ũ'|'ừ'|'ứ'|'ự'|'ử'|'ữ'=>'u','ỳ'|'ý'|'ỵ'|'ỷ'|'ỹ'=>'y',
         _ if c.is_alphanumeric()=>c,_=>'_',
     }).collect::<String>().split('_').filter(|s|!s.is_empty()).collect::<Vec<_>>().join("_")
 }
@@ -105,6 +107,7 @@ pub fn browse(listing:&str, q:&str, n:u32, f:&[FilterValue]) -> Reply<BookPage> 
 
 pub fn details(key:&str) -> Reply<BookDetails> {
     let doc=document(&format!("{BASE}/manga/{}",manga_slug(key)?))?;
+    if doc.text().trim_start().starts_with("REDIRECT :") {return Err("source.removed".into());}
     let info=first(&doc,if legacy() {"div.manga-info-top, div.panel-story-info"} else {"div.relative.overflow-hidden:has(h1)"})?;
     let mut author=None;
     let mut status=None;
@@ -117,10 +120,45 @@ pub fn details(key:&str) -> Reply<BookDetails> {
         else if name.starts_with("status") { status=value; }
         else if name.starts_with("genres") { genres=labels(&row,"a")?; }
     }
+    if legacy() {
+        for row in info.select("tr")? {
+            let headers=row.select("td")?;
+            let [name,content,..]=headers.as_slice() else {continue;};
+            let label=name.text().to_lowercase();
+            let value=content.text().trim().to_owned();
+            if value.is_empty() {continue;}
+            if label.contains("author") {author=Some(value);}
+            else if label.contains("status") {status=Some(value);}
+            else if label.contains("genres") {genres=labels(content,"a")?;}
+        }
+    } else {
+        let mut writers=vec![];
+        let mut previous=String::new();
+        for span in info.select("aside span")? {
+            let value=span.text().trim().to_owned();
+            if previous.contains("Author") && !value.is_empty() {writers.push(value.clone());}
+            if previous.contains("Status") && !value.is_empty() {status=Some(value.clone());}
+            previous=value;
+        }
+        if !writers.is_empty() {author=Some(writers.join(", "));}
+    }
+    let status=status.and_then(|s|if s.contains("Ongoing") {Some("Ongoing".into())}
+        else if s.contains("Completed") {Some("Completed".into())} else {None});
     let poster=if legacy() {"div.manga-info-pic img, span.info-image img"} else {"div.relative.overflow-hidden:has(h1) img"};
     let summary=if legacy() {"div#noidungm, div#panel-story-info-description, div#contentBox"} else {"div.prose-summary"};
-    Ok(BookDetails {key:key.into(),title:first(&info,"h1, h2")?.text(),author,status,genres,
-        description:label(&doc,summary)?,cover_url:cover(key,doc.select_first(poster)?.and_then(|n|n.attr("src")))})
+    let title=first(&info,"h1, h2")?.text();
+    let alternate=if legacy() {".story-alternative, tr:has(.info-alternative) h2"} else {"div.relative.overflow-hidden:has(h1) h1 + p"};
+    let mut description=label(&doc,summary)?;
+    if let Some(raw)=label(&doc,alternate)? {
+        let names=raw.strip_prefix("Alternative").and_then(|s|s.trim_start().strip_prefix(':')).unwrap_or(&raw).trim();
+        if !names.is_empty() && names!=title && names.len()<=1024 {
+            let text=description.get_or_insert_with(String::new);
+            if !text.is_empty() {text.push_str("\n\n");}
+            text.push_str(names);
+        }
+    }
+    Ok(BookDetails {key:key.into(),title,author,status,genres,
+        description,cover_url:cover(key,doc.select_first(poster)?.and_then(|n|n.attr("src")))})
 }
 
 pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
@@ -132,6 +170,7 @@ pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
         let (Some(id),Some(name))=(c["chapter_slug"].as_str(),c["chapter_name"].as_str()) else {continue};
         if id.contains(['/',':','?']) { return Err(INVALID.into()); }
         let mut row=chapter(format!("{BASE}/manga/{slug}/{id}"),name.into())?;
+        row.scanlator=BASE.strip_prefix("https://").map(str::to_owned);
         row.number=c["chapter_num"].as_f64().map(|v|v as f32);
         row.date_upload=c["updated_at"].as_str().and_then(|v|upload_date(v,None,false));
         rows.push(row);
@@ -149,12 +188,22 @@ pub fn pages(key:&str) -> Reply<Vec<String>> {
     let html=get(key)?;
     let doc=Node::parse(&html)?;
     if doc.select_first("div[data-page]")?.is_some() { return images(&doc,key,"div[data-page] > img",&["src"]); }
-    let paths=array(&html,"chapterImages");
+    let mut script=String::new();
+    for node in doc.select("script")? {
+        let body=node.outer_html();
+        if body.contains("cdns") {script.push_str(&body);script.push('\n');}
+    }
+    let paths=array(&script,"chapterImages");
+    if paths.len()>512 {return Err(LIMIT.into());}
     if !paths.is_empty() {
-        if let Some(cdn)=array(&html,"cdns").into_iter().chain(array(&html,"backupImage")).next() {
+        if let Some(cdn)=array(&script,"cdns").into_iter().chain(array(&script,"backupImage")).next() {
             let base=format!("{}/",cdn.trim_end_matches('/'));
             let host=origin(&base)?;
-            return paths.iter().map(|p|absolute(&base,&format!("{host}/{}",p.trim_start_matches('/')))).collect();
+            return paths.iter().map(|p|{
+                let path=p.trim_matches('/');
+                if path.is_empty() || path.contains("://") {return Err(INVALID.into());}
+                absolute(&base,&format!("{host}/{path}"))
+            }).collect();
         }
     }
     images(&doc,key,"div.container-chapter-reader > img",&["src"])

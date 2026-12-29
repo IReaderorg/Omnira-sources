@@ -16,7 +16,17 @@ use base64::Engine;
 
 pub const RELATED: Option<Related> = None;
 
-pub fn direct() -> Option<LinkHandler> { Some(details) }
+pub fn direct() -> Option<LinkHandler> { Some(from_link) }
+
+fn from_link(url:&str)->Reply<BookDetails> {
+    let doc=document(url)?;
+    let mut book=detail_document(url,&doc)?;
+    if SLUG=="nihonkuni" && let Some(slug)=doc.select_first(".h0rating[slug]")?.and_then(|v|v.attr("slug")) {
+        if slug.is_empty() || slug.contains(['/','?','#',':']) {return Err(DENIED.into());}
+        book.key=link(BASE,&format!("/manga-{slug}.html"))?;
+    }
+    Ok(book)
+}
 
 pub fn filters() -> Vec<FilterDef> {
     let mut defs = vec![input("author","Author"),input("group","Group"),choice("m_status","Status",&["All","Ongoing","Completed"]),
@@ -77,7 +87,10 @@ pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue]) -> Reply<BookPage> {
 }
 
 pub fn details(key:&str) -> Reply<BookDetails> {
-    let doc=document(key)?;
+    detail_document(key,&document(key)?)
+}
+
+fn detail_document(key:&str,doc:&Node) -> Reply<BookDetails> {
     let special=SLUG=="nihonkuni";
     let title=if special {
         match label(&doc,".breadcrumb-item.active")? {
@@ -87,9 +100,59 @@ pub fn details(key:&str) -> Reply<BookDetails> {
     let info=first(&doc,match SLUG {"nihonkuni"=>"div.manga-detail-container","rawinu"=>"div.card-body div.row",_=>"div.row"})?;
     let poster=if special {"img.manga-cover-image"} else {"img.thumbnail"};
     let summary=if special {".description-text-content"} else {"div.detail .content, div.row ~ div.row:has(h3:first-child) p, .summary-content p"};
-    Ok(BookDetails {key:key.into(),title,author:label(&info,"li a.btn-info")?,status:label(&info,"li a.btn-success")?,
+    let writers=labels(&info,"li a.btn-info")?.into_iter().filter(|s|!s.eq_ignore_ascii_case("Updating")).collect::<Vec<_>>();
+    let status=label(&info,"li a.btn-success")?.and_then(|s|match s.to_lowercase().as_str() {
+        "completed"|"complete"|"đã hoàn thành"|"hoàn thành"|"tamamlandı"=>Some("Completed".into()),
+        "ongoing"|"on going"|"updating"|"incomplete"|"chưa hoàn thành"|"đang cập nhật"|"đang tiến hành"|"devam ediyor"|"çevirisi yok"=>Some("Ongoing".into()),
+        _=>None,
+    });
+    let alternate=if special {label(&info,"li:has(.fa-clone) .info-field-value")?}
+        else {labels(&info,"li")?.into_iter().find_map(|v| {
+            let (label,names)=v.split_once(':')?;
+            (label.trim().eq_ignore_ascii_case("Other names")).then(||names.trim().to_owned())
+        })};
+    let mut description=if special {
+        if let Some(section)=doc.select_first(summary)? {
+            let mut html=section.outer_html();
+            for child in doc.select(".description-text-content > p, .description-text-content > div")? {
+                html=html.replacen(&child.outer_html(),"",1);
+            }
+            Some(Node::parse(&html)?.text())
+        } else {None}
+    } else {label(doc,summary)?};
+    if let Some(names)=alternate.filter(|s|!s.is_empty() && !s.to_lowercase().contains("updating") && *s!=title && s.len()<=1024) {
+        let text=description.get_or_insert_with(String::new);
+        if !text.is_empty() {text.push_str("\n\n");}
+        text.push_str(&names);
+    }
+    Ok(BookDetails {key:key.into(),title,author:(!writers.is_empty()).then(||writers.join(", ")),status,
         genres:labels(&info,if special {"li:has(.fa-tags) a.btn-danger"} else {"li a.btn-danger"})?,
-        description:label(&doc,summary)?,cover_url:cover(key,info.select_first(poster)?.as_ref().and_then(photo))})
+        description,cover_url:cover(key,info.select_first(poster)?.as_ref().and_then(photo))})
+}
+
+fn chapter_date(raw:&str,reference:Option<&str>)->Option<i64> {
+    let Some(reference)=reference else {return upload_date(raw,None,true);};
+    let mut parts=raw.split_whitespace();
+    let amount=parts.next()?.parse::<i64>().ok().filter(|n|*n>=0);
+    let word=parts.next().unwrap_or("").split('(').next()?.trim_end_matches('s');
+    let minutes=match word {
+        "min"|"minute"|"phút"|"minuto"|"dakika"=>1,
+        "hour"|"giờ"|"hora"|"saat"=>60,
+        "day"|"ngày"|"día"|"gün"=>1440,
+        "week"|"tuần"|"semana"|"hafta"=>10080,
+        _=>return upload_date(raw,Some(reference),true),
+    };
+    let instant=utilities::dates(&[reference],None).ok()?.into_iter().next().flatten()?;
+    instant.div_euclid(60000).checked_sub(amount?.checked_mul(minutes)?)?.checked_mul(60000)
+}
+
+fn manga_number(route:&str)->Reply<&str> {
+    for (end,_) in route.match_indices('/') {
+        let part=&route[..end];
+        let digits=part.len()-part.trim_end_matches(|c:char|c.is_ascii_digit()).len();
+        if (1..=32).contains(&digits) {return Ok(&part[end-digits..]);}
+    }
+    Err(INVALID.into())
 }
 
 pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
@@ -100,20 +163,25 @@ pub fn chapters(key:&str) -> Reply<Vec<ChapterRow>> {
             dated_document(&format!("{api}?slug={}",encode(slug)))?
         }
         "welovemangaone"=>{
-            let mid=path(key)?.split('/').find(|s|!s.is_empty() && s.bytes().all(|b|b.is_ascii_digit())).ok_or(INVALID)?;
+            let mid=manga_number(path(key)?)?;
             dated_document(&format!("{api}?mid={mid}"))?
         }
         _=>dated_document(key)?,
     };
     let selector=if SLUG=="nihonkuni" {"#chapters_raw_data > a"} else {"div#list-chapters p, table.table tr, .list-chapters > a"};
     let mut rows=vec![];
+    let work=label(&doc,".manga-info h1, .manga-info h3")?;
     for row in doc.select(selector)?.into_iter().rev() {
-        let anchor=row.select_first("a")?;
+        let anchor=if row.attr("href").is_some() {None} else {row.select_first("a")?};
         let a=anchor.as_ref().unwrap_or(&row);
         let Some(href)=a.attr("href") else {continue};
         let title=if SLUG=="nihonkuni" {first(&row,".chapter-name")?.text()} else {attr(a,&["title"]).unwrap_or_else(||a.text())};
-        let mut c=chapter(link(key,&href)?,title)?;
-        c.date_upload=row.attr("data-time").or(label(&row,"time, .chapter-time, .publishedDate")?).and_then(|s|upload_date(&s,reference.as_deref(),true));
+        let title=if SLUG=="rawlh" {
+            work.as_ref().and_then(|v|title.strip_prefix(&format!("{v} "))).unwrap_or(&title).to_owned()
+        } else {title};
+        let base=if matches!(SLUG,"nihonkuni"|"rawinu") {BASE} else {key};
+        let mut c=chapter(link(base,&href)?,title)?;
+        c.date_upload=row.attr("data-time").or(label(&row,"time, .chapter-time, .publishedDate")?).and_then(|s|chapter_date(&s,reference.as_deref()));
         rows.push(c);
     }
     Ok(rows)
@@ -126,7 +194,8 @@ pub fn pages(key:&str) -> Reply<Vec<String>> {
             .map(|n|absolute(key,&n.attr("src").ok_or(INVALID)?)).collect();
     }
     if matches!(SLUG,"rawinu"|"welovemangaone") {
-        let id=first(&doc,"#chapter")?.attr("value").ok_or(INVALID)?;
+        let selector=if SLUG=="rawinu" {"input[name=chapter]#chapter"} else {"#chapter"};
+        let id=first(&doc,selector)?.attr("value").filter(|s|!s.trim().is_empty() && s.len()<=128).ok_or(INVALID)?;
         let script=if SLUG=="rawinu" {"cont.imagesChap.php"} else {"cont.listImg.php"};
         doc=document(&format!("{BASE}/app/manga/controllers/{script}?cid={}",encode(&id)))?;
     }
