@@ -1,0 +1,116 @@
+{
+  "version": 1,
+  "source": "org.omnira.th.comicgo",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.th.comicgo",
+          "lang": "th",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://comicgo.to/api/v1/search?page=1&limit=60&sort=popular",
+          "contentType": "application/json",
+          "body": "{\"hits\": [{\"comic\": {\"title\": \"Wind\", \"slug\": \"wind\", \"genres\": []}}], \"totalPages\": 2}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://comicgo.to/comic/wind",
+              "title": "Wind"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://comicgo.to/comic/wind/episode/one"
+      },
+      "responses": [
+        {
+          "url": "https://comicgo.to/api/v1/comics/wind",
+          "contentType": "application/json",
+          "body": "{\"comic\": {\"title\": \"Wind\", \"slug\": \"wind\", \"genres\": []}, \"chapters\": {\"totalPages\": 2, \"items\": [{\"slug\": \"two\", \"number\": 2, \"access\": {\"gated\": true}}]}}"
+        },
+        {
+          "url": "https://comicgo.to/api/v1/comics/wind/chapters?order=desc&page=2",
+          "contentType": "application/json",
+          "body": "{\"totalPages\": 2, \"items\": [{\"slug\": \"one\", \"number\": 1, \"access\": {\"gated\": false}}]}"
+        },
+        {
+          "url": "https://comicgo.to/api/v1/chapters/one/pages",
+          "contentType": "application/json",
+          "body": "{\"pages\": [{\"src\": \"/b\"}, {\"src\": \"/a\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://comicgo.to/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://comicgo.to/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "members-first",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://comicgo.to/comic/wind/episode/two"
+      },
+      "responses": [
+        {
+          "url": "https://comicgo.to/api/v1/comics/wind",
+          "contentType": "application/json",
+          "body": "{\"comic\": {\"title\": \"Wind\", \"slug\": \"wind\", \"genres\": []}, \"chapters\": {\"totalPages\": 2, \"items\": [{\"slug\": \"two\", \"number\": 2, \"access\": {\"gated\": true}}]}}"
+        },
+        {
+          "url": "https://comicgo.to/api/v1/comics/wind/chapters?order=desc&page=2",
+          "contentType": "application/json",
+          "body": "{\"totalPages\": 2, \"items\": [{\"slug\": \"one\", \"number\": 1, \"access\": {\"gated\": false}}]}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/wind",
+        "part_key": "other/episode/9"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}
