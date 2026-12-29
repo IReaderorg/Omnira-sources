@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.complexbowler",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "demo",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      },
+      "responses": [
+        {
+          "url": "https://complexbowler.neocities.org/",
+          "body": "<div class=\"project-section\"><h2>Ongoing Projects</h2><a href=\"demo\"><img alt=\"Sample\"></a></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "inline",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "demo/chapter/local/one"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://complexbowler.neocities.org/1.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://complexbowler.neocities.org/",
+          "body": "<div class=\"project-section\"><h2>Ongoing Projects</h2><a href=\"demo\"><img alt=\"Sample\"></a></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://complexbowler.neocities.org/demo",
+          "body": "<div class=\"project-section\"><ul class=\"chapter-list\"><li><a href=\"/one\">One</a></li><li><a href=\"https://cubari.moe/read/imgchest/album/1/1/\">Two</a></li></ul></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://complexbowler.neocities.org/one",
+          "body": "<script>const input_images = [\"https://complexbowler.neocities.org/1.png\",];</script>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "album",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "demo/chapter/imgchest/album"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://imgchest.com/files/1.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://imgchest.com/files/2.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://complexbowler.neocities.org/",
+          "body": "<div class=\"project-section\"><h2>Ongoing Projects</h2><a href=\"demo\"><img alt=\"Sample\"></a></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://complexbowler.neocities.org/demo",
+          "body": "<div class=\"project-section\"><ul class=\"chapter-list\"><li><a href=\"/one\">One</a></li><li><a href=\"https://cubari.moe/read/imgchest/album/1/1/\">Two</a></li></ul></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://imgchest.com/p/album",
+          "body": "<div id='app' data-page='{\"props\": {\"post\": {\"files\": [{\"position\": 2, \"link\": \"https://imgchest.com/files/2.png\"}, {\"position\": 1, \"link\": \"https://imgchest.com/files/1.png\"}]}}}'></div>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}
