@@ -130,7 +130,28 @@ impl<'a> Choices<'a> {
         self.insert(group, track)
     }
 
-    fn insert(&mut self, group: &str, track: Track) -> Result<bool, Failure> {
+    /// Keep the original identity and metadata of a freshly reviewed
+    /// referral. The separately matched target and public file ID must
+    /// reconstruct its exact handle. No direct URL can be imported here.
+    pub fn referral(
+        &mut self,
+        group: &str,
+        target: Extractor<'_>,
+        file: &str,
+        track: &Track,
+    ) -> Result<bool, Failure> {
+        let reference = target.reference(file)?;
+        if track.kind != "video" || track.url.is_some() || track.cast || track.download
+            || track.deferred_key.as_deref() != Some(reference.as_str())
+            || track.edition.as_deref().is_some_and(|cut| cut != group)
+        {
+            return Err(Failure::Permission);
+        }
+        self.insert(group, track.clone())
+    }
+
+    fn insert(&mut self, group: &str, mut track: Track) -> Result<bool, Failure> {
+        super::publication::restrict(&mut track, None)?;
         if !opaque(group) || group == "selection" || !opaque(&track.key)
             || matches!(track.key.as_str(), "selection" | "handoff")
             || track.key == group || !label_valid(&track.label)
@@ -179,6 +200,20 @@ impl<'a> Choices<'a> {
     /// select a direct-only lookup first if mixed_supported() is false.
     pub fn finish(self, title: &str) -> Result<Page, Failure> {
         self.assemble(title, Feature::supported)
+    }
+
+    /// Apply a response-wide end only after checking its start and end
+    /// against the publisher response. A narrower file expiry always wins.
+    pub fn finish_until(mut self, title: &str, deadline: Option<u64>) -> Result<Page, Failure> {
+        self.limit(deadline)?;
+        self.finish(title)
+    }
+
+    fn limit(&mut self, deadline: Option<u64>) -> Result<(), Failure> {
+        for track in self.groups.iter_mut().flat_map(|group| &mut group.tracks) {
+            super::publication::restrict(track, deadline)?;
+        }
+        Ok(())
     }
 
     fn assemble(

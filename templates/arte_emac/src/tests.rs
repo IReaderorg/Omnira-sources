@@ -11,6 +11,12 @@ impl Language for Local {
 type Sample = Arte<Local>;
 
 #[test]
+fn malformed_rights_cannot_turn_into_an_open_window() {
+    let data = serde_json::json!({"data":{"attributes":{"rights":{"begin":false}}}});
+    assert!(matches!(player_window(&data, Default::default()), Err(Fail::InvalidResponse)));
+}
+
+#[test]
 fn filters_unavailable_rows_and_language_leaks() {
     let body = r#"{"zones":[{"content":{"pagination":{"page":1,"pages":2},"data":[
         {"kind":{"code":"SHOW"},"title":"Série","url":"/fr/videos/RC-002/serie/"},
@@ -22,7 +28,7 @@ fn filters_unavailable_rows_and_language_leaks() {
         {"title":"Unrelated","url":"https://foreign.test/fr/videos/123-001-A/"},
         {"title":"Wrong id","url":"/fr/videos/456/","programId":"123"}
     ]}}]}"#;
-    let page = feed("fr", body, Some(1)).expect("titles");
+    let page = feed("fr", body, Some(1), Default::default()).expect("titles");
     assert_eq!(page.books.len(), 2);
     assert!(page.has_next_page);
     assert_eq!(page.books[0].key, "https://www.arte.tv/fr/videos/RC-002/");
@@ -110,13 +116,14 @@ fn config_matches_the_video_and_only_clear_streams_are_candidates() {
     assert!(matches!(config("fr", "222-002-A", body), Err(Fail::Stale)));
     let cfg = config("fr", "222-001-A", body).expect("config");
     let mut links = Links::default();
-    add_streams(&cfg, &mut links).expect("clear rendition");
+    add_streams(&cfg, Some(2_100_000_000), &mut links).expect("clear rendition");
     let renditions = links
         .segment(Edition::movie(), "renditions")
         .expect("track")
         .tracks;
     assert_eq!(renditions.len(), 1);
     assert!(renditions[0].adaptive);
+    assert_eq!(renditions[0].expires_at, Some(2_100_000_000));
     assert!(renditions[0].label.contains("VF"));
     assert!(!renditions[0].download && !renditions[0].cast);
     let blocked = body.replace("\"live\":false", "\"live\":true");
@@ -210,7 +217,7 @@ fn config_rejects_other_locales_and_pairs_master_audio_with_caption_languages() 
     let data = config("fr", "A-001", body).unwrap();
     assert_eq!(display_title(&data["data"]["attributes"]["metadata"]).unwrap(), "Série – Finale");
     let mut links = Links::default();
-    add_streams(&data, &mut links).unwrap();
+    add_streams(&data, None, &mut links).unwrap();
     let tracks = links.segment(Edition::movie(), "renditions").unwrap().tracks;
     assert_eq!(tracks.len(), 2);
     assert_ne!(tracks[0].key, tracks[1].key);
