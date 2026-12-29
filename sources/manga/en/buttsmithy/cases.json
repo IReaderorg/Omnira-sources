@@ -1,0 +1,7 @@
+{"version":1,"source":"org.omnira.en.buttsmithy","cases":[
+ {"name":"archive","request":{"op":"chapter_content","chapter_key":"alfie/chapter/demo"},
+ "responses":[{"method":"GET","url":"https://buttsmithy.com/","contentType":"text/html","body":"<select id='chapter'><option class='level-0' value='/demo'>Chapter 1</option></select>"},
+ {"method":"GET","url":"https://buttsmithy.com/demo","contentType":"text/html","body":"<div class='comic-chapter'><a href='/archives/chapter/demo/'></a></div>"},
+ {"method":"GET","url":"https://buttsmithy.com/archives/chapter/demo/","contentType":"text/html","body":"<div class='comic-thumbnail-in-archive'><img src='/2-100x200.jpg'><img src='/1.png'></div>"}],
+ "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://buttsmithy.com/1.png"},{"kind":"image_url","url":"https://buttsmithy.com/2.jpg"}]}}
+]}

@@ -1,0 +1,11 @@
+id = "org.omnira.en.reinbach"
+name = "Reinbach Art"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://reinbachart.com"]
+cover_origins = ["https://reinbachart.com"]
+description = "Reinbach stories and chapters grouped by publication date."

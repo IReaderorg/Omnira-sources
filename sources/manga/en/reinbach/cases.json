@@ -1,0 +1,7 @@
+{"version":1,"source":"org.omnira.en.reinbach","cases":[
+ {"name":"boundary","request":{"op":"chapter_content","chapter_key":"3/chapter/8"},
+ "responses":[{"method":"GET","url":"https://reinbachart.com/wp-json/wp/v2/categories/3","contentType":"application/json","body":"{\"id\":3,\"name\":\"Example\",\"count\":5,\"parent\":0,\"link\":\"/category/example\"}"},
+ {"method":"GET","url":"https://reinbachart.com/wp-json/wp/v2/posts?categories=3&search=Chapter&per_page=100&orderby=date&order=asc&_fields=id%2Cdate%2Ctitle%2Clink","contentType":"application/json","body":"[{\"id\":8,\"title\":{\"rendered\":\"Chapter One\"},\"date\":\"2024-03-01T00:00:00\"}]"},
+ {"method":"GET","url":"https://reinbachart.com/wp-json/wp/v2/posts?categories=3&after=2024-02-29T23%3A59%3A59&per_page=100&page=1&orderby=date&order=asc&_fields=id%2Ctitle%2Ccontent","contentType":"application/json","body":"[{\"id\":8,\"content\":{\"rendered\":\"<img data-src='/cover.png'>\"}},{\"title\":{\"rendered\":\"Page\"},\"content\":{\"rendered\":\"<img src='/a.png'>\"}},{\"title\":{\"rendered\":\"Chapter Two\"}}]"}],
+ "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://reinbachart.com/cover.png"},{"kind":"image_url","url":"https://reinbachart.com/a.png"}]}}
+]}
