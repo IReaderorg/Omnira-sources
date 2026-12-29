@@ -1,0 +1,6 @@
+{"version":1,"source":"org.omnira.multi.mangalotus","cases":[
+ {"name":"toc","request":{"op":"chapter_content","chapter_key":"ja/demo/chapter/2"},
+ "responses":[{"url":"https://mangalotus.com/demo/","contentType":"text/html","body":"<article class='herald-single'><div class='mpp-toc'><a href='/demo/2/'>Second</a></div></article>"},
+ {"url":"https://mangalotus.com/demo/2/","contentType":"text/html","body":"<article class='herald-single'><div class='entry-content'><img src='http://mangalotus.com/a'></div></article>"}],
+ "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://mangalotus.com/a"}]}}
+]}
