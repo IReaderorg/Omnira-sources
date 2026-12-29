@@ -91,6 +91,87 @@ fn clean(row: &Row) -> bool {
         && !(0..3).filter_map(|i|web::field(row,i)).any(arabic::blocked)
 }
 
+// Both Krmzy and Qeseh display ul.serversList. A numeric/PHP player
+// selector is not an extractor handle. Only "express" supplies a literal
+// URL in data-server. Other public links are read as visible controls.
+pub enum ListPage { Krmzy, Qeseh }
+
+pub fn servers(html: &str, layout: ListPage) -> Result<Vec<Row>> {
+    use omnira_source_sdk::host::html::Node;
+    const SAFE: &str = concat!(
+        ":not([hidden]):not([onclick]):not([aria-hidden=true]):not([disabled])",
+        ":not([srcdoc]):not([data-drm]):not([data-encrypted]):not([data-license])",
+        ":not([data-cookie]):not([data-key]):not([data-headers]):not([data-referer])",
+        ":not([data-secure-url]):not([data-auth]):not([data-premium]):not([data-token])",
+        ":not([data-locked]):not([data-protected]):not([data-signed]):not(.ad):not(.trailer)"
+    );
+    fn value(node: &Node, field: &str) -> Option<String> {
+        node.attr(field).filter(|s| !s.trim().is_empty())
+    }
+    fn row(parent: &Node, item: &Node, raw: String) -> Option<Row> {
+        let mut row = vec![
+            Some(raw), value(item, "label"), Some(item.text()), value(item, "type"),
+            value(item, "hreflang"), value(item, "srclang"), value(item, "data-quality"),
+            value(item, "title").or_else(|| value(parent, "data-name")), None,
+        ];
+        for node in [parent, item] {
+            for key in ["data-expiry", "data-expires", "data-expires-at", "expires"] {
+                row.push(node.attr(key));
+            }
+        }
+        control(row)
+    }
+
+    let root = Node::parse(html).map_err(|_| Failure::InvalidResponse)?;
+    let items = root.select(&format!("ul.serversList li{SAFE}"))
+        .map_err(|_| Failure::InvalidResponse)?;
+    if items.len() > 64 { return Err(Failure::InvalidResponse); }
+    let mut files = Vec::new();
+    let mut remaining = 64;
+    for server in items {
+        let krmzy = matches!(layout, ListPage::Krmzy);
+        let name = value(&server, "data-name").or_else(|| value(&server, "data-type"));
+        let id = value(&server, "data-server").or_else(|| value(&server, "data-server-id"));
+        if let Some(raw) = id {
+            if name.as_deref().is_some_and(|s| s.eq_ignore_ascii_case("express"))
+                && raw.starts_with("https://")
+                && let Some(file) = row(&server, &server, raw)
+            {
+                files.push(file);
+            }
+            continue;
+        }
+        if name.as_deref().is_some_and(|s| arabic::blocked(s) || krmzy && matches!(
+            s.trim().to_ascii_lowercase().as_str(),
+            "youtube" | "youtube_in" | "dailymotion" | "facebook" | "estream" | "arab hd"
+                | "arabhd" | "arab-hd" | "box" | "now" | "ok" | "red hd" | "redhd"
+                | "red-hd" | "pro hd" | "prohd" | "pro-hd" | "pro"
+        )) {
+            continue;
+        }
+        let before = files.len();
+        for (tag, attr) in [("code source", "src"), ("code iframe", "src"), ("a", "href")] {
+            if krmzy && tag != "a" { continue; }
+            let children = server.select(&format!("{tag}[{attr}]{SAFE}"))
+                .map_err(|_| Failure::InvalidResponse)?;
+            if children.len() > remaining { return Err(Failure::InvalidResponse); }
+            remaining -= children.len();
+            for item in children {
+                let Some(url) = value(&item, attr) else { continue };
+                if tag == "code iframe" && !routes::public_player_origin(&url) { continue; }
+                if let Some(file) = row(&server, &item, url) { files.push(file); }
+            }
+        }
+        if krmzy && files.len() == before
+            && let Some(raw) = value(&server, "data-src")
+            && let Some(file) = row(&server, &server, raw)
+        {
+            files.push(file);
+        }
+    }
+    Ok(files)
+}
+
 pub fn choose(req: &Request, edition: Edition<'_>, page: &str, files: Vec<Row>,
               allowed: &[Service]) -> Result<Page> {
     selected(req, edition, page, files, |url| approved(url, allowed))
