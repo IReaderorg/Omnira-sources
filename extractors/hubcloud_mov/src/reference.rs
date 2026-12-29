@@ -94,22 +94,8 @@ impl Site {
             }
             return Ok(page);
         }
-        if let Some(asset) = key.strip_prefix("relay1.") {
-            if !self.family.relay() {
-                return Err(Failure::Permission);
-            }
-            let (shape, slug) = asset.split_once('.').ok_or(Failure::Permission)?;
-            let tail = match shape {
-                "p" => "",
-                "d" => "/",
-                "h" => ".html",
-                _ => return Err(Failure::Permission),
-            };
-            let page = format!("{}/{slug}{tail}", self.origin);
-            if routing::relay_link(self.origin, &page).as_deref() != Some(key) {
-                return Err(Failure::Permission);
-            }
-            return Ok(page);
+        if self.family.relay() {
+            return routing::relay_page(self.origin, key);
         }
         let (prefix, id) = key.strip_prefix("csx1.").and_then(|v| v.split_once('.'))
             .ok_or(Failure::Permission)?;

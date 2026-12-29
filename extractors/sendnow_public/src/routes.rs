@@ -13,6 +13,7 @@ pub enum Service {
     KmCloud,
     Vidoza,
     Videzz,
+    KoramaUp,
     FourShared,
 }
 
@@ -24,6 +25,7 @@ impl Service {
             Self::KmCloud => "https://one.kmcloud.lol",
             Self::Vidoza => "https://vidoza.net",
             Self::Videzz => "https://videzz.net",
+            Self::KoramaUp => "https://koramaup.com",
             Self::FourShared => "https://www.4shared.com",
         }
     }
@@ -35,6 +37,7 @@ impl Service {
             Self::KmCloud => "org.omnira.en.kmcloudpublic",
             Self::Vidoza => "org.omnira.en.vidozapublic",
             Self::Videzz => "org.omnira.en.videzzpublic",
+            Self::KoramaUp => "org.omnira.en.koramauppublic",
             Self::FourShared => "org.omnira.en.foursharedpublic",
         }
     }
@@ -46,12 +49,13 @@ impl Service {
             Self::KmCloud => "KMCloud",
             Self::Vidoza => "Vidoza",
             Self::Videzz => "Videzz",
+            Self::KoramaUp => "KoramaUp",
             Self::FourShared => "4Shared",
         }
     }
 
     fn valid(self, code: &str) -> bool {
-        let named = matches!(self, Self::KmCloud | Self::Vidoza | Self::Videzz | Self::FourShared);
+        let named = matches!(self, Self::KmCloud | Self::Vidoza | Self::Videzz | Self::KoramaUp | Self::FourShared);
         let min = if matches!(self, Self::Vidoza | Self::Videzz) { 8 } else { 4 };
         (min..=80).contains(&code.len())
             && omnira_regional_video::routing::public_id(code)
@@ -69,6 +73,11 @@ impl Service {
             Self::SendNow => path.strip_prefix('/')?,
             Self::VikingFile => path.strip_prefix("/f/")?,
             Self::KmCloud => path.strip_prefix("/s/")?,
+            Self::KoramaUp => {
+                omnira_regional_video::routing::relay_link(self.origin(), url)?;
+                let tail = path.trim_end_matches('/').rsplit('/').next()?;
+                tail.strip_suffix(".html").unwrap_or(tail)
+            }
             Self::FourShared => ["/web/embed/file/", "/video/", "/file/", "/s/"]
                 .into_iter().find_map(|prefix| path.strip_prefix(prefix))?,
             Self::Vidoza | Self::Videzz => {
@@ -83,23 +92,35 @@ impl Service {
     }
 
     pub fn page(self, key: &str) -> Result<String, Failure> {
-        let id = key.strip_prefix("public1.").filter(|s| self.valid(s)).ok_or(Failure::Permission)?;
         let origin = self.origin();
+        let id = || key.strip_prefix("public1.")
+            .filter(|s| self.valid(s)).ok_or(Failure::Permission);
         Ok(match self {
-            Self::SendNow => format!("{origin}/{id}"),
-            Self::VikingFile => format!("{origin}/f/{id}"),
-            Self::KmCloud => format!("{origin}/s/{id}"),
-            Self::FourShared => format!("{origin}/web/embed/file/{id}"),
-            Self::Vidoza | Self::Videzz => format!("{origin}/embed-{id}.html"),
+            Self::SendNow => format!("{origin}/{}", id()?),
+            Self::VikingFile => format!("{origin}/f/{}", id()?),
+            Self::KmCloud => format!("{origin}/s/{}", id()?),
+            Self::FourShared => format!("{origin}/web/embed/file/{}", id()?),
+            Self::Vidoza | Self::Videzz => format!("{origin}/embed-{}.html", id()?),
+            Self::KoramaUp => {
+                let page = omnira_regional_video::routing::relay_page(origin, key)?;
+                self.code(&page).ok_or(Failure::Permission)?;
+                page
+            }
         })
     }
 
     pub fn proposed(self, url: &str) -> Result<Track, Failure> {
         let id = self.code(url).ok_or(Failure::Permission)?;
-        let key = format!("public1.{id}");
+        let key = if self == Self::KoramaUp {
+            omnira_regional_video::routing::relay_link(self.origin(), url)
+                .ok_or(Failure::Permission)?
+        } else {
+            format!("public1.{id}")
+        };
         let label = self.label();
+        let identity = if self == Self::KoramaUp { key.as_str() } else { id };
         let mut track = Track::extracted(
-            &format!("{}-{id}", label.to_ascii_lowercase()), "video", label, self.source(), &key,
+            &format!("{}-{identity}", label.to_ascii_lowercase()), "video", label, self.source(), &key,
         ).map_err(|_| Failure::InvalidResponse)?;
         track.server = Some(label.into());
         track.seekable = true;
@@ -137,6 +158,22 @@ pub fn km_file(url: &str) -> Option<Track> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn koramaup_handoff_preserves_the_literal_page_instead_of_inventing_an_embed() {
+        let site = Service::KoramaUp;
+        for path in ["River09", "River09/", "River09.html", "file/River09"] {
+            let url = format!("{}/{path}", site.origin());
+            let proposed = site.proposed(&url).expect("published page");
+            let reference = proposed.deferred_key.expect("selected file key");
+            let key = reference.rsplit('/').next().expect("opaque value");
+            assert_eq!(site.page(key).expect("exact URL"), url);
+            assert!(proposed.url.is_none() && !proposed.download && !proposed.cast);
+        }
+        assert!(site.page("public1.River09").is_err());
+        assert!(site.proposed("https://koramaup.com/login").is_err());
+        assert!(site.proposed("https://koramaup.com.invalid/River09").is_err());
+    }
 
     #[test]
     fn explicit_inputs_do_not_choose_another_service_or_mutate_the_public_id() {
