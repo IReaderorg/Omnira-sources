@@ -1,0 +1,11 @@
+id = "org.omnira.multi.doudoudoujin"
+name = "DouDouDoujin"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://doudoudoujin.com"]
+cover_origins = ["https://doudoudoujin.com"]
+description = "DouDouDoujin series and numbered chapter pages."

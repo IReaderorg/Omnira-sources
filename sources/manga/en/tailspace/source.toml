@@ -1,0 +1,11 @@
+id = "org.omnira.en.tailspace"
+name = "Tailspace"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://tailspace.com","https://pics.tailspace.com"]
+cover_origins = ["https://pics.tailspace.com"]
+description = "Tailspace comic search and linked series."
