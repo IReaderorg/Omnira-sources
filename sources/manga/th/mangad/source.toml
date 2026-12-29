@@ -1,0 +1,11 @@
+id = "org.omnira.th.mangad"
+name = "MANGA-D"
+lang = "th"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://manga-d.com"]
+cover_origins = ["https://manga-d.com"]
+description = "MANGA-D · th manga"
