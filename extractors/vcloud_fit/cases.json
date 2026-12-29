@@ -620,6 +620,62 @@
         }
       ],
       "expectError": "source.unavailable"
+    },
+    {
+      "name": "same-service-distinct-languages-and-file-qualities",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csx1.video.River_09"
+      },
+      "grants": [
+        "https://vcloud.fit"
+      ],
+      "responses": [
+        {
+          "url": "https://vcloud.fit/video/River_09",
+          "contentType": "text/html",
+          "body": "<div class=\"vd\"><center><a href=\"https://gdflix.io/file/River11\">Hindi 720p</a><a href=\"https://gdflix.io/file/River12\">Bangla 1080p</a><a href=\"https://gdflix.io/file/River13\">Premium 480p</a></center></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "csx1.video.River_09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "GDFlix",
+                      "label": "GDFlix 720p",
+                      "language": "hi",
+                      "deferred_key": "extract/host/gdflix.io/csx1.file.River11",
+                      "seekable": true
+                    },
+                    {
+                      "kind": "video",
+                      "server": "GDFlix",
+                      "label": "GDFlix 1080p",
+                      "language": "bn",
+                      "deferred_key": "extract/host/gdflix.io/csx1.file.River12",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

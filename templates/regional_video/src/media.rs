@@ -96,6 +96,59 @@ pub fn quality(raw: &str) -> Option<u32> {
         })
 }
 
+/// Interpret explicit audio labels, never a provider URL or a caption's
+/// hreflang. Different named audio languages do not become a guessed default.
+pub fn audio_hint(raw: &str) -> (Option<&'static str>, bool) {
+    let mut tag = None;
+    for word in raw.split(|c: char| !c.is_alphanumeric() && !matches!(c, '\u{0900}'..='\u{097f}')) {
+        let next = match word.to_ascii_lowercase().as_str() {
+            "dual" | "multi" => return (None, true),
+            "hindi" | "हिंदी" | "हिन्दी" => "hi",
+            "english" => "en",
+            "tamil" => "ta",
+            "telugu" => "te",
+            "bengali" | "bangla" => "bn",
+            "punjabi" => "pa",
+            "malayalam" => "ml",
+            "kannada" => "kn",
+            "japanese" => "ja",
+            "korean" => "ko",
+            "spanish" => "es",
+            _ => continue,
+        };
+        if tag.is_some_and(|found| found != next) {
+            return (None, true);
+        }
+        tag = Some(next);
+    }
+    (tag, false)
+}
+
+/// Attach only typed hints from the selected control to a known server.
+/// Never copy raw anchor text, a filename or a URL into its visible label.
+pub fn describe_choice(track: &mut Track, text: &str, multi_label: &'static str) {
+    if track.deferred_key.is_none() || track.kind != "video" || text.len() > 512 {
+        return;
+    }
+    let mut heights = text.split(|c: char| !c.is_ascii_alphanumeric()).filter_map(quality);
+    if let Some(first) = heights.next()
+        && heights.all(|h| h == first)
+        && let Some(server) = track.server.as_deref()
+    {
+        let value = format!("{server} {first}p");
+        if label(&value).is_some() {
+            track.label = value;
+        }
+    }
+    let (spoken, multiple) = audio_hint(text);
+    if multiple {
+        track.language = None;
+        track.edition = Some(multi_label.to_owned());
+    } else if let Some(tag) = spoken {
+        track.language = Some(tag.to_owned());
+    }
+}
+
 fn extension(raw: &str) -> Option<&str> {
     if raw.len() > 4096
         || raw.contains(['\\', '#'])
@@ -214,6 +267,26 @@ pub fn caption(raw: &str, lang: &str, declared: Option<&str>) -> Option<Track> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn service_hints_distinguish_public_choices_without_changing_destinations() {
+        let make = || crate::routing::by_origin(
+            "service-1", "File", "https://files.example.org", "csx1.file.River09",
+        ).expect("approved reference");
+        let mut file = make();
+        describe_choice(&mut file, "Download [हिंदी] 1080p", "Multi Audio");
+        assert_eq!(file.key, make().key);
+        assert_eq!(file.deferred_key, make().deferred_key);
+        assert_eq!(file.server.as_deref(), Some("File"));
+        assert_eq!(file.label, "File 1080p");
+        assert_eq!(file.language.as_deref(), Some("hi"));
+        let mut multi = make();
+        describe_choice(&mut multi, "Tamil / English 720p & 1080p", "Multi Audio");
+        assert_eq!(multi.label, "File");
+        assert!(multi.language.is_none());
+        assert_eq!(multi.edition.as_deref(), Some("Multi Audio"));
+        assert!(!multi.cast && !multi.download);
+    }
 
     #[test]
     fn refuses_pages_credentials_and_inconsistent_mime() {

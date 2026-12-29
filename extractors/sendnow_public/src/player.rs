@@ -158,11 +158,17 @@ fn load_files(url: &str, html: &str, links: &mut Vec<Track>) -> Result<bool> {
         }
         let q = (2..=5).filter_map(|n| field(&item, n)).find_map(height)
             .or_else(|| height(&file)).or_else(|| height(title));
-        let audio = field(&item, 8).or_else(|| field(&item, 9));
+        let explicit = field(&item, 8).or_else(|| field(&item, 9));
+        let (hint, multi) = media::audio_hint(&format!("{} {}",
+            field(&item, 2).unwrap_or_default(), field(&item, 3).unwrap_or_default()));
+        let audio = explicit.and_then(media::language).or(hint);
         if let Some(mut track) = media::video(
             &file, declared, SITE.label(), q, None, audio, &id,
         ) {
             track.seekable = true;
+            if multi && audio.is_none() {
+                track.edition = Some("Multi Audio".into());
+            }
             if !links.iter().any(|v| v.key == track.key) {
                 links.push(track);
                 accepted = true;
@@ -186,11 +192,14 @@ fn gather(page: &str, html: &str, id: &str, candidates: &mut Vec<Track>)
     -> Result<Option<String>>
 {
     let selector = format!("a[href]{PUBLIC},iframe[src]{PUBLIC}");
-    let rows = web::rows(html, &selector, &[("", "href"), ("", "src"), ("", "")], 128)?;
+    let rows = web::rows(
+        html, &selector, &[("", "href"), ("", "src"), ("", ""), ("", "title")], 128,
+    )?;
     let direct = format!("{}/d/{id}/watch_online", SITE.origin());
     let mut child = None;
     for row in rows {
-        if field(&row, 2).is_some_and(unsuitable) {
+        let label = field(&row, 2).or_else(|| field(&row, 3)).unwrap_or_default();
+        if unsuitable(label) || field(&row, 3).is_some_and(unsuitable) {
             continue;
         }
         let Some(raw) = field(&row, 0).or_else(|| field(&row, 1)) else { continue };
@@ -199,9 +208,10 @@ fn gather(page: &str, html: &str, id: &str, candidates: &mut Vec<Track>)
             // The ID and local watch control must both be present in the
             // selected article. Never synthesize fallback links.
             child = Some(url);
-        } else if let Some(track) = target(&url)
+        } else if let Some(mut track) = target(&url)
             && !candidates.iter().any(|v| v.deferred_key == track.deferred_key)
         {
+            media::describe_choice(&mut track, label, "Multi Audio");
             candidates.push(track);
         }
     }
