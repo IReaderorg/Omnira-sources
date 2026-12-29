@@ -95,9 +95,22 @@ fn media_rows(html: &str) -> Result<Vec<Row>> {
         files.extend(web::rows(html, &format!("video track[srclang][src]{PUBLIC}"), fields, 64)?);
         return Ok(files);
     }
-    if SITE == Service::FourShared {
-        let sel = format!("source[type^='video/'][src]{PUBLIC}");
-        return web::rows(html, &sel, fields, 64);
+    if matches!(SITE, Service::FourShared | Service::Vidoza | Service::Videzz) {
+        // These pages may expose source controls without a wrapping
+        // video element. Exclude unrelated or hidden media containers.
+        let unrelated = concat!(
+            "audio source, picture source, template source, noscript source,",
+            "[hidden] source, [data-drm] source, [data-license] source,",
+            "[data-key] source, [data-encrypted] source, .premium source, .ad source"
+        );
+        let excluded = web::rows(html, unrelated, &[("", "src")], 65)?;
+        if excluded.len() > 64 {
+            return Err(Failure::InvalidResponse);
+        }
+        let control = if SITE == Service::FourShared { "source[type^='video/']" } else { "source" };
+        let mut files = web::rows(html, &format!("{control}[src]{PUBLIC}"), fields, 64)?;
+        files.retain(|file| !excluded.iter().any(|skip| field(skip, 0) == field(file, 0)));
+        return Ok(files);
     }
     Ok(vec![])
 }

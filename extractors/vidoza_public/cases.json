@@ -165,6 +165,82 @@
       ],
       "responses": [],
       "expectError": "source.permission"
+    },
+    {
+      "name": "public-standalone-source-controls-on-selected-embed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River009"
+      },
+      "grants": [
+        "https://vidoza.net"
+      ],
+      "responses": [
+        {
+          "url": "https://vidoza.net/embed-River009.html",
+          "contentType": "text/html",
+          "body": "<source src=\"https://one.example.org/public.mp4\" res=\"720\"><source src=\"https://two.example.org/public.mp4\" label=\"1080p\" lang=\"en\"><source data-referer=\"required\" src=\"https://other.example.org/public.mp4\">",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "public1.River009",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "seekable": true
+                    },
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "1080p",
+                      "language": "en",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "ignore-nonvideo-source-parents",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River009"
+      },
+      "grants": [
+        "https://vidoza.net"
+      ],
+      "responses": [
+        {
+          "url": "https://vidoza.net/embed-River009.html",
+          "contentType": "text/html",
+          "body": "<audio><source src=\"https://one.example.org/public.mp4\" res=\"720\"><source src=\"https://two.example.org/public.mp4\" label=\"1080p\" lang=\"en\"><source data-referer=\"required\" src=\"https://other.example.org/public.mp4\"></audio>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
     }
   ]
 }
