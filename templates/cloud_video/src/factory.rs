@@ -6,6 +6,7 @@
 mod catalog;
 mod choices;
 pub mod clear;
+pub mod publication;
 mod index;
 mod routing;
 mod switches;
