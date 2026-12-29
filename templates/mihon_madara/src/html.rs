@@ -107,6 +107,7 @@ pub fn images(doc: &Node, base: &str, selector: &str, attrs: &[&str]) -> ResultO
 pub fn cards(site: &Site, doc: &Node, url: &str, rows: &str, link: &str, thumb: &str) -> ResultOf<Vec<BookItem>> {
     let mut books = Vec::new();
     let mut seen = BTreeSet::new();
+    let clean = preferences::clean_titles(site, true);
     for row in doc.select(rows)? {
         let node = row.select_first(link)?;
         let anchor = node.as_ref().unwrap_or(&row);
@@ -124,6 +125,7 @@ pub fn cards(site: &Site, doc: &Node, url: &str, rows: &str, link: &str, thumb: 
             _ => None,
         }.unwrap_or_else(|| anchor.text().trim().to_string());
         if title.is_empty() || !seen.insert(key.clone()) { continue; }
+        let title = if clean { preferences::strip_version(&title) } else { title };
         books.push(BookItem { key, title, author: None, cover_url: cover_for(site, &row, thumb, url, true)? });
     }
     Ok(books)
@@ -141,7 +143,11 @@ impl ChapterRows<'_> {
         let mut rows = Vec::new();
         let mut dates = Vec::new();
         let mut seen = BTreeSet::new();
+        let hide_scheduled = preferences::hide_scheduled(site);
         for item in doc.select(self.row)? {
+            if hide_scheduled && item.attr("class").is_some_and(|v| v.split_whitespace().any(|c| c == "scheduled")) {
+                continue;
+            }
             if item.select_first(".fa-lock, .chapter-locked, .chapter-protected, a.locked, a.premium")?.is_some()
                 || item.attr("class").is_some_and(|c| c.split_whitespace().any(|v| matches!(v, "locked" | "chapter-locked" | "premium" | "premium-block" | "kvp-row--locked" | "vip-permission"))) {
                 continue;

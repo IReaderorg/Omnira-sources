@@ -125,6 +125,7 @@ impl Reader for Madara {
         let endpoint = s.reader_url(key)?;
         let doc = s.get(&endpoint)?;
         let title = text(&doc, self.title)?.ok_or(INVALID)?;
+        let title = if preferences::clean_titles(s, false) { preferences::strip_version(&title) } else { title };
         let mut people = values(&doc, self.author)?;
         for artist in values(&doc, self.artist)? {
             if !people.contains(&artist) { people.push(artist); }
@@ -212,6 +213,7 @@ impl Reader for Madara {
             if self.mode != ChapterMode::MangaAjaxPaginated { break; }
             if page == 32 { return Err(LIMIT.into()); }
         }
+        preferences::chapters(s, &mut chapters);
         if chapters.is_empty() { return Err("source.unavailable".into()); }
         if s.provider() == "gedecomix" {
             let names: BTreeSet<_> = chapters.iter().map(|c| c.title.clone()).collect();
