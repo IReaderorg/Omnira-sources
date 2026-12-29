@@ -128,15 +128,21 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
-fn series(path: &str) -> ResultOf<Value> {
+fn series(path: &str) -> ResultOf<(Value, Publication, Option<String>)> {
     let doc = document(&format!("{SITE}/{path}"))?;
     let v = props(&doc, |v| v["slug"].is_string() && v["chapters"].is_array())?;
     if v["slug"] != path.strip_prefix("seri/").ok_or(DENIED)? || v["is_active"] == false { return Err(DENIED.into()); }
-    Ok(v)
+    let metadata = props(&doc, |row| row["slug"] == v["slug"] && row["title_turkish"].is_string()).ok();
+    let row = metadata.as_ref().unwrap_or(&v);
+    if row.get("is_active").is_some_and(|flag| flag != true) { return Err(DENIED.into()); }
+    let title = ["title_turkish", "title_romaji", "title_english"].into_iter()
+        .find_map(|key| required(&row[key]).ok().map(str::to_owned));
+    let team = row["metadata"]["team_name"].as_str().map(str::to_owned);
+    Ok((v, Publication { title, ..Publication::default() }, team))
 }
 
-pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
-    let v = series(path)?;
+pub fn chapters(path: &str, _: u32) -> ResultOf<Index> {
+    let (v, mut publication, team) = series(path)?;
     let mut chapters = vec![];
     let mut dates = vec![];
     for row in array(&v["chapters"])? {
@@ -144,15 +150,20 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
         let number = row["number"].as_f64().ok_or(BAD)?;
         let title = required(&row["title"]).map(str::to_owned).unwrap_or_else(|_| format!("Bölüm {number}"));
         dates.push(row["created"].as_str().unwrap_or_default().replace(' ', "T"));
-        chapters.push(chapter(path, required(&row["id"])?, &title, Some(number as f32))?);
+        let item = chapter(path, required(&row["id"])?, &title, Some(number as f32))?;
+        publication.credit(&item, team.as_deref());
+        chapters.push(item);
     }
     if chapters.is_empty() && !array(&v["chapters"])?.is_empty() { return Err(UNSUPPORTED.into()); }
     upload_dates(&mut chapters, &dates);
-    Ok(ChapterPage { chapters, has_next_page: false })
+    publication.current_index = Some(v);
+    Ok(Index { page: ChapterPage { chapters, has_next_page: false }, publication })
 }
 
-pub fn images(path: &str, id: &str) -> ResultOf<Images> {
-    let v = series(path)?;
-    let row = array(&v["chapters"])?.iter().find(|r| r["id"] == id).ok_or(DENIED)?;
+pub fn images(selected: &Selection<'_>, id: &str) -> ResultOf<Images> {
+    let v = selected.index()?;
+    let mut rows = array(&v["chapters"])?.iter().filter(|r| r["id"] == id);
+    let row = rows.next().ok_or(DENIED)?;
+    if rows.next().is_some() || array(&row["pages"])?.is_empty() { return Err(DENIED.into()); }
     Ok(Images::Direct(array(&row["pages"])?.iter().map(|v| file(row, required(v)?)).collect::<ResultOf<_>>()?))
 }

@@ -186,9 +186,34 @@ fn relative(key: &str) -> ResultOf<&str> {
 pub struct Publication {
     pub title: Option<String>,
     pub scanlators: std::collections::BTreeMap<String, String>,
+    pub current_index: Option<Value>,
+}
+
+/// Regular site readers use the path. Sites whose index also carries the
+/// exact page route or the pages can consume that response within this call.
+pub struct Selection<'a> {
+    path: &'a str,
+    index: Option<&'a Value>,
+}
+
+impl std::ops::Deref for Selection<'_> {
+    type Target = str;
+
+    fn deref(&self) -> &str { self.path }
+}
+
+impl Selection<'_> {
+    pub fn index(&self) -> ResultOf<&Value> {
+        self.index.ok_or_else(|| DENIED.into())
+    }
 }
 
 impl Publication {
+    fn images(&self, path: &str, id: &str) -> ResultOf<Images> {
+        let selection = Selection { path, index: self.current_index.as_ref() };
+        provider::images(&selection, id)
+    }
+
     pub fn titled(title: &str) -> Self {
         Self { title: Some(title.trim().to_owned()), ..Self::default() }
     }
@@ -377,8 +402,8 @@ impl<P: Profile> Source for Reader<P> {
 
     fn get_chapter_content(&self, key: &str) -> ResultOf<Vec<ChapterPageContent>> {
         let (path, id) = relative(key)?.split_once("/episode/").ok_or(DENIED)?;
-        member(path, id, None)?;
-        let Images::Direct(urls) = provider::images(path, id)? else {
+        let (_, publication) = member(path, id, None)?;
+        let Images::Direct(urls) = publication.images(path, id)? else {
             return Err(UNSUPPORTED.into());
         };
         if !(1..=128).contains(&urls.len()) {
@@ -480,7 +505,7 @@ impl<P: Profile> ExtendedSource for Reader<P> {
         }
         let (row, publication) = member(path, id, selected_index()).map_err(failure)?;
         let mut review = None;
-        let segments = match provider::images(path, id).map_err(failure)? {
+        let segments = match publication.images(path, id).map_err(failure)? {
             Images::Direct(urls) => {
                 if req.asset_key.is_some() {
                     return Err(Failure::Permission);
