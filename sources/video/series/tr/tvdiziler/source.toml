@@ -1,0 +1,11 @@
+id = "org.omnira.tr.tvdiziler"
+name = "TvDiziler"
+lang = "tr"
+version = 1
+abi = 1
+draft = true
+supported_types = ["series"]
+nsfw = false
+origins = ["https://tvdiziler.tv"]
+cover_origins = []
+description = "Dizi listesinden arama, bölüm ve sunucu seçimi."
