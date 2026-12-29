@@ -15,6 +15,8 @@ use serde_json::Value;
 
 const IMG:&[&str]=&["data-cfsrc","data-src","data-lazy-src","srcset","src"];
 
+pub fn direct() -> Option<LinkHandler> { Some(from_link) }
+
 pub fn filters() -> Vec<FilterDef> {
     let mut defs=vec![];
     if LANGUAGES.len()>1 {defs.push(choice("language","Language",LANGUAGES));}
@@ -304,4 +306,9 @@ pub fn pages(key:&str) -> Reply<Vec<String>> {
         let full=prefix.strip_suffix('t').ok_or(INVALID)?;
         absolute(key,&format!("{full}.{ext}"))
     }).collect()
+}
+
+fn from_link(url:&str) -> Reply<BookDetails> {
+    let id=path(url)?.split('/').nth(1).ok_or(DENIED)?;
+    details(&format!("{BASE}/{PREFIX}/{id}/"))
 }

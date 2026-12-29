@@ -11,6 +11,8 @@ include!("../mihon_mangathemesia/images.rs");
 include!("../mihon_mangathemesia/controls.rs");
 include!("../mihon_mangathemesia/genre_choices.rs");
 
+pub fn direct() -> Option<LinkHandler> { None }
+
 pub fn filters() -> Vec<FilterDef> {
     let mut defs=vec![];
     for &(id,label,options) in OPTIONS {

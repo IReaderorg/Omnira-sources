@@ -6,6 +6,8 @@ include!("../mihon_mangathemesia/controls.rs");
 include!("../mihon_mangathemesia/input.rs");
 use serde_json::Value;
 
+pub fn direct() -> Option<LinkHandler> { Some(from_link) }
+
 pub fn filters() -> Vec<FilterDef> {
     let mut defs = vec![input("author","Author"), input("artist","Artist"),
         choice("status","Status",&["Any","Completed","Ongoing","Hiatus","Cancelled"]),
@@ -34,7 +36,8 @@ fn slug(value: &str) -> Reply<&str> {
 }
 
 fn series(key: &str) -> Reply<&str> {
-    slug(path(key)?.strip_prefix("reader/").ok_or(DENIED)?)
+    let route=path(key)?.trim_end_matches('/');
+    slug(route.strip_prefix("reader/").unwrap_or(route))
 }
 
 fn names(value: &Value) -> Vec<String> {
@@ -72,9 +75,9 @@ pub fn browse(listing: &str, query: &str, n: u32, f: &[FilterValue]) -> Reply<Bo
 pub fn details(key: &str) -> Reply<BookDetails> {
     let data = api(&format!("series/{}",series(key)?))?;
     let book = item(&data)?;
-    if book.key != key { return Err(DENIED.into()); }
+    if series(&book.key)? != series(key)? { return Err(DENIED.into()); }
     Ok(BookDetails {
-        key:book.key,title:book.title,author:book.author,cover_url:book.cover_url,
+        key:key.into(),title:book.title,author:book.author,cover_url:book.cover_url,
         genres:names(&data["categories"]), description:data["description"].as_str().map(str::to_owned),
         status:if data["licensed"] == true { Some("Licensed".into()) } else { data["status"].as_str().map(str::to_owned) },
     })
@@ -104,4 +107,9 @@ pub fn pages(key: &str) -> Reply<Vec<String>> {
         .and_then(|s|s.parse::<u64>().ok()).ok_or(DENIED)?;
     let data = api(&format!("chapters/{id}/pages?track=true"))?;
     rows(&data)?.iter().map(|row| absolute(key,string(&row["image"])?)).collect()
+}
+
+fn from_link(url:&str) -> Reply<BookDetails> {
+    let series=slug(path(url)?.split('/').nth(1).ok_or(DENIED)?)?;
+    details(&format!("{BASE}/reader/{series}"))
 }

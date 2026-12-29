@@ -23,6 +23,8 @@ fn manga_slug(key:&str) -> Reply<&str> {
     Ok(slug)
 }
 
+pub fn direct() -> Option<LinkHandler> { Some(from_link) }
+
 pub fn filters() -> Vec<FilterDef> {
     let mut defs = vec![choice("sort","Order",if legacy() { &["latest","newest","topview"] } else { &["latest","newest","views","az","chapters","follows","rating"] }),
         choice("status","Status",&["all","completed","ongoing"])];
@@ -154,4 +156,13 @@ pub fn pages(key:&str) -> Reply<Vec<String>> {
         }
     }
     images(&doc,key,"div.container-chapter-reader > img",&["src"])
+}
+
+fn from_link(url:&str) -> Reply<BookDetails> {
+    let slug=manga_slug(url)?;
+    let mut book=details(&format!("{BASE}/manga/{slug}"))?;
+    let current=canonical(slug,&book.title);
+    if current.is_empty() {return Err(INVALID.into());}
+    book.key=format!("{BASE}/manga/{current}");
+    Ok(book)
 }

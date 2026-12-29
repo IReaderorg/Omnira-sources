@@ -14,6 +14,8 @@ include!("../mihon_mangathemesia/controls.rs");
 include!("../mihon_mangathemesia/input.rs");
 use base64::Engine;
 
+pub fn direct() -> Option<LinkHandler> { Some(details) }
+
 pub fn filters() -> Vec<FilterDef> {
     let mut defs = vec![input("author","Author"),input("group","Group"),choice("m_status","Status",&["All","Ongoing","Completed"]),
         choice("sort","Order",&["views","name","last_update"]),FilterDef::Toggle{id:"asc".into(),label:"Ascending".into(),default:false}];

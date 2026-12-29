@@ -11,6 +11,21 @@ use omnira_source_sdk::{
 };
 
 type Reply<T> = Result<T, String>;
+type LinkHandler = fn(&str) -> Reply<BookDetails>;
+
+fn supports_links() -> bool {
+    family::direct().is_some()
+}
+
+fn direct_book(raw: &str) -> Reply<BookDetails> {
+    let handler=family::direct().ok_or(UNSUPPORTED)?;
+    let clean=raw.split(['?', '#']).next().ok_or(DENIED)?;
+    path(clean)?;
+    let item=handler(clean)?;
+    path(&item.key)?;
+    if item.title.trim().is_empty() {return Err(INVALID.into());}
+    Ok(item)
+}
 const INVALID: &str = "source.invalid_response";
 const DENIED: &str = "source.permission";
 const LIMIT: &str = "source.limit";
@@ -150,6 +165,14 @@ impl Source for Reader {
     }
 
     fn search(&self, query: &str, page: u32, filters: &[FilterValue]) -> Reply<BookPage> {
+        if query.trim().starts_with("https://") {
+            if page!=1 {return Err(LIMIT.into());}
+            let book=direct_book(query.trim())?;
+            return Ok(BookPage {
+                books: vec![BookItem {key:book.key, title:book.title, author:book.author, cover_url:book.cover_url}],
+                has_next_page:false,
+            });
+        }
         browse("search", query, page, filters)
     }
 
@@ -206,10 +229,38 @@ include!("source_preferences.rs");
 impl ExtendedSource for Reader {
     fn capabilities(&self) -> Vec<Capability> {
         let mut features = vec![CONTENT.optional(), RESOLVE.optional(), ILLUSTRATED.optional()];
+        if supports_links() {
+            features.push(omnira_source_sdk::capabilities::DISCOVERY.optional());
+        }
         if preference_schema().is_some() {
             features.push(omnira_source_sdk::capabilities::PREFERENCES.optional());
         }
         features
+    }
+
+    fn discovery(&self, request: &omnira_source_sdk::discovery::Request)
+        -> Result<omnira_source_sdk::discovery::Response, Failure> {
+        use omnira_source_sdk::discovery as d;
+        if !supports_links() {return Err(Failure::Unsupported);}
+        match request {
+            d::Request::Schema => Ok(d::Response::Schema(d::Schema {
+                sections: vec![d::Choice::new("series", "directLink", "Open series link")],
+                ..d::Schema::default()
+            })),
+            d::Request::Query(query) => {
+                if query.section!="series" || query.cursor.is_some() || query.book_url.is_some() {
+                    return Err(Failure::Unsupported);
+                }
+                let book=direct_book(query.query.as_deref().ok_or(Failure::Permission)?).map_err(failure)?;
+                let key=path(&book.key).map_err(failure)?.to_owned();
+                let item=d::Item {
+                    key, kind:KIND.into(), title:book.title, author:book.author,
+                    book_url:book.key, cover_url:book.cover_url.filter(|s|path(s).is_ok()),
+                    ..d::Item::default()
+                };
+                Ok(d::Response::Page(d::Page {items:vec![item], ..d::Page::default()}))
+            }
+        }
     }
 
     fn preferences(&self) -> Result<omnira_source_sdk::preferences::Schema, Failure> {

@@ -19,6 +19,8 @@ const STATUS: &[&str] = &["All", "ongoing", "completed", "hiatus", "dropped"];
 const TYPES: &[&str] = &["All", "Manga", "Manhwa", "Manhua", "Comic"];
 const ORDER: &[&str] = &["Default", "title", "titlereverse", "update", "latest", "popular"];
 
+pub fn direct() -> Option<LinkHandler> { Some(from_link) }
+
 pub fn filters() -> Vec<FilterDef> {
     if SLUG=="goonscans" { return vec![]; }
     if SLUG=="mangacan" { return catalog_fields("genres","Genre name",1); }
@@ -430,4 +432,24 @@ mod tests {
         assert_eq!(list, ["/10.png", "/2.png"]);
         assert!(script_pages("images: [dynamic()]").is_err());
     }
+}
+
+fn from_link(url:&str) -> Reply<BookDetails> {
+    let entry=if path(url)?.starts_with(&format!("{}/",DIRECTORY.trim_matches('/'))) {
+        url.to_owned()
+    } else {
+        let doc=document(url)?;
+        let selector=match SLUG {
+            "lethescans"=>".ts-breadcrumb a[href*='/manga/']",
+            "manhwadesu"=>"a.md-rhead-series",
+            _=>".allc a[href]",
+        };
+        if let Some(anchor)=doc.select_first(selector)? {
+            link(url,&anchor.attr("href").ok_or(INVALID)?)?
+        } else {
+            first(&first(&doc,DETAILS)?,TITLE)?;
+            url.to_owned()
+        }
+    };
+    if auto_links() {details(&permanent(&entry))} else {details(&entry)}
 }

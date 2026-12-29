@@ -9,6 +9,8 @@ include!("../mihon_mangathemesia/controls.rs");
 include!("../mihon_mangathemesia/input.rs");
 use serde_json::Value;
 
+pub fn direct() -> Option<LinkHandler> { Some(from_link) }
+
 pub fn filters() -> Vec<FilterDef> {
     let mut defs = vec![choice("sort","Sort",&["Any","popular","latest","newest","rating","views_today","views_7days","views_30days","views","bookmarks","comments","reviews","chapters"]),
         choice("content_rating","Content rating",&["Any","safe","suggestive","erotica","pornographic"]),
@@ -117,7 +119,7 @@ fn names(row: &Value) -> Vec<String> {
 }
 
 pub fn details(key: &str) -> Reply<BookDetails> {
-    let doc=document(key)?;
+    let doc=document(&format!("{BASE}/{}",work_slug(key)?))?;
     let item=initial(&doc,"initialManga")?;
     if component(&item["slug"])?!=work_slug(key)? { return Err(DENIED.into()); }
     let mut genres=vec![];
@@ -139,7 +141,7 @@ pub fn details(key: &str) -> Reply<BookDetails> {
 }
 
 pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
-    let item=initial(&document(key)?,"initialManga")?;
+    let item=initial(&document(&format!("{BASE}/{}",work_slug(key)?))?,"initialManga")?;
     if component(&item["slug"])?!=work_slug(key)? { return Err(DENIED.into()); }
     let id=component(&item["id"])?;
     // The Android implementation adds a wall-clock cache buster. Use the provider's cached response.
@@ -157,4 +159,14 @@ pub fn pages(key: &str) -> Reply<Vec<String>> {
         return images.iter().map(|v|absolute(key,string(v)?)).collect();
     }
     data["pages"].as_array().ok_or(INVALID)?.iter().map(|p|absolute(key,string(&p["url"])?)).collect()
+}
+
+fn from_link(url:&str) -> Reply<BookDetails> {
+    let mut pieces=path(url)?.split('/');
+    let head=pieces.next().ok_or(DENIED)?;
+    let slug=if head=="titles" {
+        pieces.next().and_then(|s|s.split_once('-')).map(|v|v.1).ok_or(DENIED)?
+    } else {head};
+    if slug.is_empty() {return Err(DENIED.into());}
+    details(&format!("{BASE}/{slug}"))
 }

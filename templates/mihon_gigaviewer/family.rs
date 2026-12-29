@@ -8,7 +8,9 @@ use base64::Engine;
 use serde_json::{Value, json};
 
 const NODE: &str = "databaseId title thumbnailUri firstEpisode { permalink } firstVolume { permalink } latestEpisode { publishedAt } latestVolume { thumbnailUri } likeCount";
-const DETAILS: &str = "query Series($id:String!) { series(databaseId:$id) { databaseId title author { name } description thumbnailUri latestVolume { thumbnailUri } episodes:readableProducts(types:[EPISODE],first:0){totalCount} volumes:readableProducts(types:[VOLUME],first:0){totalCount} } }";
+const DETAILS: &str = "query Series($id:String!) { series(databaseId:$id) { databaseId title author { name } description thumbnailUri firstEpisode { permalink } firstVolume { permalink } latestVolume { thumbnailUri } episodes:readableProducts(types:[EPISODE],first:0){totalCount} volumes:readableProducts(types:[VOLUME],first:0){totalCount} } }";
+
+pub fn direct() -> Option<LinkHandler> { Some(from_link) }
 
 pub fn filters() -> Vec<FilterDef> {
     if GROUPS.is_empty() { return vec![]; }
@@ -162,8 +164,11 @@ pub fn details(key:&str) -> Reply<BookDetails> {
         return Ok(BookDetails {key:key.into(),title:title.into(),cover_url:cover(key,image),
             description:None,genres:vec![],status:None,author:None});
     }
-    let item=series(key)?;
-    Ok(BookDetails {key:key.into(),title:string(&item["title"])?.into(),cover_url:poster(&item),
+    series_details(key,&series(key)?)
+}
+
+fn series_details(key:&str,item:&Value) -> Reply<BookDetails> {
+    Ok(BookDetails {key:key.into(),title:string(&item["title"])?.into(),cover_url:poster(item),
         description:item["description"].as_str().map(str::to_owned),genres:vec![],status:None,
         author:item["author"]["name"].as_str().map(str::to_owned)})
 }
@@ -236,4 +241,18 @@ mod tests {
         assert!(!readable(&json!({"purchase_info":{"can_read":true,"unavailable":true}})));
         assert!(readable(&json!({"status":{},"purchase_info":{"can_read":true,"unavailable":false}})));
     }
+}
+
+fn from_link(url:&str) -> Reply<BookDetails> {
+    if path(url)?.starts_with("magazine/") {
+        if MAGAZINES.is_empty() {return Err(UNSUPPORTED.into());}
+        if magazine(url).is_some() {return details(url);}
+        let mid=first(&document(url)?,".js-readable-products-pagination")?.attr("data-aggregate-id").ok_or(INVALID)?;
+        if !MAGAZINES.iter().any(|v|v.0==mid) {return Err(DENIED.into());}
+        return details(&format!("{BASE}/magazine/{mid}"));
+    }
+    let item=series(url)?;
+    let permalink=item["firstEpisode"]["permalink"].as_str().or(item["firstVolume"]["permalink"].as_str()).ok_or(INVALID)?;
+    let key=link(BASE,permalink)?;
+    series_details(&key,&item)
 }
