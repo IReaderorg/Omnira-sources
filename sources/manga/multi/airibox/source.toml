@@ -1,0 +1,11 @@
+id = "org.omnira.multi.airibox"
+name = "Airibox"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://airibox.top"]
+cover_origins = ["https://airibox.top"]
+description = "Mature single-post galleries with keyword and archive paging."

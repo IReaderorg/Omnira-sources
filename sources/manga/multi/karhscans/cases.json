@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.karhscans",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "ar/demo",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": true
+        }
+      },
+      "responses": [
+        {
+          "url": "https://karh.org/api/manga?contentLocale=ar&search=&page=1&limit=100",
+          "body": "{\"data\": [{\"id\": \"demo\", \"title\": \"Sample\"}], \"pagination\": {\"hasNext\": true}}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "ar",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "ar/demo/chapter/first"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://karh.org/sample.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://karh.org/api/manga/demo/chapters?sort=newest&page=1&limit=100",
+          "body": "{\"data\": [{\"id\": \"second\", \"chapterNumber\": 2}], \"pagination\": {\"hasNext\": true}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://karh.org/api/manga/demo/chapters?sort=newest&page=2&limit=100",
+          "body": "{\"data\": [{\"id\": \"first\", \"chapterNumber\": 1}], \"pagination\": {\"hasNext\": false}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://karh.org/api/chapters/first/pages",
+          "body": "{\"data\": [{\"imageUrl\": \"/sample.png\"}]}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "en",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "en/demo/chapter/first"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://karh.org/sample.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://karh.org/api/manga/demo/chapters?sort=newest&page=1&limit=100",
+          "body": "{\"data\": [{\"id\": \"second\", \"chapterNumber\": 2}], \"pagination\": {\"hasNext\": true}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://karh.org/api/manga/demo/chapters?sort=newest&page=2&limit=100",
+          "body": "{\"data\": [{\"id\": \"first\", \"chapterNumber\": 1}], \"pagination\": {\"hasNext\": false}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://karh.org/api/chapters/first/pages",
+          "body": "{\"data\": [{\"imageUrl\": \"/sample.png\"}]}",
+          "contentType": "application/json"
+        }
+      ]
+    }
+  ]
+}

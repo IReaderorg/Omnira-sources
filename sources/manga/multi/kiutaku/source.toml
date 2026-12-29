@@ -1,0 +1,11 @@
+id = "org.omnira.multi.kiutaku"
+name = "Kiutaku"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://kiutaku.com"]
+cover_origins = ["https://kiutaku.com"]
+description = "Mature article galleries with individual pagination links."

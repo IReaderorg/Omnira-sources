@@ -1,0 +1,11 @@
+id = "org.omnira.multi.d9comics"
+name = "D9 Comics"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://d9comics.com"]
+cover_origins = ["https://d9comics.com"]
+description = "Public D9 Comics series and individual issues in three languages."
