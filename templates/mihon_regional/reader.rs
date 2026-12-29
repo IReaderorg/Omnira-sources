@@ -151,6 +151,9 @@ pub enum Images {
     /// Same-origin temporary URLs. Resolve again when the host selects an asset.
     Temporary(Vec<String>),
     Deferred(usize, fn(&str, &str, usize) -> ResultOf<String>),
+    /// Keep only the current response's page table alive during this call.
+    /// The resolver cannot be reused by a later invocation.
+    Paged(usize, Box<dyn Fn(usize) -> ResultOf<String>>),
 }
 
 pub trait Profile: Default {
@@ -495,10 +498,10 @@ impl<P: Profile> ExtendedSource for Reader<P> {
                 }
                 edition.numbered_images(0, urls)?
             }
-            list @ (Images::Deferred(..) | Images::Temporary(_)) => {
+            list @ (Images::Deferred(..) | Images::Temporary(_) | Images::Paged(..)) => {
                 let count = match &list {
                     Images::Temporary(urls) => urls.len(),
-                    Images::Deferred(count, _) => *count,
+                    Images::Deferred(count, _) | Images::Paged(count, _) => *count,
                     Images::Direct(_) => return Err(Failure::InvalidResponse),
                 };
                 if !(1..=1024).contains(&count) {
@@ -514,6 +517,7 @@ impl<P: Profile> ExtendedSource for Reader<P> {
                         }
                         let url = match &list {
                             Images::Temporary(urls) => urls[n - 1].clone(),
+                            Images::Paged(_, resolve_page) => resolve_page(n).map_err(failure)?,
                             Images::Deferred(_, resolve_asset) => resolve_asset(path, id, n).map_err(failure)?,
                             Images::Direct(_) => return Err(Failure::InvalidResponse),
                         };
