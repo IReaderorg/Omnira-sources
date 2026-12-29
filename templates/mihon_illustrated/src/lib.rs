@@ -276,3 +276,12 @@ pub fn component_stream(url:&str)->ResultOf<String> {
     request.headers.insert("rsc".into(),"1".into());
     Ok(anonymous(request)?.body)
 }
+
+// Anonymous read-only lookup for APIs which accept a structured POST body.
+pub fn json_lookup(site:&Site,path:&str,body:&str)->ResultOf<String> {
+    if !path.starts_with('/') || path.starts_with("//") || body.len()>65536 { return Err(DENIED.into()); }
+    let url=site.image(path)?;
+    let mut request=HostHttpRequest::post(url,body);
+    request.headers.insert("Content-Type".into(),"application/json".into());
+    Ok(anonymous(request)?.body)
+}

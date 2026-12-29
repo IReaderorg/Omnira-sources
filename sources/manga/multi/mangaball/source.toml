@@ -1,0 +1,11 @@
+id = "org.omnira.multi.mangaball"
+name = "Manga Ball"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://mangaball.net","https://bulbasaur.poke-black-and-white.net"]
+cover_origins = ["https://mangaball.net","https://bulbasaur.poke-black-and-white.net"]
+description = "Manga Ball search, translations and public chapter pages."
