@@ -1,0 +1,14 @@
+Independent Rust implementation of the public KMMoviesProvider workflow.
+hungrysturdy@03675774661d2cf994f720f6e71266ee0675d0e4
+- Multi2/src/main/kotlin/com/hungrysturdy/KMMoviesProvider.kt
+  getMainPage / search / load / parseSeriesEpisodes / loadLinks
+- Multi2/src/main/kotlin/com/hungrysturdy/KMCloudExtractor.kt
+  extractMagicLinks / extractServer and direct HTML file branches
+No Kotlin source or assets have been imported. Permission to reuse upstream
+code, to query any service or to play site content is not inferred.
+
+Keep this guest inactive pending authorization. Each file host is a distinct
+optional installation with its own origin and grants. An episode list is fetched
+only after selection, from the exact primary site or episodes.magiclinks.lol
+when explicitly linked. No cross-site forwarding, cookies, form submissions,
+shortener handling, client emulation, signed shares or decryption.
