@@ -95,6 +95,7 @@ exclude = [
     "extractors/gdflix_vip",
     "extractors/gdlink_dev",
     "extractors/goflix_sbs",
+    "extractors/goodstream_uno",
     "extractors/hblinks_lol",
     "extractors/howblogs_xyz",
     "extractors/hubcloud_club",
