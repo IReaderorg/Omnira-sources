@@ -39,7 +39,7 @@ pub(super) fn delivery_word(word: &str) -> bool {
 
 pub(super) fn excluded(text: &str) -> bool {
     text.contains("18+") || text.split(|c: char| !c.is_ascii_alphanumeric()).any(|token| {
-        matches!(token.to_ascii_lowercase().as_str(), "adult" | "nsfw" | "xxx")
+        matches!(token.to_ascii_lowercase().as_str(), "adult" | "nsfw" | "xxx" | "unrated")
     })
 }
 
@@ -203,7 +203,10 @@ pub(super) fn emit(
             }
             continue;
         };
-        if !in_section || site == BOLLY && heading.is_none() || label.len() > 512 {
+        if !in_section
+            || site == BOLLY && scope == Scope::Film && heading.is_none()
+            || label.len() > 512
+        {
             continue;
         }
         let Some((url, start)) = direct(site, href) else {
