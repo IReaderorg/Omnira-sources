@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.readhorimiyaonline",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "horimiya",
+              "title": "Horimiya"
+            }
+          ],
+          "has_next_page": false
+        }
+      },
+      "responses": [
+        {
+          "url": "https://read-horimiya.online/",
+          "body": "<div id=\"chapter-list\"><a class=\"chapter-list-item\" href=\"/episode/a\"><span class=\"chapter-name\">First</span></a></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "strip",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "horimiya/chapter/episode/a"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://read-horimiya.online/img.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://read-horimiya.online/",
+          "body": "<div id=\"chapter-list\"><a class=\"chapter-list-item\" href=\"/episode/a\"><span class=\"chapter-name\">First</span></a></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://read-horimiya.online/episode/a",
+          "body": "<div class=\"images-container\"><img src=\"/img.png\"></div>",
+          "contentType": "text/html"
+        }
+      ]
+    }
+  ]
+}
