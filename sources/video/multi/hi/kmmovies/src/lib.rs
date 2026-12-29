@@ -145,6 +145,7 @@ impl Site for Catalog {
     const BASE: &'static str = "https://kmmovies.casa";
     const INFO: &'static str = "फ़िल्म और सीरीज़ खोजें। हर सर्वर और फ़ाइल सेवा की अनुमति अलग है।";
     const HTML: bool = true;
+    const EXTRACTOR_ROUTING: bool = true;
     const LISTS: &'static [(&'static str, &'static str)] = &[
         ("latest", "हाल ही में जोड़ी गई"), ("trending", "लोकप्रिय"),
         ("movies", "फ़िल्में"), ("tv-series", "टीवी सीरीज़"),

@@ -102,6 +102,22 @@ pub fn km_route(url: &str) -> Option<Service> {
         .into_iter().find(|site| site.code(url).is_some())
 }
 
+/// The public file hosts explicitly registered by Multi2. A proposal
+/// never contacts the listed origin using the KMCloud or catalog grant.
+pub fn km_file(url: &str) -> Option<Track> {
+    use omnira_regional_video::routing;
+    let (origin, server, label, asset) = [
+        ("https://hubcloud.mov", "hubmov", "HubCloud"),
+        ("https://hubcloud.cx", "hubcx", "HubCloud"),
+        ("https://hubcloud.in", "hubin", "HubCloud"),
+        ("https://hubcloud.foo", "hubfoo", "HubCloud"),
+        ("https://gdflix.vip", "gdvip", "GDFlix"),
+    ].into_iter().find_map(|(origin, code, label)| {
+        Some((origin, code, label, routing::file_link(origin, url)?))
+    })?;
+    routing::by_origin(&format!("{server}-{asset}"), label, origin, &asset).ok()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

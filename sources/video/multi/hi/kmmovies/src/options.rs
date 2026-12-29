@@ -207,6 +207,15 @@ impl Sheet {
             }
             track.language = lang.map(str::to_owned);
             track
+        } else if let Some(mut track) = routes::km_file(&url) {
+            if !omnira_regional_video::routing::ROUTING.supported() {
+                return Ok(());
+            }
+            if let Some(q) = q {
+                track.label.push_str(&format!(" {q}p"));
+            }
+            track.language = lang.map(str::to_owned);
+            track
         } else if let Some(mut caption) = hreflang.and_then(|v| media::caption(&url, v, mime)) {
             caption.key.push_str(&format!(":{id}"));
             caption

@@ -3,7 +3,7 @@
 //! input, redirect, client assertion or playlist request enters this code.
 use crate::{
     SITE, page::request_page,
-    routes::{Service, km_route},
+    routes::{Service, km_file, km_route},
 };
 use omnira_regional_video::{
     media,
@@ -13,12 +13,12 @@ use omnira_regional_video::{
 use omnira_source_sdk::{
     ExtendedSource, Source,
     capabilities::{Capability, Failure, HTML_ROWS, RESOLVE, UTILITIES},
-    content::{Page, Request},
+    content::{Page, Request, Track},
     protocol::SourceManifest,
     templates::{extractor, media::Edition, playback::Links},
 };
 use std::{
-    collections::BTreeSet,
+    collections::BTreeMap,
     hash::{DefaultHasher, Hasher},
 };
 
@@ -179,28 +179,74 @@ fn load_files(url: &str, html: &str, links: &mut Links) -> Result<bool> {
     Ok(accepted)
 }
 
-fn next_service(request: &Request, page: &str, html: &str) -> Result<Page> {
-    if SITE != Service::KmCloud || !ROUTING.supported() {
-        return Err(Failure::Unavailable);
+fn complete(request: &Request, links: Links) -> Result<Page> {
+    extractor::respond(request, |key, _| {
+        let edition = Edition::video();
+        let segment = links.segment(edition, "renditions")?;
+        let part = edition.part("selection", SITE.label(), vec![segment]);
+        Ok(edition.work(key, SITE.label(), vec![part]).into())
+    })
+}
+
+fn target(url: &str) -> Option<Track> {
+    match km_route(url) {
+        Some(site @ (Service::SendNow | Service::VikingFile)) => site.proposed(url).ok(),
+        _ => km_file(url),
     }
+}
+
+fn gather(page: &str, html: &str, id: &str, candidates: &mut BTreeMap<String, Track>)
+    -> Result<Option<String>>
+{
     let selector = format!("a[href]{PUBLIC},iframe[src]{PUBLIC}");
     let rows = web::rows(html, &selector, &[("", "href"), ("", "src"), ("", "")], 128)?;
-    let mut candidates = BTreeSet::new();
+    let direct = format!("{}/d/{id}/watch_online", SITE.origin());
+    let mut child = None;
     for row in rows {
         if field(&row, 2).is_some_and(unsuitable) {
             continue;
         }
         let Some(raw) = field(&row, 0).or_else(|| field(&row, 1)) else { continue };
         let Some(url) = public_url(page, raw) else { continue };
-        if let Some(service @ (Service::SendNow | Service::VikingFile)) = km_route(&url) {
-            candidates.insert((service, url));
+        if url == direct && url != page {
+            // The ID and local watch control must both be present in the
+            // selected article. Never synthesize fallback links.
+            child = Some(url);
+        } else if let Some(track) = target(&url)
+            && let Some(asset) = &track.deferred_key
+        {
+            candidates.entry(asset.clone()).or_insert(track);
+        }
+    }
+    Ok(child)
+}
+
+fn next_service(request: &Request, page: &str, html: &str) -> Result<Page> {
+    if SITE != Service::KmCloud {
+        return Err(Failure::Unavailable);
+    }
+    let id = SITE.code(page).ok_or(Failure::Permission)?;
+    let mut candidates = BTreeMap::new();
+    if let Some(child) = gather(page, html, id, &mut candidates)? {
+        // One local, listed watch page consumes the only remaining GET.
+        // No redirect is followed and no extra account authority is used.
+        match request_page(SITE.origin(), &child) {
+            Ok(body) => {
+                let mut files = Links::default();
+                if load_files(&child, &body, &mut files)? {
+                    return complete(request, files);
+                }
+                let _ = gather(&child, &body, id, &mut candidates)?;
+            }
+            Err(Failure::Removed | Failure::Unavailable) if candidates.len() == 1 => {}
+            Err(other) => return Err(other),
         }
     }
     if candidates.len() != 1 {
         return Err(Failure::Unavailable);
     }
-    let (service, url) = candidates.first().ok_or(Failure::Unavailable)?;
-    handoff(request, Edition::video(), service.proposed(url)?)
+    let track = candidates.into_values().next().ok_or(Failure::Unavailable)?;
+    handoff(request, Edition::video(), track)
 }
 
 impl ExtendedSource for PublicService {
@@ -224,11 +270,6 @@ impl ExtendedSource for PublicService {
         if !load_files(&url, &html, &mut links)? {
             return next_service(request, &url, &html);
         }
-        extractor::respond(request, |key, _| {
-            let edition = Edition::video();
-            let segment = links.segment(edition, "renditions")?;
-            let part = edition.part("selection", SITE.label(), vec![segment]);
-            Ok(edition.work(key, SITE.label(), vec![part]).into())
-        })
+        complete(request, links)
     }
 }

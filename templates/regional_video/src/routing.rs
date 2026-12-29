@@ -42,6 +42,29 @@ fn reference(value: &str) -> bool {
         && opaque(rest)
 }
 
+/// The selected page contains the path. This function never constructs
+/// or rewrites a provider URL. The caller supplies the approved host from
+/// its own fixed registry, not an arbitrary origin from the document.
+pub fn file_link(origin: &str, url: &str) -> Option<String> {
+    let path = url.strip_prefix(origin)?.strip_prefix('/')?;
+    let (prefix, id) = path.split_once('/')?;
+    if !matches!(prefix, "file" | "drive" | "d" | "video") || !(3..=96).contains(&id.len())
+        || !id.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
+        || !id.bytes().any(|b| b.is_ascii_alphanumeric())
+        || id.to_ascii_lowercase().split(['-', '_']).any(|part| matches!(
+            part,
+            "private" | "premium" | "locked" | "paid" | "login" | "logout" | "registration"
+                | "register" | "access" | "secret" | "session" | "account" | "auth" | "oauth"
+                | "user" | "admin" | "password" | "token" | "invite" | "billing" | "trial"
+                | "xxx" | "adult" | "explicit" | "nsfw" | "trailer" | "preview" | "teaser"
+                | "sample" | "drm" | "encrypted" | "license"
+        ))
+    {
+        return None;
+    }
+    Some(format!("csx1.{prefix}.{id}"))
+}
+
 /// Call only for a listed, exact origin and an item validated by that site's
 /// grammar. The host confers no permissions until the reader approves it.
 pub fn by_origin(key: &str, label: &str, origin: &str, asset: &str) -> Result<Track> {

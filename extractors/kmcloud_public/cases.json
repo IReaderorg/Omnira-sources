@@ -305,6 +305,248 @@
         }
       ],
       "expectError": "source.unavailable"
+    },
+    {
+      "name": "watch-page-must-be-listed-for-this-file",
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "body": "<a href=\"/d/River10/watch_online\">Wrong episode</a>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "listed-file-watch-page-and-captions",
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "body": "<a href=\"/d/River09/watch_online\">Watch online</a><a href=\"/d/River10/watch_online\">Wrong episode</a>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://one.kmcloud.lol/d/River09/watch_online",
+          "body": "<video><source src=\"https://files.example.org/river.480p.mp4\"><track kind=\"subtitles\" srclang=\"es\" src=\"/sub/river.srt\"></video>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "public1.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "480p"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "es",
+                      "format": "srt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "listed-hubcloud-is-an-independent-review",
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "body": "<a href=\"https://hubcloud.mov/video/Quiet_09\">HubCloud</a>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "public1.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "HubCloud",
+                      "deferred_key": "extract/host/hubcloud.mov/csx1.video.Quiet_09",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a-removed-local-control-keeps-known-alternative",
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "body": "<a href=\"https://hubcloud.mov/video/Quiet_09\">HubCloud</a><a href=\"/d/River09/watch_online\">Watch online</a>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://one.kmcloud.lol/d/River09/watch_online",
+          "body": "Gone",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 410
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "public1.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "HubCloud",
+                      "deferred_key": "extract/host/hubcloud.mov/csx1.video.Quiet_09",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a-verification-response-is-terminal",
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "body": "<a href=\"https://hubcloud.mov/video/Quiet_09\">HubCloud</a><a href=\"/d/River09/watch_online\">Watch online</a>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://one.kmcloud.lol/d/River09/watch_online",
+          "body": "<video><source src=\"https://files.example.org/river.480p.mp4\"><track kind=\"subtitles\" srclang=\"es\" src=\"/sub/river.srt\"></video>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "headers": {
+            "cf-mitigated": "challenge"
+          }
+        }
+      ],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "external-unlisted-host-not-proposed",
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "body": "<a href=\"https://hubcloud.mov.invalid/video/Quiet_09\">HubCloud</a>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
     }
   ]
 }
