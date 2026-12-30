@@ -22,6 +22,7 @@ pub(super) fn landing(site: Site, raw: &str) -> Result<String, Failure> {
     if segments.len() > 512
         || segments.split('/').count() > 4
         || direct::excluded(path)
+        || !direct::public_control(path)
         || segments.split('/').any(|s| {
             s.is_empty()
                 || !s
@@ -59,14 +60,19 @@ fn matched(site: Site, json: &str, expected: &str) -> Result<String, Failure> {
         .as_array()
         .filter(|h| h.len() <= 64)
         .ok_or(Failure::InvalidResponse)?;
+    // Vega and Rog sometimes return untagged suggestions alongside an exact
+    // IMDb hit. Only fall back to one untagged article if there is no exact
+    // hit at all. The article must still independently prove the IMDb ID.
+    let require_id = site == DRIVE
+        || hits
+            .iter()
+            .any(|hit| hit["document"]["imdb_id"] == expected);
     let mut selected = None;
     for hit in hits {
         let document = &hit["document"];
-        if document["imdb_id"].is_null() {
-            if site == DRIVE {
-                continue;
-            }
-        } else if document["imdb_id"].as_str() != Some(expected) {
+        if (require_id || !document["imdb_id"].is_null())
+            && document["imdb_id"].as_str() != Some(expected)
+        {
             continue;
         }
         let Some(href) = document["permalink"].as_str() else {
@@ -217,7 +223,7 @@ fn season_pages(site: Site, choices: &[Row], s: u32) -> Result<Vec<(String, Stri
         }
         if matches!(site, VEGA | ROG) {
             let text = label.to_ascii_lowercase();
-            if !["v-cloud", "single", "episode", "g-direct"]
+            if !["v-cloud", "vcloud", "single", "episode", "g-direct"]
                 .iter()
                 .any(|tag| text.contains(tag))
             {
@@ -326,7 +332,8 @@ fn film_index(site: Site, body: &str) -> Result<Vec<(String, String)>, Failure> 
         &[("", "href"), ("button.dwd-button", "")],
     )? {
         if let [Some(href), Some(button)] = row.as_slice()
-            && Scope::Film.permits(button, "")
+            && Scope::Film.permits(button, href)
+            && direct::public_control(button)
         {
             let hint = delivery(button, quality(button).unwrap_or_default());
             add_page(site, href, &hint, &mut pages, &mut foreign);

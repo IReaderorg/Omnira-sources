@@ -85,6 +85,17 @@ pub(super) fn audio(label: &str) -> (Option<&'static str>, Option<&'static str>)
     }
 }
 
+pub(super) fn public_control(text: &str) -> bool {
+    !text
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .any(|token| {
+            matches!(
+                token.to_ascii_lowercase().as_str(),
+                "private" | "protected" | "premium" | "locked" | "login" | "token" | "unlock"
+            )
+        })
+}
+
 fn caption_label(label: &str) -> bool {
     label.split(|c: char| !c.is_ascii_alphabetic()).any(|word| {
         matches!(
@@ -278,15 +289,19 @@ pub(super) fn routed(
         if !in_section
             || site == BOLLY && scope == Scope::Film && heading.is_none()
             || label.len() > 512
+            || !public_control(label)
+            || !public_control(href)
         {
             continue;
         }
+        // FastDLServer file handles use a fixed query shape. Movies arrive
+        // under a quality heading, while series and mapped anime have an
+        // explicit episode label already checked by steps::episode_files.
         if site == BOLLY
-            && scope == Scope::Film
-            && let Some(group) = heading
             && let Some(asset) = crate::file_button::fastdl_key(href)
         {
             if !caption_label(label)
+                && language.is_none()
                 && scope.permits(label, "")
                 && mime.as_deref().is_none_or(|s| s == "text/html")
             {
@@ -296,7 +311,12 @@ pub(super) fn routed(
                     crate::file_button::FASTDL,
                     &asset,
                 )?;
-                choices.offer(track, &[&json!({"quality": bolly_quality(group)})]);
+                let delivery = super::steps::with_delivery(label, heading.unwrap_or_default());
+                let (lang, edition) = audio(&delivery);
+                choices.offer(
+                    track,
+                    &[&json!({"quality":delivery, "lang":lang, "edition":edition})],
+                );
             }
             continue;
         }
@@ -415,6 +435,9 @@ pub(super) fn routed(
                 }
                 item["lang"] = json!(lang);
                 item["label"] = json!(renditions::caption_label(label));
+                // A sidecar can name a particular cut independently of
+                // its text language. Never attach it to another cut.
+                item["edition"] = json!(audio(label).1);
                 captions.push(item);
             }
             _ => {}

@@ -40,14 +40,25 @@ fn collect_episode(
     if !mixed || captions.is_empty() {
         return collect(streams, captions, links);
     }
-    collect(streams, &[], links)?;
-    let origins: Vec<_> = captions
+    // Keep explicitly scoped captions in the regular collector, which
+    // checks their edition against accepted streams. Only unscoped
+    // episode callbacks are shared across all of these renditions.
+    let (scoped, shared): (Vec<_>, Vec<_>) = captions
+        .iter()
+        .take(128)
+        .cloned()
+        .partition(|row| !row["edition"].is_null());
+    collect(streams, &scoped, links)?;
+    if shared.is_empty() {
+        return Ok(());
+    }
+    let origins: Vec<_> = shared
         .iter()
         .take(128)
         .filter_map(|row| crate::renditions::candidate(row["url"].as_str()?))
         .collect();
     // As for all proposals, the host reviews each asset origin separately.
-    match crate::renditions::standalone_captions(captions, &origins) {
+    match crate::renditions::standalone_captions(&shared, &origins) {
         Ok(tracks) => {
             for track in tracks {
                 links.add(track)?;

@@ -18,21 +18,10 @@ pub(super) const ZINK: Site = Site {
     origin: "https://new6.zinkmovies.mobi",
 };
 
-fn public(text: &str) -> bool {
-    !text
-        .split(|c: char| !c.is_ascii_alphanumeric())
-        .any(|token| {
-            matches!(
-                token.to_ascii_lowercase().as_str(),
-                "private" | "protected" | "premium" | "locked" | "login" | "token" | "unlock"
-            )
-        })
-}
-
 fn controls(body: &str, selector: &str) -> Result<Vec<super::Row>, Failure> {
     let mut buttons = steps::links_from(body, selector)?;
     buttons.retain(
-        |row| matches!(row.as_slice(), [Some(url),Some(text),..] if public(url) && public(text)),
+        |row| matches!(row.as_slice(), [Some(url),Some(text),..] if direct::public_control(url) && direct::public_control(text)),
     );
     Ok(buttons)
 }
@@ -66,7 +55,7 @@ fn article(site: Site, target: &ImdbTarget<'_>, title: Option<&str>) -> Result<S
         let Some(Some(link)) = row.first() else {
             continue;
         };
-        if !public(link) {
+        if !direct::public_control(link) {
             continue;
         }
         let url = steps::landing(site, link)?;
@@ -85,7 +74,9 @@ fn directories(
 ) -> Result<Vec<(String, String)>, Failure> {
     let selector = match (site, target.episode) {
         (DUDE, None) => "a.maxbutton",
-        (DUDE, Some(_)) => "h4:not([href]), h4 + p a",
+        // CSX walks consecutive paragraph siblings. Do not cross an
+        // intervening advert, heading or unrelated section.
+        (DUDE, Some(_)) => "h4:not([href]), :is(h4,h4+p,h4+p+p,h4+p+p+p) + p a",
         _ => {
             "div.wp-content > .lgtagmessage:not([href]), div.wp-content > .movie-button-container a.movie-simple-button"
         }
@@ -100,7 +91,7 @@ fn directories(
         let Some(href) = href else {
             active = target
                 .episode
-                .filter(|(s, _)| public(label) && steps::matches_season(label, *s))
+                .filter(|(s, _)| direct::public_control(label) && steps::matches_season(label, *s))
                 .map(|_| steps::delivery_hint(label, ""));
             continue;
         };
@@ -111,7 +102,7 @@ fn directories(
             Some((s, _)) => steps::index_control(site, s, label, href),
             None => Scope::Film.permits(label, href),
         };
-        if allowed && public(label) && public(href) {
+        if allowed && direct::public_control(label) && direct::public_control(href) {
             steps::add_page(
                 site,
                 href,
