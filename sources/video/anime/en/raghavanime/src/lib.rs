@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Independent AniList catalog for the RaghavAnime registration.
 mod aggregate;
+#[path = "../../anikage/src/cover.rs"]
+mod cover;
 use omnira_regional_video::raghav::{self, Catalog, Result, Show};
 use omnira_source_sdk::{
     capabilities::Failure,
@@ -107,11 +109,7 @@ fn graph(query: &'static str, variables: Value) -> Result<Value> {
 }
 
 fn poster(row: &Value) -> Option<String> {
-    raghav::poster(
-        &row["coverImage"],
-        &["extraLarge", "large", "medium"],
-        "https://s4.anilist.co/file/anilistcdn/media/anime/cover/",
-    )
+    cover::for_work(&row["coverImage"], row["id"].as_u64())
 }
 
 fn identity(row: &Value) -> Option<(u32, &str)> {
@@ -177,4 +175,19 @@ mod artwork_tests {
             );
         }
     }
+}
+
+#[test]
+fn artwork_fallback_skips_a_different_anilist_work() {
+    let row = serde_json::json!({
+        "id":831, "anilistId":831,"slug":"sky","title":{"romaji":"Sky"},
+        "coverImage":{
+            "extraLarge":"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx8310-other.jpg",
+            "large":"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx831-own.jpg?1700000000",
+        }
+    });
+    assert_eq!(
+        poster(&row).as_deref(),
+        Some("https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx831-own.jpg")
+    );
 }
