@@ -86,6 +86,135 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "original-card-cover",
+      "request": {
+        "op": "search",
+        "query": "Rain",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://xiaoaitoon.org.tr/?s=Rain&post_type=wp-manga",
+          "contentType": "text/html",
+          "body": "<a class=release-card href=\"/manga/rain\"><span class=release-title>Rain</span><span class=cover><img src=\"/art/rain-320x480.jpg.webp\"></span></a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://xiaoaitoon.org.tr/manga/rain",
+              "title": "Rain",
+              "cover_url": "https://xiaoaitoon.org.tr/art/rain.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "original-detail-cover",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://xiaoaitoon.org.tr/manga/rain"
+      },
+      "responses": [
+        {
+          "url": "https://xiaoaitoon.org.tr/manga/rain",
+          "contentType": "text/html",
+          "body": "<h1 class=series-title>Rain</h1><div class=series-cover><img src=\"/art/rain-128x256.PNG\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://xiaoaitoon.org.tr/manga/rain",
+          "title": "Rain",
+          "cover_url": "https://xiaoaitoon.org.tr/art/rain.PNG"
+        }
+      }
+    },
+    {
+      "name": "public-date-with-locked-neighbour",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://xiaoaitoon.org.tr/manga/rain",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://xiaoaitoon.org.tr/manga/rain",
+          "contentType": "text/html",
+          "body": "<ul class=chapter-list><li><a href=\"/read/locked\"><span class=ch-lock></span></a></li><li><a href=\"/read/1\"><span class=ch-name>Rain</span><time class=ch-date datetime=\"2024-01-02T00:00:00Z\"></time></a></li></ul>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://xiaoaitoon.org.tr/manga/rain/episode/read/1",
+              "title": "Rain",
+              "date_upload": 1704153600000
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "no-locked-reader-request",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://xiaoaitoon.org.tr/manga/rain/episode/read/locked"
+      },
+      "responses": [
+        {
+          "url": "https://xiaoaitoon.org.tr/manga/rain",
+          "contentType": "text/html",
+          "body": "<ul class=chapter-list><li><a href=\"/read/locked\"><span class=ch-lock></span></a></li><li><a href=\"/read/1\"><span class=ch-name>Rain</span><time class=ch-date datetime=\"2024-01-02T00:00:00Z\"></time></a></li></ul>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "login-wall-instead-of-images",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://xiaoaitoon.org.tr/manga/rain/episode/read/1"
+      },
+      "responses": [
+        {
+          "url": "https://xiaoaitoon.org.tr/manga/rain",
+          "contentType": "text/html",
+          "body": "<ul class=chapter-list><li><a href=\"/read/locked\"><span class=ch-lock></span></a></li><li><a href=\"/read/1\"><span class=ch-name>Rain</span><time class=ch-date datetime=\"2024-01-02T00:00:00Z\"></time></a></li></ul>"
+        },
+        {
+          "url": "https://xiaoaitoon.org.tr/read/1",
+          "contentType": "text/html",
+          "body": "<form id=\"loginform\"><input type=\"password\"></form>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "index-is-single-page",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://xiaoaitoon.org.tr/manga/rain",
+        "page": 2
+      },
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

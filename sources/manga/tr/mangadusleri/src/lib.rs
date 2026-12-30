@@ -8,8 +8,6 @@ const KIND: &str = "manga";
 const DESCRIPTION: &str = "Mangadusleri · tr manga";
 const MATURE: bool = true;
 const LATEST: bool = true;
-#[path = "../../../../../templates/mihon_regional/cards.rs"]
-mod cards;
 mod provider;
 #[path = "../../../../../templates/mihon_regional/reader.rs"]
 pub mod reader;

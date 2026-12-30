@@ -12,6 +12,23 @@ pub fn validate(path: &str) -> ResultOf<()> {
     work_path(path, "manga/")
 }
 
+// Only read a quoted navigation target. Never evaluate the handler.
+fn card_path(handler: &str) -> Option<String> {
+    let (target, raw) = handler.split_once('=')?;
+    if !matches!(
+        target.trim(),
+        "location" | "location.href" | "window.location" | "window.location.href"
+    ) {
+        return None;
+    }
+    let literal = raw.trim().trim_end_matches(';').trim_end();
+    let quote = literal.chars().next().filter(|c| matches!(c, '\'' | '"'))?;
+    let value = literal.strip_prefix(quote)?.strip_suffix(quote)?;
+    let path = local_path(value).ok()?;
+    validate(&path).ok()?;
+    Some(path)
+}
+
 pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
     if let Some(raw) = q.strip_prefix(&format!("{SITE}/manga/")) {
         let path = format!("manga/{}", raw.split(['/', '?', '#']).next().ok_or(DENIED)?);
@@ -33,9 +50,10 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
                 books.push(book(&path, required(&series["title"])?, src.as_deref())?);
             }
         }
+        let has_next_page = data["hasMorePages"].as_bool().unwrap_or(!books.is_empty());
         return Ok(BookPage {
             books,
-            has_next_page: data["hasMorePages"].as_bool().unwrap_or(true),
+            has_next_page,
         });
     }
     let url = if mode == "popular" {
@@ -55,16 +73,21 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
         url
     };
     let doc = document(&url)?;
+    let mut seen = std::collections::BTreeSet::new();
     for card in doc.select(".product-card.grow-box")? {
-        let script = card.attr("onclick").ok_or(BAD)?;
-        let (_, value) = script.split_once("='").ok_or(BAD)?;
-        let path = local_path(value.split_once('\'').ok_or(BAD)?.0)?;
-        validate(&path)?;
-        books.push(book(
-            &path,
-            &field(&card, "h5")?.ok_or(BAD)?,
-            attr(&card, ".img-con", "data-setbg")?.as_deref(),
-        )?);
+        let Some(path) = card.attr("onclick").as_deref().and_then(card_path) else {
+            continue;
+        };
+        let Some(title) = field(&card, "h5")? else {
+            continue;
+        };
+        if seen.insert(path.clone()) {
+            books.push(book(
+                &path,
+                &title,
+                attr(&card, ".img-con", "data-setbg")?.as_deref(),
+            )?);
+        }
     }
     Ok(BookPage {
         books,
@@ -148,4 +171,25 @@ pub fn images(path: &str, id: &str) -> ResultOf<Images> {
         return Err(DENIED.into());
     }
     Ok(Images::Direct(urls))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_local_navigation_literals() {
+        assert_eq!(
+            card_path(r#"window.location.href = "/manga/sky";"#).as_deref(),
+            Some("manga/sky")
+        );
+        for s in [
+            "location.href='https://other.invalid/manga/sky'",
+            "state='/manga/sky'",
+            "location.href='/manga/sky'; action()",
+            "location.href='/manga/../sky'",
+        ] {
+            assert!(card_path(s).is_none());
+        }
+    }
 }

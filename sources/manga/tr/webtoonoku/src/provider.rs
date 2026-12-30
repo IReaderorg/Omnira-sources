@@ -91,6 +91,15 @@ pub fn validate(path: &str) -> ResultOf<()> {
     work_path(path, "manhwa/")
 }
 
+fn poster(node: &Node, selector: &str) -> ResultOf<Option<String>> {
+    let Some(img) = node.select_first(selector)? else {
+        return Ok(None);
+    };
+    Ok(["data-src", "src"]
+        .into_iter()
+        .find_map(|attr| cover(img.attr(attr).as_deref().map(str::trim))))
+}
+
 pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
     if q.starts_with(&format!("{SITE}/")) {
         let path = local_path(q)?;
@@ -140,7 +149,7 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
         books.push(book(
             &path,
             &a.text(),
-            attr(&card, ".manga-thumb img", "data-src")?.as_deref(),
+            poster(&card, ".manga-thumb img")?.as_deref(),
         )?);
     }
     Ok(BookPage {
@@ -176,11 +185,22 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
             .map(|a| a.text())
             .collect(),
         description: field(&doc, ".synopsis-content")?,
-        cover_url: cover(attr(&doc, ".manga-cover-img", "data-src")?.as_deref()),
+        cover_url: poster(&doc, ".manga-cover-img")?,
     })
 }
 
-pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
+pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
+    if n != 1 {
+        return Ok(ChapterPage {
+            chapters: vec![],
+            has_next_page: false,
+        });
+    }
+    let slug = path
+        .trim_end_matches('/')
+        .strip_prefix("manhwa/")
+        .ok_or(DENIED)?;
+    let mut dates = vec![];
     let doc = document(&format!("{SITE}/{path}"))?;
     let mut seen = std::collections::BTreeSet::new();
     let mut chapters = vec![];
@@ -188,7 +208,13 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
         let link = href(&a)?;
         let id = link.trim_end_matches('/');
         work_path(id, "")?;
+        // Some pages include recommendations from other series in the same grid.
+        if !matches!(id.rsplit_once("-chapter-"), Some((parent, number)) if parent == slug && !number.is_empty())
+        {
+            continue;
+        }
         if seen.insert(id.to_string()) {
+            dates.push(attr(&a, ".chapter-date", "data-time-iso")?.unwrap_or_default());
             let number = a.attr("data-chapter").and_then(|s| s.parse().ok());
             chapters.push(chapter(
                 path,
@@ -198,6 +224,7 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
             )?);
         }
     }
+    upload_dates(&mut chapters, &dates);
     Ok(ChapterPage {
         chapters,
         has_next_page: false,
@@ -205,10 +232,5 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
 }
 
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {
-    linked_images(
-        &format!("{id}/"),
-        "#readerImages img[data-src]",
-        &["data-src"],
-        false,
-    )
+    linked_images(&format!("{id}/"), "#readerImages img", &["data-src"], false)
 }
