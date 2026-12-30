@@ -117,12 +117,29 @@ impl Reader for Provider {
         if !index(work)?.iter().any(|c| c.key == key) {
             return Err(DENIED.into());
         }
-        let path = key.split_once("/chapter/").ok_or(DENIED)?.1;
-        let doc = Node::parse(&get(&format!("{}/{path}", SITE.base()))?)?;
-        Ok(vec![
-            doc.select_first("#comic img")?
-                .and_then(|n| n.attr("src"))
-                .ok_or(INVALID)?,
-        ])
+        strip(key)
     }
+
+    fn listed_pages(
+        &self,
+        _: &str,
+        chapter: &ChapterItem,
+    ) -> ResultOf<Vec<(String, Option<String>)>> {
+        Ok(strip(&chapter.key)?
+            .into_iter()
+            .map(|url| (url, None))
+            .collect())
+    }
+}
+
+// Both callers have verified the exact edition and path in this request's archive.
+fn strip(key: &str) -> ResultOf<Vec<String>> {
+    let path = key.split_once("/chapter/").ok_or(DENIED)?.1;
+    let doc = Node::parse(&get(&format!("{}/{path}", SITE.base()))?)?;
+    let src = doc
+        .select_first("#comic img")?
+        .and_then(|n| n.attr("src"))
+        .filter(|s| !s.is_empty())
+        .ok_or(INVALID)?;
+    Ok(vec![links::absolute(&SITE, path, &src)?])
 }

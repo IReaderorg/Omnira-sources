@@ -21,7 +21,10 @@ const ART: &[(&str, &str)] = &[
 const SERIES: &[&str] = &["peppercarrot", "miniFantasyTheater"];
 
 #[derive(Default)]
-pub struct Provider;
+pub struct Provider {
+    // Preserve the exact href, including extensionless episode links, until listed_pages.
+    listed: std::cell::RefCell<HashMap<String, String>>,
+}
 
 fn parse_key(key: &str) -> ResultOf<(&str, &str)> {
     let (series, tag) = key.split_once('/').ok_or(DENIED)?;
@@ -282,7 +285,15 @@ impl Reader for Provider {
     }
 
     fn chapters(&self, key: &str) -> ResultOf<Vec<ChapterItem>> {
-        Ok(index(key)?.into_iter().map(|(item, _)| item).collect())
+        let mut listed = self.listed.borrow_mut();
+        listed.clear();
+        Ok(index(key)?
+            .into_iter()
+            .map(|(item, path)| {
+                listed.insert(item.key.clone(), path);
+                item
+            })
+            .collect())
     }
 
     fn images(&self, work: &str, key: &str) -> ResultOf<Vec<String>> {
@@ -290,27 +301,48 @@ impl Reader for Provider {
             .into_iter()
             .find(|(c, _)| c.key == key)
             .ok_or(DENIED)?;
-        let mut urls = vec![];
-        if work.starts_with("art/") {
-            urls.push(path);
-        } else {
-            let doc = Node::parse(&get(&format!("{}{path}", SITE.base()))?)?;
-            for selector in [".webcomic-page img", ".mft-cv-image"] {
-                for img in doc.select(selector)? {
-                    urls.push(img.attr("src").ok_or(INVALID)?);
-                }
-            }
-            if work.starts_with("peppercarrot/")
-                && let Some(stem) = urls.first().and_then(|s| s.strip_suffix("P00.jpg"))
-            {
-                urls.insert(0, format!("{stem}.jpg"));
-            }
-        }
-        if settings::get("HI_RES").as_deref() == Some("true") {
-            for url in &mut urls {
-                *url = url.replace("/low-res/", "/hi-res/");
-            }
-        }
-        Ok(urls)
+        pages(work, path)
     }
+
+    fn listed_pages(
+        &self,
+        work: &str,
+        chapter: &ChapterItem,
+    ) -> ResultOf<Vec<(String, Option<String>)>> {
+        let path = self
+            .listed
+            .borrow_mut()
+            .remove(&chapter.key)
+            .ok_or(DENIED)?;
+        Ok(pages(work, path)?
+            .into_iter()
+            .map(|url| (url, None))
+            .collect())
+    }
+}
+
+fn pages(work: &str, path: String) -> ResultOf<Vec<String>> {
+    let mut urls = vec![];
+    if work.starts_with("art/") {
+        urls.push(path);
+    } else {
+        let doc = Node::parse(&get(&format!("{}{path}", SITE.base()))?)?;
+        for selector in [".webcomic-page img", ".mft-cv-image"] {
+            for img in doc.select(selector)? {
+                let raw = img.attr("src").ok_or(INVALID)?;
+                urls.push(links::absolute(&SITE, &path, &raw)?);
+            }
+        }
+        if work.starts_with("peppercarrot/")
+            && let Some(stem) = urls.first().and_then(|s| s.strip_suffix("P00.jpg"))
+        {
+            urls.insert(0, format!("{stem}.jpg"));
+        }
+    }
+    if settings::get("HI_RES").as_deref() == Some("true") {
+        for url in &mut urls {
+            *url = url.replace("/low-res/", "/hi-res/");
+        }
+    }
+    Ok(urls)
 }

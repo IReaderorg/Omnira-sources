@@ -20,5 +20,5 @@ static SITE: Site = Site {
 mod reader;
 use reader::Provider;
 
-type Extension = Guest<Provider, 4>;
+type Extension = Guest<Provider, 5>;
 omnira_source_sdk::export_extended_source!(Extension);
