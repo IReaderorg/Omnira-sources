@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Independent AniList catalog for the RaghavAnime registration.
-use omnira_regional_video::raghav::{self, Catalog, Raghav, Result, Show};
+mod aggregate;
+use omnira_regional_video::raghav::{self, Catalog, Result, Show};
 use omnira_source_sdk::{
     capabilities::Failure,
     protocol::{BookPage, HostHttpRequest},
@@ -15,7 +16,7 @@ impl Catalog for Registration {
     const BASE: &'static str = "https://graphql.anilist.co";
     const PATH: &'static str = "info";
     const INFO: &'static str =
-        "Browse AniList anime and choose an available AniNami sub or dub by episode.";
+        "Browse AniList anime and choose sub or dub episodes from AniNami, AniKage or Kyren.";
 
     fn query(section: &str, page: u32, search: Option<&str>) -> Result<BookPage> {
         let (sort, status, format) = match (section, search) {
@@ -129,7 +130,9 @@ fn identity(row: &Value) -> Option<(u32, &str)> {
     Some((id, name))
 }
 
-omnira_source_sdk::export_extended_source!(omnira_regional_video::Guest<Raghav<Registration>, 5>);
+omnira_source_sdk::export_extended_source!(
+    omnira_regional_video::Guest<aggregate::Aggregate<Registration>, 5>
+);
 
 #[cfg(test)]
 mod artwork_tests {

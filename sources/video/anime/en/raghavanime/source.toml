@@ -9,4 +9,4 @@ supported_types = ["anime"]
 nsfw = false
 origins = ["https://graphql.anilist.co", "https://www.aninami.site"]
 cover_origins = ["https://s4.anilist.co"]
-description = "Browse AniList anime and choose an available AniNami sub or dub by episode."
+description = "Browse AniList anime and choose sub or dub episodes from AniNami, AniKage or Kyren."
