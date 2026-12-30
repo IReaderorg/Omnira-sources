@@ -455,6 +455,12 @@ serde_json = "1"
 [workspace.lints.clippy]
 unwrap_used = "deny"
 
+# Avoid multi-GB debug symbols and incremental caches across 300+ guest crates.
+# Override when debugging: CARGO_PROFILE_DEV_DEBUG=2 CARGO_INCREMENTAL=1
+[profile.dev]
+debug = 0
+incremental = false
+
 [profile.release]
 opt-level = "z"
 lto = true
