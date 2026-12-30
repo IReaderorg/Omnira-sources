@@ -18,7 +18,7 @@ impl Site for NovelHall {
             id: "org.omnira.en.novelhall".into(),
             name: "Novel Hall".into(),
             lang: "en".into(),
-            version: 3,
+            version: 4,
             nsfw: false,
             base_urls: vec![ORIGIN.into()],
             supports_latest: false,

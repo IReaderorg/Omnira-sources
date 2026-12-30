@@ -27,7 +27,7 @@ impl Site for Novelight {
             id: "org.omnira.en.novelight".into(),
             name: "Novelight".into(),
             lang: "en".into(),
-            version: 3,
+            version: 4,
             nsfw: false,
             base_urls: vec![ORIGIN.into()],
             supports_latest: true,
@@ -409,7 +409,7 @@ impl Novelight {
             && Node::parse(&html)?
                 .select_first("a.next, a[rel=next]")?
                 .is_some();
-        books(list, more)
+        paged_books(list, more)
     }
 }
 

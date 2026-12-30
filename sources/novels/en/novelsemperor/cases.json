@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.novelsemperor",
+  "cases": [
+    {
+      "name": "approved-cover-after-rejected-lazy-origin",
+      "request": {"op":"book_list","listing_id":"latest","page":1},
+      "responses": [{"url":"https://novelsemperor.com/series?page=1","body":"<div class=\"rounded-lg\"><a href=\"/series/stars\"><h2>Stars</h2><img data-src=\"https://outside.invalid/private.jpg\" data-original=\"/art/stars.jpg\" src=\"/loading.gif\"></a></div>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://novelsemperor.com/series/stars","title":"Stars","cover_url":"https://novelsemperor.com/art/stars.jpg"}]}}
+    },
+    {
+      "name": "filtered-card-retains-next-page",
+      "request": {"op":"book_list","listing_id":"latest","page":1},
+      "responses": [{"url":"https://novelsemperor.com/series?page=1","body":"<div class=\"rounded-lg\"><a href=\"https://outside.invalid/series/stars\"><h2>Stars</h2></a></div><a href=\"/series?page=2\">Next</a>"}],
+      "expect": {"kind":"book_page","page":{"books":[],"has_next_page":true}}
+    },
+    {
+      "name": "paywall-with-preview",
+      "request": {"op":"chapter_content","chapter_key":"https://novelsemperor.com/series/stars/first"},
+      "responses": [{"url":"https://novelsemperor.com/series/stars/first","body":"<div class=\"paywall\"><div class=\"chap-content\"><p>Morning</p></div></div>"}],
+      "expectError": "source.subscription"
+    },
+    {
+      "name": "busy-preview-before-reader",
+      "request": {"op":"chapter_content","chapter_key":"https://novelsemperor.com/series/stars/first"},
+      "responses": [{"url":"https://novelsemperor.com/series/stars/first","body":"<section aria-busy=\"true\"><div class=\"chap-content\"><p>Loading</p></div></section><div class=\"chap-content\"><p>Morning<span aria-busy=\"true\">Loading</span></p></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Morning"}]}
+    },
+    {
+      "name": "chapter-label-and-unusable-row",
+      "request": {"op":"chapters","book_key":"https://novelsemperor.com/series/stars","page":1},
+      "responses": [{"url":"https://novelsemperor.com/series/stars","body":"<div id=\"chapters-list\"><a href=\"#top\">Back</a><a href=\"/series/stars/next\"><div class=\"flex gap-2\"><span>Chapter 2.5</span></div></a><a href=\"/series/stars/first\"><div class=\"flex gap-2\"><span>Chapter 1</span></div></a></div>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://novelsemperor.com/series/stars/first","title":"Chapter 1","number":1},{"key":"https://novelsemperor.com/series/stars/next","title":"Chapter 2.5","number":2.5}],"has_next_page":false}}
+    },
+    {
+      "name": "manifest",
+      "request": {"op":"manifest"},
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.novelsemperor","lang":"en","version":4,"nsfw":false,"base_urls":["https://novelsemperor.com"]}}
+    },
+    {
+      "name": "listing",
+      "request": {"op":"book_list","listing_id":"latest","page":1},
+      "responses": [{"url":"https://novelsemperor.com/series?page=1","body":"<div class=\"rounded-lg\"><a href=\"/series/stars\"><h2>Stars</h2></a></div>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://novelsemperor.com/series/stars","title":"Stars"}]}}
+    },
+    {
+      "name": "search",
+      "request": {"op":"search","query":"Stars","page":1},
+      "responses": [{"url":"https://novelsemperor.com/series?title=Stars&type=&status=","body":"<div class=\"rounded-lg\"><a href=\"/series/stars\"><h2>Stars</h2></a></div>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://novelsemperor.com/series/stars","title":"Stars"}]}}
+    },
+    {
+      "name": "details",
+      "request": {"op":"book_details","book_key":"https://novelsemperor.com/series/stars"},
+      "responses": [{"url":"https://novelsemperor.com/series/stars","body":"<main><div></div><div><div></div><div></div><div><h2>Stars</h2></div></div><div id=\"chapters-list\"><a href=\"/series/stars/first\"><div class=\"flex gap-2\"><span>First</span></div></a></div></main>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://novelsemperor.com/series/stars","title":"Stars"}}
+    },
+    {
+      "name": "chapters",
+      "request": {"op":"chapters","book_key":"https://novelsemperor.com/series/stars","page":1},
+      "responses": [{"url":"https://novelsemperor.com/series/stars","body":"<main><div></div><div><div></div><div></div><div><h2>Stars</h2></div></div><div id=\"chapters-list\"><a href=\"/series/stars/first\"><div class=\"flex gap-2\"><span>First</span></div></a></div></main>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://novelsemperor.com/series/stars/first","title":"First"}]}}
+    },
+    {
+      "name": "reading",
+      "request": {"op":"chapter_content","chapter_key":"https://novelsemperor.com/series/stars/first"},
+      "responses": [{"url":"https://novelsemperor.com/series/stars/first","body":"<div class=\"chap-content\"><p>Morning</p></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Morning"}]}
+    }
+  ]
+}

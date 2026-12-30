@@ -18,7 +18,7 @@ impl Site for Pawread {
             id: "org.omnira.en.pawread".into(),
             name: "Pawread".into(),
             lang: "en".into(),
-            version: 3,
+            version: 4,
             nsfw: false,
             base_urls: vec![ORIGIN.into()],
             supports_latest: true,

@@ -36,7 +36,7 @@ impl Site for Fenrir {
             id: "org.omnira.en.fenrir".into(),
             name: "Fenrir Realm".into(),
             lang: "en".into(),
-            version: 3,
+            version: 4,
             nsfw: false,
             base_urls: vec![ORIGIN.into()],
             supports_latest: true,

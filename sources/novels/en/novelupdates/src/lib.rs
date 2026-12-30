@@ -18,7 +18,7 @@ impl Site for NovelUpdates {
             id: "org.omnira.en.novelupdates".into(),
             name: "NovelUpdates".into(),
             lang: "en".into(),
-            version: 3,
+            version: 4,
             nsfw: false,
             base_urls: vec![ORIGIN.into()],
             supports_latest: false,
@@ -187,7 +187,7 @@ impl NovelUpdates {
             && Node::parse(&html)?
                 .select_first(".digg_pagination a.next_page")?
                 .is_some();
-        books(list, more)
+        paged_books(list, more)
     }
 }
 

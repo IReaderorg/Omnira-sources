@@ -18,7 +18,7 @@ impl Site for NovelsEmperor {
             id: "org.omnira.en.novelsemperor".into(),
             name: "NovelsEmperor".into(),
             lang: "en".into(),
-            version: 3,
+            version: 4,
             nsfw: false,
             base_urls: vec![ORIGIN.into()],
             supports_latest: true,
@@ -177,7 +177,7 @@ impl NovelsEmperor {
                 "page",
                 page,
             )?;
-        books(list, more)
+        paged_books(list, more)
     }
 }
 

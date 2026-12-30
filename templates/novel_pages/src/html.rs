@@ -88,8 +88,16 @@ pub fn cards(
     image: Option<(&str, &str)>,
 ) -> Result<Vec<BookItem>, String> {
     let mut fields = vec![(link, "href"), (title, "")];
-    if let Some(pair) = image {
-        fields.push(pair);
+    if let Some((selector, attribute)) = image {
+        // Use the same lazy-image priority as the details reader. Custom
+        // attributes retain their original semantics.
+        if matches!(attribute, "src" | "data-src") {
+            fields.extend(
+                ["data-src", "data-lazy-src", "data-original", "src"].map(|name| (selector, name)),
+            );
+        } else {
+            fields.push((selector, attribute));
+        }
     }
     let mut records = Vec::new();
     for row in rows(html, selector, &fields, 1024)? {
@@ -103,7 +111,13 @@ pub fn cards(
         let Some(key) = def.link(url, href, Use::Page).ok() else {
             continue;
         };
-        let cover_url = clean(cell(&row, 2)).and_then(|v| def.link(url, &v, Use::Cover).ok());
+        let cover_url = row
+            .iter()
+            .skip(2)
+            .flatten()
+            .map(|value| value.trim())
+            .filter(|value| !value.is_empty())
+            .find_map(|value| def.link(url, value, Use::Cover).ok());
         records.push(BookItem {
             key,
             title,
@@ -274,15 +288,24 @@ pub fn titled_article(
 ) -> Result<Vec<Part>, String> {
     let doc = Node::parse(html)?;
     if doc
-        .select_first(".chapter-locked, .chapter-protected, .post-password-form")?
+        .select_first(".chapter-locked, .locked-chapter, .chapter-protected, .post-password-form, .paywall, .chapter-paywall")?
         .is_some()
     {
         return Err(PAID.into());
     }
-    let root = doc.select_first(selector)?.ok_or(UNAVAILABLE)?;
-    let pages = prose(&root.outer_html(), key, origin, skip)?;
-    if heading.is_empty() {
-        return Ok(pages);
-    }
-    with_title(pages, text(&doc, heading)?)
+    let root = doc
+        .select_first(&reader_selector(selector))?
+        .ok_or(UNAVAILABLE)?;
+    let skip = if skip.is_empty() {
+        "[aria-busy=true]".to_owned()
+    } else {
+        format!("[aria-busy=true], {skip}")
+    };
+    let pages = prose(&root.outer_html(), key, origin, &skip)?;
+    let title = if heading.is_empty() {
+        None
+    } else {
+        text(&doc, &reader_selector(heading))?
+    };
+    with_title(pages, title)
 }
