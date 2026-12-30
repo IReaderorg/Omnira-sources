@@ -20,10 +20,14 @@ const DETAILS: &str = "div.bigcontent, div.animefull, div.main-info, div.postbod
 const TITLE: &str = ".entry-title, .ts-breadcrumb li:last-child span";
 const GENRES: &str = "div.gnr a, .mgen a, .seriestugenre a";
 const SUMMARY: &str = ".desc, .entry-content[itemprop=description]";
-const POSTER: &str = ".infomanga > div[itemprop=image] img, .thumb img";
-const CHAPTERS: &str =
-    "div.bxcl li, div.cl li, #chapterlist li, ul li:has(div.chbox):has(div.eph-num)";
-const PAGES: &str = "div#readerarea img";
+// A lazy page can itself be hidden while it loads. Exclude decorative
+// avatars and spinners without dropping the real image behind them.
+const POSTER: &str = ".infomanga > div[itemprop=image] img:not(.avatar[aria-hidden=true]), \
+                      .thumb img:not(.avatar[aria-hidden=true])";
+const CHAPTERS: &str = "div.bxcl li:not([aria-disabled=true]), div.cl li:not([aria-disabled=true]), \
+                        #chapterlist li:not([aria-disabled=true]), \
+                        ul li:not([aria-disabled=true]):has(div.chbox):has(div.eph-num)";
+const PAGES: &str = "div#readerarea img:not(.loader[aria-hidden=true])";
 const DYNAMIC: bool = false;
 
 #[path = "../../../../../templates/mihon_mangathemesia/family.rs"]

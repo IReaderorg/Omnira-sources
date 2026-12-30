@@ -1,0 +1,211 @@
+{
+  "version": 1,
+  "source": "org.omnira.cs.evilproduction",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "name": "Evil production",
+          "id": "org.omnira.cs.evilproduction",
+          "lang": "cs",
+          "nsfw": true
+        }
+      }
+    },
+    {
+      "name": "popular-lazy-thumbnail",
+      "request": {
+        "op": "book_list",
+        "page": 1,
+        "listing_id": "popular",
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://evil-manga.eu/manga/?page=1&order=popular",
+          "contentType": "text/html",
+          "body": "<div class=\"listupd\"><div class=\"bs\"><div class=\"bsx\"><a href=\"/manga/kruh/\" title=\"Kruh\"><img data-lazy-src=\"/cover.jpg\"><div class=\"bigor\"><div class=\"tt\">Kruh</div></div></a></div></div></div><div class=\"pagination\"><a class=\"next\">next</a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://evil-manga.eu/manga/kruh/",
+              "title": "Kruh",
+              "cover_url": "https://evil-manga.eu/cover.jpg"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "series-art-is-not-decorative",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://evil-manga.eu/manga/kruh/"
+      },
+      "responses": [
+        {
+          "url": "https://evil-manga.eu/manga/kruh/",
+          "contentType": "text/html",
+          "body": "<div class=\"bigcontent\"><h1 class=\"entry-title\">Kruh</h1><div class=\"thumb\"><img class=\"avatar\" aria-hidden=\"true\" src=\"/blank.gif\"><img data-src=\"/cover.jpg\"></div><div class=\"desc\">Příběh</div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://evil-manga.eu/manga/kruh/",
+          "title": "Kruh",
+          "cover_url": "https://evil-manga.eu/cover.jpg",
+          "description": "Příběh"
+        }
+      }
+    },
+    {
+      "name": "ordered-public-chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://evil-manga.eu/manga/kruh/"
+      },
+      "responses": [
+        {
+          "url": "https://evil-manga.eu/manga/kruh/",
+          "contentType": "text/html",
+          "body": "<div class=\"bigcontent\"><h1 class=\"entry-title\">Kruh</h1><div class=\"thumb\"><img class=\"avatar\" aria-hidden=\"true\" src=\"/blank.gif\"><img data-src=\"/cover.jpg\"></div><div class=\"desc\">Příběh</div></div><div id=\"chapterlist\"><ul><li data-num=\"3\" class=\"locked\"><a href=\"/c3/\"><span class=\"chapternum\">Kapitola 3</span></a></li><li data-num=\"2\"><a href=\"/c2/\"><span class=\"chapternum\">Kapitola 2</span></a></li><li data-num=\"1\"><a href=\"/c1/\"><span class=\"chapternum\">Kapitola 1</span></a></li></ul></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://evil-manga.eu/c1/",
+              "title": "Kapitola 1",
+              "number": 1
+            },
+            {
+              "key": "https://evil-manga.eu/c2/",
+              "title": "Kapitola 2",
+              "number": 2
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "skip-decorative-reader-images",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://evil-manga.eu/c1/"
+      },
+      "responses": [
+        {
+          "url": "https://evil-manga.eu/c1/",
+          "contentType": "text/html",
+          "body": "<div id=\"readerarea\"><img class=\"loader\" aria-hidden=\"true\" src=\"/loader.gif\"><img aria-hidden=\"true\" data-lazy-src=\"/z.webp\"><img src=\"/a.webp\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://evil-manga.eu/z.webp"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://evil-manga.eu/a.webp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "no-paywall",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://evil-manga.eu/c1/"
+      },
+      "responses": [
+        {
+          "url": "https://evil-manga.eu/c1/",
+          "contentType": "text/html",
+          "body": "<div id=\"readerarea\"><div class=\"wmcp-paywall-wrapper\"></div></div><div id=\"readerarea\"><img aria-hidden=\"true\" src=\"/loader.gif\"><img data-lazy-src=\"/z.webp\"><img src=\"/a.webp\"></div>"
+        }
+      ],
+      "expectError": "source.subscription"
+    },
+    {
+      "name": "no-foreign-legacy-page",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://evil-manga.eu/c1/"
+      },
+      "responses": [
+        {
+          "url": "https://evil-manga.eu/c1/",
+          "contentType": "text/html",
+          "body": "<div id=\"readerarea\"><img src=\"https://images.invalid/a.png\"></div>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unavailable-index-rows",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://evil-manga.eu/manga/kruh/"
+      },
+      "responses": [
+        {
+          "url": "https://evil-manga.eu/manga/kruh/",
+          "contentType": "text/html",
+          "body": "<div class=\"bigcontent\"><h1 class=\"entry-title\">Kruh</h1><div class=\"thumb\"><img class=\"avatar\" aria-hidden=\"true\" src=\"/blank.gif\"><img data-src=\"/cover.jpg\"></div><div class=\"desc\">Příběh</div></div><div id=\"chapterlist\"><ul><li data-num=\"3\" class=\"locked\"><a href=\"/c3/\"><span class=\"chapternum\">Kapitola 3</span></a></li><li aria-disabled=\"true\" data-num=\"1.5\"><a href=\"/placeholder/\"><span class=\"chapternum\">Soon</span></a></li><li data-num=\"2\"><a href=\"/c2/\"><span class=\"chapternum\">Kapitola 2</span></a></li><li data-num=\"1\"><a href=\"/c1/\"><span class=\"chapternum\">Kapitola 1</span></a></li></ul></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://evil-manga.eu/c1/",
+              "title": "Kapitola 1",
+              "number": 1
+            },
+            {
+              "key": "https://evil-manga.eu/c2/",
+              "title": "Kapitola 2",
+              "number": 2
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "no-selection-of-disabled-row",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/kruh/",
+        "part_key": "placeholder/"
+      },
+      "responses": [
+        {
+          "url": "https://evil-manga.eu/manga/kruh/",
+          "contentType": "text/html",
+          "body": "<div class=\"bigcontent\"><h1 class=\"entry-title\">Kruh</h1><div class=\"thumb\"><img class=\"avatar\" aria-hidden=\"true\" src=\"/blank.gif\"><img data-src=\"/cover.jpg\"></div><div class=\"desc\">Příběh</div></div><div id=\"chapterlist\"><ul><li data-num=\"3\" class=\"locked\"><a href=\"/c3/\"><span class=\"chapternum\">Kapitola 3</span></a></li><li aria-disabled=\"true\" data-num=\"1.5\"><a href=\"/placeholder/\"><span class=\"chapternum\">Soon</span></a></li><li data-num=\"2\"><a href=\"/c2/\"><span class=\"chapternum\">Kapitola 2</span></a></li><li data-num=\"1\"><a href=\"/c1/\"><span class=\"chapternum\">Kapitola 1</span></a></li></ul></div>"
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}
