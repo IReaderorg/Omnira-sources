@@ -3,6 +3,38 @@
   "source": "org.omnira.ar.comicsgate",
   "cases": [
     {
+      "name": "issue-text-search",
+      "request": {
+        "op": "search",
+        "query": "Leaf & Rain",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.comicsgate.net/home/wp-json/wp/v2/posts?categories=21&per_page=20&page=1&search=Leaf%20%26%20Rain&_fields=link,title,content,date_gmt",
+          "contentType": "application/json",
+          "body": "[{\"link\":\"https://www.comicsgate.net/home/test/\",\"title\":{\"rendered\":\"Leaf &amp; Rain\"},\"content\":{\"rendered\":\"<p><iframe src=\\\"../../bonus/comics/leaf/index.html\\\"></iframe></p>\"},\"date_gmt\":\"2026-01-01T00:00:00\"}]",
+          "headers": {
+            "x-wp-totalpages": "1"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.comicsgate.net/home/test/",
+              "title": "Leaf & Rain",
+              "cover_url": "https://www.comicsgate.net/bonus/comics/leaf/l/1.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
       "name": "page-relative-reader-cover",
       "request": {
         "op": "book_list",

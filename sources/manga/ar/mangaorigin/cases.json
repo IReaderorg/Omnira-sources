@@ -3,6 +3,80 @@
   "source": "org.omnira.ar.mangaorigin",
   "cases": [
     {
+      "name": "text-search",
+      "request": {
+        "op": "search",
+        "query": "Tea",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://teammangaorigin.blogspot.com/feeds/posts/summary?alt=json&q=%22%D8%AC%D9%85%D9%8A%D8%B9%20%D8%A7%D9%84%D9%81%D8%B5%D9%88%D9%84%22%20Tea&start-index=1&max-results=26",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[{\"title\":{\"$t\":\"Tea - القصة\"},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://teammangaorigin.blogspot.com/2025/02/tea.html\"}],\"category\":[{\"term\":\"TeaTime\"}],\"media$thumbnail\":{\"url\":\"https://teammangaorigin.blogspot.com/images/s72/thumbnail.jpg\"}}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://teammangaorigin.blogspot.com/2025/02/tea.html",
+              "title": "Tea",
+              "cover_url": "https://teammangaorigin.blogspot.com/images/s0/thumbnail.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "reader-series-order",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://teammangaorigin.blogspot.com/2025/02/tea.html"
+      },
+      "responses": [
+        {
+          "url": "https://teammangaorigin.blogspot.com/feeds/posts/default?alt=json&path=/2025/02/tea.html",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[{\"title\":{\"$t\":\"Tea - القصة\"},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://teammangaorigin.blogspot.com/2025/02/tea.html\"}],\"category\":[{\"term\":\"TeaTime\"}],\"media$thumbnail\":{\"url\":\"https://teammangaorigin.blogspot.com/images/s72/thumbnail.jpg\"},\"content\":{\"$t\":\"<img src=\\\"/images/s72/cover.webp\\\"><p>القصة: Tea</p>\"}}]}}"
+        },
+        {
+          "url": "https://teammangaorigin.blogspot.com/feeds/posts/default/-/TeaTime?alt=json&max-results=25",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[{\"link\":[{\"rel\":\"alternate\",\"href\":\"https://teammangaorigin.blogspot.com/2025/03/rain.html\"}],\"title\":{\"$t\":\"Rain\"},\"category\":[{\"term\":\"TeaTime\"}],\"content\":{\"$t\":\"<a href=\\\"https://mangaoriginread.blogspot.com/2025/03/rain.html\\\">Rain</a>\"}}],\"openSearch$totalResults\":{\"$t\":\"1\"}}}"
+        },
+        {
+          "url": "https://mangaoriginread.blogspot.com/feeds/posts/summary?alt=json&path=/2025/03/rain.html",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[{\"link\":[{\"rel\":\"alternate\",\"href\":\"https://mangaoriginread.blogspot.com/2025/03/rain.html\"}],\"title\":{\"$t\":\"Rain\"},\"category\":[{\"term\":\"Tea-Time\"}]}],\"openSearch$totalResults\":{\"$t\":\"1\"}}}"
+        },
+        {
+          "url": "https://mangaoriginread.blogspot.com/feeds/posts/summary/-/Tea-Time?alt=json&start-index=1&max-results=50",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[{\"link\":[{\"rel\":\"alternate\",\"href\":\"https://mangaoriginread.blogspot.com/2025/04/sky.html\"}],\"title\":{\"$t\":\"Sky\"},\"category\":[{\"term\":\"Tea-Time\"}]},{\"link\":[{\"rel\":\"alternate\",\"href\":\"https://mangaoriginread.blogspot.com/2025/03/rain.html\"}],\"title\":{\"$t\":\"Rain\"},\"category\":[{\"term\":\"Tea-Time\"}]}],\"openSearch$totalResults\":{\"$t\":\"2\"}}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://teammangaorigin.blogspot.com/2025/02/tea.html/episode/2025/03/rain.html",
+              "title": "Rain"
+            },
+            {
+              "key": "https://teammangaorigin.blogspot.com/2025/02/tea.html/episode/2025/04/sky.html",
+              "title": "Sky"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
       "name": "content-cover",
       "request": {
         "op": "book_details",
