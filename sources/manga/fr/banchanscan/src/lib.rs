@@ -1,6 +1,6 @@
 //! Apache-2.0. Adapted from Keiyoushi extensions-source@79b9d048914d
 //! src/fr/banchanscan (BanchanScan.kt, BanchanScanDto.kt, GenreFilter.kt).
-#[path = "../../../../../templates/mihon_romance/api.rs"]
+#[path = "../../../../../templates/mihon_fr_catalog.rs"]
 mod provider;
 #[path = "../../../../../templates/mihon_regional/reader.rs"]
 pub mod reader;
