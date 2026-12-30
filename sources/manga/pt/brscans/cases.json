@@ -386,6 +386,40 @@
       "grants": [
         "https://brscans.vercel.app"
       ]
+    },
+    {
+      "name": "keyword-search-public-array",
+      "request": {
+        "op": "search",
+        "query": "Sol",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://3wzrvo9ltl.execute-api.sa-east-1.amazonaws.com/dev/manhwas/search/?query=Sol",
+          "method": "GET",
+          "body": "[{\"id\":10,\"title\":\"Sol\",\"thumbnail\":{\"original\":\"https://brscans.vercel.app/sol.jpg\"}}]",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://brscans.vercel.app/10",
+              "title": "Sol",
+              "cover_url": "https://brscans.vercel.app/sol.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

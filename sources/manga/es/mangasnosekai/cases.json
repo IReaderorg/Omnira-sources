@@ -79,6 +79,60 @@
           "cover_url": null
         }
       }
+    },
+    {
+      "name": "finish75-title-search",
+      "request": {
+        "op": "search",
+        "query": "Luna",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://mangasnosekai.com/?s=Luna&post_type=wp-manga",
+          "method": "GET",
+          "body": "<div class=\"page-listing-item\"><div class=\"row\"><div><a title=\"Luna\" href=\"/manga/luna/\"><img class=\"wp-post-image\" alt=\"Luna\" src=\"/luna.jpg\">Luna</a></div></div></div><div class=\"page-listing-item\"><div class=\"row\"><div><a title=\"Luna dos\" href=\"/manga/luna-dos/\"><img class=\"wp-post-image\" alt=\"Luna dos\" src=\"/luna-dos.jpg\">Luna dos</a></div></div></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://mangasnosekai.com/manga/luna/",
+              "title": "Luna"
+            },
+            {
+              "key": "https://mangasnosekai.com/manga/luna-dos/",
+              "title": "Luna dos"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "finish75-index-unsupported",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://mangasnosekai.com/manga/luna/",
+        "page": 1
+      },
+      "expectError": "source.unsupported"
+    },
+    {
+      "name": "finish75-reader-denied",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://mangasnosekai.com/manga/luna/cap-2/"
+      },
+      "expectError": "source.permission"
     }
   ]
 }

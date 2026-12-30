@@ -79,6 +79,229 @@
           "cover_url": null
         }
       }
+    },
+    {
+      "name": "keyword-primary-and-alternate-titles",
+      "request": {
+        "op": "search",
+        "query": "Sol",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://blackparadiseyaoi.com/wp-admin/admin-ajax.php",
+          "method": "POST",
+          "body": "<div class=\"page-item-detail manga\"><div class=\"post-title\"><a href=\"https://blackparadiseyaoi.com/manga/sol/\">Sol</a></div><img data-lazy-src=\"https://blackparadiseyaoi.com/sol.jpg\"></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://blackparadiseyaoi.com/wp-admin/admin-ajax.php",
+          "method": "POST",
+          "body": "<div class=\"page-item-detail manga\"><div class=\"post-title\"><a href=\"https://blackparadiseyaoi.com/manga/sol/\">Sol</a></div><img data-lazy-src=\"https://blackparadiseyaoi.com/sol.jpg\"></div><div class=\"page-item-detail manga\"><div class=\"post-title\"><a href=\"https://blackparadiseyaoi.com/manga/sol-luna/\">Sol Luna</a></div><img data-lazy-src=\"https://blackparadiseyaoi.com/sol-luna.jpg\"></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://blackparadiseyaoi.com/manga/sol/",
+              "title": "Sol",
+              "cover_url": "https://blackparadiseyaoi.com/sol.jpg"
+            },
+            {
+              "key": "https://blackparadiseyaoi.com/manga/sol-luna/",
+              "title": "Sol Luna",
+              "cover_url": "https://blackparadiseyaoi.com/sol-luna.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "public-chapter-order",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://blackparadiseyaoi.com/manga/sol/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://blackparadiseyaoi.com/manga/sol/ajax/chapters/",
+          "method": "POST",
+          "body": "<ul><li class=\"wp-manga-chapter locked\"><a href=\"https://blackparadiseyaoi.com/manga/sol/cap-3/\">Cap 3</a></li><li class=\"wp-manga-chapter\"><a href=\"https://blackparadiseyaoi.com/manga/sol/cap-2/\">Cap 2</a></li><li class=\"wp-manga-chapter\"><a href=\"https://blackparadiseyaoi.com/manga/sol/cap-1/\">Cap 1</a></li></ul>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://blackparadiseyaoi.com/manga/sol/cap-1/",
+              "title": "Cap 1"
+            },
+            {
+              "key": "https://blackparadiseyaoi.com/manga/sol/cap-2/",
+              "title": "Cap 2"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "public-reader-order",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://blackparadiseyaoi.com/manga/sol/cap-2/"
+      },
+      "responses": [
+        {
+          "url": "https://blackparadiseyaoi.com/manga/sol/cap-2/",
+          "method": "GET",
+          "body": "<div class=\"reading-content\"><div class=\"page-break\"><img data-src=\"/z.png\" src=\"/loader.gif\"></div><div class=\"page-break\"><img data-lazy-src=\"/a.png\"></div></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://blackparadiseyaoi.com/z.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://blackparadiseyaoi.com/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "selected-public-part",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sol",
+        "part_key": "manga/sol/cap-2"
+      },
+      "responses": [
+        {
+          "url": "https://blackparadiseyaoi.com/manga/sol/",
+          "method": "GET",
+          "body": "<div class=\"post-title\"><h1>Sol</h1></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://blackparadiseyaoi.com/manga/sol/ajax/chapters/",
+          "method": "POST",
+          "body": "<ul><li class=\"wp-manga-chapter locked\"><a href=\"https://blackparadiseyaoi.com/manga/sol/cap-3/\">Cap 3</a></li><li class=\"wp-manga-chapter\"><a href=\"https://blackparadiseyaoi.com/manga/sol/cap-2/\">Cap 2</a></li><li class=\"wp-manga-chapter\"><a href=\"https://blackparadiseyaoi.com/manga/sol/cap-1/\">Cap 1</a></li></ul>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://blackparadiseyaoi.com/manga/sol/cap-2/",
+          "method": "GET",
+          "body": "<div class=\"reading-content\"><div class=\"page-break\"><img data-src=\"/z.png\" src=\"/loader.gif\"></div><div class=\"page-break\"><img data-lazy-src=\"/a.png\"></div></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "manga/sol",
+          "parts": [
+            {
+              "key": "manga/sol/cap-2",
+              "title": "Cap 2",
+              "segments": [
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://blackparadiseyaoi.com/z.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://blackparadiseyaoi.com/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "locked-part-denied",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sol",
+        "part_key": "manga/sol/cap-3"
+      },
+      "responses": [
+        {
+          "url": "https://blackparadiseyaoi.com/manga/sol/",
+          "method": "GET",
+          "body": "<div class=\"post-title\"><h1>Sol</h1></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://blackparadiseyaoi.com/manga/sol/ajax/chapters/",
+          "method": "POST",
+          "body": "<ul><li class=\"wp-manga-chapter locked\"><a href=\"https://blackparadiseyaoi.com/manga/sol/cap-3/\">Cap 3</a></li><li class=\"wp-manga-chapter\"><a href=\"https://blackparadiseyaoi.com/manga/sol/cap-2/\">Cap 2</a></li><li class=\"wp-manga-chapter\"><a href=\"https://blackparadiseyaoi.com/manga/sol/cap-1/\">Cap 1</a></li></ul>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }

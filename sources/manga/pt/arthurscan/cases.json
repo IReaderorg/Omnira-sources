@@ -127,6 +127,55 @@
         }
       ],
       "expectError": "source.permission"
+    },
+    {
+      "name": "keyword-primary-and-alternate-titles",
+      "request": {
+        "op": "search",
+        "query": "Sol",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://arthurscan.xyz/wp-admin/admin-ajax.php",
+          "method": "POST",
+          "body": "<div class=\"page-item-detail manga\"><div class=\"post-title\"><a href=\"https://arthurscan.xyz/manga/sol/\">Sol</a></div><img data-lazy-src=\"https://arthurscan.xyz/sol.jpg\"></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://arthurscan.xyz/wp-admin/admin-ajax.php",
+          "method": "POST",
+          "body": "<div class=\"page-item-detail manga\"><div class=\"post-title\"><a href=\"https://arthurscan.xyz/manga/sol/\">Sol</a></div><img data-lazy-src=\"https://arthurscan.xyz/sol.jpg\"></div><div class=\"page-item-detail manga\"><div class=\"post-title\"><a href=\"https://arthurscan.xyz/manga/sol-luna/\">Sol Luna</a></div><img data-lazy-src=\"https://arthurscan.xyz/sol-luna.jpg\"></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://arthurscan.xyz/manga/sol/",
+              "title": "Sol",
+              "cover_url": "https://arthurscan.xyz/sol.jpg"
+            },
+            {
+              "key": "https://arthurscan.xyz/manga/sol-luna/",
+              "title": "Sol Luna",
+              "cover_url": "https://arthurscan.xyz/sol-luna.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

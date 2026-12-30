@@ -127,6 +127,55 @@
         }
       ],
       "expectError": "source.permission"
+    },
+    {
+      "name": "pt-encoded-search-page-two",
+      "request": {
+        "op": "search",
+        "query": "Coração & Mar",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "method": "POST",
+          "url": "https://leitor.kamisama.com.br/wp-admin/admin-ajax.php",
+          "contentType": "text/html",
+          "body": "<div class=\"page-item-detail\"><div class=\"post-title\"><a href=\"/manga/vento/\">Vento</a></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false,
+            "body": "action=madara_load_more&page=1&template=madara-core%2Fcontent%2Fcontent-archive&vars%5Bpaged%5D=1&vars%5Btemplate%5D=archive&vars%5Bposts_per_page%5D=25&vars%5Bpost_type%5D=wp-manga&vars%5Bpost_status%5D=publish&vars%5Bmanga_archives_item_layout%5D=big_thumbnail&vars%5Bmeta_query%5D%5B0%5D%5Bkey%5D=_wp_manga_chapter_type&vars%5Bmeta_query%5D%5B0%5D%5Bvalue%5D=manga&vars%5Bs%5D=Cora%C3%A7%C3%A3o%20%26%20Mar"
+          }
+        },
+        {
+          "method": "POST",
+          "url": "https://leitor.kamisama.com.br/wp-admin/admin-ajax.php",
+          "contentType": "text/html",
+          "body": "<div class=\"page-item-detail\"><div class=\"post-title\"><a href=\"/manga/vento/\">Vento</a></div></div><div class=\"page-item-detail\"><div class=\"post-title\"><a href=\"/manga/mar/\">Mar</a></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false,
+            "body": "action=madara_load_more&page=1&template=madara-core%2Fcontent%2Fcontent-archive&vars%5Bpaged%5D=1&vars%5Btemplate%5D=archive&vars%5Bposts_per_page%5D=25&vars%5Bpost_type%5D=wp-manga&vars%5Bpost_status%5D=publish&vars%5Bmanga_archives_item_layout%5D=big_thumbnail&vars%5Bmeta_query%5D%5B0%5D%5Bkey%5D=_wp_manga_chapter_type&vars%5Bmeta_query%5D%5B0%5D%5Bvalue%5D=manga&vars%5Bmeta_query%5D%5Balternative%5D%5Bkey%5D=_wp_manga_alternative&vars%5Bmeta_query%5D%5Balternative%5D%5Bvalue%5D=Cora%C3%A7%C3%A3o%20%26%20Mar&vars%5Bmeta_query%5D%5Balternative%5D%5Bcompare%5D=LIKE"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://leitor.kamisama.com.br/manga/vento/",
+              "title": "Vento"
+            },
+            {
+              "key": "https://leitor.kamisama.com.br/manga/mar/",
+              "title": "Mar"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

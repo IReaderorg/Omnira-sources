@@ -161,6 +161,55 @@
           "has_next_page": false
         }
       }
+    },
+    {
+      "name": "keyword-primary-and-alternate-titles",
+      "request": {
+        "op": "search",
+        "query": "Sol",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://toon-es.com/wp-admin/admin-ajax.php",
+          "method": "POST",
+          "body": "<div class=\"page-item-detail manga\"><div class=\"post-title\"><a href=\"https://toon-es.com/manga/sol/\">Sol</a></div><img data-lazy-src=\"https://toon-es.com/sol.jpg\"></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://toon-es.com/wp-admin/admin-ajax.php",
+          "method": "POST",
+          "body": "<div class=\"page-item-detail manga\"><div class=\"post-title\"><a href=\"https://toon-es.com/manga/sol/\">Sol</a></div><img data-lazy-src=\"https://toon-es.com/sol.jpg\"></div><div class=\"page-item-detail manga\"><div class=\"post-title\"><a href=\"https://toon-es.com/manga/sol-luna/\">Sol Luna</a></div><img data-lazy-src=\"https://toon-es.com/sol-luna.jpg\"></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://toon-es.com/manga/sol/",
+              "title": "Sol",
+              "cover_url": "https://toon-es.com/sol.jpg"
+            },
+            {
+              "key": "https://toon-es.com/manga/sol-luna/",
+              "title": "Sol Luna",
+              "cover_url": "https://toon-es.com/sol-luna.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

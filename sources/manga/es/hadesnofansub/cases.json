@@ -127,6 +127,53 @@
         }
       ],
       "expectError": "source.permission"
+    },
+    {
+      "name": "finish75-title-search",
+      "request": {
+        "op": "search",
+        "query": "Luna",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://lectorhades.latamtoon.com/wp-admin/admin-ajax.php",
+          "method": "POST",
+          "body": "<div class=\"page-item-detail\"><div class=\"post-title\"><a title=\"Luna\" href=\"/tmo/luna/\"><img class=\"wp-post-image\" alt=\"Luna\" src=\"/luna.jpg\">Luna</a></div></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://lectorhades.latamtoon.com/wp-admin/admin-ajax.php",
+          "method": "POST",
+          "body": "<div class=\"page-item-detail\"><div class=\"post-title\"><a title=\"Luna\" href=\"/tmo/luna/\"><img class=\"wp-post-image\" alt=\"Luna\" src=\"/luna.jpg\">Luna</a></div></div><div class=\"page-item-detail\"><div class=\"post-title\"><a title=\"Luna dos\" href=\"/tmo/luna-dos/\"><img class=\"wp-post-image\" alt=\"Luna dos\" src=\"/luna-dos.jpg\">Luna dos</a></div></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://lectorhades.latamtoon.com/tmo/luna/",
+              "title": "Luna"
+            },
+            {
+              "key": "https://lectorhades.latamtoon.com/tmo/luna-dos/",
+              "title": "Luna dos"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

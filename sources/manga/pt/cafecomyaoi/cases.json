@@ -127,6 +127,55 @@
         }
       ],
       "expectError": "source.permission"
+    },
+    {
+      "name": "keyword-primary-and-alternate-titles",
+      "request": {
+        "op": "search",
+        "query": "Sol",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://cafecomyaoi.com.br/wp-admin/admin-ajax.php",
+          "method": "POST",
+          "body": "<div class=\"page-item-detail manga\"><div class=\"post-title\"><a href=\"https://cafecomyaoi.com.br/manga/sol/\">Sol</a></div><img data-lazy-src=\"https://cafecomyaoi.com.br/sol.jpg\"></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://cafecomyaoi.com.br/wp-admin/admin-ajax.php",
+          "method": "POST",
+          "body": "<div class=\"page-item-detail manga\"><div class=\"post-title\"><a href=\"https://cafecomyaoi.com.br/manga/sol/\">Sol</a></div><img data-lazy-src=\"https://cafecomyaoi.com.br/sol.jpg\"></div><div class=\"page-item-detail manga\"><div class=\"post-title\"><a href=\"https://cafecomyaoi.com.br/manga/sol-luna/\">Sol Luna</a></div><img data-lazy-src=\"https://cafecomyaoi.com.br/sol-luna.jpg\"></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://cafecomyaoi.com.br/manga/sol/",
+              "title": "Sol",
+              "cover_url": "https://cafecomyaoi.com.br/sol.jpg"
+            },
+            {
+              "key": "https://cafecomyaoi.com.br/manga/sol-luna/",
+              "title": "Sol Luna",
+              "cover_url": "https://cafecomyaoi.com.br/sol-luna.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

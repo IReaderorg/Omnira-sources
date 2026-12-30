@@ -79,6 +79,137 @@
           "cover_url": null
         }
       }
+    },
+    {
+      "name": "pt-encoded-search-page-two",
+      "request": {
+        "op": "search",
+        "query": "Coração & Mar",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "method": "GET",
+          "url": "https://hentaiteca.net/page/2/?s=Cora%C3%A7%C3%A3o%20%26%20Mar&post_type=wp-manga",
+          "contentType": "text/html",
+          "body": "<div class=\"page-item-detail\"><div class=\"post-title\"><a href=\"/obra/vento/\">Vento</a></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://hentaiteca.net/obra/vento/",
+              "title": "Vento"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "pt-public-index-skips-locked",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://hentaiteca.net/obra/vento/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "method": "GET",
+          "url": "https://hentaiteca.net/obra/vento/",
+          "contentType": "text/html",
+          "body": "<li class=\"wp-manga-chapter locked\"><a href=\"/obra/vento/cap-3/\"><span class=\"lt-chapter-name\">Cap 3</span></a></li><li class=\"wp-manga-chapter\"><a href=\"/obra/vento/cap-2/\"><span class=\"lt-chapter-name\">Cap 2</span></a></li><li class=\"wp-manga-chapter\"><a href=\"/obra/vento/cap-1/\"><span class=\"lt-chapter-name\">Cap 1</span></a></li>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://hentaiteca.net/obra/vento/cap-1/",
+              "title": "Cap 1"
+            },
+            {
+              "key": "https://hentaiteca.net/obra/vento/cap-2/",
+              "title": "Cap 2"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "pt-reader-list-mode-order",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://hentaiteca.net/obra/vento/cap-2/"
+      },
+      "responses": [
+        {
+          "method": "GET",
+          "url": "https://hentaiteca.net/obra/vento/cap-2/",
+          "contentType": "text/html",
+          "body": "<div id=\"single-pager\"></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "method": "GET",
+          "url": "https://hentaiteca.net/obra/vento/cap-2/?style=list",
+          "contentType": "text/html",
+          "body": "<div class=\"reading-content\"><div class=\"page-break\"><img data-src=\"folha-2.jpg\" src=\"/placeholder.gif\"></div><div class=\"page-break\"><img src=\"/folha-1.jpg\"></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://hentaiteca.net/obra/vento/cap-2/folha-2.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://hentaiteca.net/folha-1.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "pt-reader-foreign-panel",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://hentaiteca.net/obra/vento/cap-2/"
+      },
+      "responses": [
+        {
+          "method": "GET",
+          "url": "https://hentaiteca.net/obra/vento/cap-2/",
+          "contentType": "text/html",
+          "body": "<div class=\"page-break\"><img src=\"https://outside.invalid/x.jpg\"></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }

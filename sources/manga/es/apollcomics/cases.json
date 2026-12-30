@@ -157,6 +157,124 @@
           "has_next_page": false
         }
       }
+    },
+    {
+      "name": "finish75-selected-order",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/luna",
+        "part_key": "manga/luna/cap-2"
+      },
+      "responses": [
+        {
+          "url": "https://apollcomics.es/manga/luna/",
+          "method": "GET",
+          "body": "<div class=\"type-wp-manga\"><div class=\"post-title\"><h1>Luna</h1></div></div><li class=\"wp-manga-chapter\"><a href=\"/manga/luna/cap-2/\">Cap 2</a></li><li class=\"wp-manga-chapter\"><a href=\"/manga/luna/cap-1/\">Cap 1</a></li>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://apollcomics.es/manga/luna/cap-2/",
+          "method": "GET",
+          "body": "<div class=\"reading-content\"><div class=\"page-break\"><img class=\"wp-manga-chapter-img\" data-src=\"https://apollcomics.es/z.png\" src=\"/loading.gif\"></div><div class=\"page-break\"><img class=\"wp-manga-chapter-img\" data-src=\"https://apollcomics.es/a.png\" src=\"/loading.gif\"></div></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "manga/luna",
+          "parts": [
+            {
+              "key": "manga/luna/cap-2",
+              "title": "Cap 2",
+              "segments": [
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://apollcomics.es/z.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://apollcomics.es/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "finish75-legacy-order",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://apollcomics.es/manga/luna/cap-2/"
+      },
+      "responses": [
+        {
+          "url": "https://apollcomics.es/manga/luna/cap-2/",
+          "method": "GET",
+          "body": "<div class=\"reading-content\"><div class=\"page-break\"><img class=\"wp-manga-chapter-img\" data-src=\"https://apollcomics.es/z.png\" src=\"/loading.gif\"></div><div class=\"page-break\"><img class=\"wp-manga-chapter-img\" data-src=\"https://apollcomics.es/a.png\" src=\"/loading.gif\"></div></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://apollcomics.es/z.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://apollcomics.es/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "finish75-unlisted",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/luna",
+        "part_key": "manga/luna/cap-8"
+      },
+      "responses": [
+        {
+          "url": "https://apollcomics.es/manga/luna/",
+          "method": "GET",
+          "body": "<div class=\"type-wp-manga\"><div class=\"post-title\"><h1>Luna</h1></div></div><li class=\"wp-manga-chapter\"><a href=\"/manga/luna/cap-2/\">Cap 2</a></li><li class=\"wp-manga-chapter\"><a href=\"/manga/luna/cap-1/\">Cap 1</a></li>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }

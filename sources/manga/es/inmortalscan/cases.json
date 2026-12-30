@@ -79,6 +79,191 @@
           "cover_url": null
         }
       }
+    },
+    {
+      "name": "finish75-title-search",
+      "request": {
+        "op": "search",
+        "query": "Luna",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://scan-inmortal.com/wp-admin/admin-ajax.php",
+          "method": "POST",
+          "body": "<div class=\"page-item-detail\"><div class=\"post-title\"><a title=\"Luna\" href=\"/mg/luna/\"><img class=\"wp-post-image\" alt=\"Luna\" src=\"/luna.jpg\">Luna</a></div></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://scan-inmortal.com/wp-admin/admin-ajax.php",
+          "method": "POST",
+          "body": "<div class=\"page-item-detail\"><div class=\"post-title\"><a title=\"Luna\" href=\"/mg/luna/\"><img class=\"wp-post-image\" alt=\"Luna\" src=\"/luna.jpg\">Luna</a></div></div><div class=\"page-item-detail\"><div class=\"post-title\"><a title=\"Luna dos\" href=\"/mg/luna-dos/\"><img class=\"wp-post-image\" alt=\"Luna dos\" src=\"/luna-dos.jpg\">Luna dos</a></div></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://scan-inmortal.com/mg/luna/",
+              "title": "Luna"
+            },
+            {
+              "key": "https://scan-inmortal.com/mg/luna-dos/",
+              "title": "Luna dos"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "finish75-selected-order",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "mg/luna",
+        "part_key": "mg/luna/cap-2"
+      },
+      "responses": [
+        {
+          "url": "https://scan-inmortal.com/mg/luna/",
+          "method": "GET",
+          "body": "<div class=\"type-wp-manga\"><div class=\"post-title\"><h1>Luna</h1></div></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://scan-inmortal.com/mg/luna/ajax/chapters/",
+          "method": "POST",
+          "body": "<li class=\"wp-manga-chapter\"><a href=\"/mg/luna/cap-2/\">Cap 2</a></li><li class=\"wp-manga-chapter\"><a href=\"/mg/luna/cap-1/\">Cap 1</a></li>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://scan-inmortal.com/mg/luna/cap-2/",
+          "method": "GET",
+          "body": "<div class=\"reading-content\"><div class=\"page-break\"><img class=\"wp-manga-chapter-img\" data-src=\"https://scan-inmortal.com/z.png\" src=\"/loading.gif\"></div><div class=\"page-break\"><img class=\"wp-manga-chapter-img\" data-src=\"https://scan-inmortal.com/a.png\" src=\"/loading.gif\"></div></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "mg/luna",
+          "parts": [
+            {
+              "key": "mg/luna/cap-2",
+              "title": "Cap 2",
+              "segments": [
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://scan-inmortal.com/z.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://scan-inmortal.com/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "finish75-legacy-order",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://scan-inmortal.com/mg/luna/cap-2/"
+      },
+      "responses": [
+        {
+          "url": "https://scan-inmortal.com/mg/luna/cap-2/",
+          "method": "GET",
+          "body": "<div class=\"reading-content\"><div class=\"page-break\"><img class=\"wp-manga-chapter-img\" data-src=\"https://scan-inmortal.com/z.png\" src=\"/loading.gif\"></div><div class=\"page-break\"><img class=\"wp-manga-chapter-img\" data-src=\"https://scan-inmortal.com/a.png\" src=\"/loading.gif\"></div></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://scan-inmortal.com/z.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://scan-inmortal.com/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "finish75-unlisted",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "mg/luna",
+        "part_key": "mg/luna/cap-8"
+      },
+      "responses": [
+        {
+          "url": "https://scan-inmortal.com/mg/luna/",
+          "method": "GET",
+          "body": "<div class=\"type-wp-manga\"><div class=\"post-title\"><h1>Luna</h1></div></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://scan-inmortal.com/mg/luna/ajax/chapters/",
+          "method": "POST",
+          "body": "<li class=\"wp-manga-chapter\"><a href=\"/mg/luna/cap-2/\">Cap 2</a></li><li class=\"wp-manga-chapter\"><a href=\"/mg/luna/cap-1/\">Cap 1</a></li>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }

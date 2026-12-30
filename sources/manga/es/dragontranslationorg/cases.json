@@ -79,6 +79,171 @@
           "cover_url": null
         }
       }
+    },
+    {
+      "name": "finish75-title-search",
+      "request": {
+        "op": "search",
+        "query": "Luna",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://dragontranslation.org/wp-admin/admin-ajax.php",
+          "method": "POST",
+          "body": "<a title=\"Luna\" href=\"/manga/luna/\"><img class=\"wp-post-image\" alt=\"Luna\" src=\"/luna.jpg\">Luna</a>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://dragontranslation.org/wp-admin/admin-ajax.php",
+          "method": "POST",
+          "body": "<a title=\"Luna\" href=\"/manga/luna/\"><img class=\"wp-post-image\" alt=\"Luna\" src=\"/luna.jpg\">Luna</a><a title=\"Luna dos\" href=\"/manga/luna-dos/\"><img class=\"wp-post-image\" alt=\"Luna dos\" src=\"/luna-dos.jpg\">Luna dos</a>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://dragontranslation.org/manga/luna/",
+              "title": "Luna"
+            },
+            {
+              "key": "https://dragontranslation.org/manga/luna-dos/",
+              "title": "Luna dos"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "finish75-selected-order",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/luna",
+        "part_key": "manga/luna/cap-2"
+      },
+      "responses": [
+        {
+          "url": "https://dragontranslation.org/manga/luna/",
+          "method": "GET",
+          "body": "<div class=\"type-wp-manga\"><div class=\"post-title\"><h1>Luna</h1></div></div><script type=\"application/json\">{\"mangaId\": 42, \"items\": [{\"url\": \"/manga/luna/cap-2/\", \"name\": \"Cap 2\"}, {\"url\": \"/manga/luna/cap-1/\", \"name\": \"Cap 1\"}]}</script>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://dragontranslation.org/manga/luna/cap-2/",
+          "method": "GET",
+          "body": "<div class=\"reading-content\"><div class=\"page-break\"><img class=\"wp-manga-chapter-img\" data-src=\"https://dragontranslation.org/z.png\" src=\"/loading.gif\"></div><div class=\"page-break\"><img class=\"wp-manga-chapter-img\" data-src=\"https://dragontranslation.org/a.png\" src=\"/loading.gif\"></div></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "manga/luna",
+          "parts": [
+            {
+              "key": "manga/luna/cap-2",
+              "title": "Cap 2",
+              "segments": [
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://dragontranslation.org/z.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://dragontranslation.org/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "finish75-legacy-order",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://dragontranslation.org/manga/luna/cap-2/"
+      },
+      "responses": [
+        {
+          "url": "https://dragontranslation.org/manga/luna/cap-2/",
+          "method": "GET",
+          "body": "<div class=\"reading-content\"><div class=\"page-break\"><img class=\"wp-manga-chapter-img\" data-src=\"https://dragontranslation.org/z.png\" src=\"/loading.gif\"></div><div class=\"page-break\"><img class=\"wp-manga-chapter-img\" data-src=\"https://dragontranslation.org/a.png\" src=\"/loading.gif\"></div></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://dragontranslation.org/z.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://dragontranslation.org/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "finish75-unlisted",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/luna",
+        "part_key": "manga/luna/cap-8"
+      },
+      "responses": [
+        {
+          "url": "https://dragontranslation.org/manga/luna/",
+          "method": "GET",
+          "body": "<div class=\"type-wp-manga\"><div class=\"post-title\"><h1>Luna</h1></div></div><script type=\"application/json\">{\"mangaId\": 42, \"items\": [{\"url\": \"/manga/luna/cap-2/\", \"name\": \"Cap 2\"}, {\"url\": \"/manga/luna/cap-1/\", \"name\": \"Cap 1\"}]}</script>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }

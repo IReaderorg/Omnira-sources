@@ -79,6 +79,154 @@
           "cover_url": null
         }
       }
+    },
+    {
+      "name": "pt-encoded-search-page-two",
+      "request": {
+        "op": "search",
+        "query": "Coração & Mar",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "method": "POST",
+          "url": "https://inka.noveltraduz.com/wp-admin/admin-ajax.php",
+          "contentType": "text/html",
+          "body": "<div class=\"page-item-detail\"><div class=\"post-title\"><a href=\"/obras/vento/\">Vento</a></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false,
+            "body": "action=madara_load_more&page=1&template=madara-core%2Fcontent%2Fcontent-archive&vars%5Bpaged%5D=1&vars%5Btemplate%5D=archive&vars%5Bposts_per_page%5D=25&vars%5Bpost_type%5D=wp-manga&vars%5Bpost_status%5D=publish&vars%5Bmanga_archives_item_layout%5D=big_thumbnail&vars%5Bmeta_query%5D%5B0%5D%5Bkey%5D=_wp_manga_chapter_type&vars%5Bmeta_query%5D%5B0%5D%5Bvalue%5D=manga&vars%5Bs%5D=Cora%C3%A7%C3%A3o%20%26%20Mar"
+          }
+        },
+        {
+          "method": "POST",
+          "url": "https://inka.noveltraduz.com/wp-admin/admin-ajax.php",
+          "contentType": "text/html",
+          "body": "<div class=\"page-item-detail\"><div class=\"post-title\"><a href=\"/obras/vento/\">Vento</a></div></div><div class=\"page-item-detail\"><div class=\"post-title\"><a href=\"/obras/mar/\">Mar</a></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false,
+            "body": "action=madara_load_more&page=1&template=madara-core%2Fcontent%2Fcontent-archive&vars%5Bpaged%5D=1&vars%5Btemplate%5D=archive&vars%5Bposts_per_page%5D=25&vars%5Bpost_type%5D=wp-manga&vars%5Bpost_status%5D=publish&vars%5Bmanga_archives_item_layout%5D=big_thumbnail&vars%5Bmeta_query%5D%5B0%5D%5Bkey%5D=_wp_manga_chapter_type&vars%5Bmeta_query%5D%5B0%5D%5Bvalue%5D=manga&vars%5Bmeta_query%5D%5Balternative%5D%5Bkey%5D=_wp_manga_alternative&vars%5Bmeta_query%5D%5Balternative%5D%5Bvalue%5D=Cora%C3%A7%C3%A3o%20%26%20Mar&vars%5Bmeta_query%5D%5Balternative%5D%5Bcompare%5D=LIKE"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://inka.noveltraduz.com/obras/vento/",
+              "title": "Vento"
+            },
+            {
+              "key": "https://inka.noveltraduz.com/obras/mar/",
+              "title": "Mar"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "pt-public-index-skips-locked",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://inka.noveltraduz.com/obras/vento/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "method": "POST",
+          "url": "https://inka.noveltraduz.com/obras/vento/ajax/chapters/",
+          "contentType": "text/html",
+          "body": "<li class=\"wp-manga-chapter locked\"><a href=\"/obras/vento/cap-3/\"><span class=\"lt-chapter-name\">Cap 3</span></a></li><li class=\"wp-manga-chapter\"><a href=\"/obras/vento/cap-2/\"><span class=\"lt-chapter-name\">Cap 2</span></a></li><li class=\"wp-manga-chapter\"><a href=\"/obras/vento/cap-1/\"><span class=\"lt-chapter-name\">Cap 1</span></a></li>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false,
+            "body": ""
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://inka.noveltraduz.com/obras/vento/cap-1/",
+              "title": "Cap 1"
+            },
+            {
+              "key": "https://inka.noveltraduz.com/obras/vento/cap-2/",
+              "title": "Cap 2"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "pt-reader-list-mode-order",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://inka.noveltraduz.com/obras/vento/cap-2/"
+      },
+      "responses": [
+        {
+          "method": "GET",
+          "url": "https://inka.noveltraduz.com/obras/vento/cap-2/",
+          "contentType": "text/html",
+          "body": "<div id=\"single-pager\"></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "method": "GET",
+          "url": "https://inka.noveltraduz.com/obras/vento/cap-2/?style=list",
+          "contentType": "text/html",
+          "body": "<div class=\"reading-content\"><div class=\"page-break\"><img data-src=\"folha-2.jpg\" src=\"/placeholder.gif\"></div><div class=\"page-break\"><img src=\"/folha-1.jpg\"></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://inka.noveltraduz.com/obras/vento/cap-2/folha-2.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://inka.noveltraduz.com/folha-1.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "pt-reader-foreign-panel",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://inka.noveltraduz.com/obras/vento/cap-2/"
+      },
+      "responses": [
+        {
+          "method": "GET",
+          "url": "https://inka.noveltraduz.com/obras/vento/cap-2/",
+          "contentType": "text/html",
+          "body": "<div class=\"page-break\"><img src=\"https://outside.invalid/x.jpg\"></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }

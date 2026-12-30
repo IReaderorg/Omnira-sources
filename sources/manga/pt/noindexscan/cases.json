@@ -79,6 +79,137 @@
           "cover_url": null
         }
       }
+    },
+    {
+      "name": "pt-encoded-search-page-two",
+      "request": {
+        "op": "search",
+        "query": "Coração & Mar",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "method": "GET",
+          "url": "https://hanamiheaven.org/todas-as-obras/?busca=Cora%C3%A7%C3%A3o%20%26%20Mar&pagina=2",
+          "contentType": "text/html",
+          "body": "<li class=\"mch-catalogue-card\"><div class=\"mch-catalogue-card__meta\"><span>Novel</span></div></li><li class=\"mch-catalogue-card\"><h2 class=\"mch-catalogue-card__title\"><a href=\"/manga/vento/\">Vento</a></h2></li><div class=\"mch-catalogue__pages\"><a class=\"next\" href=\"?pagina=3\">3</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://hanamiheaven.org/manga/vento/",
+              "title": "Vento"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "pt-public-index-skips-locked",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://hanamiheaven.org/manga/vento/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "method": "GET",
+          "url": "https://hanamiheaven.org/manga/vento/",
+          "contentType": "text/html",
+          "body": "<li class=\"wp-manga-chapter locked\"><a href=\"/manga/vento/cap-3/\"><span class=\"lt-chapter-name\">Cap 3</span></a></li><li class=\"wp-manga-chapter\"><a href=\"/manga/vento/cap-2/\"><span class=\"lt-chapter-name\">Cap 2</span></a></li><li class=\"wp-manga-chapter\"><a href=\"/manga/vento/cap-1/\"><span class=\"lt-chapter-name\">Cap 1</span></a></li>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://hanamiheaven.org/manga/vento/cap-1/",
+              "title": "Cap 1"
+            },
+            {
+              "key": "https://hanamiheaven.org/manga/vento/cap-2/",
+              "title": "Cap 2"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "pt-reader-list-mode-order",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://hanamiheaven.org/manga/vento/cap-2/"
+      },
+      "responses": [
+        {
+          "method": "GET",
+          "url": "https://hanamiheaven.org/manga/vento/cap-2/",
+          "contentType": "text/html",
+          "body": "<div id=\"single-pager\"></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "method": "GET",
+          "url": "https://hanamiheaven.org/manga/vento/cap-2/?style=list",
+          "contentType": "text/html",
+          "body": "<div class=\"reading-content\"><div class=\"page-break\"><img data-src=\"folha-2.jpg\" src=\"/placeholder.gif\"></div><div class=\"page-break\"><img src=\"/folha-1.jpg\"></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://hanamiheaven.org/manga/vento/cap-2/folha-2.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://hanamiheaven.org/folha-1.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "pt-reader-foreign-panel",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://hanamiheaven.org/manga/vento/cap-2/"
+      },
+      "responses": [
+        {
+          "method": "GET",
+          "url": "https://hanamiheaven.org/manga/vento/cap-2/",
+          "contentType": "text/html",
+          "body": "<div class=\"page-break\"><img src=\"https://outside.invalid/x.jpg\"></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }
