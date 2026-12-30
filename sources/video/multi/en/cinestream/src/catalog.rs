@@ -566,6 +566,28 @@ pub fn search(query: &str) -> Result<Vec<BookItem>, Failure> {
     }
     let id = query.trim();
     let covers = crate::COVER_ORIGINS.supported();
+    let search_hit = |work: Title<'_>, meta: &Value| -> Result<BookItem, Failure> {
+        Ok(BookItem {
+            key: work.url(),
+            title: title(meta).ok_or(Failure::InvalidResponse)?.to_owned(),
+            author: None,
+            cover_url: poster(work, &meta["poster"], covers),
+        })
+    };
+    // A Kitsu key identifies a work even when its title has fallen out of
+    // the airing feed. Keep native identity and the existing removal-only
+    // category fallback. An episode handle is never a catalog work key.
+    if let Some(work) = Title::from_pair("anime", id)
+        && id.starts_with("kitsu")
+        && work.id.bytes().any(|c| c != b'0')
+    {
+        let meta = match work.load(DETAIL_FIELDS) {
+            Ok(meta) => meta,
+            Err(Failure::Removed) => return Ok(Vec::new()),
+            Err(error) => return Err(error),
+        };
+        return Ok(vec![search_hit(work, &meta)?]);
+    }
     // An exact IMDb selection can be absent from the ranked title search.
     // Keep the query on Cinemeta and require an exact identity match.
     if let Some(value) = id.strip_prefix("tt")
@@ -582,12 +604,7 @@ pub fn search(query: &str) -> Result<Vec<BookItem>, Failure> {
                 Err(Failure::Removed) => continue,
                 Err(error) => return Err(error),
             };
-            return Ok(vec![BookItem {
-                key: work.url(),
-                title: title(&meta).ok_or(Failure::InvalidResponse)?.to_owned(),
-                author: None,
-                cover_url: poster(work, &meta["poster"], covers),
-            }]);
+            return Ok(vec![search_hit(work, &meta)?]);
         }
         return Ok(Vec::new());
     }
