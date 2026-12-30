@@ -58,11 +58,11 @@ pub fn json(req: HostHttpRequest) -> Result<Value> {
 /// The host still controls whether an image origin may be contacted.
 pub fn poster(images: &Value, sizes: &[&str], prefix: &str) -> Option<String> {
     sizes.iter().find_map(|size| {
-        let url = images[*size].as_str()?;
-        let path = url.strip_prefix(prefix)?.split('?').next()?;
-        (url.len() <= 2048
-            && !url.contains(['#', '\\'])
-            && !url.chars().any(|c| c.is_control() || c.is_whitespace())
+        let url = crate::artwork::public_path(images[*size].as_str()?)?;
+        let path = url.strip_prefix(prefix)?;
+        (path
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"._-/".contains(&b))
             && path
                 .split('/')
                 .all(|component| !matches!(component, "" | "." | ".."))

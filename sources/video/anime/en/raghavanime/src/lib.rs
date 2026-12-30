@@ -130,3 +130,48 @@ fn identity(row: &Value) -> Option<(u32, &str)> {
 }
 
 omnira_source_sdk::export_extended_source!(omnira_regional_video::Guest<Raghav<Registration>, 5>);
+
+#[cfg(test)]
+mod artwork_tests {
+    use super::*;
+
+    #[test]
+    fn anilist_ignores_signed_and_unrelated_artwork() {
+        let row = json!({"coverImage":{
+            "extraLarge":"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx831-private.jpg?token=private",
+            "large":"https://s4.anilist.co.invalid/bx831-fake.jpg",
+            "medium":"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx831-test.jpg"
+        }});
+        assert_eq!(
+            poster(&row).as_deref(),
+            Some("https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx831-test.jpg")
+        );
+    }
+
+    #[test]
+    fn detail_and_search_fixtures_retain_the_anilist_poster_before_host_policy() {
+        let data: Value = serde_json::from_str(include_str!("../cases.json")).expect("fixture");
+        for name in ["detail-poster", "poster-fallback-and-title"] {
+            let case = data["cases"]
+                .as_array()
+                .expect("cases")
+                .iter()
+                .find(|c| c["name"] == name)
+                .expect("poster case");
+            let body: Value =
+                serde_json::from_str(case["responses"][0]["body"].as_str().expect("body"))
+                    .expect("response");
+            let row = if name == "detail-poster" {
+                &body["data"]["Media"]
+            } else {
+                &body["data"]["Page"]["media"][0]
+            };
+            assert_eq!(
+                poster(row).as_deref(),
+                Some(
+                    "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx831-test.jpg"
+                )
+            );
+        }
+    }
+}

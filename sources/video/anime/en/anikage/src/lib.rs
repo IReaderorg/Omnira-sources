@@ -508,3 +508,28 @@ mod tests {
         assert!(subs.is_empty());
     }
 }
+
+#[test]
+fn popular_search_and_detail_cards_keep_the_public_poster_before_host_policy() {
+    let data: Value = serde_json::from_str(include_str!("../cases.json")).expect("fixture");
+    for name in ["popular-page", "search", "details"] {
+        let case = data["cases"]
+            .as_array()
+            .expect("cases")
+            .iter()
+            .find(|c| c["name"] == name)
+            .expect("poster case");
+        let body: Value =
+            serde_json::from_str(case["responses"][0]["body"].as_str().expect("body"))
+                .expect("response");
+        let row = if name == "details" {
+            &body["anime"]
+        } else {
+            &body["data"][0]
+        };
+        assert_eq!(
+            card(row).expect("public card").cover_url.as_deref(),
+            Some("https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/test.jpg")
+        );
+    }
+}

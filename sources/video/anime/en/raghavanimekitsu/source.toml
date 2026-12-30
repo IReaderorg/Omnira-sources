@@ -8,5 +8,5 @@ public_preview = true
 supported_types = ["anime"]
 nsfw = false
 origins = ["https://kitsu.io", "https://www.aninami.site"]
-cover_origins = []
+cover_origins = ["https://media.kitsu.io", "https://media.kitsu.app"]
 description = "Browse Kitsu anime and choose sub or dub tracks when Kitsu supplies an exact AniList match."

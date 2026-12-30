@@ -28,7 +28,7 @@
             {
               "key": "https://anikage.cc/anime/sky",
               "title": "Sky",
-              "cover_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/test.jpg"
+              "cover_url": null
             }
           ],
           "has_next_page": true
@@ -61,7 +61,7 @@
             {
               "key": "https://anikage.cc/anime/sky",
               "title": "Sky",
-              "cover_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/test.jpg"
+              "cover_url": null
             }
           ],
           "has_next_page": false
@@ -90,7 +90,7 @@
         "details": {
           "key": "https://anikage.cc/anime/sky",
           "title": "Sky",
-          "cover_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/test.jpg",
+          "cover_url": null,
           "description": "A story",
           "genres": [
             "Adventure"

@@ -428,33 +428,8 @@ fn poster(work: Title<'_>, supplied: &Value, supported: bool) -> Option<String> 
     // CSX getPosterUrl may wrap a Kitsu URL. Only return the validated
     // inner file to the host, never the proxy or any proxy parameters.
     let raw = raw.strip_prefix("https://wsrv.nl/?url=").unwrap_or(raw);
-    let url = match raw.split_once('?') {
-        None => raw,
-        Some((path, stamp)) if stamp.len() == 10 && stamp.bytes().all(|b| b.is_ascii_digit()) => {
-            path
-        }
-        _ => return None,
-    };
-    let path = url.strip_prefix("https://media.kitsu.app/anime/")?;
-    let size = |s: &str| matches!(s, "tiny" | "small" | "medium" | "large" | "original");
-    let (stem, extension) = path.rsplit_once('.')?;
-    if !matches!(extension, "jpg" | "jpeg" | "png" | "webp") {
-        return None;
-    }
-    if let Some(legacy) = stem.strip_prefix("poster_images/") {
-        let (id, file) = legacy.split_once('/')?;
-        return (id == work.id && size(file)).then(|| url.to_owned());
-    }
-    // Current Kitsu originals have a 32-digit hex filename. Renditions
-    // prepend the size. In both layouts the numeric path owns the image.
-    let (id, file) = stem.split_once("/poster_image/")?;
-    let fingerprint = match file.split_once('-') {
-        Some((prefix, hash)) if size(prefix) => hash,
-        Some(_) => return None,
-        None => file,
-    };
-    (id == work.id && fingerprint.len() == 32 && fingerprint.bytes().all(|b| b.is_ascii_hexdigit()))
-        .then(|| url.to_owned())
+    omnira_regional_video::artwork::kitsu_poster(raw, work.id, &["https://media.kitsu.app"])
+        .map(str::to_owned)
 }
 
 pub fn details(url: &str) -> Result<BookDetails, Failure> {

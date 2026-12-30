@@ -89,11 +89,18 @@ fn fetch(url: String) -> Result<Value> {
 }
 
 fn poster(row: &Value) -> Option<String> {
-    raghav::poster(
-        &row["attributes"]["posterImage"],
-        &["large", "original", "medium", "small"],
-        "https://media.kitsu.io/anime/poster_images/",
-    )
+    let id = row["id"].as_str()?;
+    let images = &row["attributes"]["posterImage"];
+    ["large", "original", "medium", "small", "tiny"]
+        .into_iter()
+        .find_map(|size| {
+            omnira_regional_video::artwork::kitsu_poster(
+                images[size].as_str()?,
+                id,
+                &["https://media.kitsu.io", "https://media.kitsu.app"],
+            )
+            .map(str::to_owned)
+        })
 }
 
 fn identity(row: &Value) -> Option<(u32, &str)> {
@@ -178,3 +185,49 @@ fn details(id: u32, body: &Value) -> Result<Show> {
 }
 
 omnira_source_sdk::export_extended_source!(omnira_regional_video::Guest<Raghav<Registration>, 5>);
+
+#[cfg(test)]
+mod artwork_tests {
+    use super::*;
+
+    #[test]
+    fn selected_kitsu_artwork_is_bound_to_the_catalog_id() {
+        let row = serde_json::json!({"id":"417","attributes":{"posterImage":{
+            "large":"https://media.kitsu.io/anime/poster_images/418/large.jpg",
+            "medium":"https://media.kitsu.io/anime/poster_images/417/large.jpg"
+        }}});
+        assert_eq!(
+            poster(&row).as_deref(),
+            Some("https://media.kitsu.io/anime/poster_images/417/large.jpg")
+        );
+        let wrong = serde_json::json!({"id":"417","attributes":{"posterImage":{
+            "large":"https://media.kitsu.io/anime/poster_images/418/large.jpg"
+        }}});
+        assert_eq!(poster(&wrong), None);
+    }
+
+    #[test]
+    fn detail_and_search_fixtures_retain_the_selected_poster_before_host_policy() {
+        let data: Value = serde_json::from_str(include_str!("../cases.json")).expect("fixture");
+        for name in ["detail-poster", "poster-fallback-and-title"] {
+            let case = data["cases"]
+                .as_array()
+                .expect("cases")
+                .iter()
+                .find(|c| c["name"] == name)
+                .expect("poster case");
+            let body: Value =
+                serde_json::from_str(case["responses"][0]["body"].as_str().expect("body"))
+                    .expect("response");
+            let result = if name == "detail-poster" {
+                details(417, &body).expect("detail").cover_url
+            } else {
+                poster(&body["data"][0])
+            };
+            assert_eq!(
+                result.as_deref(),
+                Some("https://media.kitsu.io/anime/poster_images/417/large.jpg")
+            );
+        }
+    }
+}
