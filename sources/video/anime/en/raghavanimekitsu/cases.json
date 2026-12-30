@@ -3,6 +3,25 @@
   "source": "org.omnira.en.raghavanimekitsu",
   "cases": [
     {
+      "name": "detail-poster",
+      "request": {"op":"book_details","book_key":"https://kitsu.io/anime/417"},
+      "responses": [{"url":"https://kitsu.io/api/edge/anime/417?include=mappings","contentType":"application/json","body":"{\"data\":{\"id\":\"417\",\"type\":\"anime\",\"attributes\":{\"ageRating\":\"PG\",\"nsfw\":false,\"canonicalTitle\":\"Example\",\"episodeCount\":2,\"posterImage\":{\"original\":\"https://media.kitsu.io/anime/poster_images/417/large.jpg\"}},\"relationships\":{\"mappings\":{\"data\":[{\"type\":\"mappings\",\"id\":\"18\"}]}}},\"included\":[{\"type\":\"mappings\",\"id\":\"18\",\"attributes\":{\"externalSite\":\"anilist/anime\",\"externalId\":\"831\"}}]}"}],
+      "expect": {"kind":"book_details","details":{"key":"https://kitsu.io/anime/417","title":"Example","cover_url":"https://media.kitsu.io/anime/poster_images/417/large.jpg"}}
+    },
+    {
+      "name": "poster-fallback-and-title",
+      "request": {"op":"search","query":"Example","page":1,"filters":[]},
+      "responses": [{"url":"https://kitsu.io/api/edge/anime?filter%5Btext%5D=Example&page%5Blimit%5D=20&page%5Boffset%5D=0","contentType":"application/json","body":"{\"data\":[{\"id\":\"417\",\"type\":\"anime\",\"attributes\":{\"ageRating\":\"PG\",\"nsfw\":false,\"canonicalTitle\":\" \",\"episodeCount\":2,\"titles\":{\"en\":\"Example\"},\"posterImage\":{\"large\":\"https://media.kitsu.io/anime/poster_images/417/large.jpg\",\"original\":\"https://foreign.test/no.jpg\"}}},{\"id\":\"418\",\"type\":\"anime\",\"attributes\":{\"ageRating\":\"PG\",\"nsfw\":true,\"canonicalTitle\":\"Example\",\"episodeCount\":2}}],\"meta\":{\"count\":2}}"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://kitsu.io/anime/417","title":"Example","cover_url":"https://media.kitsu.io/anime/poster_images/417/large.jpg"}],"has_next_page":false}}
+    },
+    {
+      "name": "partial-provider-results",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"anime/417","services":[[2,"https://second.test"]]},
+      "grants": ["https://kitsu.io","https://www.aninami.site"],
+      "responses": [{"url":"https://kitsu.io/api/edge/anime/417?include=mappings","contentType":"application/json","body":"{\"data\":{\"id\":\"417\",\"type\":\"anime\",\"attributes\":{\"ageRating\":\"PG\",\"nsfw\":false,\"canonicalTitle\":\"Example\",\"episodeCount\":7},\"relationships\":{\"mappings\":{\"data\":[{\"type\":\"mappings\",\"id\":\"18\"}]}}},\"included\":[{\"type\":\"mappings\",\"id\":\"18\",\"attributes\":{\"externalSite\":\"anilist/anime\",\"externalId\":\"831\"}}]}","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://www.aninami.site/api/episodes/831","contentType":"application/json","body":"{\"success\":true,\"results\":{\"providers\":{\"origin\":{\"episodes\":{\"sub\":[{\"id\":\"watch/east/831/sub/seventh\",\"number\":7},{\"id\":\"watch/east/500/sub/second\",\"number\":2}],\"dub\":[{\"id\":\"watch/east/831/dub/seventh\",\"number\":7}]}},\"broken\":{\"episodes\":{\"sub\":[{\"number\":1.5,\"id\":\"watch/west/831/sub/special\"}],\"dub\":\"unsupported\"}},\"empty\":null}}}","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"content","work":{"key":"anime/417","parts":[{"key":"e7","metadata":{"omnira.subtitles":{"version":1,"values":{"slot2":"anime.kitsu.417.7"}}},"number":"7"}]}}
+    },
+    {
       "name": "caption-index-binds-kitsu-id-to-mapped-episode",
       "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"anime/417","services":[[2,"https://second.test"]]},
       "grants": ["https://kitsu.io","https://www.aninami.site"],

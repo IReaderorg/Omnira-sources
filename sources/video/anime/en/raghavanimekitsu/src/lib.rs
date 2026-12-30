@@ -53,7 +53,7 @@ impl Catalog for Registration {
         let mut books = Vec::new();
         for row in rows {
             if let Some((id, title)) = identity(row)
-                && let Some(entry) = raghav::item::<Self>(id, title)
+                && let Some(entry) = raghav::item::<Self>(id, title, poster(row))
                 && seen.insert(id)
             {
                 books.push(entry);
@@ -88,6 +88,14 @@ fn fetch(url: String) -> Result<Value> {
     raghav::json(req)
 }
 
+fn poster(row: &Value) -> Option<String> {
+    raghav::poster(
+        &row["attributes"]["posterImage"],
+        &["large", "original", "medium", "small"],
+        "https://media.kitsu.io/anime/poster_images/",
+    )
+}
+
 fn identity(row: &Value) -> Option<(u32, &str)> {
     let attrs = &row["attributes"];
     if row["type"] != "anime"
@@ -98,7 +106,16 @@ fn identity(row: &Value) -> Option<(u32, &str)> {
     }
     Some((
         raghav::positive(row["id"].as_str()?)?,
-        attrs["canonicalTitle"].as_str()?,
+        [
+            &attrs["canonicalTitle"],
+            &attrs["titles"]["en"],
+            &attrs["titles"]["en_jp"],
+            &attrs["titles"]["ja_jp"],
+        ]
+        .into_iter()
+        .filter_map(Value::as_str)
+        .map(str::trim)
+        .find(|name| !name.is_empty())?,
     ))
 }
 
@@ -148,6 +165,7 @@ fn details(id: u32, body: &Value) -> Result<Show> {
     }
     let attrs = &row["attributes"];
     Ok(Show {
+        cover_url: poster(row),
         title: title.to_string(),
         anilist,
         count: attrs["episodeCount"]
@@ -159,4 +177,4 @@ fn details(id: u32, body: &Value) -> Result<Show> {
     })
 }
 
-omnira_source_sdk::export_extended_source!(omnira_regional_video::Guest<Raghav<Registration>, 4>);
+omnira_source_sdk::export_extended_source!(omnira_regional_video::Guest<Raghav<Registration>, 5>);

@@ -36,6 +36,7 @@ pub trait Catalog {
 
 pub struct Show {
     pub title: String,
+    pub cover_url: Option<String>,
     pub description: Option<String>,
     pub status: Option<String>,
     pub genres: Vec<String>,
@@ -53,7 +54,27 @@ pub fn json(req: HostHttpRequest) -> Result<Value> {
     serde_json::from_str(&send(req)?).map_err(|_| Failure::InvalidResponse)
 }
 
-pub fn item<C: Catalog>(id: u32, title: &str) -> Option<BookItem> {
+/// Accept only a catalog's own HTTPS artwork, never an arbitrary metadata URL.
+/// The host still controls whether an image origin may be contacted.
+pub fn poster(images: &Value, sizes: &[&str], prefix: &str) -> Option<String> {
+    sizes.iter().find_map(|size| {
+        let url = images[*size].as_str()?;
+        let path = url.strip_prefix(prefix)?.split('?').next()?;
+        (url.len() <= 2048
+            && !url.contains(['#', '\\'])
+            && !url.chars().any(|c| c.is_control() || c.is_whitespace())
+            && path
+                .split('/')
+                .all(|component| !matches!(component, "" | "." | ".."))
+            && matches!(
+                path.rsplit_once('.')?.1,
+                "jpeg" | "jpg" | "png" | "webp" | "avif"
+            ))
+        .then(|| url.to_owned())
+    })
+}
+
+pub fn item<C: Catalog>(id: u32, title: &str, cover_url: Option<String>) -> Option<BookItem> {
     if id == 0 || id > i32::MAX as u32 {
         return None;
     }
@@ -61,7 +82,7 @@ pub fn item<C: Catalog>(id: u32, title: &str) -> Option<BookItem> {
         key: format!("{}/{}/{id}", C::BASE, C::PATH),
         title: text(title, 512)?.to_owned(),
         author: None,
-        cover_url: None,
+        cover_url,
     })
 }
 
@@ -110,7 +131,7 @@ impl<C: Catalog> Site for Raghav<C> {
                 .ok_or(Failure::InvalidResponse)?
                 .to_owned(),
             author: None,
-            cover_url: None,
+            cover_url: show.cover_url,
             description: show
                 .description
                 .filter(|s| s.len() <= 16_384 && !s.contains(['<', '>'])),
@@ -164,24 +185,8 @@ struct IndexEnvelope {
 }
 #[derive(Deserialize)]
 struct IndexData {
-    providers: BTreeMap<String, Server>,
+    providers: BTreeMap<String, Value>,
 }
-#[derive(Deserialize)]
-struct Server {
-    episodes: Option<Variants>,
-}
-#[derive(Deserialize)]
-struct Variants {
-    sub: Option<Vec<Row>>,
-    dub: Option<Vec<Row>>,
-}
-#[derive(Deserialize)]
-struct Row {
-    id: Option<String>,
-    number: Option<u32>,
-    title: Option<String>,
-}
-
 #[derive(Default)]
 struct Episode {
     title: Option<String>,
@@ -220,15 +225,18 @@ fn read_episodes(id: u32, raw: &str) -> Result<Episodes> {
     let mut episodes = Episodes::new();
     let mut seen = BTreeMap::new();
     for server in data.results.providers.into_values() {
-        let Some(variants) = server.episodes else {
-            continue;
-        };
-        for (audio, items) in [("sub", variants.sub), ("dub", variants.dub)] {
-            for row in items.into_iter().flatten() {
-                let Some(number) = row.number.filter(|num| (1..=999_999).contains(num)) else {
+        // A missing dub list or a fractional special must not discard unrelated rows.
+        for audio in ["sub", "dub"] {
+            for row in server["episodes"][audio].as_array().into_iter().flatten() {
+                let Some(number) = row["number"]
+                    .as_u64()
+                    .and_then(|n| u32::try_from(n).ok())
+                    .or_else(|| row["number"].as_str().and_then(positive))
+                    .filter(|num| (1..=999_999).contains(num))
+                else {
                     continue;
                 };
-                let Some(path) = row.id else {
+                let Some(path) = row["id"].as_str().map(str::to_owned) else {
                     continue;
                 };
                 let Some(name) = watch(&path, id, audio) else {
@@ -241,9 +249,10 @@ fn read_episodes(id: u32, raw: &str) -> Result<Episodes> {
                 }
                 let episode = episodes.entry(number).or_default();
                 if episode.title.is_none() {
-                    episode.title = row
-                        .title
-                        .filter(|s| text(s, 256).is_some() && !s.contains("://"));
+                    episode.title = row["title"]
+                        .as_str()
+                        .filter(|s| text(s, 256).is_some() && !s.contains("://"))
+                        .map(str::to_owned);
                 }
                 if let Some(previous) = episode
                     .choices
@@ -340,7 +349,7 @@ fn index(req: &Request, id: u32, show: Show, episodes: Episodes) -> Result<Page>
 }
 
 fn collect(raw: &str, links: &mut Links) -> Result<()> {
-    let envelope: Value = serde_json::from_str(raw).map_err(|_| Failure::InvalidResponse)?;
+    let mut envelope: Value = serde_json::from_str(raw).map_err(|_| Failure::InvalidResponse)?;
     if envelope["success"] != true
         || !media::standalone(&envelope)
         || !media::standalone(&envelope["results"])
@@ -348,11 +357,15 @@ fn collect(raw: &str, links: &mut Links) -> Result<()> {
         return Err(Failure::Unavailable);
     }
     let streams = envelope["results"]["streams"]
-        .as_array()
+        .as_array_mut()
         .ok_or(Failure::InvalidResponse)?;
     let mut urls = BTreeSet::new();
     let mut total = 0;
     for stream in streams {
+        // An empty optional referer means no header. Reject real header requirements.
+        if stream["referer"] == "" {
+            stream["referer"] = Value::Null;
+        }
         if !media::standalone(stream) {
             continue;
         }
@@ -386,15 +399,20 @@ fn collect(raw: &str, links: &mut Links) -> Result<()> {
         let Some(expires) = media::expiration(stream) else {
             continue;
         };
-        let quality = stream["quality"].as_str().and_then(media::quality);
+        let quality = stream["quality"].as_str().and_then(|raw| {
+            media::quality(raw)
+                .or_else(|| positive(raw).and_then(|n| media::quality(&format!("{n}p"))))
+        });
+        let language = stream["audio"].as_str().and_then(media::player_language);
         let server = stream["server"]
             .as_str()
             .and_then(media::label)
             .unwrap_or("AniNami");
-        let Some(mut track) = media::video(url, declared, server, quality, None, None, "") else {
+        let Some(mut track) = media::video(url, declared, server, quality, None, language, "")
+        else {
             continue;
         };
-        if !urls.insert(url) {
+        if !urls.insert(url.to_owned()) {
             continue;
         }
         track.expires_at = expires;
@@ -408,6 +426,35 @@ fn collect(raw: &str, links: &mut Links) -> Result<()> {
     }
     if total == 0 {
         return Err(Failure::Unavailable);
+    }
+    // Only sidecars for this exact watch selection may accompany its renditions.
+    for row in envelope["results"]["subtitles"]
+        .as_array()
+        .into_iter()
+        .flatten()
+    {
+        if total >= 64 {
+            break;
+        }
+        if !media::standalone(row) {
+            continue;
+        }
+        let Some(url) = row["url"].as_str() else {
+            continue;
+        };
+        let Some(lang) = row["lang"].as_str().and_then(media::player_language) else {
+            continue;
+        };
+        let Some(mut track) = media::caption(url, lang, row["type"].as_str()) else {
+            continue;
+        };
+        let Some(expiry) = media::expiration(row) else {
+            continue;
+        };
+        track.expires_at = expiry;
+        if urls.insert(url.to_owned()) && links.add(track)? {
+            total += 1;
+        }
     }
     Ok(())
 }

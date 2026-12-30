@@ -3,6 +3,32 @@
   "source": "org.omnira.en.raghavanime",
   "cases": [
     {
+      "name": "detail-poster",
+      "request": {"op":"book_details","book_key":"https://graphql.anilist.co/info/831"},
+      "responses": [{"url":"https://graphql.anilist.co/","method":"POST","contentType":"application/json","body":"{\"data\":{\"Media\":{\"id\":831,\"title\":{\"romaji\":\"Example\"},\"isAdult\":false,\"episodes\":2,\"coverImage\":{\"medium\":\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx831-test.jpg\"}}}}"}],
+      "expect": {"kind":"book_details","details":{"key":"https://graphql.anilist.co/info/831","title":"Example","cover_url":"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx831-test.jpg"}}
+    },
+    {
+      "name": "poster-fallback-and-title",
+      "request": {"op":"search","query":"Example","page":1,"filters":[]},
+      "responses": [{"url":"https://graphql.anilist.co/","method":"POST","contentType":"application/json","body":"{\"data\":{\"Page\":{\"media\":[{\"id\":831,\"title\":{\"romaji\":\"Example\"},\"isAdult\":false,\"episodes\":2,\"coverImage\":{\"extraLarge\":\"https://s4.anilist.co.fake.test/no.jpg\",\"large\":\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx831-test.jpg\"}},{\"id\":832,\"title\":{\"romaji\":\"Example\"},\"isAdult\":true,\"episodes\":2}],\"pageInfo\":{\"hasNextPage\":false}}}}"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://graphql.anilist.co/info/831","title":"Example","cover_url":"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx831-test.jpg"}],"has_next_page":false}}
+    },
+    {
+      "name": "partial-provider-results",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"info/831"},
+      "responses": [{"url":"https://graphql.anilist.co/","method":"POST","contentType":"application/json","body":"{\"data\":{\"Media\":{\"id\":831,\"title\":{\"romaji\":\"Example\"},\"isAdult\":false,\"episodes\":2}}}"},{"url":"https://www.aninami.site/api/episodes/831","contentType":"application/json","body":"{\"success\":true,\"results\":{\"providers\":{\"origin\":{\"episodes\":{\"sub\":[{\"number\":2,\"id\":\"watch/east/831/sub/second\"},{\"number\":1,\"id\":\"watch/east/831/sub/first\",\"title\":\"First\"}],\"dub\":[{\"number\":1,\"id\":\"watch/east/831/dub/first\"}]}},\"broken\":{\"episodes\":{\"sub\":[{\"number\":1.5,\"id\":\"watch/west/831/sub/special\"}],\"dub\":\"unsupported\"}},\"empty\":null}}}"}],
+      "expect": {"kind":"content","work":{"metadata":{"omnira.playback.provider.aninami":{"values":{"origin":"https://www.aninami.site"}}},"parts":[{"key":"e1","title":"First","number":"1","segments":[{"key":"main","tracks":[{"key":"Sub.east","deferred_key":"links.v1.builtin.aninami.831.1.east.831.sub.first"},{"key":"Dub.east","deferred_key":"links.v1.builtin.aninami.831.1.east.831.dub.first"}]}]},{"key":"e2","number":"2"}]}}
+    },
+    {
+      "name": "explicit-audio-and-sidecar",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.aninami.831.1.east.831.sub.first"},
+      "responses": [{"url":"https://www.aninami.site/api/episodes/831","contentType":"application/json","body":"{\"success\":true,\"results\":{\"providers\":{\"origin\":{\"episodes\":{\"sub\":[{\"number\":2,\"id\":\"watch/east/831/sub/second\"},{\"number\":1,\"id\":\"watch/east/831/sub/first\",\"title\":\"First\"}],\"dub\":[{\"number\":1,\"id\":\"watch/east/831/dub/first\"}]}}}}}","expectRequest":{"credential":"none","cookie":false}},{"url":"https://www.aninami.site/api/watch/east/831/sub/first","contentType":"application/json","body":"{\"success\":true,\"results\":{\"streams\":[{\"type\":\"hls\",\"server\":\"East\",\"url\":\"https://www.aninami.site/dub/first.m3u8\",\"quality\":\"720\",\"audio\":\"English\",\"referer\":\"\"}],\"subtitles\":[{\"lang\":\"ja\",\"url\":\"https://www.aninami.site/ja.vtt\"},{\"lang\":\"en\",\"url\":\"https://www.aninami.site/en.srt\",\"requiresAuth\":true}]}}","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"key":"links.v1.builtin.aninami.831.1.east.831.sub.first","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","server":"East","language":"en","format":"hls","label":"720p"},{"kind":"subtitle","language":"ja","format":"vtt","url":"https://www.aninami.site/ja.vtt"}]}]}]}},
+      "playbackProvider": "aninami",
+      "grants": ["https://www.aninami.site"]
+    },
+    {
       "name": "safe-search",
       "request": {"op":"search","query":"Example","page":1,"filters":[]},
       "responses": [
