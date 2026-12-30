@@ -14,7 +14,7 @@
       "name":"unapproved-page-document",
       "request":{"op":"chapter_content","chapter_key":"https://digitalcomicmuseum.com/preview%3Fissue=5"},
       "responses":[{"method":"GET","url":"https://digitalcomicmuseum.com/preview?issue=5","contentType":"text/html","body":"<div class='reader-page-list'><a class='reader-page-link' href='https://other.invalid/panel'>Front</a></div>"}],
-      "expect":{"kind":"error","message":"source.permission"}
+      "expectError":"source.permission"
     }
   ]
 }
