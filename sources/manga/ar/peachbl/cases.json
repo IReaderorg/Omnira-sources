@@ -1,0 +1,567 @@
+{
+  "version": 1,
+  "source": "org.omnira.ar.peachbl",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ar.peachbl",
+          "lang": "ar",
+          "version": 1,
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://peach-bl.com/webtoon/?sort=most_viewed",
+          "contentType": "text/html",
+          "body": "<div class=\"webtoon-card\"><a class=\"cover-link\" href=\"/webtoon/sample\"><img class=\"cover-image\" src=\"/art/cover.webp\"></a><span class=\"title-text\">سماء</span></div><nav class=\"rf-pagination\"><a class=\"next\" href=\"/webtoon/page/2/\">More</a></nav>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://peach-bl.com/webtoon/sample",
+              "title": "سماء",
+              "cover_url": "https://peach-bl.com/art/cover.webp"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "latest-page-two",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://peach-bl.com/webtoon/page/2/?sort=latest_chapter",
+          "contentType": "text/html",
+          "body": "<div class=\"webtoon-card\"><a class=\"cover-link\" href=\"/webtoon/sample\"><img class=\"cover-image\" src=\"/art/cover.webp\"></a><span class=\"title-text\">سماء</span></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://peach-bl.com/webtoon/sample",
+              "title": "سماء",
+              "cover_url": "https://peach-bl.com/art/cover.webp"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "blue sky",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://peach-bl.com/webtoon/?sort=most_viewed&q=blue%20sky",
+          "contentType": "text/html",
+          "body": "<div class=\"webtoon-card\"><a class=\"cover-link\" href=\"/webtoon/sample\"><img class=\"cover-image\" src=\"/art/cover.webp\"></a><span class=\"title-text\">سماء</span></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://peach-bl.com/webtoon/sample",
+              "title": "سماء",
+              "cover_url": "https://peach-bl.com/art/cover.webp"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://peach-bl.com/webtoon/sample"
+      },
+      "responses": [
+        {
+          "url": "https://peach-bl.com/webtoon/sample",
+          "contentType": "text/html",
+          "body": "<h1 class=\"wt-title\">سماء</h1><img fifulocal-featured src=\"/art/cover.webp\"><div class=\"wt-synopsis-body\">ليل</div><div class=\"wt-detail-row\"><span class=\"wt-detail-key\">الكاتب</span><span class=\"wt-detail-val\">مثال</span></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://peach-bl.com/webtoon/sample",
+          "title": "سماء",
+          "cover_url": "https://peach-bl.com/art/cover.webp",
+          "author": "مثال",
+          "description": "ليل"
+        }
+      }
+    },
+    {
+      "name": "ordered-public-index",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://peach-bl.com/webtoon/sample"
+      },
+      "responses": [
+        {
+          "url": "https://peach-bl.com/webtoon/sample",
+          "contentType": "text/html",
+          "body": "<ul class=\"chapter-list\"><li><a class=\"chapter-link\" href=\"/chapter/sample-2\"><span class=\"chapter-number\">2</span></a></li><li><a class=\"chapter-link locked\" href=\"/chapter/locked\"><span class=\"chapter-number\">1.5</span></a></li><li><a class=\"chapter-link\" href=\"/chapter/sample-1\"><span class=\"chapter-number\">1</span><span class=\"chapter-type\">خاص</span></a></li></ul>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://peach-bl.com/webtoon/sample/episode/chapter/sample-1",
+              "title": "1 (خاص)"
+            },
+            {
+              "key": "https://peach-bl.com/webtoon/sample/episode/chapter/sample-2",
+              "title": "2"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "locked-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/sample",
+        "part_key": "webtoon/sample/episode/chapter/locked"
+      },
+      "responses": [
+        {
+          "url": "https://peach-bl.com/webtoon/sample",
+          "contentType": "text/html",
+          "body": "<ul class=\"chapter-list\"><li><a class=\"chapter-link\" href=\"/chapter/sample-2\"><span class=\"chapter-number\">2</span></a></li><li><a class=\"chapter-link locked\" href=\"/chapter/locked\"><span class=\"chapter-number\">1.5</span></a></li><li><a class=\"chapter-link\" href=\"/chapter/sample-1\"><span class=\"chapter-number\">1</span><span class=\"chapter-type\">خاص</span></a></li></ul>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/sample",
+        "part_key": "webtoon/other/episode/chapter/sample-1"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-ajax",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/sample",
+        "part_key": "webtoon/sample/episode/chapter/sample-1"
+      },
+      "responses": [
+        {
+          "url": "https://peach-bl.com/webtoon/sample",
+          "contentType": "text/html",
+          "body": "<ul class=\"chapter-list\"><li><a class=\"chapter-link\" href=\"/chapter/sample-2\"><span class=\"chapter-number\">2</span></a></li><li><a class=\"chapter-link locked\" href=\"/chapter/locked\"><span class=\"chapter-number\">1.5</span></a></li><li><a class=\"chapter-link\" href=\"/chapter/sample-1\"><span class=\"chapter-number\">1</span><span class=\"chapter-type\">خاص</span></a></li></ul>"
+        },
+        {
+          "url": "https://peach-bl.com/chapter/sample-1",
+          "contentType": "text/html",
+          "body": "<a href=\"/webtoon/sample\"><span class=\"ch-back-meta\">سماء</span></a><script>const RAWI_IMG = {\"cid\":27,\"ajax\":\"https://example.invalid/wp-admin/admin-ajax.php\"};</script>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "changed-work",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/sample",
+        "part_key": "webtoon/sample/episode/chapter/sample-1"
+      },
+      "responses": [
+        {
+          "url": "https://peach-bl.com/webtoon/sample",
+          "contentType": "text/html",
+          "body": "<ul class=\"chapter-list\"><li><a class=\"chapter-link\" href=\"/chapter/sample-2\"><span class=\"chapter-number\">2</span></a></li><li><a class=\"chapter-link locked\" href=\"/chapter/locked\"><span class=\"chapter-number\">1.5</span></a></li><li><a class=\"chapter-link\" href=\"/chapter/sample-1\"><span class=\"chapter-number\">1</span><span class=\"chapter-type\">خاص</span></a></li></ul>"
+        },
+        {
+          "url": "https://peach-bl.com/chapter/sample-1",
+          "contentType": "text/html",
+          "body": "<a href=\"/webtoon/other\"><span class=\"ch-back-meta\">سماء</span></a><script>const RAWI_IMG = {\"cid\":27,\"ajax\":\"https://peach-bl.com/wp-admin/admin-ajax.php\"};</script>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "locked-response",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/sample",
+        "part_key": "webtoon/sample/episode/chapter/sample-1"
+      },
+      "responses": [
+        {
+          "url": "https://peach-bl.com/webtoon/sample",
+          "contentType": "text/html",
+          "body": "<ul class=\"chapter-list\"><li><a class=\"chapter-link\" href=\"/chapter/sample-2\"><span class=\"chapter-number\">2</span></a></li><li><a class=\"chapter-link locked\" href=\"/chapter/locked\"><span class=\"chapter-number\">1.5</span></a></li><li><a class=\"chapter-link\" href=\"/chapter/sample-1\"><span class=\"chapter-number\">1</span><span class=\"chapter-type\">خاص</span></a></li></ul>"
+        },
+        {
+          "url": "https://peach-bl.com/chapter/sample-1",
+          "contentType": "text/html",
+          "body": "<a href=\"/webtoon/sample\"><span class=\"ch-back-meta\">سماء</span></a><script>const RAWI_IMG = {\"cid\":27,\"ajax\":\"https://peach-bl.com/wp-admin/admin-ajax.php\"};</script>"
+        },
+        {
+          "url": "https://peach-bl.com/wp-admin/admin-ajax.php?action=rawi_ch_token",
+          "contentType": "application/json",
+          "body": "{\"success\":true,\"data\":{\"t\":\"synthetic\",\"exp\":2051251200}}",
+          "method": "POST"
+        },
+        {
+          "url": "https://peach-bl.com/wp-admin/admin-ajax.php?action=rawi_ch_images",
+          "contentType": "application/json",
+          "body": "{\"success\":false,\"data\":{\"code\":\"locked\"}}",
+          "method": "POST"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-image",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/sample",
+        "part_key": "webtoon/sample/episode/chapter/sample-1"
+      },
+      "responses": [
+        {
+          "url": "https://peach-bl.com/webtoon/sample",
+          "contentType": "text/html",
+          "body": "<ul class=\"chapter-list\"><li><a class=\"chapter-link\" href=\"/chapter/sample-2\"><span class=\"chapter-number\">2</span></a></li><li><a class=\"chapter-link locked\" href=\"/chapter/locked\"><span class=\"chapter-number\">1.5</span></a></li><li><a class=\"chapter-link\" href=\"/chapter/sample-1\"><span class=\"chapter-number\">1</span><span class=\"chapter-type\">خاص</span></a></li></ul>"
+        },
+        {
+          "url": "https://peach-bl.com/chapter/sample-1",
+          "contentType": "text/html",
+          "body": "<a href=\"/webtoon/sample\"><span class=\"ch-back-meta\">سماء</span></a><script>const RAWI_IMG = {\"cid\":27,\"ajax\":\"https://peach-bl.com/wp-admin/admin-ajax.php\"};</script>"
+        },
+        {
+          "url": "https://peach-bl.com/wp-admin/admin-ajax.php?action=rawi_ch_token",
+          "contentType": "application/json",
+          "body": "{\"success\":true,\"data\":{\"t\":\"synthetic\",\"exp\":2051251200}}",
+          "method": "POST"
+        },
+        {
+          "url": "https://peach-bl.com/wp-admin/admin-ajax.php?action=rawi_ch_images",
+          "contentType": "application/json",
+          "body": "{\"success\":true,\"data\":{\"urls\":[\"https://example.invalid/img.php?panel=5\"]}}",
+          "method": "POST"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "empty-reader",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/sample",
+        "part_key": "webtoon/sample/episode/chapter/sample-1"
+      },
+      "responses": [
+        {
+          "url": "https://peach-bl.com/webtoon/sample",
+          "contentType": "text/html",
+          "body": "<ul class=\"chapter-list\"><li><a class=\"chapter-link\" href=\"/chapter/sample-2\"><span class=\"chapter-number\">2</span></a></li><li><a class=\"chapter-link locked\" href=\"/chapter/locked\"><span class=\"chapter-number\">1.5</span></a></li><li><a class=\"chapter-link\" href=\"/chapter/sample-1\"><span class=\"chapter-number\">1</span><span class=\"chapter-type\">خاص</span></a></li></ul>"
+        },
+        {
+          "url": "https://peach-bl.com/chapter/sample-1",
+          "contentType": "text/html",
+          "body": "<a href=\"/webtoon/sample\"><span class=\"ch-back-meta\">سماء</span></a><script>const RAWI_IMG = {\"cid\":27,\"ajax\":\"https://peach-bl.com/wp-admin/admin-ajax.php\"};</script>"
+        },
+        {
+          "url": "https://peach-bl.com/wp-admin/admin-ajax.php?action=rawi_ch_token",
+          "contentType": "application/json",
+          "body": "{\"success\":true,\"data\":{\"t\":\"synthetic\",\"exp\":2051251200}}",
+          "method": "POST"
+        },
+        {
+          "url": "https://peach-bl.com/wp-admin/admin-ajax.php?action=rawi_ch_images",
+          "contentType": "application/json",
+          "body": "{\"success\":true,\"data\":{\"urls\":[]}}",
+          "method": "POST"
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "panel-order",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/sample",
+        "part_key": "webtoon/sample/episode/chapter/sample-1",
+        "asset_key": "image-2"
+      },
+      "responses": [
+        {
+          "url": "https://peach-bl.com/webtoon/sample",
+          "contentType": "text/html",
+          "body": "<ul class=\"chapter-list\"><li><a class=\"chapter-link\" href=\"/chapter/sample-2\"><span class=\"chapter-number\">2</span></a></li><li><a class=\"chapter-link locked\" href=\"/chapter/locked\"><span class=\"chapter-number\">1.5</span></a></li><li><a class=\"chapter-link\" href=\"/chapter/sample-1\"><span class=\"chapter-number\">1</span><span class=\"chapter-type\">خاص</span></a></li></ul>"
+        },
+        {
+          "url": "https://peach-bl.com/chapter/sample-1",
+          "contentType": "text/html",
+          "body": "<a href=\"/webtoon/sample\"><span class=\"ch-back-meta\">سماء</span></a><script>const RAWI_IMG = {\"cid\":27,\"ajax\":\"https://peach-bl.com/wp-admin/admin-ajax.php\"};</script>"
+        },
+        {
+          "url": "https://peach-bl.com/wp-admin/admin-ajax.php?action=rawi_ch_token",
+          "contentType": "application/json",
+          "body": "{\"success\":true,\"data\":{\"t\":\"synthetic\",\"exp\":2051251200}}",
+          "method": "POST"
+        },
+        {
+          "url": "https://peach-bl.com/wp-admin/admin-ajax.php?action=rawi_ch_images",
+          "contentType": "application/json",
+          "body": "{\"success\":true,\"data\":{\"urls\":[\"/img.php?panel=9\",\"/img.php?panel=4\"]}}",
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "webtoon/sample",
+          "parts": [
+            {
+              "key": "webtoon/sample/episode/chapter/sample-1",
+              "segments": [
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "key": "image-2",
+                      "url": "https://peach-bl.com/img.php?panel=4"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "temporary-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/sample",
+        "part_key": "webtoon/sample/episode/chapter/sample-1"
+      },
+      "responses": [
+        {
+          "url": "https://peach-bl.com/webtoon/sample",
+          "contentType": "text/html",
+          "body": "<ul class=\"chapter-list\"><li><a class=\"chapter-link\" href=\"/chapter/sample-2\"><span class=\"chapter-number\">2</span></a></li><li><a class=\"chapter-link locked\" href=\"/chapter/locked\"><span class=\"chapter-number\">1.5</span></a></li><li><a class=\"chapter-link\" href=\"/chapter/sample-1\"><span class=\"chapter-number\">1</span><span class=\"chapter-type\">خاص</span></a></li></ul>"
+        },
+        {
+          "url": "https://peach-bl.com/chapter/sample-1",
+          "contentType": "text/html",
+          "body": "<a href=\"/webtoon/sample\"><span class=\"ch-back-meta\">سماء</span></a><script>const RAWI_IMG = {\"cid\":27,\"ajax\":\"https://peach-bl.com/wp-admin/admin-ajax.php\"};</script>"
+        },
+        {
+          "url": "https://peach-bl.com/wp-admin/admin-ajax.php?action=rawi_ch_token",
+          "contentType": "application/json",
+          "body": "{\"success\":true,\"data\":{\"t\":\"synthetic\",\"exp\":2051251200}}",
+          "method": "POST"
+        },
+        {
+          "url": "https://peach-bl.com/wp-admin/admin-ajax.php?action=rawi_ch_images",
+          "contentType": "application/json",
+          "body": "{\"success\":true,\"data\":{\"urls\":[\"/img.php?panel=9\",\"/img.php?panel=4\"]}}",
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "webtoon/sample",
+          "parts": [
+            {
+              "key": "webtoon/sample/episode/chapter/sample-1",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "key": "image-1"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "key": "image-2"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "recheck-required",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/sample",
+        "part_key": "webtoon/sample/episode/chapter/sample-1"
+      },
+      "responses": [
+        {
+          "url": "https://peach-bl.com/webtoon/sample",
+          "contentType": "text/html",
+          "body": "<ul class=\"chapter-list\"><li><a class=\"chapter-link\" href=\"/chapter/sample-2\"><span class=\"chapter-number\">2</span></a></li><li><a class=\"chapter-link locked\" href=\"/chapter/locked\"><span class=\"chapter-number\">1.5</span></a></li><li><a class=\"chapter-link\" href=\"/chapter/sample-1\"><span class=\"chapter-number\">1</span><span class=\"chapter-type\">خاص</span></a></li></ul>"
+        },
+        {
+          "url": "https://peach-bl.com/chapter/sample-1",
+          "contentType": "text/html",
+          "body": "<form id=\"challenge-form\"></form>"
+        }
+      ],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "foreign-detail",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://example.invalid/webtoon/sample"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "search-filters",
+      "request": {
+        "op": "search",
+        "query": "sky",
+        "page": 1,
+        "filters": [
+          {
+            "id": "sort",
+            "value": "الأعلى تقييماً"
+          },
+          {
+            "id": "status",
+            "value": "مكتمل"
+          },
+          {
+            "id": "content",
+            "value": "آمن"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://peach-bl.com/webtoon/?sort=top_rated&q=sky&status%5B%5D=completed&content=safe",
+          "contentType": "text/html",
+          "body": "<div class=\"webtoon-card\"><a class=\"cover-link\" href=\"/webtoon/sample\"><img class=\"cover-image\" src=\"/art/cover.webp\"></a><span class=\"title-text\">سماء</span></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://peach-bl.com/webtoon/sample",
+              "title": "سماء",
+              "cover_url": "https://peach-bl.com/art/cover.webp"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "series-url",
+      "request": {
+        "op": "search",
+        "query": "https://peach-bl.com/webtoon/sample",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://peach-bl.com/webtoon/sample",
+          "contentType": "text/html",
+          "body": "<h1 class=\"wt-title\">سماء</h1><img fifulocal-featured src=\"/art/cover.webp\"><div class=\"wt-synopsis-body\">ليل</div><div class=\"wt-detail-row\"><span class=\"wt-detail-key\">الكاتب</span><span class=\"wt-detail-val\">مثال</span></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://peach-bl.com/webtoon/sample",
+              "title": "سماء",
+              "cover_url": "https://peach-bl.com/art/cover.webp"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "untrusted-site-url",
+      "request": {
+        "op": "search",
+        "query": "https://example.invalid/webtoon/sample",
+        "page": 1,
+        "filters": []
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

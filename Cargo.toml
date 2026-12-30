@@ -157,6 +157,7 @@ exclude = [
     "extractors/vikingfile_public",
     "extractors/wibufile",
     "extractors/yourupload",
+    "sources/manga/ar/peachbl",
     "sources/manga/en/arvenscansnet",
     "sources/manga/en/asurascans",
     "sources/manga/en/asuratoons",

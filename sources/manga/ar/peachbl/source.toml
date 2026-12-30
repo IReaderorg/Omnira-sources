@@ -1,0 +1,12 @@
+id = "org.omnira.ar.peachbl"
+name = "Peach BL"
+lang = "ar"
+version = 1
+last_updated = "20261230"
+abi = 1
+draft = true
+supported_types = ["manhwa", "manga", "manhua"]
+nsfw = true
+origins = ["https://peach-bl.com"]
+cover_origins = ["https://peach-bl.com"]
+description = "ويبتون ومانغا بالعربية على Peach BL."

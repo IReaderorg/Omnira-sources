@@ -1,0 +1,8 @@
+Peach BL — Omnira Rust adaptation of the Keiyoushi Arabic extension.
+Upstream: extensions-source at 79b9d048914d49008d943dbc4aacd8e6dea07af5
+src/ar/peachbl/src/eu/kanade/tachiyomi/extension/ar/peachbl/
+PeachBL.kt, Dto.kt, Filters.kt and src/ar/peachbl/build.gradle.kts
+Copyright the respective extension contributors. Apache License 2.0.
+Changes: standalone WASM guest, anonymous same-site public pages, bounded
+chapter-scoped temporary image handoff and offline synthetic regressions.
+The license covers the extension code. Rights in site material are separate.
