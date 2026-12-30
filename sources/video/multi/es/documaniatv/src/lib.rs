@@ -17,7 +17,7 @@ use serde_json::Value;
 use std::collections::BTreeSet;
 
 struct Docu;
-type DocumaniaTv = Guest<Hosted<Docu>, 4>;
+type DocumaniaTv = Guest<Hosted<Docu>, 5>;
 omnira_source_sdk::export_extended_source!(DocumaniaTv);
 
 fn video_id(path: &str) -> Option<&str> {
@@ -36,39 +36,130 @@ fn series(path: &str) -> bool {
     path.starts_with("documentales/") && !path.contains("video_") && web::route(path).is_ok()
 }
 
-fn metadata<'a>(path: &str, html: &'a str) -> Result<&'a str> {
+// Accept static metadata fields only. In particular, a string that merely
+// mentions uniq_id or a later script cannot identify this programme.
+fn quoted(input: &str) -> Option<(&str, &str)> {
+    let mark = input.chars().next().filter(|c| matches!(c, '\'' | '"'))?;
+    let mut escaped = false;
+    for (offset, ch) in input.char_indices().skip(1) {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        if ch == '\\' {
+            escaped = true;
+        } else if ch == mark {
+            return Some((&input[1..offset], &input[offset + 1..]));
+        }
+    }
+    None
+}
+
+fn fields(mut input: &str) -> Result<std::collections::BTreeMap<&str, &str>> {
+    let mut values = std::collections::BTreeMap::new();
+    input = input
+        .trim_start()
+        .strip_prefix('{')
+        .ok_or(Fail::InvalidResponse)?
+        .trim_start();
+    while !input.starts_with('}') {
+        if values.len() >= 128 {
+            return Err(Fail::InvalidResponse);
+        }
+        let (name, rest) = if let Some(pair) = quoted(input) {
+            pair
+        } else {
+            let (name, _) = input.split_once(':').ok_or(Fail::InvalidResponse)?;
+            (name.trim(), &input[name.len()..])
+        };
+        if name.is_empty() || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
+            return Err(Fail::InvalidResponse);
+        }
+        input = rest
+            .trim_start()
+            .strip_prefix(':')
+            .ok_or(Fail::InvalidResponse)?
+            .trim_start();
+        let (value, tail) = if let Some(pair) = quoted(input) {
+            pair
+        } else {
+            let end = input.find([',', '}']).ok_or(Fail::InvalidResponse)?;
+            let raw = input[..end].trim();
+            if name == "uniq_id"
+                || !(matches!(raw, "true" | "false" | "null")
+                    || raw.parse::<serde_json::Number>().is_ok())
+            {
+                return Err(Fail::InvalidResponse);
+            }
+            (raw, &input[end..])
+        };
+        if values.insert(name, value).is_some() {
+            return Err(Fail::InvalidResponse);
+        }
+        let tail = tail.trim_start();
+        input = if let Some(next) = tail.strip_prefix(',') {
+            next.trim_start()
+        } else if tail.starts_with('}') {
+            tail
+        } else {
+            return Err(Fail::InvalidResponse);
+        };
+    }
+    if !matches!(input[1..].trim_start().chars().next(), None | Some(';')) {
+        return Err(Fail::InvalidResponse);
+    }
+    Ok(values)
+}
+
+fn metadata<'a>(path: &str, html: &'a str) -> Result<std::collections::BTreeMap<&'a str, &'a str>> {
     let id = video_id(path).ok_or(Fail::Permission)?;
     let mut found = None;
-    for part in html.split("<script").skip(1).take(128) {
+    for part in html.split("<script").skip(1) {
         let Some((_, body)) = part.split_once('>') else {
             continue;
         };
         let Some((body, _)) = body.split_once("</script>") else {
             continue;
         };
-        if !body.contains("pm_video_data") || !body.contains("uniq_id:") {
+        if !body.contains("pm_video_data") || !body.contains("uniq_id") {
             continue;
         }
-        if body.len() > 128 * 1024
-            || found.replace(body).is_some()
-            || body.matches("uniq_id:").count() != 1
+        if body.len() > 128 * 1024 || found.is_some() || body.matches("pm_video_data").count() != 1
         {
             return Err(Fail::InvalidResponse);
         }
-        let (key, tail) = body.split_once("uniq_id:").ok_or(Fail::InvalidResponse)?;
-        if !key.contains("pm_video_data")
-            || key.ends_with(|c: char| c == '_' || c.is_ascii_alphanumeric())
-        {
+        let (prefix, rest) = body
+            .split_once("pm_video_data")
+            .ok_or(Fail::InvalidResponse)?;
+        let statement = prefix.rsplit(';').next().unwrap_or_default().trim();
+        if !matches!(statement, "" | "var" | "let" | "const" | "window.") {
             return Err(Fail::InvalidResponse);
         }
-        let echoed = tail
-            .trim_start()
-            .strip_prefix('"')
-            .and_then(|s| s.split_once('"'))
-            .map(|p| p.0);
-        if echoed != Some(id) {
+        let row = fields(
+            rest.trim_start()
+                .strip_prefix('=')
+                .ok_or(Fail::InvalidResponse)?,
+        )?;
+        if row.get("uniq_id").copied() != Some(id) {
             return Err(Fail::Stale);
         }
+        if [
+            "premium",
+            "drm",
+            "protected",
+            "locked",
+            "requiresLogin",
+            "private",
+            "geoblocked",
+        ]
+        .iter()
+        .any(|key| {
+            row.get(key)
+                .is_some_and(|v| !matches!(*v, "false" | "0" | "null"))
+        }) {
+            return Err(Fail::Permission);
+        }
+        found = Some(row);
     }
     found.ok_or(Fail::Unavailable)
 }
@@ -116,7 +207,19 @@ fn bound_to(row: &Value, expected: &str) -> bool {
         .all(|key| row.get(key).is_none_or(|v| v == expected))
 }
 
-fn captions(row: &Value, expected: &str) -> Vec<Value> {
+fn path_key(url: &str) -> &str {
+    url.split('?').next().unwrap_or_default()
+}
+
+fn deny(row: &Value, denied: &mut BTreeSet<String>) {
+    for key in ["src", "file", "url"] {
+        if let Some(url) = address(row, &[key]) {
+            denied.insert(path_key(&url).to_owned());
+        }
+    }
+}
+
+fn captions(row: &Value, expected: &str, denied: &BTreeSet<String>) -> Vec<Value> {
     row["subtitles"]
         .as_array()
         .into_iter()
@@ -133,6 +236,9 @@ fn captions(row: &Value, expected: &str) -> Vec<Value> {
                 return None;
             }
             let url = address(entry, &["src", "file", "url"])?;
+            if denied.contains(path_key(&url)) {
+                return None;
+            }
             let mut sub = entry.clone();
             sub["url"] = url.into();
             sub["server"] = Docu::NAME.into();
@@ -148,10 +254,7 @@ fn candidate(row: &Value) -> Option<Value> {
     if !public_row(row) {
         return None;
     }
-    let url = address(row, &["src", "file"])?;
-    if !row["url"].is_null() && address(row, &["url"])? != url {
-        return None;
-    }
+    let url = address(row, &["src", "file", "url"])?;
     let mut stream = row.clone();
     stream["url"] = url.into();
     stream["server"] = Docu::NAME.into();
@@ -174,26 +277,67 @@ fn direct(body: &str, expected: &str, links: &mut Links) -> Result<()> {
         if !bound_to(&json, expected) {
             return Err(Fail::Stale);
         }
-        if let Some(track) = candidate(&json) {
+    }
+    let group = json
+        .as_array()
+        .or_else(|| json["sources"].as_array())
+        .map_or(&[][..], Vec::as_slice);
+    if group.len() > 32 {
+        return Err(Fail::InvalidResponse);
+    }
+    // Query parameters cannot make a duplicate private source public. Check
+    // both the direct fallback and nested sidecars against all source rows.
+    let mut denied = BTreeSet::new();
+    let rows = || {
+        std::iter::once(&json)
+            .filter(|r| r.is_object())
+            .chain(group)
+    };
+    for row in rows() {
+        let hidden = !public_row(row) || !bound_to(row, expected);
+        if hidden {
+            deny(row, &mut denied);
+        }
+        if let Some(subs) = row["subtitles"].as_array() {
+            if subs.len() > 32 {
+                return Err(Fail::InvalidResponse);
+            }
+            for sub in subs {
+                if hidden || !public_row(sub) || !bound_to(sub, expected) {
+                    deny(sub, &mut denied);
+                }
+            }
+        }
+    }
+    let shared = captions(&json, expected, &denied);
+    for (index, row) in rows().enumerate() {
+        if !bound_to(row, expected) {
+            continue;
+        }
+        if let Some(mut track) = candidate(row) {
+            if denied.contains(path_key(track["url"].as_str().unwrap_or_default())) {
+                continue;
+            }
+            if index != 0 || !json.is_object() {
+                track["subtitles"] = Value::Array(captions(row, expected, &denied));
+            }
             tracks.push(track);
         }
     }
-    let shared = captions(&json, expected);
-    if let Some(group) = json.as_array().or_else(|| json["sources"].as_array()) {
-        if group.len() > 32 {
-            return Err(Fail::InvalidResponse);
-        }
-        for row in group {
-            if !bound_to(row, expected) {
-                continue;
-            }
-            if let Some(mut track) = candidate(row) {
-                track["subtitles"] = Value::Array(captions(row, expected));
-                tracks.push(track);
-            }
-        }
+    if tracks.is_empty() {
+        return Err(Fail::Unavailable);
     }
     renditions::proposals(&tracks, &shared, links)
+}
+
+fn verify_page(path: &str, body: &str) -> Result<()> {
+    for row in rows(body, "link[rel='canonical']", &[("", "href")], 4)? {
+        if field(&row, 0).and_then(web::path::<Docu>) != Some(path) {
+            return Err(Fail::Stale);
+        }
+    }
+
+    Ok(())
 }
 
 fn cards(body: &str, selector: &str, fields: &[web::Field], paged: bool) -> Result<BookPage> {
@@ -233,9 +377,9 @@ impl Web for Docu {
                 &[
                     ("", "href"),
                     ("h3", ""),
-                    (".pm-video-thumb img", "src"),
-                    ("", "title"),
                     (".pm-video-thumb img", "data-src"),
+                    ("", "title"),
+                    (".pm-video-thumb img", "src"),
                 ],
                 true,
             );
@@ -246,9 +390,9 @@ impl Web for Docu {
             &[
                 ("a", "href"),
                 ("a", "title"),
-                ("img", "src"),
-                ("img", "alt"),
                 ("img", "data-src"),
+                ("img", "alt"),
+                ("img", "src"),
                 ("a", ""),
             ],
             section != "top",
@@ -302,11 +446,18 @@ impl Web for Docu {
     }
 
     fn details(path: &str, html: &str) -> Result<BookDetails> {
+        verify_page(path, html)?;
         if series(path) {
             return web::info::<Self>(
                 path,
                 html,
-                &[("h1", ""), (".pm-video-description", ""), ("img", "src")],
+                &[
+                    ("h1", ""),
+                    (".pm-video-description", ""),
+                    ("img", "data-src"),
+                    ("meta[property='og:title']", "content"),
+                    ("img", "src"),
+                ],
                 None,
             );
         }
@@ -317,30 +468,24 @@ impl Web for Docu {
             &[
                 ("h1 span", ""),
                 ("div.pm-video-description", ""),
+                ("img[data-video_thumb_url]", "data-video_thumb_url"),
+                ("div.pm-video-thumb img", "data-src"),
                 ("img[data-video_thumb_url]", "src"),
                 ("div.pm-video-thumb img", "src"),
+                ("meta[property='og:image']", "content"),
+                ("h1", ""),
             ],
             1,
         )?;
         let row = page.first().ok_or(Fail::InvalidResponse)?;
         let title = field(row, 0)
-            .or_else(|| {
-                info.split_once("title:")?
-                    .1
-                    .trim_start()
-                    .strip_prefix('\'')?
-                    .split_once('\'')
-                    .map(|p| p.0)
-                    .filter(|t| !t.contains('\\'))
-            })
+            .or_else(|| field(row, 7))
+            .or_else(|| info.get("title").copied())
             .ok_or(Fail::InvalidResponse)?;
-        let item = web::item::<Self>(path, title, field(row, 2).or_else(|| field(row, 3)))
-            .ok_or(Fail::InvalidResponse)?;
-        let genre = info
-            .split_once("category_str:")
-            .and_then(|p| p.1.trim_start().strip_prefix('"'))
-            .and_then(|v| v.split_once('"'))
-            .and_then(|p| text(p.0, 96));
+        let mut item = web::item::<Self>(path, title, None).ok_or(Fail::InvalidResponse)?;
+        item.cover_url =
+            (2..=6).find_map(|n| web::item::<Self>(path, title, field(row, n))?.cover_url);
+        let genre = info.get("category_str").and_then(|s| text(s, 96));
         Ok(BookDetails {
             key: item.key,
             title: item.title,
@@ -356,6 +501,7 @@ impl Web for Docu {
         if !series(path) {
             return web::film::<Self>(path, &Self::details(path, body)?.title);
         }
+        verify_page(path, body)?;
         let mut seen = BTreeSet::new();
         let mut result = Vec::new();
         for row in rows(body, "h3 a[href*='video_']", &[("", "href"), ("", "")], 512)?
@@ -386,6 +532,7 @@ impl Web for Docu {
     fn resolve(page: &str, body: &str, links: &mut Links) -> Result<()> {
         let path = web::path::<Self>(page).ok_or(Fail::Permission)?;
         let id = video_id(path).ok_or(Fail::Permission)?;
+        verify_page(path, body)?;
         let blocked =
             ":is(.locked,.premium,[data-locked],[data-premium],[data-drm],[data-license])";
         for row in rows(
@@ -464,6 +611,19 @@ mod tests {
     }
 
     #[test]
+    fn static_fields_do_not_accept_expressions_or_trust_a_title_as_identity() {
+        for raw in [
+            r#"{title:"uniq_id: id7"}"#,
+            r#"{uniq_id:"id7"+other}"#,
+            r#"{uniq_id:'id7', "uniq_id":"id8"}"#,
+            r#"{uniq_id:"id7",premium:true}"#,
+        ] {
+            let page = format!("<script>var pm_video_data = {raw};</script>");
+            assert!(metadata("sea_video_id7.html", &page).is_err());
+        }
+    }
+
+    #[test]
     fn retain_only_the_selected_documentarys_public_sidecars() {
         let raw = r#"{"uniq_id":"item7","sources":[
             {"src":"https://edge.example.org/main.mp4","height":720},
@@ -492,5 +652,21 @@ mod tests {
             row[field] = true.into();
             assert!(candidate(&row).is_none());
         }
+    }
+    #[test]
+    fn sidecars_inherit_restrictions_across_queries() {
+        let mut links = Links::default();
+        let raw = r#"{"src":"https://cdn.example.org/film.mp4","subtitles":[
+        {"url":"https://cdn.example.org/film.vtt","lang":"es"},
+        {"url":"https://cdn.example.org/film.vtt?locked","private":true}
+        ]}"#;
+        direct(raw, "item7", &mut links).expect("public movie");
+        let segment = links
+            .segment(
+                omnira_source_sdk::templates::media::Edition::movie(),
+                "main",
+            )
+            .expect("selected public stream");
+        assert_eq!(segment.tracks.len(), 1);
     }
 }
