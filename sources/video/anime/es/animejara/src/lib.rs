@@ -130,7 +130,25 @@ fn metadata(body: &str, expected: &str) -> Result<Vec<Season>> {
         let Some(script) = field(&row, 0) else {
             continue;
         };
-        for statement in script.split(';') {
+        // Semicolons inside JSON episode names are not statement boundaries.
+        let mut quote = None;
+        let mut escaped = false;
+        for statement in script.split(|c| {
+            if escaped {
+                escaped = false;
+            } else if let Some(end) = quote {
+                if c == '\\' {
+                    escaped = true;
+                } else if c == end {
+                    quote = None;
+                }
+            } else if matches!(c, '\'' | '"' | '\x60') {
+                quote = Some(c);
+            } else {
+                return c == ';';
+            }
+            false
+        }) {
             let Some(rest) = statement.trim().strip_prefix("const ") else {
                 continue;
             };
@@ -140,10 +158,10 @@ fn metadata(body: &str, expected: &str) -> Result<Vec<Season>> {
             let value = value.trim();
             match name.trim() {
                 "ANIME_SLUG" => {
-                    if seen_slug
-                        || value.strip_prefix('\'').and_then(|v| v.strip_suffix('\''))
-                            != Some(expected)
-                    {
+                    let literal = ['\'', '"']
+                        .into_iter()
+                        .find_map(|q| value.strip_prefix(q)?.strip_suffix(q));
+                    if seen_slug || literal != Some(expected) {
                         return Err(Failure::Stale);
                     }
                     seen_slug = true;
@@ -373,6 +391,13 @@ impl Web for Registration {
             .ok_or(Failure::Unavailable)?;
         let mut choices = Frames::default();
         if let Some(player) = local_page::<Self>(url, target) {
+            // An explicit player slug must describe the selected episode.
+            if let Some(name) = player.strip_prefix("player/")
+                && let Some(actual) = episode(&format!("episode/{name}"))
+                && Some(actual) != episode(target)
+            {
+                return Err(Failure::Stale);
+            }
             let inner = web::fetch::<Self>(&format!("{}/{player}", Self::BASE))?;
             let selector = concat!(
                 "ul#logo-list li[onclick]:not([hidden]):not([data-license]):not([data-drm])",

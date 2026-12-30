@@ -207,6 +207,36 @@ fn add(frames: &mut Frames, json: &str, label: &str, kind: &str) -> Result<()> {
 
 // The first response establishes the post. Only its visible numbered choices
 // may use the remaining GETs. A failed transfer never authorizes a new host.
+fn check_page(path: &str, body: &str) -> Result<()> {
+    for row in rows(body, "link[rel='canonical']", &[("", "href")], 2)? {
+        let current = field(&row, 0).and_then(web::path::<Registration>);
+        if current.map(|p| p.trim_end_matches('/')) != Some(path.trim_end_matches('/')) {
+            return Err(Failure::Stale);
+        }
+    }
+    Ok(())
+}
+
+fn matches_series(path: &str, link: &str) -> bool {
+    let Some((_, work)) = local(path) else {
+        return false;
+    };
+    let Some((name, pair)) = link.trim_end_matches('/').rsplit_once('-') else {
+        return true;
+    };
+    // Other permalink styles carry no series slug. Compare only explicit
+    // series-seasonxepisode links, with the numeric slot checked in split().
+    if let Some((s, e)) = pair.split_once('x')
+        && episode::number(s).is_some()
+        && episode::number(e).is_some()
+    {
+        return name
+            .split_once('/')
+            .is_some_and(|(_, series)| series == work);
+    }
+    true
+}
+
 fn resolve(
     req: &Request,
     edition: Edition<'_>,
@@ -229,6 +259,7 @@ fn resolve(
         None => web::fetch::<Registration>(&format!("{}/{route}", Registration::BASE)),
     };
     let body = read(path)?;
+    check_page(path, &body)?;
     let mut frames = Frames::default();
     let mut failure = Failure::Unavailable;
     for (route, label) in options(&body, kind, scope)?.into_iter().take(limit) {
@@ -337,6 +368,7 @@ impl Web for Registration {
     }
 
     fn details(path: &str, body: &str) -> Result<BookDetails> {
+        check_page(path, body)?;
         let book = web::info::<Self>(
             path,
             body,
@@ -408,7 +440,12 @@ impl Web for Registration {
                 return Err(Failure::Stale);
             }
         }
-        Ok(result.into_values().collect())
+        // Competing links for a single slot remain stale even if one
+        // names a different work. Never publish an unrelated episode.
+        Ok(result
+            .into_values()
+            .filter(|entry| split(&entry.target).is_some_and(|(url, _)| matches_series(path, url)))
+            .collect())
     }
 
     fn playable(target: &str) -> bool {
