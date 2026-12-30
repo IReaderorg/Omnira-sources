@@ -37,7 +37,17 @@ fn directory_listing_excludes_parent_private_files_and_foreign_hosts() {
     ];
     let files: Vec<_> = rows.into_iter().filter_map(media_file).collect();
     assert_eq!(files.len(), 3);
-    let item = movie("disk1/English%20Movies/Example/", &files).unwrap();
+    let folder = ListingPage {
+        dirs: vec![],
+        files: files
+            .into_iter()
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .map(str::to_owned)
+            .collect(),
+        captions: vec![],
+    };
+    let item = movie("disk1/English%20Movies/Example/", &folder).unwrap();
     assert_eq!(item.work.parts[0].segments[0].tracks.len(), 2);
     assert!(
         item.work.parts[0].segments[0]
@@ -50,7 +60,19 @@ fn directory_listing_excludes_parent_private_files_and_foreign_hosts() {
 
 #[test]
 fn no_season_shift_or_loss_of_zero_padded_episode_numbers() {
+    assert_eq!(numbers("Series%20S01E07.mp4"), Some((1, 7)));
     assert_eq!(numbers("Show.S03E007.mp4"), Some((3, 7)));
     assert_eq!(numbers("Show.2023.720p.mp4"), None);
     assert_eq!(numbers("S1E1-2.mp4"), None);
+}
+
+#[test]
+fn explicit_filename_metadata_only() {
+    assert_eq!(numbers("Show%20S03E007%20720P.mp4"), Some((3, 7)));
+    assert!(media_file("Show%20Preview%20HD.mp4").is_none());
+    assert_eq!(audio("Show Bangla").as_deref(), Some("bn"));
+    assert!(audio("Show Bangla English").is_none());
+    assert!(sidecar("Example.720p.vtt").is_none());
+    assert!(sidecar("Example.exe.vtt").is_none());
+    assert!(quality("720p%20extras").is_none());
 }
