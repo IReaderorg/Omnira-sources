@@ -4,6 +4,7 @@
 //! neither an article nor a host wrapper is a playable rendition.
 mod akwam;
 mod articles;
+mod buttons;
 mod direct;
 mod fibwatch;
 mod hdhub;
@@ -84,7 +85,7 @@ pub(super) const MOD: Site = Site {
     name: "Moviesmod",
     origin: "https://moviesleech.rest",
 };
-pub(super) const SITES: [Site; 14] = [
+pub(super) const SITES: [Site; 16] = [
     SKY,
     MLS,
     BOLLY,
@@ -99,6 +100,8 @@ pub(super) const SITES: [Site; 14] = [
     TOP,
     MOD,
     hdhub::SITE,
+    buttons::ZINK,
+    buttons::DUDE,
 ];
 
 /// Native CineStream chooses between VegaMovies and RogMovies from the
@@ -135,6 +138,7 @@ impl Site {
                 | fibwatch::SITE
                 | articles::MOVIES4U
                 | articles::UHD
+                | buttons::ZINK
                 | hdhub::SITE
         )
     }
@@ -156,6 +160,8 @@ impl Site {
                 | DRIVE
                 | TOP
                 | MOD
+                | buttons::ZINK
+                | buttons::DUDE
                 | fibwatch::SITE
                 | articles::MOVIES4U
                 | hdhub::SITE
@@ -166,7 +172,7 @@ impl Site {
         if self == fibwatch::SITE {
             return kind == "movie" && crate::STEPS.supported();
         }
-        if self == articles::MOVIES4U {
+        if matches!(self, articles::MOVIES4U | buttons::ZINK | buttons::DUDE) {
             return matches!(kind, "movie" | "series" | "anime") && crate::STEPS.supported();
         }
         if matches!(self, ultra::SITE | articles::UHD) {
@@ -472,6 +478,9 @@ pub(super) fn routed(
     } else {
         None
     };
+    if matches!(site, buttons::ZINK | buttons::DUDE) {
+        return buttons::resolve(site, kind, &target, title.as_deref(), links);
+    }
     if site == AKWAM {
         akwam::resolve(&target, title.as_deref().ok_or(Failure::Permission)?, links)?;
         return super::film::Choices::default().finish(true);

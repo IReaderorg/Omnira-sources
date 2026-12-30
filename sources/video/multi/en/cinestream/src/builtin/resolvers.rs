@@ -217,7 +217,7 @@ impl<'a> Offers<'a> {
             if !site.supports(kind)
                 || !site.eligible(kind, self.indian_production)
                 || (site.needs_title() && !titled)
-                || (site == regional::MOD
+                || (matches!(site.key, "moviesmod" | "dudefilms")
                     && kind == "anime"
                     && (self.mapping.imdb.as_deref() != Some(target.imdb)
                         || self.mapped_catalog.is_none_or(|meta| {
