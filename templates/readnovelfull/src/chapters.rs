@@ -98,7 +98,7 @@ pub fn prose(
     response: &HostHttpResponse,
 ) -> Result<Vec<Part>, String> {
     let selector = def.content.as_ref().ok_or(INVALID)?.selector;
-    let doc = Node::parse(&response.body)?;
+    let doc = public_reader(&response.body)?;
     let title = doc
         .select_first(&novel::reader_selector(".chr-title, .chapter-title, h2"))?
         .and_then(|n| non_blank(n.text()));
@@ -106,7 +106,11 @@ pub fn prose(
     if title.as_ref().is_some_and(|s| s.len() > 2048) {
         return Err(LIMIT.into());
     }
-    novel::with_title(project(def, key, &fragment)?, title)
+    let pages = project(def, key, &fragment)?;
+    if pages.is_empty() {
+        return Err(INVALID.into());
+    }
+    novel::with_title(pages, title)
 }
 
 // ChapterReader.chapterParagraphs uses the first ready reader, without the
@@ -117,14 +121,34 @@ pub fn reader(
     html: &str,
     selector: &str,
 ) -> Result<Vec<Part>, String> {
+    let doc = public_reader(html)?;
+    // Responsive layouts can leave an empty shell before the actual reader.
+    // Propagate projection errors and never concatenate duplicate layouts.
+    for root in doc
+        .select(&novel::reader_selector(selector))?
+        .into_iter()
+        .take(8)
+    {
+        let pages = project(def, key, &root.outer_html())?;
+        if !pages.is_empty() {
+            return Ok(pages);
+        }
+    }
+    Err(INVALID.into())
+}
+
+fn public_reader(html: &str) -> Result<Node, String> {
     let doc = Node::parse(html)?;
-    if doc.select_first(".chapter-locked, .paywall")?.is_some() {
+    if doc
+        .select_first(concat!(
+            ".chapter-locked, .locked-chapter, .chapter-protected, ",
+            ".post-password-form, .paywall, .chapter-paywall"
+        ))?
+        .is_some()
+    {
         return Err("source.subscription".into());
     }
-    let root = doc
-        .select_first(&novel::reader_selector(selector))?
-        .ok_or(INVALID)?;
-    project(def, key, &root.outer_html())
+    Ok(doc)
 }
 
 fn project(def: &Definition<'_>, key: &str, fragment: &str) -> Result<Vec<Part>, String> {
@@ -139,11 +163,10 @@ fn project(def: &Definition<'_>, key: &str, fragment: &str) -> Result<Vec<Part>,
     } else {
         plain_text(fragment)?
     };
-    if parts.is_empty()
-        || matches!(parts.as_slice(), [Part::Text { text }]
+    if matches!(parts.as_slice(), [Part::Text { text }]
         if text.trim().trim_end_matches(['.', '…']).eq_ignore_ascii_case("loading"))
     {
-        return Err(INVALID.into());
+        return Ok(Vec::new());
     }
     Ok(parts)
 }

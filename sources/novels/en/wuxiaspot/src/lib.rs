@@ -11,7 +11,7 @@ pub struct Site;
 
 impl Flavor for Site {
     const ID: &'static str = "org.omnira.en.wuxiaspot";
-    const VERSION: u32 = 3;
+    const VERSION: u32 = 4;
     const NAME: &'static str = "Wuxia Space";
     const BASE: &'static str = "https://www.wuxiaspot.com";
 }

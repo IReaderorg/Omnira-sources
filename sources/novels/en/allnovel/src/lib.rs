@@ -38,7 +38,7 @@ impl Site for AllNovel {
             id: "org.omnira.en.allnovel".into(),
             name: "AllNovel".into(),
             lang: "en".into(),
-            version: 3,
+            version: 4,
             nsfw: false,
             base_urls: vec![ORIGIN.into()],
             supports_latest: true,

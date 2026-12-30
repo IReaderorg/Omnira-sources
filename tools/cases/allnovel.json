@@ -29,7 +29,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.allnovel","version":3,"lang":"en","base_urls":["https://allnovel.org"],"supports_latest":true}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.allnovel","version":4,"lang":"en","base_urls":["https://allnovel.org"],"supports_latest":true}}
     },
     {
       "name": "listings",
@@ -104,6 +104,36 @@
       "request": {"op":"chapters","book_key":"https://allnovel.org/novel/stars","page":1},
       "responses": [{"url":"https://allnovel.org/novel/stars","body":"<input id='id_post' value='8'><ul class='list-chapter'><li><a href='/novel/stars/1'><span>First</span></a></li><li><a href='/novel/stars/2'>Second</a></li></ul>"},{"url":"https://allnovel.org/ajax-chapter-option?novelId=8","body":"<select></select>"}],
       "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://allnovel.org/novel/stars/1","title":"First"},{"key":"https://allnovel.org/novel/stars/2","title":"Second"}],"has_next_page":false}}
+    },
+    {
+      "name": "lazy-cover-before-placeholder",
+      "request": {"op":"book_list","listing_id":"latest","page":1},
+      "responses": [{"url":"https://allnovel.org/latest-release-novel?page=1","body":"<div class='archive'><div class='row'><img data-src='https://outside.invalid/x.jpg' data-lazy-src='/cover.png' src='/placeholder.gif'><h3 class='novel-title'><a title='Stars' href='/novel/stars'>Open</a></h3></div></div><ul class='pagination'><li><a href='/latest-release-novel?page=2'>2</a></li></ul>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://allnovel.org/novel/stars","title":"Stars","cover_url":"https://allnovel.org/cover.png"}],"has_next_page":true}}
+    },
+    {
+      "name": "removed-card-preserves-verified-next-route",
+      "request": {"op":"book_list","listing_id":"latest","page":1},
+      "responses": [{"url":"https://allnovel.org/latest-release-novel?page=1","body":"<div class='archive'><div class='row'><img data-src='/cover.png'><h3 class='novel-title'><a title='Stars' href='#'>Open</a></h3></div></div><ul class='pagination'><li><a href='/latest-release-novel?page=2'>2</a></li></ul>"}],
+      "expect": {"kind":"book_page","page":{"books":[],"has_next_page":true}}
+    },
+    {
+      "name": "offsite-card-does-not-drop-siblings",
+      "request": {"op":"book_list","listing_id":"latest","page":1},
+      "responses": [{"url":"https://allnovel.org/latest-release-novel?page=1","body":"<div class='row li-row'><h3 class='novel-title tit'><a href='https://outside.invalid/book'>Other</a></h3></div><div class='archive'><div class='row'><img data-src='/cover.png'><h3 class='novel-title'><a title='Stars' href='/novel/stars'>Open</a></h3></div></div><ul class='pagination'><li><a href='/latest-release-novel?page=2'>2</a></li></ul>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://allnovel.org/novel/stars","title":"Stars","cover_url":"https://allnovel.org/cover.png"}],"has_next_page":true}}
+    },
+    {
+      "name": "detail-artwork-falls-back-to-original",
+      "request": {"op":"book_details","book_key":"https://allnovel.org/novel/stars"},
+      "responses": [{"url":"https://allnovel.org/novel/stars","body":"<div class='books'><h3 class='title'>Stars</h3><div class='book'><img data-original='/cover.png' src='/blank.gif'></div></div><div class='info'><span title='Author'>Mira</span><span title='Genre'><a href='/genre/Drama'>Drama</a></span><span title='Status'>Hiatus</span></div><div class='desc-text'>Night sky</div>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://allnovel.org/novel/stars","title":"Stars","cover_url":"https://allnovel.org/cover.png","author":"Mira","description":"Night sky","genres":["Drama"],"status":"Hiatus"}}
+    },
+    {
+      "name": "protected-preview-never-becomes-content",
+      "request": {"op":"chapter_content","chapter_key":"https://allnovel.org/novel/stars/1"},
+      "responses": [{"url":"https://allnovel.org/novel/stars/1","body":"<section class='chapter-paywall'><h2 class='chr-title'>First</h2><div id='chr-content'><p>East</p><p>West</p></div></section>"}],
+      "expectError": "source.subscription"
     }
   ]
 }

@@ -5,10 +5,7 @@
     {
       "name": "found-relative-to-search-endpoint",
       "request": {"op":"search","query":"Moon & Sun","page":1},
-      "responses": [
-        {"method":"POST","url":"https://www.wuxiabox.com/e/search/index.php","status":302,"expectRequest":{"body":"show=title&tempid=1&tbname=news&keyboard=Moon+%26+Sun","cookie":false,"credential":"none"},"headers":{"location":"result/?searchid=42"},"body":""},
-        {"method":"GET","url":"https://www.wuxiabox.com/e/search/result/?searchid=42","expectRequest":{"cookie":false,"credential":"none"},"body":"<li class='novel-item'><a href='../../../novel/moon.html'><h4>Moon</h4></a></li>"}
-      ],
+      "responses": [{"method":"POST","url":"https://www.wuxiabox.com/e/search/index.php","status":302,"expectRequest":{"body":"show=title&tempid=1&tbname=news&keyboard=Moon+%26+Sun","cookie":false,"credential":"none"},"headers":{"location":"result/?searchid=42"},"body":""},{"method":"GET","url":"https://www.wuxiabox.com/e/search/result/?searchid=42","expectRequest":{"cookie":false,"credential":"none"},"body":"<li class='novel-item'><a href='../../../novel/moon.html'><h4>Moon</h4></a></li>"}],
       "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.wuxiabox.com/novel/moon.html","title":"Moon"}],"has_next_page":false}}
     },
     {
@@ -20,10 +17,7 @@
     {
       "name": "second-redirect-is-not-a-result",
       "request": {"op":"search","query":"Moon","page":1},
-      "responses": [
-        {"method":"POST","url":"https://www.wuxiabox.com/e/search/index.php","status":302,"headers":{"location":"result/?searchid=42"},"body":""},
-        {"method":"GET","url":"https://www.wuxiabox.com/e/search/result/?searchid=42","status":303,"headers":{"location":"next/"},"body":""}
-      ],
+      "responses": [{"method":"POST","url":"https://www.wuxiabox.com/e/search/index.php","status":302,"headers":{"location":"result/?searchid=42"},"body":""},{"method":"GET","url":"https://www.wuxiabox.com/e/search/result/?searchid=42","status":303,"headers":{"location":"next/"},"body":""}],
       "expectError": "source.invalid_response"
     },
     {
@@ -41,7 +35,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.wuxiabox","name":"Wuxiabox","lang":"en","nsfw":false,"version":3,"base_urls":["https://www.wuxiabox.com"],"supports_latest":false}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.wuxiabox","name":"Wuxiabox","lang":"en","nsfw":false,"version":4,"base_urls":["https://www.wuxiabox.com"],"supports_latest":false}}
     },
     {
       "name": "trending",
@@ -60,6 +54,42 @@
       "request": {"op":"search","query":"A & B","page":1},
       "responses": [{"method":"POST","url":"https://www.wuxiabox.com/e/search/index.php","expectRequest":{"body":"show=title&tempid=1&tbname=news&keyboard=A+%26+B","headers":{"content-type":"application/x-www-form-urlencoded"},"cookie":false,"credential":"none"},"status":302,"headers":{"location":"https://other.example/e/search/result/42"},"body":""}],
       "expectError": "source.permission"
+    },
+    {
+      "name": "chapter-stat-after-views",
+      "request": {"op":"chapters","book_key":"https://www.wuxiabox.com/novel/test-lantern.html","page":1},
+      "responses": [{"url":"https://www.wuxiabox.com/novel/test-lantern.html","body":"<div class='header-stats'><span><strong>1</strong> Views</span><span><strong>2</strong> Chapters</span></div>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://www.wuxiabox.com/novel/test-lantern_1.html","title":"Chapter 1","number":1},{"key":"https://www.wuxiabox.com/novel/test-lantern_2.html","title":"Chapter 2","number":2}],"has_next_page":false}}
+    },
+    {
+      "name": "conflicting-chapter-totals",
+      "request": {"op":"chapters","book_key":"https://www.wuxiabox.com/novel/test-lantern.html","page":1},
+      "responses": [{"url":"https://www.wuxiabox.com/novel/test-lantern.html","body":"<div class='header-stats'><span><strong>2</strong> Chapters</span><span><strong>3</strong> Chapters</span></div>"}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "title-link-after-label",
+      "request": {"op":"book_list","listing_id":"popular","page":1},
+      "responses": [{"url":"https://www.wuxiabox.com/list/all/all-onclick-1.html","body":"<ul><li class='novel-item'><a href='/tags/fantasy'>Tag</a><a href='/novel/test-lantern.html'><div class='novel-cover'><picture><img src='/empty.gif' data-src='/covers/lantern.jpg'></picture></div><h4>Lantern</h4></a></li></ul>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.wuxiabox.com/novel/test-lantern.html","title":"Lantern","cover_url":"https://www.wuxiabox.com/covers/lantern.jpg"}],"has_next_page":true}}
+    },
+    {
+      "name": "loading-placeholder-is-not-prose",
+      "request": {"op":"chapter_content","chapter_key":"https://www.wuxiabox.com/novel/test-lantern_1.html"},
+      "responses": [{"url":"https://www.wuxiabox.com/novel/test-lantern_1.html","body":"<div class='titles'><h2>Dawn</h2></div><div class='chapter-content'><p>Loading…</p></div>"}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "protected-preview-never-becomes-content",
+      "request": {"op":"chapter_content","chapter_key":"https://www.wuxiabox.com/novel/test-lantern_1.html"},
+      "responses": [{"url":"https://www.wuxiabox.com/novel/test-lantern_1.html","body":"<section class='chapter-paywall'><div class='titles'><h2>Dawn</h2></div><div class='chapter-content'><p>East</p><p>West</p></div></section>"}],
+      "expectError": "source.subscription"
+    },
+    {
+      "name": "picture-fallback-after-unapproved-host",
+      "request": {"op":"book_details","book_key":"https://www.wuxiabox.com/novel/test-lantern.html"},
+      "responses": [{"url":"https://www.wuxiabox.com/novel/test-lantern.html","body":"<h1 class='novel-title'>Lantern</h1><figure class='cover'><picture><img data-src='https://outside.invalid/cover.jpg' data-original='/covers/lantern.jpg' src='/blank.gif'></picture></figure><span itemprop='author'>Mira</span><div class='summary'>Lights on a pier.</div><div class='categories'><ul><li>Mystery</li><li>Adventure</li></ul></div><div class='header-stats'><span><strong>2</strong> Chapters</span><span>Ongoing</span></div>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://www.wuxiabox.com/novel/test-lantern.html","title":"Lantern","author":"Mira","description":"Lights on a pier.","genres":["Mystery","Adventure"],"cover_url":"https://www.wuxiabox.com/covers/lantern.jpg","status":"Ongoing"}}
     }
   ]
 }

@@ -22,7 +22,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.libread","version":3,"lang":"en","base_urls":["https://libread.com"],"supports_latest":true}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.libread","version":4,"lang":"en","base_urls":["https://libread.com"],"supports_latest":true}}
     },
     {
       "name": "listings",
@@ -103,6 +103,36 @@
       "name": "approved-chapters",
       "request": {"op":"page","version":1,"action":"chapters","url":"https://libread.com/novel/stars","book_key":"https://libread.com/novel/stars","html":"<ul id='idData'><li><a href='/novel/stars/1' title='First'>1</a></li><li><a href='/novel/stars/2'>Second</a></li></ul>"},
       "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://libread.com/novel/stars/1","title":"First"},{"key":"https://libread.com/novel/stars/2","title":"Second"}],"has_next_page":false}}
+    },
+    {
+      "name": "lazy-cover-before-placeholder",
+      "request": {"op":"book_list","listing_id":"latest","page":1},
+      "responses": [{"url":"https://libread.com/sort/latest-novels/1","body":"<div class='li-row'><img data-src='https://outside.invalid/x.jpg' data-lazy-src='/cover.png' src='/placeholder.gif'><h3 class='tit'><a href='/novel/stars'>Stars</a></h3></div><ul class='pagination'><li><a href='/sort/latest-novels/2'>2</a></li></ul>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://libread.com/novel/stars","title":"Stars","cover_url":"https://libread.com/cover.png"}],"has_next_page":true}}
+    },
+    {
+      "name": "removed-card-preserves-verified-next-route",
+      "request": {"op":"book_list","listing_id":"latest","page":1},
+      "responses": [{"url":"https://libread.com/sort/latest-novels/1","body":"<div class='li-row'><img src='/cover.png'><h3 class='tit'><a href='#'>Stars</a></h3></div><ul class='pagination'><li><a href='/sort/latest-novels/2'>2</a></li></ul>"}],
+      "expect": {"kind":"book_page","page":{"books":[],"has_next_page":true}}
+    },
+    {
+      "name": "offsite-card-does-not-drop-siblings",
+      "request": {"op":"book_list","listing_id":"latest","page":1},
+      "responses": [{"url":"https://libread.com/sort/latest-novels/1","body":"<div class='row li-row'><h3 class='novel-title tit'><a href='https://outside.invalid/book'>Other</a></h3></div><div class='li-row'><img src='/cover.png'><h3 class='tit'><a href='/novel/stars'>Stars</a></h3></div><ul class='pagination'><li><a href='/sort/latest-novels/2'>2</a></li></ul>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://libread.com/novel/stars","title":"Stars","cover_url":"https://libread.com/cover.png"}],"has_next_page":true}}
+    },
+    {
+      "name": "detail-artwork-falls-back-to-original",
+      "request": {"op":"book_details","book_key":"https://libread.com/novel/stars"},
+      "responses": [{"url":"https://libread.com/novel/stars","body":"<h1 class='tit'>Stars</h1><div class='pic'><img data-original='/cover.png' src='/blank.gif'></div><dl><dt title='Author'>Author</dt><dd>Mira</dd><dt title='Genre'>Genre</dt><dd>Drama, Fantasy</dd><dt title='Status'>Status</dt><dd>Complete</dd></dl><div class='inner'>Night sky</div>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://libread.com/novel/stars","title":"Stars","cover_url":"https://libread.com/cover.png","author":"Mira","description":"Night sky","genres":["Drama","Fantasy"],"status":"Completed"}}
+    },
+    {
+      "name": "protected-preview-never-becomes-content",
+      "request": {"op":"chapter_content","chapter_key":"https://libread.com/novel/stars/1"},
+      "responses": [{"url":"https://libread.com/novel/stars/1","body":"<section class='chapter-paywall'><h2>First</h2><div class='txt'>East<br>West<br>LibRead.com</div></section>"}],
+      "expectError": "source.subscription"
     }
   ]
 }
