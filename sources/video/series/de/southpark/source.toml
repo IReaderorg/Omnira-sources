@@ -1,0 +1,12 @@
+id = "org.omnira.de.southpark"
+name = "South Park"
+lang = "de"
+version = 1
+last_updated = "20261230"
+abi = 1
+draft = true
+supported_types = ["series"]
+nsfw = false
+origins = ["https://www.southpark.de"]
+cover_origins = []
+description = "Staffeln und frei verfügbare Folgen von southpark.de mit gesonderter Freigabe des Videodienstes."

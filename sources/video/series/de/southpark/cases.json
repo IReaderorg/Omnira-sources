@@ -1,0 +1,287 @@
+{
+  "version": 1,
+  "source": "org.omnira.de.southpark",
+  "cases": [
+    {
+      "name": "season-list",
+      "request": {
+        "op": "book_list",
+        "listing_id": "season-1",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.southpark.de/en/api/context/mgid%3Aarc%3Aseason%3Asouthpark.intl%3A25eeb8de-ed8e-11e0-aca6-0026b9414f30/episode/1/1",
+          "contentType": "application/json",
+          "body": "{\"isEpisodes\":true,\"items\":[{\"meta\":{\"header\":{\"title\":{\"text\":\"Beispiel\"}}},\"url\":\"/folgen/abc123/beispiel\",\"media\":{\"image\":{\"url\":\"/images/poster.jpg\"}}},{\"meta\":{\"header\":{\"title\":{\"text\":\"Beispiel\"}}},\"url\":\"https://other.example.org/folgen/abc123/beispiel\",\"media\":{\"image\":{\"url\":\"/images/poster.jpg\"}}},{\"meta\":{\"header\":{\"title\":{\"text\":\"Beispiel\"}}},\"url\":\"/folgen/abc123/beispiel\",\"media\":{\"image\":{\"url\":\"/images/poster.jpg\"}}}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.southpark.de/folgen/abc123/beispiel",
+              "title": "Beispiel",
+              "cover_url": "https://www.southpark.de/images/poster.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "Beispiel",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.southpark.de/api/search?q=Beispiel&activeTab=Episode&searchFilter=site&pageNumber=0&rowsPerPage=20",
+          "contentType": "application/json",
+          "body": "{\"response\":{\"items\":[{\"meta\":{\"header\":{\"title\":{\"text\":\"Beispiel\"}}},\"url\":\"/folgen/abc123/beispiel\",\"media\":{\"image\":{\"url\":\"/images/poster.jpg\"}}},{\"meta\":{\"header\":{\"title\":{\"text\":\"Beispiel\"}}},\"url\":\"https://other.example.org/folgen/abc123/beispiel\",\"media\":{\"image\":{\"url\":\"/images/poster.jpg\"}}},{\"meta\":{\"header\":{\"title\":{\"text\":\"Beispiel\"}}},\"url\":\"/folgen/abc123/beispiel\",\"media\":{\"image\":{\"url\":\"/images/poster.jpg\"}}}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.southpark.de/folgen/abc123/beispiel",
+              "title": "Beispiel",
+              "cover_url": "https://www.southpark.de/images/poster.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "metadata",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://www.southpark.de/folgen/abc123/beispiel"
+      },
+      "responses": [
+        {
+          "url": "https://www.southpark.de/folgen/abc123/beispiel",
+          "contentType": "text/html",
+          "body": "<script type=\"application/ld+json\">{\"url\":\"https://www.southpark.de/folgen/abc123/beispiel\",\"@type\":\"TVEpisode\",\"@id\":\"00000000-0000-4000-8000-000000000001\",\"name\":\"Beispiel\",\"episodeNumber\":2,\"partOfSeason\":{\"seasonNumber\":1},\"video\":{\"thumbnailUrl\":\"https://www.southpark.de/images/poster.jpg\"}}</script>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://www.southpark.de/folgen/abc123/beispiel",
+          "title": "Beispiel",
+          "cover_url": "https://www.southpark.de/images/poster.jpg"
+        }
+      }
+    },
+    {
+      "name": "episode-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "folgen/abc123/beispiel"
+      },
+      "responses": [
+        {
+          "url": "https://www.southpark.de/folgen/abc123/beispiel",
+          "contentType": "text/html",
+          "body": "<script type=\"application/ld+json\">{\"url\":\"https://www.southpark.de/folgen/abc123/beispiel\",\"@type\":\"TVEpisode\",\"@id\":\"00000000-0000-4000-8000-000000000001\",\"name\":\"Beispiel\",\"episodeNumber\":2,\"partOfSeason\":{\"seasonNumber\":1},\"video\":{\"thumbnailUrl\":\"https://www.southpark.de/images/poster.jpg\"}}</script>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "folgen/abc123/beispiel",
+          "kind": "series",
+          "parts": [
+            {
+              "key": "item-00000000-0000-4000-8000-000000000001",
+              "kind": "episode",
+              "segments": [
+                {
+                  "key": "video",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "key": "southpark",
+                      "deferred_key": "links.v1.builtin.southpark.s.00000000-0000-4000-8000-000000000001"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "coming-soon",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "folgen/abc123/beispiel"
+      },
+      "responses": [
+        {
+          "url": "https://www.southpark.de/folgen/abc123/beispiel",
+          "contentType": "text/html",
+          "body": "<script type=\"application/ld+json\">{\"url\":\"https://www.southpark.de/folgen/abc123/beispiel\",\"@type\":\"TVEpisode\",\"@id\":\"00000000-0000-4000-8000-000000000001\",\"name\":\"Beispiel\",\"episodeNumber\":2,\"partOfSeason\":{\"seasonNumber\":1},\"video\":null}</script>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "different-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "folgen/abc123/beispiel"
+      },
+      "responses": [
+        {
+          "url": "https://www.southpark.de/folgen/abc123/beispiel",
+          "contentType": "text/html",
+          "body": "<script type=\"application/ld+json\">{\"url\":\"https://www.southpark.de/folgen/abc123/beispiel-other\",\"@type\":\"TVEpisode\",\"@id\":\"00000000-0000-4000-8000-000000000001\",\"name\":\"Beispiel\",\"episodeNumber\":2,\"partOfSeason\":{\"seasonNumber\":1},\"video\":{\"thumbnailUrl\":\"https://www.southpark.de/images/poster.jpg\"}}</script>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "reviewed-hls",
+      "playbackProvider": "southpark",
+      "grants": [
+        "https://topaz.viacomcbs.digital"
+      ],
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.southpark.s.00000000-0000-4000-8000-000000000001"
+      },
+      "responses": [
+        {
+          "url": "https://topaz.viacomcbs.digital/topaz/api/mgid:arc:episode:shared.southpark.gsa.en:00000000-0000-4000-8000-000000000001/mica.json",
+          "contentType": "application/json",
+          "body": "{\"content\":[{\"id\":\"00000000-0000-4000-8000-000000000001\"}],\"stitchedstream\":{\"source\":\"https://video.example.org/sample.m3u8\",\"iframe\":false,\"manifesttype\":\"hls\"}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.southpark.s.00000000-0000-4000-8000-000000000001",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "adaptive": true,
+                      "url": "https://video.example.org/sample.m3u8"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "mismatched-content",
+      "playbackProvider": "southpark",
+      "grants": [
+        "https://topaz.viacomcbs.digital"
+      ],
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.southpark.s.00000000-0000-4000-8000-000000000001"
+      },
+      "responses": [
+        {
+          "url": "https://topaz.viacomcbs.digital/topaz/api/mgid:arc:episode:shared.southpark.gsa.en:00000000-0000-4000-8000-000000000001/mica.json",
+          "contentType": "application/json",
+          "body": "{\"content\":[{\"id\":\"other\"}],\"stitchedstream\":{\"source\":\"https://video.example.org/sample.m3u8\",\"iframe\":false,\"manifesttype\":\"hls\"}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "deny-protected",
+      "playbackProvider": "southpark",
+      "grants": [
+        "https://topaz.viacomcbs.digital"
+      ],
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.southpark.s.00000000-0000-4000-8000-000000000001"
+      },
+      "responses": [
+        {
+          "url": "https://topaz.viacomcbs.digital/topaz/api/mgid:arc:episode:shared.southpark.gsa.en:00000000-0000-4000-8000-000000000001/mica.json",
+          "contentType": "application/json",
+          "body": "{\"content\":[{\"id\":\"00000000-0000-4000-8000-000000000001\"}],\"stitchedstream\":{\"source\":\"https://video.example.org/sample.m3u8\",\"iframe\":false,\"manifesttype\":\"hls\"},\"drm\":true}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-origin",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://wrong.example.org/folgen/abc123/beispiel"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

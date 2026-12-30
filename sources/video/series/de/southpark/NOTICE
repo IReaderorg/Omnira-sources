@@ -1,0 +1,6 @@
+South Park — independent Rust adapter for public episodes.
+Based on Bnyro's GermanProviders/Southpark (SouthparkPlugin.kt and Southpark.kt),
+revision b18b9ef0730a2499cb7be9d4f1339539c643b7b2. Season identifiers and
+request paths from that provider. GNU GPL v3 or later, see repository LICENSE.
+No media included. All rights to programmes remain with their owners.
+No account, location override, device emulation or alternate player.
