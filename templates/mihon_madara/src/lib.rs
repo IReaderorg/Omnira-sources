@@ -253,7 +253,16 @@ impl<P: Profile> Guest<P> {
                 has_next_page: false,
             });
         }
-        reader.browse(&P::SITE, listing, page, q.trim(), f)
+        let mut result = reader.browse(&P::SITE, listing, page, q.trim(), f)?;
+        if P::SITE.indonesian_zmanga() {
+            // The same permalink can occur with both trailing slash forms.
+            // Keep the first card and the server's pagination marker.
+            let mut seen = std::collections::BTreeSet::new();
+            result
+                .books
+                .retain(|book| seen.insert(book.key.trim_end_matches('/').to_owned()));
+        }
+        Ok(result)
     }
 }
 
@@ -315,7 +324,7 @@ impl<P: Profile> Source for Guest<P> {
 
     fn get_chapter_content(&self, key: &str) -> ResultOf<Vec<ChapterPageContent>> {
         P::SITE.path(key)?;
-        let urls = P::reader().images(&P::SITE, key)?;
+        let urls = reader_images(&P::reader(), &P::SITE, key)?;
         if urls.len() > 128 {
             return Err(LIMIT.into());
         }
@@ -409,7 +418,7 @@ impl<P: Profile> ExtendedSource for Guest<P> {
                 .iter()
                 .find(|row| site.path(&row.key).ok() == Some(part.as_str()))
                 .ok_or(Failure::Permission)?;
-            let urls = reader.images(&site, &row.key).map_err(failure)?;
+            let urls = reader_images(&reader, &site, &row.key).map_err(failure)?;
             let host = origin(urls.first().ok_or(Failure::InvalidResponse)?)
                 .map_err(failure)?
                 .to_owned();
