@@ -86,6 +86,114 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "bound-chapter-date",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://webtoonoku.org/manhwa/rain/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://webtoonoku.org/manhwa/rain/",
+          "contentType": "text/html",
+          "body": "<a class=chapter-box href=\"/snow-chapter-1/\"><span class=chapter-num>Snow</span></a><a class=chapter-box href=\"/rain-chapter-2/\" data-chapter=\"2\"><span class=chapter-num>Rain</span><time class=chapter-date data-time-iso=\"2024-01-02T00:00:00Z\"></time></a>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://webtoonoku.org/manhwa/rain//episode/rain-chapter-2",
+              "title": "Rain",
+              "number": 2,
+              "date_upload": 1704153600000
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "neighbour-not-a-member",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://webtoonoku.org/manhwa/rain//episode/snow-chapter-1"
+      },
+      "responses": [
+        {
+          "url": "https://webtoonoku.org/manhwa/rain/",
+          "contentType": "text/html",
+          "body": "<a class=chapter-box href=\"/snow-chapter-1/\"><span class=chapter-num>Snow</span></a><a class=chapter-box href=\"/rain-chapter-2/\" data-chapter=\"2\"><span class=chapter-num>Rain</span><time class=chapter-date data-time-iso=\"2024-01-02T00:00:00Z\"></time></a>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "index-is-single-page",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://webtoonoku.org/manhwa/rain/",
+        "page": 2
+      },
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "lazy-cover-fallback",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://webtoonoku.org/manhwa/?order=popular",
+          "contentType": "text/html",
+          "body": "<article class=manga-item><div class=manga-title><a href=\"/manhwa/rain/\">Rain</a></div><div class=manga-thumb><img data-src=\"https://other.invalid/p.jpg\" src=\"/poster.jpg\"></div></article><a class=\"next page-numbers\"></a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://webtoonoku.org/manhwa/rain/",
+              "title": "Rain",
+              "cover_url": "https://webtoonoku.org/poster.jpg"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "incomplete-reader-fails-closed",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://webtoonoku.org/manhwa/rain//episode/rain-chapter-2"
+      },
+      "responses": [
+        {
+          "url": "https://webtoonoku.org/manhwa/rain/",
+          "contentType": "text/html",
+          "body": "<a class=chapter-box href=\"/snow-chapter-1/\"><span class=chapter-num>Snow</span></a><a class=chapter-box href=\"/rain-chapter-2/\" data-chapter=\"2\"><span class=chapter-num>Rain</span><time class=chapter-date data-time-iso=\"2024-01-02T00:00:00Z\"></time></a>"
+        },
+        {
+          "url": "https://webtoonoku.org/rain-chapter-2/",
+          "contentType": "text/html",
+          "body": "<div id=readerImages><img data-src=\"/a\"><img><img data-src=\"/b\"></div>"
+        }
+      ],
+      "expectError": "source.invalid_response"
     }
   ]
 }

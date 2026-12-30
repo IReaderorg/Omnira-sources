@@ -60,18 +60,23 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     };
     let doc = document(&url)?;
     let mut books = vec![];
+    let mut seen = std::collections::BTreeSet::new();
     for card in doc.select(".recent-grid .recent-card")? {
-        let Some(link) = card.select_first("a")? else {
+        let Some(link) = card.select_first(".recent-card-body a:has(.recent-card-title)")? else {
             continue;
         };
-        let path = href(&link)?;
-        validate(&path)?;
-        let title = field(&card, ".recent-card-body a .recent-card-title")?.ok_or(BAD)?;
-        let thumbnail = attr(&card, "img.recent-card-img", "data-src")?.or(attr(
-            &card,
-            "img.recent-card-img",
-            "src",
-        )?);
+        let Some(title) = field(&link, ".recent-card-title")? else {
+            continue;
+        };
+        let Ok(path) = href(&link) else { continue };
+        if validate(&path).is_err() || !seen.insert(path.clone()) {
+            continue;
+        }
+        let thumbnail = card.select_first("img.recent-card-img")?.and_then(|img| {
+            ["data-src", "src"]
+                .into_iter()
+                .find_map(|key| cover(img.attr(key).as_deref().map(str::trim)))
+        });
         books.push(book(&path, &title, thumbnail.as_deref())?);
     }
     let has_next_page = doc
@@ -115,15 +120,34 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
 }
 
 pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
-    crate::cards::index(path, n, "#chapterList a.chapter-grid-item-new", |a| {
-        field(a, "div > span")?.ok_or_else(|| BAD.into())
+    let mut chapters = vec![];
+    if n == 1 {
+        let doc = document(&format!("{SITE}/{path}"))?;
+        let mut dates = vec![];
+        for link in doc.select("#chapterList a.chapter-grid-item-new")? {
+            let spans = link.select("div > span")?;
+            let title = spans.first().ok_or(BAD)?.text();
+            chapters.push(chapter(path, &href(&link)?, &title, None)?);
+            dates.push(
+                spans
+                    .get(1..)
+                    .and_then(|rest| rest.last())
+                    .map(|s| s.text())
+                    .unwrap_or_default(),
+            );
+        }
+        upload_dates(&mut chapters, &dates);
+    }
+    Ok(ChapterPage {
+        chapters,
+        has_next_page: false,
     })
 }
 
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {
     linked_images(
         id,
-        "img[alt*='Manga Sayfası'], img[alt*='Resmi']",
+        "img:is([alt*='Manga Sayfası'], [alt*='Resmi']):is([data-src], [data-lazy-src], [src])",
         &["data-src", "data-lazy-src", "src"],
         true,
     )

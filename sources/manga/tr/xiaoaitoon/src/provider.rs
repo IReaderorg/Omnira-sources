@@ -21,6 +21,43 @@ pub fn validate(path: &str) -> ResultOf<()> {
     work_path(path, "manga/")
 }
 
+// WordPress appends dimensions and sometimes an extra .webp to a thumbnail.
+// Do not rewrite query strings, arbitrary extensions or directory names.
+fn original_art(url: String) -> String {
+    let Some((stem, tail)) = url.rsplit_once('-') else {
+        return url;
+    };
+    let Some((size, extensions)) = tail.split_once('.') else {
+        return url;
+    };
+    let Some((width, height)) = size.split_once('x') else {
+        return url;
+    };
+    let mut suffix = extensions.split('.');
+    let Some(extension) = suffix.next() else {
+        return url;
+    };
+    if ![width, height]
+        .iter()
+        .all(|v| !v.is_empty() && v.bytes().all(|b| b.is_ascii_digit()))
+        || !["jpeg", "jpg", "png", "gif", "webp"]
+            .iter()
+            .any(|ext| ext.eq_ignore_ascii_case(extension))
+        || suffix
+            .next()
+            .is_some_and(|ext| !ext.eq_ignore_ascii_case("webp"))
+        || suffix.next().is_some()
+        || stem.contains('?')
+    {
+        return url;
+    }
+    format!("{stem}.{extension}")
+}
+
+fn poster(node: &Node, selector: &str) -> ResultOf<Option<String>> {
+    Ok(cover(attr(node, selector, "src")?.as_deref()).map(original_art))
+}
+
 pub fn catalog(mode: &str, q: &str, _: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
     let canonical = q.replacen("https://www.xiaoaitoon.org.tr/", &format!("{SITE}/"), 1);
     let url = if canonical.starts_with(&format!("{SITE}/")) {
@@ -57,11 +94,7 @@ pub fn catalog(mode: &str, q: &str, _: u32, filters: &[FilterValue]) -> ResultOf
         }
         let path = href(&a)?;
         validate(&path)?;
-        books.push(book(
-            &path,
-            &title,
-            attr(&a, ".cover img", "src")?.as_deref(),
-        )?);
+        books.push(book(&path, &title, poster(&a, ".cover img")?.as_deref())?);
     }
     Ok(BookPage {
         books,
@@ -92,11 +125,18 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
             .map(|a| a.text().trim_start_matches('#').to_owned())
             .collect(),
         description: field(&doc, ".series-summary .summary-text")?,
-        cover_url: cover(attr(&doc, ".series-cover img", "src")?.as_deref()),
+        cover_url: poster(&doc, ".series-cover img")?,
     })
 }
 
-pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
+pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
+    if n != 1 {
+        return Ok(ChapterPage {
+            chapters: vec![],
+            has_next_page: false,
+        });
+    }
+    let mut dates = vec![];
     let doc = document(&format!("{SITE}/{path}"))?;
     if field(&doc, ".series-format")?.as_deref() == Some("Web Novel") {
         return Err(UNSUPPORTED.into());
@@ -106,6 +146,7 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
         if a.select_first(".ch-lock")?.is_some() {
             continue;
         }
+        dates.push(attr(&a, "time.ch-date", "datetime")?.unwrap_or_default());
         chapters.push(chapter(
             path,
             &href(&a)?,
@@ -113,6 +154,7 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
             None,
         )?);
     }
+    upload_dates(&mut chapters, &dates);
     Ok(ChapterPage {
         chapters,
         has_next_page: false,
@@ -120,5 +162,47 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
 }
 
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {
-    linked_images(id, "#pages img.wp-manga-chapter-img", &["src"], false)
+    if local_path(&format!("/{id}"))? != id {
+        return Err(DENIED.into());
+    }
+    let doc = document(&format!("{SITE}/{id}"))?;
+    if doc
+        .select_first("form#loginform, form input[type=password]")?
+        .is_some()
+        && doc
+            .select_first("#pages img.wp-manga-chapter-img")?
+            .is_none()
+    {
+        return Err(DENIED.into());
+    }
+    let mut pages = vec![];
+    for img in doc.select("#pages img.wp-manga-chapter-img")? {
+        pages.push(image(SITE, &img.attr("src").ok_or(BAD)?)?);
+    }
+    if pages.is_empty() {
+        return Err(BAD.into());
+    }
+    Ok(Images::Direct(pages))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cover_rewrites_only_final_wordpress_dimensions() {
+        assert_eq!(
+            original_art("/art/rain-100x250.JPEG.webp".into()),
+            "/art/rain.JPEG"
+        );
+        for url in [
+            "/art/rain-240x.png",
+            "/art/12-5x4.jpg/cover.png",
+            "/art/rain-20x40.gif?rev=2",
+            "/art/rain.jpg?q=-10x20.png",
+            "/art/rain-10x20.svg",
+        ] {
+            assert_eq!(original_art(url.into()), url);
+        }
+    }
 }

@@ -86,6 +86,115 @@
           }
         ]
       }
+    },
+    {
+      "name": "card-local-cover-and-pagination",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://mangadusleri.mom/latest.php?page=1&sort=popular",
+          "contentType": "text/html",
+          "body": "<div class=recent-grid><div class=recent-card><a href=\"/ad\">Ad</a></div><div class=recent-card><img class=recent-card-img data-src=\" \" src=\"/cover.png\"><div class=recent-card-body><a href=\"/manga/sample\"><span class=recent-card-title>Rain</span></a></div></div><div class=recent-card><img class=recent-card-img data-src=\" \" src=\"/cover.png\"><div class=recent-card-body><a href=\"/manga/sample\"><span class=recent-card-title>Rain</span></a></div></div></div><a class=page-link>İleri</a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://mangadusleri.mom/manga/sample",
+              "title": "Rain",
+              "cover_url": "https://mangadusleri.mom/cover.png"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "chapter-date",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://mangadusleri.mom/manga/sample",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://mangadusleri.mom/manga/sample",
+          "contentType": "text/html",
+          "body": "<div id=chapterList><a class=chapter-grid-item-new href=\"/read/1\"><div><span>First</span><span>02 Jan 2024</span></div></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://mangadusleri.mom/manga/sample/episode/read/1",
+              "title": "First",
+              "date_upload": 1704153600000
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-unique-rendered-panels",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://mangadusleri.mom/manga/sample/episode/read/1"
+      },
+      "responses": [
+        {
+          "url": "https://mangadusleri.mom/manga/sample",
+          "contentType": "text/html",
+          "body": "<div id=chapterList><a class=chapter-grid-item-new href=\"/read/1\"><div><span>First</span><span>02 Jan 2024</span></div></a></div>"
+        },
+        {
+          "url": "https://mangadusleri.mom/read/1",
+          "contentType": "text/html",
+          "body": "<img alt=\"Resmi\"><img alt=\"Manga Sayfası\" data-src=\"/b\"><img alt=\"Resmi\" data-lazy-src=\"/b\"><img alt=\"Resmi\" src=\"/a\">"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://mangadusleri.mom/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://mangadusleri.mom/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "reader-origin-denied",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://mangadusleri.mom/manga/sample/episode/read/1"
+      },
+      "responses": [
+        {
+          "url": "https://mangadusleri.mom/manga/sample",
+          "contentType": "text/html",
+          "body": "<div id=chapterList><a class=chapter-grid-item-new href=\"/read/1\"><div><span>First</span><span>02 Jan 2024</span></div></a></div>"
+        },
+        {
+          "url": "https://mangadusleri.mom/read/1",
+          "contentType": "text/html",
+          "body": "<img alt=\"Manga Sayfası\" data-src=\"https://other.invalid/page.png\">"
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }
