@@ -112,10 +112,8 @@ pub fn validate(path: &str) -> ResultOf<()> {
 }
 
 pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
-    if let Some(raw) = q.strip_prefix(&format!("{SITE}/manga/")) {
-        let path = format!("manga/{}", raw.split(['/', '?', '#']).next().ok_or(DENIED)?);
-        validate(&path)?;
-        return Ok(one_book(details(&path)?));
+    if let Some(result) = crate::links::linked(q, n, "manga/", false)? {
+        return Ok(result);
     }
     let url = if !q.is_empty() {
         format!("{SITE}/search?type=manga&q={}&page={n}", encode(q))
@@ -186,15 +184,22 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     let doc = document(&url)?;
     let mut books = vec![];
     for card in doc.select(".cards .cards__item")? {
-        let path = href(&card.select_first("a")?.ok_or(BAD)?)?;
-        validate(&path)?;
+        let Some(link) = card.select_first("a")? else {
+            continue;
+        };
+        let Some(path) = href(&link).ok().filter(|p| validate(p).is_ok()) else {
+            continue;
+        };
+        let Some(title) = field(&card, ".cards__name")? else {
+            continue;
+        };
         let slug = path
             .trim_end_matches('/')
             .strip_prefix("manga/")
             .ok_or(BAD)?;
         books.push(book(
             &path,
-            &field(&card, ".cards__name")?.ok_or(BAD)?,
+            &title,
             Some(&format!("{SITE}/img/manga/posters/{slug}.jpg")),
         )?);
     }

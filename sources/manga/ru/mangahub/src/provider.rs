@@ -136,10 +136,8 @@ pub fn validate(path: &str) -> ResultOf<()> {
 }
 
 pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
-    if let Some(raw) = q.strip_prefix(&format!("{SITE}/title/")) {
-        let path = format!("title/{}", raw.split(['/', '?', '#']).next().ok_or(DENIED)?);
-        validate(&path)?;
-        return Ok(one_book(details(&path)?));
+    if let Some(result) = crate::links::linked(q, n, "title/", false)? {
+        return Ok(result);
     }
     let mut url = if !q.is_empty() {
         format!("{SITE}/search/title?query={}", encode(q))
@@ -191,12 +189,19 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     let doc = document(&url)?;
     let mut books = vec![];
     for card in doc.select("div.item-grid")? {
-        let a = card.select_first("a.fw-medium")?.ok_or(BAD)?;
-        let path = href(&a)?;
-        validate(&path)?;
+        let Some(a) = card.select_first("a.fw-medium")? else {
+            continue;
+        };
+        let Some(path) = href(&a).ok().filter(|p| validate(p).is_ok()) else {
+            continue;
+        };
+        let title = a.text();
+        if title.trim().is_empty() {
+            continue;
+        }
         books.push(book(
             &path,
-            &a.text(),
+            &title,
             attr(&card, "img.item-grid-image", "src")?.as_deref(),
         )?);
     }
