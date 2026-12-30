@@ -3,6 +3,76 @@
   "source": "org.omnira.fr.yablom",
   "cases": [
     {
+      "name": "literal-json-master",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.yablom.movie.p.65b2ee4.films.river"},
+      "grants": ["https://zagziv.com"],
+      "playbackProvider": "yablom",
+      "responses": [{"url":"https://zagziv.com/65b2ee4/films/river","contentType":"text/html","body":"<h1 class=\"titre-lettres\">Quiet River</h1><iframe class=\"lecteur__film\" src=\"/player/river\"></iframe>","expectRequest":{"credential":"none","cookie":false}},{"url":"https://zagziv.com/player/river","contentType":"text/html","body":"<script>const a = {\"file\" :  \"https://video.example.org/river.m3u8\"};</script>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"key":"links.v1.builtin.yablom.movie.p.65b2ee4.films.river","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"hls","label":"HLS"}]}]}]}}
+    },
+    {
+      "name": "spaced-static-master",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.yablom.movie.p.65b2ee4.films.river"},
+      "grants": ["https://zagziv.com"],
+      "playbackProvider": "yablom",
+      "responses": [{"url":"https://zagziv.com/65b2ee4/films/river","contentType":"text/html","body":"<h1 class=\"titre-lettres\">Quiet River</h1><iframe class=\"lecteur__film\" src=\"/player/river\"></iframe>","expectRequest":{"credential":"none","cookie":false}},{"url":"https://zagziv.com/player/river","contentType":"text/html","body":"<script>const a = {file  :  \"https://video.example.org/river.m3u8\"};</script>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"key":"links.v1.builtin.yablom.movie.p.65b2ee4.films.river","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"hls","label":"HLS"}]}]}]}}
+    },
+    {
+      "name": "quoted-static-master",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.yablom.movie.p.65b2ee4.films.river"},
+      "grants": ["https://zagziv.com"],
+      "playbackProvider": "yablom",
+      "responses": [{"url":"https://zagziv.com/65b2ee4/films/river","contentType":"text/html","body":"<h1 class=\"titre-lettres\">Quiet River</h1><iframe class=\"lecteur__film\" src=\"/player/river\"></iframe>","expectRequest":{"credential":"none","cookie":false}},{"url":"https://zagziv.com/player/river","contentType":"text/html","body":"<script>const a = {'file': \"https://video.example.org/river.m3u8\"};</script>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"key":"links.v1.builtin.yablom.movie.p.65b2ee4.films.river","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"hls","label":"HLS"}]}]}]}}
+    },
+    {
+      "name": "article-canonical-stale",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.yablom.movie.p.65b2ee4.films.river"},
+      "grants": ["https://zagziv.com"],
+      "playbackProvider": "yablom",
+      "responses": [{"url":"https://zagziv.com/65b2ee4/films/river","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/65b2ee4/films/other\"><h1 class=\"titre-lettres\">Quiet River</h1><iframe class=\"lecteur__film\" src=\"/player/river\"></iframe>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "player-canonical-stale",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.yablom.movie.p.65b2ee4.films.river"},
+      "grants": ["https://zagziv.com"],
+      "playbackProvider": "yablom",
+      "responses": [{"url":"https://zagziv.com/65b2ee4/films/river","contentType":"text/html","body":"<h1 class=\"titre-lettres\">Quiet River</h1><iframe class=\"lecteur__film\" src=\"/player/river\"></iframe>","expectRequest":{"credential":"none","cookie":false}},{"url":"https://zagziv.com/player/river","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/player/other\"><script>const a = {file: \"https://video.example.org/river.m3u8\"};</script>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "restricted-parent-no-player-request",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.yablom.movie.p.65b2ee4.films.river"},
+      "grants": ["https://zagziv.com"],
+      "playbackProvider": "yablom",
+      "responses": [{"url":"https://zagziv.com/65b2ee4/films/river","contentType":"text/html","body":"<h1 class=\"titre-lettres\">Quiet River</h1><section data-premium><iframe class=\"lecteur__film\" src=\"/player/river\"></iframe></section>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "ambiguous-spaced-and-compact-masters",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.yablom.movie.p.65b2ee4.films.river"},
+      "grants": ["https://zagziv.com"],
+      "playbackProvider": "yablom",
+      "responses": [{"url":"https://zagziv.com/65b2ee4/films/river","contentType":"text/html","body":"<h1 class=\"titre-lettres\">Quiet River</h1><iframe class=\"lecteur__film\" src=\"/player/river\"></iframe>","expectRequest":{"credential":"none","cookie":false}},{"url":"https://zagziv.com/player/river","contentType":"text/html","body":"<script>const a = {file: \"https://video.example.org/river.m3u8\"};</script><script>const b={\"file\" : \"https://video.example.org/other.m3u8\"}</script>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "no-script-expression-as-url",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.yablom.movie.p.65b2ee4.films.river"},
+      "grants": ["https://zagziv.com"],
+      "playbackProvider": "yablom",
+      "responses": [{"url":"https://zagziv.com/65b2ee4/films/river","contentType":"text/html","body":"<h1 class=\"titre-lettres\">Quiet River</h1><iframe class=\"lecteur__film\" src=\"/player/river\"></iframe>","expectRequest":{"credential":"none","cookie":false}},{"url":"https://zagziv.com/player/river","contentType":"text/html","body":"<script>const a = {\"file\": \"https://video.example.org/river.m3u8\" + value};</script>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "offset-must-match-selected-page",
+      "request": {"op":"search","query":"Quiet River","page":2,"filters":[]},
+      "responses": [{"url":"https://zagziv.com/65b2ee4/api_search.php?searchword=Quiet+River&offset=20&limit=20&folder=65b2ee4&pr=zagziv","contentType":"application/json","body":"{\"films\":[{\"title\":\"Quiet River\",\"link\":\"/65b2ee4/films/river\"},{\"title\":\"A Different Site\",\"link\":\"https://untrusted.example.org/listing\"}],\"hasMore\":true,\"offset\":0}","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.stale"
+    },
+    {
       "name": "public-search",
       "request": {
         "op": "search",

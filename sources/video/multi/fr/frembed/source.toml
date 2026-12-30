@@ -1,7 +1,8 @@
 id = "org.omnira.fr.frembed"
 name = "Frembed"
 lang = "fr"
-version = 4
+version = 5
+last_updated = "20261230"
 abi = 1
 public_preview = true
 supported_types = ["movie","series"]

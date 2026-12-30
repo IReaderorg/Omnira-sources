@@ -3,6 +3,60 @@
   "source": "org.omnira.fr.purstream",
   "cases": [
     {
+      "name": "search-page-two-after-filtering",
+      "request": {"op":"search","query":"River","page":2,"filters":[]},
+      "responses": [{"url":"https://api.purstream.bot/api/v1/search-bar/search/River","body":"{\"type\":\"success\",\"data\":{\"items\":{\"movies\":{\"items\":[{\"id\":1,\"type\":\"movie\",\"title\":\"Film 0\"},{\"id\":2,\"type\":\"movie\",\"title\":\"Film 1\"},{\"id\":3,\"type\":\"movie\",\"title\":\"Film 2\"},{\"id\":4,\"type\":\"movie\",\"title\":\"Film 3\"},{\"id\":5,\"type\":\"movie\",\"title\":\"Film 4\"},{\"id\":6,\"type\":\"movie\",\"title\":\"Film 5\"},{\"id\":7,\"type\":\"movie\",\"title\":\"Film 6\"},{\"id\":8,\"type\":\"movie\",\"title\":\"Film 7\"},{\"id\":9,\"type\":\"movie\",\"title\":\"Film 8\"},{\"id\":10,\"type\":\"movie\",\"title\":\"Film 9\"},{\"id\":11,\"type\":\"movie\",\"title\":\"Film 10\"},{\"id\":12,\"type\":\"movie\",\"title\":\"Film 11\"},{\"id\":13,\"type\":\"movie\",\"title\":\"Film 12\"},{\"id\":14,\"type\":\"movie\",\"title\":\"Film 13\"},{\"id\":15,\"type\":\"movie\",\"title\":\"Film 14\"},{\"id\":16,\"type\":\"movie\",\"title\":\"Film 15\"},{\"id\":17,\"type\":\"movie\",\"title\":\"Film 16\"},{\"id\":18,\"type\":\"movie\",\"title\":\"Film 17\"},{\"id\":19,\"type\":\"movie\",\"title\":\"Film 18\"},{\"id\":20,\"type\":\"movie\",\"title\":\"Film 19\"},{\"id\":21,\"type\":\"movie\",\"title\":\"Film 20\"},{\"id\":22,\"type\":\"movie\",\"title\":\"Film 21\"},{\"id\":23,\"type\":\"movie\",\"title\":\"Film 22\"},{\"id\":24,\"type\":\"movie\",\"title\":\"Film 23\"},{\"id\":25,\"type\":\"movie\",\"title\":\"Film 24\"},{\"id\":26,\"type\":\"movie\",\"title\":\"Film 25\"},{\"id\":27,\"type\":\"movie\",\"title\":\"Film 26\"},{\"id\":28,\"type\":\"movie\",\"title\":\"Film 27\"},{\"id\":29,\"type\":\"movie\",\"title\":\"Film 28\"},{\"id\":30,\"type\":\"movie\",\"title\":\"Film 29\"},{\"id\":31,\"type\":\"movie\",\"title\":\"Film 30\"},{\"id\":32,\"type\":\"movie\",\"title\":\"Film 31\"},{\"id\":33,\"type\":\"movie\",\"title\":\"Film 32\"},{\"id\":34,\"type\":\"movie\",\"title\":\"Film 33\"},{\"id\":35,\"type\":\"movie\",\"title\":\"Film 34\"},{\"id\":36,\"type\":\"movie\",\"title\":\"Film 35\"},{\"id\":37,\"type\":\"movie\",\"title\":\"Film 36\"},{\"id\":38,\"type\":\"movie\",\"title\":\"Film 37\"},{\"id\":39,\"type\":\"movie\",\"title\":\"Film 38\"},{\"id\":40,\"type\":\"movie\",\"title\":\"Film 39\"},{\"id\":41,\"type\":\"movie\",\"title\":\"Film 40\"},{\"id\":42,\"type\":\"movie\",\"title\":\"Film 41\"},{\"id\":43,\"type\":\"movie\",\"title\":\"Film 42\"},{\"id\":44,\"type\":\"movie\",\"title\":\"Film 43\"},{\"id\":45,\"type\":\"movie\",\"title\":\"Film 44\"},{\"id\":46,\"type\":\"movie\",\"title\":\"Film 45\"},{\"id\":47,\"type\":\"movie\",\"title\":\"Film 46\"},{\"id\":48,\"type\":\"movie\",\"title\":\"Film 47\"},{\"id\":49,\"type\":\"movie\",\"title\":\"Film 48\"},{\"id\":50,\"type\":\"movie\",\"title\":\"Film 49\"},{\"id\":51,\"type\":\"movie\",\"title\":\"Film 50\"},{\"id\":52,\"type\":\"movie\",\"title\":\"Film 51\"},{\"id\":53,\"type\":\"movie\",\"title\":\"Film 52\"},{\"id\":54,\"type\":\"movie\",\"title\":\"Film 53\"},{\"id\":55,\"type\":\"movie\",\"title\":\"Film 54\"},{\"id\":56,\"type\":\"movie\",\"title\":\"Film 55\"},{\"id\":57,\"type\":\"movie\",\"title\":\"Film 56\"},{\"id\":58,\"type\":\"movie\",\"title\":\"Film 57\"},{\"id\":59,\"type\":\"movie\",\"title\":\"Film 58\"},{\"id\":60,\"type\":\"movie\",\"title\":\"Film 59\"},{\"id\":61,\"type\":\"movie\",\"title\":\"Film 60\"},{\"id\":62,\"type\":\"movie\",\"title\":\"Film 61\"},{\"id\":63,\"type\":\"movie\",\"title\":\"Film 62\"},{\"id\":64,\"type\":\"movie\",\"title\":\"Film 63\"},{\"id\":508,\"type\":\"tv\",\"title\":\"River\",\"published\":true},{\"type\":\"people\",\"title\":\"River\",\"id\":9},{\"id\":9,\"type\":\"movie\",\"title\":\"River\",\"adult\":true}]}}}}","contentType":"application/json"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://api.purstream.bot/serie/508","title":"River"}],"has_next_page":false}}
+    },
+    {
+      "name": "no-search-rows-in-locked-response",
+      "request": {"op":"search","query":"River","page":1,"filters":[]},
+      "responses": [{"url":"https://api.purstream.bot/api/v1/search-bar/search/River","body":"{\"type\":\"success\",\"data\":{\"items\":{\"movies\":{\"items\":[{\"id\":508,\"type\":\"tv\",\"title\":\"River\",\"published\":true},{\"type\":\"people\",\"title\":\"River\",\"id\":9},{\"id\":9,\"type\":\"movie\",\"title\":\"River\",\"adult\":true}]}},\"requiresLogin\":true}}","contentType":"application/json"}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "second-catalog-page-preserves-next",
+      "request": {"op":"book_list","page":2,"listing_id":"tv","filters":[]},
+      "responses": [{"url":"https://api.purstream.bot/api/v1/catalog/movies?page=2&sortBy=newest&types=tv&categoriesIds=*&franchisesIds=*&displayMode=large&perPage=20","body":"{\"type\":\"success\",\"data\":{\"items\":{\"current_page\":2,\"last_page\":3,\"data\":[{\"id\":508,\"type\":\"tv\",\"title\":\"River\",\"published\":true},{\"type\":\"people\",\"title\":\"River\",\"id\":9},{\"id\":9,\"type\":\"movie\",\"title\":\"River\",\"adult\":true}]}}}","contentType":"application/json"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://api.purstream.bot/serie/508","title":"River"}],"has_next_page":true}}
+    },
+    {
+      "name": "foreign-show-in-season-response",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"serie/508"},
+      "responses": [{"url":"https://api.purstream.bot/api/v1/media/508/sheet","body":"{\"type\":\"success\",\"data\":{\"items\":{\"id\":508,\"type\":\"tv\",\"title\":\"River\",\"published\":true}}}","contentType":"application/json"},{"url":"https://api.purstream.bot/api/v1/media/508/seasons","body":"{\"type\":\"success\",\"data\":{\"items\":[{\"season\":1,\"episodes\":[{\"episode\":2,\"name\":\"Clear\"},{\"episode\":1,\"name\":\"Spring\"}],\"media_id\":507}]}}","contentType":"application/json"}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "private-episode-alias-cannot-reappear",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"serie/508"},
+      "responses": [{"url":"https://api.purstream.bot/api/v1/media/508/sheet","body":"{\"type\":\"success\",\"data\":{\"items\":{\"id\":508,\"type\":\"tv\",\"title\":\"River\",\"published\":true}}}","contentType":"application/json"},{"url":"https://api.purstream.bot/api/v1/media/508/seasons","body":"{\"type\":\"success\",\"data\":{\"items\":[{\"season\":1,\"episodes\":[{\"episode\":2,\"name\":\"Clear\"},{\"episode\":1,\"name\":\"Spring\"},{\"episode\":2,\"locked\":true}]}]}}","contentType":"application/json"}],
+      "expect": {"kind":"content","work":{"key":"serie/508","kind":"series","metadata":{"omnira.playback.provider.purstream":{"values":{"origin":"https://api.purstream.bot"}}},"parts":[{"key":"p.serie.508.1.1","segments":[{"key":"main","kind":"video","tracks":[{"kind":"video","key":"purstream","server":"Purstream","deferred_key":"links.v1.builtin.purstream.series.p.serie.508.1.1"}]}]}]}}
+    },
+    {
+      "name": "paid-copy-hides-master",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.purstream.series.p.serie.508.1.2"},
+      "playbackProvider": "purstream",
+      "grants": ["https://api.purstream.bot"],
+      "responses": [{"url":"https://api.purstream.bot/api/v1/stream/508/episode?season=1&episode=2","body":"{\"type\":\"success\",\"data\":{\"items\":{\"season\":1,\"episode\":2,\"sources\":[{\"source_name\":\"Pulse | 720p | VF\",\"stream_url\":\"https://media.example.org/r.mp4\",\"format\":\"mp4\"},{\"source_name\":\"Pulse | 720p | VF\",\"stream_url\":\"https://media.example.org/r.mp4\",\"format\":\"mp4\",\"locked\":true}]}}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "matching-french-sidecar",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.purstream.series.p.serie.508.1.2"},
+      "playbackProvider": "purstream",
+      "grants": ["https://api.purstream.bot"],
+      "responses": [{"url":"https://api.purstream.bot/api/v1/stream/508/episode?season=1&episode=2","body":"{\"type\":\"success\",\"data\":{\"items\":{\"season\":1,\"episode\":2,\"sources\":[{\"source_name\":\"Pulse | 720p | VF\",\"stream_url\":\"https://media.example.org/r.mp4\",\"format\":\"mp4\",\"subtitles\":[{\"file\":\"https://media.example.org/bad.vtt\",\"lang\":\"en\",\"episode\":1},{\"file\":\"https://media.example.org/fr.vtt\",\"lang\":\"fr\",\"episode\":2,\"season\":1,\"media_id\":508}]},{\"source_name\":\"Pulse | 1080p | VOSTFR\",\"stream_url\":\"https://media.example.org/v.m3u8\",\"format\":\"hls\"},{\"source_name\":\"Other\",\"stream_url\":\"https://media.example.org/preview.mov\",\"drm\":true}]}}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"content","work":{"parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","label":"720p · VF","language":"fr","server":"Pulse","format":"mp4"},{"kind":"video","label":"1080p · VOSTFR","server":"Pulse","format":"hls","adaptive":true},{"kind":"subtitle","format":"vtt","language":"fr","url":"https://media.example.org/fr.vtt"}]}]}]}}
+    },
+    {
+      "name": "explicit-source-height-with-language",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.purstream.series.p.serie.508.1.2"},
+      "playbackProvider": "purstream",
+      "grants": ["https://api.purstream.bot"],
+      "responses": [{"url":"https://api.purstream.bot/api/v1/stream/508/episode?season=1&episode=2","body":"{\"type\":\"success\",\"data\":{\"items\":{\"season\":1,\"episode\":2,\"sources\":[{\"source_name\":\"Pulse | VF\",\"stream_url\":\"https://media.example.org/r.mp4\",\"format\":\"mp4\",\"height\":720,\"width\":1280},{\"source_name\":\"Pulse | 1080p | VOSTFR\",\"stream_url\":\"https://media.example.org/v.m3u8\",\"format\":\"hls\"},{\"source_name\":\"Other\",\"stream_url\":\"https://media.example.org/preview.mov\",\"drm\":true}]}}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"content","work":{"parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","label":"720p · VF","language":"fr","server":"Pulse","format":"mp4","height":720,"width":1280},{"kind":"video","label":"1080p · VOSTFR","server":"Pulse","format":"hls","adaptive":true}]}]}]}}
+    },
+    {
       "name": "selected-public-search",
       "request": {
         "op": "search",
