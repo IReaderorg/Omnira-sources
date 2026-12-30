@@ -19,7 +19,7 @@ use std::hash::{DefaultHasher, Hasher};
 const SITE: &str = "https://coani.net";
 const API: &str = "https://coani.net/api/public/film";
 struct Coani;
-type CoaniGuest = Guest<Coani, 4>;
+type CoaniGuest = Guest<Coani, 5>;
 omnira_source_sdk::export_extended_source!(CoaniGuest);
 
 fn slug(s: &str) -> bool {
@@ -54,9 +54,14 @@ fn allow(item: &Value) -> bool {
             "drm",
             "headers",
             "protected",
+            "expired",
+            "private",
+            "license",
+            "encrypted",
         ]
         .iter()
         .all(|f| item[*f].is_null() || item[*f] == false)
+        && item.get("available").is_none_or(|v| v == true)
 }
 
 fn poster(url: &str) -> Option<String> {
@@ -77,6 +82,9 @@ fn card(path: &str, title: &str, art: Option<&str>) -> Option<BookItem> {
 fn search_page(term: &str, books: &mut BTreeMap<String, BookItem>) -> Result<()> {
     let q = encode_query_component(term).replace("%20", "+");
     let data: Value = decode(&get(&format!("{API}/catalog?search={q}"))?)?;
+    if !allow(&data) {
+        return Err(Fail::Permission);
+    }
     for item in data["data"]
         .as_array()
         .ok_or(Fail::InvalidResponse)?
@@ -84,7 +92,7 @@ fn search_page(term: &str, books: &mut BTreeMap<String, BookItem>) -> Result<()>
         .take(128)
     {
         let row = &item["data"];
-        if !allow(row) {
+        if !allow(item) || !allow(row) {
             continue;
         }
         let (Some(show), Some(season), Some(name)) = (
@@ -152,6 +160,12 @@ fn lookup(slug: &str) -> Result<Season> {
     if !allow(&body) || !allow(data) || !allow(&data["film"]) {
         return Err(Fail::Permission);
     }
+    if data
+        .get("seo_slug")
+        .is_some_and(|v| v.as_str() != Some(slug))
+    {
+        return Err(Fail::Stale);
+    }
     Ok(Season {
         film: number(&data["film"]["id"]).ok_or(Fail::InvalidResponse)?,
         id: number(&data["id"]).ok_or(Fail::InvalidResponse)?,
@@ -172,6 +186,7 @@ fn episodes(season: u32) -> Result<Value> {
 
 fn group(data: &Value, id: u32) -> Result<BTreeMap<u32, Vec<&Value>>> {
     let mut rows: BTreeMap<u32, Vec<&Value>> = BTreeMap::new();
+    let mut denied = BTreeSet::new();
     for wrapper in data["data"].as_array().ok_or(Fail::InvalidResponse)? {
         let row = &wrapper["data"];
         if !row["season"]["id"].is_null() && number(&row["season"]["id"]) != Some(id) {
@@ -187,7 +202,12 @@ fn group(data: &Value, id: u32) -> Result<BTreeMap<u32, Vec<&Value>>> {
             && stream(row).is_some()
         {
             voices.push(row);
+        } else if let Some(url) = stream(row) {
+            denied.insert((n, url));
         }
+    }
+    for (&n, voices) in &mut rows {
+        voices.retain(|row| stream(row).is_some_and(|url| !denied.contains(&(n, url))));
     }
     Ok(rows)
 }
@@ -369,7 +389,16 @@ impl Site for Coani {
             })
             .collect();
         Ok(BookPage {
-            has_next_page: !books.is_empty() && page < 1000,
+            has_next_page: !books.is_empty() && page < 1000 && {
+                let target = format!("/?page={}", page + 1);
+                web::rows(&body, "a[href*='?page=']", &[("", "href")], 128)?
+                    .iter()
+                    .filter_map(|r| web::field(r, 0))
+                    .any(|href| {
+                        let href = href.strip_prefix(SITE).unwrap_or(href);
+                        href == target || href == &target[1..]
+                    })
+            },
             books,
         })
     }
