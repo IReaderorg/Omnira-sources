@@ -239,7 +239,7 @@ fn content_id(value: &str) -> ResultOf<&str> {
         || value.len() > 128
         || !value
             .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b == '_' || b == '-')
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
     {
         return Err(DENIED.into());
     }
