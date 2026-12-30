@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.asurascans",
+  "cases": [
+    {
+      "name": "catalog-local-cover",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.asurascans.com/api/series?offset=0&limit=20&sort=latest&order=desc",
+          "contentType": "application/json",
+          "body": "{\"data\": [{\"title\": \"Example\", \"slug\": \"example\", \"cover\": \"https://asurascans.com/asura-images/covers/example.webp\"}], \"meta\": {\"has_more\": false}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://asurascans.com/series/example",
+              "title": "Example",
+              "cover_url": "https://asurascans.com/asura-images/covers/example.webp"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "catalog-without-extra-cover-grant",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.asurascans.com/api/series?offset=0&limit=20&sort=latest&order=desc",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"title\":\"Example\",\"slug\":\"example\",\"coverUrl\":\"https://cdn.asurascans.com/asura-images/covers/example.webp?v=456\"}],\"meta\":{\"has_more\":false}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://asurascans.com/series/example",
+              "title": "Example",
+              "cover_url": null
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    }
+  ]
+}

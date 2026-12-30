@@ -20,17 +20,21 @@ pub fn cover(base: &str, value: Option<String>) -> Option<String> {
 }
 
 pub fn catalog_cover(base: &str, value: Option<String>, cover_hosts: bool) -> Option<String> {
-    let url = super::absolute(base, &value?).ok()?;
-    if !cover_hosts {
-        super::local(&url).ok()?;
-    }
+    let raw = value?;
+    let url = if cover_hosts {
+        super::absolute(base, &raw).ok()?
+    } else {
+        super::link(base, &raw).ok()?
+    };
     // Public cover versions are cache hints. Never persist a signed query.
     match url.split_once('?') {
         None => Some(url),
         Some((path, query)) => {
             let version = query.strip_prefix("v=").unwrap_or(query);
-            (!version.is_empty() && version.len() <= 20 && version.bytes().all(|c| c.is_ascii_digit()))
-                .then(|| path.to_owned())
+            (!version.is_empty()
+                && version.len() <= 20
+                && version.bytes().all(|c| c.is_ascii_digit()))
+            .then(|| path.to_owned())
         }
     }
 }

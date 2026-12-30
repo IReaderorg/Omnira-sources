@@ -2,6 +2,10 @@
 
 Start with the ABI 1 interface in [the public SDK](https://github.com/IReaderorg/Omnira/blob/d993f3ade94f4b9e38eb5d93d0c4318bceee9d79/engine/source_sdk/src/lib.rs). This repository is the only checkout a source author needs. The app supplies the sandbox and heavy libraries. The source ships one small WASM module and, optionally, a separate PNG icon.
 
+## Source maintenance date
+
+On a new source or a functional change, put `last_updated = "20261230"` immediately below its version in `source.toml`, using the actual date in YYYYMMDD format. Keep the date quoted. It records the last source edit and does not assert a successful live test. Leave unrelated entries untouched.
+
 ## One workspace and release history
 
 Branch from main for each change. Use `source/<type>/<name>`, `fix/<type>/<issue>` or `sdk/<change>`. Keep stable IDs across moves. Put reusable factories in `templates/`, shared extractors in `extractors/`, optional plugins in `plugins/` and only disposable experiments or synthetic providers in `local-trials/`. Keep real provider drafts under `sources/` with `draft = true`. The category organizes code. Declare actual formats with `supported_types` in each identity's manifest. Limits and network grants still apply per identity.

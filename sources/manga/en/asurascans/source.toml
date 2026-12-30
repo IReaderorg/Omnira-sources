@@ -2,6 +2,7 @@ id = "org.omnira.en.asurascans"
 name = "Asura Scans"
 lang = "en"
 version = 4
+last_updated = "20261230"
 abi = 1
 public_preview = true
 supported_types = ["manhwa"]
