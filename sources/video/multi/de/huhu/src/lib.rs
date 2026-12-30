@@ -16,7 +16,7 @@ const API: &str = "https://mhub.mx";
 const PLAYER: &str = "https://huhu.to";
 
 struct Huhu;
-type HuhuGuest = Guest<Huhu, 4>;
+type HuhuGuest = Guest<Huhu, 5>;
 omnira_source_sdk::export_extended_source!(HuhuGuest);
 
 fn decimal(v: &str) -> bool {
@@ -41,6 +41,7 @@ fn visible(row: &Value) -> bool {
             "requiresAuth",
             "paid",
             "geoBlocked",
+            "expired",
             "isDrm",
             "cookie",
             "requestHeaders",
@@ -85,6 +86,9 @@ fn catalog(kind: &str, mode: &str) -> Result<Vec<BookItem>> {
     let json: Value = decode(&get(&format!(
         "{API}/tmdb/catalog/{suffix}.json?{mode}&language=de"
     ))?)?;
+    if !visible(&json) {
+        return Err(Fail::Unavailable);
+    }
     let items = json["items"]
         .as_array()
         .filter(|items| items.len() <= 256)
@@ -275,8 +279,37 @@ fn episodes(info: &Value, req: &Request) -> Result<Page> {
 
 // Never treat a multi-language label as a promise that each audio track
 // exists. Let the media player obtain individual tracks from the playlist.
+fn matches_episode(row: &Value, expected: &str) -> bool {
+    let fields = expected.split(':').collect::<Vec<_>>();
+    let [_, _, season, episode] = fields.as_slice() else {
+        return true;
+    };
+    [
+        ("season", season),
+        ("episode", episode),
+        ("season_number", season),
+        ("episode_number", episode),
+    ]
+    .into_iter()
+    .all(|(k, n)| {
+        row.get(k).is_none_or(|v| {
+            v.as_str() == Some(*n) || v.as_u64().is_some_and(|x| x.to_string() == *n)
+        })
+    })
+}
+
+fn language_tag(name: &str) -> Option<&str> {
+    match name.trim().to_ascii_lowercase().as_str() {
+        "deutsch" | "german" => Some("de"),
+        "englisch" | "english" => Some("en"),
+        _ => language(name),
+    }
+}
+
 fn offers(json: &Value, expected: &str) -> Result<Vec<Value>> {
-    if !json["id"].is_null() && json["id"].as_str() != Some(expected) {
+    if !matches_episode(json, expected)
+        || !json["id"].is_null() && json["id"].as_str() != Some(expected)
+    {
         return Err(Fail::Stale);
     }
     if !visible(json) {
@@ -287,7 +320,10 @@ fn offers(json: &Value, expected: &str) -> Result<Vec<Value>> {
         .filter(|a| a.len() <= 128)
         .ok_or(Fail::InvalidResponse)?;
     let mut result = vec![];
-    for row in sources.iter().filter(|s| visible(s)) {
+    for row in sources
+        .iter()
+        .filter(|s| visible(s) && matches_episode(s, expected))
+    {
         let Some(url) = row["url"].as_str().and_then(https) else {
             continue;
         };
@@ -304,7 +340,7 @@ fn offers(json: &Value, expected: &str) -> Result<Vec<Value>> {
             }
         }
         if let Some([v]) = row["languages"].as_array().map(Vec::as_slice)
-            && let Some(tag) = v.as_str().and_then(language)
+            && let Some(tag) = v.as_str().and_then(language_tag)
             && matches!(tag.split(['-', '_']).next().map(str::len), Some(2 | 3))
         {
             src["lang"] = tag.into();

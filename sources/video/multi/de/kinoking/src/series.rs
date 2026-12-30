@@ -17,8 +17,14 @@ fn imdb(value: &str) -> bool {
         .is_some_and(|v| (7..=12).contains(&v.len()) && v.bytes().all(|b| b.is_ascii_digit()))
 }
 
+// PHP tables can serialize numeric coordinates as decimal strings.
+fn integer(n: &Value) -> Option<u64> {
+    n.as_u64()
+        .or_else(|| n.as_str().filter(|s| number(s))?.parse().ok())
+}
+
 fn ordinal(n: &Value) -> Option<u32> {
-    let v = u32::try_from(n.as_u64()?).ok()?;
+    let v = u32::try_from(integer(n)?).ok()?;
     (1..=999_999).contains(&v).then_some(v)
 }
 
@@ -34,16 +40,12 @@ pub fn entries(id: &str, imdb_id: &str, tmdb: &str, episodes: &Value) -> Result<
     let mut keys = BTreeSet::new();
     let mut out = Vec::new();
     for row in rows {
-        if !public(row) || row["link_count"].as_u64().is_none_or(|n| n == 0) {
+        if !public(row) || integer(&row["link_count"]).is_none_or(|n| n == 0) {
             continue;
         }
-        if row["series_id"]
-            .as_u64()
-            .is_none_or(|n| n.to_string() != id)
+        if integer(&row["series_id"]).is_none_or(|n| n.to_string() != id)
             || !row["tmdb_series_id"].is_null()
-                && row["tmdb_series_id"]
-                    .as_u64()
-                    .is_none_or(|n| n.to_string() != tmdb)
+                && integer(&row["tmdb_series_id"]).is_none_or(|n| n.to_string() != tmdb)
         {
             return Err(Fail::Stale);
         }

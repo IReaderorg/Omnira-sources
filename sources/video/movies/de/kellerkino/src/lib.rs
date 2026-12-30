@@ -24,7 +24,12 @@ fn movie_page(path: &str, body: &str) -> Result<String> {
     let title = field(root, 0).ok_or(Failure::Unavailable)?;
     for row in rows(body, "link[rel=canonical]", &[("", "href")], 2)? {
         let href = field(&row, 0).ok_or(Failure::Stale)?;
-        if href != format!("{}/{path}", Kellerkino::BASE) && href != format!("/{path}") {
+        if href
+            .strip_prefix(Kellerkino::BASE)
+            .unwrap_or(href)
+            .trim_end_matches('/')
+            != format!("/{}", path.trim_end_matches('/'))
+        {
             return Err(Failure::Stale);
         }
     }
@@ -33,7 +38,7 @@ fn movie_page(path: &str, body: &str) -> Result<String> {
         "[data-drm]:not(iframe), [data-license]:not(iframe), [data-encrypted]:not(iframe), [data-requires-login], ",
         "form input[type=password], [itemprop=isAccessibleForFree][content=false]"
     );
-    if !rows(body, blocked, &[("", "class")], 1)?.is_empty() {
+    if !rows(body, blocked, &[("", "class")], 64)?.is_empty() {
         return Err(Failure::Permission);
     }
     Ok(title.to_owned())
@@ -79,12 +84,22 @@ impl Web for Kellerkino {
     fn search(query: &str, page: u32) -> Result<BookPage> {
         let query = encode_query_component(query);
         let body = web::fetch::<Self>(&format!("{}/seite/{page}/?s={query}", Self::BASE))?;
-        let next = format!("/seite/{}/?s={query}", page + 1);
+        let next = format!("/seite/{}/?s=", page + 1);
         let more = page < 1000
-            && rows(&body, "a.next[href], a[rel=next]", &[("", "href")], 4)?
-                .iter()
-                .filter_map(|row| field(row, 0))
-                .any(|href| href.strip_prefix(Self::BASE).unwrap_or(href) == next);
+            && rows(
+                &body,
+                "a.next[href], a[rel~=next], link[rel~=next]",
+                &[("", "href")],
+                32,
+            )?
+            .iter()
+            .filter_map(|row| field(row, 0))
+            .any(|href| {
+                href.strip_prefix(Self::BASE)
+                    .unwrap_or(href)
+                    .strip_prefix(&next)
+                    .is_some_and(|encoded| encoded.replace('+', "%20") == query)
+            });
         web::catalog::<Self>(
             &body,
             "article.movie-card",

@@ -31,7 +31,7 @@ struct Catalog {
     top10: Vec<String>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, PartialEq)]
 struct Film {
     id: String,
     t: String,
@@ -137,12 +137,9 @@ fn selected(data: &Catalog, id: &str) -> Result<usize> {
         return Err(Fail::Unavailable);
     }
     let title = current.title.to_lowercase();
-    if data
-        .films
-        .iter()
-        .enumerate()
-        .any(|(i, f)| i != n && (f.id == id || f.title.trim().to_lowercase() == title))
-    {
+    if data.films.iter().enumerate().any(|(i, f)| {
+        i != n && f != current && (f.id == id || f.title.trim().to_lowercase() == title)
+    }) {
         return Err(Fail::Stale);
     }
     Ok(n)
@@ -181,6 +178,8 @@ fn selection(id: &str) -> Result<(Film, Value)> {
 
 fn direct(reply: &Value) -> Result<(&str, &'static str)> {
     if reply["ready"] != true
+        || reply.get("available").is_some_and(|v| v != true)
+        || reply["expired"] == true
         || !renditions::direct(reply)
         || [
             "locked",
@@ -222,7 +221,14 @@ fn page(data: &Catalog, section: &str, query: Option<&str>, n: u32) -> BookPage 
     let mut rows: Vec<_> = data.films.iter().filter(|f| f.available()).collect();
     if let Some(word) = query {
         let word = word.to_lowercase();
-        rows.retain(|f| f.title.to_lowercase().contains(&word));
+        let terms = word
+            .split(|c: char| !c.is_alphanumeric())
+            .filter(|v| !v.is_empty())
+            .collect::<Vec<_>>();
+        rows.retain(|f| {
+            let title = f.title.to_lowercase();
+            title.contains(&word) || (!terms.is_empty() && terms.iter().all(|t| title.contains(t)))
+        });
         rows.sort_by_key(|f| std::cmp::Reverse(f.votes.unwrap_or_default()));
     } else if section == "popular" {
         let by_id: BTreeMap<_, _> = rows.iter().map(|&f| (f.id.as_str(), f)).collect();
@@ -256,7 +262,7 @@ fn page(data: &Catalog, section: &str, query: Option<&str>, n: u32) -> BookPage 
 }
 
 impl Service for FilmFrei {
-    const VERSION: u32 = 4;
+    const VERSION: u32 = 5;
     const ID: &'static str = "org.omnira.de.filmfrei24";
     const NAME: &'static str = "FilmFrei24";
     const LANGUAGE: &'static str = "de";
