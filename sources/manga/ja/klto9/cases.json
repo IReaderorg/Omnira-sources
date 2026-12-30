@@ -1,0 +1,375 @@
+{
+  "version": 1,
+  "source": "org.omnira.ja.klto9",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://klto9.com/manga-list.html?listType=pagination&page=1&sort=views&sort_type=DESC",
+          "body": "<article class=\"manga-update-card\"><h3 class=\"update-title\"><a href=\"/teap-star.html\">星</a></h3><img class=\"update-cover-img\" src=\"/cover.jpg\"></article><a class=\"pagination-btn\" title=\"Next Page\"></a>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://klto9.com/teap-star.html",
+              "title": "星",
+              "cover_url": "https://klto9.com/cover.jpg"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://klto9.com/manga-list.html?listType=pagination&page=1&sort=last_update&sort_type=DESC",
+          "body": "<article class=\"manga-update-card\"><h3 class=\"update-title\"><a href=\"/teap-star.html\">星</a></h3><img class=\"update-cover-img\" src=\"/cover.jpg\"></article>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://klto9.com/teap-star.html",
+              "title": "星",
+              "cover_url": "https://klto9.com/cover.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "star",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://klto9.com/manga-list.html?listType=pagination&page=1&title=star&sort=last_update&sort_type=DESC",
+          "body": "<article class=\"manga-update-card\"><h3 class=\"update-title\"><a href=\"/teap-star.html\">星</a></h3><img class=\"update-cover-img\" src=\"/cover.jpg\"></article>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://klto9.com/teap-star.html",
+              "title": "星",
+              "cover_url": "https://klto9.com/cover.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "linked",
+      "request": {
+        "op": "search",
+        "query": "https://klto9.com/zmqs-star-chapter-2.html",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://klto9.com/teap-star.html",
+          "body": "<h1 class=\"cinema-title\">星</h1><span class=\"poster-status-chip\">Ongoing</span><div id=\"btn-manga-bookmark\" data-cover=\"/cover.jpg\"></div><a class=\"cinema-genre-pill\">宇宙</a><div id=\"synopsis-content\">夜</div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://klto9.com/teap-star.html",
+              "title": "星",
+              "cover_url": "https://klto9.com/cover.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://klto9.com/teap-star.html"
+      },
+      "responses": [
+        {
+          "url": "https://klto9.com/teap-star.html",
+          "body": "<h1 class=\"cinema-title\">星</h1><span class=\"poster-status-chip\">Ongoing</span><div id=\"btn-manga-bookmark\" data-cover=\"/cover.jpg\"></div><a class=\"cinema-genre-pill\">宇宙</a><div id=\"synopsis-content\">夜</div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://klto9.com/teap-star.html",
+          "title": "星",
+          "cover_url": "https://klto9.com/cover.jpg",
+          "status": "Ongoing",
+          "description": "夜",
+          "genres": [
+            "宇宙"
+          ]
+        }
+      }
+    },
+    {
+      "name": "chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://klto9.com/teap-star.html"
+      },
+      "responses": [
+        {
+          "url": "https://klto9.com/star000000000000000000000.lst?manga=star",
+          "body": "[{\"manga\": \"star\", \"id\": \"s42\", \"chapter\": \"2.0\", \"name\": \"雨\", \"last_update\": \"2025-12-01 12:00:00\"}]",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://klto9.com/teap-star.html/episode/s42",
+              "title": "Chapter 2 - 雨"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "teap-star.html"
+      },
+      "responses": [
+        {
+          "url": "https://klto9.com/star000000000000000000000.lst?manga=star",
+          "body": "[{\"manga\": \"star\", \"id\": \"s42\", \"chapter\": \"2.0\", \"name\": \"雨\", \"last_update\": \"2025-12-01 12:00:00\"}]",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "teap-star.html",
+          "kind": "manga",
+          "language": "ja",
+          "parts": [
+            {
+              "key": "teap-star.html/episode/s42",
+              "kind": "chapter",
+              "title": "Chapter 2 - 雨"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selected",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "teap-star.html",
+        "part_key": "teap-star.html/episode/s42"
+      },
+      "responses": [
+        {
+          "url": "https://klto9.com/star000000000000000000000.lst?manga=star",
+          "body": "[{\"manga\": \"star\", \"id\": \"s42\", \"chapter\": \"2.0\", \"name\": \"雨\", \"last_update\": \"2025-12-01 12:00:00\"}]",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://klto9.com/s42000000000000000000000000000.iog?cid=s42",
+          "body": "<img src=\"data:image/png;base64,AA\" data-pagespeed-lazy-src=\"/z.jpg\"><img src=\"/a.jpg\">",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "teap-star.html",
+          "kind": "manga",
+          "language": "ja",
+          "parts": [
+            {
+              "key": "teap-star.html/episode/s42",
+              "kind": "chapter",
+              "title": "Chapter 2 - 雨",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://klto9.com/z.jpg"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://klto9.com/a.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "chapter-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://klto9.com/teap-star.html/episode/s42"
+      },
+      "responses": [
+        {
+          "url": "https://klto9.com/star000000000000000000000.lst?manga=star",
+          "body": "[{\"manga\": \"star\", \"id\": \"s42\", \"chapter\": \"2.0\", \"name\": \"雨\", \"last_update\": \"2025-12-01 12:00:00\"}]",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://klto9.com/s42000000000000000000000000000.iog?cid=s42",
+          "body": "<img src=\"data:image/png;base64,AA\" data-pagespeed-lazy-src=\"/z.jpg\"><img src=\"/a.jpg\">",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://klto9.com/z.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://klto9.com/a.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "wrong-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "teap-star.html",
+        "part_key": "other/episode/s42"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unlisted",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "teap-star.html",
+        "part_key": "teap-star.html/episode/gone"
+      },
+      "responses": [
+        {
+          "url": "https://klto9.com/star000000000000000000000.lst?manga=star",
+          "body": "[{\"manga\": \"star\", \"id\": \"s42\", \"chapter\": \"2.0\", \"name\": \"雨\", \"last_update\": \"2025-12-01 12:00:00\"}]",
+          "contentType": "application/json"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-chapter",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "teap-star.html",
+        "part_key": "teap-star.html/episode/s42"
+      },
+      "responses": [
+        {
+          "url": "https://klto9.com/star000000000000000000000.lst?manga=star",
+          "body": "[{\"manga\": \"moon\", \"id\": \"s42\", \"chapter\": \"2.0\"}]",
+          "contentType": "application/json"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unsafe-id",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "teap-star.html"
+      },
+      "responses": [
+        {
+          "url": "https://klto9.com/star000000000000000000000.lst?manga=star",
+          "body": "[{\"manga\": \"star\", \"id\": \"s42&n=2\", \"chapter\": \"2.0\"}]",
+          "contentType": "application/json"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "empty-reader",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "teap-star.html",
+        "part_key": "teap-star.html/episode/s42"
+      },
+      "responses": [
+        {
+          "url": "https://klto9.com/star000000000000000000000.lst?manga=star",
+          "body": "[{\"manga\": \"star\", \"id\": \"s42\", \"chapter\": \"2.0\", \"name\": \"雨\", \"last_update\": \"2025-12-01 12:00:00\"}]",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://klto9.com/s42000000000000000000000000000.iog?cid=s42",
+          "body": "<img src=\"data:image/png;base64,AA\">",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.invalid_response"
+    }
+  ]
+}

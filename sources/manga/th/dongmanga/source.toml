@@ -1,0 +1,12 @@
+id = "org.omnira.th.dongmanga"
+name = "ดองมังงะ"
+lang = "th"
+version = 1
+last_updated = "20261230"
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://dongmanga.com"]
+cover_origins = ["https://dongmanga.com"]
+description = "ดองมังงะ · th manga"

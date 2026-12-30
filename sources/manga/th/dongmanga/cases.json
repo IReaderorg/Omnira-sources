@@ -1,0 +1,399 @@
+{
+  "version": 1,
+  "source": "org.omnira.th.dongmanga",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://dongmanga.com/forum.php?mod=guide",
+          "body": "<script id=\"dz8idx\" type=\"application/json\">[{\"f\": 7, \"n\": \"เดือน\", \"s\": \"Moon\", \"v\": 70, \"u\": 42, \"c\": \"/cover.jpg\", \"g\": \"ละคร\"}, {\"f\": 8, \"n\": \"ดาว\", \"v\": 1, \"u\": 50, \"e\": 1}]</script>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://dongmanga.com/forum-7-1.html",
+              "title": "เดือน",
+              "cover_url": "https://dongmanga.com/cover.jpg"
+            },
+            {
+              "key": "https://dongmanga.com/forum-8-1.html",
+              "title": "ดาว"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://dongmanga.com/forum.php?mod=guide",
+          "body": "<script id=\"dz8idx\" type=\"application/json\">[{\"f\": 7, \"n\": \"เดือน\", \"s\": \"Moon\", \"v\": 70, \"u\": 42, \"c\": \"/cover.jpg\", \"g\": \"ละคร\"}, {\"f\": 8, \"n\": \"ดาว\", \"v\": 1, \"u\": 50, \"e\": 1}]</script>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://dongmanga.com/forum-8-1.html",
+              "title": "ดาว"
+            },
+            {
+              "key": "https://dongmanga.com/forum-7-1.html",
+              "title": "เดือน",
+              "cover_url": "https://dongmanga.com/cover.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "moon ละคร",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://dongmanga.com/forum.php?mod=guide",
+          "body": "<script id=\"dz8idx\" type=\"application/json\">[{\"f\": 7, \"n\": \"เดือน\", \"s\": \"Moon\", \"v\": 70, \"u\": 42, \"c\": \"/cover.jpg\", \"g\": \"ละคร\"}, {\"f\": 8, \"n\": \"ดาว\", \"v\": 1, \"u\": 50, \"e\": 1}]</script>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://dongmanga.com/forum-7-1.html",
+              "title": "เดือน",
+              "cover_url": "https://dongmanga.com/cover.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "link",
+      "request": {
+        "op": "search",
+        "query": "https://dongmanga.com/forum-7-2.html",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://dongmanga.com/forum-7-1.html",
+          "body": "<section class=\"dz8-sh\"><h1>เดือน</h1><div class=\"dz8-sh-cov\"><img src=\"/cover.jpg\"></div><div class=\"dz8-sh-tags\"><b class=\"dz8-stamp\">กำลังออก</b></div><div id=\"dz8desc\">Moon</div></section><script id=\"dz8chidx\" type=\"application/json\">[[\"3\", 43, \"ตอนที่ 3\", 10, 0, 1700001100, 2, 0], [\"2\", 42, \"ตอนที่ 2\", 0, 0, 1700001000, 3, 0]]</script>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://dongmanga.com/forum-7-1.html",
+              "title": "เดือน",
+              "cover_url": "https://dongmanga.com/cover.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://dongmanga.com/forum-7-1.html"
+      },
+      "responses": [
+        {
+          "url": "https://dongmanga.com/forum-7-1.html",
+          "body": "<section class=\"dz8-sh\"><h1>เดือน</h1><div class=\"dz8-sh-cov\"><img src=\"/cover.jpg\"></div><div class=\"dz8-sh-tags\"><b class=\"dz8-stamp\">กำลังออก</b></div><div id=\"dz8desc\">Moon</div></section><script id=\"dz8chidx\" type=\"application/json\">[[\"3\", 43, \"ตอนที่ 3\", 10, 0, 1700001100, 2, 0], [\"2\", 42, \"ตอนที่ 2\", 0, 0, 1700001000, 3, 0]]</script>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://dongmanga.com/forum-7-1.html",
+          "title": "เดือน",
+          "cover_url": "https://dongmanga.com/cover.jpg",
+          "description": "Moon",
+          "status": "Ongoing"
+        }
+      }
+    },
+    {
+      "name": "chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://dongmanga.com/forum-7-1.html"
+      },
+      "responses": [
+        {
+          "url": "https://dongmanga.com/forum-7-1.html",
+          "body": "<section class=\"dz8-sh\"><h1>เดือน</h1><div class=\"dz8-sh-cov\"><img src=\"/cover.jpg\"></div><div class=\"dz8-sh-tags\"><b class=\"dz8-stamp\">กำลังออก</b></div><div id=\"dz8desc\">Moon</div></section><script id=\"dz8chidx\" type=\"application/json\">[[\"3\", 43, \"ตอนที่ 3\", 10, 0, 1700001100, 2, 0], [\"2\", 42, \"ตอนที่ 2\", 0, 0, 1700001000, 3, 0]]</script>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://dongmanga.com/forum-7-1.html/episode/42",
+              "title": "ตอนที่ 2"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "forum-7-1.html"
+      },
+      "responses": [
+        {
+          "url": "https://dongmanga.com/forum-7-1.html",
+          "body": "<section class=\"dz8-sh\"><h1>เดือน</h1><div class=\"dz8-sh-cov\"><img src=\"/cover.jpg\"></div><div class=\"dz8-sh-tags\"><b class=\"dz8-stamp\">กำลังออก</b></div><div id=\"dz8desc\">Moon</div></section><script id=\"dz8chidx\" type=\"application/json\">[[\"3\", 43, \"ตอนที่ 3\", 10, 0, 1700001100, 2, 0], [\"2\", 42, \"ตอนที่ 2\", 0, 0, 1700001000, 3, 0]]</script>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "forum-7-1.html",
+          "kind": "manga",
+          "language": "th",
+          "parts": [
+            {
+              "key": "forum-7-1.html/episode/42",
+              "kind": "chapter",
+              "title": "ตอนที่ 2"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selected",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "forum-7-1.html",
+        "part_key": "forum-7-1.html/episode/42"
+      },
+      "responses": [
+        {
+          "url": "https://dongmanga.com/forum-7-1.html",
+          "body": "<section class=\"dz8-sh\"><h1>เดือน</h1><div class=\"dz8-sh-cov\"><img src=\"/cover.jpg\"></div><div class=\"dz8-sh-tags\"><b class=\"dz8-stamp\">กำลังออก</b></div><div id=\"dz8desc\">Moon</div></section><script id=\"dz8chidx\" type=\"application/json\">[[\"3\", 43, \"ตอนที่ 3\", 10, 0, 1700001100, 2, 0], [\"2\", 42, \"ตอนที่ 2\", 0, 0, 1700001000, 3, 0]]</script>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://dongmanga.com/thread-42-1-1.html",
+          "body": "<div id=\"dz8pages\" data-pg=\"sample\"></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://dongmanga.com/plugin.php?id=dong_wallet:pages",
+          "body": "{\"img\": [\"https://dongmanga.com/z.jpg\", \"https://dongmanga.com/a.jpg\"]}",
+          "contentType": "application/json",
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "forum-7-1.html",
+          "kind": "manga",
+          "language": "th",
+          "parts": [
+            {
+              "key": "forum-7-1.html/episode/42",
+              "kind": "chapter",
+              "title": "ตอนที่ 2",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://dongmanga.com/z.jpg"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://dongmanga.com/a.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "chapter-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://dongmanga.com/forum-7-1.html/episode/42"
+      },
+      "responses": [
+        {
+          "url": "https://dongmanga.com/forum-7-1.html",
+          "body": "<section class=\"dz8-sh\"><h1>เดือน</h1><div class=\"dz8-sh-cov\"><img src=\"/cover.jpg\"></div><div class=\"dz8-sh-tags\"><b class=\"dz8-stamp\">กำลังออก</b></div><div id=\"dz8desc\">Moon</div></section><script id=\"dz8chidx\" type=\"application/json\">[[\"3\", 43, \"ตอนที่ 3\", 10, 0, 1700001100, 2, 0], [\"2\", 42, \"ตอนที่ 2\", 0, 0, 1700001000, 3, 0]]</script>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://dongmanga.com/thread-42-1-1.html",
+          "body": "<div id=\"dz8pages\" data-pg=\"sample\"></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://dongmanga.com/plugin.php?id=dong_wallet:pages",
+          "body": "{\"img\": [\"https://dongmanga.com/z.jpg\", \"https://dongmanga.com/a.jpg\"]}",
+          "contentType": "application/json",
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://dongmanga.com/z.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://dongmanga.com/a.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "wrong-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "forum-7-1.html",
+        "part_key": "other/episode/42"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unlisted",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "forum-7-1.html",
+        "part_key": "forum-7-1.html/episode/gone"
+      },
+      "responses": [
+        {
+          "url": "https://dongmanga.com/forum-7-1.html",
+          "body": "<section class=\"dz8-sh\"><h1>เดือน</h1><div class=\"dz8-sh-cov\"><img src=\"/cover.jpg\"></div><div class=\"dz8-sh-tags\"><b class=\"dz8-stamp\">กำลังออก</b></div><div id=\"dz8desc\">Moon</div></section><script id=\"dz8chidx\" type=\"application/json\">[[\"3\", 43, \"ตอนที่ 3\", 10, 0, 1700001100, 2, 0], [\"2\", 42, \"ตอนที่ 2\", 0, 0, 1700001000, 3, 0]]</script>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "paid",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "forum-7-1.html",
+        "part_key": "forum-7-1.html/episode/43"
+      },
+      "responses": [
+        {
+          "url": "https://dongmanga.com/forum-7-1.html",
+          "body": "<section class=\"dz8-sh\"><h1>เดือน</h1><div class=\"dz8-sh-cov\"><img src=\"/cover.jpg\"></div><div class=\"dz8-sh-tags\"><b class=\"dz8-stamp\">กำลังออก</b></div><div id=\"dz8desc\">Moon</div></section><script id=\"dz8chidx\" type=\"application/json\">[[\"3\", 43, \"ตอนที่ 3\", 10, 0, 1700001100, 2, 0], [\"2\", 42, \"ตอนที่ 2\", 0, 0, 1700001000, 3, 0]]</script>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "preview-only",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "forum-7-1.html",
+        "part_key": "forum-7-1.html/episode/42"
+      },
+      "responses": [
+        {
+          "url": "https://dongmanga.com/forum-7-1.html",
+          "body": "<section class=\"dz8-sh\"><h1>เดือน</h1><div class=\"dz8-sh-cov\"><img src=\"/cover.jpg\"></div><div class=\"dz8-sh-tags\"><b class=\"dz8-stamp\">กำลังออก</b></div><div id=\"dz8desc\">Moon</div></section><script id=\"dz8chidx\" type=\"application/json\">[[\"3\", 43, \"ตอนที่ 3\", 10, 0, 1700001100, 2, 0], [\"2\", 42, \"ตอนที่ 2\", 0, 0, 1700001000, 3, 0]]</script>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://dongmanga.com/thread-42-1-1.html",
+          "body": "<div id=\"dz8pages\">preview</div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "end-of-list",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://dongmanga.com/forum.php?mod=guide",
+          "body": "<script id=\"dz8idx\" type=\"application/json\">[{\"f\": 7, \"n\": \"เดือน\", \"s\": \"Moon\", \"v\": 70, \"u\": 42, \"c\": \"/cover.jpg\", \"g\": \"ละคร\"}, {\"f\": 8, \"n\": \"ดาว\", \"v\": 1, \"u\": 50, \"e\": 1}]</script>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    }
+  ]
+}
