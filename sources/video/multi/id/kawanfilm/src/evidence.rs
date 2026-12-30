@@ -6,10 +6,24 @@ use omnira_regional_video::{
     episode, media,
     web::{self, Result},
 };
-use omnira_source_sdk::{capabilities::Failure, content::Track};
+use omnira_source_sdk::{capabilities::Failure, content::Track, host::html::Node};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) fn canonical(body: &str, target: &str) -> Result<()> {
+    // A stale movie slug can resolve successfully to a TV or episode page.
+    // Check the main document only. Recommendations are unrelated.
+    if !target.starts_with("tv/")
+        && part_path(target).is_none()
+        && !web::rows(
+            body,
+            "body.single-episode,body.single-tv",
+            &[("", "class")],
+            1,
+        )?
+        .is_empty()
+    {
+        return Err(Failure::Stale);
+    }
     for row in web::rows(
         body,
         "link[rel=canonical], meta[property='og:url']",
@@ -105,6 +119,7 @@ pub(super) fn retain(body: &str, target: &str, tracks: &mut Vec<Track>) -> Resul
             controls.entry(url).or_default().push(row);
         }
     }
+    let count = tracks.iter().filter(|t| t.kind == "video").count();
     tracks.retain_mut(|track| {
         let Some(url) = track.url.as_deref() else {
             return true;
@@ -133,6 +148,9 @@ pub(super) fn retain(body: &str, target: &str, tracks: &mut Vec<Track>) -> Resul
                 }
             }
         }
+        if scope.1.is_none() && bound.1.is_some() {
+            return false;
+        }
         if track.kind == "video" {
             track.language = language;
             if media::quality(&track.label).is_none()
@@ -145,7 +163,67 @@ pub(super) fn retain(body: &str, target: &str, tracks: &mut Vec<Track>) -> Resul
     });
     if !tracks.iter().any(|t| t.kind == "video" && t.url.is_some()) {
         tracks.retain(|t| t.kind == "video");
+    } else if count != tracks.iter().filter(|t| t.kind == "video").count()
+        && tracks.iter().any(|t| t.kind == "subtitle")
+    {
+        remove_orphan_captions(body, &page, tracks)?;
     }
+    Ok(())
+}
+
+// A generic caption filename has no episode evidence of its own. When a
+// source was rejected, keep its captions only if a retained player owns them.
+fn remove_orphan_captions(body: &str, page: &str, tracks: &mut Vec<Track>) -> Result<()> {
+    let selected = tracks
+        .iter()
+        .filter(|t| t.kind == "video")
+        .filter_map(|t| t.url.as_deref())
+        .collect::<BTreeSet<_>>();
+    let mut captions = BTreeMap::<String, bool>::new();
+    let address = |node: &Node| {
+        ["src", "data-src", "data-lazy-src"]
+            .iter()
+            .filter_map(|key| node.attr(key))
+            .find(|raw| !raw.trim().is_empty())
+            .and_then(|raw| web::direct_url(page, &raw))
+    };
+    let doc = Node::parse(body).map_err(|_| Failure::InvalidResponse)?;
+    let videos = doc.select("video").map_err(|_| Failure::InvalidResponse)?;
+    let mut left = 256_usize
+        .checked_sub(videos.len())
+        .ok_or(Failure::InvalidResponse)?;
+    for video in videos {
+        let cues = video
+            .select("track[srclang]")
+            .map_err(|_| Failure::InvalidResponse)?;
+        if cues.is_empty() {
+            continue;
+        }
+        left = left
+            .checked_sub(cues.len())
+            .ok_or(Failure::InvalidResponse)?;
+        let retained = if let Some(url) = address(&video) {
+            selected.contains(url.as_str())
+        } else {
+            let sources = video
+                .select("source")
+                .map_err(|_| Failure::InvalidResponse)?;
+            left = left
+                .checked_sub(sources.len())
+                .ok_or(Failure::InvalidResponse)?;
+            sources
+                .iter()
+                .filter_map(address)
+                .any(|url| selected.contains(url.as_str()))
+        };
+        for url in cues.iter().filter_map(address) {
+            *captions.entry(url).or_default() |= retained;
+        }
+    }
+    tracks.retain(|track| {
+        track.kind != "subtitle"
+            || track.url.as_ref().and_then(|url| captions.get(url)) != Some(&false)
+    });
     Ok(())
 }
 
