@@ -50,6 +50,37 @@ pub fn string(value: &Value) -> &str {
 }
 
 /// Kotlin JsonPrimitive.booleanOrNull also accepts the quoted literals.
+/// Some chapter APIs serialize access flags as 0/1. Keep the catalog
+/// filter parser separate so this cannot broaden its accepted input.
+pub fn access_flag(value: &Value) -> Option<bool> {
+    match value {
+        Value::String(v) if v == "1" => Some(true),
+        Value::String(v) if v == "0" => Some(false),
+        Value::Number(n) => match n.as_u64()? {
+            1 => Some(true),
+            0 => Some(false),
+            _ => None,
+        },
+        _ => json_flag(value),
+    }
+}
+
+/// Normalize an entirely descending index. A missing number or a reset
+/// between volumes leaves the publisher's sequence intact.
+pub fn reading_order(items: &mut [ChapterItem]) {
+    if items
+        .windows(2)
+        .all(|pair| matches!((pair[0].number, pair[1].number), (Some(a), Some(b)) if a >= b))
+    {
+        // Stable ordering retains the path order of parts sharing a number.
+        items.sort_by(|a, b| {
+            a.number
+                .partial_cmp(&b.number)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
+    }
+}
+
 pub fn json_flag(value: &Value) -> Option<bool> {
     value.as_bool().or_else(|| value.as_str()?.parse().ok())
 }
@@ -280,4 +311,40 @@ pub fn chapters(mut chapters: Vec<ChapterItem>, more: bool) -> Result<ChapterPag
         chapters,
         has_next_page: more,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn descending_parts_keep_their_relative_order() {
+        let mut items = Vec::new();
+        for (name, n) in [("two-a", 2.0), ("two-b", 2.0), ("one", 1.0)] {
+            let mut item = chapter(name.into(), name.into());
+            item.number = Some(n);
+            items.push(item);
+        }
+        reading_order(&mut items);
+        assert_eq!(
+            items.iter().map(|c| c.key.as_str()).collect::<Vec<_>>(),
+            ["one", "two-a", "two-b"]
+        );
+        items[2].number = Some(1.0);
+        reading_order(&mut items);
+        assert_eq!(items[1].key, "two-a");
+        items[1].number = None;
+        items[0].number = Some(9.0);
+        reading_order(&mut items);
+        assert_eq!(items[0].key, "one");
+    }
+
+    #[test]
+    fn access_flags_do_not_change_catalog_flag_parsing() {
+        assert_eq!(access_flag(&json!(1)), Some(true));
+        assert_eq!(access_flag(&json!("0")), Some(false));
+        assert_eq!(access_flag(&json!("true")), Some(true));
+        assert_eq!(access_flag(&json!(2)), None);
+        assert_eq!(json_flag(&json!(1)), None);
+    }
 }

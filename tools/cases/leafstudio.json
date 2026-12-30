@@ -3,6 +3,30 @@
   "source": "org.omnira.en.leafstudio",
   "cases": [
     {
+      "name": "title-on-card-link",
+      "request": {"op":"search","query":"Stars","page":1},
+      "responses": [{"url":"https://leafstudio.site/novels?search=Stars&type=&language=&status=&sort=","body":"<a class='novel-item' href='/novel/stars' title='Stars'><p class='novel-item-title'></p></a>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://leafstudio.site/novel/stars","title":"Stars"}]}}
+    },
+    {
+      "name": "disabled-free-caption",
+      "request": {"op":"chapters","book_key":"https://leafstudio.site/novel/stars","page":1},
+      "responses": [{"url":"https://leafstudio.site/novel/stars","body":"<a class='chap' href='/read/paid'>Locked</a><a class='free_chap chap' aria-disabled='true' href='/read/1'>First</a>"}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "only-visible-chapter",
+      "request": {"op":"chapter_content","chapter_key":"https://leafstudio.site/read/1"},
+      "responses": [{"url":"https://leafstudio.site/read/1","body":"<div aria-hidden='true'><article><p class='chapter_content'>Old copy<br>Evening</p></article></div><article><p class='chapter_content'>Morning<br>Evening</p></article>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Morning"}]}
+    },
+    {
+      "name": "verification-is-not-prose",
+      "request": {"op":"chapter_content","chapter_key":"https://leafstudio.site/read/1"},
+      "responses": [{"url":"https://leafstudio.site/read/1","body":"<form id='challenge-form'></form><article><p class='chapter_content'>Morning<br>Evening</p></article>"}],
+      "expectError": "source.verification"
+    },
+    {
       "name": "free-anchors-without-label",
       "request": {"op":"chapters","book_key":"https://leafstudio.site/novel/stars","page":1},
       "responses": [{"url":"https://leafstudio.site/novel/stars","body":"<a class=\"chap\" href=\"/paid\">Paid</a><a class=\"free_chap chap\" href=\"/read/two\"></a><a class=\"free_chap chap\" href=\"/read/one\">First</a>"}],
@@ -18,7 +42,7 @@
         "manifest": {
           "id": "org.omnira.en.leafstudio",
           "lang": "en",
-          "version": 3,
+          "version": 4,
           "nsfw": false,
           "base_urls": [
             "https://leafstudio.site"

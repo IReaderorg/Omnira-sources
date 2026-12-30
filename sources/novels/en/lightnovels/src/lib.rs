@@ -38,7 +38,7 @@ fn novel<'a>(data: &'a Value, key: &str) -> R<&'a Value> {
 
 impl Profile for LightNovel {
     const ID: &'static str = "org.omnira.en.lightnovels";
-    const VERSION: u32 = 3;
+    const VERSION: u32 = 4;
     const NAME: &'static str = "LightNovel.me";
     const LANG: &'static str = "en";
     const BASE: &'static str = "https://lightnovels.me";
@@ -92,7 +92,7 @@ impl Profile for LightNovel {
             });
         }
         let more = page < 100 && result["total"].as_u64().is_some_and(|n| n > offset + limit);
-        Ok(book_page(books, more))
+        Ok(catalog_page(books, more))
     }
 
     fn book_html(key: &str, html: &str) -> R<BookDetails> {
@@ -148,6 +148,11 @@ impl Profile for LightNovel {
         for row in rows {
             if public_chapter(row).is_err() {
                 continue;
+            }
+            if let Some(owner) = row.get("novel_id")
+                && scalar(owner) != id.to_string()
+            {
+                return Err(INVALID.into());
             }
             items.push(ChapterItem {
                 key: Self::key(string(row, "slug"))?,
@@ -206,12 +211,8 @@ impl Profile for LightNovel {
         }
         let raw = required(string(chapter, "content"))?;
         let html = raw.replace("\\u003c", "<").replace("\\u003e", ">");
-        if html.contains('<')
-            && Node::parse(&html)?
-                .select_first(".chapter-locked, .locked-chapter, .paywall, .chapter-paywall")?
-                .is_some()
-        {
-            return Err(LOCKED.into());
+        if html.contains('<') {
+            article_gate(&reader_document(&html)?)?;
         }
         with_title(
             prose::<Self>(key, &html)?,

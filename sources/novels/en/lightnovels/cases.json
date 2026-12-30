@@ -3,9 +3,27 @@
   "source": "org.omnira.en.lightnovels",
   "cases": [
     {
+      "name": "offset-after-filtered-rows",
+      "request": {"op":"search","query":"Moon star","page":1},
+      "responses": [{"url":"https://lightnovels.me/api/search?keyword=Moon%20star&index=0&limit=200","contentType":"application/json","body":"{\"results\":[{\"novel_name\":\"not a link\"}],\"index\":0,\"total\":250}"}],
+      "expect": {"kind":"book_page","page":{"books":[],"has_next_page":true}}
+    },
+    {
+      "name": "password-form-in-cached-content",
+      "request": {"op":"chapter_content","chapter_key":"https://lightnovels.me/moon/1"},
+      "responses": [{"url":"https://lightnovels.me/moon/1","body":"<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"cachedChapterInfo\":{\"chapter_name\":\"First\",\"content\":\"<form class='post-password-form'></form><p>Moonlight.</p>\"}}}}</script>"}],
+      "expectError": "source.authentication"
+    },
+    {
+      "name": "reject-chapters-for-another-work",
+      "request": {"op":"chapters","book_key":"https://lightnovels.me/novel/moon","page":1},
+      "responses": [{"url":"https://lightnovels.me/novel/moon","body":"<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"novelInfo\":{\"novel_name\":\"Moon\",\"novel_slug\":\"/moon\",\"novel_image\":\"/img/moon.jpg\",\"novel_id\":17,\"novel_status\":\"Completed\",\"novel_description\":\"A voyage.\"},\"authors\":[{\"name\":\"Ray\"}],\"genres\":[{\"name\":\"Adventure\"}]}}}</script>"},{"url":"https://lightnovels.me/api/chapters?id=17&index=0&limit=5000","body":"{\"total\":2,\"results\":[{\"chapter_name\":\"First\",\"slug\":\"/moon/1\",\"chapter_index\":1,\"novel_id\":18},{\"chapter_name\":\"Second\",\"slug\":\"/moon/2\",\"chapter_index\":2}]}","contentType":"application/json"}],
+      "expectError": "source.invalid_response"
+    },
+    {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.lightnovels","name":"LightNovel.me","lang":"en","version":3,"nsfw":false,"base_urls":["https://lightnovels.me"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.lightnovels","name":"LightNovel.me","lang":"en","version":4,"nsfw":false,"base_urls":["https://lightnovels.me"]}}
     },
     {
       "name": "listing",

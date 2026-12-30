@@ -18,7 +18,7 @@ impl Site for PandaNovel {
             id: "org.omnira.en.pandanovel".into(),
             name: "PandaNovel".into(),
             lang: "en".into(),
-            version: 3,
+            version: 4,
             nsfw: false,
             base_urls: vec![ORIGIN.into()],
             supports_latest: false,
@@ -111,10 +111,10 @@ impl Site for PandaNovel {
         let mut list = Vec::new();
         for row in rows(
             &response.body,
-            ".chapter-list > ul:first-child li:not(.locked, .paid, .disabled, [hidden], [hidden] *, [aria-disabled=true])",
+            ".chapter-list > ul:first-child li:not(.locked, .paid, .disabled, [hidden], [hidden] *, [aria-disabled=true], [aria-disabled=true] *, [aria-hidden=true], [aria-hidden=true] *)",
             &[
                 (
-                    "a:not(.locked, .paid, .disabled, [hidden], [aria-disabled=true])",
+                    "a:not(.locked, .paid, .disabled, [hidden], [aria-disabled=true], [aria-hidden=true])",
                     "href",
                 ),
                 ("span", ""),
@@ -140,12 +140,12 @@ impl Site for PandaNovel {
         response: &HostHttpResponse,
     ) -> Result<Vec<Part>, String> {
         let doc = document(&response.body)?;
-        let title = text(&doc, &reader_selector(".novel-content h2"))?;
+        let title = text(&doc, &reader_selector(&visible_nodes(".novel-content h2")))?;
         chapter_paragraphs(
             &doc,
             key,
             ORIGIN,
-            "#novelArticle2 > p:not([hidden]):not([hidden] *)",
+            &visible_nodes("#novelArticle2 > p"),
             title,
         )
     }

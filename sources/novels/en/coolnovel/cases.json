@@ -3,9 +3,33 @@
   "source": "org.omnira.en.coolnovel",
   "cases": [
     {
+      "name": "caption-on-book-link",
+      "request": {"op":"search","query":"Moon star","page":1},
+      "responses": [{"url":"https://www.novelcool.com/search/?wd=Moon%20star","body":"<div class=\"book-item\"><div class=\"book-pic\" ><a title=\"Moon\" href=\"/novel/moon.html\"><img src=\"/m.png\"></a></div></div>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.novelcool.com/novel/moon.html","title":"Moon"}],"has_next_page":false}}
+    },
+    {
+      "name": "disabled-chapter-row",
+      "request": {"op":"chapters","book_key":"https://www.novelcool.com/novel/moon.html","page":1},
+      "responses": [{"url":"https://www.novelcool.com/novel/moon.html","body":"<div class=\"chp-item\" aria-disabled=\"true\"><a href=\"/chapter/moon-1.html\" title=\"First\">1</a></div>"}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "password-before-paragraphs",
+      "request": {"op":"chapter_content","chapter_key":"https://www.novelcool.com/chapter/moon-1.html"},
+      "responses": [{"url":"https://www.novelcool.com/chapter/moon-1.html","body":"<form class='post-password-form'></form><nav><p>Other books</p></nav><p>Moonlight.</p>"}],
+      "expectError": "source.authentication"
+    },
+    {
+      "name": "verification-is-not-prose",
+      "request": {"op":"chapter_content","chapter_key":"https://www.novelcool.com/chapter/moon-1.html"},
+      "responses": [{"url":"https://www.novelcool.com/chapter/moon-1.html","body":"<form id='challenge-form'></form><nav><p>Other books</p></nav><p>Moonlight.</p>"}],
+      "expectError": "source.verification"
+    },
+    {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.coolnovel","name":"Cool Novel","lang":"en","version":3,"nsfw":false,"base_urls":["https://www.novelcool.com"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.coolnovel","name":"Cool Novel","lang":"en","version":4,"nsfw":false,"base_urls":["https://www.novelcool.com"]}}
     },
     {
       "name": "listing",

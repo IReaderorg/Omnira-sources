@@ -3,9 +3,21 @@
   "source": "org.omnira.en.novelshub",
   "cases": [
     {
+      "name": "verification-is-not-prose",
+      "request": {"op":"chapter_content","chapter_key":"https://noveldex.io/series/novel/moon/chapter/1"},
+      "responses": [{"url":"https://noveldex.io/series/novel/moon/chapter/1","body":"<form id='challenge-form'></form><link rel=\"canonical\" href=\"https://noveldex.io/series/novel/moon/chapter/1\"><article data-reader-flow><section data-chapter-number=\"0\"><div data-reader-prose>Previous</div></section><section data-chapter-number=\"1\" data-free=\"true\"><div data-reader-prose><p>Moonlight.</p></div></section></article>"}],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "inactive-section-prose",
+      "request": {"op":"chapter_content","chapter_key":"https://noveldex.io/series/novel/moon/chapter/1"},
+      "responses": [{"url":"https://noveldex.io/series/novel/moon/chapter/1","body":"<link rel=\"canonical\" href=\"https://noveldex.io/series/novel/moon/chapter/1\"><article data-reader-flow><section data-chapter-number=\"0\"><div data-reader-prose>Previous</div></section><section data-chapter-number=\"1\" data-free=\"true\"><div aria-hidden=\"true\"><div data-reader-prose><p>Invisible</p></div></div><div data-reader-prose><p>Moonlight.</p></div></section></article>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Moonlight."}]}
+    },
+    {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.novelshub","name":"Novelshub","lang":"en","version":3,"nsfw":true,"base_urls":["https://noveldex.io"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.novelshub","name":"Novelshub","lang":"en","version":4,"nsfw":true,"base_urls":["https://noveldex.io"]}}
     },
     {
       "name": "listing",

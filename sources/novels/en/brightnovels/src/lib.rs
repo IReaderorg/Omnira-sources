@@ -18,7 +18,7 @@ impl Site for BrightNovels {
             id: "org.omnira.en.brightnovels".into(),
             name: "Bright Novels".into(),
             lang: "en".into(),
-            version: 3,
+            version: 4,
             nsfw: false,
             base_urls: vec![ORIGIN.into()],
             supports_latest: false,
@@ -98,7 +98,7 @@ impl Site for BrightNovels {
         let result = data(self, &format!("{base}/chapters/free"))?;
         let mut list = Vec::new();
         for row in array(&result["chapters"])? {
-            if json_flag(&row["is_premium"]) == Some(true) || string(&row["slug"]).is_empty() {
+            if access_flag(&row["is_premium"]) == Some(true) || string(&row["slug"]).is_empty() {
                 continue;
             }
             let path = slug(string(&row["slug"]))?;
@@ -123,8 +123,8 @@ impl Site for BrightNovels {
         response: &HostHttpResponse,
     ) -> Result<Vec<Part>, String> {
         let page = props(&response.body)?;
-        if json_flag(&page["isUnlocked"]) == Some(false)
-            || json_flag(&page["chapter"]["is_premium"]) == Some(true)
+        if access_flag(&page["isUnlocked"]) == Some(false)
+            || access_flag(&page["chapter"]["is_premium"]) == Some(true)
         {
             return Err(PAID.into());
         }
@@ -169,7 +169,10 @@ impl BrightNovels {
                 cover_url: book.cover_url,
             });
         }
-        books(result, !string(&listing["next_page_url"]).is_empty())
+        paged_books(
+            result,
+            page < 100 && !string(&listing["next_page_url"]).is_empty(),
+        )
     }
 }
 

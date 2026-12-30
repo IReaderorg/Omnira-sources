@@ -3,6 +3,18 @@
   "source": "org.omnira.en.lunox",
   "cases": [
     {
+      "name": "only-visible-chapter",
+      "request": {"op":"chapter_content","chapter_key":"https://lunoxscans.com/series/novels/stars/chapter-1"},
+      "responses": [{"url":"https://lunoxscans.com/series/novels/stars/chapter-1","body":"<div aria-hidden='true'><div data-reader-text><p>Old copy</p></div></div><div data-reader-text><p>Morning</p></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Morning"}]}
+    },
+    {
+      "name": "verification-is-not-prose",
+      "request": {"op":"chapter_content","chapter_key":"https://lunoxscans.com/series/novels/stars/chapter-1"},
+      "responses": [{"url":"https://lunoxscans.com/series/novels/stars/chapter-1","body":"<form id='challenge-form'></form><div data-reader-text><p>Morning</p></div>"}],
+      "expectError": "source.verification"
+    },
+    {
       "name": "paid-middle-and-empty-last-page-retain-earlier-public-chapters",
       "request": {"op":"reader_catalog","version":1,"book_key":"https://lunoxscans.com/series/novels/stars"},
       "responses": [
@@ -89,7 +101,7 @@
         "manifest": {
           "id": "org.omnira.en.lunox",
           "lang": "en",
-          "version": 3,
+          "version": 4,
           "nsfw": false,
           "base_urls": [
             "https://lunoxscans.com",

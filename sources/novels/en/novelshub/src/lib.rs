@@ -97,7 +97,7 @@ impl Site for Novelshub {
             name: "Novelshub".into(),
             description: "Novelshub novels and public chapters on NovelDex. Adult content restrictions apply.".into(),
             lang: "en".into(),
-            version: 3,
+            version: 4,
             nsfw: true,
             supports_latest: true,
             base_urls: vec![BASE.into()],
@@ -291,6 +291,7 @@ impl Site for Novelshub {
         let (id, n) = chapter_key(key)?;
         let url = format!("{BASE}/series/novel/{id}/chapter/{n}");
         let doc = Node::parse(&get(self, &url)?)?;
+        reader_gate(&doc)?;
         let links = doc.select("link[rel=canonical]")?;
         let [link] = links.as_slice() else {
             return Err(UNSUPPORTED.into());
@@ -346,7 +347,7 @@ impl Site for Novelshub {
             }
             let mut fragment = String::new();
             for (index, node) in section
-                .select(&reader_selector("[data-reader-prose]"))?
+                .select(&reader_selector(&visible_nodes("[data-reader-prose]")))?
                 .into_iter()
                 .enumerate()
             {

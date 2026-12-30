@@ -3,6 +3,24 @@
   "source": "org.omnira.en.divinedaolibrary",
   "cases": [
     {
+      "name": "archive-title-attribute",
+      "request": {"op":"search","query":"Stars","page":1},
+      "responses": [{"url":"https://www.divinedaolibrary.com/novels","body":"<div class='entry-content'><ul><li><a href='/stars/' title='Stars'></a></li></ul></div>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.divinedaolibrary.com/stars","title":"Stars"}]}}
+    },
+    {
+      "name": "hidden-link-before-public-chapter",
+      "request": {"op":"chapters","book_key":"https://www.divinedaolibrary.com/stars","page":1},
+      "responses": [{"url":"https://www.divinedaolibrary.com/wp-json/wp/v2/pages?slug=stars","body":"[{\"title\":{\"rendered\":\"Stars\"},\"content\":{\"rendered\":\"<ul><li hidden><span><a href='/preview/'>Preview</a></span></li><li><span><a href='/stars-one/'>First</a></span></li></ul>\"}}]","contentType":"application/json"},{"url":"https://www.divinedaolibrary.com/wp-json/wp/v2/categories?slug=stars","body":"[{\"id\":2}]","contentType":"application/json"},{"url":"https://www.divinedaolibrary.com/wp-json/wp/v2/posts?categories=2&per_page=1","body":"[{\"slug\":\"stars-one\"}]","contentType":"application/json"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://www.divinedaolibrary.com/stars-one","title":"First"}]}}
+    },
+    {
+      "name": "protected-post-with-rendered-excerpt",
+      "request": {"op":"chapter_content","chapter_key":"https://www.divinedaolibrary.com/stars-one"},
+      "responses": [{"url":"https://www.divinedaolibrary.com/wp-json/wp/v2/posts?slug=stars-one","body":"[{\"title\":{\"rendered\":\"Morning\"},\"content\":{\"protected\":\"true\",\"rendered\":\"<p>Text</p>\"}}]","contentType":"application/json"}],
+      "expectError": "source.subscription"
+    },
+    {
       "name": "rendered-heading-once",
       "request": {"op":"chapter_content","chapter_key":"https://www.divinedaolibrary.com/stars-one"},
       "responses": [{"url":"https://www.divinedaolibrary.com/wp-json/wp/v2/posts?slug=stars-one","contentType":"application/json","body":"[{\"slug\":\"stars-one\",\"title\":{\"rendered\":\"Morning\"},\"content\":{\"rendered\":\"<h2>Morning</h2><p>Fog.</p>\"}}]"}],
@@ -30,7 +48,7 @@
         "manifest": {
           "id": "org.omnira.en.divinedaolibrary",
           "lang": "en",
-          "version": 3,
+          "version": 4,
           "nsfw": false,
           "base_urls": [
             "https://www.divinedaolibrary.com"

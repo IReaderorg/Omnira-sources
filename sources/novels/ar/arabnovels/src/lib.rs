@@ -11,7 +11,7 @@ pub struct Novel;
 impl Profile for Novel {
     const LANG: &'static str = "ar";
     const ID: &'static str = "org.omnira.ar.arabnovels";
-    const VERSION: u32 = 3;
+    const VERSION: u32 = 4;
     const NAME: &'static str = "ArabNovels";
     const BASE: &'static str = "https://arabnovels.com";
     const DESCRIPTION: &'static str = "منصة الروايات العربية";
@@ -71,6 +71,7 @@ impl Profile for Novel {
         let reader = Self::get(&format!("{prefix}1/"))?;
         let data = flight(&reader.body)?;
         let mut chapters = Vec::new();
+        let mut restricted = false;
         // The reader embeds the index alongside unrelated numeric fields.
         // Older pages supply just the array, without an enclosing object.
         let index = data
@@ -80,6 +81,10 @@ impl Profile for Novel {
         if index.starts_with('[') {
             let (rows, _) = json_prefix(index)?;
             for row in array(&rows)? {
+                if public_chapter(row).is_err() {
+                    restricted = true;
+                    continue;
+                }
                 let Some(num) = row["number"]
                     .as_f64()
                     .filter(|n| n.is_finite() && *n > 0.0 && *n <= 1e7)
@@ -94,6 +99,9 @@ impl Profile for Novel {
                     date_upload: None,
                 });
             }
+        }
+        if chapters.is_empty() && restricted {
+            return Err(LOCKED.into());
         }
         if chapters.is_empty() {
             let html = Self::get(key)?.body;
@@ -129,7 +137,9 @@ impl Profile for Novel {
         number(part).ok_or(INVALID)?;
         let html = Self::get(key)?.body;
         let doc = reader_document(&html)?;
-        if let Some(container) = doc.select_first(&reader_selector("#chapter-body"))?
+        article_gate(&doc)?;
+        if let Some(container) =
+            doc.select_first(&reader_selector(&visible_section("#chapter-body")))?
             && !container.text().trim().is_empty()
         {
             return project::<Self>(

@@ -3,6 +3,30 @@
   "source": "org.omnira.en.kaystls",
   "cases": [
     {
+      "name": "next-after-empty-cards",
+      "request": {"op":"book_list","listing_id":"popular","page":1},
+      "responses": [{"url":"https://kaystls.site/browse/","body":"<article class='kay-card'></article><a class='kay-pg' data-page='2'>2</a>"}],
+      "expect": {"kind":"book_page","page":{"books":[],"has_next_page":true}}
+    },
+    {
+      "name": "disabled-final-pager",
+      "request": {"op":"book_list","listing_id":"popular","page":1},
+      "responses": [{"url":"https://kaystls.site/browse/","body":"<article class='kay-card'><h2 class='kay-card-title'><a href='/stars/'>Stars</a></h2></article><button class='kay-pg' data-page='2' disabled>2</button>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://kaystls.site/stars/","title":"Stars"}],"has_next_page":false}}
+    },
+    {
+      "name": "only-visible-chapter",
+      "request": {"op":"chapter_content","chapter_key":"https://kaystls.site/stars/1/"},
+      "responses": [{"url":"https://kaystls.site/stars/1/","body":"<div aria-hidden='true'><div class='entry-content'><div class='wp-block-column'><p class='wp-block-paragraph'>Old copy</p></div></div></div><div class='entry-content'><div class='wp-block-column'><p class='wp-block-paragraph'>Morning</p></div></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Morning"}]}
+    },
+    {
+      "name": "verification-is-not-prose",
+      "request": {"op":"chapter_content","chapter_key":"https://kaystls.site/stars/1/"},
+      "responses": [{"url":"https://kaystls.site/stars/1/","body":"<form id='challenge-form'></form><div class='entry-content'><div class='wp-block-column'><p class='wp-block-paragraph'>Morning</p></div></div>"}],
+      "expectError": "source.verification"
+    },
+    {
       "name": "numeric-id-order-before-removing-locked-tail",
       "request": {"op":"chapters","book_key":"https://kaystls.site/victory/","page":1},
       "responses": [{"url":"https://kaystls.site/victory/","body":"<script id=\"kay-series-toc-js-js-after\">window.KaySeriesTOCData = {\"numLocked\":\"1\",\"chapters\":[{\"ts\":\"50\",\"id\":\"10\",\"title\":\"Not free\",\"href\":\"/victory/v3c1/\"},{\"ts\":50,\"id\":\"2\",\"title\":\"Wind\",\"href\":\"/victory/v2c1/\"},{\"ts\":\"30\",\"id\":1,\"title\":\"First\",\"href\":\"/victory/v1c1/\"}]};</script>"}],
@@ -24,7 +48,7 @@
         "manifest": {
           "id": "org.omnira.en.kaystls",
           "lang": "en",
-          "version": 3,
+          "version": 4,
           "nsfw": false,
           "base_urls": [
             "https://kaystls.site"

@@ -19,7 +19,7 @@ impl Site for KaysTranslations {
             id: "org.omnira.en.kaystls".into(),
             name: "Kay's Translations".into(),
             lang: "en".into(),
-            version: 3,
+            version: 4,
             nsfw: false,
             base_urls: vec![ORIGIN.into()],
             supports_latest: true,
@@ -163,7 +163,8 @@ impl Site for KaysTranslations {
         response: &HostHttpResponse,
     ) -> Result<Vec<Part>, String> {
         let doc = Node::parse(&response.body)?;
-        chapter_paragraphs(&doc, key, ORIGIN, PARAGRAPHS, None)
+        reader_gate(&doc)?;
+        chapter_paragraphs(&doc, key, ORIGIN, &visible_nodes(PARAGRAPHS), None)
     }
 }
 
@@ -242,11 +243,11 @@ impl KaysTranslations {
             });
         }
         let more = doc
-            .select(".kay-pg[data-page]")?
+            .select(&visible_nodes(".kay-pg[data-page]:not(.disabled):not([disabled]):not([aria-disabled=true]):not([aria-disabled=true] *)"))?
             .into_iter()
             .filter_map(|el| el.attr("data-page")?.parse::<u32>().ok())
             .any(|n| n > page);
-        books(result, more)
+        paged_books(result, page < 100 && more)
     }
 }
 

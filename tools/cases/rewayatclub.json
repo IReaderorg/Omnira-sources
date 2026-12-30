@@ -3,6 +3,24 @@
   "source": "org.omnira.ar.rewayatclub",
   "cases": [
     {
+      "name": "continue-filtered-week",
+      "request": {"op":"book_list","listing_id":"latest","page":1,"filters":[]},
+      "responses": [{"url":"https://api.rewayat.club/api/chapters/weekly/list/?page=1","body":"{\"results\":[{\"novel\":{}}],\"next\":\"page2\"}"}],
+      "expect": {"kind":"book_page","page":{"books":[],"has_next_page":true}}
+    },
+    {
+      "name": "continue-filtered-index",
+      "request": {"op":"chapters","book_key":"https://rewayat.club/novel/harbor","page":1},
+      "responses": [{"url":"https://api.rewayat.club/api/chapters/harbor/?ordering=number&page=1","body":"{\"results\":[{\"title\":\"-\"}],\"next\":\"page2\"}"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[],"has_next_page":true}}
+    },
+    {
+      "name": "skip-locked-index-entry",
+      "request": {"op":"chapters","book_key":"https://rewayat.club/novel/harbor","page":1},
+      "responses": [{"url":"https://api.rewayat.club/api/chapters/harbor/?ordering=number&page=1","body":"{\"results\":[{\"number\":7,\"title\":\"محجوب\",\"is_locked\":true},{\"number\":1,\"title\":\"البداية\"}],\"next\":\"page2\"}"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://rewayat.club/novel/harbor/1","title":"البداية"}],"has_next_page":true}}
+    },
+    {
       "name": "missing-number-keeps-next-page",
       "request": {"op":"chapters","book_key":"https://rewayat.club/novel/harbor","page":1},
       "responses": [{"url":"https://api.rewayat.club/api/chapters/harbor/?ordering=number&page=1","contentType":"application/json","body":"{\"results\":[{\"title\":\"أ\"},{\"number\":\"12\",\"title\":\"البداية\"}],\"next\":\"page2\"}"}],
@@ -11,7 +29,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.rewayatclub","name":"Rewayat Club","version":3,"lang":"ar","nsfw":false,"base_urls":["https://rewayat.club","https://api.rewayat.club"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.rewayatclub","name":"Rewayat Club","version":4,"lang":"ar","nsfw":false,"base_urls":["https://rewayat.club","https://api.rewayat.club"]}}
     },
     {
       "name": "weekly-dedup",

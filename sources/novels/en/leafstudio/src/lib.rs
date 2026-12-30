@@ -18,7 +18,7 @@ impl Site for LeafStudio {
             id: "org.omnira.en.leafstudio".into(),
             name: "LeafStudio".into(),
             lang: "en".into(),
-            version: 3,
+            version: 4,
             nsfw: false,
             base_urls: vec![ORIGIN.into()],
             supports_latest: false,
@@ -97,8 +97,15 @@ impl Site for LeafStudio {
         _page: Option<u32>,
         response: &HostHttpResponse,
     ) -> Result<ChapterPage, String> {
-        let mut list =
-            links_with_fallback(ORIGIN, &response.body, "a.free_chap.chap", false, "Chapter")?;
+        let mut list = links_with_fallback(
+            ORIGIN,
+            &response.body,
+            &visible_nodes(
+                "a.free_chap.chap:not(.locked):not(.paid):not(.disabled):not([aria-disabled=true]):not([aria-disabled=true] *)",
+            ),
+            false,
+            "Chapter",
+        )?;
         list.reverse();
         chapters(list, false)
     }
@@ -110,15 +117,17 @@ impl Site for LeafStudio {
         response: &HostHttpResponse,
     ) -> Result<Vec<Part>, String> {
         let doc = Node::parse(&response.body)?;
+        reader_gate(&doc)?;
         if doc.select_first(".chapter-locked, .paywall")?.is_some() {
             return Err(PAID.into());
         }
-        let html = doc
-            .select("article > p.chapter_content")?
-            .iter()
-            .map(Node::outer_html)
-            .collect::<String>();
-        prose(&html, key, ORIGIN, "")
+        chapter_paragraphs(
+            &doc,
+            key,
+            ORIGIN,
+            &visible_nodes("article > p.chapter_content"),
+            None,
+        )
     }
 }
 
@@ -156,10 +165,11 @@ impl LeafStudio {
                 ("", "href"),
                 ("p.novel-item-title", ""),
                 ("img.novel-item-Cover", "src"),
+                ("", "title"),
             ],
             512,
         )? {
-            let Some(title) = clean(cell(&row, 1)) else {
+            let Some(title) = clean(cell(&row, 1)).or_else(|| clean(cell(&row, 3))) else {
                 continue;
             };
             result.push(BookItem {

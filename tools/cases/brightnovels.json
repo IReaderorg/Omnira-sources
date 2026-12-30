@@ -3,6 +3,24 @@
   "source": "org.omnira.en.brightnovels",
   "cases": [
     {
+      "name": "next-after-empty-series",
+      "request": {"op":"search","query":"Stars","page":1},
+      "responses": [{"url":"https://brightnovels.com/series?page=1&search=Stars","body":"<div id='app' data-page='{\"props\":{\"seriesList\":{\"data\":[{\"slug\":\"stars\",\"title\":\"Stars\",\"chapters_count\":0}],\"next_page_url\":\"/series?page=2\"}}}'></div>"}],
+      "expect": {"kind":"book_page","page":{"books":[],"has_next_page":true}}
+    },
+    {
+      "name": "numeric-premium-row",
+      "request": {"op":"chapters","book_key":"https://brightnovels.com/series/stars","page":1},
+      "responses": [{"url":"https://brightnovels.com/series/stars/chapters/free","body":"{\"chapters\":[{\"slug\":\"one\",\"name\":\"First\"},{\"is_premium\":1,\"slug\":\"paid\"}]}","contentType":"application/json"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://brightnovels.com/series/stars/one","title":"First"}]}}
+    },
+    {
+      "name": "numeric-unlock-denied",
+      "request": {"op":"chapter_content","chapter_key":"https://brightnovels.com/series/stars/one"},
+      "responses": [{"url":"https://brightnovels.com/series/stars/one","body":"<div id='app' data-page='{\"props\":{\"isUnlocked\":0,\"chapter\":{\"content\":\"<p>Morning</p>\"}}}'></div>"}],
+      "expectError": "source.subscription"
+    },
+    {
       "name": "first-free-caption-wins",
       "request": {"op":"chapters","book_key":"https://brightnovels.com/series/stars","page":1},
       "responses": [{"url":"https://brightnovels.com/series/stars/chapters/free","contentType":"application/json","body":"{\"chapters\":[{\"slug\":\"three\",\"name\":\"Third\",\"is_premium\":\"false\"},{\"slug\":\"two\",\"name\":\"Private\",\"is_premium\":\"true\"},{\"name\":\"Preview\"},{\"slug\":\"one\",\"title\":\"First\"},{\"slug\":\"three\",\"title\":\"Old caption\"}]}"}],
@@ -30,7 +48,7 @@
         "manifest": {
           "id": "org.omnira.en.brightnovels",
           "lang": "en",
-          "version": 3,
+          "version": 4,
           "nsfw": false,
           "base_urls": [
             "https://brightnovels.com"

@@ -11,7 +11,7 @@ pub struct Novel;
 impl Profile for Novel {
     const LANG: &'static str = "ar";
     const ID: &'static str = "org.omnira.ar.rewayatclub";
-    const VERSION: u32 = 3;
+    const VERSION: u32 = 4;
     const NAME: &'static str = "Rewayat Club";
     const BASE: &'static str = "https://rewayat.club";
     const DESCRIPTION: &'static str = "نادي الروايات";
@@ -91,7 +91,10 @@ impl Profile for Novel {
                 author: None,
             });
         }
-        Ok(book_page(books, !string(&data, "next").is_empty()))
+        Ok(catalog_page(
+            books,
+            n < 100 && !string(&data, "next").is_empty(),
+        ))
     }
 
     fn book_html(key: &str, html: &str) -> R<BookDetails> {
@@ -123,6 +126,9 @@ impl Profile for Novel {
         ))?;
         let mut chapters = Vec::new();
         for row in array(&data["results"])? {
+            if public_chapter(row).is_err() {
+                continue;
+            }
             let value = scalar(&row["number"]);
             if !digits(&value) {
                 continue;
@@ -134,7 +140,17 @@ impl Profile for Novel {
                 date_upload: None,
             });
         }
-        chapter_page(chapters, !string(&data, "next").is_empty())
+        let more = !string(&data, "next").is_empty();
+        if more && n >= 100 {
+            return Err(LIMIT.into());
+        }
+        if chapters.is_empty() && more {
+            return Ok(ChapterPage {
+                chapters,
+                has_next_page: true,
+            });
+        }
+        chapter_page(chapters, more)
     }
 
     fn read(key: &str) -> R<Vec<Part>> {
