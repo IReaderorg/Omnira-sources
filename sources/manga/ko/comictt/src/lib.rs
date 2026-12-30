@@ -23,5 +23,5 @@ impl mihon_ddtoon::Config for Provider {
     const COMICTT: bool = true;
 }
 
-type Extension = Guest<mihon_ddtoon::Family<Provider>, 3>;
+type Extension = Guest<mihon_ddtoon::Family<Provider>, 4>;
 omnira_source_sdk::export_extended_source!(Extension);
