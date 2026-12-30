@@ -10,7 +10,7 @@ use omnira_source_sdk::capabilities::Failure;
 
 // When a hidden subtree duplicates a normal anchor, skip the ambiguous
 // target as well. Do not use invisible links as evidence for a request.
-fn hidden(body: &str, tag: &str, attribute: &'static str) -> Result<Vec<String>> {
+pub(super) fn hidden(body: &str, tag: &str, attribute: &'static str) -> Result<Vec<String>> {
     let pattern = [
         "template",
         "noscript",

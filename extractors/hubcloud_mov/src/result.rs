@@ -105,7 +105,8 @@ fn local_entry(origin: &str, url: &str, stage: View) -> bool {
         })
 }
 
-fn rendition(origin: &str, entry: &Entry, name: &str, label: &str) -> Option<Track> {
+fn rendition(origin: &str, entry: &Entry, names: [&str; 2], label: &str) -> Option<Track> {
+    let [name, fallback] = names;
     let url = entry.url.as_str();
     if url.contains('?') || excluded(name) || excluded(url) || excluded(&entry.text) {
         return None;
@@ -123,10 +124,16 @@ fn rendition(origin: &str, entry: &Entry, name: &str, label: &str) -> Option<Tra
     if label_q.is_some() && file_q.is_some() && label_q != file_q {
         return None;
     }
-    let quality = file_q.or(label_q).or_else(|| media::quality(name));
+    let quality = file_q
+        .or(label_q)
+        .or_else(|| media::quality(name))
+        .or_else(|| media::quality(fallback));
     let mut language = media::audio_hint(&format!("{} {location}", entry.text));
     if language == (None, false) {
         language = media::audio_hint(name);
+    }
+    if language == (None, false) {
+        language = media::audio_hint(fallback);
     }
     let label = if label == "Direct" { origin } else { label };
     let mut track = media::video(url, mime, label, quality, None, language.0, &id)?;
@@ -194,6 +201,13 @@ impl Results {
         } else {
             &page.name
         };
+        // Explicit child metadata wins. A neutral child title must not
+        // erase the chosen directory's quality or audio language.
+        let fallback = if crate::lookup::selected_controls() && !page.name.is_empty() {
+            hint
+        } else {
+            ""
+        };
         let mut binding = scope;
         let mut pending = Vec::new();
         let mut local = Vec::new();
@@ -209,13 +223,30 @@ impl Results {
                 (track, candidate)
             } else if let Some(label) = entry.file
                 && let Some(file) = episode::include(candidate, episode::filename(&entry.url))
-                && let Some(track) = rendition(site.name, &entry, title, label)
+                && let Some(track) = rendition(site.name, &entry, [title, fallback], label)
             {
                 (track, file)
             } else {
                 if let Some(view) = entry.next
                     && local_entry(site.origin, &entry.url, view)
                 {
+                    // A named directory can supply or contradict explicit
+                    // coordinates. Bind them before issuing the second GET.
+                    let candidate = if crate::lookup::selected_controls() {
+                        let route = entry
+                            .url
+                            .split('?')
+                            .next()
+                            .unwrap_or_default()
+                            .trim_end_matches('/');
+                        let name = route.rsplit('/').next().unwrap_or_default();
+                        let Some(bound) = episode::include(candidate, name) else {
+                            continue;
+                        };
+                        bound
+                    } else {
+                        candidate
+                    };
                     local.push(((view, entry.url), candidate));
                 }
                 continue;
@@ -445,15 +476,15 @@ mod tests {
             language: None,
             mime: None,
         };
-        let a = rendition("HubCloud", &e, "Hindi", "FSL").expect("first file");
+        let a = rendition("HubCloud", &e, ["Hindi", ""], "FSL").expect("first file");
         e.url = e.url.replace("one.", "two.");
-        let b = rendition("HubCloud", &e, "Hindi", "FSL").expect("second file");
+        let b = rendition("HubCloud", &e, ["Hindi", ""], "FSL").expect("second file");
         assert_ne!(a.key, b.key);
         assert_eq!(a.language.as_deref(), Some("hi"));
         assert!(a.seekable && !a.cast && !a.download);
         e.text = "FSL 1080p".into();
-        assert!(rendition("HubCloud", &e, "Hindi", "FSL").is_none());
+        assert!(rendition("HubCloud", &e, ["Hindi", ""], "FSL").is_none());
         e.url.push_str("?private=1");
-        assert!(rendition("HubCloud", &e, "Hindi", "FSL").is_none());
+        assert!(rendition("HubCloud", &e, ["Hindi", ""], "FSL").is_none());
     }
 }

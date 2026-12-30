@@ -42,6 +42,15 @@ fn fastdl_page(key: &str) -> WebResult<String> {
 
 const GD_DELIVERY: &str = "https://new12.gdflix.io";
 
+// These independently installed packages opt into v5 together.
+// Other users of the file-page adapter retain their v4 contract.
+pub(crate) fn selected_controls() -> bool {
+    matches!(
+        SITE.origin,
+        "https://hubcloud.mov" | "https://vcloud.fit" | "https://gdflix.io" | "https://gdflix.dev"
+    )
+}
+
 fn secondary() -> Option<&'static str> {
     match SITE.origin {
         "https://fastdlserver.cfd" => Some(file_button::FASTDL),
@@ -58,7 +67,7 @@ impl Source for FileService {
             id: SITE.source.into(),
             name: SITE.name.into(),
             lang: "en".into(),
-            version: 4,
+            version: if selected_controls() { 5 } else { 4 },
             nsfw: false,
             base_urls: std::iter::once(SITE.origin)
                 .chain(secondary())
@@ -143,19 +152,38 @@ impl ExtendedSource for FileService {
         } else {
             page::request_page(SITE.origin, &url)?
         };
-        let first = controls::controls(site.family, View::Entry, &url, &body)?;
-        let hint = first.name.clone();
+        let first = controls::controls(site.family, View::Entry, &url, &body, selected_controls())?;
+        let hint = if selected_controls() {
+            first.directory_hint(site.origin)
+        } else {
+            first.name.clone()
+        };
         let mut result = Results::default();
         result.add(site, first, "")?;
         if let Some((view, next, scope)) = result.continuation() {
-            match page::get_text(site.origin, next) {
+            // An empty optional directory says nothing about the other
+            // independently registered mirrors. Never downgrade transport,
+            // verification, redirect, size or access errors to empty HTML.
+            let directory = page::response(site.origin, next).and_then(|response| {
+                if selected_controls()
+                    && response.status == 200
+                    && response.body.is_empty()
+                    && result.has_alternative()
+                {
+                    return Err(Failure::Unavailable);
+                }
+                page::content(response)
+            });
+            match directory {
                 Ok(body) => {
                     // A successful GET can still describe an absent,
                     // ambiguous or changed player. Retain the independent
                     // first-page controls only for this local omission.
-                    match controls::controls(site.family, view, next, &body) {
+                    match controls::controls(site.family, view, next, &body, selected_controls()) {
                         Ok(second) => result.add_bound(site, second, &hint, scope)?,
                         Err(Failure::Unavailable | Failure::Stale) if result.has_alternative() => {}
+                        Err(Failure::InvalidResponse)
+                            if selected_controls() && result.has_alternative() => {}
                         Err(other) => return Err(other),
                     }
                 }
