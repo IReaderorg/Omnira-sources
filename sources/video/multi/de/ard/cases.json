@@ -3,6 +3,98 @@
   "source": "org.omnira.de.ard",
   "cases": [
     {
+      "name": "publisher-window-restricts-all-tracks",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.ard.m.filmA"},
+      "grants": ["https://api.ardmediathek.de"],
+      "playbackProvider": "ard",
+      "responses": [{"url":"https://api.ardmediathek.de/page-gateway/pages/ard/item/filmA?embedded=true&mcV6=true","contentType":"application/json","body":"{\"id\":\"pageB\",\"title\":\"Field test\",\"coreAssetType\":\"EPISODE\",\"widgets\":[{\"type\":\"player_ondemand\",\"id\":\"filmA\",\"embeddable\":true,\"blockedByLoginOnly\":false,\"mediaCollection\":{\"embedded\":{\"streams\":[{\"kind\":\"main\",\"videoLanguageCode\":\"de\",\"media\":[{\"url\":\"https://video.example.org/story.m3u8\"}]}],\"subtitles\":[{\"languageCode\":\"de\",\"sources\":[{\"url\":\"https://subs.example.org/story.vtt\"}]}],\"meta\":{\"availableFromDateTime\":\"2098-12-30T00:00:00Z\",\"availableToDateTime\":\"2099-01-02T00:00:00Z\"}}},\"availableTo\":\"2099-03-01T00:00:00Z\"}]}","headers":{"date":"Thu, 01 Jan 2099 00:00:00 GMT"}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.ard.m.filmA","kind":"movie","parts":[{"key":"selection","kind":"movie","segments":[{"key":"renditions","kind":"video","tracks":[{"kind":"video","format":"hls","adaptive":true,"url":"https://video.example.org/story.m3u8","expires_at":4070995200},{"kind":"subtitle","language":"de","format":"vtt","url":"https://subs.example.org/story.vtt","expires_at":4070995200}]}]}]}}
+    },
+    {
+      "name": "published-deadline-exclusive",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.ard.m.filmA"},
+      "grants": ["https://api.ardmediathek.de"],
+      "playbackProvider": "ard",
+      "responses": [{"url":"https://api.ardmediathek.de/page-gateway/pages/ard/item/filmA?embedded=true&mcV6=true","contentType":"application/json","body":"{\"id\":\"pageB\",\"title\":\"Field test\",\"coreAssetType\":\"EPISODE\",\"widgets\":[{\"type\":\"player_ondemand\",\"id\":\"filmA\",\"embeddable\":true,\"blockedByLoginOnly\":false,\"mediaCollection\":{\"embedded\":{\"streams\":[{\"kind\":\"main\",\"videoLanguageCode\":\"de\",\"media\":[{\"url\":\"https://video.example.org/story.m3u8\"}]}],\"subtitles\":[{\"languageCode\":\"de\",\"sources\":[{\"url\":\"https://subs.example.org/story.vtt\"}]}],\"meta\":{\"availableFromDateTime\":\"2023-12-30T00:00:00Z\",\"availableToDateTime\":\"2024-01-01T00:00:00Z\"}}},\"availableTo\":\"2024-03-01T00:00:00Z\"}]}","headers":{"date":"Mon, 01 Jan 2024 00:00:00 GMT"}}],
+      "expectError": "source.expired"
+    },
+    {
+      "name": "published-start-not-reached",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.ard.m.filmA"},
+      "grants": ["https://api.ardmediathek.de"],
+      "playbackProvider": "ard",
+      "responses": [{"url":"https://api.ardmediathek.de/page-gateway/pages/ard/item/filmA?embedded=true&mcV6=true","contentType":"application/json","body":"{\"id\":\"pageB\",\"title\":\"Field test\",\"coreAssetType\":\"EPISODE\",\"widgets\":[{\"type\":\"player_ondemand\",\"id\":\"filmA\",\"embeddable\":true,\"blockedByLoginOnly\":false,\"mediaCollection\":{\"embedded\":{\"streams\":[{\"kind\":\"main\",\"videoLanguageCode\":\"de\",\"media\":[{\"url\":\"https://video.example.org/story.m3u8\"}]}],\"subtitles\":[{\"languageCode\":\"de\",\"sources\":[{\"url\":\"https://subs.example.org/story.vtt\"}]}],\"meta\":{\"availableFromDateTime\":\"2024-01-01T00:00:01Z\",\"availableToDateTime\":\"2024-01-02T00:00:00Z\"}}},\"availableTo\":\"2024-03-01T00:00:00Z\"}]}","headers":{"date":"Mon, 01 Jan 2024 00:00:00 GMT"}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "programme-description-and-approved-image",
+      "request": {"op":"book_details","book_key":"https://api.ardmediathek.de/page-gateway/pages/ard/item/filmA"},
+      "responses": [{"url":"https://api.ardmediathek.de/page-gateway/pages/ard/item/filmA?embedded=true&mcV6=true","contentType":"application/json","body":"{\"id\":\"pageB\",\"title\":\"Field test\",\"coreAssetType\":\"EPISODE\",\"widgets\":[{\"type\":\"player_ondemand\",\"id\":\"filmA\",\"embeddable\":true,\"blockedByLoginOnly\":false,\"mediaCollection\":{\"embedded\":{\"streams\":[{\"kind\":\"main\",\"videoLanguageCode\":\"de\",\"media\":[{\"url\":\"https://video.example.org/story.m3u8\"}]}],\"subtitles\":[{\"languageCode\":\"de\",\"sources\":[{\"url\":\"https://subs.example.org/story.vtt\"}]}],\"meta\":{\"title\":\"Selected\",\"synopsis\":\"A report\"}}},\"images\":{\"16x9\":{\"src\":\"https://www.ardmediathek.de/images/{width}/story.jpg\"}}}]}"}],
+      "expect": {"kind":"book_details","details":{"key":"https://api.ardmediathek.de/page-gateway/pages/ard/item/filmA","title":"Selected","description":"A report","cover_url":"https://www.ardmediathek.de/images/480/story.jpg"}}
+    },
+    {
+      "name": "series-unapproved-hero-falls-back-to-image",
+      "request": {"op":"book_details","book_key":"https://api.ardmediathek.de/page-gateway/pages/ard/grouping/seriesA"},
+      "responses": [{"url":"https://api.ardmediathek.de/page-gateway/pages/ard/grouping/seriesA?seasoned=true&embedded=true","contentType":"application/json","body":"{\"title\":\"Example series\",\"id\":\"seriesA\",\"widgets\":[{\"compilationType\":\"itemsOfSeason\",\"id\":\"seasonA\",\"seasonNumber\":\"2\",\"teasers\":[{\"id\":\"itemA\",\"title\":\"Episode A\"},{\"id\":\"itemB\",\"title\":\"Episode B\"}],\"pagination\":{\"totalElements\":2}}],\"heroImage\":{\"src\":\"https://bad.example.org/a.jpg\"},\"image\":{\"src\":\"https://www.ardmediathek.de/posters/{width}/a.jpg\"}}"}],
+      "expect": {"kind":"book_details","details":{"key":"https://api.ardmediathek.de/page-gateway/pages/ard/grouping/seriesA","title":"Example series","cover_url":"https://www.ardmediathek.de/posters/480/a.jpg"}}
+    },
+    {
+      "name": "future-release-does-not-offer-streams",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.ard.m.filmA"},
+      "grants": ["https://api.ardmediathek.de"],
+      "playbackProvider": "ard",
+      "responses": [{"url":"https://api.ardmediathek.de/page-gateway/pages/ard/item/filmA?embedded=true&mcV6=true","contentType":"application/json","body":"{\"id\":\"pageB\",\"title\":\"Field test\",\"coreAssetType\":\"EPISODE\",\"widgets\":[{\"type\":\"player_ondemand\",\"id\":\"filmA\",\"embeddable\":true,\"blockedByLoginOnly\":false,\"mediaCollection\":{\"embedded\":{\"streams\":[{\"kind\":\"main\",\"videoLanguageCode\":\"de\",\"media\":[{\"url\":\"https://video.example.org/story.m3u8\"}]}],\"subtitles\":[{\"languageCode\":\"de\",\"sources\":[{\"url\":\"https://subs.example.org/story.vtt\"}]}],\"meta\":{\"availableFromDateTime\":\"2099-01-01T00:00:00Z\"}}}}]}"}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "rights-on-selected-media-metadata",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.ard.m.filmA"},
+      "grants": ["https://api.ardmediathek.de"],
+      "playbackProvider": "ard",
+      "responses": [{"url":"https://api.ardmediathek.de/page-gateway/pages/ard/item/filmA?embedded=true&mcV6=true","contentType":"application/json","body":"{\"id\":\"pageB\",\"title\":\"Field test\",\"coreAssetType\":\"EPISODE\",\"widgets\":[{\"type\":\"player_ondemand\",\"id\":\"filmA\",\"embeddable\":true,\"blockedByLoginOnly\":false,\"mediaCollection\":{\"embedded\":{\"streams\":[{\"kind\":\"main\",\"videoLanguageCode\":\"de\",\"media\":[{\"url\":\"https://video.example.org/story.m3u8\"}]}],\"subtitles\":[{\"languageCode\":\"de\",\"sources\":[{\"url\":\"https://subs.example.org/story.vtt\"}]}],\"meta\":{\"requiresAuth\":true}}}}]}"}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "denied-duplicate-cannot-resurface",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.ard.m.filmA"},
+      "grants": ["https://api.ardmediathek.de"],
+      "playbackProvider": "ard",
+      "responses": [{"url":"https://api.ardmediathek.de/page-gateway/pages/ard/item/filmA?embedded=true&mcV6=true","contentType":"application/json","body":"{\"id\":\"pageB\",\"title\":\"Field test\",\"coreAssetType\":\"EPISODE\",\"widgets\":[{\"type\":\"player_ondemand\",\"id\":\"filmA\",\"embeddable\":true,\"blockedByLoginOnly\":false,\"mediaCollection\":{\"embedded\":{\"streams\":[{\"kind\":\"main\",\"videoLanguageCode\":\"de\",\"media\":[{\"url\":\"https://video.example.org/story.m3u8\"}]},{\"drm\":true,\"media\":[{\"url\":\"https://video.example.org/story.m3u8?format=hls\"}]}],\"subtitles\":[{\"languageCode\":\"de\",\"sources\":[{\"url\":\"https://subs.example.org/story.vtt\"}]}]}}}]}"}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "caption-language-and-accessible-audio",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.ard.m.filmA"},
+      "grants": ["https://api.ardmediathek.de"],
+      "playbackProvider": "ard",
+      "responses": [{"url":"https://api.ardmediathek.de/page-gateway/pages/ard/item/filmA?embedded=true&mcV6=true","contentType":"application/json","body":"{\"id\":\"pageB\",\"title\":\"Field test\",\"coreAssetType\":\"EPISODE\",\"widgets\":[{\"type\":\"player_ondemand\",\"id\":\"filmA\",\"embeddable\":true,\"blockedByLoginOnly\":false,\"mediaCollection\":{\"embedded\":{\"streams\":[{\"kind\":\"main\",\"videoLanguageCode\":\"de\",\"media\":[{\"url\":\"https://video.example.org/story.m3u8\",\"audios\":[{\"kind\":\"description\",\"languageCode\":\"de\"}]}]}],\"subtitles\":[{\"kind\":\"cc\",\"sources\":[{\"languageCode\":\"fr\",\"url\":\"https://subs.example.org/story.vtt\"}]}]}}}]}"}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.ard.m.filmA","kind":"movie","parts":[{"key":"selection","kind":"movie","segments":[{"key":"renditions","kind":"video","tracks":[{"kind":"video","format":"hls","adaptive":true,"url":"https://video.example.org/story.m3u8","language":"de"},{"kind":"subtitle","language":"fr","format":"vtt","url":"https://subs.example.org/story.vtt"}]}]}]}}
+    },
+    {
+      "name": "geo-flag-on-embedded-meta",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.ard.m.filmA"},
+      "grants": ["https://api.ardmediathek.de"],
+      "playbackProvider": "ard",
+      "responses": [{"url":"https://api.ardmediathek.de/page-gateway/pages/ard/item/filmA?embedded=true&mcV6=true","contentType":"application/json","body":"{\"id\":\"pageB\",\"title\":\"Field test\",\"coreAssetType\":\"EPISODE\",\"widgets\":[{\"type\":\"player_ondemand\",\"id\":\"filmA\",\"embeddable\":true,\"blockedByLoginOnly\":false,\"mediaCollection\":{\"embedded\":{\"streams\":[{\"kind\":\"main\",\"videoLanguageCode\":\"de\",\"media\":[{\"url\":\"https://video.example.org/story.m3u8\"}]}],\"subtitles\":[{\"languageCode\":\"de\",\"sources\":[{\"url\":\"https://subs.example.org/story.vtt\"}]}],\"meta\":{\"isGeoBlocked\":true}}}}]}"}],
+      "expectError": "source.region"
+    },
+    {
+      "name": "deny-inconsistent-caption-retain-backup",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.ard.m.filmA"},
+      "grants": ["https://api.ardmediathek.de"],
+      "playbackProvider": "ard",
+      "responses": [{"url":"https://api.ardmediathek.de/page-gateway/pages/ard/item/filmA?embedded=true&mcV6=true","contentType":"application/json","body":"{\"id\":\"pageB\",\"title\":\"Field test\",\"coreAssetType\":\"EPISODE\",\"widgets\":[{\"type\":\"player_ondemand\",\"id\":\"filmA\",\"embeddable\":true,\"blockedByLoginOnly\":false,\"mediaCollection\":{\"embedded\":{\"streams\":[{\"kind\":\"main\",\"videoLanguageCode\":\"de\",\"media\":[{\"url\":\"https://video.example.org/story.m3u8\"}]}],\"subtitles\":[{\"languageCode\":\"de\",\"sources\":[{\"url\":\"https://subs.example.org/story.vtt\",\"languageCode\":\"en\"},{\"url\":\"https://subs.example.org/clear.vtt\"}]}]}}}]}"}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.ard.m.filmA","kind":"movie","parts":[{"key":"selection","kind":"movie","segments":[{"key":"renditions","kind":"video","tracks":[{"kind":"video","format":"hls","adaptive":true,"url":"https://video.example.org/story.m3u8"},{"kind":"subtitle","language":"de","format":"vtt","url":"https://subs.example.org/clear.vtt"}]}]}]}}
+    },
+    {
+      "name": "secondary-edition-fallback-on-restricted-audio",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.ard.m.filmA"},
+      "grants": ["https://api.ardmediathek.de"],
+      "playbackProvider": "ard",
+      "responses": [{"url":"https://api.ardmediathek.de/page-gateway/pages/ard/item/filmA?embedded=true&mcV6=true","contentType":"application/json","body":"{\"id\":\"pageB\",\"title\":\"Field test\",\"coreAssetType\":\"EPISODE\",\"widgets\":[{\"type\":\"player_ondemand\",\"id\":\"filmA\",\"embeddable\":true,\"blockedByLoginOnly\":false,\"mediaCollection\":{\"embedded\":{\"streams\":[{\"kind\":\"main\",\"videoLanguageCode\":\"de\",\"media\":[{\"url\":\"https://video.example.org/protected.m3u8\",\"audios\":[{\"drm\":true}]},{\"url\":\"https://video.example.org/story.m3u8\"}]}],\"subtitles\":[{\"languageCode\":\"de\",\"sources\":[{\"url\":\"https://subs.example.org/story.vtt\"}]}]}}}]}"}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.ard.m.filmA","kind":"movie","parts":[{"key":"selection","kind":"movie","segments":[{"key":"renditions","kind":"video","tracks":[{"kind":"video","format":"hls","adaptive":true,"url":"https://video.example.org/story.m3u8"},{"kind":"subtitle","language":"de","format":"vtt","url":"https://subs.example.org/story.vtt"}]}]}]}}
+    },
+    {
       "name": "ignore-live-and-external",
       "request": {"op":"book_list","listing_id":"home","page":1,"filters":[]},
       "responses": [{"url":"https://api.ardmediathek.de/page-gateway/pages/ard/home","contentType":"application/json","body":"{\"widgets\":[{\"teasers\":[{\"id\":\"card\",\"title\":\"Example series\",\"links\":{\"target\":{\"id\":\"seriesA\"}},\"coreAssetType\":\"SERIES\"},{\"id\":\"live\",\"title\":\"Example series\",\"links\":{\"target\":{\"id\":\"seriesA\"}},\"coreAssetType\":\"LIVESTREAM\"},{\"id\":\"card\",\"title\":\"Example series\",\"links\":{\"target\":{\"type\":\"external\",\"id\":\"other\"}},\"coreAssetType\":\"SERIES\"}]}]}"}],
