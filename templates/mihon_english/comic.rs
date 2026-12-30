@@ -15,6 +15,28 @@ pub fn filters() -> Vec<FilterDef> {
     vec![]
 }
 
+// Keep the cover on the selected edition. For Jetpack thumbnails use the
+// publisher's original upload path, never a new CDN grant.
+fn cover(route: &str) -> Option<String> {
+    let path = match (SLUG, route) {
+        ("visionhaze", "/archive/") => "/_assets/media/banners/banner0.png",
+        ("patchfriday", "/search/") => "/patches/68.png",
+        ("vixenlogic", "/archives/") => "/wp-content/uploads/2026/06/VL_Cover_Toocheke.png",
+        ("fairiesvstentacles", "/fvt/main/") => "/fvt/wp-content/uploads/page-00.jpg",
+        ("fairiesvstentacles", "/fvt/qna/") => "/fvt/wp-content/uploads/question-1.jpg",
+        ("nortverse", "/comic/") => "/wp-content/uploads/2023/02/cropped-Site-Icon.png",
+        ("randowiz", "/category/we-live-in-an-mmo/") => {
+            "/wp-content/uploads/2016/02/MMO_CHP_001_CSP_000.jpg"
+        }
+        ("randowiz", "/category/short-comics/") => {
+            "/wp-content/uploads/2021/10/Images_PNGs_Site_BOT-SUPPORT.png"
+        }
+        ("randowiz", "/category/art/") => "/wp-content/uploads/2021/05/colour-studies-021-post.jpg",
+        _ => return None,
+    };
+    Some(format!("{BASE}{path}"))
+}
+
 pub fn browse(_: &str, q: &str, page: u32, _: &[FilterValue]) -> Reply<BookPage> {
     let q = q.to_lowercase();
     let books = ARCHIVES
@@ -24,7 +46,7 @@ pub fn browse(_: &str, q: &str, page: u32, _: &[FilterValue]) -> Reply<BookPage>
             key: format!("{BASE}{route}"),
             title: title.to_string(),
             author: Some(author.to_string()),
-            cover_url: None,
+            cover_url: cover(route),
         })
         .collect();
     Ok(BookPage {
@@ -34,7 +56,7 @@ pub fn browse(_: &str, q: &str, page: u32, _: &[FilterValue]) -> Reply<BookPage>
 }
 
 pub fn details(key: &str) -> Reply<BookDetails> {
-    let (_, title, author) = ARCHIVES
+    let (route, title, author) = ARCHIVES
         .iter()
         .find(|(r, _, _)| format!("{BASE}{r}") == key)
         .ok_or(DENIED)?;
@@ -42,7 +64,7 @@ pub fn details(key: &str) -> Reply<BookDetails> {
         key: key.into(),
         title: title.to_string(),
         author: Some(author.to_string()),
-        cover_url: None,
+        cover_url: cover(route),
         status: None,
         description: None,
         genres: vec![],
@@ -50,18 +72,38 @@ pub fn details(key: &str) -> Reply<BookDetails> {
 }
 
 #[test]
-fn archive_listings_and_details_do_not_require_covers() -> Reply<()> {
+fn archive_listings_and_details_agree_on_local_covers() -> Reply<()> {
     let page = browse("", "", 1, &[])?;
     assert!(!page.books.is_empty());
     assert_eq!(page.books.len(), ARCHIVES.len());
     for book in page.books {
-        assert!(book.cover_url.is_none());
+        assert_eq!(book.cover_url.is_some(), SLUG != "oglaf");
+        if let Some(url) = &book.cover_url {
+            local(url)?;
+        }
         let item = details(&book.key)?;
         assert_eq!(item.key, book.key);
-        assert!(item.cover_url.is_none());
+        assert_eq!(item.cover_url, book.cover_url);
     }
     assert!(matches!(details("https://unknown.invalid/"), Err(error) if error == DENIED));
     Ok(())
+}
+
+// Strip only Jetpack's resize option. Keep the original order and encoding
+// of other parameters, including repeated keys.
+fn full_size(url: String) -> String {
+    let Some((path, query)) = url.split_once('?') else {
+        return url;
+    };
+    let rest: Vec<_> = query
+        .split('&')
+        .filter(|part| *part != "resize" && !part.starts_with("resize="))
+        .collect();
+    if rest.is_empty() {
+        path.to_owned()
+    } else {
+        format!("{path}?{}", rest.join("&"))
+    }
 }
 
 fn comics() -> Reply<Vec<ChapterRow>> {
@@ -252,7 +294,10 @@ pub fn pages(key: &str) -> Reply<Vec<String>> {
             ))?;
             let items: serde_json::Value = serde_json::from_str(&body).map_err(|_| INVALID)?;
             let html = items[0]["content"]["rendered"].as_str().ok_or(INVALID)?;
-            images(&Node::parse(html)?, key, "img", &["src"])
+            Ok(images(&Node::parse(html)?, BASE, "img", &["src"])?
+                .into_iter()
+                .map(full_size)
+                .collect())
         }
         "oglaf" => {
             let mut url = key.to_owned();

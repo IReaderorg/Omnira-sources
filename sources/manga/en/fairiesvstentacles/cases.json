@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.fairiesvstentacles",
+  "cases": [
+    {"name":"catalog-covers","request":{"op":"book_list","listing_id":"popular","page":1,"filters":[]},"expect":{"kind":"book_page","page":{"books":[{"key":"https://eldrikdgt.com/fvt/main/","title":"Fairies vs Tentacles","cover_url":"https://eldrikdgt.com/fvt/wp-content/uploads/page-00.jpg"},{"key":"https://eldrikdgt.com/fvt/qna/","title":"Fairies vs Tentacles: Character Questions","cover_url":"https://eldrikdgt.com/fvt/wp-content/uploads/question-1.jpg"}],"has_next_page":false}}},
+    {"name":"search-covers","request":{"op":"search","query":"character questions","page":1,"filters":[]},"expect":{"kind":"book_page","page":{"books":[{"key":"https://eldrikdgt.com/fvt/qna/","title":"Fairies vs Tentacles: Character Questions","cover_url":"https://eldrikdgt.com/fvt/wp-content/uploads/question-1.jpg"}],"has_next_page":false}}},
+    {"name":"no-next","request":{"op":"book_list","listing_id":"popular","page":2,"filters":[]},"expect":{"kind":"book_page","page":{"books":[],"has_next_page":false}}},
+    {"name":"details-cover-0","request":{"op":"book_details","book_key":"https://eldrikdgt.com/fvt/main/"},"expect":{"kind":"book_details","details":{"key":"https://eldrikdgt.com/fvt/main/","title":"Fairies vs Tentacles","cover_url":"https://eldrikdgt.com/fvt/wp-content/uploads/page-00.jpg"}}},
+    {"name":"details-cover-1","request":{"op":"book_details","book_key":"https://eldrikdgt.com/fvt/qna/"},"expect":{"kind":"book_details","details":{"key":"https://eldrikdgt.com/fvt/qna/","title":"Fairies vs Tentacles: Character Questions","cover_url":"https://eldrikdgt.com/fvt/wp-content/uploads/question-1.jpg"}}},
+    {"name":"foreign-work","request":{"op":"book_details","book_key":"https://elsewhere.invalid/series"},"expectError":"source.permission"},
+    {"name":"ordered-pages","request":{"op":"chapter_content","chapter_key":"https://eldrikdgt.com/comic/sample/"},"responses":[{"url":"https://eldrikdgt.com/comic/sample/","contentType":"text/html","body":"<div class='webcomic-media'><img src='/img/10.png'><img src='/img/2.png'></div>"}],"expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://eldrikdgt.com/img/10.png"},{"kind":"image_url","url":"https://eldrikdgt.com/img/2.png"}]}},
+    {"name":"foreign-chapter","request":{"op":"chapter_content","chapter_key":"https://elsewhere.invalid/chapter/"},"expectError":"source.permission"}
+  ]
+}

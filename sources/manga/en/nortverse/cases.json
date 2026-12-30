@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.nortverse",
+  "cases": [
+    {"name":"catalog-covers","request":{"op":"book_list","listing_id":"popular","page":1,"filters":[]},"expect":{"kind":"book_page","page":{"books":[{"key":"https://nortverse.com/comic/","title":"Nortverse","cover_url":"https://nortverse.com/wp-content/uploads/2023/02/cropped-Site-Icon.png"}],"has_next_page":false}}},
+    {"name":"search-covers","request":{"op":"search","query":"nortverse","page":1,"filters":[]},"expect":{"kind":"book_page","page":{"books":[{"key":"https://nortverse.com/comic/","title":"Nortverse","cover_url":"https://nortverse.com/wp-content/uploads/2023/02/cropped-Site-Icon.png"}],"has_next_page":false}}},
+    {"name":"no-next","request":{"op":"book_list","listing_id":"popular","page":2,"filters":[]},"expect":{"kind":"book_page","page":{"books":[],"has_next_page":false}}},
+    {"name":"details-cover-0","request":{"op":"book_details","book_key":"https://nortverse.com/comic/"},"expect":{"kind":"book_details","details":{"key":"https://nortverse.com/comic/","title":"Nortverse","cover_url":"https://nortverse.com/wp-content/uploads/2023/02/cropped-Site-Icon.png"}}},
+    {"name":"foreign-work","request":{"op":"book_details","book_key":"https://elsewhere.invalid/series"},"expectError":"source.permission"},
+    {"name":"ordered-pages","request":{"op":"chapter_content","chapter_key":"https://nortverse.com/comic/sample/"},"responses":[{"url":"https://nortverse.com/wp-json/wp/v2/comic?slug=sample&_fields=content","contentType":"application/json","body":"[{\"content\": {\"rendered\": \"<img src='/a.png?resize=22%2C33&amp;v=4'><img src='/b.png?resize=33'>\"}}]"}],"expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://nortverse.com/a.png?v=4"},{"kind":"image_url","url":"https://nortverse.com/b.png"}]}},
+    {"name":"foreign-chapter","request":{"op":"chapter_content","chapter_key":"https://elsewhere.invalid/chapter/"},"expectError":"source.permission"}
+  ]
+}
