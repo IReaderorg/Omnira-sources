@@ -1,0 +1,12 @@
+id = "org.omnira.id.commonsvideo"
+name = "Wikimedia Commons · Indonesian"
+lang = "id"
+version = 1
+last_updated = "20261230"
+abi = 1
+draft = true
+supported_types = ["movie"]
+nsfw = false
+origins = ["https://commons.wikimedia.org", "https://upload.wikimedia.org"]
+cover_origins = ["https://upload.wikimedia.org", "https://thumb.wikimedia.org"]
+description = "Explore Indonesian videos on Wikimedia Commons. See each file page for attribution and licensing."
