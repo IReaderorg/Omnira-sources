@@ -1,0 +1,12 @@
+id = "org.omnira.multi.zazhimi"
+name = "杂志迷"
+lang = "multi"
+version = 1
+last_updated = "20261230"
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://android2026.zazhimi.net", "https://img2020.zazhimi.net"]
+cover_origins = ["https://android2026.zazhimi.net", "https://img2020.zazhimi.net"]
+description = "Magazine issues from the Zazhimi catalog."
