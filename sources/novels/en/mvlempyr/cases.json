@@ -3,9 +3,27 @@
   "source": "org.omnira.en.mvlempyr",
   "cases": [
     {
+      "name": "chapter-index-skips-unavailable-links",
+      "request": {"op":"chapters","book_key":"https://www.mvlempyr.io/novel/moon","page":1},
+      "responses": [{"url":"https://www.mvlempyr.io/novel/moon","body":"<span aria-disabled='true'><a href='/chapter/2-4'>Closed</a></span><a class='chapter-paywall' href='/chapter/2-5'>Later</a><a href=\"/chapter/2-3.5\">Crossing</a><a href=\"/chapter/2-2\" class=\"locked\">Closed</a><a href=\"/chapter/2-1\">First</a>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://www.mvlempyr.io/chapter/2-1","title":"First","number":1},{"key":"https://www.mvlempyr.io/chapter/2-3.5","title":"Crossing","number":3.5}],"has_next_page":false}}
+    },
+    {
+      "name": "reading-beyond-first-span",
+      "request": {"op":"chapter_content","chapter_key":"https://www.mvlempyr.io/chapter/2-1"},
+      "responses": [{"url":"https://www.mvlempyr.io/chapter/2-1","body":"<div id='chapter'><span>Moonlight.<br></span><span hidden>Preview</span><span>Stars.</span></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Moonlight."},{"kind":"text","text":"Stars."}]}
+    },
+    {
+      "name": "disabled-index-is-unavailable",
+      "request": {"op":"chapters","book_key":"https://www.mvlempyr.io/novel/moon","page":1},
+      "responses": [{"url":"https://www.mvlempyr.io/novel/moon","body":"<section aria-disabled='true'><span aria-disabled='true'><a href='/chapter/2-4'>Closed</a></span><a class='chapter-paywall' href='/chapter/2-5'>Later</a><a href=\"/chapter/2-3.5\">Crossing</a><a href=\"/chapter/2-2\" class=\"locked\">Closed</a><a href=\"/chapter/2-1\">First</a></section>"}],
+      "expectError": "source.unavailable"
+    },
+    {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.mvlempyr","name":"Mvlempyr","lang":"en","version":3,"nsfw":false,"base_urls":["https://www.mvlempyr.io","https://chap.heliosarchive.online"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.mvlempyr","name":"Mvlempyr","lang":"en","version":4,"nsfw":false,"base_urls":["https://www.mvlempyr.io","https://chap.heliosarchive.online"]}}
     },
     {
       "name": "listing",

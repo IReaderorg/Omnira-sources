@@ -56,6 +56,7 @@ pub fn fans<P: Profile>(net: bool, feed: &str, n: u32, query: Option<&str>) -> R
         ("img", "data-src"),
         ("img", "data-lazy-src"),
         ("img", "src"),
+        (link, "title"),
     ];
     let mut books = Vec::new();
     for row in utilities::html_rows(&html, selector, &fields, 512)? {
@@ -63,10 +64,13 @@ pub fn fans<P: Profile>(net: bool, feed: &str, n: u32, query: Option<&str>) -> R
         else {
             continue;
         };
-        let Some(title) = optional(field(&row, 0)).or_else(|| {
-            let path = key.strip_prefix(P::BASE)?.split('?').next()?;
-            decode_slug(path.trim_end_matches('/').rsplit('/').next()?)
-        }) else {
+        let Some(title) = optional(field(&row, 0))
+            .or_else(|| optional(field(&row, 7)))
+            .or_else(|| {
+                let path = key.strip_prefix(P::BASE)?.split('?').next()?;
+                decode_slug(path.trim_end_matches('/').rsplit('/').next()?)
+            })
+        else {
             continue;
         };
         let cover_url = (4..=6).find_map(|i| fans_cover::<P>(field(&row, i)));
@@ -77,7 +81,69 @@ pub fn fans<P: Profile>(net: bool, feed: &str, n: u32, query: Option<&str>) -> R
             cover_url,
         });
     }
+    // A WordPress pager can end sooner than the upstream fetcher's cap.
+    // Never follow a URL from the page. Only recognize the next search route.
+    if let Some(q) = query
+        && n < max
+    {
+        let doc = Node::parse(&html)?;
+        if doc.select_first("nav.pagination .page-numbers")?.is_some() {
+            let expected = P::key(&format!("/page/{}/?s={}", n + 1, encode(q)))?;
+            let next = doc
+                .select(concat!(
+                    "nav.pagination a.page-numbers[href]",
+                    ":not(.disabled, .disabled *, [aria-disabled=true], [aria-disabled=true] *, ",
+                    "[hidden], [hidden] *, [aria-hidden=true], [aria-hidden=true] *)"
+                ))?
+                .iter()
+                .any(|node| {
+                    node.attr("href")
+                        .and_then(|url| P::key(&url).ok())
+                        .as_deref()
+                        == Some(&expected)
+                });
+            return Ok(catalog_page(books, next));
+        }
+    }
     Ok(book_page(books, n < max))
+}
+
+pub fn fans_chapter<P: Profile>(key: &str, after_spacer: bool) -> R<Vec<Part>> {
+    let doc = reader_document(&P::get(key)?.body)?;
+    if doc.select_first(".post-password-form")?.is_some() {
+        return Err("source.authentication".into());
+    }
+    if doc
+        .select_first("#challenge-form, #cf-challenge-running")?
+        .is_some()
+    {
+        return Err("source.verification".into());
+    }
+    // On the .net site the spacer separates the introduction from the chapter.
+    // A WordPress group can contain several paragraphs between direct siblings.
+    let selectors: &[&str] = if after_spacer {
+        &[
+            ".entry-content .wp-block-spacer ~ p",
+            ".entry-content .wp-block-spacer ~ .wp-block-group p",
+        ]
+    } else {
+        &[".entry-content p"]
+    };
+    let paragraphs = selectors
+        .iter()
+        .map(|s| {
+            visible_section(&format!(
+                "{s}:not(nav *):not(aside *):not(.wp-block-buttons *)"
+            ))
+        })
+        .collect::<Vec<_>>()
+        .join(", ");
+    selected::<P>(
+        key,
+        &doc,
+        &reader_selector(&paragraphs),
+        "script, style, button, iframe, [hidden], [aria-hidden=true], [aria-busy=true]",
+    )
 }
 
 pub fn fans_cover<P: Profile>(raw: &str) -> Option<String> {

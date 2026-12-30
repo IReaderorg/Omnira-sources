@@ -48,7 +48,7 @@ fn posts(tag: u64, page: u32) -> R<(Value, u32)> {
 
 impl Profile for Mvlempyr {
     const ID: &'static str = "org.omnira.en.mvlempyr";
-    const VERSION: u32 = 3;
+    const VERSION: u32 = 4;
     const NAME: &'static str = "Mvlempyr";
     const LANG: &'static str = "en";
     const BASE: &'static str = "https://www.mvlempyr.io";
@@ -207,12 +207,20 @@ impl Profile for Mvlempyr {
         if response.final_url.trim_end_matches('/') != key.trim_end_matches('/') {
             return Err(INVALID.into());
         }
-        body::<Self>(
+        let doc = reader_document(&response.body)?;
+        let spans = "#chapter > span";
+        // A span can hold one segment rather than the entire chapter.
+        // When spans exist, keep their order and never fall back to a hidden copy.
+        let root = if doc.select_first(spans)?.is_some() {
+            spans
+        } else {
+            "#chapter"
+        };
+        selected::<Self>(
             key,
-            &response.body,
-            &["#chapter > span", "#chapter"],
-            "",
-            "script, style, nav, button",
+            &doc,
+            &reader_selector(&visible_section(root)),
+            "script, style, nav, button, [aria-busy=true], [hidden], [aria-hidden=true]",
         )
     }
 }
@@ -220,7 +228,7 @@ impl Profile for Mvlempyr {
 // The HTML fallback carries the same novel-code/chapter-number pair as
 // WordPress. Without a book code, never combine links for different works.
 fn visible_chapters(html: &str, expected: Option<&str>) -> R<ChapterPage> {
-    let selector = "a[href*='/chapter/']:not(.locked, .locked *, .paid, .paid *, [hidden], [hidden] *, [aria-disabled=true], [aria-busy=true], [aria-busy=true] *)";
+    let selector = "a[href*='/chapter/']";
     let mut rows = anchors::<Mvlempyr>(html, selector, "", "")?;
     let mut code = expected.map(str::to_owned);
     for row in &mut rows {
