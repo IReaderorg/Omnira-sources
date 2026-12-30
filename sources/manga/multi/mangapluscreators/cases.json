@@ -1,0 +1,484 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.mangapluscreators",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://mangaplus-creators.jp/titles/popular/?p=m&l=en",
+          "contentType": "text/html",
+          "body": "<div class=\"item-recent\"><div class=\"image-area\"><img src=\"https://mangaplus-creators.jp/cover/title/aa/1.jpg\"></div><div class=\"title-area\"><div class=\"title\">Tinta</div></div></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "en/aa",
+              "title": "Tinta",
+              "cover_url": "https://mangaplus-creators.jp/cover/title/aa/1.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "latest-es",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 2,
+        "filters": [
+          {
+            "id": "language",
+            "value": "Español"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://mangaplus-creators.jp/api/titles/recent/?page=2&l=es&t=episode",
+          "contentType": "application/json",
+          "body": "{\"status\":\"ok\",\"titles\":[{\"title\":\"Tinta\",\"author\":{\"name\":\"Studio\"},\"thumbnail\":\"https://mangaplus-creators.jp/cover/title/aa/1.jpg\",\"latest_episode\":{\"title_connect_id\":\"aa\"}}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "es/aa",
+              "title": "Tinta",
+              "cover_url": "https://mangaplus-creators.jp/cover/title/aa/1.jpg"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "search-es",
+      "request": {
+        "op": "search",
+        "query": "A & B",
+        "page": 1,
+        "filters": [
+          {
+            "id": "language",
+            "value": "Español"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://mangaplus-creators.jp/keywords?q=A%20%26%20B&s=date&lang=es",
+          "contentType": "text/html",
+          "body": "<div class=\"item-search\"><div class=\"image-area\"><img src=\"https://mangaplus-creators.jp/cover/title/aa/1.jpg\"></div><div class=\"title-area\"><div class=\"title\">Tinta</div></div></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "es/aa",
+              "title": "Tinta",
+              "cover_url": "https://mangaplus-creators.jp/cover/title/aa/1.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "genre",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "genre",
+            "value": "Action"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://mangaplus-creators.jp/genres/action?l=en",
+          "contentType": "text/html",
+          "body": "<div class=\"item-recent\"><div class=\"image-area\"><img src=\"https://mangaplus-creators.jp/cover/title/aa/1.jpg\"></div><div class=\"title-area\"><div class=\"title\">Tinta</div></div></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "en/aa",
+              "title": "Tinta",
+              "cover_url": "https://mangaplus-creators.jp/cover/title/aa/1.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "es/aa"
+      },
+      "responses": [
+        {
+          "url": "https://mangaplus-creators.jp/titles/aa",
+          "contentType": "text/html",
+          "body": "<div class=\"book-box\"><div class=\"title\">Tinta</div><div class=\"cover\"><img data-src=\"https://mangaplus-creators.jp/cover/title/aa/1.jpg\"></div><div class=\"summary\"><p>Cuento</p></div></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "es/aa",
+          "title": "Tinta",
+          "cover_url": "https://mangaplus-creators.jp/cover/title/aa/1.jpg",
+          "description": "Cuento"
+        }
+      }
+    },
+    {
+      "name": "chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "es/aa",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://mangaplus-creators.jp/titles/aa/?page=1",
+          "contentType": "text/html",
+          "body": "<a href=\"/episodes/bb\" class=\"mod-item-series\"><span class=\"number\">#1</span></a><div class=\"mod-pagination\"><a class=\"next\">Next</a></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://mangaplus-creators.jp/titles/aa/?page=2",
+          "contentType": "text/html",
+          "body": "<a href=\"/episodes/cc\" class=\"mod-item-series\"><span class=\"number\">#2</span></a>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "es/aa/chapter/bb",
+              "title": "#1"
+            },
+            {
+              "key": "es/aa/chapter/cc",
+              "title": "#2"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "selected",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "es/aa",
+        "part_key": "es/aa/chapter/bb"
+      },
+      "responses": [
+        {
+          "url": "https://mangaplus-creators.jp/titles/aa/?page=1",
+          "contentType": "text/html",
+          "body": "<a href=\"/episodes/bb\" class=\"mod-item-series\"><span class=\"number\">#1</span></a><div class=\"mod-pagination\"><a class=\"next\">Next</a></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://mangaplus-creators.jp/titles/aa/?page=2",
+          "contentType": "text/html",
+          "body": "<a href=\"/episodes/cc\" class=\"mod-item-series\"><span class=\"number\">#2</span></a>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://mangaplus-creators.jp/episodes/bb",
+          "contentType": "text/html",
+          "body": "<div react=\"viewer\" data-title='{\"contents_id\":\"aa\"}' data-pages='{\"pc\":[{\"page_no\":1,\"image_url\":\"https://mangaplus-creators.jp/one.png\"},{\"page_no\":2,\"image_url\":\"https://mangaplus-creators.jp/two.png\"}]}'></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "es/aa",
+          "language": "es",
+          "parts": [
+            {
+              "key": "es/aa/chapter/bb",
+              "language": "es",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://mangaplus-creators.jp/one.png"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://mangaplus-creators.jp/two.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "legacy",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "es/aa/chapter/bb"
+      },
+      "responses": [
+        {
+          "url": "https://mangaplus-creators.jp/titles/aa/?page=1",
+          "contentType": "text/html",
+          "body": "<a href=\"/episodes/bb\" class=\"mod-item-series\"><span class=\"number\">#1</span></a><div class=\"mod-pagination\"><a class=\"next\">Next</a></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://mangaplus-creators.jp/titles/aa/?page=2",
+          "contentType": "text/html",
+          "body": "<a href=\"/episodes/cc\" class=\"mod-item-series\"><span class=\"number\">#2</span></a>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://mangaplus-creators.jp/episodes/bb",
+          "contentType": "text/html",
+          "body": "<div react=\"viewer\" data-title='{\"contents_id\":\"aa\"}' data-pages='{\"pc\":[{\"page_no\":1,\"image_url\":\"https://mangaplus-creators.jp/one.png\"},{\"page_no\":2,\"image_url\":\"https://mangaplus-creators.jp/two.png\"}]}'></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://mangaplus-creators.jp/one.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://mangaplus-creators.jp/two.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "wrong-title",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "es/aa/chapter/bb"
+      },
+      "responses": [
+        {
+          "url": "https://mangaplus-creators.jp/titles/aa/?page=1",
+          "contentType": "text/html",
+          "body": "<a href=\"/episodes/bb\" class=\"mod-item-series\"><span class=\"number\">#1</span></a><div class=\"mod-pagination\"><a class=\"next\">Next</a></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://mangaplus-creators.jp/titles/aa/?page=2",
+          "contentType": "text/html",
+          "body": "<a href=\"/episodes/cc\" class=\"mod-item-series\"><span class=\"number\">#2</span></a>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://mangaplus-creators.jp/episodes/bb",
+          "contentType": "text/html",
+          "body": "<div react=\"viewer\" data-title='{\"contents_id\":\"other\"}' data-pages='{\"pc\":[{\"page_no\":1,\"image_url\":\"https://mangaplus-creators.jp/one.png\"},{\"page_no\":2,\"image_url\":\"https://mangaplus-creators.jp/two.png\"}]}'></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-image",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "es/aa/chapter/bb"
+      },
+      "responses": [
+        {
+          "url": "https://mangaplus-creators.jp/titles/aa/?page=1",
+          "contentType": "text/html",
+          "body": "<a href=\"/episodes/bb\" class=\"mod-item-series\"><span class=\"number\">#1</span></a><div class=\"mod-pagination\"><a class=\"next\">Next</a></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://mangaplus-creators.jp/titles/aa/?page=2",
+          "contentType": "text/html",
+          "body": "<a href=\"/episodes/cc\" class=\"mod-item-series\"><span class=\"number\">#2</span></a>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://mangaplus-creators.jp/episodes/bb",
+          "contentType": "text/html",
+          "body": "<div react=\"viewer\" data-title='{\"contents_id\":\"aa\"}' data-pages='{\"pc\":[{\"page_no\":1,\"image_url\":\"https://mangaplus-creators.jp/one.png\"},{\"page_no\":2,\"image_url\":\"https://outside.invalid/a.jpg\"}]}'></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "missing",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "es/aa/chapter/no"
+      },
+      "responses": [
+        {
+          "url": "https://mangaplus-creators.jp/titles/aa/?page=1",
+          "contentType": "text/html",
+          "body": "<a href=\"/episodes/bb\" class=\"mod-item-series\"><span class=\"number\">#1</span></a><div class=\"mod-pagination\"><a class=\"next\">Next</a></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://mangaplus-creators.jp/titles/aa/?page=2",
+          "contentType": "text/html",
+          "body": "<a href=\"/episodes/cc\" class=\"mod-item-series\"><span class=\"number\">#2</span></a>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unsupported-edition",
+      "request": {
+        "op": "book_details",
+        "book_key": "de/aa"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "repeated-page",
+      "request": {
+        "op": "chapters",
+        "book_key": "es/aa",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://mangaplus-creators.jp/titles/aa/?page=1",
+          "contentType": "text/html",
+          "body": "<a href=\"/episodes/bb\" class=\"mod-item-series\"><span class=\"number\">#1</span></a><div class=\"mod-pagination\"><a class=\"next\">Next</a></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://mangaplus-creators.jp/titles/aa/?page=2",
+          "contentType": "text/html",
+          "body": "<a href=\"/episodes/bb\" class=\"mod-item-series\"><span class=\"number\">#1</span></a>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.invalid_response"
+    }
+  ]
+}
