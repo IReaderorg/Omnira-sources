@@ -12,8 +12,8 @@ const KIND: &str = "manga";
 const DESCRIPTION: &str = "ReadComicsOnline.lol · en · manga";
 const MATURE: bool = false;
 const LATEST: bool = true;
-const PREFIX:&str="comic";
-const RECOMMENDATIONS:bool=false;
+const PREFIX: &str = "comic";
+const RECOMMENDATIONS: bool = false;
 
 #[path = "../../../../../templates/mihon_english/editions.rs"]
 mod family;
