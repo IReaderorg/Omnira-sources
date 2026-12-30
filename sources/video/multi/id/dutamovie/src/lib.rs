@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Dutamovie public HTML branch. See NOTICE for CloudX attribution.
 #[path = "../../../../multi/id/kawanfilm/src/gmr.rs"]
-mod gmr;
+pub mod gmr;
 
 const ID: &str = "org.omnira.id.dutamovie";
 const KEY: &str = "dutamovie";
 const NAME: &str = "Dutamovie";
 const BASE: &str = "https://offshorebankservices.com";
-const DESCRIPTION: &str = "Telusuri film dan serial di Dutamovie. Hanya tautan video langsung yang dapat dipilih.";
+const DESCRIPTION: &str =
+    "Telusuri film dan serial di Dutamovie. Hanya tautan video langsung yang dapat dipilih.";
 const SERIES: bool = true;
 const HOME: &str = "article.item";
 const SEARCH: &str = "article.item-infinite";
@@ -55,5 +56,5 @@ const PATHS: &[&str] = &[
     "country/thailand/page/%d/",
 ];
 
-type Guest = omnira_regional_video::Guest<omnira_regional_video::web::Hosted<gmr::Registration>, 4>;
+type Guest = omnira_regional_video::Guest<omnira_regional_video::web::Hosted<gmr::Registration>, 5>;
 omnira_source_sdk::export_extended_source!(Guest);

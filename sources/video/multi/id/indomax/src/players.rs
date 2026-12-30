@@ -78,6 +78,11 @@ pub(super) fn collect(body: &str, target: &str, out: &mut Vec<Track>) -> Result<
     )?
     .iter()
     .any(|row| web::field(row, 0).is_some());
+    // These two providers select a different player via an unsupported
+    // AJAX action. The surrounding frame is not evidence for that selection.
+    if ajax && matches!(KEY, "klikxxi" | "ngefilm") {
+        return Err(Failure::Unavailable);
+    }
     let mut containers = PLAYER.to_owned();
     let tabs = match KEY {
         "pusatfilm" => {
@@ -165,20 +170,7 @@ pub(super) fn collect(body: &str, target: &str, out: &mut Vec<Track>) -> Result<
 
 pub(super) fn alternative(body: &str, target: &str, out: &mut Vec<Track>) -> Result<()> {
     // A successful HTTP response can still be a different item's page.
-    for row in web::rows(
-        body,
-        "link[rel=canonical], meta[property='og:url']",
-        &[("", "href"), ("", "content")],
-        4,
-    )? {
-        let url = web::field(&row, 0)
-            .or_else(|| web::field(&row, 1))
-            .ok_or(Failure::Stale)?;
-        let base = url.split_once('?').map_or(url, |(path, _)| path);
-        if web::path::<Registration>(base) != Some(target) {
-            return Err(Failure::Stale);
-        }
-    }
+    super::evidence::canonical(body, target)?;
     if web::rows(body, "h1.entry-title, div.gmr-moviedata a", &[("", "")], 96)?
         .iter()
         .any(|row| web::field(row, 0).is_some_and(excluded))
@@ -188,14 +180,16 @@ pub(super) fn alternative(body: &str, target: &str, out: &mut Vec<Track>) -> Res
     if let Some((_, season, episode)) = super::part_path(target) {
         for row in web::rows(body, "h1.entry-title", &[("", "")], 2)? {
             let name = web::field(&row, 0).unwrap_or_default();
-            if web::ordinal(name, &["episode"]).is_some_and(|n| n != episode)
+            if !omnira_regional_video::episode::agrees((season, Some(episode)), &[name])
+                || web::ordinal(name, &["episode"]).is_some_and(|n| n != episode)
                 || web::ordinal(name, &["season"]).is_some_and(|n| Some(n) != season)
             {
                 return Err(Failure::Stale);
             }
         }
     }
-    visible(body, target, PLAYER, out)
+    visible(body, target, PLAYER, out)?;
+    super::evidence::retain(body, target, out)
 }
 
 // KlikXXi lists the season on an ancestor, not on every link. Refuse
@@ -224,7 +218,7 @@ pub(super) fn season_rows(body: &str) -> Result<Vec<web::Row>> {
             .or_else(|| super::number(title.trim()))
             .ok_or(Failure::InvalidResponse)?;
         let links = block
-            .select("div.gmr-season-episodes a[href]")
+            .select("div.gmr-season-episodes a[href]:not([disabled],[hidden],[aria-disabled=true],.locked,[data-locked],[data-paid],[data-requires-login],[data-premium],[data-protected]):not(:is([hidden],.locked,[data-locked],[data-paid],[data-premium],[data-requires-login]) *)")
             .map_err(|_| Failure::InvalidResponse)?;
         if links.len() > budget {
             return Err(Failure::InvalidResponse);
@@ -234,10 +228,12 @@ pub(super) fn season_rows(body: &str) -> Result<Vec<web::Row>> {
             let Some(href) = link.attr("href") else {
                 continue;
             };
-            let Some(label) = link.attr("title") else {
-                continue;
-            };
-            if excluded(&label) || link.text().to_ascii_lowercase().contains("batch") {
+            let text = link.text();
+            let label = link
+                .attr("title")
+                .filter(|v| !v.trim().is_empty())
+                .unwrap_or_else(|| text.clone());
+            if excluded(&label) || text.to_ascii_lowercase().contains("batch") {
                 continue;
             }
             let Some((_, bound, episode)) =
@@ -245,13 +241,16 @@ pub(super) fn season_rows(body: &str) -> Result<Vec<web::Row>> {
             else {
                 continue;
             };
+            if web::ordinal(&label, &["episode", "ep"]).is_none() {
+                continue;
+            }
             if bound != Some(season)
-                || web::ordinal(&label, &["episode"]) != Some(episode)
+                || web::ordinal(&label, &["episode", "ep"]) != Some(episode)
                 || web::ordinal(&label, &["season"]).is_some_and(|n| n != season)
             {
                 return Err(Failure::Stale);
             }
-            rows.push(vec![Some(href), Some(label), None]);
+            rows.push(vec![Some(href), Some(label), Some(text)]);
         }
     }
     if rows.is_empty() {

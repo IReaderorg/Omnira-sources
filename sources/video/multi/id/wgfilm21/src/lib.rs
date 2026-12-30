@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 //! WGFilm21 public HTML branch. See NOTICE for CloudX attribution.
 #[path = "../../../../multi/id/kawanfilm/src/gmr.rs"]
-mod gmr;
+pub mod gmr;
 
 const ID: &str = "org.omnira.id.wgfilm21";
 const KEY: &str = "wgfilm21";
 const NAME: &str = "WGFilm21";
 const BASE: &str = "https://alternatif3.wgfilm21.net";
-const DESCRIPTION: &str = "Telusuri film dan serial di WGFilm21. Hanya tautan video langsung yang dapat dipilih.";
+const DESCRIPTION: &str =
+    "Telusuri film dan serial di WGFilm21. Hanya tautan video langsung yang dapat dipilih.";
 const SERIES: bool = true;
 const HOME: &str = "article.item-infinite";
 const SEARCH: &str = "article.item-infinite.item";
@@ -43,5 +44,5 @@ const PATHS: &[&str] = &[
     "country/china/page/%d/",
 ];
 
-type Guest = omnira_regional_video::Guest<omnira_regional_video::web::Hosted<gmr::Registration>, 4>;
+type Guest = omnira_regional_video::Guest<omnira_regional_video::web::Hosted<gmr::Registration>, 5>;
 omnira_source_sdk::export_extended_source!(Guest);

@@ -4,7 +4,7 @@
 //! runtime replacement from the mutable website list.
 use crate::{BASE, HOME, KEY, LISTS, NAME, PATHS, SEARCH, SERIES};
 use omnira_regional_video::{
-    media, routing,
+    episode, media, routing,
     web::{self, Episode, Result, Row, Web},
 };
 use omnira_source_sdk::{
@@ -20,6 +20,9 @@ use std::{
 
 #[path = "../../indomax/src/players.rs"]
 pub mod players;
+
+#[path = "evidence.rs"]
+mod evidence;
 
 pub struct Registration;
 
@@ -59,26 +62,40 @@ fn cards(url: &str, selector: &str, next: Option<u32>) -> Result<BookPage> {
         &html,
         selector,
         &[
-            (
-                if KEY == "klikxxi" {
-                    "div.content-thumbnail a"
-                } else {
-                    "h2.entry-title > a"
-                },
-                "href",
-            ),
-            ("h2.entry-title > a", ""),
+            ("h2.entry-title a", "href"),
+            ("h2.entry-title a", ""),
             ("div.content-thumbnail img, img.wp-post-image", "data-src"),
             ("div.content-thumbnail img, img.wp-post-image", "src"),
             ("", "class"),
             ("", ""),
             ("a[href*='/semi-']", "href"),
+            ("div.content-thumbnail a[href]", "href"),
+            (
+                "div.content-thumbnail img, img.wp-post-image",
+                "data-lazy-src",
+            ),
         ],
         256,
     )? {
-        let (Some(href), Some(title)) = (web::field(&row, 0), web::field(&row, 1)) else {
+        // On some layouts the title is text-only and the thumbnail
+        // carries the permalink. Never borrow a link from a genre or ad.
+        let title_url = web::field(&row, 0);
+        let thumbnail = web::field(&row, 7);
+        let Some(href) = (if KEY == "klikxxi" {
+            thumbnail
+        } else {
+            title_url.or(thumbnail)
+        }) else {
             continue;
         };
+        let Some(title) = web::field(&row, 1) else {
+            continue;
+        };
+        if let (Some(left), Some(right)) = (title_url, thumbnail)
+            && web::path::<Registration>(left) != web::path::<Registration>(right)
+        {
+            continue;
+        }
         if excluded(title)
             || [4, 5]
                 .into_iter()
@@ -90,7 +107,9 @@ fn cards(url: &str, selector: &str, next: Option<u32>) -> Result<BookPage> {
         if let Some(item) = web::item::<Registration>(
             href,
             title,
-            web::field(&row, 2).or_else(|| web::field(&row, 3)),
+            web::field(&row, 2)
+                .or_else(|| web::field(&row, 8))
+                .or_else(|| web::field(&row, 3)),
         ) && seen.insert(item.key.clone())
         {
             page.books.push(item);
@@ -154,7 +173,17 @@ fn grouped(path: &str, rows: &[Row]) -> Result<Vec<Episode>> {
             continue;
         };
         let label = label.strip_prefix("Permalink to ").unwrap_or(label);
-        if parent != slug
+        // A season-specific series permalink already contains the suffix.
+        // Require an exact numeric season match, never a title prefix.
+        let same_series = slug == parent
+            || slug.rsplit_once("-season-").is_some_and(|(base, n)| {
+                base == parent && season.is_some() && self::number(n) == season
+            });
+        if !same_series
+            || !episode::agrees(
+                (season, Some(number)),
+                &[label, web::field(row, 2).unwrap_or_default()],
+            )
             || excluded(label)
             || web::ordinal(label, &["episode"]).is_some_and(|n| n != number)
             || web::ordinal(label, &["season"]).is_some_and(|n| Some(n) != season)
@@ -178,11 +207,13 @@ fn grouped(path: &str, rows: &[Row]) -> Result<Vec<Episode>> {
 // An unwrapped public file control is an offer, not permission to visit its
 // host. Never unwrap a player, fetch a frame, or treat it as a fallback URL.
 fn offers(body: &str, target: &str) -> Result<(Vec<Track>, Vec<String>)> {
+    evidence::canonical(body, target)?;
     let mut output = Vec::new();
     if players::has_downloads() {
         downloads(body, players::edition(target), &mut output)?;
     }
     let tabs = players::collect(body, target, &mut output)?;
+    evidence::retain(body, target, &mut output)?;
     if tabs.is_empty() && !output.iter().any(|v| v.kind == "video") {
         return Err(Failure::Unavailable);
     }
@@ -218,7 +249,8 @@ fn selected(
     let html = read(target)?;
     let details = Registration::details(target, &html)?;
     if let Some((_, season, episode)) = part_path(target)
-        && (web::ordinal(&details.title, &["episode"]).is_some_and(|n| n != episode)
+        && (!episode::agrees((season, Some(episode)), &[&details.title])
+            || web::ordinal(&details.title, &["episode"]).is_some_and(|n| n != episode)
             || web::ordinal(&details.title, &["season"]).is_some_and(|n| Some(n) != season))
     {
         return Err(Failure::Stale);
@@ -431,7 +463,7 @@ impl Web for Registration {
         }
         let entries = web::rows(
             html,
-            "div.vid-episodes a[href], div.gmr-listseries a[href]",
+            ":is(div.vid-episodes, div.gmr-listseries) a[href]:not([disabled],[hidden],[aria-disabled=true],.locked,[data-paid],[data-locked],[data-requires-login],[data-premium],[data-protected]):not(:is([hidden],.locked,[data-locked],[data-paid],[data-premium],[data-requires-login]) *)",
             &[("", "href"), ("", "title"), ("", "")],
             512,
         )?;
@@ -475,6 +507,36 @@ mod tests {
         assert_eq!(items.len(), 2);
         assert_eq!(items[0].number, Some(3));
         assert_eq!(items[1].number, Some(7));
+    }
+
+    #[test]
+    fn exact_season_and_compact_title_must_agree() {
+        if !SERIES {
+            return;
+        }
+        let row = |label: &str| {
+            vec![
+                Some("episode/river-season-02-episode-3/".into()),
+                Some(label.into()),
+                None,
+            ]
+        };
+        assert_eq!(
+            grouped("tv/river-season-2/", &[row("S02E03")])
+                .expect("series")
+                .len(),
+            1
+        );
+        assert!(
+            grouped("tv/river-season-2/", &[row("S02E04")])
+                .expect("series")
+                .is_empty()
+        );
+        assert!(
+            grouped("tv/river-season-3/", &[row("S02E03")])
+                .expect("series")
+                .is_empty()
+        );
     }
 
     #[test]

@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Filmlokal public HTML branch. See NOTICE for CloudX attribution.
 #[path = "../../../../multi/id/kawanfilm/src/gmr.rs"]
-mod gmr;
+pub mod gmr;
 
 const ID: &str = "org.omnira.id.filmlokal";
 const KEY: &str = "filmlokal";
 const NAME: &str = "Filmlokal";
 const BASE: &str = "https://jorivet.com";
-const DESCRIPTION: &str = "Telusuri film di Filmlokal. Hanya tautan video langsung yang dapat dipilih.";
+const DESCRIPTION: &str =
+    "Telusuri film di Filmlokal. Hanya tautan video langsung yang dapat dipilih.";
 const SERIES: bool = false;
 const HOME: &str = "article.item";
 const SEARCH: &str = "article.item";
@@ -39,5 +40,5 @@ const PATHS: &[&str] = &[
     "country/korea/page/%d/",
 ];
 
-type Guest = omnira_regional_video::Guest<omnira_regional_video::web::Hosted<gmr::Registration>, 4>;
+type Guest = omnira_regional_video::Guest<omnira_regional_video::web::Hosted<gmr::Registration>, 5>;
 omnira_source_sdk::export_extended_source!(Guest);
