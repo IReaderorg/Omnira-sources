@@ -3,6 +3,168 @@
   "source": "org.omnira.ar.mangaorigin",
   "cases": [
     {
+      "name": "content-cover",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://teammangaorigin.blogspot.com/2025/02/tea.html"
+      },
+      "responses": [
+        {
+          "url": "https://teammangaorigin.blogspot.com/feeds/posts/default?alt=json&path=/2025/02/tea.html",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[{\"title\":{\"$t\":\"Tea - القصة\"},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://teammangaorigin.blogspot.com/2025/02/tea.html\"}],\"category\":[{\"term\":\"TeaTime\"}],\"media$thumbnail\":{\"url\":\"https://teammangaorigin.blogspot.com/images/s72/thumbnail.jpg\"},\"content\":{\"$t\":\"<img src=\\\"/images/s72/cover.webp\\\"><p>القصة: Tea</p>\"}}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://teammangaorigin.blogspot.com/2025/02/tea.html",
+          "title": "Tea",
+          "cover_url": "https://teammangaorigin.blogspot.com/images/s0/cover.webp"
+        }
+      }
+    },
+    {
+      "name": "no-thumbnail",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://teammangaorigin.blogspot.com/2025/02/tea.html"
+      },
+      "responses": [
+        {
+          "url": "https://teammangaorigin.blogspot.com/feeds/posts/default?alt=json&path=/2025/02/tea.html",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[{\"title\":{\"$t\":\"Tea - القصة\"},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://teammangaorigin.blogspot.com/2025/02/tea.html\"}],\"category\":[{\"term\":\"TeaTime\"}],\"content\":{\"$t\":\"<img src=\\\"/images/s72/cover.webp\\\"><p>القصة: Tea</p>\"}}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://teammangaorigin.blogspot.com/2025/02/tea.html",
+          "title": "Tea",
+          "cover_url": "https://teammangaorigin.blogspot.com/images/s0/cover.webp"
+        }
+      }
+    },
+    {
+      "name": "foreign-cover-fallback",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://teammangaorigin.blogspot.com/2025/02/tea.html"
+      },
+      "responses": [
+        {
+          "url": "https://teammangaorigin.blogspot.com/feeds/posts/default?alt=json&path=/2025/02/tea.html",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[{\"title\":{\"$t\":\"Tea - القصة\"},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://teammangaorigin.blogspot.com/2025/02/tea.html\"}],\"category\":[{\"term\":\"TeaTime\"}],\"media$thumbnail\":{\"url\":\"https://teammangaorigin.blogspot.com/images/s72/thumbnail.jpg\"},\"content\":{\"$t\":\"<img src=\\\"https://other.invalid/image.webp\\\"><p>القصة: Tea</p>\"}}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://teammangaorigin.blogspot.com/2025/02/tea.html",
+          "title": "Tea",
+          "cover_url": "https://teammangaorigin.blogspot.com/images/s0/thumbnail.jpg"
+        }
+      }
+    },
+    {
+      "name": "catalog-second-page",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://teammangaorigin.blogspot.com/feeds/posts/summary?alt=json&q=%22%D8%AC%D9%85%D9%8A%D8%B9%20%D8%A7%D9%84%D9%81%D8%B5%D9%88%D9%84%22&start-index=26&max-results=26",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[{\"title\":{\"$t\":\"Tea - القصة\"},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://teammangaorigin.blogspot.com/2025/02/tea.html\"}],\"category\":[{\"term\":\"TeaTime\"}],\"media$thumbnail\":{\"url\":\"https://teammangaorigin.blogspot.com/images/s72/thumbnail.jpg\"}}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://teammangaorigin.blogspot.com/2025/02/tea.html",
+              "title": "Tea",
+              "cover_url": "https://teammangaorigin.blogspot.com/images/s0/thumbnail.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "empty-feed",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://teammangaorigin.blogspot.com/feeds/posts/summary?alt=json&q=%22%D8%AC%D9%85%D9%8A%D8%B9%20%D8%A7%D9%84%D9%81%D8%B5%D9%88%D9%84%22&start-index=26&max-results=26",
+          "contentType": "application/json",
+          "body": "{\"feed\":{}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "broken-feed",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://teammangaorigin.blogspot.com/feeds/posts/summary?alt=json&q=%22%D8%AC%D9%85%D9%8A%D8%B9%20%D8%A7%D9%84%D9%81%D8%B5%D9%88%D9%84%22&start-index=26&max-results=26",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":\"unavailable\"}}"
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "unexpected-response",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://teammangaorigin.blogspot.com/feeds/posts/summary?alt=json&q=%22%D8%AC%D9%85%D9%8A%D8%B9%20%D8%A7%D9%84%D9%81%D8%B5%D9%88%D9%84%22&start-index=26&max-results=26",
+          "contentType": "application/json",
+          "body": "{\"error\":\"failure\"}"
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "unsupported-latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "expectError": "source.unsupported"
+    },
+    {
       "name": "reader-spelling-finds-single-team-series",
       "request": {
         "op": "search",

@@ -1,0 +1,298 @@
+{
+  "version": 1,
+  "source": "org.omnira.ar.comicsgate",
+  "cases": [
+    {
+      "name": "page-relative-reader-cover",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.comicsgate.net/home/wp-json/wp/v2/posts?categories=21&per_page=20&page=1&_fields=link,title,content,date_gmt",
+          "contentType": "application/json",
+          "body": "[{\"link\":\"https://www.comicsgate.net/home/test/\",\"title\":{\"rendered\":\"Leaf &amp; Rain\"},\"content\":{\"rendered\":\"<p><iframe src=\\\"../../bonus/comics/leaf/index.html\\\"></iframe></p>\"},\"date_gmt\":\"2026-01-01T00:00:00\"}]",
+          "headers": {
+            "x-wp-totalpages": "2"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.comicsgate.net/home/test/",
+              "title": "Leaf & Rain",
+              "cover_url": "https://www.comicsgate.net/bonus/comics/leaf/l/1.jpg"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "dated-post-link",
+      "request": {
+        "op": "search",
+        "query": "https://www.comicsgate.net/home/2026/01/test/",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.comicsgate.net/home/wp-json/wp/v2/posts?categories=21&slug=test&_fields=link,title,content,date_gmt",
+          "contentType": "application/json",
+          "body": "[{\"link\":\"https://www.comicsgate.net/home/2026/01/test/\",\"title\":{\"rendered\":\"Leaf &amp; Rain\"},\"content\":{\"rendered\":\"<p><iframe src=\\\"../../../../bonus/comics/leaf/index.html\\\"></iframe></p>\"},\"date_gmt\":\"2026-01-01T00:00:00\"}]"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.comicsgate.net/home/2026/01/test/",
+              "title": "Leaf & Rain",
+              "cover_url": "https://www.comicsgate.net/bonus/comics/leaf/l/1.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "post-slash-alias",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://www.comicsgate.net/home/test"
+      },
+      "responses": [
+        {
+          "url": "https://www.comicsgate.net/home/wp-json/wp/v2/posts?categories=21&slug=test&_fields=link,title,content,date_gmt",
+          "contentType": "application/json",
+          "body": "[{\"link\":\"https://www.comicsgate.net/home/test/\",\"title\":{\"rendered\":\"Leaf &amp; Rain\"},\"content\":{\"rendered\":\"<p><iframe src=\\\"https://www.comicsgate.net/bonus/comics/leaf/index.html\\\"></iframe></p>\"},\"date_gmt\":\"2026-01-01T00:00:00\"}]"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://www.comicsgate.net/home/test",
+          "title": "Leaf & Rain",
+          "cover_url": "https://www.comicsgate.net/bonus/comics/leaf/l/1.jpg"
+        }
+      }
+    },
+    {
+      "name": "one-issue",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://www.comicsgate.net/home/test/"
+      },
+      "responses": [
+        {
+          "url": "https://www.comicsgate.net/home/wp-json/wp/v2/posts?categories=21&slug=test&_fields=link,title,content,date_gmt",
+          "contentType": "application/json",
+          "body": "[{\"link\":\"https://www.comicsgate.net/home/test/\",\"title\":{\"rendered\":\"Leaf &amp; Rain\"},\"content\":{\"rendered\":\"<p><iframe src=\\\"../../bonus/comics/leaf/index.html\\\"></iframe></p>\"},\"date_gmt\":\"2026-01-01T00:00:00\"}]"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://www.comicsgate.net/home/test//episode/bonus/comics/leaf/",
+              "title": "Chapter"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "reader-count-and-order",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.comicsgate.net/home/test//episode/bonus/comics/leaf/"
+      },
+      "responses": [
+        {
+          "url": "https://www.comicsgate.net/home/wp-json/wp/v2/posts?categories=21&slug=test&_fields=link,title,content,date_gmt",
+          "contentType": "application/json",
+          "body": "[{\"link\":\"https://www.comicsgate.net/home/test/\",\"title\":{\"rendered\":\"Leaf &amp; Rain\"},\"content\":{\"rendered\":\"<p><iframe src=\\\"../../bonus/comics/leaf/index.html\\\"></iframe></p>\"},\"date_gmt\":\"2026-01-01T00:00:00\"}]"
+        },
+        {
+          "url": "https://www.comicsgate.net/bonus/comics/leaf/setting.xml",
+          "contentType": "text/html",
+          "body": "<settings><pagecount>2</pagecount></settings>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.comicsgate.net/bonus/comics/leaf/m/1.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.comicsgate.net/bonus/comics/leaf/m/2.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "absolute-reader",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.comicsgate.net/home/test//episode/bonus/comics/leaf/"
+      },
+      "responses": [
+        {
+          "url": "https://www.comicsgate.net/home/wp-json/wp/v2/posts?categories=21&slug=test&_fields=link,title,content,date_gmt",
+          "contentType": "application/json",
+          "body": "[{\"link\":\"https://www.comicsgate.net/home/test/\",\"title\":{\"rendered\":\"Leaf &amp; Rain\"},\"content\":{\"rendered\":\"<p><iframe src=\\\"https://www.comicsgate.net/bonus/comics/leaf/index.html\\\"></iframe></p>\"},\"date_gmt\":\"2026-01-01T00:00:00\"}]"
+        },
+        {
+          "url": "https://www.comicsgate.net/bonus/comics/leaf/setting.xml",
+          "contentType": "text/html",
+          "body": "<settings><pagecount>1</pagecount></settings>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.comicsgate.net/bonus/comics/leaf/m/1.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "nested-reader-directory",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.comicsgate.net/home/test//episode/home/bonus/comics/leaf/"
+      },
+      "responses": [
+        {
+          "url": "https://www.comicsgate.net/home/wp-json/wp/v2/posts?categories=21&slug=test&_fields=link,title,content,date_gmt",
+          "contentType": "application/json",
+          "body": "[{\"link\":\"https://www.comicsgate.net/home/test/\",\"title\":{\"rendered\":\"Leaf &amp; Rain\"},\"content\":{\"rendered\":\"<p><iframe src=\\\"https://www.comicsgate.net/home/bonus/comics/leaf/index.html\\\"></iframe></p>\"},\"date_gmt\":\"2026-01-01T00:00:00\"}]"
+        },
+        {
+          "url": "https://www.comicsgate.net/home/bonus/comics/leaf/setting.xml",
+          "contentType": "text/html",
+          "body": "<settings><pagecount>1</pagecount></settings>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.comicsgate.net/home/bonus/comics/leaf/m/1.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "unlisted-reader",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.comicsgate.net/home/test//episode/bonus/comics/other/"
+      },
+      "responses": [
+        {
+          "url": "https://www.comicsgate.net/home/wp-json/wp/v2/posts?categories=21&slug=test&_fields=link,title,content,date_gmt",
+          "contentType": "application/json",
+          "body": "[{\"link\":\"https://www.comicsgate.net/home/test/\",\"title\":{\"rendered\":\"Leaf &amp; Rain\"},\"content\":{\"rendered\":\"<p><iframe src=\\\"https://www.comicsgate.net/bonus/comics/leaf/index.html\\\"></iframe></p>\"},\"date_gmt\":\"2026-01-01T00:00:00\"}]"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-iframe",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://www.comicsgate.net/home/test/"
+      },
+      "responses": [
+        {
+          "url": "https://www.comicsgate.net/home/wp-json/wp/v2/posts?categories=21&slug=test&_fields=link,title,content,date_gmt",
+          "contentType": "application/json",
+          "body": "[{\"link\":\"https://www.comicsgate.net/home/test/\",\"title\":{\"rendered\":\"Leaf &amp; Rain\"},\"content\":{\"rendered\":\"<p><iframe src=\\\"https://other.invalid/bonus/comics/leaf/\\\"></iframe></p>\"},\"date_gmt\":\"2026-01-01T00:00:00\"}]"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "lookalike-folder",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://www.comicsgate.net/home/test/"
+      },
+      "responses": [
+        {
+          "url": "https://www.comicsgate.net/home/wp-json/wp/v2/posts?categories=21&slug=test&_fields=link,title,content,date_gmt",
+          "contentType": "application/json",
+          "body": "[{\"link\":\"https://www.comicsgate.net/home/test/\",\"title\":{\"rendered\":\"Leaf &amp; Rain\"},\"content\":{\"rendered\":\"<p><iframe src=\\\"/notbonus/comics/leaf/bonus/comics/index.html\\\"></iframe></p>\"},\"date_gmt\":\"2026-01-01T00:00:00\"}]"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "empty-reader",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.comicsgate.net/home/test//episode/bonus/comics/leaf/"
+      },
+      "responses": [
+        {
+          "url": "https://www.comicsgate.net/home/wp-json/wp/v2/posts?categories=21&slug=test&_fields=link,title,content,date_gmt",
+          "contentType": "application/json",
+          "body": "[{\"link\":\"https://www.comicsgate.net/home/test/\",\"title\":{\"rendered\":\"Leaf &amp; Rain\"},\"content\":{\"rendered\":\"<p><iframe src=\\\"https://www.comicsgate.net/bonus/comics/leaf/index.html\\\"></iframe></p>\"},\"date_gmt\":\"2026-01-01T00:00:00\"}]"
+        },
+        {
+          "url": "https://www.comicsgate.net/bonus/comics/leaf/setting.xml",
+          "contentType": "text/html",
+          "body": "<settings><pagecount>0</pagecount></settings>"
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "excess-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.comicsgate.net/home/test//episode/bonus/comics/leaf/"
+      },
+      "responses": [
+        {
+          "url": "https://www.comicsgate.net/home/wp-json/wp/v2/posts?categories=21&slug=test&_fields=link,title,content,date_gmt",
+          "contentType": "application/json",
+          "body": "[{\"link\":\"https://www.comicsgate.net/home/test/\",\"title\":{\"rendered\":\"Leaf &amp; Rain\"},\"content\":{\"rendered\":\"<p><iframe src=\\\"https://www.comicsgate.net/bonus/comics/leaf/index.html\\\"></iframe></p>\"},\"date_gmt\":\"2026-01-01T00:00:00\"}]"
+        },
+        {
+          "url": "https://www.comicsgate.net/bonus/comics/leaf/setting.xml",
+          "contentType": "text/html",
+          "body": "<settings><pagecount>1025</pagecount></settings>"
+        }
+      ],
+      "expectError": "source.limit"
+    },
+    {
+      "name": "unsupported-latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "expectError": "source.unsupported"
+    }
+  ]
+}

@@ -5,6 +5,7 @@ use omnira_source_sdk::simple::encode_query_component as encode;
 inputs!(
     public,
     public_link,
+    at,
     link_text,
     detail_line,
     select,
@@ -38,22 +39,23 @@ pub fn validate(path: &str) -> ResultOf<()> {
     decimal(month)?;
     Ok(())
 }
-fn entries(data: &Value) -> &[Value] {
-    data["feed"]["entry"]
-        .as_array()
-        .map(Vec::as_slice)
-        .unwrap_or_default()
+fn entries(data: &Value) -> ResultOf<&[Value]> {
+    // Blogger omits entry for an empty feed. A missing feed or non-array
+    // entry must not look like a successful empty catalog refresh.
+    Ok(data["feed"]
+        .as_object()
+        .ok_or(BAD)?
+        .get("entry")
+        .map(array)
+        .transpose()?
+        .unwrap_or_default())
 }
 fn post(base: &str, path: &str, projection: &str) -> ResultOf<Value> {
     validate(path)?;
     let data = xhr_json(&format!(
         "{base}/feeds/posts/{projection}?alt=json&path=/{path}"
     ))?;
-    let feed = data["feed"].as_object().ok_or(BAD)?;
-    if !feed.contains_key("entry") {
-        return Err("source.removed".into());
-    }
-    match array(&feed["entry"])? {
+    match entries(&data)? {
         [] => Err("source.removed".into()),
         [row] if path_of(row, base)? == path => Ok(row.clone()),
         [_] => Err(DENIED.into()),
@@ -128,7 +130,7 @@ pub fn catalog(_: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookPage
         "{url}&start-index={}&max-results=26",
         u64::from(n - 1) * 25 + 1
     ))?;
-    let rows = entries(&data);
+    let rows = entries(&data)?;
     let mut books = vec![];
     for item in rows.iter().take(25) {
         let Ok((title, cover)) = fields(item) else {
@@ -181,12 +183,7 @@ fn series_match(series: &str, exact: bool) -> ResultOf<Option<String>> {
     };
     parameter(&mut url, "q", &format!("\"جميع الفصول\" {term}"));
     let data = xhr_json(&format!("{url}&max-results=5"))?;
-    let feed = data["feed"].as_object().ok_or(BAD)?;
-    let rows = feed
-        .get("entry")
-        .map(array)
-        .transpose()?
-        .unwrap_or_default();
+    let rows = entries(&data)?;
     let mut matches = rows.iter().filter(|entry| fields(entry).is_ok());
     let Some(entry) = matches.next() else {
         return Ok(None);
@@ -205,7 +202,15 @@ fn series_match(series: &str, exact: bool) -> ResultOf<Option<String>> {
 pub fn details(path: &str) -> ResultOf<BookDetails> {
     let row = post(SITE, path, "default")?;
     let (title, art) = fields(&row)?;
-    let text = public(Node::parse(required(&row["content"]["$t"])?)?)?.text();
+    let doc = public(Node::parse(required(&row["content"]["$t"])?)?)?;
+    let key = format!("{SITE}/{path}");
+    let cover_url = doc
+        .select_first("img[src]")?
+        .and_then(|img| img.attr("src"))
+        .and_then(|src| at(&key, &src).ok())
+        .and_then(|url| cover(Some(&original(&url))))
+        .or_else(|| cover(art.as_deref()));
+    let text = doc.text();
     let mut description = text.split_once("القصة:").map(|p| {
         p.1.split("جميع الفصول")
             .next()
@@ -231,9 +236,9 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
         .filter(|t| Some(t) != series.as_ref())
         .collect();
     Ok(BookDetails {
-        key: format!("{SITE}/{path}"),
+        key,
         title,
-        cover_url: cover(art.as_deref()),
+        cover_url,
         author: None,
         status: None,
         description,
@@ -247,7 +252,7 @@ fn reader_label(path: &str) -> ResultOf<String> {
         encode(&series)
     ))?;
     let mut seen = std::collections::BTreeSet::new();
-    for entry in entries(&data) {
+    for entry in entries(&data)? {
         let Some(html) = entry["content"]["$t"].as_str() else {
             continue;
         };
@@ -291,7 +296,7 @@ fn label_page(path: &str, label: &str, n: u32) -> ResultOf<ChapterPage> {
     let data = xhr_json(&url)?;
     let mut chapters = vec![];
     let mut dates = vec![];
-    for row in entries(&data).iter().rev() {
+    for row in entries(&data)?.iter().rev() {
         chapters.push(chapter(
             path,
             &path_of(row, READER)?,
