@@ -57,13 +57,13 @@ pub fn definition(manifest: SourceManifest) -> Definition<'static> {
             link: Some("a.list-title"),
         },
         author: None,
-        cover: Some("amp-img.list-img"),
+        cover: Some("amp-img.list-img, img.list-img"),
     });
     def.details = Some(Details {
         title: "h1.entry-title",
         author: Some("#author a"),
         summary: Some("div.desc p"),
-        cover: Some("div.nov-head img"),
+        cover: Some("div.nov-head img, div.nov-head amp-img"),
     });
     def.chapters = Some(Chapters {
         rows: Rows {
@@ -88,6 +88,9 @@ fn text(raw: String) -> Option<String> {
 
 fn artwork(site: &impl Site, def: &Definition<'_>, url: &str, raw: &str) -> Option<String> {
     let value = raw.trim();
+    if value.is_empty() || value.starts_with('#') {
+        return None;
+    }
     let mapped = value
         .strip_prefix("https://www.mtlnovel.net/")
         .or_else(|| value.strip_prefix("http://www.mtlnovel.net/"))
@@ -106,7 +109,7 @@ fn cover(
 ) -> Result<Option<String>, String> {
     let Some(css) = css else { return Ok(None) };
     Ok(node.select_first(css)?.and_then(|image| {
-        ["src", "data-src"]
+        ["data-src", "data-lazy-src", "data-original", "src"]
             .into_iter()
             .find_map(|attr| artwork(site, def, url, &image.attr(attr)?))
     }))
@@ -148,7 +151,9 @@ pub fn catalog(
         if href.starts_with('#') {
             continue;
         }
-        let key = def.link(url, &href, Use::Page)?;
+        let Ok(key) = def.link(url, &href, Use::Page) else {
+            continue;
+        };
         if !seen.insert(key.clone()) {
             continue;
         }
@@ -166,7 +171,7 @@ pub fn catalog(
         return Err(INVALID.into());
     }
     let mut has_next_page = false;
-    if number < 100 && !books.is_empty() {
+    if number < 100 {
         let next = def.catalog_page(browse, number + 1)?;
         has_next_page = doc
             .select(next.next_selector().ok_or(INVALID)?)?
@@ -358,6 +363,15 @@ pub fn content(
     response: &HostHttpResponse,
 ) -> Result<Vec<Part>, String> {
     let doc = Node::parse(&response.body)?;
+    if doc
+        .select_first(concat!(
+            ".chapter-locked, .locked-chapter, .chapter-protected, ",
+            ".post-password-form, .paywall, .chapter-paywall"
+        ))?
+        .is_some()
+    {
+        return Err("source.subscription".into());
+    }
     let pages = if CHAPTER_HTML.supported() {
         let origin = def.manifest.base_urls.first().ok_or(INVALID)?;
         let html = novel::section_html(&doc, &novel::reader_selector("div.par"))?;
