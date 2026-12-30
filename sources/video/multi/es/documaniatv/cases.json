@@ -3,6 +3,74 @@
   "source": "org.omnira.es.documaniatv",
   "cases": [
     {
+      "name": "paid-caption-cannot-be-repeated-as-public",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.documaniatv.series.h.sea_video_id7"},
+      "playbackProvider": "documaniatv",
+      "grants": ["https://www.documaniatv.com"],
+      "responses": [{"url":"https://www.documaniatv.com/sea_video_id7.html","contentType":"text/html","body":"<h1><span>Sea</span></h1><script>var pm_video_data = {uniq_id: \"id7\", title:'Sea'};</script>","expectRequest":{"credential":"none","cookie":false}},{"url":"https://www.documaniatv.com/json/id7","contentType":"application/json","body":"{\"src\":\"https://media.example.org/film.mp4\",\"subtitles\":[{\"url\":\"https://media.example.org/film.vtt\",\"lang\":\"es\"},{\"url\":\"https://media.example.org/film.vtt?paid\",\"lang\":\"es\",\"private\":true}]}","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.documaniatv.series.h.sea_video_id7","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"mp4"}]}]}]}}
+    },
+    {
+      "name": "restricted-source-blocks-top-level-fallback",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.documaniatv.series.h.sea_video_id7"},
+      "playbackProvider": "documaniatv",
+      "grants": ["https://www.documaniatv.com"],
+      "responses": [{"url":"https://www.documaniatv.com/sea_video_id7.html","contentType":"text/html","body":"<h1><span>Sea</span></h1><script>var pm_video_data = {uniq_id: \"id7\", title:'Sea'};</script>","expectRequest":{"credential":"none","cookie":false}},{"url":"https://www.documaniatv.com/json/id7","contentType":"application/json","body":"{\"src\":\"https://media.example.org/film.mp4\",\"sources\":[{\"file\":\"https://media.example.org/film.mp4\",\"protected\":true}]}","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "quoted-player-id-and-file-variant",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.documaniatv.series.h.sea_video_id7"},
+      "playbackProvider": "documaniatv",
+      "grants": ["https://www.documaniatv.com"],
+      "responses": [{"url":"https://www.documaniatv.com/sea_video_id7.html","contentType":"text/html","body":"<script>const pm_video_data = {\"uniq_id\" : \"id7\",\"title\":\"Sea\"};</script>","expectRequest":{"credential":"none","cookie":false}},{"url":"https://www.documaniatv.com/json/id7","contentType":"application/json","body":"{\"video_id\":\"id7\",\"sources\":[{\"url\":\"https://media.example.org/doc.mp4\"}]}","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.documaniatv.series.h.sea_video_id7","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"mp4"}]}]}]}}
+    },
+    {
+      "name": "spaced-id-and-relative-playlist",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.documaniatv.series.h.sea_video_id7"},
+      "playbackProvider": "documaniatv",
+      "grants": ["https://www.documaniatv.com"],
+      "responses": [{"url":"https://www.documaniatv.com/sea_video_id7.html","contentType":"text/html","body":"<script>let pm_video_data = {uniq_id : 'id7', title:'Sea'};</script>","expectRequest":{"credential":"none","cookie":false}},{"url":"https://www.documaniatv.com/json/id7","contentType":"application/json","body":"{\"video_id\":\"id7\",\"sources\":[{\"file\":\"/public/main.m3u8\"}]}","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.documaniatv.series.h.sea_video_id7","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"hls","url":"https://www.documaniatv.com/public/main.m3u8"}]}]}]}}
+    },
+    {
+      "name": "wrong-canonical-stops-before-json",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.documaniatv.series.h.sea_video_id7"},
+      "playbackProvider": "documaniatv",
+      "grants": ["https://www.documaniatv.com"],
+      "responses": [{"url":"https://www.documaniatv.com/sea_video_id7.html","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/different_video_id9.html\"><h1><span>Sea</span></h1><script>var pm_video_data = {uniq_id: \"id7\", title:'Sea'};</script>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "conflicting-player-declarations",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.documaniatv.series.h.sea_video_id7"},
+      "playbackProvider": "documaniatv",
+      "grants": ["https://www.documaniatv.com"],
+      "responses": [{"url":"https://www.documaniatv.com/sea_video_id7.html","contentType":"text/html","body":"<script>var pm_video_data = {uniq_id:\"id7\", \"uniq_id\":\"id9\"};</script>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "paid-copy-cannot-be-republished",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.documaniatv.series.h.sea_video_id7"},
+      "playbackProvider": "documaniatv",
+      "grants": ["https://www.documaniatv.com"],
+      "responses": [{"url":"https://www.documaniatv.com/sea_video_id7.html","contentType":"text/html","body":"<h1><span>Sea</span></h1><script>var pm_video_data = {uniq_id: \"id7\", title:'Sea'};</script>","expectRequest":{"credential":"none","cookie":false}},{"url":"https://www.documaniatv.com/json/id7","contentType":"application/json","body":"{\"video_id\":\"id7\",\"sources\":[{\"file\":\"/media/t.mp4\",\"premium\":true},{\"file\":\"/media/t.mp4\"}]}","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "article-thumb-with-page-title",
+      "request": {"op":"book_details","book_key":"https://www.documaniatv.com/sea_video_id7.html"},
+      "responses": [{"url":"https://www.documaniatv.com/sea_video_id7.html","contentType":"text/html","body":"<h1>Sea</h1><script>var pm_video_data = {uniq_id:\"id7\"};</script><img data-video_thumb_url=\"/uploads/thumbs/id7-1.webp\" src=\"data:image/gif,\">","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_details","details":{"key":"https://www.documaniatv.com/sea_video_id7.html","title":"Sea","cover_url":"https://www.documaniatv.com/uploads/thumbs/id7-1.webp"}}
+    },
+    {
+      "name": "lazy-image-precedes-placeholder",
+      "request": {"op":"book_list","listing_id":"latest","page":1,"filters":[]},
+      "responses": [{"url":"https://www.documaniatv.com/documentales-nuevos.html","contentType":"text/html","body":"<div class=\"pm-video-thumb\"><a href=\"/sea_video_id7.html\" title=\"Sea\"><img src=\"/placeholder.png\" data-src=\"/uploads/thumbs/id7-1.webp\">Sea</a></div>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.documaniatv.com/sea_video_id7.html","title":"Sea","cover_url":"https://www.documaniatv.com/uploads/thumbs/id7-1.webp"}],"has_next_page":false}}
+    },
+    {
       "name": "latest",
       "request": {
         "op": "book_list",
