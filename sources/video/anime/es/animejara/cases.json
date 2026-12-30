@@ -358,6 +358,101 @@
       ],
       "responses": [],
       "expectError": "source.permission"
+    },
+    {
+      "name": "cover-after-invalid-lazy-source",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://animejara.com/inicio",
+          "contentType": "text/html",
+          "body": "<div class=\"anime-grid\"><a class=\"ep-card\" href=\"/episode/river-2x3/\"><div class=\"ep-poster-wrap\"><img data-src=\"https://else.example.org/x.jpg\" src=\"/series.jpg\"></div><div class=\"ep-info\"><div class=\"ep-name\">River</div></div></a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://animejara.com/anime/river",
+              "title": "River",
+              "cover_url": "https://animejara.com/series.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "detail-lazy-artwork",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://animejara.com/anime/river"
+      },
+      "responses": [
+        {
+          "url": "https://animejara.com/anime/river",
+          "contentType": "text/html",
+          "body": "<h1 class=\"anime-title-desktop\">River</h1><script>const ANIME_SLUG = 'river'; const TEMPORADAS_DATA = [{\"numero_temporada\":2,\"episodios\":[{\"numero_episodio\":\"03\",\"nombre_episodio\":\"Bridge\"}]}];</script><div class=\"poster-container\"><img class=\"main-poster-img\" data-src=\"/river.jpg\" src=\"/blank.gif\"></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://animejara.com/anime/river",
+          "title": "River",
+          "cover_url": "https://animejara.com/river.jpg"
+        }
+      }
+    },
+    {
+      "name": "numeric-and-text-coordinates",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "anime/river"
+      },
+      "responses": [
+        {
+          "url": "https://animejara.com/anime/river",
+          "contentType": "text/html",
+          "body": "<h1 class=\"anime-title-desktop\">River</h1><script>const ANIME_SLUG = 'river'; const TEMPORADAS_DATA = [{\"numero_temporada\":2,\"episodios\":[{\"numero_episodio\":3,\"nombre_episodio\":\"Bridge\"}]},{\"numero_temporada\":\"01\",\"episodios\":[{\"numero_episodio\":\"03\",\"nombre_episodio\":\"Bridge\"}]}];</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "anime/river",
+          "parts": [
+            {
+              "key": "d.episode.river-1x3",
+              "number": "3"
+            },
+            {
+              "key": "d.episode.river-2x3",
+              "number": "3"
+            }
+          ]
+        }
+      }
     }
   ]
 }

@@ -81,10 +81,13 @@ fn catalog(url: &str, latest: bool, page: u32) -> Result<BookPage> {
             continue;
         };
         let work = format!("/anime/{id}");
-        if let Some(book) =
-            web::item::<Registration>(&work, title, field(&row, 2).or_else(|| field(&row, 3)))
+        if let Some(mut book) = web::item::<Registration>(&work, title, field(&row, 2))
             && seen.insert(book.key.clone())
         {
+            if book.cover_url.is_none() {
+                book.cover_url = web::item::<Registration>(&work, title, field(&row, 3))
+                    .and_then(|b| b.cover_url);
+            }
             found.books.push(book);
         }
     }
@@ -93,14 +96,30 @@ fn catalog(url: &str, latest: bool, page: u32) -> Result<BookPage> {
 }
 
 #[derive(Deserialize)]
+#[serde(untagged)]
+enum Coordinate {
+    Digits(String),
+    Integer(u32),
+}
+
+impl Coordinate {
+    fn get(&self) -> Option<u32> {
+        match self {
+            Self::Digits(raw) => number(raw),
+            Self::Integer(n) => (1..=999_999).contains(n).then_some(*n),
+        }
+    }
+}
+
+#[derive(Deserialize)]
 struct Season {
-    numero_temporada: u32,
+    numero_temporada: Coordinate,
     episodios: Option<Vec<Item>>,
 }
 
 #[derive(Deserialize)]
 struct Item {
-    numero_episodio: Option<String>,
+    numero_episodio: Option<Coordinate>,
     nombre_episodio: Option<String>,
 }
 
@@ -270,8 +289,13 @@ impl Web for Registration {
             path,
             body,
             &[
-                ("h1.anime-title-desktop,h1.anime-title-mobile", ""),
+                ("h1.anime-title-desktop", ""),
                 ("div.anime-sinopsis-contenedor div", ""),
+                (
+                    "div.poster-container img.main-poster-img[data-src^='/']:not([data-src^='//'])",
+                    "data-src",
+                ),
+                ("h1.anime-title-mobile", ""),
                 ("div.poster-container img.main-poster-img", "src"),
             ],
             Some("div.anime-categorias span"),
@@ -295,12 +319,12 @@ impl Web for Registration {
         let id = slug(path).ok_or(Failure::Permission)?;
         let mut all = BTreeMap::new();
         for season in metadata(body, id)? {
-            let s = season.numero_temporada;
-            if !(1..=999_999).contains(&s) {
-                return Err(Failure::InvalidResponse);
-            }
+            let s = season
+                .numero_temporada
+                .get()
+                .ok_or(Failure::InvalidResponse)?;
             for row in season.episodios.unwrap_or_default() {
-                let Some(n) = row.numero_episodio.as_deref().and_then(number) else {
+                let Some(n) = row.numero_episodio.as_ref().and_then(Coordinate::get) else {
                     continue;
                 };
                 let title = row
@@ -375,7 +399,7 @@ impl Web for Registration {
 #[path = "../../../../../../templates/regional_genres/reader.rs"]
 mod genres;
 
-type Catalog = Guest<Hosted<Registration>, 4>;
+type Catalog = Guest<Hosted<Registration>, 5>;
 omnira_source_sdk::export_extended_source!(genres::Grouped<Catalog, 2>);
 
 #[cfg(test)]
