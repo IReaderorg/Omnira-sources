@@ -106,6 +106,157 @@
         }
       ],
       "expectError": "source.permission"
+    },
+    {
+      "name": "selected-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/rain/",
+        "part_key": "manga/rain/~episode/1.5"
+      },
+      "responses": [
+        {
+          "url": "https://komikrealm.org/manga/rain/q-data.json",
+          "contentType": "application/json",
+          "body": "{\"_entry\": \"0\", \"_objs\": [{\"loaders\": \"1\"}, {\"slot\": \"2\"}, {\"slug\": \"4\", \"title\": \"5\", \"type\": \"6\", \"chapters\": \"7\"}, null, \"rain\", \"Rain\", \"Webtoon\", [\"8\"], {\"chapter\": \"9\"}, 1.5]}"
+        },
+        {
+          "url": "https://komikrealm.org/manga/rain/chapter-1.5/q-data.json",
+          "contentType": "application/json",
+          "body": "{\"_entry\": \"0\", \"_objs\": [{\"loaders\": \"1\"}, {\"slot\": \"2\"}, {\"data\": \"3\"}, {\"chapters\": \"4\"}, [\"5\"], {\"images\": \"6\"}, {\"10\": \"7\", \"2\": \"8\", \"1\": \"b\"}, {\"src\": \"9\"}, {\"src\": \"a\"}, \"https://komikrealm.org/b\", \"https://komikrealm.org/a\", {\"src\": \"c\"}, \"http://imgkomik.xyz/first\"]}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "manga/rain/",
+          "kind": "manga",
+          "language": "id",
+          "parts": [
+            {
+              "key": "manga/rain/~episode/1.5",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://imgkomik.xyz/first"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://komikrealm.org/a"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-3",
+                  "tracks": [
+                    {
+                      "url": "https://komikrealm.org/b"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "grants": [
+        "https://imgkomik.xyz"
+      ]
+    },
+    {
+      "name": "numeric-page-order",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://komikrealm.org/manga/rain//episode/1.5"
+      },
+      "responses": [
+        {
+          "url": "https://komikrealm.org/manga/rain/q-data.json",
+          "contentType": "application/json",
+          "body": "{\"_entry\": \"0\", \"_objs\": [{\"loaders\": \"1\"}, {\"slot\": \"2\"}, {\"slug\": \"4\", \"title\": \"5\", \"type\": \"6\", \"chapters\": \"7\"}, null, \"rain\", \"Rain\", \"Webtoon\", [\"8\"], {\"chapter\": \"9\"}, 1.5]}"
+        },
+        {
+          "url": "https://komikrealm.org/manga/rain/chapter-1.5/q-data.json",
+          "contentType": "application/json",
+          "body": "{\"_entry\": \"0\", \"_objs\": [{\"loaders\": \"1\"}, {\"slot\": \"2\"}, {\"data\": \"3\"}, {\"chapters\": \"4\"}, [\"5\"], {\"images\": \"6\"}, {\"10\": \"7\", \"2\": \"8\", \"1\": \"b\"}, {\"src\": \"9\"}, {\"src\": \"a\"}, \"https://komikrealm.org/b\", \"https://komikrealm.org/a\", {\"src\": \"c\"}, \"http://imgkomik.xyz/first\"]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://imgkomik.xyz/first"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://komikrealm.org/a"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://komikrealm.org/b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "details-art",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://komikrealm.org/manga/rain/"
+      },
+      "responses": [
+        {
+          "url": "https://komikrealm.org/manga/rain/q-data.json",
+          "body": "{\"_entry\": \"0\", \"_objs\": [{\"loaders\": \"1\"}, {\"slot\": \"2\"}, {\"slug\": \"4\", \"title\": \"5\", \"type\": \"6\", \"chapters\": \"7\", \"poster\": \"a\"}, null, \"rain\", \"Rain\", \"Webtoon\", [\"8\"], {\"chapter\": \"9\"}, 1.5, \"http://imgkomik.xyz/rain.jpg\"]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://komikrealm.org/manga/rain/",
+          "title": "Rain",
+          "cover_url": "https://imgkomik.xyz/rain.jpg"
+        }
+      }
+    },
+    {
+      "name": "catalog-art",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://komikrealm.org/popular/q-data.json",
+          "contentType": "application/json",
+          "body": "{\"_entry\": \"0\", \"_objs\": [{\"loaders\": \"1\"}, {\"slot\": \"2\"}, [\"3\"], {\"slug\": \"4\", \"title\": \"5\", \"type\": \"6\", \"poster\": \"7\"}, \"rain\", \"Rain\", \"Webtoon\", \"http://imgkomik.xyz/rain.jpg\"]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://komikrealm.org/manga/rain/",
+              "title": "Rain",
+              "cover_url": "https://imgkomik.xyz/rain.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

@@ -43,8 +43,16 @@ fn data(path: &str) -> ResultOf<Value> {
     Ok(row)
 }
 
+fn asset(src: &str) -> ResultOf<String> {
+    let url = omnira_source_sdk::host::utilities::join(IMAGE_SITE, src.trim())?;
+    if origin(&url)? != IMAGE_SITE {
+        return Err(DENIED.into());
+    }
+    Ok(url)
+}
+
 fn thumbnail(row: &Value) -> Option<String> {
-    image(IMAGE_SITE, row["image"].as_str()?).ok()
+    asset(row["image"].as_str()?).ok()
 }
 
 pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
@@ -173,11 +181,7 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<Index> {
 pub fn images(selected: &Selection<'_>, _: &str) -> ResultOf<Images> {
     let mut pages = vec![];
     for item in array(selected.index()?)? {
-        let url = image(IMAGE_SITE, required(item)?)?;
-        if origin(&url)? != IMAGE_SITE {
-            return Err(DENIED.into());
-        }
-        pages.push(url);
+        pages.push(asset(required(item)?)?);
     }
     Ok(Images::Direct(pages))
 }

@@ -54,6 +54,151 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "catalog-art",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://rawdex.net/manga/page/1/?m_orderby=views",
+          "contentType": "text/html",
+          "body": "<article class=\"rdx-library-card\"><div class=\"rdx-library-card__cover\"><img src=\"./star.jpg\"></div><div class=\"rdx-library-card__body\"><h2><a href=\"/manga/sample/\">Sample</a></h2></div></article>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://rawdex.net/manga/sample/",
+              "title": "Sample",
+              "cover_url": "https://rawdex.net/manga/page/1/star.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details-art",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://rawdex.net/manga/sample/"
+      },
+      "responses": [
+        {
+          "url": "https://rawdex.net/manga/sample/",
+          "body": "<img class=\"rdx-manga-cover\" src=\"art.jpg\"><div class=\"rdx-manga-heading\"><h1>Sample</h1></div><div class=\"rdx-chapter-list\"><a class=\"rdx-chapter-row\" href=\"chapter-2/\"><span class=\"rdx-chapter-row__label\">Chapter 2</span></a></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://rawdex.net/manga/sample/",
+          "title": "Sample",
+          "cover_url": "https://rawdex.net/manga/sample/art.jpg"
+        }
+      }
+    },
+    {
+      "name": "selected-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample/",
+        "part_key": "manga/sample/~episode/manga/sample/chapter-2/"
+      },
+      "responses": [
+        {
+          "url": "https://rawdex.net/manga/sample/",
+          "body": "<img class=\"rdx-manga-cover\" src=\"art.jpg\"><div class=\"rdx-manga-heading\"><h1>Sample</h1></div><div class=\"rdx-chapter-list\"><a class=\"rdx-chapter-row\" href=\"chapter-2/\"><span class=\"rdx-chapter-row__label\">Chapter 2</span></a></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://rawdex.net/manga/sample/chapter-2/",
+          "body": "<div class=\"rdx-reader-page\"><img src=\"images/z.jpg\"><img src=\"/a.jpg\"></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "manga/sample/",
+          "kind": "manhwa",
+          "language": "ko",
+          "parts": [
+            {
+              "key": "manga/sample/~episode/manga/sample/chapter-2/",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://rawdex.net/manga/sample/chapter-2/images/z.jpg"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://rawdex.net/a.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "chapter-link",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://rawdex.net/manga/sample/"
+      },
+      "responses": [
+        {
+          "url": "https://rawdex.net/manga/sample/",
+          "body": "<img class=\"rdx-manga-cover\" src=\"art.jpg\"><div class=\"rdx-manga-heading\"><h1>Sample</h1></div><div class=\"rdx-chapter-list\"><a class=\"rdx-chapter-row\" href=\"chapter-2/\"><span class=\"rdx-chapter-row__label\">Chapter 2</span></a></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://rawdex.net/manga/sample//episode/manga/sample/chapter-2/",
+              "title": "Chapter 2"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-reader",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://rawdex.net/manga/sample/"
+      },
+      "responses": [
+        {
+          "url": "https://rawdex.net/manga/sample/",
+          "body": "<img class=\"rdx-manga-cover\" src=\"art.jpg\"><div class=\"rdx-manga-heading\"><h1>Sample</h1></div><div class=\"rdx-chapter-list\"><a class=\"rdx-chapter-row\" href=\"https://outside.invalid/chapter-2/\"><span class=\"rdx-chapter-row__label\">Chapter 2</span></a></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }

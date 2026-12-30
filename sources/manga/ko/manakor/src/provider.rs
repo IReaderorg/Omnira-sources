@@ -103,6 +103,10 @@ fn browse(
     Ok((inertia(&url, version)?, group))
 }
 
+fn art(row: &Value) -> Option<String> {
+    omnira_source_sdk::host::utilities::join(SITE, row["coverUrl"].as_str()?).ok()
+}
+
 pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
     let version = version()?;
     if let Some(path) = q.strip_prefix(&format!("{SITE}/")) {
@@ -124,11 +128,7 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     for row in array(rows)? {
         let slug = required(&row["slug"])?;
         validate(slug)?;
-        books.push(book(
-            slug,
-            required(&row["title"])?,
-            row["coverUrl"].as_str(),
-        )?);
+        books.push(book(slug, required(&row["title"])?, art(row).as_deref())?);
     }
     Ok(BookPage {
         books,
@@ -136,8 +136,8 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     })
 }
 
-fn series(path: &str) -> ResultOf<Value> {
-    let data = inertia(&format!("{SITE}/{path}"), &version()?)?;
+fn series(path: &str, version: &str) -> ResultOf<Value> {
+    let data = inertia(&format!("{SITE}/{path}"), version)?;
     if data["series"]["slug"] != path {
         return Err(BAD.into());
     }
@@ -145,7 +145,7 @@ fn series(path: &str) -> ResultOf<Value> {
 }
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {
-    let data = series(path)?;
+    let data = series(path, &version()?)?;
     let row = &data["series"];
     let mut genres = vec![];
     for genre in array(&row["genres"])? {
@@ -154,7 +154,7 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     Ok(BookDetails {
         key: format!("{SITE}/{path}"),
         title: required(&row["title"])?.into(),
-        cover_url: cover(row["coverUrl"].as_str()),
+        cover_url: cover(art(row).as_deref()),
         author: None,
         genres,
         description: row["description"].as_str().map(str::to_owned),
@@ -169,27 +169,40 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
-pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
+pub fn chapters(path: &str, n: u32) -> ResultOf<Index> {
+    let mut publication = Publication::default();
     let mut chapters = vec![];
     if n == 1 {
-        let data = series(path)?;
+        let current = version()?;
+        let data = series(path, &current)?;
+        publication.title = data["series"]["title"].as_str().map(str::to_string);
+        // Keep selection on the release that supplied this fresh index.
+        publication.current_index = Some(Value::String(current));
         for row in array(&data["episodes"])? {
             let code = required(&row["code"])?;
             work_path(code, "")?;
             chapters.push(chapter(path, code, required(&row["title"])?, None)?);
         }
     }
-    Ok(ChapterPage {
-        chapters,
-        has_next_page: false,
+    Ok(Index {
+        page: ChapterPage {
+            chapters,
+            has_next_page: false,
+        },
+        publication,
     })
 }
 
-pub fn images(path: &str, code: &str) -> ResultOf<Images> {
-    let props = inertia(&format!("{SITE}/{path}/{code}"), &version()?)?;
+pub fn images(selected: &Selection<'_>, code: &str) -> ResultOf<Images> {
+    let path: &str = selected;
+    let base = format!("{SITE}/{path}/{code}");
+    let props = inertia(&base, required(selected.index()?)?)?;
     let mut urls = vec![];
     for row in array(&props["images"])? {
-        urls.push(image(&format!("{SITE}/{path}"), required(&row["url"])?)?);
+        urls.push(omnira_source_sdk::host::utilities::join(
+            &base,
+            required(&row["url"])?,
+        )?);
     }
     Ok(Images::Direct(urls))
 }

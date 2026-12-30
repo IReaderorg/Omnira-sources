@@ -165,7 +165,10 @@
             }
           ]
         }
-      }
+      },
+      "grants": [
+        "https://img.mangatoki2.com"
+      ]
     },
     {
       "name": "publication-date",
@@ -208,6 +211,140 @@
           "url": "https://mg.mangatoki2.com/api/manga/3",
           "contentType": "application/json",
           "body": "{\"id\":3,\"title\":\"하늘\",\"images\":[\"https://foreign.example/page\"],\"tags\":[\"group:Team_One\",\"artist:Artist\",\"group:Team_Two\"],\"created_at\":\"2024-01-01T00:00:00Z\"}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "details-art",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://mg.mangatoki2.com/manga/3"
+      },
+      "responses": [
+        {
+          "url": "https://mg.mangatoki2.com/api/manga/3",
+          "contentType": "application/json",
+          "body": "{\"id\": 3, \"title\": \"하늘\", \"images\": [\"./b\", \"images/../a\"], \"image\": \"./art.jpg\"}"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://mg.mangatoki2.com/manga/3",
+          "title": "하늘",
+          "cover_url": "https://img.mangatoki2.com/art.jpg"
+        }
+      }
+    },
+    {
+      "name": "selected-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/3",
+        "part_key": "manga/3/episode/3"
+      },
+      "responses": [
+        {
+          "url": "https://mg.mangatoki2.com/api/manga/3",
+          "contentType": "application/json",
+          "body": "{\"id\": 3, \"title\": \"하늘\", \"images\": [\"./b\", \"images/../a\"], \"image\": \"./art.jpg\"}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "manga/3",
+          "kind": "manga",
+          "language": "ko",
+          "parts": [
+            {
+              "key": "manga/3/episode/3",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://img.mangatoki2.com/b"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://img.mangatoki2.com/a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "grants": [
+        "https://img.mangatoki2.com"
+      ]
+    },
+    {
+      "name": "unapproved-art-origin",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://mg.mangatoki2.com/manga/3/episode/3"
+      },
+      "responses": [
+        {
+          "url": "https://mg.mangatoki2.com/api/manga/3",
+          "body": "{\"id\": 3, \"title\": \"하늘\", \"images\": [\"https://outside.invalid/a.jpg\"], \"image\": \"./art.jpg\"}",
+          "contentType": "application/json"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "catalog-art",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://mg.mangatoki2.com/api/manga?page=1&limit=30&sort=view",
+          "contentType": "application/json",
+          "body": "{\"total\": 1, \"posts\": [{\"id\": 3, \"title\": \"하늘\", \"images\": [\"/b\", \"/a\"], \"image\": \"./art.jpg\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://mg.mangatoki2.com/manga/3",
+              "title": "하늘",
+              "cover_url": "https://img.mangatoki2.com/art.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ungranted-selected-art",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/3",
+        "part_key": "manga/3/episode/3"
+      },
+      "responses": [
+        {
+          "url": "https://mg.mangatoki2.com/api/manga/3",
+          "contentType": "application/json",
+          "body": "{\"id\":3,\"title\":\"하늘\",\"images\":[\"/b\",\"/a\"],\"tags\":[\"group:Team_One\",\"artist:Artist\",\"group:Team_Two\"],\"created_at\":\"2024-01-01T00:00:00Z\"}"
         }
       ],
       "expectError": "source.permission"

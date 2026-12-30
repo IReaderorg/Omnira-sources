@@ -64,6 +64,7 @@ fn linked(query: &str) -> ResultOf<Option<BookPage>> {
     else {
         return Ok(None);
     };
+    let route = route.split(['?', '#']).next().ok_or(DENIED)?;
     let path = if let Some(id) = route.strip_prefix("detail/") {
         let data = chapter_data(id)?;
         format!("episode/{}", token(required(&data["parentId"])?)?)
@@ -115,7 +116,7 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
         let src = if query {
             Some(format!("{COVERS}/data/toon_category/{id}.webp"))
         } else {
-            row["src"].as_str().map(str::to_owned)
+            row["src"].as_str().map(str::trim).map(str::to_owned)
         };
         let mut item = book(
             &format!("episode/{id}"),
@@ -131,14 +132,21 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     })
 }
 
+fn background(style: &str) -> Option<&str> {
+    let value = style.split_once("url(")?.1.split_once(')')?.0.trim();
+    let unquoted = match value.as_bytes().first()? {
+        b'\'' => value.strip_prefix('\'')?.strip_suffix('\'')?,
+        b'"' => value.strip_prefix('"')?.strip_suffix('"')?,
+        _ => value,
+    };
+    Some(unquoted.trim())
+}
+
 pub fn details(path: &str) -> ResultOf<BookDetails> {
     let key = format!("{SITE}/{path}");
     let doc = document(&key)?;
     let style = attr(&doc, ".dt-mn-bgimg", "style")?.unwrap_or_default();
-    let src = style
-        .split_once("url('")
-        .and_then(|(_, rest)| rest.split_once("')"))
-        .map(|(src, _)| src);
+    let src = background(&style);
     let genres = doc
         .select("a[href^='/lastest?type=']")?
         .iter()
@@ -198,4 +206,16 @@ pub fn images(path: &str, id: &str) -> ResultOf<Images> {
         urls.push(format!("{PAGES}/{route}"));
     }
     Ok(Images::Direct(urls))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn quoted_and_bare_backgrounds() {
+        for value in ["url('/a')", "url( \"/a\" )", "background:url(/a)"] {
+            assert_eq!(background(value), Some("/a"));
+        }
+        assert_eq!(background("url('/a)"), None);
+    }
 }

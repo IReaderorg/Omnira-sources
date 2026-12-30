@@ -78,11 +78,6 @@
           "body": "{\"props\": {\"series\": {\"slug\": \"wind\", \"title\": \"바람\", \"isCompleted\": false, \"genres\": []}, \"episodes\": [{\"code\": \"abc\", \"title\": \"첫화\"}]}}"
         },
         {
-          "url": "https://012.manakor.com/",
-          "contentType": "text/html",
-          "body": "<div id=\"app\" data-page='{\"version\":\"v1\"}'></div>"
-        },
-        {
           "url": "https://012.manakor.com/wind/abc",
           "contentType": "application/json",
           "body": "{\"props\": {\"images\": [{\"url\": \"/b\"}, {\"url\": \"/a\"}]}}"
@@ -100,6 +95,120 @@
             "url": "https://012.manakor.com/a"
           }
         ]
+      }
+    },
+    {
+      "name": "selected-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "wind",
+        "part_key": "wind/episode/abc"
+      },
+      "responses": [
+        {
+          "url": "https://012.manakor.com/",
+          "contentType": "text/html",
+          "body": "<div id=\"app\" data-page='{\"version\":\"v1\"}'></div>"
+        },
+        {
+          "url": "https://012.manakor.com/wind",
+          "contentType": "application/json",
+          "body": "{\"props\": {\"series\": {\"slug\": \"wind\", \"title\": \"바람\", \"isCompleted\": false, \"genres\": []}, \"episodes\": [{\"code\": \"abc\", \"title\": \"첫화\"}]}}"
+        },
+        {
+          "url": "https://012.manakor.com/wind/abc",
+          "contentType": "application/json",
+          "body": "{\"props\": {\"images\": [{\"url\": \"./b\"}, {\"url\": \"../a\"}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "wind",
+          "kind": "manga",
+          "language": "ko",
+          "parts": [
+            {
+              "key": "wind/episode/abc",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://012.manakor.com/wind/b"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://012.manakor.com/a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "removed-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "wind",
+        "part_key": "wind/episode/gone"
+      },
+      "responses": [
+        {
+          "url": "https://012.manakor.com/",
+          "contentType": "text/html",
+          "body": "<div id=\"app\" data-page='{\"version\":\"v1\"}'></div>"
+        },
+        {
+          "url": "https://012.manakor.com/wind",
+          "contentType": "application/json",
+          "body": "{\"props\": {\"series\": {\"slug\": \"wind\", \"title\": \"바람\", \"isCompleted\": false, \"genres\": []}, \"episodes\": [{\"code\": \"abc\", \"title\": \"첫화\"}]}}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "catalog-art",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://012.manakor.com/",
+          "contentType": "text/html",
+          "body": "<div id=\"app\" data-page='{\"version\":\"v1\"}'></div>"
+        },
+        {
+          "url": "https://012.manakor.com/?sort=views",
+          "contentType": "application/json",
+          "body": "{\"props\": {\"series\": {\"currentPage\": 1, \"lastPage\": 1, \"data\": [{\"slug\": \"wind\", \"title\": \"바람\", \"isCompleted\": false, \"genres\": [], \"coverUrl\": \"./cover.jpg\"}]}}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://012.manakor.com/wind",
+              "title": "바람",
+              "cover_url": "https://012.manakor.com/cover.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
       }
     }
   ]

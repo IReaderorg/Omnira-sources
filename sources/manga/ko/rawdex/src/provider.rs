@@ -21,8 +21,14 @@ pub fn validate(path: &str) -> ResultOf<()> {
     Ok(())
 }
 
-fn local(node: &Node) -> ResultOf<String> {
-    let url = image(SITE, &node.attr("href").ok_or(BAD)?)?;
+fn absolute(base: &str, src: &str) -> ResultOf<String> {
+    let url = omnira_source_sdk::host::utilities::join(base, src.trim())?;
+    origin(&url)?;
+    Ok(url)
+}
+
+fn local(base: &str, node: &Node) -> ResultOf<String> {
+    let url = absolute(base, &node.attr("href").ok_or(BAD)?)?;
     Ok(url
         .strip_prefix(SITE)
         .and_then(|s| s.strip_prefix('/'))
@@ -55,11 +61,12 @@ pub fn catalog(mode: &str, q: &str, n: u32, _: &[FilterValue]) -> ResultOf<BookP
         let Some(link) = node.select_first(".rdx-library-card__body h2 a")? else {
             continue;
         };
-        let path = local(&link)?;
+        let path = local(&url, &link)?;
         validate(&path)?;
         let src = node
             .select_first(".rdx-library-card__cover img")?
-            .and_then(|el| el.attr("src"));
+            .and_then(|el| el.attr("src"))
+            .and_then(|src| absolute(&url, &src).ok());
         books.push(book(&path, &link.text(), src.as_deref())?);
     }
     Ok(BookPage {
@@ -82,7 +89,8 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     }
     let src = doc
         .select_first("img.rdx-manga-cover")?
-        .and_then(|el| el.attr("src"));
+        .and_then(|el| el.attr("src"))
+        .and_then(|src| absolute(&key, &src).ok());
     Ok(BookDetails {
         key,
         title: doc
@@ -110,7 +118,8 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
 pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     let mut chapters = vec![];
     if n == 1 {
-        let doc = document(&format!("{SITE}/{path}"))?;
+        let base = format!("{SITE}/{path}");
+        let doc = document(&base)?;
         for link in doc.select(".rdx-chapter-list > a.rdx-chapter-row")? {
             let Some(label) = link.select_first(".rdx-chapter-row__label")? else {
                 continue;
@@ -119,7 +128,7 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
             let num = title
                 .split(|c: char| !c.is_ascii_digit() && c != '.')
                 .find_map(|s| s.parse().ok());
-            chapters.push(chapter(path, &local(&link)?, &title, num)?);
+            chapters.push(chapter(path, &local(&base, &link)?, &title, num)?);
         }
     }
     Ok(ChapterPage {
@@ -129,10 +138,11 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
 }
 
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {
-    let doc = document(&format!("{SITE}/{id}"))?;
+    let base = format!("{SITE}/{id}");
+    let doc = document(&base)?;
     let mut urls = vec![];
     for el in doc.select(".rdx-reader-page img")? {
-        urls.push(image(SITE, &el.attr("src").ok_or(BAD)?)?);
+        urls.push(absolute(&base, &el.attr("src").ok_or(BAD)?)?);
     }
     Ok(Images::Direct(urls))
 }

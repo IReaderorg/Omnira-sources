@@ -20,6 +20,33 @@ fn load(path: &str) -> ResultOf<Table> {
     Table::decode(chapter_json(&format!("{page}q-data.json"), &page)?)
 }
 
+// The published Qwik tables also contain HTTP copies of CDN links.
+// Keep direct URLs and let the existing cover and page policies check origins.
+fn art(raw: &str) -> ResultOf<String> {
+    let raw = raw.trim();
+    if let Some(host_path) = raw.strip_prefix("http://") {
+        return image(SITE, &format!("https://{host_path}"));
+    }
+    image(SITE, raw)
+}
+
+// Keiyoushi Dto.kt orders numbered image slots numerically, independently
+// of JSON field order. Preserve the previous order for opaque slot names.
+fn ordered(images: &serde_json::Map<String, Value>) -> ResultOf<Vec<&Value>> {
+    let Some(mut slots) = images
+        .iter()
+        .map(|(k, v)| k.parse::<u32>().ok().map(|n| (n, v)))
+        .collect::<Option<Vec<_>>>()
+    else {
+        return Ok(images.values().collect());
+    };
+    slots.sort_unstable_by_key(|(n, _)| *n);
+    if slots.windows(2).any(|pair| pair[0].0 == pair[1].0) {
+        return Err(BAD.into());
+    }
+    Ok(slots.into_iter().map(|(_, image)| image).collect())
+}
+
 impl Table {
     fn card(&self, row: &Value) -> ResultOf<BookItem> {
         let kind = self.text(row, "type").ok_or(BAD)?.to_lowercase();
@@ -32,7 +59,9 @@ impl Table {
         book(
             &path,
             self.text(row, "title").ok_or(BAD)?,
-            self.text(row, "poster"),
+            self.text(row, "poster")
+                .and_then(|raw| art(raw).ok())
+                .as_deref(),
         )
     }
 
@@ -181,9 +210,20 @@ pub fn images(path: &str, id: &str) -> ResultOf<Images> {
         return Err(LIMIT.into());
     }
     let mut urls = vec![];
-    for r in images.values() {
+    for r in ordered(images)? {
         let src = table.text(table.at(r)?, "src").ok_or(BAD)?;
-        urls.push(image(SITE, &src.replacen("http://", "https://", 1))?);
+        urls.push(art(src)?);
     }
     Ok(Images::Direct(urls))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn numeric_slot_aliases_are_ambiguous() {
+        let slots =
+            serde_json::Map::from_iter([("1".into(), Value::Null), ("01".into(), Value::Null)]);
+        assert!(ordered(&slots).is_err());
+    }
 }
