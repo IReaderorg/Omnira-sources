@@ -45,6 +45,15 @@ fn local(raw: &str) -> Option<String> {
     Some(url)
 }
 
+// Dflix uses these three directory prefixes with a duplicated separator.
+fn poster(raw: &str) -> Option<String> {
+    let path = raw
+        .replace("media//", "media/")
+        .replace("300//", "300/")
+        .replace("1080//", "1080/");
+    crate::regional::artwork(&path)
+}
+
 fn movie_search(q: &str) -> Result<String, Failure> {
     if matches!(q, "." | "..") || q.contains(['/', '\\']) {
         return Err(Failure::InvalidResponse);
@@ -148,7 +157,7 @@ pub fn list(section: &str, search: Option<&str>, page: u32) -> Result<BookPage, 
             key,
             title,
             author: None,
-            cover_url: image.as_deref().and_then(direct::home_href),
+            cover_url: image.as_deref().and_then(poster),
         });
     }
     if !cards.is_empty() && books.is_empty() {
@@ -195,7 +204,7 @@ fn info(doc: &str, key: &str) -> Result<BookDetails, Failure> {
         title: catalog::text(title).ok_or(Failure::InvalidResponse)?.into(),
         author: None,
         description: plot.as_deref().map(|s| s.chars().take(4096).collect()),
-        cover_url: cover.as_deref().and_then(direct::home_href),
+        cover_url: cover.as_deref().and_then(poster),
         status: None,
         genres,
     })

@@ -15,7 +15,7 @@
           "base_urls": [
             "https://movies.discoveryftp.net"
           ],
-          "version": 4
+          "version": 5
         }
       }
     },
@@ -31,7 +31,7 @@
         {
           "url": "https://movies.discoveryftp.net/m/find/Example",
           "contentType": "text/html",
-          "body": "<div class='card'><a href='/m/film/1'><img src='/first.jpg'></a><h3>Example</h3></div>"
+          "body": "<div class='card'><a href='/m/film/1'><img src='media//300//first.jpg'></a><h3>Example</h3></div>"
         }
       ],
       "expect": {
@@ -40,7 +40,8 @@
           "books": [
             {
               "key": "https://movies.discoveryftp.net/m/film/1",
-              "title": "Example"
+              "title": "Example",
+              "cover_url": "https://movies.discoveryftp.net/media/300/first.jpg"
             }
           ],
           "has_next_page": false
@@ -171,14 +172,15 @@
         {
           "url": "https://movies.discoveryftp.net/m/film/1",
           "contentType": "text/html",
-          "body": "<div class='movie-detail-content'><h3>Example</h3></div><div></div><div class='col-md-12'><div><a href='https://media.example.test/film.mp4'>Video</a></div></div>"
+          "body": "<div class='movie-detail-content'><h3>Example</h3></div><div></div><div class='col-md-12'><div><a href='https://media.example.test/film.mp4'>Video</a></div></div><div class='movie-detail-banner'><img src='http://movies.discoveryftp.net/media/1080//example.jpg'></div>"
         }
       ],
       "expect": {
         "kind": "book_details",
         "details": {
           "key": "https://movies.discoveryftp.net/m/film/1",
-          "title": "Example"
+          "title": "Example",
+          "cover_url": "https://movies.discoveryftp.net/media/1080/example.jpg"
         }
       }
     },
@@ -252,6 +254,38 @@
         }
       ],
       "expectError": "source.unavailable"
+    },
+    {
+      "name": "discover-artwork",
+      "request": {
+        "op": "discovery",
+        "version": 1,
+        "operation": "query",
+        "query": {
+          "section": "bangla"
+        }
+      },
+      "responses": [
+        {
+          "url": "https://movies.discoveryftp.net/m/category/Bangla/1",
+          "contentType": "text/html",
+          "body": "<div class=card><a href='/m/film/1'><img src='/first.jpg'></a><h3>Example</h3></div>"
+        }
+      ],
+      "expect": {
+        "kind": "discovery",
+        "page": {
+          "items": [
+            {
+              "key": "m/film/1",
+              "kind": "movie",
+              "title": "Example",
+              "book_url": "https://movies.discoveryftp.net/m/film/1",
+              "cover_url": "https://movies.discoveryftp.net/first.jpg"
+            }
+          ]
+        }
+      }
     }
   ]
 }
