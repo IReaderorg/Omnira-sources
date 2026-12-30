@@ -446,6 +446,232 @@
         }
       ],
       "expectError": "source.stale"
+    },
+    {
+      "name": "unicode-film-after-category",
+      "request": {
+        "op": "search",
+        "query": "Río & Mar",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://seriesflixhd.ink/?s=R%C3%ADo%20%26%20Mar",
+          "contentType": "text/html",
+          "body": "<article class=\"TPost B\"><a href=\"/genero/accion/\">Tag</a><a href=\"/movies/sol/\"><h2 class=\"Title\">Sol</h2></a></article>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://seriesflixhd.ink/movies/sol/",
+              "title": "Sol"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "unrelated-episode-before-valid",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "serie/mar/"
+      },
+      "responses": [
+        {
+          "url": "https://seriesflixhd.ink/serie/mar/",
+          "contentType": "text/html",
+          "body": "<main><h1 class=\"Title\">Mar</h1><section class=\"SeasonBx\"><div><div class=\"Title\"><a href=\"/temporada/mar-1/\"><span>1</span></a><a href=\"/temporada/mar-3/\"><span>3</span></a></div></div></section></main>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://seriesflixhd.ink/temporada/mar-1/",
+          "contentType": "text/html",
+          "body": "<table><tbody><tr><td><span class=\"Num\">1</span></td><td class=\"MvTbTtl\"><a href=\"/episodio/otro-1x01/\">Otro</a></td></tr><tr><td><span class=\"Num\">2</span></td><td class=\"MvTbTtl\"><a href=\"/episodio/mar-1x02/\">Río</a></td></tr></tbody></table>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "serie/mar/",
+          "parts": [
+            {
+              "key": "s1e2",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "links.v1.builtin.seriesflix.steps.series.c2VyaWUvbWFyLw.1.2.ZXBpc29kaW8vbWFyLTF4MDIv"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "next_cursor": "3.c2VyaWUvbWFyLw"
+      }
+    },
+    {
+      "name": "unrelated-season-not-requested",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "serie/mar/"
+      },
+      "responses": [
+        {
+          "url": "https://seriesflixhd.ink/serie/mar/",
+          "contentType": "text/html",
+          "body": "<main><h1 class=\"Title\">Mar</h1><section class=\"SeasonBx\"><div><div class=\"Title\"><a href=\"/temporada/otro-1/\"><span>1</span></a><a href=\"/temporada/otro-3/\"><span>3</span></a></div></div></section></main>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "same-season-canonical",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.seriesflix.steps.series.c2VyaWUvbWFyLw.1.2.ZXBpc29kaW8vbWFyLTF4MDIv"
+      },
+      "responses": [
+        {
+          "url": "https://seriesflixhd.ink/serie/mar/",
+          "contentType": "text/html",
+          "body": "<main><h1 class=\"Title\">Mar</h1><section class=\"SeasonBx\"><div><div class=\"Title\"><a href=\"/temporada/mar-1/\"><span>1</span></a><a href=\"/temporada/mar-3/\"><span>3</span></a></div></div></section></main>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://seriesflixhd.ink/temporada/mar-1/",
+          "contentType": "text/html",
+          "body": "<link rel=\"canonical\" href=\"/temporada/mar-1\"><table><tbody><tr><td><span class=\"Num\">2</span></td><td class=\"MvTbTtl\"><a href=\"/episodio/mar-1x02/\">Río</a></td></tr></tbody></table>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://seriesflixhd.ink/episodio/mar-1x02/",
+          "contentType": "text/html",
+          "body": "<li><div class=\"Button sgty\" data-url=\"aHR0cHM6Ly9nb29kc3RyZWFtLm9uZS9lbWJlZC9SaXZlcjI=\" ><span>Latino<span> 720p</span></span></div></li><li><div class=\"Button sgty\" data-url=\"aHR0cHM6Ly9zZW5kdmlkLmNvbS9lbWJlZC9SaXZlcjM=\" ><span>Castellano<span> 720p</span></span></div></li><li><div class=\"Button sgty\" data-url=\"aHR0cHM6Ly9nb29kc3RyZWFtLm9uZS9lbWJlZC9QYWlk\" data-premium><span>Latino<span> 720p</span></span></div></li><li><div class=\"Button sgty\" data-url=\"aHR0cHM6Ly91bmtub3duLmV4YW1wbGUub3JnL3dhdGNoL1JpdmVy\" ><span>Latino<span> 720p</span></span></div></li><li><div class=\"Button sgty\" data-url=\"aHR0cHM6Ly91bmxpc3RlZC5leGFtcGxlLm9yZy9pZnJhbWUvUml2ZXI=\" ><span>Latino<span> 720p</span></span></div></li><li><div class=\"Button sgty\" data-url=\"aHR0cHM6Ly9nb29kc3RyZWFtLm9uZS9lbWJlZC9SaXZlcjI=\" ><span>Latino<span> 720p</span></span></div></li>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "playbackProvider": "seriesflix",
+      "grants": [
+        "https://seriesflixhd.ink"
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.seriesflix.steps.series.c2VyaWUvbWFyLw.1.2.ZXBpc29kaW8vbWFyLTF4MDIv",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.es.goodstream/e.River2",
+                      "language": "es-419"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.es.sendvid/e.River3",
+                      "language": "es-ES"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "mismatched-number-before-valid",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "serie/mar/"
+      },
+      "responses": [
+        {
+          "url": "https://seriesflixhd.ink/serie/mar/",
+          "contentType": "text/html",
+          "body": "<main><h1 class=\"Title\">Mar</h1><section class=\"SeasonBx\"><div><div class=\"Title\"><a href=\"/temporada/mar-1/\"><span>1</span></a><a href=\"/temporada/mar-3/\"><span>3</span></a></div></div></section></main>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://seriesflixhd.ink/temporada/mar-1/",
+          "contentType": "text/html",
+          "body": "<table><tbody><tr><td><span class=\"Num\">1</span></td><td class=\"MvTbTtl\"><a href=\"/episodio/mar-1x09/\">Otro</a></td></tr><tr><td><span class=\"Num\">2</span></td><td class=\"MvTbTtl\"><a href=\"/episodio/mar-1x02/\">Río</a></td></tr></tbody></table>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "serie/mar/",
+          "parts": [
+            {
+              "key": "s1e2",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "links.v1.builtin.seriesflix.steps.series.c2VyaWUvbWFyLw.1.2.ZXBpc29kaW8vbWFyLTF4MDIv"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "next_cursor": "3.c2VyaWUvbWFyLw"
+      }
     }
   ]
 }

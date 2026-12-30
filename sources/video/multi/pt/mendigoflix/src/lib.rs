@@ -18,7 +18,7 @@ use std::{
 };
 
 struct Site;
-type MendigoFlix = Guest<Hosted<Site>, 4>;
+type MendigoFlix = Guest<Hosted<Site>, 5>;
 omnira_source_sdk::export_extended_source!(MendigoFlix);
 
 fn listing(section: &str, n: u32) -> String {
@@ -33,24 +33,28 @@ fn listing(section: &str, n: u32) -> String {
     format!("{}{path}", Site::BASE)
 }
 
-fn catalog(html: &str, page: Option<u32>) -> Result<BookPage> {
+fn catalog(html: &str, page: Option<(&str, u32)>) -> Result<BookPage> {
     let selector = if page.is_some() {
         "a.card, div.recs-grid a.rec-card"
     } else {
-        ".grid .card, a.card"
+        ".grid .card a[href], a.card[href]"
     };
-    let more = if let Some(n) = page {
-        !rows(
+    let more = if let Some((section, n)) = page.filter(|(_, n)| *n < 1000) {
+        let current = listing(section, n);
+        let next = listing(section, n + 1);
+        let short = format!("?page={}", n + 1);
+        rows(
             html,
-            &format!(
-                "a[rel=next], .page-numbers a[href$='page={}'], .pagination a[href$='page={}']",
-                n + 1,
-                n + 1
-            ),
+            "a[rel=next], .page-numbers a[href*='page='], .pagination a[href*='page=']",
             &[("", "href")],
-            1,
+            64,
         )?
-        .is_empty()
+        .iter()
+        .any(|row| {
+            field(row, 0).is_some_and(|href| {
+                href == short || web::direct_url(&current, href).as_deref() == Some(next.as_str())
+            })
+        })
     } else {
         false
     };
@@ -60,6 +64,16 @@ fn catalog(html: &str, page: Option<u32>) -> Result<BookPage> {
         &[("", "href"), ("", "title"), ("img", "src"), ("img", "alt")],
         more,
     )
+}
+
+fn check_page(path: &str, body: &str) -> Result<()> {
+    for row in rows(body, "link[rel=canonical]", &[("", "href")], 2)? {
+        let target = field(&row, 0).and_then(web::path::<Site>);
+        if target.map(|p| p.trim_end_matches('/')) != Some(path.trim_end_matches('/')) {
+            return Err(Fail::Stale);
+        }
+    }
+    Ok(())
 }
 
 fn kind(path: &str) -> Option<&'static str> {
@@ -238,8 +252,9 @@ fn videos(body: &str, film: bool, only: Option<Number>) -> Result<BTreeMap<Numbe
     } else {
         "button.bd-play[data-url], a.episode-card, .episode-item, .episode-link"
     };
+    let locked = ":is([data-protected],[data-locked],[data-premium],[data-drm],[data-license],.locked,.premium,[aria-disabled=true])";
     let selector = format!(
-        ":is({matchers}):not([hidden],[disabled],[onclick],[data-headers],[data-cookie],[data-token],[data-encrypted],[data-protected],[data-locked],[data-premium],[data-referer])"
+        ":is({matchers}):not([hidden],[disabled],[onclick],[data-headers],[data-cookie],[data-token],[data-encrypted],[data-referer]):not({locked}):not({locked} *)"
     );
     for row in rows(
         body,
@@ -358,7 +373,10 @@ impl Web for Site {
     ];
 
     fn list(section: &str, n: u32) -> Result<BookPage> {
-        catalog(&web::fetch::<Self>(&listing(section, n))?, Some(n))
+        catalog(
+            &web::fetch::<Self>(&listing(section, n))?,
+            Some((section, n)),
+        )
     }
 
     fn search(query: &str, page: u32) -> Result<BookPage> {
@@ -377,6 +395,7 @@ impl Web for Site {
     }
 
     fn details(path: &str, body: &str) -> Result<BookDetails> {
+        check_page(path, body)?;
         web::info::<Self>(
             path,
             body,
@@ -391,6 +410,7 @@ impl Web for Site {
     }
 
     fn episodes(path: &str, html: &str) -> Result<Vec<Episode>> {
+        check_page(path, html)?;
         let film = Self::kind(path)? == "movie";
         let mut episodes = vec![];
         for (season, episode) in videos(html, film, None)?.into_keys() {
@@ -416,6 +436,7 @@ impl Web for Site {
     fn load(target: &str, links: &mut Links) -> Result<()> {
         let (path, pair) = selected(target).ok_or(Fail::Permission)?;
         let html = web::fetch::<Self>(&format!("{}/{path}", Self::BASE))?;
+        check_page(path, &html)?;
         let tracks = videos(&html, pair == MOVIE, Some(pair))?
             .remove(&pair)
             .ok_or(Fail::Stale)?;

@@ -417,6 +417,258 @@
         }
       ],
       "expectError": "source.unavailable"
+    },
+    {
+      "name": "second-approved-category",
+      "request": {
+        "op": "search",
+        "query": "AÇÃO",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://streamflix.live/api_proxy.php?action=get_vod_categories",
+          "contentType": "application/json",
+          "body": "[{\"category_id\":\"1\",\"category_name\":\"Drama\"},{\"category_id\":\"2\",\"category_name\":\"Adulto\"},{\"category_id\":3,\"category_name\":\"Ação\"}]",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://streamflix.live/api_proxy.php?action=get_vod_streams",
+          "contentType": "application/json",
+          "body": "[{\"stream_id\":4,\"name\":\"Peixe\",\"category_ids\":[1,3]},{\"stream_id\":7,\"name\":\"Outro\",\"category_ids\":[1],\"category_id\":2},{\"stream_id\":6,\"name\":\"Mais 18+\",\"category_ids\":[1]}]",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://streamflix.live/api_proxy.php?action=get_series_categories",
+          "contentType": "application/json",
+          "body": "[{\"category_id\":\"1\",\"category_name\":\"Drama\"},{\"category_id\":\"2\",\"category_name\":\"Adulto\"},{\"category_id\":3,\"category_name\":\"Ação\"}]",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://streamflix.live/api_proxy.php?action=get_series",
+          "contentType": "application/json",
+          "body": "[{\"series_id\":5,\"name\":\"Peixe Azul\",\"category_id\":\"1\",\"category_ids\":[1,3]}]",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://streamflix.live/movie/4",
+              "title": "Peixe"
+            },
+            {
+              "key": "https://streamflix.live/series/5",
+              "title": "Peixe Azul"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "bounded-second-page",
+      "request": {
+        "op": "book_list",
+        "listing_id": "movie",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://streamflix.live/api_proxy.php?action=get_vod_categories",
+          "contentType": "application/json",
+          "body": "[{\"category_id\":\"1\",\"category_name\":\"Drama\"},{\"category_id\":\"2\",\"category_name\":\"Adulto\"}]",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://streamflix.live/api_proxy.php?action=get_vod_streams",
+          "contentType": "application/json",
+          "body": "[{\"stream_id\":1,\"name\":\"Peixe\",\"category_id\":1},{\"stream_id\":2,\"name\":\"Peixe\",\"category_id\":1},{\"stream_id\":3,\"name\":\"Peixe\",\"category_id\":1},{\"stream_id\":4,\"name\":\"Peixe\",\"category_id\":1},{\"stream_id\":5,\"name\":\"Peixe\",\"category_id\":1},{\"stream_id\":6,\"name\":\"Peixe\",\"category_id\":1},{\"stream_id\":7,\"name\":\"Peixe\",\"category_id\":1},{\"stream_id\":8,\"name\":\"Peixe\",\"category_id\":1},{\"stream_id\":9,\"name\":\"Peixe\",\"category_id\":1},{\"stream_id\":10,\"name\":\"Peixe\",\"category_id\":1},{\"stream_id\":11,\"name\":\"Peixe\",\"category_id\":1},{\"stream_id\":12,\"name\":\"Peixe\",\"category_id\":1},{\"stream_id\":13,\"name\":\"Peixe\",\"category_id\":1},{\"stream_id\":14,\"name\":\"Peixe\",\"category_id\":1},{\"stream_id\":15,\"name\":\"Peixe\",\"category_id\":1},{\"stream_id\":16,\"name\":\"Peixe\",\"category_id\":1},{\"stream_id\":17,\"name\":\"Peixe\",\"category_id\":1},{\"stream_id\":18,\"name\":\"Peixe\",\"category_id\":1},{\"stream_id\":19,\"name\":\"Peixe\",\"category_id\":1},{\"stream_id\":20,\"name\":\"Peixe\",\"category_id\":1},{\"stream_id\":21,\"name\":\"Peixe\",\"category_id\":1},{\"stream_id\":22,\"name\":\"Peixe\",\"category_id\":1},{\"stream_id\":23,\"name\":\"Peixe\",\"category_id\":1},{\"stream_id\":24,\"name\":\"Peixe\",\"category_id\":1},{\"stream_id\":25,\"name\":\"Peixe\",\"category_id\":1},{\"stream_id\":26,\"name\":\"Peixe\",\"category_id\":1},{\"stream_id\":27,\"name\":\"Peixe\",\"category_id\":1},{\"stream_id\":28,\"name\":\"Peixe\",\"category_id\":1},{\"stream_id\":29,\"name\":\"Peixe\",\"category_id\":1},{\"stream_id\":30,\"name\":\"Peixe\",\"category_id\":1},{\"stream_id\":31,\"name\":\"Peixe\",\"category_id\":1}]",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://streamflix.live/movie/31",
+              "title": "Peixe"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "episode-of-wrong-series",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.streamflix.s.5-2-1-15"
+      },
+      "playbackProvider": "streamflix",
+      "grants": [
+        "https://streamflix.live"
+      ],
+      "responses": [
+        {
+          "url": "https://streamflix.live/api_proxy.php?action=get_series_info&series_id=5",
+          "contentType": "application/json",
+          "body": "{\"info\":{\"name\":\"Peixe Azul\"},\"episodes\":{\"1\":[{\"episode_num\":1,\"id\":\"14\"}],\"2\":[{\"episode_num\":1,\"id\":\"15\",\"series_id\":6}]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "stream-wrong-season",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.streamflix.s.5-2-1-15"
+      },
+      "playbackProvider": "streamflix",
+      "grants": [
+        "https://streamflix.live"
+      ],
+      "responses": [
+        {
+          "url": "https://streamflix.live/api_proxy.php?action=get_series_info&series_id=5",
+          "contentType": "application/json",
+          "body": "{\"info\":{\"name\":\"Peixe Azul\"},\"episodes\":{\"1\":[{\"episode_num\":1,\"id\":\"14\"}],\"2\":[{\"episode_num\":1,\"id\":\"15\"}]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://streamflix.live/api_proxy.php?action=get_stream_url&type=series&id=15",
+          "contentType": "application/json",
+          "body": "{\"stream_url\":\"https://media.example.org/other.mp4\",\"id\":15,\"type\":\"series\",\"series_id\":5,\"season\":1}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "selected-episode-hls",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.streamflix.s.5-2-1-15"
+      },
+      "playbackProvider": "streamflix",
+      "grants": [
+        "https://streamflix.live"
+      ],
+      "responses": [
+        {
+          "url": "https://streamflix.live/api_proxy.php?action=get_series_info&series_id=5",
+          "contentType": "application/json",
+          "body": "{\"info\":{\"name\":\"Peixe Azul\"},\"episodes\":{\"1\":[{\"episode_num\":1,\"id\":\"14\"}],\"2\":[{\"episode_num\":1,\"id\":\"15\"}]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://streamflix.live/api_proxy.php?action=get_stream_url&type=series&id=15",
+          "contentType": "application/json",
+          "body": "{\"stream_url\":\"https://media.example.org/episode.m3u8\",\"id\":15,\"type\":\"series\",\"series_id\":5,\"season\":2,\"episode_num\":1}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "adaptive": true,
+                      "url": "https://media.example.org/episode.m3u8"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "padded-episode-number",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/5"
+      },
+      "responses": [
+        {
+          "url": "https://streamflix.live/api_proxy.php?action=get_series_info&series_id=5",
+          "contentType": "application/json",
+          "body": "{\"info\":{\"name\":\"Peixe Azul\"},\"episodes\":{\"1\":[{\"episode_num\":1,\"id\":\"14\"}],\"2\":[{\"episode_num\":\"01\",\"id\":\"15\"}]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "item-5-1-1-14",
+              "number": "1",
+              "collection_key": "season-1"
+            },
+            {
+              "key": "item-5-2-1-15",
+              "number": "1",
+              "collection_key": "season-2"
+            }
+          ]
+        }
+      }
     }
   ]
 }

@@ -198,7 +198,6 @@
         "version": 1,
         "work_key": "links.v1.builtin.mendigoflix.series.p.2.3.serie.rio"
       },
-      "playbackProvider": "mendigoflix",
       "grants": [],
       "responses": [],
       "expectError": "source.permission"
@@ -273,6 +272,279 @@
       "playbackProvider": "mendigoflix",
       "grants": ["https://mendigoflix.lol"],
       "responses": [{"url":"https://mendigoflix.lol/serie/rio","contentType":"text/html","body":"<h1>Rio</h1><button class=\"bd-play\" data-url=\"https://cdn.example.org/s2e4.mp4\" data-season=\"2\" data-ep=\"3\">Ep. 3 Dublado</button>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "foreign-next",
+      "request": {
+        "op": "book_list",
+        "listing_id": "drama",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://mendigoflix.lol/categoria/drama?ft=all&page=2",
+          "contentType": "text/html",
+          "body": "<a href=\"/serie/rio\" class=\"card\" title=\"Rio\"></a><a href=\"https://example.org/tv/rio\" title=\"Other\" class=\"card\"></a><div class=\"pagination\"><a rel=\"next\" href=\"https://other.example.org/next?page=3\">Próxima</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://mendigoflix.lol/serie/rio",
+              "title": "Rio"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "changed-genre",
+      "request": {
+        "op": "book_list",
+        "listing_id": "drama",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://mendigoflix.lol/categoria/drama?ft=all&page=2",
+          "contentType": "text/html",
+          "body": "<a href=\"/serie/rio\" class=\"card\" title=\"Rio\"></a><a href=\"https://example.org/tv/rio\" title=\"Other\" class=\"card\"></a><div class=\"pagination\"><a rel=\"next\" href=\"/categoria/acao?ft=all&amp;page=3\">Próxima</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://mendigoflix.lol/serie/rio",
+              "title": "Rio"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "repeat-current",
+      "request": {
+        "op": "book_list",
+        "listing_id": "drama",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://mendigoflix.lol/categoria/drama?ft=all&page=2",
+          "contentType": "text/html",
+          "body": "<a href=\"/serie/rio\" class=\"card\" title=\"Rio\"></a><a href=\"https://example.org/tv/rio\" title=\"Other\" class=\"card\"></a><div class=\"pagination\"><a rel=\"next\" href=\"?page=2\">Próxima</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://mendigoflix.lol/serie/rio",
+              "title": "Rio"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "unicode-nested-link",
+      "request": {
+        "op": "search",
+        "query": "Ação & Mar",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://mendigoflix.lol/buscar?q=A%C3%A7%C3%A3o+%26+Mar",
+          "contentType": "text/html",
+          "body": "<div class=\"grid\"><div class=\"card\"><a href=\"/serie/rio\"><img alt=\"Rio\"></a></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://mendigoflix.lol/serie/rio",
+              "title": "Rio"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "stale-canonical-before-media",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.mendigoflix.series.p.2.3.serie.rio"
+      },
+      "playbackProvider": "mendigoflix",
+      "grants": [
+        "https://mendigoflix.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://mendigoflix.lol/serie/rio",
+          "contentType": "text/html",
+          "body": "<link rel=\"canonical\" href=\"/serie/lago\"><h1>Rio</h1><button class=\"bd-play\" data-season=\"1\" data-ep=\"3\" data-url=\"https://cdn.example.org/wrong.mp4\">Ep. 3</button><button class=\"bd-play\" data-season=\"2\" data-ep=\"3\" data-url=\"https://cdn.example.org/rio.m3u8\">Ep. 3 Legendado</button>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "locked-parent-not-a-backup",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.mendigoflix.series.p.2.3.serie.rio"
+      },
+      "playbackProvider": "mendigoflix",
+      "grants": [
+        "https://mendigoflix.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://mendigoflix.lol/serie/rio",
+          "contentType": "text/html",
+          "body": "<div data-locked><button class=\"bd-play\" data-season=\"2\" data-ep=\"3\" data-url=\"/locked.mp4\">Ep. 3 720p Dublado</button></div><h1>Rio</h1><button class=\"bd-play\" data-season=\"1\" data-ep=\"3\" data-url=\"https://cdn.example.org/wrong.mp4\">Ep. 3</button><button class=\"bd-play\" data-season=\"2\" data-ep=\"3\" data-url=\"https://cdn.example.org/rio.m3u8\">Ep. 3 Legendado</button>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.mendigoflix.series.p.2.3.serie.rio",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "adaptive": true,
+                      "edition": "Legendado"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "explicit-dub-quality",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.mendigoflix.series.p.2.3.serie.rio"
+      },
+      "playbackProvider": "mendigoflix",
+      "grants": [
+        "https://mendigoflix.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://mendigoflix.lol/serie/rio",
+          "contentType": "text/html",
+          "body": "<h1>Rio</h1><button class=\"bd-play\" data-season=\"1\" data-ep=\"3\" data-url=\"https://cdn.example.org/wrong.mp4\">Ep. 3</button><button class=\"bd-play\" data-season=\"2\" data-ep=\"3\" data-url=\"/video/rio.m3u8\">Ep. 3 Dublado 720p</button>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "adaptive": true,
+                      "url": "https://mendigoflix.lol/video/rio.m3u8",
+                      "edition": "Dublado",
+                      "language": "pt-BR",
+                      "label": "720p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "locked-parent-only",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.mendigoflix.series.p.2.3.serie.rio"
+      },
+      "playbackProvider": "mendigoflix",
+      "grants": [
+        "https://mendigoflix.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://mendigoflix.lol/serie/rio",
+          "contentType": "text/html",
+          "body": "<div data-locked><h1>Rio</h1><button class=\"bd-play\" data-season=\"1\" data-ep=\"3\" data-url=\"https://cdn.example.org/wrong.mp4\">Ep. 3</button><button class=\"bd-play\" data-season=\"2\" data-ep=\"3\" data-url=\"https://cdn.example.org/rio.m3u8\">Ep. 3 Legendado</button></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
       "expectError": "source.stale"
     }
   ]

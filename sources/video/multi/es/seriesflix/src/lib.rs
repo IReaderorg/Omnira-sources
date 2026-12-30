@@ -53,7 +53,11 @@ fn kind(route: &str) -> Result<Kind> {
 fn page(route: &str) -> Result<String> {
     let html = get(&format!("{}/{route}", Series::BASE))?;
     for row in rows(&html, "link[rel=canonical]", &[("", "href")], 2)? {
-        if field(&row, 0).and_then(path) != Some(route) {
+        if field(&row, 0)
+            .and_then(path)
+            .map(|p| p.trim_end_matches('/'))
+            != Some(route.trim_end_matches('/'))
+        {
             return Err(Fail::Stale);
         }
     }
@@ -84,7 +88,14 @@ fn catalog(url: &str) -> Result<BookPage> {
     for row in rows(
         &get(url)?,
         "article.TPost.B",
-        &[("a[href]", "href"), ("h2.Title", ""), ("img", "data-src")],
+        &[
+            (
+                "a[href*='/serie/'],a[href*='/series/'],a[href*='/movies/'],a[href*='/pelicula/'],a[href^='serie/'],a[href^='series/'],a[href^='movies/'],a[href^='pelicula/']",
+                "href",
+            ),
+            ("h2.Title", ""),
+            ("img", "data-src"),
+        ],
         256,
     )? {
         let Some(route) = field(&row, 0).and_then(path) else {
@@ -173,15 +184,47 @@ fn unique(rows: Vec<web::Row>, series: bool) -> BTreeMap<u32, (String, String)> 
     entries
 }
 
-fn seasons(body: &str) -> Result<BTreeMap<u32, (String, String)>> {
-    let selector = public_control("main > section.SeasonBx > div > div.Title > a[href]");
-    Ok(unique(
-        rows(body, &selector, &[("span", ""), ("", "href")], 256)?,
-        true,
-    ))
+fn belongs(work: &str, href: &str, season: u32, episode: Option<u32>) -> bool {
+    let Some((_, slug)) = work.trim_end_matches('/').split_once('/') else {
+        return false;
+    };
+    let Some((_, target)) = href.trim_end_matches('/').split_once('/') else {
+        return false;
+    };
+    let Some((name, slot)) = target.rsplit_once('-') else {
+        return true;
+    };
+    let decimal = |s: &str| {
+        s.bytes()
+            .all(|c| c.is_ascii_digit())
+            .then(|| s.parse::<u32>().ok())
+            .flatten()
+    };
+    match episode {
+        Some(n) => {
+            let Some((s, e)) = slot.split_once('x') else {
+                return true;
+            };
+            match (decimal(s), decimal(e)) {
+                (Some(s), Some(e)) => name == slug && s == season && e == n,
+                _ => true,
+            }
+        }
+        None => decimal(slot).is_none_or(|s| s == season && name == slug),
+    }
 }
 
-fn chapters(route: &str) -> Result<BTreeMap<u32, (String, String)>> {
+fn seasons(body: &str, work: &str) -> Result<BTreeMap<u32, (String, String)>> {
+    let selector = public_control("main > section.SeasonBx > div > div.Title > a[href]");
+    let mut data = unique(
+        rows(body, &selector, &[("span", ""), ("", "href")], 256)?,
+        true,
+    );
+    data.retain(|&n, (href, _)| belongs(work, href, n, None));
+    Ok(data)
+}
+
+fn chapters(route: &str, work: &str, season: u32) -> Result<BTreeMap<u32, (String, String)>> {
     let selector = public_control("td.MvTbTtl > a[href]");
     let rows = omnira_source_sdk::host::utilities::html_rows(
         &page(route)?,
@@ -190,7 +233,9 @@ fn chapters(route: &str) -> Result<BTreeMap<u32, (String, String)>> {
         256,
     )
     .map_err(|_| Fail::InvalidResponse)?;
-    Ok(unique(rows, false))
+    let mut data = unique(rows, false);
+    data.retain(|&n, (href, _)| belongs(work, href, season, Some(n)));
+    Ok(data)
 }
 
 fn service(payload: &str) -> Server<'_> {
@@ -297,7 +342,7 @@ impl Site for Series {
         if !factory::PLAYBACK_STEPS.supported() {
             return Err(Fail::Unsupported);
         }
-        let all = seasons(&article)?;
+        let all = seasons(&article, key)?;
         let season = match req.cursor.as_deref() {
             Some(c) => c
                 .split_once('.')
@@ -311,7 +356,7 @@ impl Site for Series {
             .keys()
             .find(|s| **s > season)
             .map(|n| format!("{n}.{root}"));
-        for (episode, (url, title)) in chapters(route)? {
+        for (episode, (url, title)) in chapters(route, key, season)? {
             let payload = format!("{root}.{season}.{episode}.{}", URL_SAFE_NO_PAD.encode(url));
             if payload.len() > 212 {
                 continue;
@@ -354,8 +399,12 @@ impl Site for Series {
         }
         let article = page(&key)?;
         info(&key, &article)?;
-        let (route, _) = seasons(&article)?.remove(&season).ok_or(Fail::Stale)?;
-        let (url, _) = chapters(&route)?.remove(&ep).ok_or(Fail::Stale)?;
+        let (route, _) = seasons(&article, &key)?
+            .remove(&season)
+            .ok_or(Fail::Stale)?;
+        let (url, _) = chapters(&route, &key, season)?
+            .remove(&ep)
+            .ok_or(Fail::Stale)?;
         if URL_SAFE_NO_PAD.encode(&url) != bound || url == route {
             return Err(Fail::Stale);
         }

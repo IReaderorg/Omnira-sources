@@ -379,6 +379,171 @@
           ]
         }
       }
+    },
+    {
+      "name": "unicode-card-after-genre",
+      "request": {
+        "op": "search",
+        "query": "Río & Mar",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://animeav1.com/catalogo?search=R%C3%ADo%20%26%20Mar",
+          "contentType": "text/html",
+          "body": "<main><section><div class=\"grid\"><article><a href=\"/tag/aventura\">Tag</a><a href=\"/media/mist/\"><header><h3>Mist</h3></header></a></article></div></section></main>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://animeav1.com/media/mist",
+              "title": "Mist"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "relative-episode-trailing-slash",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "media/mist"
+      },
+      "responses": [
+        {
+          "url": "https://animeav1.com/media/mist",
+          "contentType": "text/html",
+          "body": "<main><section class=\"from-mute\"><article><a href=\"./media/mist/3/\">Episodio 3</a></article><article><a href=\"/media/other/6\">Episodio 6</a></article></section></main>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "media/mist",
+          "parts": [
+            {
+              "key": "p.media.mist.3",
+              "title": "Episodio 3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "skip-mislabeled-number",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "media/mist"
+      },
+      "responses": [
+        {
+          "url": "https://animeav1.com/media/mist",
+          "contentType": "text/html",
+          "body": "<main><section class=\"from-mute\"><article><a href=\"/media/mist/1\">Episodio 4</a></article><article><a href=\"/media/mist/3\">Episodio 3</a></article><article><a href=\"/media/other/6\">Episodio 6</a></article></section></main>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "media/mist",
+          "parts": [
+            {
+              "key": "p.media.mist.3",
+              "title": "Episodio 3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "replaced-work-before-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "media/mist"
+      },
+      "responses": [
+        {
+          "url": "https://animeav1.com/media/mist",
+          "contentType": "text/html",
+          "body": "<link rel=\"canonical\" href=\"/media/lake\"><main><section class=\"from-mute\"><article><a href=\"/media/mist/3\">Episodio 3</a></article><article><a href=\"/media/other/6\">Episodio 6</a></article></section></main>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "equivalent-player-canonical",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.animeav1.anime.p.media.mist.3"
+      },
+      "playbackProvider": "animeav1",
+      "grants": [
+        "https://animeav1.com"
+      ],
+      "responses": [
+        {
+          "url": "https://animeav1.com/media/mist/3",
+          "contentType": "text/html",
+          "body": "<link rel=\"canonical\" href=\"/media/mist/3/\"><script>const page={embeds:{DUB:[{server:\"PlayerZilla\",url:\"https://player.zilla-networks.com/play/Sample03\"}],SUB:[{server:\"Remote\",url:\"https://frame.example.org/embed/3\"}]}}</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.animeav1.anime.p.media.mist.3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "edition": "DUB",
+                      "server": "PlayerZilla",
+                      "url": "https://player.zilla-networks.com/m3u8/Sample03"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

@@ -14,7 +14,7 @@ use omnira_source_sdk::{
 use std::collections::BTreeSet;
 
 struct Site;
-type Doramogo = Guest<Hosted<Site>, 3>;
+type Doramogo = Guest<Hosted<Site>, 4>;
 omnira_source_sdk::export_extended_source!(Doramogo);
 
 #[derive(PartialEq, Eq, Debug)]
@@ -90,7 +90,9 @@ fn playlists<'a>(html: &'a str, suffix: &str) -> Result<Vec<&'a str>> {
         }
         for raw in body.split(['"', '\'']) {
             let path = raw.split('?').next().unwrap_or_default();
-            if path.ends_with(suffix) && https(raw).is_some() && seen.insert(path) {
+            if (path == suffix || (path.ends_with(suffix) && https(raw).is_some()))
+                && seen.insert(path)
+            {
                 result.push(raw);
                 if result.len() > 8 {
                     return Err(Fail::InvalidResponse);
@@ -101,12 +103,68 @@ fn playlists<'a>(html: &'a str, suffix: &str) -> Result<Vec<&'a str>> {
     Ok(result)
 }
 
-fn cards(url: &str, search: bool, n: u32) -> Result<BookPage> {
+fn listing(section: &str, n: u32) -> String {
+    let path = match section {
+        "latest" if n == 1 => "episodios".to_owned(),
+        "latest" => format!("episodios?pagina={n}"),
+        "dub" | "sub" => {
+            let lang = if section == "dub" { "DUB" } else { "LEG" };
+            let mut value =
+                format!("dorama?slug=&status=&ano=&classificacao_idade=&idiomar={lang}");
+            if n > 1 {
+                value.push_str(&format!("&pagina={n}"));
+            }
+            value
+        }
+        "films" if n == 1 => "filmes".to_owned(),
+        "films" => format!("filmes?pagina={n}"),
+        _ if n == 1 => format!("genero/dorama-{section}"),
+        _ => format!("genero/dorama-{section}/pagina/{n}"),
+    };
+    format!("{}/{path}", Site::BASE)
+}
+
+fn search_url(query: &str, n: u32) -> Result<String> {
+    let term = encode_query_component(query).replace("%20", "+");
+    let url = if n == 1 {
+        format!("{}/search/?q={term}", Site::BASE)
+    } else {
+        if term.to_ascii_lowercase().contains("%2f") || matches!(term.as_str(), "." | "..") {
+            return Err(Fail::Permission);
+        }
+        format!("{}/search/{term}/pagina/{n}", Site::BASE)
+    };
+    Ok(url)
+}
+
+fn check_page(path: &str, html: &str) -> Result<()> {
+    for row in rows(html, "link[rel=canonical]", &[("", "href")], 2)? {
+        let target = field(&row, 0).and_then(web::path::<Site>);
+        if target.map(|p| p.trim_end_matches('/')) != Some(path.trim_end_matches('/')) {
+            return Err(Fail::Stale);
+        }
+    }
+    Ok(())
+}
+
+fn cards(url: &str, search: bool, next: Option<&str>) -> Result<BookPage> {
     let body = web::fetch::<Site>(url)?;
-    let next = n + 1;
-    let nav =
-        format!("a[href*='/pagina/{next}'], a[href*='pagina={next}'], a[href*='page={next}']");
-    let more = !rows(&body, &nav, &[("", "href")], 64)?.is_empty();
+    let more = if let Some(expected) = next {
+        rows(
+            &body,
+            "a[href*='/pagina/'],a[href*='pagina=']",
+            &[("", "href")],
+            64,
+        )?
+        .iter()
+        .any(|row| {
+            field(row, 0)
+                .and_then(|href| web::direct_url(url, href))
+                .is_some_and(|v| v.trim_end_matches('/').replace("%20", "+") == expected)
+        })
+    } else {
+        false
+    };
     let selector = if search {
         ".doramogo-search-result-card"
     } else {
@@ -180,41 +238,18 @@ impl Web for Site {
     ];
 
     fn list(section: &str, n: u32) -> Result<BookPage> {
-        let path = match section {
-            "latest" if n == 1 => "episodios".to_owned(),
-            "latest" => format!("episodios?pagina={n}"),
-            "dub" | "sub" => {
-                let lang = if section == "dub" { "DUB" } else { "LEG" };
-                let mut value =
-                    format!("dorama?slug=&status=&ano=&classificacao_idade=&idiomar={lang}");
-                if n > 1 {
-                    value.push_str(&format!("&pagina={n}"));
-                }
-                value
-            }
-            "films" if n == 1 => "filmes".to_owned(),
-            "films" => return Ok(web::empty()),
-            _ if n == 1 => format!("genero/dorama-{section}"),
-            _ => format!("genero/dorama-{section}/pagina/{n}"),
-        };
-        let mut page = cards(&format!("{}/{path}", Self::BASE), false, n)?;
-        if section == "films" {
-            page.has_next_page = false;
-        }
-        Ok(page)
+        let url = listing(section, n);
+        let next = (n < 1000).then(|| listing(section, n + 1));
+        cards(&url, false, next.as_deref())
     }
-
     fn search(query: &str, n: u32) -> Result<BookPage> {
-        let term = encode_query_component(query).replace("%20", "+");
-        let url = if n == 1 {
-            format!("{}/search/?q={term}", Self::BASE)
+        let url = search_url(query, n)?;
+        let next = if n < 1000 {
+            search_url(query, n + 1).ok()
         } else {
-            if term.to_ascii_lowercase().contains("%2f") || matches!(term.as_str(), "." | "..") {
-                return Err(Fail::Permission);
-            }
-            format!("{}/search/{term}/pagina/{n}", Self::BASE)
+            None
         };
-        cards(&url, true, n)
+        cards(&url, true, next.as_deref())
     }
 
     fn kind(path: &str) -> Result<&'static str> {
@@ -226,6 +261,7 @@ impl Web for Site {
     }
 
     fn details(path: &str, html: &str) -> Result<BookDetails> {
+        check_page(path, html)?;
         web::info::<Self>(
             path,
             html,
@@ -256,12 +292,21 @@ impl Web for Site {
             Some(Entry::Series(slug)) => slug,
             None => return Err(Fail::Permission),
         };
+        check_page(path, body)?;
         let mut result = Vec::new();
         let mut seen = BTreeSet::new();
         for row in rows(
             body,
-            ".dorama-one-episode-item[href]",
-            &[("", "href"), (".episode-title", "")],
+            concat!(
+                ".dorama-one-episode-item[href]:not([hidden],[disabled],[onclick],[aria-disabled=true])",
+                ":not(:is(.locked,.premium,[data-locked],[data-premium],[data-protected]))",
+                ":not(:is(.locked,.premium,[data-locked],[data-premium],[data-protected]) *)"
+            ),
+            &[
+                ("", "href"),
+                (".episode-title", ""),
+                (".dorama-one-episode-number", ""),
+            ],
             512,
         )? {
             let Some(path) = field(&row, 0).and_then(web::path::<Self>) else {
@@ -270,7 +315,12 @@ impl Web for Site {
             let Some(Entry::Episode(slug, season, number)) = entry(path) else {
                 continue;
             };
-            if slug != series || !seen.insert((season, number)) {
+            if slug != series
+                || field(&row, 2)
+                    .and_then(n)
+                    .is_some_and(|display| display != number)
+                || !seen.insert((season, number))
+            {
                 continue;
             }
             result.push(part(
@@ -289,8 +339,33 @@ impl Web for Site {
 
     fn resolve(page: &str, body: &str, links: &mut Links) -> Result<()> {
         let path = web::path::<Self>(page).ok_or(Fail::Permission)?;
+        check_page(path, body)?;
+        let headings = rows(body, "h1", &[("", "")], 2)?;
+        let heading = headings
+            .first()
+            .and_then(|row| field(row, 0))
+            .unwrap_or_default()
+            .to_lowercase();
+        if let Some(Entry::Episode(_, _, expected)) = entry(path)
+            && web::ordinal(&heading, &["episódio", "episodio", "ep"])
+                .is_some_and(|v| v != expected)
+        {
+            return Err(Fail::Stale);
+        }
+        let words = heading.split(|c: char| !c.is_alphanumeric());
+        let dubbed = words.clone().any(|s| matches!(s, "dublado" | "dublada"));
+        let subbed = words
+            .clone()
+            .any(|s| matches!(s, "legendado" | "legendada"));
         let mut players = BTreeSet::new();
         for url in playlists(body, &suffix(path)?)? {
+            let local;
+            let url = if url.starts_with('/') {
+                local = format!("{}{url}", Self::BASE);
+                local.as_str()
+            } else {
+                url
+            };
             let Some(host) = url
                 .strip_prefix("https://")
                 .and_then(|s| s.split_once('/'))
@@ -301,9 +376,17 @@ impl Web for Site {
             let id = host.replace('.', "_");
             if media::label(&id).is_some()
                 && players.insert(id.clone())
-                && let Some(video) =
+                && let Some(mut video) =
                     media::video(url, Some("hls"), Self::NAME, None, None, None, &id)
             {
+                match (dubbed, subbed) {
+                    (true, false) => {
+                        video.edition = Some("Dublado".into());
+                        video.language = Some("pt-BR".into());
+                    }
+                    (false, true) => video.edition = Some("Legendado".into()),
+                    _ => (),
+                }
                 links.add(video)?;
             }
         }
@@ -312,6 +395,13 @@ impl Web for Site {
 }
 
 fn part(path: &str, title: &str, season: u32, number: u32) -> Result<Episode> {
+    let fallback;
+    let title = if title.is_empty() {
+        fallback = format!("Episódio {number}");
+        fallback.as_str()
+    } else {
+        title
+    };
     let mut result =
         web::episode::<Site>(path, title, Some(number)).ok_or(Fail::InvalidResponse)?;
     result.season = Some((season, format!("Temporada {season}")));

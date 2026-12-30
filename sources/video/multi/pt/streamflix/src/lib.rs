@@ -31,6 +31,18 @@ fn number(v: &Value) -> Option<u32> {
         .or_else(|| u32::try_from(v.as_u64()?).ok().filter(|n| *n > 0))
 }
 
+// Season and episode ordinals can be padded in display data.
+// Persistent service identifiers remain strictly canonical.
+fn ordinal(value: &Value) -> Option<u32> {
+    if let Some(s) = value.as_str() {
+        if !(1..=6).contains(&s.len()) || !s.bytes().all(|v| v.is_ascii_digit()) {
+            return None;
+        }
+        return s.parse().ok().filter(|&n| n > 0);
+    }
+    number(value)
+}
+
 fn restricted(value: &str) -> bool {
     let name = value.to_lowercase();
     [
@@ -139,12 +151,13 @@ fn episodes(data: &Value, series: u32) -> Result<Vec<Programme>> {
             if !safe(ep) || !safe(&ep["info"]) {
                 continue;
             }
-            let (Some(id), Some(n)) = (number(&ep["id"]), number(&ep["episode_num"])) else {
+            let (Some(id), Some(n)) = (number(&ep["id"]), ordinal(&ep["episode_num"])) else {
                 continue;
             };
             if !seen.insert(id)
                 || !coordinates.insert((season, n))
-                || (!ep["season"].is_null() && number(&ep["season"]) != Some(season))
+                || (!ep["season"].is_null() && ordinal(&ep["season"]) != Some(season))
+                || (!ep["series_id"].is_null() && number(&ep["series_id"]) != Some(series))
             {
                 return Err(Fail::Stale);
             }
@@ -193,7 +206,7 @@ fn public_file(value: &Value) -> Result<(&str, &'static str)> {
 }
 
 impl Service for StreamFlix {
-    const VERSION: u32 = 4;
+    const VERSION: u32 = 5;
     const ID: &'static str = "org.omnira.pt.streamflix";
     const NAME: &'static str = "StreamFlix";
     const LANGUAGE: &'static str = "pt";
@@ -286,25 +299,34 @@ impl Service for StreamFlix {
     }
 
     fn selected(raw: &str, series: bool, links: &mut Links) -> Result<()> {
-        let (kind, target) = if series {
+        let (kind, target, selected) = if series {
             let (show, _) = raw.split_once('-').ok_or(Fail::Permission)?;
             let show = positive(show).ok_or(Fail::Permission)?;
             let rows = episodes(&info(true, show)?, show)?;
-            if !rows.iter().any(|p| p.id == raw) {
-                return Err(Fail::Stale);
-            }
+            let item = rows.iter().find(|p| p.id == raw).ok_or(Fail::Stale)?;
             let (_, id) = raw.rsplit_once('-').ok_or(Fail::Permission)?;
-            ("series", positive(id).ok_or(Fail::Permission)?)
+            (
+                "series",
+                positive(id).ok_or(Fail::Permission)?,
+                Some((show, item.season, item.number)),
+            )
         } else {
             let id = positive(raw).ok_or(Fail::Permission)?;
             info(false, id)?;
-            ("movie", id)
+            ("movie", id, None)
         };
         let data: Value = decode(&get(&format!(
             "{API}get_stream_url&type={kind}&id={target}"
         ))?)?;
         if (!data["id"].is_null() && number(&data["id"]) != Some(target))
             || (!data["type"].is_null() && data["type"] != kind)
+        {
+            return Err(Fail::Stale);
+        }
+        if let Some((show, season, episode)) = selected
+            && ((!data["series_id"].is_null() && number(&data["series_id"]) != Some(show))
+                || (!data["season"].is_null() && ordinal(&data["season"]) != season)
+                || (!data["episode_num"].is_null() && ordinal(&data["episode_num"]) != episode))
         {
             return Err(Fail::Stale);
         }
