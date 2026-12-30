@@ -60,14 +60,21 @@ pub fn filters() -> Vec<FilterDef> {
 }
 
 fn poster(doc: &Node, selector: &str) -> ResultOf<Option<String>> {
-    let src = attr(doc, selector, "srcset")?.and_then(|s| {
-        s.rsplit(',')
-            .next()?
-            .split_whitespace()
-            .next()
-            .map(str::to_owned)
-    });
-    Ok(src.or(attr(doc, selector, "src")?))
+    let Some(img) = doc.select_first(selector)? else {
+        return Ok(None);
+    };
+    // Full-sized originals may be unavailable. Prefer the largest eligible
+    // cached copy, then fall back to this same card's direct image.
+    if let Some(srcset) = img
+        .attr("srcset")
+        .filter(|s| !s.trim_start().starts_with("data:"))
+        && let Some(url) = srcset
+            .rsplit(',')
+            .find_map(|candidate| cover(candidate.split_whitespace().next()))
+    {
+        return Ok(Some(url));
+    }
+    Ok(cover(img.attr("src").as_deref()))
 }
 
 pub fn validate(path: &str) -> ResultOf<()> {
@@ -176,13 +183,30 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
         genres,
         author: (!people.is_empty()).then(|| people.join(", ")),
         description: field(&doc, ".nk-series-desc")?,
-        cover_url: cover(poster(&doc, "img.nk-series-poster")?.as_deref()),
+        cover_url: poster(&doc, "img.nk-series-poster")?,
     })
 }
 
 pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
-    crate::cards::index(path, n, "a[data-sr-chapter]", |a| {
-        field(a, "strong")?.ok_or_else(|| BAD.into())
+    let mut chapters = vec![];
+    if n == 1 {
+        let doc = document(&format!("{SITE}/{path}"))?;
+        let mut dates = vec![];
+        for link in doc.select("a[data-sr-chapter]")? {
+            let title = field(&link, "strong")?.ok_or(BAD)?;
+            chapters.push(chapter(path, &href(&link)?, &title, None)?);
+            dates.push(
+                field(&link, "time")?
+                    .as_deref()
+                    .and_then(day_first)
+                    .unwrap_or_default(),
+            );
+        }
+        upload_dates(&mut chapters, &dates);
+    }
+    Ok(ChapterPage {
+        chapters,
+        has_next_page: false,
     })
 }
 

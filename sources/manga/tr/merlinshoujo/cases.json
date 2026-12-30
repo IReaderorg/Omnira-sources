@@ -86,6 +86,102 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "largest-permitted-copy",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://merlinshoujo.com/manga/?nk_portal=all&nk_sort=popular",
+          "contentType": "text/html",
+          "body": "<div class=nk-catalog-card><a href=\"/manga/rain\"><h3>Rain</h3><img srcset=\"/mid.jpg 300w, https://other.invalid/art.jpg 800w\" src=\"/tiny.jpg\"></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://merlinshoujo.com/manga/rain",
+              "title": "Rain",
+              "cover_url": "https://merlinshoujo.com/mid.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "chapter-date",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://merlinshoujo.com/manga/rain",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://merlinshoujo.com/manga/rain",
+          "contentType": "text/html",
+          "body": "<a data-sr-chapter href=\"/read/1\"><strong>First</strong><time>02.01.2024</time></a>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://merlinshoujo.com/manga/rain/episode/read/1",
+              "title": "First",
+              "date_upload": 1704153600000
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "detail-plain-image-fallback",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://merlinshoujo.com/manga/rain"
+      },
+      "responses": [
+        {
+          "url": "https://merlinshoujo.com/manga/rain",
+          "contentType": "text/html",
+          "body": "<h1>Rain</h1><img class=\"nk-series-poster\" srcset=\"https://other.invalid/art.jpg 800w\" src=\"/tiny.jpg\">"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://merlinshoujo.com/manga/rain",
+          "title": "Rain",
+          "cover_url": "https://merlinshoujo.com/tiny.jpg"
+        }
+      }
+    },
+    {
+      "name": "terminal-index-rate-limit",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://merlinshoujo.com/manga/rain",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://merlinshoujo.com/manga/rain",
+          "contentType": "text/html",
+          "body": "",
+          "status": 429
+        }
+      ],
+      "expectError": "source.rate_limited"
     }
   ]
 }

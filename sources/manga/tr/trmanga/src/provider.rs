@@ -138,7 +138,12 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
             )
         };
         validate(&path)?;
-        books.push(book(&path, &title, attr(&card, "img", "src")?.as_deref())?);
+        let poster = card.select_first("img")?.and_then(|img| {
+            ["src", "data-src"]
+                .into_iter()
+                .find_map(|key| cover(img.attr(key).as_deref().map(str::trim)))
+        });
+        books.push(book(&path, &title, poster.as_deref())?);
     }
     Ok(BookPage {
         books,
@@ -178,7 +183,15 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
-pub fn chapters(path: &str, _: u32) -> ResultOf<Index> {
+pub fn chapters(path: &str, n: u32) -> ResultOf<Index> {
+    if n != 1 {
+        return Ok(ChapterPage {
+            chapters: vec![],
+            has_next_page: false,
+        }
+        .into());
+    }
+    let prefix = format!("{}/", path.trim_end_matches('/'));
     let mut publication = Publication::default();
     let doc = document(&format!("{SITE}/{path}"))?;
     let mut chapters = vec![];
@@ -189,7 +202,11 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<Index> {
             title.push_str(&format!(" - {name}"));
         }
         let link = row.select_first("a")?.ok_or(BAD)?;
-        let item = chapter(path, &href(&link)?, &title, number.parse().ok())?;
+        let id = href(&link)?;
+        if id.strip_prefix(&prefix).is_none_or(str::is_empty) {
+            continue;
+        }
+        let item = chapter(path, &id, &title, number.parse().ok())?;
         let translators = row
             .select(".wt-ch-m a.fs-chip")?
             .iter()
@@ -218,10 +235,10 @@ pub fn images(_: &str, id: &str) -> ResultOf<Images> {
     for img in doc.select("#images img.reader-img")? {
         let src = img
             .attr("data-src")
-            .filter(|v| !v.is_empty())
+            .filter(|v| !v.trim().is_empty())
             .or_else(|| img.attr("src"))
             .ok_or(BAD)?;
-        urls.push(image(SITE, &src)?);
+        urls.push(image(SITE, src.trim())?);
     }
     Ok(Images::Direct(urls))
 }

@@ -112,6 +112,145 @@
           ]
         }
       }
+    },
+    {
+      "name": "same-series-only",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://trmanga.com/webtoon/rain",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://trmanga.com/webtoon/rain",
+          "contentType": "text/html",
+          "body": "<ul id=chapters><li class=wt-ch data-chapter=\"2\"><a href=\"/webtoon/snow/2\">Other</a></li><li class=wt-ch data-chapter=\"1\"><a href=\"/webtoon/rain/1\">First</a></li></ul>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://trmanga.com/webtoon/rain/episode/webtoon/rain/1",
+              "title": "Bölüm 1",
+              "number": 1
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "other-series-is-never-requested",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://trmanga.com/webtoon/rain/episode/webtoon/snow/2"
+      },
+      "responses": [
+        {
+          "url": "https://trmanga.com/webtoon/rain",
+          "contentType": "text/html",
+          "body": "<ul id=chapters><li class=wt-ch data-chapter=\"2\"><a href=\"/webtoon/snow/2\">Other</a></li><li class=wt-ch data-chapter=\"1\"><a href=\"/webtoon/rain/1\">First</a></li></ul>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "single-page-index",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://trmanga.com/webtoon/rain",
+        "page": 2
+      },
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "members-wall",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://trmanga.com/webtoon/rain/episode/webtoon/rain/1"
+      },
+      "responses": [
+        {
+          "url": "https://trmanga.com/webtoon/rain",
+          "contentType": "text/html",
+          "body": "<ul id=chapters><li class=wt-ch data-chapter=\"2\"><a href=\"/webtoon/snow/2\">Other</a></li><li class=wt-ch data-chapter=\"1\"><a href=\"/webtoon/rain/1\">First</a></li></ul>"
+        },
+        {
+          "url": "https://trmanga.com/webtoon/rain/1",
+          "contentType": "text/html",
+          "body": "<h2>Üyelere Özel</h2>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "rendered-image-fallback",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://trmanga.com/webtoon/rain/episode/webtoon/rain/1"
+      },
+      "responses": [
+        {
+          "url": "https://trmanga.com/webtoon/rain",
+          "contentType": "text/html",
+          "body": "<ul id=chapters><li class=wt-ch data-chapter=\"2\"><a href=\"/webtoon/snow/2\">Other</a></li><li class=wt-ch data-chapter=\"1\"><a href=\"/webtoon/rain/1\">First</a></li></ul>"
+        },
+        {
+          "url": "https://trmanga.com/webtoon/rain/1",
+          "contentType": "text/html",
+          "body": "<div id=images><img class=reader-img data-src=\" \" src=\"/a\"><img class=reader-img data-src=\"/b\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://trmanga.com/a"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://trmanga.com/b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "latest-public-cover",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://trmanga.com/son-eklenenler?page=1",
+          "contentType": "text/html",
+          "body": "<article><h3><a href=\"/webtoon/rain\">Rain</a></h3><img data-src=\"/art.jpg\" src=\"data:image/gif,placeholder\"></article>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://trmanga.com/webtoon/rain",
+              "title": "Rain",
+              "cover_url": "https://trmanga.com/art.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

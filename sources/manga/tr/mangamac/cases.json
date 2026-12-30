@@ -91,6 +91,125 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "newest-first-with-dates",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://mangamac.com/manga/rain",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://mangamac.com/manga/rain",
+          "contentType": "text/html",
+          "body": "<div id=chaptersList><a class=chapter-item-minimal href=\"/read/1\"><h4>First</h4><div class=chapter-meta-minimal><span><i class=fa-calendar></i>01.01.2024</span></div></a><a class=chapter-item-minimal href=\"/read/2\"><h4>Second</h4><div class=chapter-meta-minimal><span><i class=fa-calendar></i>02.01.2024</span></div></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://mangamac.com/manga/rain/episode/read/2",
+              "title": "Second",
+              "date_upload": 1704153600000
+            },
+            {
+              "key": "https://mangamac.com/manga/rain/episode/read/1",
+              "title": "First",
+              "date_upload": 1704067200000
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "same-asset-order-after-index-reversal",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://mangamac.com/manga/rain/episode/read/1"
+      },
+      "responses": [
+        {
+          "url": "https://mangamac.com/manga/rain",
+          "contentType": "text/html",
+          "body": "<div id=chaptersList><a class=chapter-item-minimal href=\"/read/1\"><h4>First</h4><div class=chapter-meta-minimal><span><i class=fa-calendar></i>01.01.2024</span></div></a><a class=chapter-item-minimal href=\"/read/2\"><h4>Second</h4><div class=chapter-meta-minimal><span><i class=fa-calendar></i>02.01.2024</span></div></a></div>"
+        },
+        {
+          "url": "https://mangamac.com/read/1",
+          "contentType": "text/html",
+          "body": "<div class=pages-container><div class=reader-page><img src=\"/page9\"><img src=\"/page3\"></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://mangamac.com/page9"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://mangamac.com/page3"
+          }
+        ]
+      }
+    },
+    {
+      "name": "cover-and-distinct-catalog-membership",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://mangamac.com/mangalar?sort=popular&page=1",
+          "contentType": "text/html",
+          "body": "<article class=bw-card><h3><a href=\"/manga/rain\">Rain</a></h3><img src=\"data:image/png,placeholder\" data-src=\"/full.jpg\"></article>"
+        },
+        {
+          "url": "https://mangamac.com/browse-webtoons?sort=popular&page=1",
+          "contentType": "text/html",
+          "body": "<article class=bw-card><h3><a href=\"/manga/rain\">Rain</a></h3><img src=\"data:image/png,placeholder\" data-src=\"/full.jpg\"></article><article class=result-card><h3><a href=\"/webtoon/rain\">Rain</a></h3><img src=\"/other.jpg\"></article>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://mangamac.com/manga/rain",
+              "title": "Rain",
+              "cover_url": "https://mangamac.com/full.jpg"
+            },
+            {
+              "key": "https://mangamac.com/webtoon/rain",
+              "title": "Rain",
+              "cover_url": "https://mangamac.com/other.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "no-reader-for-unlisted-chapter",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://mangamac.com/manga/rain/episode/read/3"
+      },
+      "responses": [
+        {
+          "url": "https://mangamac.com/manga/rain",
+          "contentType": "text/html",
+          "body": "<div id=chaptersList><a class=chapter-item-minimal href=\"/read/1\"><h4>First</h4><div class=chapter-meta-minimal><span><i class=fa-calendar></i>01.01.2024</span></div></a><a class=chapter-item-minimal href=\"/read/2\"><h4>Second</h4><div class=chapter-meta-minimal><span><i class=fa-calendar></i>02.01.2024</span></div></a></div>"
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }
