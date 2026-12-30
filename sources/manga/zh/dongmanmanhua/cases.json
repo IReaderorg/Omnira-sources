@@ -37,7 +37,7 @@
         "page": {
           "books": [
             {
-              "key": "https://www.dongmanmanhua.cn/genre/demo/list?title_no=42",
+              "key": "series/42/genre/demo",
               "title": "Sample"
             }
           ],
@@ -50,10 +50,640 @@
       "request": {
         "op": "resolve",
         "version": 1,
-        "work_key": "genre/demo/list?title_no=42",
+        "work_key": "series/42/genre/demo",
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.dongmanmanhua.cn/genre/demo/list?title_no=42/episode/genre/demo/season/viewer?title_no=42&episode_no=3"
+      },
+      "responses": [
+        {
+          "url": "https://www.dongmanmanhua.cn/genre/demo/list?title_no=42",
+          "body": "<ul id=\"_listUl\"><li><a href=\"/genre/demo/season/viewer?title_no=42&amp;episode_no=3\"><span class=\"subj\"><span>春</span></span></a></li></ul>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://www.dongmanmanhua.cn/genre/demo/season/viewer?title_no=42&episode_no=3",
+          "body": "<div id=\"_imageList\"><img data-url=\"/b\"><img data-url=\"/a\"></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.dongmanmanhua.cn/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.dongmanmanhua.cn/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "query-not-an-illustrated-key",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "genre/demo/list?title_no=42",
+        "part_key": "genre/demo/list?title_no=42/episode/genre/demo/season/viewer?title_no=42&episode_no=3"
+      },
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "saved-details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://www.dongmanmanhua.cn/genre/demo/list?title_no=42"
+      },
+      "responses": [
+        {
+          "url": "https://www.dongmanmanhua.cn/genre/demo/list?title_no=42",
+          "body": "<h1 class=\"subj\">Sample</h1>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://www.dongmanmanhua.cn/genre/demo/list?title_no=42",
+          "title": "Sample"
+        }
+      }
+    },
+    {
+      "name": "saved-chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://www.dongmanmanhua.cn/genre/demo/list?title_no=42",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://www.dongmanmanhua.cn/genre/demo/list?title_no=42",
+          "body": "<ul id=\"_listUl\"><li><a href=\"/genre/demo/season/viewer?title_no=42&amp;episode_no=3\"><span class=\"subj\"><span>春</span></span></a></li></ul>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://www.dongmanmanhua.cn/genre/demo/list?title_no=42/episode/genre/demo/season/viewer?title_no=42&episode_no=3",
+              "title": "春"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "current-details",
+      "request": {
+        "op": "book_details",
+        "book_key": "series/42/genre/demo"
+      },
+      "responses": [
+        {
+          "url": "https://www.dongmanmanhua.cn/genre/demo/list?title_no=42",
+          "body": "<h1 class=\"subj\">Sample</h1>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "series/42/genre/demo",
+          "title": "Sample"
+        }
+      }
+    },
+    {
+      "name": "current-chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "series/42/genre/demo",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://www.dongmanmanhua.cn/genre/demo/list?title_no=42",
+          "body": "<ul id=\"_listUl\"><li><a href=\"/genre/demo/season/viewer?title_no=42&amp;episode_no=3\"><span class=\"subj\"><span>春</span></span></a></li></ul>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "series/42/genre/demo/episode/3",
+              "title": "春"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "current-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "series/42/genre/demo/episode/3"
+      },
+      "responses": [
+        {
+          "url": "https://www.dongmanmanhua.cn/genre/demo/list?title_no=42",
+          "body": "<ul id=\"_listUl\"><li><a href=\"/genre/demo/season/viewer?title_no=42&amp;episode_no=3\"><span class=\"subj\"><span>春</span></span></a></li></ul>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://www.dongmanmanhua.cn/genre/demo/season/viewer?title_no=42&episode_no=3",
+          "body": "<div id=\"_imageList\"><img data-url=\"/b\"><img data-url=\"/a\"></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.dongmanmanhua.cn/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.dongmanmanhua.cn/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/42/genre/demo"
+      },
+      "responses": [
+        {
+          "url": "https://www.dongmanmanhua.cn/genre/demo/list?title_no=42",
+          "body": "<ul id=\"_listUl\"><li><a href=\"/genre/demo/season/viewer?title_no=42&amp;episode_no=3\"><span class=\"subj\"><span>春</span></span></a></li></ul>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series/42/genre/demo",
+          "kind": "manhua",
+          "parts": [
+            {
+              "key": "series/42/genre/demo/episode/3",
+              "title": "春"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selected",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/42/genre/demo",
+        "part_key": "series/42/genre/demo/episode/3"
+      },
+      "responses": [
+        {
+          "url": "https://www.dongmanmanhua.cn/genre/demo/list?title_no=42",
+          "body": "<ul id=\"_listUl\"><li><a href=\"/genre/demo/season/viewer?title_no=42&amp;episode_no=3\"><span class=\"subj\"><span>春</span></span></a></li></ul>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://www.dongmanmanhua.cn/genre/demo/season/viewer?title_no=42&episode_no=3",
+          "body": "<div id=\"_imageList\"><img data-url=\"/b\"><img data-url=\"/a\"></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series/42/genre/demo",
+          "kind": "manhua",
+          "parts": [
+            {
+              "key": "series/42/genre/demo/episode/3",
+              "title": "春",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://www.dongmanmanhua.cn/b"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://www.dongmanmanhua.cn/a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "not-listed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/42/genre/demo",
+        "part_key": "series/42/genre/demo/episode/9999"
+      },
+      "responses": [
+        {
+          "url": "https://www.dongmanmanhua.cn/genre/demo/list?title_no=42",
+          "body": "<ul id=\"_listUl\"><li><a href=\"/genre/demo/season/viewer?title_no=42&amp;episode_no=3\"><span class=\"subj\"><span>春</span></span></a></li></ul>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "projected-is-not-public",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://www.dongmanmanhua.cn/series/42/genre/demo"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "linked",
+      "request": {
+        "op": "search",
+        "query": "https://www.dongmanmanhua.cn/genre/demo/list?title_no=42",
+        "filters": [],
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://www.dongmanmanhua.cn/genre/demo/list?title_no=42",
+          "body": "<h1 class=\"subj\">Sample</h1>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "series/42/genre/demo",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "wrong-series",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/42/genre/demo",
+        "part_key": "series/42/genre/demo/episode/3"
+      },
+      "responses": [
+        {
+          "url": "https://www.dongmanmanhua.cn/genre/demo/list?title_no=42",
+          "body": "<ul id=\"_listUl\"><li><a href=\"/genre/demo/season/viewer?title_no=9&amp;episode_no=3\"><span class=\"subj\"><span>春</span></span></a></li></ul>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "fifth-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/42/genre/demo",
+        "cursor": "5"
+      },
+      "responses": [
+        {
+          "url": "https://www.dongmanmanhua.cn/genre/demo/list?title_no=42",
+          "body": "<ul id=\"_listUl\"><li><a href=\"/genre/demo/season/viewer?title_no=42&amp;episode_no=7\"><span class=\"subj\"><span>春</span></span></a></li></ul><div class=\"paginate\"><a onclick=\"x\">current</a><a href=\"/genre/demo/list?title_no=42&amp;page=2\">next</a><a href=\"/genre/demo/list?title_no=42&amp;page=3\">3</a><a href=\"/genre/demo/list?title_no=42&amp;page=4\">4</a><a href=\"/genre/demo/list?title_no=42&amp;page=5\">5</a></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://www.dongmanmanhua.cn/genre/demo/list?title_no=42&page=5",
+          "body": "<ul id=\"_listUl\"><li><a href=\"/genre/demo/season/viewer?title_no=42&amp;episode_no=3\"><span class=\"subj\"><span>春</span></span></a></li></ul>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series/42/genre/demo",
+          "kind": "manhua",
+          "parts": [
+            {
+              "key": "series/42/genre/demo/episode/3",
+              "title": "春"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "fifth-index-legacy-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.dongmanmanhua.cn/genre/demo/list?title_no=42/episode/genre/demo/season/viewer?title_no=42&episode_no=3"
+      },
+      "responses": [
+        {
+          "url": "https://www.dongmanmanhua.cn/genre/demo/list?title_no=42",
+          "body": "<ul id=\"_listUl\"><li><a href=\"/genre/demo/season/viewer?title_no=42&amp;episode_no=7\"><span class=\"subj\"><span>春</span></span></a></li></ul><div class=\"paginate\"><a onclick=\"x\">current</a><a href=\"/genre/demo/list?title_no=42&amp;page=2\">next</a><a href=\"/genre/demo/list?title_no=42&amp;page=3\">3</a><a href=\"/genre/demo/list?title_no=42&amp;page=4\">4</a><a href=\"/genre/demo/list?title_no=42&amp;page=5\">5</a></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://www.dongmanmanhua.cn/genre/demo/list?title_no=42",
+          "body": "<ul id=\"_listUl\"><li><a href=\"/genre/demo/season/viewer?title_no=42&amp;episode_no=7\"><span class=\"subj\"><span>春</span></span></a></li></ul><div class=\"paginate\"><a onclick=\"x\">current</a><a href=\"/genre/demo/list?title_no=42&amp;page=2\">next</a><a href=\"/genre/demo/list?title_no=42&amp;page=3\">3</a><a href=\"/genre/demo/list?title_no=42&amp;page=4\">4</a><a href=\"/genre/demo/list?title_no=42&amp;page=5\">5</a></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://www.dongmanmanhua.cn/genre/demo/list?title_no=42&page=2",
+          "body": "<ul id=\"_listUl\"><li><a href=\"/genre/demo/season/viewer?title_no=42&amp;episode_no=6\"><span class=\"subj\"><span>春</span></span></a></li></ul><div class=\"paginate\"><a onclick=\"x\">current</a><a href=\"/genre/demo/list?title_no=42&amp;page=3\">next</a></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://www.dongmanmanhua.cn/genre/demo/list?title_no=42",
+          "body": "<ul id=\"_listUl\"><li><a href=\"/genre/demo/season/viewer?title_no=42&amp;episode_no=7\"><span class=\"subj\"><span>春</span></span></a></li></ul><div class=\"paginate\"><a onclick=\"x\">current</a><a href=\"/genre/demo/list?title_no=42&amp;page=2\">next</a><a href=\"/genre/demo/list?title_no=42&amp;page=3\">3</a><a href=\"/genre/demo/list?title_no=42&amp;page=4\">4</a><a href=\"/genre/demo/list?title_no=42&amp;page=5\">5</a></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://www.dongmanmanhua.cn/genre/demo/list?title_no=42&page=3",
+          "body": "<ul id=\"_listUl\"><li><a href=\"/genre/demo/season/viewer?title_no=42&amp;episode_no=5\"><span class=\"subj\"><span>春</span></span></a></li></ul><div class=\"paginate\"><a onclick=\"x\">current</a><a href=\"/genre/demo/list?title_no=42&amp;page=4\">next</a></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://www.dongmanmanhua.cn/genre/demo/list?title_no=42",
+          "body": "<ul id=\"_listUl\"><li><a href=\"/genre/demo/season/viewer?title_no=42&amp;episode_no=7\"><span class=\"subj\"><span>春</span></span></a></li></ul><div class=\"paginate\"><a onclick=\"x\">current</a><a href=\"/genre/demo/list?title_no=42&amp;page=2\">next</a><a href=\"/genre/demo/list?title_no=42&amp;page=3\">3</a><a href=\"/genre/demo/list?title_no=42&amp;page=4\">4</a><a href=\"/genre/demo/list?title_no=42&amp;page=5\">5</a></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://www.dongmanmanhua.cn/genre/demo/list?title_no=42&page=4",
+          "body": "<ul id=\"_listUl\"><li><a href=\"/genre/demo/season/viewer?title_no=42&amp;episode_no=4\"><span class=\"subj\"><span>春</span></span></a></li></ul><div class=\"paginate\"><a onclick=\"x\">current</a><a href=\"/genre/demo/list?title_no=42&amp;page=5\">next</a></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://www.dongmanmanhua.cn/genre/demo/list?title_no=42",
+          "body": "<ul id=\"_listUl\"><li><a href=\"/genre/demo/season/viewer?title_no=42&amp;episode_no=7\"><span class=\"subj\"><span>春</span></span></a></li></ul><div class=\"paginate\"><a onclick=\"x\">current</a><a href=\"/genre/demo/list?title_no=42&amp;page=2\">next</a><a href=\"/genre/demo/list?title_no=42&amp;page=3\">3</a><a href=\"/genre/demo/list?title_no=42&amp;page=4\">4</a><a href=\"/genre/demo/list?title_no=42&amp;page=5\">5</a></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://www.dongmanmanhua.cn/genre/demo/list?title_no=42&page=5",
+          "body": "<ul id=\"_listUl\"><li><a href=\"/genre/demo/season/viewer?title_no=42&amp;episode_no=3\"><span class=\"subj\"><span>春</span></span></a></li></ul>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://www.dongmanmanhua.cn/genre/demo/season/viewer?title_no=42&episode_no=3",
+          "body": "<div id=\"_imageList\"><img data-url=\"/b\"><img data-url=\"/a\"></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.dongmanmanhua.cn/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.dongmanmanhua.cn/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.dongmanmanhua.cn/dailySchedule?sortOrder=UPDATE&webtoonCompleteType=ONGOING",
+          "body": "<div id=\"dailyList\"><div class=\"daily_section\"><ul><li><a href=\"/genre/demo/list?title_no=42\"><p class=\"subj\">Sample</p></a></li></ul></div></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "series/42/genre/demo",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "rain",
+        "filters": [],
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://www.dongmanmanhua.cn/search?keyword=rain",
+          "body": "<main id=\"content\"><div class=\"card_wrap search\"><ul><li><a href=\"/genre/demo/list?title_no=42\"><p class=\"subj\">Sample</p></a></li></ul></div></main>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "series/42/genre/demo",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "encoded",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/42/genre/%E6%98%A5",
+        "part_key": "series/42/genre/%E6%98%A5/episode/3"
+      },
+      "responses": [
+        {
+          "url": "https://www.dongmanmanhua.cn/genre/%E6%98%A5/list?title_no=42",
+          "body": "<ul id=\"_listUl\"><li><a href=\"/genre/%E6%98%A5/season/viewer?title_no=42&amp;episode_no=3\"><span class=\"subj\"><span>春</span></span></a></li></ul>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://www.dongmanmanhua.cn/genre/%E6%98%A5/season/viewer?title_no=42&episode_no=3",
+          "body": "<div id=\"_imageList\"><img data-url=\"/b\"><img data-url=\"/a\"></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series/42/genre/%E6%98%A5",
+          "kind": "manhua",
+          "parts": [
+            {
+              "key": "series/42/genre/%E6%98%A5/episode/3",
+              "title": "春",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://www.dongmanmanhua.cn/b"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://www.dongmanmanhua.cn/a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "foreign-pager",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/42/genre/demo",
+        "cursor": "5"
+      },
+      "responses": [
+        {
+          "url": "https://www.dongmanmanhua.cn/genre/demo/list?title_no=42",
+          "body": "<ul id=\"_listUl\"><li><a href=\"/genre/demo/season/viewer?title_no=42&amp;episode_no=7\"><span class=\"subj\"><span>春</span></span></a></li></ul><div class=\"paginate\"><a onclick=\"x\">current</a><a href=\"/genre/demo/list?title_no=42&amp;page=2\">next</a><a href=\"/genre/demo/list?title_no=42&amp;page=3\">3</a><a href=\"/genre/demo/list?title_no=42&amp;page=4\">4</a><a href=\"/genre/demo/list?title_no=91&amp;page=5\">5</a></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ambiguous-pager",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/42/genre/demo",
+        "cursor": "5"
+      },
+      "responses": [
+        {
+          "url": "https://www.dongmanmanhua.cn/genre/demo/list?title_no=42",
+          "body": "<ul id=\"_listUl\"><li><a href=\"/genre/demo/season/viewer?title_no=42&amp;episode_no=7\"><span class=\"subj\"><span>春</span></span></a></li></ul><div class=\"paginate\"><a onclick=\"x\">current</a><a href=\"/genre/demo/list?title_no=42&amp;page=2\">next</a><a href=\"/genre/demo/list?title_no=42&amp;page=3\">3</a><a href=\"/genre/demo/list?title_no=42&amp;page=4\">4</a><a href=\"/genre/demo/list?title_no=42&amp;page=5&amp;page=9\">5</a></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "second-page-selected",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/42/genre/demo",
+        "part_key": "series/42/genre/demo/episode/6"
+      },
+      "responses": [
+        {
+          "url": "https://www.dongmanmanhua.cn/genre/demo/list?title_no=42",
+          "body": "<ul id=\"_listUl\"><li><a href=\"/genre/demo/season/viewer?title_no=42&amp;episode_no=7\"><span class=\"subj\"><span>春</span></span></a></li></ul><div class=\"paginate\"><a onclick=\"x\">current</a><a href=\"/genre/demo/list?title_no=42&amp;page=2\">next</a><a href=\"/genre/demo/list?title_no=42&amp;page=3\">3</a><a href=\"/genre/demo/list?title_no=42&amp;page=4\">4</a><a href=\"/genre/demo/list?title_no=42&amp;page=5\">5</a></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://www.dongmanmanhua.cn/genre/demo/list?title_no=42",
+          "body": "<ul id=\"_listUl\"><li><a href=\"/genre/demo/season/viewer?title_no=42&amp;episode_no=7\"><span class=\"subj\"><span>春</span></span></a></li></ul><div class=\"paginate\"><a onclick=\"x\">current</a><a href=\"/genre/demo/list?title_no=42&amp;page=2\">next</a><a href=\"/genre/demo/list?title_no=42&amp;page=3\">3</a><a href=\"/genre/demo/list?title_no=42&amp;page=4\">4</a><a href=\"/genre/demo/list?title_no=42&amp;page=5\">5</a></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://www.dongmanmanhua.cn/genre/demo/list?title_no=42&page=2",
+          "body": "<ul id=\"_listUl\"><li><a href=\"/genre/demo/season/viewer?title_no=42&amp;episode_no=6\"><span class=\"subj\"><span>春</span></span></a></li></ul><div class=\"paginate\"><a onclick=\"x\">current</a><a href=\"/genre/demo/list?title_no=42&amp;page=3\">next</a></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://www.dongmanmanhua.cn/genre/demo/season/viewer?title_no=42&episode_no=6",
+          "body": "<div id=\"_imageList\"><img data-url=\"/b\"><img data-url=\"/a\"></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series/42/genre/demo",
+          "kind": "manhua",
+          "parts": [
+            {
+              "key": "series/42/genre/demo/episode/6",
+              "title": "春",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://www.dongmanmanhua.cn/b"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://www.dongmanmanhua.cn/a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }
