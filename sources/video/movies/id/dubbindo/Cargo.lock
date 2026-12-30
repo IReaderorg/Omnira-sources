@@ -20,6 +20,7 @@ version = "1.0.0"
 dependencies = [
  "omnira_regional_video",
  "omnira_source_sdk",
+ "serde_json",
 ]
 
 [[package]]

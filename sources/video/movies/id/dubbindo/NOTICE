@@ -1,0 +1,9 @@
+Omnira Dubbindo guest
+SPDX-License-Identifier: Apache-2.0
+
+Independent Rust implementation of public page and player metadata.
+Credit to Kraptor and ByAyzen for the Cloudstream reference at
+Kraptor123/Cs-Karma db9ac15d03dc645742e0dbba872d42f7a31b8a43,
+Dubbindo/src/main/kotlin/com/byayzen/Dubbindo.kt and DubbindoPlugin.kt.
+No upstream Kotlin code or media included. The guest license does not
+grant rights to upstream code or content. Only use authorized public media.
