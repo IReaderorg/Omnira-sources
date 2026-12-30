@@ -72,6 +72,410 @@
           "contentType": "text/html"
         }
       ]
+    },
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://ddtoon36.com/mlist.php",
+          "body": "<ul class=\"fmans_webtoon-list\"><li><a href=\"mview1.php?id=1\"><p class=\"fmans_subject\">Sample</p></a></li></ul>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "1",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "keyword",
+      "request": {
+        "op": "search",
+        "query": "Blue Sky",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://ddtoon36.com/search.php?keyword=Blue%20Sky",
+          "body": "<ul class=\"fmans_webtoon-list\"><li><a href=\"mview1.php?id=1\"><p class=\"fmans_subject\">Sample</p></a></li></ul>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "1",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "series-link",
+      "request": {
+        "op": "search",
+        "query": "https://ddtoon36.com/mview1.php?id=1#reader",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://ddtoon36.com/mview1.php?id=1",
+          "body": "<div class=\"fmans_text-box\"><h1>Sample</h1></div><div class=\"fmans_webtoon-bbs-list\"><ul><li><a href=\"mview2.php?id=7\"><p class=\"fmans_subject\">제 1화</p></a></li></ul></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "1",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "episode-link",
+      "request": {
+        "op": "search",
+        "query": "https://ddtoon36.com/mview2.php?id=7#reader",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://ddtoon36.com/mview2.php?id=7",
+          "body": "<input id=\"cookies_toonnum\" value=\"1\">",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://ddtoon36.com/mview1.php?id=1",
+          "body": "<div class=\"fmans_text-box\"><h1>Sample</h1></div><div class=\"fmans_webtoon-bbs-list\"><ul><li><a href=\"mview2.php?id=7\"><p class=\"fmans_subject\">제 1화</p></a></li></ul></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "1",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ambiguous-id",
+      "request": {
+        "op": "search",
+        "query": "https://ddtoon36.com/mview1.php?id=1&id=2",
+        "page": 1,
+        "filters": []
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-site",
+      "request": {
+        "op": "search",
+        "query": "https://outside.invalid/mview1.php?id=1",
+        "page": 1,
+        "filters": []
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "wrong-route",
+      "request": {
+        "op": "search",
+        "query": "https://ddtoon36.com/mlist.php?id=1",
+        "page": 1,
+        "filters": []
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "selected",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "1",
+        "part_key": "1/chapter/7"
+      },
+      "responses": [
+        {
+          "url": "https://ddtoon36.com/mview1.php?id=1",
+          "body": "<div class=\"fmans_text-box\"><h1>Sample</h1></div><div class=\"fmans_webtoon-bbs-list\"><ul><li><a href=\"mview2.php?id=7\"><p class=\"fmans_subject\">제 1화</p></a></li></ul></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://ddtoon36.com/mview2.php?id=7",
+          "body": "<div class=\"fmans_image-view\"><img data-original=\"/z.jpg\"><img src=\"/ad.png\"><img data-original=\"/a.jpg\"></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "1",
+          "parts": [
+            {
+              "key": "1/chapter/7",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://ddtoon36.com/z.jpg"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://ddtoon36.com/a.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "tracked-selected",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "1",
+        "part_key": "1/chapter/7"
+      },
+      "responses": [
+        {
+          "url": "https://ddtoon36.com/mview1.php?id=1",
+          "body": "<div class=\"fmans_text-box\"><h1>Sample</h1></div><div class=\"fmans_webtoon-bbs-list\"><ul><li><a href=\"mview2.php?id=7#view\"><p class=\"fmans_subject\">제 1화</p></a></li></ul></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://ddtoon36.com/mview2.php?id=7",
+          "body": "<div class=\"fmans_image-view\"><img data-original=\"/z.jpg\"><img src=\"/ad.png\"><img data-original=\"/a.jpg\"></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "1",
+          "parts": [
+            {
+              "key": "1/chapter/7",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://ddtoon36.com/z.jpg"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://ddtoon36.com/a.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "tracked-legacy",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "1/chapter/7"
+      },
+      "responses": [
+        {
+          "url": "https://ddtoon36.com/mview1.php?id=1",
+          "body": "<div class=\"fmans_text-box\"><h1>Sample</h1></div><div class=\"fmans_webtoon-bbs-list\"><ul><li><a href=\"mview2.php?id=7#view\"><p class=\"fmans_subject\">제 1화</p></a></li></ul></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://ddtoon36.com/mview2.php?id=7",
+          "body": "<div class=\"fmans_image-view\"><img data-original=\"/z.jpg\"><img src=\"/ad.png\"><img data-original=\"/a.jpg\"></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://ddtoon36.com/z.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://ddtoon36.com/a.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "duplicate-row",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "1",
+        "part_key": "1/chapter/7"
+      },
+      "responses": [
+        {
+          "url": "https://ddtoon36.com/mview1.php?id=1",
+          "body": "<div class=\"fmans_text-box\"><h1>Sample</h1></div><div class=\"fmans_webtoon-bbs-list\"><ul><li><a href=\"mview2.php?id=7\"><p class=\"fmans_subject\">제 1화</p></a></li></ul></div><div class=\"fmans_webtoon-bbs-list\"><ul><li><a href=\"mview2.php?id=7\"><p class=\"fmans_subject\">제 1화</p></a></li></ul></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://ddtoon36.com/mview2.php?id=7",
+          "body": "<div class=\"fmans_image-view\"><img data-original=\"/z.jpg\"><img src=\"/ad.png\"><img data-original=\"/a.jpg\"></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "1",
+          "parts": [
+            {
+              "key": "1/chapter/7",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://ddtoon36.com/z.jpg"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://ddtoon36.com/a.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "other-host",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "1",
+        "part_key": "1/chapter/7"
+      },
+      "responses": [
+        {
+          "url": "https://ddtoon36.com/mview1.php?id=1",
+          "body": "<div class=\"fmans_text-box\"><h1>Sample</h1></div><div class=\"fmans_webtoon-bbs-list\"><ul><li><a href=\"https://outside.invalid/mview2.php?id=7\"><p class=\"fmans_subject\">제 1화</p></a></li></ul></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "duplicate-id",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "1/chapter/7"
+      },
+      "responses": [
+        {
+          "url": "https://ddtoon36.com/mview1.php?id=1",
+          "body": "<div class=\"fmans_text-box\"><h1>Sample</h1></div><div class=\"fmans_webtoon-bbs-list\"><ul><li><a href=\"mview2.php?id=7&amp;id=8\"><p class=\"fmans_subject\">제 1화</p></a></li></ul></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unlisted-resolve",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "1",
+        "part_key": "1/chapter/8"
+      },
+      "responses": [
+        {
+          "url": "https://ddtoon36.com/mview1.php?id=1",
+          "body": "<div class=\"fmans_text-box\"><h1>Sample</h1></div><div class=\"fmans_webtoon-bbs-list\"><ul><li><a href=\"mview2.php?id=7\"><p class=\"fmans_subject\">제 1화</p></a></li></ul></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "upload-date",
+      "request": {
+        "op": "chapters",
+        "book_key": "1",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://ddtoon36.com/mview1.php?id=1",
+          "body": "<div class=\"fmans_text-box\"><h1>Sample</h1></div><div class=\"fmans_webtoon-bbs-list\"><ul><li><a href=\"mview2.php?id=7\"><p class=\"fmans_subject\">제 1화</p><span class=\"fmans_date\">2026-04-05</span></a></li></ul></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "1/chapter/7",
+              "date_upload": 1775314800000
+            }
+          ]
+        }
+      }
     }
   ]
 }

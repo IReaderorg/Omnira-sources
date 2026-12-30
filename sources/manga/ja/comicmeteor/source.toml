@@ -1,7 +1,8 @@
 id = "org.omnira.ja.comicmeteor"
 name = "Kiraboshi"
 lang = "ja"
-version = 2
+version = 3
+last_updated = "20261230"
 abi = 1
 draft = true
 supported_types = ["manga"]

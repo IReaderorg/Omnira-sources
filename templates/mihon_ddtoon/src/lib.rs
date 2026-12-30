@@ -116,14 +116,46 @@ fn id(raw: &str) -> ResultOf<&str> {
     Ok(raw)
 }
 
-fn href(node: &Node) -> ResultOf<String> {
+fn viewer_link<'a>(site: &Site, url: &'a str) -> ResultOf<(&'a str, &'a str)> {
+    let url = url.split('#').next().ok_or(DENIED)?;
+    let (path, query) = url.split_once('?').ok_or(DENIED)?;
+    let route = if let Some(rest) = path.strip_prefix(site.base()) {
+        rest.strip_prefix('/').ok_or(DENIED)?
+    } else {
+        path
+    };
+    let route = route
+        .strip_prefix('/')
+        .or_else(|| route.strip_prefix("./"))
+        .unwrap_or(route);
+    if !matches!(route, "mview1.php" | "mview2.php") {
+        return Err(DENIED.into());
+    }
+    let mut ids = query.split('&').filter_map(|pair| pair.strip_prefix("id="));
+    let key = id(ids.next().ok_or(DENIED)?)?;
+    if ids.next().is_some() {
+        return Err(DENIED.into());
+    }
+    Ok((route, key))
+}
+
+fn href(site: &Site, node: &Node, expected: &str) -> ResultOf<String> {
     let url = node.attr("href").ok_or(INVALID)?;
-    let query = url.split_once('?').ok_or(INVALID)?.1;
-    Ok(id(query
-        .split('&')
-        .find_map(|s| s.strip_prefix("id="))
-        .ok_or(INVALID)?)?
-    .into())
+    let (route, key) = viewer_link(site, &url)?;
+    if route != expected {
+        return Err(DENIED.into());
+    }
+    Ok(key.into())
+}
+
+fn pages(site: &Site, part: &str) -> ResultOf<Vec<String>> {
+    let chapter = id(part.split_once("/chapter/").ok_or(DENIED)?.1)?;
+    let path = format!("mview2.php?id={chapter}");
+    let doc = Node::parse(&get(&format!("{}/{path}", site.base()))?)?;
+    doc.select(".fmans_image-view img[data-original]")?
+        .iter()
+        .map(|img| links::absolute(site, &path, &img.attr("data-original").ok_or(INVALID)?))
+        .collect()
 }
 
 fn episode(name: &str) -> Option<f32> {
@@ -169,6 +201,38 @@ impl<C: Config> Reader for Family<C> {
                 has_next_page: false,
             });
         }
+        if listing == "search" && (q.contains("://") || q.starts_with("//")) {
+            let site = self.site();
+            if !q
+                .strip_prefix(site.base())
+                .is_some_and(|path| path.starts_with('/'))
+            {
+                return Err(DENIED.into());
+            }
+            let (route, key) = viewer_link(site, q)?;
+            let parent = if route == "mview2.php" {
+                // The public episode document names its series. Do not read
+                // or persist cookies or copy any other query parameters.
+                let url = format!("{}/mview2.php?id={key}", site.base());
+                let raw = Node::parse(&get(&url)?)?
+                    .select_first("#cookies_toonnum")?
+                    .and_then(|node| node.attr("value"))
+                    .ok_or(DENIED)?;
+                id(&raw)?.to_owned()
+            } else {
+                key.to_owned()
+            };
+            let book = self.details(&parent)?;
+            return Ok(BookPage {
+                books: vec![BookItem {
+                    key: book.key,
+                    title: book.title,
+                    author: book.author,
+                    cover_url: book.cover_url,
+                }],
+                has_next_page: false,
+            });
+        }
         let path = match listing {
             "popular" => "mlist.php?odtype=hits".into(),
             "latest" => "mlist.php".into(),
@@ -208,7 +272,7 @@ impl<C: Config> Reader for Family<C> {
                     .ok_or(INVALID)?)?
                 .to_string()
             } else {
-                href(&card)?
+                href(site, &card, "mview1.php")?
             };
             books.push(BookItem {
                 key,
@@ -282,9 +346,19 @@ impl<C: Config> Reader for Family<C> {
             )
         };
         let mut items = vec![];
+        let mut seen = std::collections::BTreeSet::new();
+        let date = if C::COMICTT {
+            ".episode-date"
+        } else {
+            ".fmans_date"
+        };
         let mut highest = 0.0_f32;
         let mut offset = 0.0_f32;
         for a in doc.select(selector)?.iter().rev() {
+            let episode_id = href(self.site(), a, "mview2.php")?;
+            if !seen.insert(episode_id.clone()) {
+                continue;
+            }
             let title = a.select_first(label)?.ok_or(INVALID)?.text();
             let number = episode(&title).map(|n| {
                 if n <= 1.0 && highest - offset > 1.0 {
@@ -300,10 +374,12 @@ impl<C: Config> Reader for Family<C> {
                 adjusted
             });
             items.push(ChapterItem {
-                key: chapter_key(key, &href(a)?),
+                key: chapter_key(key, &episode_id),
                 title,
                 number,
-                date_upload: None,
+                date_upload: a.select_first(date)?.and_then(|node| {
+                    time::timestamp(&format!("{}T00:00:00+09:00", node.text().trim()))
+                }),
             });
         }
         Ok(items)
@@ -312,18 +388,26 @@ impl<C: Config> Reader for Family<C> {
         if !self.chapters(key)?.iter().any(|c| c.key == part) {
             return Err(DENIED.into());
         }
-        let chapter = part.split_once("/chapter/").ok_or(DENIED)?.1;
-        let path = format!("mview2.php?id={chapter}");
-        let doc = Node::parse(&get(&format!("{}/{path}", self.site().base()))?)?;
-        doc.select(".fmans_image-view img[data-original]")?
-            .iter()
-            .map(|img| {
-                links::absolute(
-                    self.site(),
-                    &path,
-                    &img.attr("data-original").ok_or(INVALID)?,
-                )
-            })
-            .collect()
+        pages(self.site(), part)
+    }
+
+    fn listed_pages(&self, _: &str, row: &ChapterItem) -> ResultOf<Vec<(String, Option<String>)>> {
+        // The shared resolver has just matched this row in the current index.
+        Ok(pages(self.site(), &row.key)?
+            .into_iter()
+            .map(|url| (url, None))
+            .collect())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn episodes_keep_fractional_and_special_numbers_distinct() {
+        assert_eq!(episode("외전 1.5 화"), Some(1.5));
+        assert_eq!(episode("제 12-화"), Some(12.0));
+        assert_eq!(episode("특별편"), None);
     }
 }

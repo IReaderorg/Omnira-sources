@@ -1,7 +1,8 @@
 id = "org.omnira.ko.comictt"
 name = "코믹툰툰 (unoriginal)"
 lang = "ko"
-version = 3
+version = 4
+last_updated = "20261230"
 abi = 1
 public_preview = true
 supported_types = ["manga"]

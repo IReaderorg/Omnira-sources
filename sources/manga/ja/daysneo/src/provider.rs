@@ -1,4 +1,5 @@
 use crate::{SITE, reader::*};
+use omnira_source_sdk::host::utilities::join;
 use omnira_source_sdk::{simple::encode_query_component as encode, templates::catalog::Select};
 
 const RANKING: Select<'static> = Select {
@@ -104,9 +105,25 @@ pub fn validate(path: &str) -> ResultOf<()> {
     work(path).map(|_| ())
 }
 
+// Accept the publisher's mobile and desktop links, but never interpret
+// a work path embedded in a foreign URL or query as a local episode.
+fn linked_work(href: &str) -> ResultOf<String> {
+    let raw = href.split(['?', '#']).next().ok_or(DENIED)?;
+    let raw = raw.strip_prefix("https://www.daysneo.com/").unwrap_or(raw);
+    let route = local_path(raw)?;
+    let path = route.strip_prefix("sp/").unwrap_or(&route);
+    let tail = path.strip_prefix("works/").ok_or(DENIED)?;
+    Ok(tail.strip_suffix(".html").unwrap_or(tail).to_owned())
+}
+
 fn work_link(href: &str) -> ResultOf<String> {
-    let (_, tail) = href.split_once("/works/").ok_or(DENIED)?;
-    let id = hex32(tail.get(..32).ok_or(DENIED)?)?;
+    let path = linked_work(href)?;
+    let id = if let Some((parent, episode)) = path.split_once("/episode/") {
+        hex32(episode)?;
+        hex32(parent)?
+    } else {
+        hex32(&path)?
+    };
     Ok(format!("works/{id}.html"))
 }
 
@@ -201,27 +218,62 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
-pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
-    let mut chapters = vec![];
-    if n == 1 {
-        let doc = document(&format!("{SITE}/sp/{path}"))?;
-        let prefix = format!("/works/{}/episode/", work(path)?);
-        for item in doc.select("h3 + div li")?.iter().rev() {
-            let Some(link) = item.select_first("strong a[href*='/episode/']")? else {
-                continue;
-            };
-            let url = link.attr("href").ok_or(BAD)?;
-            let Some((_, tail)) = url.split_once(&prefix) else {
-                continue;
-            };
-            let id = hex32(tail.get(..32).ok_or(BAD)?)?;
-            chapters.push(chapter(path, id, &link.text(), None)?);
-        }
-    }
-    Ok(ChapterPage {
-        chapters,
+pub fn chapters(path: &str, n: u32) -> ResultOf<Index> {
+    let mut page = ChapterPage {
+        chapters: vec![],
         has_next_page: false,
-    })
+    };
+    if n != 1 {
+        return Ok(page.into());
+    }
+    let doc = document(&format!("{SITE}/sp/{path}"))?;
+    let parent = work(path)?;
+    // Only the table of contents advertises public episodes. Other heading
+    // sections also contain links, including recommendations.
+    let sections = doc.select("h3, h3 + div")?;
+    let contents = sections
+        .windows(2)
+        .find(|pair| {
+            pair[0].text().contains("もくじ")
+                && pair[0].outer_html().starts_with("<h3")
+                && pair[1].outer_html().starts_with("<div")
+        })
+        .ok_or(DENIED)?;
+    let mut dates = vec![];
+    let mut seen = std::collections::BTreeSet::new();
+    for item in contents[1].select("li")?.iter().rev() {
+        let Some(link) = item.select_first("strong a[href*='/episode/']")? else {
+            continue;
+        };
+        let route = linked_work(&link.attr("href").ok_or(BAD)?)?;
+        let (series, id) = route.split_once("/episode/").ok_or(DENIED)?;
+        if series != parent {
+            continue;
+        }
+        let id = hex32(id)?;
+        if !seen.insert(id.to_owned()) {
+            continue;
+        }
+        page.chapters.push(chapter(path, id, &link.text(), None)?);
+        let text = field(item, "p.date")?.unwrap_or_default();
+        let date = text
+            .rsplit('：')
+            .next()
+            .unwrap_or_default()
+            .trim()
+            .replace(['年', '月'], "-");
+        dates.push(
+            date.strip_suffix('日')
+                .map(|day| format!("{day}T00:00:00+09:00"))
+                .unwrap_or_default(),
+        );
+    }
+    upload_dates(&mut page.chapters, &dates);
+    let publication = Publication {
+        title: field(&doc, "div.inner.top p.f150")?,
+        ..Default::default()
+    };
+    Ok(Index { page, publication })
 }
 
 pub fn images(path: &str, id: &str) -> ResultOf<Images> {
@@ -243,7 +295,7 @@ pub fn images(path: &str, id: &str) -> ResultOf<Images> {
                 continue;
             };
             let (src, _) = tail.split_once("\")").ok_or(BAD)?;
-            let pair = (n, image(SITE, src)?);
+            let pair = (n, image(SITE, &join(&url, src)?)?);
             if seen.insert(pair.clone()) {
                 slides.push(pair);
             }
@@ -253,7 +305,7 @@ pub fn images(path: &str, id: &str) -> ResultOf<Images> {
     let mut urls: Vec<_> = slides.into_iter().map(|(_, url)| url).collect();
     if urls.is_empty() {
         for img in doc.select("img.lazy[src*='/work/p_']")? {
-            urls.push(image(SITE, &img.attr("src").ok_or(BAD)?)?);
+            urls.push(image(SITE, &join(&url, &img.attr("src").ok_or(BAD)?)?)?);
         }
     }
     Ok(Images::Direct(urls))

@@ -389,6 +389,258 @@
           ]
         }
       }
+    },
+    {
+      "name": "selected-title",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/3",
+        "part_key": "comic/3/episode/comic/3/chapter/8"
+      },
+      "responses": [
+        {
+          "url": "https://komiic.com/api/query",
+          "body": "{\"data\": {\"comicById\": {\"id\": \"3\", \"title\": \"Cloud\"}, \"chaptersByComicId\": [{\"type\": \"book\", \"serial\": \"1\", \"id\": \"8\", \"size\": 2}]}}",
+          "contentType": "application/json",
+          "method": "POST"
+        },
+        {
+          "url": "https://komiic.com/api/query",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"imagesByChapterId\": [{\"kid\": \"b\"}, {\"kid\": \"a\"}]}}",
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "comic/3",
+          "kind": "manga",
+          "language": "zh",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "comic/3/episode/comic/3/chapter/8",
+              "title": "第 1 卷",
+              "scanlator": "2P",
+              "number": "1",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "url": "https://komiic.com/api/image/b"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "url": "https://komiic.com/api/image/a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "title": "Cloud"
+        }
+      }
+    },
+    {
+      "name": "empty-errors",
+      "request": {
+        "op": "search",
+        "query": "Blue Sky",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://komiic.com/api/query",
+          "body": "{\"data\": {\"searchComicsAndAuthors\": {\"comics\": [{\"id\": \"3\", \"title\": \"Cloud\", \"authors\": []}]}}, \"errors\": []}",
+          "contentType": "application/json",
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://komiic.com/comic/3",
+              "title": "Cloud"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search-end",
+      "request": {
+        "op": "search",
+        "query": "Blue Sky",
+        "page": 2,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "link-fragment",
+      "request": {
+        "op": "search",
+        "query": "https://komiic.com/comic/3#details",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://komiic.com/api/query",
+          "body": "{\"data\": {\"comics\": [{\"id\": \"3\", \"title\": \"Cloud\", \"authors\": []}]}}",
+          "contentType": "application/json",
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://komiic.com/comic/3",
+              "title": "Cloud"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "wrong-link-result",
+      "request": {
+        "op": "search",
+        "query": "https://komiic.com/comic/3",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://komiic.com/api/query",
+          "body": "{\"data\": {\"comics\": [{\"id\": \"4\", \"title\": \"Cloud\", \"authors\": []}]}}",
+          "contentType": "application/json",
+          "method": "POST"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "wrong-parent-id",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/3",
+        "part_key": "comic/3/episode/comic/3/chapter/8"
+      },
+      "responses": [
+        {
+          "url": "https://komiic.com/api/query",
+          "body": "{\"data\": {\"comicById\": {\"id\": \"4\", \"title\": \"Other\"}, \"chaptersByComicId\": [{\"type\": \"book\", \"serial\": \"1\", \"id\": \"8\", \"size\": 2}]}}",
+          "contentType": "application/json",
+          "method": "POST"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "graphql-failure",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/3",
+        "part_key": "comic/3/episode/comic/3/chapter/8"
+      },
+      "responses": [
+        {
+          "url": "https://komiic.com/api/query",
+          "body": "{\"data\": {\"comicById\": {\"id\": \"3\", \"title\": \"Cloud\"}, \"chaptersByComicId\": [{\"type\": \"book\", \"serial\": \"1\", \"id\": \"8\", \"size\": 2}]}, \"errors\": [{\"message\": \"Not available\"}]}",
+          "contentType": "application/json",
+          "method": "POST"
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "empty-image-errors",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/3",
+        "part_key": "comic/3/episode/comic/3/chapter/8"
+      },
+      "responses": [
+        {
+          "url": "https://komiic.com/api/query",
+          "body": "{\"data\": {\"comicById\": {\"id\": \"3\", \"title\": \"Cloud\"}, \"chaptersByComicId\": [{\"type\": \"book\", \"serial\": \"1\", \"id\": \"8\", \"size\": 2}]}, \"errors\": []}",
+          "contentType": "application/json",
+          "method": "POST"
+        },
+        {
+          "url": "https://komiic.com/api/query",
+          "body": "{\"data\": {\"imagesByChapterId\": [{\"kid\": \"b\"}, {\"kid\": \"a\"}]}, \"errors\": []}",
+          "contentType": "application/json",
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "comic/3",
+          "kind": "manga",
+          "language": "zh",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "comic/3/episode/comic/3/chapter/8",
+              "title": "第 1 卷",
+              "scanlator": "2P",
+              "number": "1",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "url": "https://komiic.com/api/image/b"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "url": "https://komiic.com/api/image/a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "title": "Cloud"
+        }
+      }
     }
   ]
 }

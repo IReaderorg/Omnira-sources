@@ -71,7 +71,9 @@ fn graph(name: &str, query: String, variables: Value) -> ResultOf<Value> {
             "operationName":name, "query":query, "variables":variables
         }),
     )?;
-    if !result["errors"].is_null() || !result["data"].is_object() {
+    if (!result["errors"].is_null() && result["errors"].as_array().is_none_or(|v| !v.is_empty()))
+        || !result["data"].is_object()
+    {
         return Err(BAD.into());
     }
     Ok(result["data"].take())
@@ -145,16 +147,28 @@ fn filtered(n: u32, filters: &[FilterValue]) -> ResultOf<Value> {
 }
 
 pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
+    // Only category and catalog queries have an offset. A keyword or
+    // direct-link search has already returned its complete result.
+    if n != 1 && !q.is_empty() {
+        return Ok(BookPage {
+            books: vec![],
+            has_next_page: false,
+        });
+    }
     let data = if let Some(raw) = [SITE, "https://komiic.cc"]
         .iter()
         .find_map(|host| q.strip_prefix(*host)?.strip_prefix("/comic/"))
     {
-        let id = raw.split(['/', '?']).next().ok_or(BAD)?;
+        let id = raw.split(['/', '?', '#']).next().ok_or(BAD)?;
         work_path(id, "")?;
         let query = format!(
             "query comicByIds($comicIds: [ID]!) {{ comics: comicByIds(comicIds: $comicIds) {FIELDS} }}"
         );
-        graph("comicByIds", query, serde_json::json!({"comicIds":[id]}))?
+        let data = graph("comicByIds", query, serde_json::json!({"comicIds":[id]}))?;
+        if array(&data["comics"])?.iter().any(|row| row["id"] != id) {
+            return Err(DENIED.into());
+        }
+        data
     } else if !q.is_empty() {
         let query = format!(
             "query searchComicsAndAuthors($keyword: String!) {{ searchComicsAndAuthors(keyword: $keyword) {{ comics {FIELDS} }} {CATEGORIES} }}"
@@ -183,7 +197,7 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
 fn work(path: &str, chapters: bool) -> ResultOf<Value> {
     let id = path.strip_prefix("comic/").ok_or(DENIED)?;
     let body = if chapters {
-        "chaptersByComicId(comicId: $comicId) { id serial type size dateCreated }".to_owned()
+        "comicById(comicId: $comicId) { id title } chaptersByComicId(comicId: $comicId) { id serial type size dateCreated }".to_owned()
     } else {
         format!("comicById(comicId: $comicId) {FIELDS}")
     };
@@ -220,6 +234,12 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<Index> {
     let filter = settings::get("CHAPTER_FILTER");
     let mut publication = Publication::default();
     let data = work(path, true)?;
+    if let Some(parent) = data.get("comicById") {
+        if parent["id"] != path.strip_prefix("comic/").ok_or(DENIED)? {
+            return Err(DENIED.into());
+        }
+        publication.title = Some(required(&parent["title"])?.to_owned());
+    }
     let mut rows = vec![];
     for row in array(&data["chaptersByComicId"])? {
         let id = required(&row["id"])?;
