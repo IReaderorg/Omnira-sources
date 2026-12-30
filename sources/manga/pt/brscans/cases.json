@@ -1,0 +1,391 @@
+{
+  "version": 1,
+  "source": "org.omnira.pt.brscans",
+  "cases": [
+    {
+      "name": "translated-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://brscans.vercel.app/10/episode/2.translated"
+      },
+      "responses": [
+        {
+          "url": "https://3wzrvo9ltl.execute-api.sa-east-1.amazonaws.com/dev/manhwas/10/",
+          "body": "{\"id\":10,\"title\":\"Sol\",\"chapters\":[{\"id\":2,\"title\":\"Cap 2\"}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://3wzrvo9ltl.execute-api.sa-east-1.amazonaws.com/dev/chapters/2/",
+          "body": "{\"pages\":[{\"images\":{\"translated\":\"https://brscans.vercel.app/z.png\",\"raw\":\"https://brscans.vercel.app/a.png\",\"original\":\"https://brscans.vercel.app/a.png\"}},{\"images\":{\"translated\":\"https://brscans.vercel.app/a.png\",\"raw\":\"https://brscans.vercel.app/z.png\",\"original\":\"https://brscans.vercel.app/z.png\"}}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://brscans.vercel.app/z.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://brscans.vercel.app/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "original-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://brscans.vercel.app/10/episode/2.original"
+      },
+      "responses": [
+        {
+          "url": "https://3wzrvo9ltl.execute-api.sa-east-1.amazonaws.com/dev/manhwas/10/",
+          "body": "{\"id\":10,\"title\":\"Sol\",\"chapters\":[{\"id\":2,\"title\":\"Cap 2\"}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://3wzrvo9ltl.execute-api.sa-east-1.amazonaws.com/dev/chapters/2/",
+          "body": "{\"pages\":[{\"images\":{\"translated\":\"https://brscans.vercel.app/z.png\",\"raw\":\"https://brscans.vercel.app/a.png\",\"original\":\"https://brscans.vercel.app/a.png\"}},{\"images\":{\"translated\":\"https://brscans.vercel.app/a.png\",\"raw\":\"https://brscans.vercel.app/z.png\",\"original\":\"https://brscans.vercel.app/z.png\"}}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://brscans.vercel.app/a.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://brscans.vercel.app/z.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "raw-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://brscans.vercel.app/10/episode/2.raw"
+      },
+      "responses": [
+        {
+          "url": "https://3wzrvo9ltl.execute-api.sa-east-1.amazonaws.com/dev/manhwas/10/",
+          "body": "{\"id\":10,\"title\":\"Sol\",\"chapters\":[{\"id\":2,\"title\":\"Cap 2\"}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://3wzrvo9ltl.execute-api.sa-east-1.amazonaws.com/dev/chapters/2/",
+          "body": "{\"pages\":[{\"images\":{\"translated\":\"https://brscans.vercel.app/z.png\",\"raw\":\"https://brscans.vercel.app/a.png\",\"original\":\"https://brscans.vercel.app/a.png\"}},{\"images\":{\"translated\":\"https://brscans.vercel.app/a.png\",\"raw\":\"https://brscans.vercel.app/z.png\",\"original\":\"https://brscans.vercel.app/z.png\"}}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://brscans.vercel.app/a.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://brscans.vercel.app/z.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "deny-mismatched-manhwa",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://brscans.vercel.app/10",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://3wzrvo9ltl.execute-api.sa-east-1.amazonaws.com/dev/manhwas/10/",
+          "body": "{\"id\":11,\"chapters\":[{\"id\":2,\"title\":\"Cap 2\"}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "reject-locked-page-set",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://brscans.vercel.app/10/episode/2.raw"
+      },
+      "responses": [
+        {
+          "url": "https://3wzrvo9ltl.execute-api.sa-east-1.amazonaws.com/dev/manhwas/10/",
+          "body": "{\"id\":10,\"title\":\"Sol\",\"chapters\":[{\"id\":2,\"title\":\"Cap 2\"}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://3wzrvo9ltl.execute-api.sa-east-1.amazonaws.com/dev/chapters/2/",
+          "body": "{\"locked\":true,\"pages\":[{\"images\":{\"translated\":\"https://brscans.vercel.app/z.png\",\"raw\":\"https://brscans.vercel.app/a.png\",\"original\":\"https://brscans.vercel.app/a.png\"}},{\"images\":{\"translated\":\"https://brscans.vercel.app/a.png\",\"raw\":\"https://brscans.vercel.app/z.png\",\"original\":\"https://brscans.vercel.app/z.png\"}}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "reject-wrong-variant",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://brscans.vercel.app/10/episode/2.other"
+      },
+      "responses": [
+        {
+          "url": "https://3wzrvo9ltl.execute-api.sa-east-1.amazonaws.com/dev/manhwas/10/",
+          "body": "{\"id\":10,\"title\":\"Sol\",\"chapters\":[{\"id\":2,\"title\":\"Cap 2\"}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "resolve-translated-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "10",
+        "part_key": "10/episode/2.translated"
+      },
+      "responses": [
+        {
+          "url": "https://3wzrvo9ltl.execute-api.sa-east-1.amazonaws.com/dev/manhwas/10/",
+          "body": "{\"id\":10,\"title\":\"Sol\",\"chapters\":[{\"id\":2,\"title\":\"Cap 2\"}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://3wzrvo9ltl.execute-api.sa-east-1.amazonaws.com/dev/chapters/2/",
+          "body": "{\"pages\":[{\"images\":{\"translated\":\"https://brscans.vercel.app/z.png\",\"raw\":\"https://brscans.vercel.app/a.png\",\"original\":\"https://brscans.vercel.app/a.png\"}},{\"images\":{\"translated\":\"https://brscans.vercel.app/a.png\",\"raw\":\"https://brscans.vercel.app/z.png\",\"original\":\"https://brscans.vercel.app/z.png\"}}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "10",
+          "language": "pt-BR",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "10/episode/2.translated",
+              "segments": [
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://brscans.vercel.app/z.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://brscans.vercel.app/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "grants": [
+        "https://brscans.vercel.app"
+      ]
+    },
+    {
+      "name": "resolve-original-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "10",
+        "part_key": "10/episode/2.original"
+      },
+      "responses": [
+        {
+          "url": "https://3wzrvo9ltl.execute-api.sa-east-1.amazonaws.com/dev/manhwas/10/",
+          "body": "{\"id\":10,\"title\":\"Sol\",\"chapters\":[{\"id\":2,\"title\":\"Cap 2\"}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://3wzrvo9ltl.execute-api.sa-east-1.amazonaws.com/dev/chapters/2/",
+          "body": "{\"pages\":[{\"images\":{\"translated\":\"https://brscans.vercel.app/z.png\",\"raw\":\"https://brscans.vercel.app/a.png\",\"original\":\"https://brscans.vercel.app/a.png\"}},{\"images\":{\"translated\":\"https://brscans.vercel.app/a.png\",\"raw\":\"https://brscans.vercel.app/z.png\",\"original\":\"https://brscans.vercel.app/z.png\"}}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "10",
+          "language": "pt-BR",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "10/episode/2.original",
+              "segments": [
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://brscans.vercel.app/a.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://brscans.vercel.app/z.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "grants": [
+        "https://brscans.vercel.app"
+      ]
+    },
+    {
+      "name": "resolve-raw-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "10",
+        "part_key": "10/episode/2.raw"
+      },
+      "responses": [
+        {
+          "url": "https://3wzrvo9ltl.execute-api.sa-east-1.amazonaws.com/dev/manhwas/10/",
+          "body": "{\"id\":10,\"title\":\"Sol\",\"chapters\":[{\"id\":2,\"title\":\"Cap 2\"}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://3wzrvo9ltl.execute-api.sa-east-1.amazonaws.com/dev/chapters/2/",
+          "body": "{\"pages\":[{\"images\":{\"translated\":\"https://brscans.vercel.app/z.png\",\"raw\":\"https://brscans.vercel.app/a.png\",\"original\":\"https://brscans.vercel.app/a.png\"}},{\"images\":{\"translated\":\"https://brscans.vercel.app/a.png\",\"raw\":\"https://brscans.vercel.app/z.png\",\"original\":\"https://brscans.vercel.app/z.png\"}}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "10",
+          "language": "pt-BR",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "10/episode/2.raw",
+              "segments": [
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://brscans.vercel.app/a.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://brscans.vercel.app/z.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "grants": [
+        "https://brscans.vercel.app"
+      ]
+    }
+  ]
+}

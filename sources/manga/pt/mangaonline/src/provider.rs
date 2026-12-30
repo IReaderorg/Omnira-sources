@@ -133,7 +133,8 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
         if !shown(&node)? {
             continue;
         }
-        let id = chapter_link(path, &at(&url, &need(&node, "a.chapter-link@href")?)?)?;
+        let href = need(&node, "a.chapter-link@href")?;
+        let id = chapter_link(path, &at(&url, chapter_address(&href))?)?;
         route(&id, "capitulo/")?;
         let title = need(&node, ".chapter-number")?;
         chapters.push(chapter(path, &id, &title, None)?);

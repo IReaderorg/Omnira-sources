@@ -52,7 +52,7 @@ const CONFIG: provider::Api = provider::Api {
     reader: [
         "https://api.dropescan.com/v1/chapter/{chapter}",
         "/data/chapter/ChapterContent",
-        "Variants/high/source|SourceHigh|Source",
+        "variants/high/source|Variants/high/source|sourceHigh|SourceHigh|source|Source",
         "",
     ],
     filters: &[

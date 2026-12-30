@@ -43,7 +43,7 @@ const CONFIG: provider::Api = provider::Api {
     ],
     reader: ["/series/{work}/chapters/{chapter}/pages", "/pages", ".", ""],
     filters: &[],
-    ascending: false,
+    ascending: true,
 };
 
 omnira_source_sdk::export_extended_source!(reader::Reader);

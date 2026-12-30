@@ -48,6 +48,13 @@ fn search(doc: &Node, q: &str) -> ResultOf<BookPage> {
     Err(BAD.into())
 }
 pub fn catalog(mode: &str, q: &str, n: u32, _: &[FilterValue]) -> ResultOf<BookPage> {
+    // Only the unfiltered comics archive supports subsequent pages.
+    if n > 1 && (mode != "search" || !q.is_empty()) {
+        return Ok(BookPage {
+            books: vec![],
+            has_next_page: false,
+        });
+    }
     if q.starts_with("https://") {
         return Ok(one_book(details(local(q)?.trim_end_matches('/'))?));
     }

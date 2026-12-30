@@ -526,6 +526,99 @@
         }
       ],
       "expectError": "source.permission"
+    },
+    {
+      "name": "section-link-in-current-chapter",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "obra/sample",
+        "part_key": "obra/sample/episode/leer/sample/b"
+      },
+      "responses": [
+        {
+          "url": "https://ritto.cc/obra/sample",
+          "method": "GET",
+          "body": "<div class=\"v-fi-t\"><h1>Sample</h1><p>Manhwa · 2025</p></div><div class=\"v-sino\">Story</div><script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"filas\":[{\"numero\":1,\"etiqueta\":\"Capítulo 1\",\"titulo\":\"Inicio\",\"versiones\":[{\"href\":\"/leer/sample/a\",\"scan\":\"First\",\"con\":[\"Guest\"],\"bloqueo\":null},{\"href\":\"/leer/sample/x\",\"scan\":\"Members\",\"con\":[\"Guest\"],\"bloqueo\":\"cuenta\"},{\"href\":\"/leer/sample/b#reader\",\"scan\":\"Second\",\"con\":[\"Guest\"],\"bloqueo\":null}]}]}}}</script>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://ritto.cc/leer/sample/b",
+          "method": "GET",
+          "body": "<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"servidores\":[{\"paginas\":[\"https://ritto.cc/pages/z.webp\",\"https://ritto.cc/pages/a.webp\"]}]}}}</script>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "obra/sample",
+          "kind": "manga",
+          "language": "es",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "obra/sample/episode/leer/sample/b",
+              "title": "Capítulo 1 - Inicio",
+              "scanlator": "Second, Guest",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-1",
+                      "url": "https://ritto.cc/pages/z.webp"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-2",
+                      "url": "https://ritto.cc/pages/a.webp"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "duplicate-edition-preserves-other-teams",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://ritto.cc/obra/sample"
+      },
+      "responses": [
+        {
+          "url": "https://ritto.cc/obra/sample",
+          "method": "GET",
+          "body": "<div class=\"v-fi-t\"><h1>Sample</h1><p>Manhwa · 2025</p></div><div class=\"v-sino\">Story</div><script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"filas\":[{\"numero\":1,\"etiqueta\":\"Capítulo 1\",\"titulo\":\"Inicio\",\"versiones\":[{\"href\":\"/leer/sample/a\",\"scan\":\"First\",\"con\":[\"Guest\"],\"bloqueo\":null},{\"href\":\"/leer/sample/a\",\"scan\":\"First\",\"con\":[\"Guest\"],\"bloqueo\":null},{\"href\":\"/leer/sample/x\",\"scan\":\"Members\",\"con\":[\"Guest\"],\"bloqueo\":\"cuenta\"},{\"href\":\"/leer/sample/b\",\"scan\":\"Second\",\"con\":[\"Guest\"],\"bloqueo\":null}]}]}}}</script>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://ritto.cc/obra/sample/episode/leer/sample/a",
+              "title": "Capítulo 1 - Inicio"
+            },
+            {
+              "key": "https://ritto.cc/obra/sample/episode/leer/sample/b",
+              "title": "Capítulo 1 - Inicio"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

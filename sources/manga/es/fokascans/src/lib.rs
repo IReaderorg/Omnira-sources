@@ -23,13 +23,13 @@ const MODULE: &str = "fokascans";
 
 const CONFIG: provider::Api = provider::Api {
     routes: [
-        "https://fokascans-api.themadrefoka.workers.dev",
+        "https://fokascans-api.themadrefoka.workers.dev/",
         "",
-        "https://fokascans-api.themadrefoka.workers.dev",
+        "https://fokascans-api.themadrefoka.workers.dev/",
     ],
     catalog: ["/library", "id", "title", "cover", ""],
     details: [
-        "https://fokascans-api.themadrefoka.workers.dev",
+        "https://fokascans-api.themadrefoka.workers.dev/",
         "",
         "title",
         "cover",
@@ -40,7 +40,7 @@ const CONFIG: provider::Api = provider::Api {
         "",
     ],
     index: [
-        "https://fokascans-api.themadrefoka.workers.dev",
+        "https://fokascans-api.themadrefoka.workers.dev/",
         "/chapters",
         "id",
         "title",
@@ -49,7 +49,7 @@ const CONFIG: provider::Api = provider::Api {
         "",
     ],
     reader: [
-        "https://fokascans-api.themadrefoka.workers.dev",
+        "https://fokascans-api.themadrefoka.workers.dev/",
         "/pages",
         ".",
         "",

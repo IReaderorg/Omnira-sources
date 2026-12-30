@@ -1,0 +1,350 @@
+{
+  "version": 1,
+  "source": "org.omnira.pt.egotoons",
+  "cases": [
+    {
+      "name": "search-default-order",
+      "request": {
+        "op": "search",
+        "query": "Sol",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://egotoons.com/api/obras.js?pagina=2&limite=24&ordenarPor=recentes&busca=Sol",
+          "body": "{\"obras\":[{\"id\":10,\"nome\":\"Sol\"}],\"pagination\":{\"hasNextPage\":true}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://egotoons.com/10",
+              "title": "Sol"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "tag-only-search",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 2,
+        "filters": [
+          {
+            "id": "ordenarPor",
+            "value": "populares"
+          },
+          {
+            "id": "tag_ids",
+            "value": "7"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://egotoons.com/api/obras.js?pagina=2&limite=24&ordenarPor=populares&tag_ids=7",
+          "body": "{\"obras\":[{\"id\":10,\"nome\":\"Sol\"}],\"pagination\":{\"hasNextPage\":true}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://egotoons.com/10",
+              "title": "Sol"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "ordered-manifest",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://egotoons.com/10/episode/1"
+      },
+      "responses": [
+        {
+          "url": "https://egotoons.com/api/obras/10/capitulos.js?pagina=1&limite=80&ordenar=desc&fields=list",
+          "body": "{\"capitulos\":[{\"numero\":\"1.00\",\"titulo\":\"Sol\"}],\"pagination\":{\"totalPaginas\":1}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://egotoons.com/api/obras/10/capitulos/1/index.js",
+          "body": "{\"capitulo\":{\"id\":24,\"numero\":\"1.00\"}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://api.egotoons.com/api/leitor/capitulos/24/manifest?offset=0&limit=24",
+          "body": "{\"pages\":[{\"index\":1,\"url\":\"/a.png\"}],\"nextOffset\":1}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://api.egotoons.com/api/leitor/capitulos/24/manifest?offset=1&limit=24",
+          "body": "{\"pages\":[{\"index\":0,\"url\":\"/z.png\"}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://api.egotoons.com/z.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://api.egotoons.com/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "conflicting-page-index",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://egotoons.com/10/episode/1"
+      },
+      "responses": [
+        {
+          "url": "https://egotoons.com/api/obras/10/capitulos.js?pagina=1&limite=80&ordenar=desc&fields=list",
+          "body": "{\"capitulos\":[{\"numero\":\"1.00\",\"titulo\":\"Sol\"}],\"pagination\":{\"totalPaginas\":1}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://egotoons.com/api/obras/10/capitulos/1/index.js",
+          "body": "{\"capitulo\":{\"id\":24,\"numero\":\"1.00\"}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://api.egotoons.com/api/leitor/capitulos/24/manifest?offset=0&limit=24",
+          "body": "{\"pages\":[{\"index\":1,\"url\":\"/a.png\"}],\"nextOffset\":1}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://api.egotoons.com/api/leitor/capitulos/24/manifest?offset=1&limit=24",
+          "body": "{\"pages\":[{\"index\":1,\"url\":\"/z.png\"}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "deny-changed-chapter",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://egotoons.com/10/episode/1"
+      },
+      "responses": [
+        {
+          "url": "https://egotoons.com/api/obras/10/capitulos.js?pagina=1&limite=80&ordenar=desc&fields=list",
+          "body": "{\"capitulos\":[{\"numero\":\"1.00\",\"titulo\":\"Sol\"}],\"pagination\":{\"totalPaginas\":1}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://egotoons.com/api/obras/10/capitulos/1/index.js",
+          "body": "{\"capitulo\":{\"id\":23,\"numero\":\"2.00\"}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "partial-index-first-page",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://egotoons.com/10/episode/1"
+      },
+      "responses": [
+        {
+          "url": "https://egotoons.com/api/obras/10/capitulos.js?pagina=1&limite=80&ordenar=desc&fields=list",
+          "body": "{\"capitulos\":[{\"numero\":\"2.00\",\"locked\":true}],\"pagination\":{\"totalPaginas\":2}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://egotoons.com/api/obras/10/capitulos.js?pagina=2&limite=80&ordenar=desc&fields=list",
+          "body": "{\"capitulos\":[{\"numero\":\"1.00\",\"titulo\":\"Sol\"}],\"pagination\":{\"totalPaginas\":1}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://egotoons.com/api/obras/10/capitulos/1/index.js",
+          "body": "{\"capitulo\":{\"id\":24,\"numero\":\"1.00\"}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://api.egotoons.com/api/leitor/capitulos/24/manifest?offset=0&limit=24",
+          "body": "{\"pages\":[{\"index\":0,\"url\":\"/z.png\"},{\"index\":1,\"url\":\"/a.png\"}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://api.egotoons.com/z.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://api.egotoons.com/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "resolve-ordered-manifest",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "10",
+        "part_key": "10/episode/1"
+      },
+      "responses": [
+        {
+          "url": "https://egotoons.com/api/obras/10/capitulos.js?pagina=1&limite=80&ordenar=desc&fields=list",
+          "body": "{\"capitulos\":[{\"numero\":\"1.00\",\"titulo\":\"Sol\"}],\"pagination\":{\"totalPaginas\":1}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://egotoons.com/api/obras/10/capitulos/1/index.js",
+          "body": "{\"capitulo\":{\"id\":24,\"numero\":\"1.00\"}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://api.egotoons.com/api/leitor/capitulos/24/manifest?offset=0&limit=24",
+          "body": "{\"pages\":[{\"index\":1,\"url\":\"/a.png\"}],\"nextOffset\":1}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://api.egotoons.com/api/leitor/capitulos/24/manifest?offset=1&limit=24",
+          "body": "{\"pages\":[{\"index\":0,\"url\":\"/z.png\"}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "10",
+          "language": "pt-BR",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "10/episode/1",
+              "segments": [
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://api.egotoons.com/z.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://api.egotoons.com/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

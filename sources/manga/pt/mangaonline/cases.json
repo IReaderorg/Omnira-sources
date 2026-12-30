@@ -607,6 +607,152 @@
         "filters": []
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "section-link-in-current-chapter",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample",
+        "part_key": "manga/sample/episode/capitulo/end/"
+      },
+      "responses": [
+        {
+          "url": "https://mangabr.blog/manga/sample",
+          "method": "GET",
+          "body": "<h1 class=\"manga-title\">Sample</h1><img class=\"manga-cover-image\" src=\"/sample-120x180.webp\"><div class=\"manga-meta-item\"><span class=\"meta-label\">Status:</span><span class=\"meta-value\">Em andamento</span></div><i class=\"manga-tag\">Drama</i><i class=\"manga-tag\">1983</i><ul class=\"chapters-list\"><li class=\"chapter-item\"><a class=\"chapter-link\" href=\"/capitulo/end/#reader\"><span class=\"chapter-number\">Capítulo 2</span></a></li><li class=\"chapter-item\"><a class=\"chapter-link\" href=\"/capitulo/start/\"><span class=\"chapter-number\">Capítulo 1</span></a></li></ul>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://mangabr.blog/capitulo/end/",
+          "method": "GET",
+          "body": "<a class=\"back-to-manga\" href=\"/manga/sample/\">Back</a><img class=\"chapter-image\" src=\"https://mangabr.blog/pages/z.webp\"><img class=\"chapter-image\" src=\"https://mangabr.blog/pages/a.webp\">",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "manga/sample",
+          "kind": "manga",
+          "language": "pt-BR",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "manga/sample/episode/capitulo/end/",
+              "title": "Capítulo 2",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-1",
+                      "url": "https://mangabr.blog/pages/z.webp"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-2",
+                      "url": "https://mangabr.blog/pages/a.webp"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "deferred-visible-panels",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample",
+        "part_key": "manga/sample/episode/capitulo/end/"
+      },
+      "responses": [
+        {
+          "url": "https://mangabr.blog/manga/sample",
+          "method": "GET",
+          "body": "<h1 class=\"manga-title\">Sample</h1><img class=\"manga-cover-image\" src=\"/sample-120x180.webp\"><div class=\"manga-meta-item\"><span class=\"meta-label\">Status:</span><span class=\"meta-value\">Em andamento</span></div><i class=\"manga-tag\">Drama</i><i class=\"manga-tag\">1983</i><ul class=\"chapters-list\"><li class=\"chapter-item\"><a class=\"chapter-link\" href=\"/capitulo/end/\"><span class=\"chapter-number\">Capítulo 2</span></a></li><li class=\"chapter-item\"><a class=\"chapter-link\" href=\"/capitulo/start/\"><span class=\"chapter-number\">Capítulo 1</span></a></li></ul>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://mangabr.blog/capitulo/end/",
+          "method": "GET",
+          "body": "<a class=\"back-to-manga\" href=\"/manga/sample/\">Back</a><img class=\"chapter-image\" src=\"data:image/gif;base64,AA==\" data-src=\"https://mangabr.blog/pages/z.webp\"><img class=\"chapter-image\" data-lazy-src=\"https://mangabr.blog/pages/a.webp\" src=\"/loading.gif\">",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "manga/sample",
+          "kind": "manga",
+          "language": "pt-BR",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "manga/sample/episode/capitulo/end/",
+              "title": "Capítulo 2",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-1",
+                      "url": "https://mangabr.blog/pages/z.webp"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-2",
+                      "url": "https://mangabr.blog/pages/a.webp"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "paywall-before-deferred-panels",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample",
+        "part_key": "manga/sample/episode/capitulo/end/"
+      },
+      "responses": [
+        {
+          "url": "https://mangabr.blog/manga/sample",
+          "method": "GET",
+          "body": "<h1 class=\"manga-title\">Sample</h1><img class=\"manga-cover-image\" src=\"/sample-120x180.webp\"><div class=\"manga-meta-item\"><span class=\"meta-label\">Status:</span><span class=\"meta-value\">Em andamento</span></div><i class=\"manga-tag\">Drama</i><i class=\"manga-tag\">1983</i><ul class=\"chapters-list\"><li class=\"chapter-item\"><a class=\"chapter-link\" href=\"/capitulo/end/\"><span class=\"chapter-number\">Capítulo 2</span></a></li><li class=\"chapter-item\"><a class=\"chapter-link\" href=\"/capitulo/start/\"><span class=\"chapter-number\">Capítulo 1</span></a></li></ul>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://mangabr.blog/capitulo/end/",
+          "method": "GET",
+          "body": "<div class=\"paywall\"></div><a class=\"back-to-manga\" href=\"/manga/sample/\">Back</a><img class=\"chapter-image\" src=\"data:image/gif;base64,AA==\" data-src=\"https://mangabr.blog/pages/z.webp\"><img class=\"chapter-image\" data-lazy-src=\"https://mangabr.blog/pages/a.webp\" src=\"/loading.gif\">",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }
