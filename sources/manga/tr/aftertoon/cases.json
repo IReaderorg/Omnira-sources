@@ -86,6 +86,163 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "catalogue-q",
+      "request": {
+        "op": "search",
+        "query": "https://www.aftertoon.com/manga/?ref=m&q=%C4%B0ki+%26+%C3%9C%C3%A7#top",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://aftertoon.com/manga?_rsc",
+          "contentType": "text/html",
+          "body": "1:{\"allSeries\": [{\"slug\": \"rain\", \"title\": \"İki & Üç\"}, {\"slug\": \"hail\", \"title\": \"Hail\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://aftertoon.com/manga/rain",
+              "title": "İki & Üç"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "dotted-i",
+      "request": {
+        "op": "search",
+        "query": "izmir",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://aftertoon.com/manga?_rsc",
+          "contentType": "text/html",
+          "body": "1:{\"allSeries\": [{\"slug\": \"rain\", \"title\": \"İzmir\"}, {\"slug\": \"hail\", \"title\": \"Hail\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://aftertoon.com/manga/rain",
+              "title": "İzmir"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "dotless-i",
+      "request": {
+        "op": "search",
+        "query": "ışık",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://aftertoon.com/manga?_rsc",
+          "contentType": "text/html",
+          "body": "1:{\"allSeries\": [{\"slug\": \"rain\", \"title\": \"Işık\"}, {\"slug\": \"hail\", \"title\": \"Hail\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://aftertoon.com/manga/rain",
+              "title": "Işık"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "invalid-catalogue-term",
+      "request": {
+        "op": "search",
+        "query": "https://aftertoon.com/manga?q=%FC",
+        "page": 1,
+        "filters": []
+      },
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "search-ends",
+      "request": {
+        "op": "search",
+        "query": "rain",
+        "page": 2,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "chapter-index-ends",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://aftertoon.com/manga/rain",
+        "page": 2
+      },
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "unrelated-pages-component",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://aftertoon.com/manga/rain/episode/first"
+      },
+      "responses": [
+        {
+          "url": "https://aftertoon.com/manga/rain?_rsc",
+          "contentType": "text/html",
+          "body": "2:{\"slug\": \"rain\", \"title\": \"Rain\", \"viewCount\": 9, \"chapters\": [{\"slug\": \"first\", \"title\": \"First\"}]}"
+        },
+        {
+          "url": "https://aftertoon.com/manga/rain/first?_rsc",
+          "contentType": "text/html",
+          "body": "2:{\"pages\":[{\"title\":\"Index\"}]}\n3:{\"pages\": [{\"pageNumber\": 2, \"imageUrl\": \"/a\"}, {\"pageNumber\": 1, \"imageUrl\": \"/b\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://aftertoon.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://aftertoon.com/a"
+          }
+        ]
+      }
     }
   ]
 }

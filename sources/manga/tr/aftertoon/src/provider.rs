@@ -53,11 +53,39 @@ pub fn validate(path: &str) -> ResultOf<()> {
     work_path(path, "manga/")
 }
 
-pub fn catalog(mode: &str, q: &str, _: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
+fn turkish_lower(text: &str) -> String {
+    text.replace('I', "\u{131}")
+        .replace('\u{130}', "i")
+        .to_lowercase()
+}
+
+fn catalogue_query(link: &str) -> ResultOf<Option<std::borrow::Cow<'_, str>>> {
+    let link = link.split('#').next().unwrap_or_default();
+    let (path, args) = link.split_once('?').unwrap_or((link, ""));
+    if path.trim_end_matches('/') != "manga" {
+        return Ok(None);
+    }
+    let term = args
+        .split('&')
+        .find_map(|pair| pair.strip_prefix("q="))
+        .unwrap_or_default();
+    decode_query_value(term).map(Some)
+}
+
+pub fn catalog(mode: &str, q: &str, page: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
+    if page > 1 {
+        return Ok(BookPage {
+            books: vec![],
+            has_next_page: false,
+        });
+    }
     let link = q
         .strip_prefix(&format!("{SITE}/"))
         .or_else(|| q.strip_prefix("https://www.aftertoon.com/"));
-    if let Some(slug) = link.and_then(|s| s.strip_prefix("manga/")) {
+    let term = link.map(catalogue_query).transpose()?.flatten();
+    if term.is_none()
+        && let Some(slug) = link.and_then(|s| s.strip_prefix("manga/"))
+    {
         let path = format!("manga/{}", slug.split(['/', '?', '#']).next().ok_or(BAD)?);
         validate(&path)?;
         return Ok(one_book(details(&path)?));
@@ -75,7 +103,7 @@ pub fn catalog(mode: &str, q: &str, _: u32, filters: &[FilterValue]) -> ResultOf
         catalogue()?
     };
     let mut genre = filter_text(filters, "genre");
-    let mut query = q.trim().to_lowercase();
+    let mut query = term.as_deref().unwrap_or(q).trim();
     if let Some(raw) = link.and_then(|s| s.strip_prefix("tur/")) {
         let slug = raw.split(['/', '?', '#']).next().ok_or(BAD)?;
         let entry = array(&data["genres"])?
@@ -83,8 +111,10 @@ pub fn catalog(mode: &str, q: &str, _: u32, filters: &[FilterValue]) -> ResultOf
             .find(|g| g["slug"] == slug)
             .ok_or(UNSUPPORTED)?;
         genre = required(&entry["name"])?;
-        query.clear();
+        query = "";
     }
+    let local_query = turkish_lower(query);
+    let query = query.to_lowercase();
     let status = STATUS.selected(filters)?.unwrap_or_default();
     let mut rows = vec![];
     let items = if mode == "popular" {
@@ -93,7 +123,10 @@ pub fn catalog(mode: &str, q: &str, _: u32, filters: &[FilterValue]) -> ResultOf
         &data["allSeries"]
     };
     for row in array(items)? {
-        if (query.is_empty() || required(&row["title"])?.to_lowercase().contains(&query))
+        let title = required(&row["title"])?;
+        if (query.is_empty()
+            || title.to_lowercase().contains(&query)
+            || turkish_lower(title).contains(&local_query))
             && (status.is_empty() || row["status"] == status)
             && (genre.is_empty() || array(&row["genres"])?.iter().any(|g| g == genre))
         {
@@ -172,7 +205,13 @@ fn turkish_date(label: &str) -> Option<String> {
     Some(format!("{year}-{month}-{day}T00:00:00+03:00"))
 }
 
-pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
+pub fn chapters(path: &str, page: u32) -> ResultOf<ChapterPage> {
+    if page > 1 {
+        return Ok(ChapterPage {
+            chapters: vec![],
+            has_next_page: false,
+        });
+    }
     let data = series(path, &components(path)?)?;
     let mut chapters = vec![];
     let mut dates = vec![];
@@ -196,7 +235,12 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
 
 pub fn images(path: &str, id: &str) -> ResultOf<Images> {
     let v = flight(&components(&format!("{path}/{id}"))?, |r| {
-        r["pages"].is_array()
+        r["pages"].as_array().is_some_and(|pages| {
+            !pages.is_empty()
+                && pages
+                    .iter()
+                    .all(|p| p["pageNumber"].is_i64() && p["imageUrl"].is_string())
+        })
     })?;
     let items = &v["pages"];
     let mut pages = vec![];
