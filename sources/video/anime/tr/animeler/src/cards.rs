@@ -139,10 +139,17 @@ fn catalog<T: Provider>(
         if cards.len() > 1024 * 1024 {
             return Err(Failure::InvalidResponse);
         }
+        // page_of also checks the anchor's visible access and content
+        // warnings. Preserve these when title and artwork are siblings.
+        let text = field(5).unwrap_or_default();
+        if text.len() > 2048 {
+            continue;
+        }
         cards.push_str(&format!(
-            r#"<a href="/{path}" title="{}"><img src="{}"></a>"#,
+            r#"<a href="/{path}" title="{}"><img src="{}">{}</a>"#,
             attribute(title),
-            attribute(image)
+            attribute(image),
+            attribute(text)
         ));
     }
     if !cards.is_empty() {
@@ -157,7 +164,14 @@ fn catalog<T: Provider>(
             }
         }
     }
-    if page.books.is_empty() && layout.grid.is_some() {
+    // Only the absence of grid anchors permits the legacy layout.
+    // Filtering out every card must not make navigation into results.
+    if page.books.is_empty()
+        && layout.grid.is_some()
+        && utilities::html_rows(html, grid, &[("", "href")], 512)
+            .map_err(|_| Failure::InvalidResponse)?
+            .is_empty()
+    {
         return page_of::<T>(html, "a[href]", filter);
     }
     Ok(page)

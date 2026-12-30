@@ -351,6 +351,92 @@
           "version": 5
         }
       }
+    },
+    {
+      "name": "parent-card-keeps-members-only-exclusion",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://animeler.live/filtre?sort=popular",
+          "contentType": "text/html",
+          "body": "<article class='mac'><a href='/nehir' title='Nehir'><img src='/img/poster.jpg'>Members only</a></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "rejected-results-do-not-promote-site-navigation",
+      "request": {
+        "op": "search",
+        "query": "Nehir",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://animeler.live/filtre?search=Nehir",
+          "contentType": "text/html",
+          "body": "<nav><a href='/link' title='Navigation'><img src='/x.jpg'></a></nav><article class='mac'><a href='/takvim' title='Takvim'><img src='/t.jpg'></a></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "modern-grid-parent-supplies-title",
+      "request": {
+        "op": "search",
+        "query": "Nehir",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://animeler.live/filtre?search=Nehir",
+          "contentType": "text/html",
+          "body": "<div class='anime-grid-modern'><div><h3>Nehir</h3><img src='/x.jpg'><a href='/nehir?campaign=summer'>İzle</a></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://animeler.live/nehir"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }
