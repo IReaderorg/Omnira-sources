@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Independent AniKage JSON client. Only an explicit server selection loads sources.
+mod cover;
 mod selection;
 use omnira_regional_video::{
     Guest, Site,
@@ -38,11 +39,7 @@ fn card(row: &Value) -> Option<BookItem> {
         key: format!("{}/anime/{id}", AniKage::BASE),
         title: title.into(),
         author: None,
-        cover_url: raghav::poster(
-            &row["coverImage"],
-            &["extraLarge", "large"],
-            "https://s4.anilist.co/file/anilistcdn/media/anime/cover/",
-        ),
+        cover_url: cover::for_work(&row["coverImage"], row["anilistId"].as_u64()),
     })
 }
 fn browse(text: &str, page: u32) -> Result<BookPage> {
@@ -321,4 +318,19 @@ fn popular_search_and_detail_cards_keep_the_public_poster_before_host_policy() {
             Some("https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/test.jpg")
         );
     }
+}
+
+#[test]
+fn artwork_fallback_skips_a_different_anilist_work() {
+    let row = serde_json::json!({
+        "id":831, "anilistId":831,"slug":"sky","title":{"romaji":"Sky"},
+        "coverImage":{
+            "extraLarge":"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx8310-other.jpg",
+            "large":"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx831-own.jpg?1700000000",
+        }
+    });
+    assert_eq!(
+        card(&row).expect("public row").cover_url.as_deref(),
+        Some("https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx831-own.jpg")
+    );
 }

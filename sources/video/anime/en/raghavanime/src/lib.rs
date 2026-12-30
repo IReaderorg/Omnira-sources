@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Independent AniList catalog for the RaghavAnime registration.
-use omnira_regional_video::raghav::{self, Catalog, Raghav, Result, Show};
+mod aggregate;
+#[path = "../../anikage/src/cover.rs"]
+mod cover;
+use omnira_regional_video::raghav::{self, Catalog, Result, Show};
 use omnira_source_sdk::{
     capabilities::Failure,
     protocol::{BookPage, HostHttpRequest},
@@ -15,7 +18,7 @@ impl Catalog for Registration {
     const BASE: &'static str = "https://graphql.anilist.co";
     const PATH: &'static str = "info";
     const INFO: &'static str =
-        "Browse AniList anime and choose an available AniNami sub or dub by episode.";
+        "Browse AniList anime and choose sub or dub episodes from AniNami, AniKage or Kyren.";
 
     fn query(section: &str, page: u32, search: Option<&str>) -> Result<BookPage> {
         let (sort, status, format) = match (section, search) {
@@ -106,11 +109,7 @@ fn graph(query: &'static str, variables: Value) -> Result<Value> {
 }
 
 fn poster(row: &Value) -> Option<String> {
-    raghav::poster(
-        &row["coverImage"],
-        &["extraLarge", "large", "medium"],
-        "https://s4.anilist.co/file/anilistcdn/media/anime/cover/",
-    )
+    cover::for_work(&row["coverImage"], row["id"].as_u64())
 }
 
 fn identity(row: &Value) -> Option<(u32, &str)> {
@@ -129,7 +128,9 @@ fn identity(row: &Value) -> Option<(u32, &str)> {
     Some((id, name))
 }
 
-omnira_source_sdk::export_extended_source!(omnira_regional_video::Guest<Raghav<Registration>, 5>);
+omnira_source_sdk::export_extended_source!(
+    omnira_regional_video::Guest<aggregate::Aggregate<Registration>, 5>
+);
 
 #[cfg(test)]
 mod artwork_tests {
@@ -174,4 +175,19 @@ mod artwork_tests {
             );
         }
     }
+}
+
+#[test]
+fn artwork_fallback_skips_a_different_anilist_work() {
+    let row = serde_json::json!({
+        "id":831, "anilistId":831,"slug":"sky","title":{"romaji":"Sky"},
+        "coverImage":{
+            "extraLarge":"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx8310-other.jpg",
+            "large":"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx831-own.jpg?1700000000",
+        }
+    });
+    assert_eq!(
+        poster(&row).as_deref(),
+        Some("https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx831-own.jpg")
+    );
 }

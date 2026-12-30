@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Independent Kitsu catalog for RaghavAnime. An AniList number is valid
 //! only when explicitly included in this work's JSON:API relationships.
-use omnira_regional_video::raghav::{self, Catalog, Raghav, Result, Show};
+#[path = "../../raghavanime/src/aggregate.rs"]
+mod aggregate;
+use omnira_regional_video::raghav::{self, Catalog, Result, Show};
 use omnira_source_sdk::{
     capabilities::Failure,
     host::utilities,
@@ -17,7 +19,8 @@ impl Catalog for Registration {
     const ID: &'static str = "org.omnira.en.raghavanimekitsu";
     const BASE: &'static str = "https://kitsu.io";
     const PATH: &'static str = "anime";
-    const INFO: &'static str = "Browse Kitsu anime and choose sub or dub tracks when Kitsu supplies an exact AniList match.";
+    const INFO: &'static str =
+        "Browse Kitsu anime and choose episode servers for an exact AniList match.";
 
     fn query(section: &str, page: u32, search: Option<&str>) -> Result<BookPage> {
         let path = if section == "trending" {
@@ -184,7 +187,9 @@ fn details(id: u32, body: &Value) -> Result<Show> {
     })
 }
 
-omnira_source_sdk::export_extended_source!(omnira_regional_video::Guest<Raghav<Registration>, 5>);
+omnira_source_sdk::export_extended_source!(
+    omnira_regional_video::Guest<aggregate::Aggregate<Registration>, 5>
+);
 
 #[cfg(test)]
 mod artwork_tests {
